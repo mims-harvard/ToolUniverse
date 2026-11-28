@@ -726,13 +726,14 @@
           "not": {
             "required": [
               "error"
-            ]
+            ],
+            "type": "object"
           },
           "type": [
             "object",
             "array"
           ],
-          "description": "LMSD record (single object) or list of records with lm_id, name, formula, exactmass, and cross-references (kegg_id, hmdb_id, chebi_id, pubchem_cid).",
+          "description": "LMSD record (single object) or list of records with lm_id, name, formula, exactmass, and cross-references (kegg_id, hmdb_id, chebi_id, pubchem_cid). `not` pins `type: object` so this branch still admits the non-object shapes its own `type` names: a bare `{\"required\": [...]}` is vacuously true for an array, a null or a scalar, so `not` made every one of those invalid. Measured 2026-11-28.",
           "properties": {
             "lm_id": {
               "type": [

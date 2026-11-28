@@ -565,7 +565,11 @@
                     "type": "string"
                   },
                   "gene": {
-                    "type": "string"
+                    "type": [
+                      "null",
+                      "string"
+                    ],
+                    "description": "Measured 2026-11-28 against the tool's own test_examples: null for a cross-reference whose database carries no gene name (miRBase_get_mirna_xrefs example 2)."
                   },
                   "taxid": {
                     "type": [
