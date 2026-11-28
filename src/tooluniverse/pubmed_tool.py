@@ -5,6 +5,7 @@ from .http_utils import redact_url_secrets, request_with_retry
 from .ncbi_eutils_tool import esearch_query_disclosure
 from .provider_rate_limit import enforce_provider_rate_limit
 from .tool_registry import register_tool
+from .utils import hoist_error
 
 
 def _clean_doi(value: Any) -> str:
@@ -616,11 +617,10 @@ class PubMedRESTTool(BaseRESTTool):
                 # Check for API errors in response
                 if "ERROR" in data:
                     error_msg = data.get("ERROR", "Unknown API error")
-                    return {
-                        "status": "error",
-                        "data": f"NCBI API error: {error_msg[:200]}",
-                        "url": redact_url_secrets(response.url),
-                    }
+                    return hoist_error(
+                        f"NCBI API error: {error_msg[:200]}",
+                        url=redact_url_secrets(response.url),
+                    )
 
                 # For esearch responses, extract ID list and fetch summaries
                 if "esearchresult" in data:

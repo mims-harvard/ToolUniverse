@@ -5,6 +5,7 @@ from typing import Any, Dict, Optional
 from urllib.parse import parse_qs, urlparse
 from .base_tool import BaseTool, ToolError
 from .tool_registry import register_tool
+from .utils import error_payload
 
 
 # Common-name / scientific-name shortcuts for the handful of model organisms
@@ -813,10 +814,7 @@ class UniProtRESTTool(BaseTool):
             job_id = job_data.get("jobId")
 
             if not job_id:
-                return {
-                    "status": "error",
-                    "data": {"error": "Failed to get job ID from UniProt ID mapping"},
-                }
+                return error_payload("Failed to get job ID from UniProt ID mapping")
 
             # Step 2: Poll for job completion
             status_url = f"https://rest.uniprot.org/idmapping/status/{job_id}"
@@ -985,20 +983,11 @@ class UniProtRESTTool(BaseTool):
             return {"status": "success", "data": result_data}
 
         except requests.exceptions.Timeout:
-            return {
-                "status": "error",
-                "data": {"error": "Request to UniProt API timed out"},
-            }
+            return error_payload("Request to UniProt API timed out")
         except requests.exceptions.RequestException as e:
-            return {
-                "status": "error",
-                "data": {"error": f"Request to UniProt API failed: {e}"},
-            }
+            return error_payload(f"Request to UniProt API failed: {e}")
         except ValueError as e:
-            return {
-                "status": "error",
-                "data": {"error": f"Failed to parse JSON response: {e}"},
-            }
+            return error_payload(f"Failed to parse JSON response: {e}")
 
     def _handle_uniref_search(self, arguments: Dict[str, Any]) -> Any:
         """Handle UniRef search queries"""

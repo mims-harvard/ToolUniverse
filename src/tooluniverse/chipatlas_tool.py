@@ -9,6 +9,7 @@ import requests
 from typing import Dict, Any
 from .base_tool import BaseTool
 from .tool_registry import register_tool
+from .utils import error_payload
 
 
 CHIPATLAS_BASE_URL = "https://chip-atlas.org"
@@ -58,13 +59,10 @@ class ChIPAtlasTool(BaseTool):
                 return self._get_experiment_metadata(arguments)
 
             else:
-                return {
-                    "status": "error",
-                    "data": {"error": f"Unknown operation: {operation}"},
-                }
+                return error_payload(f"Unknown operation: {operation}")
 
         except Exception as e:
-            return {"status": "error", "data": {"error": str(e)}}
+            return error_payload(str(e))
 
     def _enrichment_analysis(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """
@@ -119,15 +117,12 @@ class ChIPAtlasTool(BaseTool):
                 }
                 return {"status": "success", "data": result_data}
             else:
-                return {
-                    "status": "error",
-                    "data": {
-                        "error": "One of bed_data, motif, or gene_list must be provided"
-                    },
-                }
+                return error_payload(
+                    "One of bed_data, motif, or gene_list must be provided"
+                )
 
         except Exception as e:
-            return {"status": "error", "data": {"error": str(e)}}
+            return error_payload(str(e))
 
     def _get_experiment_list(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Get metadata for all ChIP-Atlas experiments.
@@ -177,7 +172,7 @@ class ChIPAtlasTool(BaseTool):
             return {"status": "success", "data": result_data}
 
         except Exception as e:
-            return {"status": "error", "data": {"error": str(e)}}
+            return error_payload(str(e))
 
     def _get_peak_data(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Get URL for peak-call data (BigWig or BED format)."""
@@ -188,10 +183,7 @@ class ChIPAtlasTool(BaseTool):
             format_type = arguments.get("format", "bigwig")
 
             if not experiment_id:
-                return {
-                    "status": "error",
-                    "data": {"error": "experiment_id is required"},
-                }
+                return error_payload("experiment_id is required")
 
             if format_type.lower() == "bigwig":
                 url = f"{CHIPATLAS_DATA_URL}/{genome}/eachData/bw/{experiment_id}.bw"
@@ -200,12 +192,9 @@ class ChIPAtlasTool(BaseTool):
             elif format_type.lower() == "bigbed":
                 url = f"{CHIPATLAS_DATA_URL}/{genome}/eachData/bb{threshold}/{experiment_id}.{threshold}.bb"
             else:
-                return {
-                    "status": "error",
-                    "data": {
-                        "error": f"Invalid format: {format_type}. Use 'bigwig', 'bed', or 'bigbed'"
-                    },
-                }
+                return error_payload(
+                    f"Invalid format: {format_type}. Use 'bigwig', 'bed', or 'bigbed'"
+                )
 
             result_data = {
                 "experiment_id": experiment_id,
@@ -218,7 +207,7 @@ class ChIPAtlasTool(BaseTool):
             return {"status": "success", "data": result_data}
 
         except Exception as e:
-            return {"status": "error", "data": {"error": str(e)}}
+            return error_payload(str(e))
 
     def _search_datasets(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Search for datasets by antigen or cell type."""
@@ -244,17 +233,11 @@ class ChIPAtlasTool(BaseTool):
             experiment_id_offset = page_parameter("experiment_id_offset", 0)
 
             if not antigen and not cell_type:
-                return {
-                    "status": "error",
-                    "data": {"error": "Either antigen or cell_type must be provided"},
-                }
+                return error_payload("Either antigen or cell_type must be provided")
             if antigen and cell_type:
-                return {
-                    "status": "error",
-                    "data": {
-                        "error": "Provide exactly one of antigen or cell_type; the two metadata indexes cannot be intersected by this tool"
-                    },
-                }
+                return error_payload(
+                    "Provide exactly one of antigen or cell_type; the two metadata indexes cannot be intersected by this tool"
+                )
 
             # Download antigenList.tab or celltypeList.tab
             # These files are ~10MB each - reasonable to download fully
@@ -355,14 +338,11 @@ class ChIPAtlasTool(BaseTool):
             return {"status": "success", "data": result_data}
 
         except requests.exceptions.Timeout:
-            return {
-                "status": "error",
-                "data": {
-                    "error": "Request timeout - ChIP-Atlas server may be slow. Try again later."
-                },
-            }
+            return error_payload(
+                "Request timeout - ChIP-Atlas server may be slow. Try again later."
+            )
         except Exception as e:
-            return {"status": "error", "data": {"error": str(e)}}
+            return error_payload(str(e))
 
     def _get_colocalization(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Colocalization: proteins whose ChIP-seq peaks co-occur with an antigen.
@@ -381,33 +361,24 @@ class ChIPAtlasTool(BaseTool):
             offset = max(0, int(arguments.get("offset", 0)))
 
             if not antigen:
-                return {
-                    "status": "error",
-                    "data": {"error": "antigen (e.g. 'CTCF') is required"},
-                }
+                return error_payload("antigen (e.g. 'CTCF') is required")
             if not cell_type_class:
-                return {
-                    "status": "error",
-                    "data": {
-                        "error": "cell_type_class is required (e.g. 'Blood'). "
-                        "Query ChIPAtlas_get_experiments first to find tissue classes for an antigen."
-                    },
-                }
+                return error_payload(
+                    "cell_type_class is required (e.g. 'Blood'). "
+                    "Query ChIPAtlas_get_experiments first to find tissue classes for an antigen."
+                )
 
             # Tissue class uses spaces in the index but underscores in the path.
             tissue_path = str(cell_type_class).replace(" ", "_")
             url = f"{CHIPATLAS_DATA_URL}/{genome}/colo/{antigen}.{tissue_path}.tsv"
             response = requests.get(url, timeout=30)
             if response.status_code == 404:
-                return {
-                    "status": "error",
-                    "data": {
-                        "error": f"No colocalization data for antigen='{antigen}', "
-                        f"cell_type_class='{cell_type_class}', genome='{genome}'. "
-                        "Check available tissue classes via colo_analysis.json.",
-                        "url": url,
-                    },
-                }
+                return error_payload(
+                    f"No colocalization data for antigen='{antigen}', "
+                    f"cell_type_class='{cell_type_class}', genome='{genome}'. "
+                    "Check available tissue classes via colo_analysis.json.",
+                    url=url,
+                )
             response.raise_for_status()
 
             lines = response.text.split("\n")
@@ -471,12 +442,9 @@ class ChIPAtlasTool(BaseTool):
             }
 
         except requests.exceptions.Timeout:
-            return {
-                "status": "error",
-                "data": {"error": "Request timeout - ChIP-Atlas server may be slow."},
-            }
+            return error_payload("Request timeout - ChIP-Atlas server may be slow.")
         except Exception as e:
-            return {"status": "error", "data": {"error": str(e)}}
+            return error_payload(str(e))
 
     def _get_target_genes(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Target genes: genes bound by a TF near their TSS, ranked by score.
@@ -492,38 +460,26 @@ class ChIPAtlasTool(BaseTool):
             offset = max(0, int(arguments.get("offset", 0)))
 
             if not antigen:
-                return {
-                    "status": "error",
-                    "data": {"error": "antigen / tf (e.g. 'GATA1') is required"},
-                }
+                return error_payload("antigen / tf (e.g. 'GATA1') is required")
             if distance not in ("1", "5", "10"):
-                return {
-                    "status": "error",
-                    "data": {
-                        "error": f"distance must be '1', '5', or '10' (kb), got '{distance}'"
-                    },
-                }
+                return error_payload(
+                    f"distance must be '1', '5', or '10' (kb), got '{distance}'"
+                )
 
             url = f"{CHIPATLAS_DATA_URL}/{genome}/target/{antigen}.{distance}.tsv"
             response = requests.get(url, timeout=30)
             if response.status_code == 404:
-                return {
-                    "status": "error",
-                    "data": {
-                        "error": f"No target-gene data for antigen='{antigen}', "
-                        f"distance='{distance}', genome='{genome}'. "
-                        "Check availability via target_genes_analysis.json.",
-                        "url": url,
-                    },
-                }
+                return error_payload(
+                    f"No target-gene data for antigen='{antigen}', "
+                    f"distance='{distance}', genome='{genome}'. "
+                    "Check availability via target_genes_analysis.json.",
+                    url=url,
+                )
             response.raise_for_status()
 
             lines = response.text.split("\n")
             if not lines or not lines[0].strip():
-                return {
-                    "status": "error",
-                    "data": {"error": "Empty target-gene file.", "url": url},
-                }
+                return error_payload("Empty target-gene file.", url=url)
 
             # header: Target_genes | <antigen>|Average | <SRX>|<cell> ...
             genes = []
@@ -569,22 +525,16 @@ class ChIPAtlasTool(BaseTool):
             }
 
         except requests.exceptions.Timeout:
-            return {
-                "status": "error",
-                "data": {"error": "Request timeout - ChIP-Atlas server may be slow."},
-            }
+            return error_payload("Request timeout - ChIP-Atlas server may be slow.")
         except Exception as e:
-            return {"status": "error", "data": {"error": str(e)}}
+            return error_payload(str(e))
 
     def _get_experiment_metadata(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Structured metadata for a single ChIP-Atlas experiment (SRX/DRX/ERX)."""
         try:
             experiment_id = arguments.get("experiment_id") or arguments.get("expid")
             if not experiment_id:
-                return {
-                    "status": "error",
-                    "data": {"error": "experiment_id is required (e.g. 'SRX080331')"},
-                }
+                return error_payload("experiment_id is required (e.g. 'SRX080331')")
 
             url = f"{CHIPATLAS_BASE_URL}/data/exp_metadata.json"
             response = requests.get(url, params={"expid": experiment_id}, timeout=30)
@@ -592,13 +542,10 @@ class ChIPAtlasTool(BaseTool):
             records = response.json()
 
             if not isinstance(records, list) or len(records) == 0:
-                return {
-                    "status": "error",
-                    "data": {
-                        "error": f"No metadata found for experiment '{experiment_id}'.",
-                        "url": response.url,
-                    },
-                }
+                return error_payload(
+                    f"No metadata found for experiment '{experiment_id}'.",
+                    url=response.url,
+                )
 
             genome_filter = arguments.get("genome")
             experiments = []
@@ -626,14 +573,11 @@ class ChIPAtlasTool(BaseTool):
                 )
 
             if not experiments:
-                return {
-                    "status": "error",
-                    "data": {
-                        "error": f"No metadata for experiment '{experiment_id}' "
-                        f"with genome='{genome_filter}'.",
-                        "url": response.url,
-                    },
-                }
+                return error_payload(
+                    f"No metadata for experiment '{experiment_id}' "
+                    f"with genome='{genome_filter}'.",
+                    url=response.url,
+                )
 
             return {
                 "status": "success",
@@ -646,9 +590,6 @@ class ChIPAtlasTool(BaseTool):
             }
 
         except requests.exceptions.Timeout:
-            return {
-                "status": "error",
-                "data": {"error": "Request timeout - ChIP-Atlas server may be slow."},
-            }
+            return error_payload("Request timeout - ChIP-Atlas server may be slow.")
         except Exception as e:
-            return {"status": "error", "data": {"error": str(e)}}
+            return error_payload(str(e))
