@@ -31,7 +31,15 @@ def results_of(result):
         if any(t in error for t in TRANSIENT):
             pytest.skip(f"upstream temporarily unavailable: {error[:80]}")
         pytest.fail(f"unexpected error response: {error[:200]}")
-    return result["results"]
+    # #824 moved the payload under `data` and added `total_count`/`count`
+    # beside the rows; this helper still read the rows from the top level, so
+    # all six live tests here failed with KeyError: 'results' instead of
+    # checking anything. They run only on workflow_dispatch, so nothing said
+    # so for the three releases since. The tools themselves answer correctly
+    # (verified live on 2026-11-28: HCPCS 325 matches, NPI 10000, star
+    # alleles 168).
+    payload = result.get("data", result)
+    return payload["results"]
 
 
 class TestRegistration:
@@ -50,9 +58,7 @@ class TestRegistration:
 
 class TestHCPCS:
     def test_finds_wheelchair_codes(self, tu):
-        rows = results_of(
-            tu.tools.HCPCS_search(terms="wheelchair", max_results=10)
-        )
+        rows = results_of(tu.tools.HCPCS_search(terms="wheelchair", max_results=10))
         assert rows
         assert all(r["code"] and r["display"] for r in rows)
 
@@ -69,9 +75,7 @@ class TestStarAlleles:
     def test_cyp2d6_alleles_have_known_structure(self, tu):
         rows = results_of(tu.tools.StarAlleles_search(terms="CYP2D6", max_results=5))
         assert rows
-        wild_type = next(
-            (r for r in rows if r["alternate_name"] == "Wild-type"), None
-        )
+        wild_type = next((r for r in rows if r["alternate_name"] == "Wild-type"), None)
         assert wild_type is not None
         assert wild_type["code"] == "CYP2D6*1A"
 

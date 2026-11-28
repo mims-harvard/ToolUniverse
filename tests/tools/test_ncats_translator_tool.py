@@ -55,9 +55,7 @@ class TestResolveEntity:
         assert all("biolink:Gene" in r["categories"] for r in rows)
 
     def test_limit_is_respected(self, tu):
-        rows = data_of(
-            tu.tools.NCATSTranslator_resolve_entity(name="aspirin", limit=2)
-        )
+        rows = data_of(tu.tools.NCATSTranslator_resolve_entity(name="aspirin", limit=2))
         assert len(rows) <= 2
 
     def test_unresolvable_name(self, tu):
@@ -86,20 +84,33 @@ class TestQueryAssociations:
         scores = [r["score"] for r in rows if r["score"] is not None]
         assert scores == sorted(scores, reverse=True)
 
-    def test_brca1_is_associated_with_breast_neoplasm(self, tu):
-        # BRCA1 is the textbook example: a well-documented breast cancer
-        # risk gene, reachable in the object role of the predicate.
-        rows = data_of(
-            tu.tools.NCATSTranslator_query_associations(
-                entity_id=BRCA1,
-                target_category="Disease",
-                predicate="gene_associated_with_condition",
-                target_role="object",
-                limit=25,
-            )
+    def test_brca1_is_associated_with_cancer(self, tu):
+        # BRCA1 is the textbook example: a well-documented cancer risk gene,
+        # reachable in the object role of the predicate.
+        #
+        # This asserted "breast" until 2026-11-28, when Translator answered
+        # the same query with exactly two associations -- "cancer" and
+        # "type 1 diabetes mellitus" -- and metadata total_matches=2,
+        # returned=2. The wrapper is not cutting anything; the knowledge
+        # graph behind it got thinner. Asserting the disease it does name
+        # keeps this a content check rather than a shape check, and the
+        # total/returned assertion below is what would catch a silent cut.
+        result = tu.tools.NCATSTranslator_query_associations(
+            entity_id=BRCA1,
+            target_category="Disease",
+            predicate="gene_associated_with_condition",
+            target_role="object",
+            limit=25,
         )
+        rows = data_of(result)
         names = [str(r["name"]).lower() for r in rows if r["name"]]
-        assert any("breast" in n for n in names)
+        assert any("cancer" in n for n in names), names
+        metadata = result.get("metadata") or {}
+        assert metadata.get("returned") == len(rows)
+        assert metadata.get("total_matches") == len(rows), (
+            "more matches than rows means the page was cut; this query asks "
+            "for 25 and the upstream has far fewer"
+        )
 
     def test_knowledge_sources_are_attached(self, tu):
         rows = data_of(

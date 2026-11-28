@@ -13,10 +13,23 @@ schemes, read the alleles of a sequence type, and type a sequence (one
 locus or a whole assembly) against a scheme.
 
 API: https://rest.pubmlst.org (BIGSdb REST interface).
-No authentication is needed for the routes used here. Without a login,
-PubMLST serves only data submitted on or before a cutoff date (2024-12-31 on
-2026-11-18). A newer record answers HTTP 403 with that notice, and the tools
-return the notice in the error text.
+
+The read-only routes need no authentication: list_databases, list_schemes and
+get_profile answer anonymously. Without a login, PubMLST serves only data
+submitted on or before a cutoff date (2024-12-31 on 2026-11-18); a newer
+record answers HTTP 403 with that notice, and the tools return the notice in
+the error text.
+
+``type_sequence`` no longer does. Measured 2026-11-28: a POST to
+``/db/pubmlst_neisseria_seqdef/schemes/1/sequence`` returns
+``{"message": "Sequence queries require API authentication", "status": 401}``.
+This file previously stated that no authentication was needed for any route
+used here, and the tool description promised the Neisseria example would give
+ST 11 -- neither was true any more, so a caller learnt the precondition only
+by spending the call. ToolUniverse carries no PubMLST credentials, and the
+tool declares no ``required_api_keys`` because it has no way to send one: a
+declared key it ignores would be a second false claim. The 401 is reported
+with where to request access.
 """
 
 from typing import Any, Dict, List, Optional
@@ -78,7 +91,8 @@ class PubMLSTTool(BaseTool):
     - ``get_profile``: the alleles and clonal complex of one sequence type.
     - ``type_sequence``: allele numbers and sequence type of a DNA sequence.
 
-    No authentication required.
+    The first three need no authentication. ``type_sequence`` does, since
+    2026-11-28 (HTTP 401 from PubMLST); see the module docstring.
     """
 
     def __init__(self, tool_config: Dict[str, Any]):
@@ -136,10 +150,22 @@ class PubMLSTTool(BaseTool):
                     message = payload.get("message")
             except ValueError:
                 pass
-            raise _PubMLSTError(
-                f"PubMLST returned HTTP {response.status_code}"
-                + (f": {message}" if message else "")
+            text = f"PubMLST returned HTTP {response.status_code}" + (
+                f": {message}" if message else ""
             )
+            if response.status_code == 401:
+                # The upstream names the restriction but not the remedy, and
+                # the remedy is the only part a caller cannot look up from
+                # this reply.
+                text += (
+                    ". PubMLST requires a registered API account for this "
+                    "route; request one at https://pubmlst.org/site-accounts. "
+                    "ToolUniverse does not carry PubMLST credentials, so this "
+                    "operation cannot succeed here. PubMLST_list_databases, "
+                    "PubMLST_list_schemes and PubMLST_get_profile need none, "
+                    "and get_profile gives the alleles of a known ST."
+                )
+            raise _PubMLSTError(text)
         return response.json()
 
     @staticmethod
