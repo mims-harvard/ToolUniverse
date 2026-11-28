@@ -21,6 +21,7 @@ from typing import Any, Dict, List, Optional
 
 from .base_tool import BaseTool
 from .tool_registry import register_tool
+from .utils import hoist_error
 
 
 class BasePythonExecutor:
@@ -677,7 +678,7 @@ class PythonCodeExecutor(BasePythonExecutor, BaseTool):
                     "ValueError",
                     execution_time=0,
                 )
-                return {"status": "error", "data": error_response}
+                return hoist_error(error_response)
 
             timeout = arguments.get("timeout", 30)
             timeout = min(max(timeout, 1), 300)  # Clamp between 1-300 seconds
@@ -698,7 +699,7 @@ class PythonCodeExecutor(BasePythonExecutor, BaseTool):
                     "SecurityError",
                     execution_time=0,
                 )
-                return {"status": "error", "data": error_response}
+                return hoist_error(error_response)
 
             # Check AST safety
             is_safe, ast_warnings = self._check_ast_safety(code)
@@ -710,7 +711,7 @@ class PythonCodeExecutor(BasePythonExecutor, BaseTool):
                     "SecurityError",
                     execution_time=0,
                 )
-                return {"status": "error", "data": error_response}
+                return hoist_error(error_response)
 
             # Check dependencies if provided
             dependencies = arguments.get("dependencies", [])
@@ -744,7 +745,7 @@ class PythonCodeExecutor(BasePythonExecutor, BaseTool):
                             "DependencyError",
                             execution_time=0,
                         )
-                        return {"status": "error", "data": error_response}
+                        return hoist_error(error_response)
 
             # Create safe execution environment
             safe_globals = self._create_safe_globals(additional_vars)
@@ -785,13 +786,13 @@ class PythonCodeExecutor(BasePythonExecutor, BaseTool):
                     "TimeoutError",
                     execution_time=execution_time,
                 )
-                return {"status": "error", "data": error_response}
+                return hoist_error(error_response)
 
         except Exception as e:
             error_response = self._format_error_response(
                 e, type(e).__name__, execution_time=0
             )
-            return {"status": "error", "data": error_response}
+            return hoist_error(error_response)
 
 
 @register_tool("PythonScriptRunner")
@@ -813,7 +814,7 @@ class PythonScriptRunner(BasePythonExecutor, BaseTool):
                     "ValueError",
                     execution_time=0,
                 )
-                return {"status": "error", "data": error_response}
+                return hoist_error(error_response)
 
             if not os.path.exists(script_path):
                 error_response = self._format_error_response(
@@ -821,7 +822,7 @@ class PythonScriptRunner(BasePythonExecutor, BaseTool):
                     "FileNotFoundError",
                     execution_time=0,
                 )
-                return {"status": "error", "data": error_response}
+                return hoist_error(error_response)
 
             script_args = arguments.get("script_args", [])
             timeout = arguments.get("timeout", 60)
@@ -860,7 +861,7 @@ class PythonScriptRunner(BasePythonExecutor, BaseTool):
                             "DependencyError",
                             execution_time=0,
                         )
-                        return {"status": "error", "data": error_response}
+                        return hoist_error(error_response)
 
             # Create restricted environment
             restricted_env = os.environ.copy()
@@ -909,7 +910,7 @@ class PythonScriptRunner(BasePythonExecutor, BaseTool):
                         stderr,
                         execution_time,
                     )
-                    return {"status": "error", "data": error_response}
+                    return hoist_error(error_response)
 
                 stdout = self._read_subprocess_output(stdout_file)
                 stderr = self._read_subprocess_output(stderr_file)
@@ -933,13 +934,13 @@ class PythonScriptRunner(BasePythonExecutor, BaseTool):
                     stderr,
                     execution_time,
                 )
-                return {"status": "error", "data": error_response}
+                return hoist_error(error_response)
 
         except Exception as e:
             error_response = self._format_error_response(
                 e, type(e).__name__, execution_time=0
             )
-            return {"status": "error", "data": error_response}
+            return hoist_error(error_response)
 
     @staticmethod
     def _read_subprocess_output(output_file) -> str:

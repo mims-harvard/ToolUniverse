@@ -9,6 +9,7 @@ import requests
 from typing import Dict, Any
 from .base_tool import BaseTool
 from .tool_registry import register_tool
+from .utils import error_payload
 
 
 FOURDN_BASE_URL = "https://data.4dnucleome.org"
@@ -25,19 +26,14 @@ def _format_request_error(exc: Exception) -> Dict[str, Any]:
     """
     msg = str(exc)
     if "CERTIFICATE_VERIFY_FAILED" in msg or "certificate has expired" in msg:
-        return {
-            "status": "error",
-            "data": {
-                "error": (
-                    "The 4DN Data Portal (data.4dnucleome.org) is presenting an "
-                    "invalid/expired TLS certificate, so the request could not be "
-                    "completed securely. This is a transient server-side issue at "
-                    "4DN, not a problem with the query -- retry later or check "
-                    "https://data.4dnucleome.org status."
-                )
-            },
-        }
-    return {"status": "error", "data": {"error": msg}}
+        return error_payload(
+            "The 4DN Data Portal (data.4dnucleome.org) is presenting an "
+            "invalid/expired TLS certificate, so the request could not be "
+            "completed securely. This is a transient server-side issue at "
+            "4DN, not a problem with the query -- retry later or check "
+            "https://data.4dnucleome.org status."
+        )
+    return error_payload(msg)
 
 
 @register_tool("FourDNTool")
@@ -68,10 +64,7 @@ class FourDNTool(BaseTool):
             elif operation == "download_file_url":
                 return self._download_file_url(arguments)
             else:
-                return {
-                    "status": "error",
-                    "data": {"error": f"Unknown operation: {operation}"},
-                }
+                return error_payload(f"Unknown operation: {operation}")
 
         except Exception as e:
             return _format_request_error(e)
@@ -169,10 +162,7 @@ class FourDNTool(BaseTool):
             include_full_metadata = arguments.get("include_full_metadata", False)
 
             if not file_accession:
-                return {
-                    "status": "error",
-                    "data": {"error": "file_accession is required"},
-                }
+                return error_payload("file_accession is required")
 
             # Use frame=object for smaller response (84% reduction)
             url = f"{FOURDN_BASE_URL}/{file_accession}/?format=json&frame=object"
@@ -221,10 +211,7 @@ class FourDNTool(BaseTool):
             include_full_metadata = arguments.get("include_full_metadata", False)
 
             if not experiment_accession:
-                return {
-                    "status": "error",
-                    "data": {"error": "experiment_accession is required"},
-                }
+                return error_payload("experiment_accession is required")
 
             # Use frame=object for smaller response
             url = f"{FOURDN_BASE_URL}/{experiment_accession}/?format=json&frame=object"
@@ -291,10 +278,7 @@ class FourDNTool(BaseTool):
             file_accession = arguments.get("file_accession")
 
             if not file_accession:
-                return {
-                    "status": "error",
-                    "data": {"error": "file_accession is required"},
-                }
+                return error_payload("file_accession is required")
 
             # Get DRS API information
             drs_url = f"{FOURDN_BASE_URL}/ga4gh/drs/v1/objects/{file_accession}"
