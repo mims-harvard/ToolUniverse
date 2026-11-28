@@ -258,6 +258,34 @@ def test_no_branch_excludes_an_error_in_a_way_that_excludes_everything():
     )
 
 
+def test_rnacentral_still_tells_a_failure_from_a_result():
+    """Dropping `required` is only half of it.
+
+    `required: ["xrefs", "publications"]` was also the only thing keeping the
+    success branch from matching the framework's error envelope. Removing it
+    made the schema match on both branches, which
+    `test_oneof_branches_tell_an_error_from_a_result` and
+    `test_return_schemas_accept_the_framework_error_envelope` both caught in
+    CI. `not` does that job instead, with `type: object` pinned -- the same
+    idiom applied to LipidMaps, MetaboLights and RGD above.
+
+    Measured 2026-11-28 against the live reply: the real payload and a
+    publications-only partial each match branch 0 alone, and the error
+    envelope matches branch 1 alone.
+    """
+    _, config = _BY_NAME["RNAcentral_get_xrefs_and_pubs"]
+    branches = config["return_schema"]["oneOf"]
+    guard = branches[0].get("not")
+    assert guard == {"type": "object", "required": ["error"]}, guard
+    envelope = {"status": "error", "error": "upstream returned HTTP 500"}
+    matched = [
+        index
+        for index, branch in enumerate(branches)
+        if jsonschema.Draft7Validator(branch).is_valid(envelope)
+    ]
+    assert matched == [1], matched
+
+
 def test_rnacentral_does_not_require_a_leg_that_can_be_missing():
     """Success means at least one leg answered; `partial_errors` names the rest."""
     _, config = _BY_NAME["RNAcentral_get_xrefs_and_pubs"]
