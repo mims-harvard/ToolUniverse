@@ -209,7 +209,11 @@
                   "null"
                 ],
                 "items": {
-                  "type": "string"
+                  "type": [
+                    "null",
+                    "string"
+                  ],
+                  "description": "Measured 2026-11-28 against the tool's own test_examples: an element was null (BMRB_search_by_keyword example 2, entry 0)."
                 },
                 "description": "The paper titles associated with the entry. The publication behind the data."
               },

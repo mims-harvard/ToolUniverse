@@ -44,34 +44,55 @@
             "description": "Title of the article or journal"
           },
           "abstract": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "description": "Abstract of the article (HTML tags removed)"
           },
           "authors": {
-            "type": ["array", "string"],
+            "type": [
+              "array",
+              "string"
+            ],
             "items": {
               "type": "string"
             },
             "description": "List of author names (for articles)"
           },
           "year": {
-            "type": ["integer", "null"],
+            "type": [
+              "integer",
+              "null"
+            ],
             "description": "Publication year"
           },
           "doi": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "description": "Digital Object Identifier"
           },
           "venue": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "description": "Journal name (for articles)"
           },
           "url": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "description": "URL to the article or journal"
           },
           "citations": {
-            "type": ["integer", "null"],
+            "type": [
+              "integer",
+              "null"
+            ],
             "description": "Number of citations (not available from DOAJ)"
           },
           "open_access": {
@@ -79,7 +100,10 @@
             "description": "Open access status (always true for DOAJ)"
           },
           "keywords": {
-            "type": ["array", "string"],
+            "type": [
+              "array",
+              "string"
+            ],
             "items": {
               "type": "string"
             },
@@ -89,12 +113,32 @@
             "type": "array",
             "description": "The record's subject classification, e.g. LCC 'Chemical engineering' with code TP155-156",
             "items": {
-              "type": "object",
+              "type": [
+                "object",
+                "string"
+              ],
               "properties": {
-                "term": {"type": ["string", "null"]},
-                "scheme": {"type": ["string", "null"], "description": "e.g. LCC"},
-                "code": {"type": ["string", "null"]}
-              }
+                "term": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "scheme": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "e.g. LCC"
+                },
+                "code": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "description": "Measured 2026-11-28 against the tool's own test_examples: an element was the bare term string 'Ecology' rather than a {term, scheme, code} object (DOAJ_search_articles example 2)."
             }
           },
           "identifiers": {
@@ -103,8 +147,18 @@
             "items": {
               "type": "object",
               "properties": {
-                "id": {"type": ["string", "null"]},
-                "type": {"type": ["string", "null"]}
+                "id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "type": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
               }
             }
           },
@@ -114,20 +168,47 @@
             "items": {
               "type": "object",
               "properties": {
-                "name": {"type": ["string", "null"]},
-                "affiliation": {"type": ["string", "null"]}
+                "name": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "affiliation": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
               }
             }
           },
           "article_type": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "description": "Type of article"
           },
           "publisher": {
             "oneOf": [
-              {"type": "string"},
-              {"type": "object", "properties": {"country": {"type": "string"}, "name": {"type": "string"}}},
-              {"type": "null"}
+              {
+                "type": "string"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "country": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
             ],
             "description": "Publisher name (string for articles) or publisher object with country and name (for journals)"
           },

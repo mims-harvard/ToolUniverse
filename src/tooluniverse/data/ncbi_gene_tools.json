@@ -105,7 +105,11 @@
                     "null"
                   ],
                   "items": {
-                    "type": "object"
+                    "type": [
+                      "object",
+                      "string"
+                    ],
+                    "description": "Measured 2026-11-28 against the tool's own test_examples: element 2 was the operator string 'AND'; E-utilities writes the stack with the boolean operators between the term objects (NCBIGene_search examples 1-3)."
                   },
                   "description": "The parsed query as a stack of terms with their fields and hit counts, e.g. {'term': 'TP53[Symbol]', 'field': 'Symbol', 'count': ...}. Which clause contributed which hits, and so why a query returned more or fewer results than expected."
                 }

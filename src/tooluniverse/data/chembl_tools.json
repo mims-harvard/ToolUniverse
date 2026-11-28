@@ -878,16 +878,7 @@
                     "type": "integer"
                   }
                 },
-                "required": [
-                  "cross_references",
-                  "organism",
-                  "pref_name",
-                  "species_group_flag",
-                  "target_chembl_id",
-                  "target_components",
-                  "target_type",
-                  "tax_id"
-                ]
+                "description": "Every property is optional: `fields` is a projection mapped to ChEMBL's `only` parameter, so a caller who passes it gets exactly the fields it names and nothing else. This row listed all 8 of them as required, which no reply using `fields` could satisfy -- 21 of the family's 63 test_examples failed schema validation on 2026-11-28 for that reason alone, with the calls themselves succeeding."
               }
             },
             "page_meta": {
@@ -1216,30 +1207,7 @@
                     ]
                   }
                 },
-                "required": [
-                  "aidx",
-                  "assay_cell_type",
-                  "assay_chembl_id",
-                  "assay_classifications",
-                  "assay_organism",
-                  "assay_parameters",
-                  "assay_tax_id",
-                  "assay_test_type",
-                  "assay_type",
-                  "assay_type_description",
-                  "bao_format",
-                  "bao_label",
-                  "cell_chembl_id",
-                  "confidence_description",
-                  "confidence_score",
-                  "description",
-                  "document_chembl_id",
-                  "relationship_description",
-                  "relationship_type",
-                  "src_id",
-                  "target_chembl_id",
-                  "variant_sequence"
-                ]
+                "description": "Every property is optional: `fields` is a projection mapped to ChEMBL's `only` parameter, so a caller who passes it gets exactly the fields it names and nothing else. This row listed all 22 of them as required, which no reply using `fields` could satisfy -- 21 of the family's 63 test_examples failed schema validation on 2026-11-28 for that reason alone, with the calls themselves succeeding."
               }
             },
             "page_meta": {
@@ -2120,30 +2088,7 @@
                     ]
                   }
                 },
-                "required": [
-                  "aidx",
-                  "assay_cell_type",
-                  "assay_chembl_id",
-                  "assay_classifications",
-                  "assay_organism",
-                  "assay_parameters",
-                  "assay_tax_id",
-                  "assay_test_type",
-                  "assay_type",
-                  "assay_type_description",
-                  "bao_format",
-                  "bao_label",
-                  "cell_chembl_id",
-                  "confidence_description",
-                  "confidence_score",
-                  "description",
-                  "document_chembl_id",
-                  "relationship_description",
-                  "relationship_type",
-                  "src_id",
-                  "target_chembl_id",
-                  "variant_sequence"
-                ]
+                "description": "Every property is optional: `fields` is a projection mapped to ChEMBL's `only` parameter, so a caller who passes it gets exactly the fields it names and nothing else. This row listed all 22 of them as required, which no reply using `fields` could satisfy -- 21 of the family's 63 test_examples failed schema validation on 2026-11-28 for that reason alone, with the calls themselves succeeding."
               }
             },
             "page_meta": {
