@@ -19,6 +19,42 @@ from .tool_registry import register_tool
 POMBASE_BASE_URL = "https://www.pombase.org/api/v1/dataset/latest/data"
 
 
+def _decoded(response: "requests.Response") -> Any:
+    """The JSON body, or a failure that says what arrived instead.
+
+    PomBase answers every path under /api/v1/dataset/latest/data with its
+    single-page web app: measured 2026-11-28, the gene, summary and dataset
+    paths all return HTTP 200 and the same 17832 bytes of
+    `<!doctype html><html data-beasties-container>` as the site root. The
+    tools reported that as "Unexpected error querying PomBase: Expecting
+    value: line 1 column 1 (char 0)", which names the json module's position
+    in a string the caller never sees and says nothing about the API being
+    gone. Nothing here guesses a replacement path -- none of the five tried
+    on that date returned JSON -- it only reports what happened.
+    """
+    try:
+        return response.json()
+    except ValueError:
+        body = (getattr(response, "text", "") or "")[:200]
+        kind = (response.headers or {}).get("content-type", "unknown")
+        html = body.lstrip().lower().startswith(("<!doctype", "<html"))
+        detail = (
+            "its web page (HTML) instead of JSON"
+            if html
+            else f"a {kind} body that is not JSON"
+        )
+        raise _PomBaseNotJSON(
+            f"PomBase returned {detail} for {response.url} "
+            f"(HTTP {response.status_code}, {len(getattr(response, 'content', b'') or b'')} "
+            f"bytes). The REST API this tool calls is not answering; the "
+            f"record is not necessarily missing. First bytes: {body[:80]!r}"
+        ) from None
+
+
+class _PomBaseNotJSON(ValueError):
+    """PomBase answered, but not with the JSON its API documents."""
+
+
 @register_tool("PomBaseTool")
 class PomBaseTool(BaseTool):
     """
@@ -56,6 +92,8 @@ class PomBaseTool(BaseTool):
                 "status": "error",
                 "error": f"PomBase API HTTP error: {e.response.status_code}",
             }
+        except _PomBaseNotJSON as e:
+            return {"status": "error", "error": str(e)}
         except Exception as e:
             return {
                 "status": "error",
@@ -98,7 +136,7 @@ class PomBaseTool(BaseTool):
             timeout=self.timeout,
         )
         response.raise_for_status()
-        raw = response.json()
+        raw = _decoded(response)
 
         # Extract key fields
         interpro = []
@@ -169,7 +207,7 @@ class PomBaseTool(BaseTool):
             timeout=self.timeout,
         )
         response.raise_for_status()
-        all_genes = response.json()
+        all_genes = _decoded(response)
 
         # Search by gene name, systematic ID, or product description
         # gene_summaries returns a list of dicts (not a dict)
@@ -231,7 +269,7 @@ class PomBaseTool(BaseTool):
             timeout=self.timeout,
         )
         response.raise_for_status()
-        raw = response.json()
+        raw = _decoded(response)
 
         # Extract phenotype annotations from cv_annotations
         phenotypes = []
@@ -289,7 +327,7 @@ class PomBaseTool(BaseTool):
             timeout=self.timeout,
         )
         response.raise_for_status()
-        return response.json()
+        return _decoded(response)
 
     def _gene_orthologs(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Get human and S. cerevisiae orthologs of a fission-yeast gene."""
