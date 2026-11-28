@@ -293,7 +293,7 @@
   {
     "name": "PubMLST_type_sequence",
     "type": "PubMLSTTool",
-    "description": "Type a DNA sequence against a PubMLST scheme: find the exact allele match at each locus and, when every locus matches and the combination is defined, the sequence type (ST) and fields such as clonal complex. The sequence can be one locus or a FASTA of assembly contigs (raw DNA or FASTA text). Set partial_matches=true to also get the closest allele, identity and mismatches for loci with no exact match (novel alleles). Example: database='pubmlst_neisseria_seqdef', scheme_id=1, sequence=<7 MLST loci of an isolate> gives ST 11, ST-11 complex.",
+    "description": "Type a DNA sequence against a PubMLST scheme: find the exact allele match at each locus and, when every locus matches and the combination is defined, the sequence type (ST) and fields such as clonal complex. The sequence can be one locus or a FASTA of assembly contigs (raw DNA or FASTA text). Set partial_matches=true to also get the closest allele, identity and mismatches for loci with no exact match (novel alleles). Requires a PubMLST API account: since 2026-11-28 PubMLST answers sequence queries with HTTP 401 'Sequence queries require API authentication', and ToolUniverse carries no PubMLST credentials, so this tool cannot return a typing result here -- it reports the 401 and where to request access (https://pubmlst.org/site-accounts). The read-only tools need no account: PubMLST_get_profile gives the alleles and clonal complex of a sequence type you already know (database='pubmlst_neisseria_seqdef', scheme_id=1, st=11 gives the ST-11 complex profile).",
     "fields": {
       "operation": "type_sequence"
     },
