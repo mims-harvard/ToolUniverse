@@ -171,6 +171,16 @@ _CHALLENGE_MARKERS = (
     # Cloudflare's, when the header is absent but the page is not
     "just a moment",
     "enable javascript and cookies to continue",
+    # Sucuri/GoDaddy's sgcaptcha, which conoserver.org serves: HTTP 202 and
+    # 204 bytes whose only content is a meta refresh to
+    # "/.well-known/sgcaptcha/?r=...&y=ipc:<client ip>:<token>". There is no
+    # sentence in it to match -- no title, no body text -- so the path is the
+    # marker. Measured 2026-11-28 on
+    # https://www.conoserver.org/download/conoserver_protein.xml.gz, which
+    # answered 202 + that HTML where the tool expected 857 KB of gzip, and the
+    # tool reported "Not a gzipped file (b'<h')".
+    "/.well-known/sgcaptcha",
+    "sgcaptcha",
 )
 
 
