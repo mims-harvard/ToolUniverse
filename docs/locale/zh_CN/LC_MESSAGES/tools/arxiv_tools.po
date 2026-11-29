@@ -29,15 +29,15 @@ msgid ""
 "**Configuration File**: ``arxiv_tools.json`` **Tool Type**: Local **Tools "
 "Count**: 1"
 msgstr ""
-"**配置文件**：``arxiv_tools.json``  \n"
-"**工具类型**：本地  \n"
-"**工具数量**：1"
+"**配置文件**\\ ：``arxiv_tools.json``  \n"
+"**工具类型**\\ ：本地  \n"
+"**工具数量**\\ ：1"
 
 #: ../../tools/arxiv_tools.rst:8 bfd1369bc1134948912b6dfebe9daf19
 msgid ""
 "This page contains all tools defined in the ``arxiv_tools.json`` "
 "configuration file."
-msgstr "此页面包含在``arxiv_tools.json``配置文件中定义的所有工具。"
+msgstr "此页面包含在``arxiv_tools.json``\\ 配置文件中定义的所有工具。"
 
 #: ../../tools/arxiv_tools.rst:11 7723c614ea10463c9b93b93ced3cd576
 msgid "Available Tools"
@@ -45,7 +45,7 @@ msgstr "可用工具"
 
 #: ../../tools/arxiv_tools.rst:14 9f9bfc76916847e6b247260b744e8318
 msgid "**ArXiv_search_papers** (Type: ArXivTool)"
-msgstr "**ArXiv_search_papers**（类型：ArXiv工具）"
+msgstr "**ArXiv_search_papers**\\ （类型：ArXiv工具）"
 
 #: ../../tools/arxiv_tools.rst:16 46e1036229ca4265a824a018339635fb
 msgid ""
@@ -63,18 +63,18 @@ msgstr "**工具信息：**"
 
 #: ../../tools/arxiv_tools.rst:22 f277ca3b4d6947d3bab1ddc23803b9c5
 msgid "**Name**: ``ArXiv_search_papers``"
-msgstr "**名称**：``ArXiv_search_papers``"
+msgstr "**名称**\\ ：``ArXiv_search_papers``"
 
 #: ../../tools/arxiv_tools.rst:23 0c3711bcb8054e5999674929eda237a0
 msgid "**Type**: ``ArXivTool``"
-msgstr "**类型**：``ArXivTool``"
+msgstr "**类型**\\ ：``ArXivTool``"
 
 #: ../../tools/arxiv_tools.rst:24 8847b0d7bc434697bed6c7f6bb656fdd
 msgid ""
 "**Description**: Search arXiv for papers by keyword using the public arXiv "
 "API. Returns papers with title, abstract, authors, publication date, "
 "category, and URL."
-msgstr "**描述**：使用公共 arXiv API 根据关键词搜索 arXiv 论文。返回包含标题、摘要、作者、发布日期、分类及链接的论文信息。"
+msgstr "**描述**\\ ：使用公共 arXiv API 根据关键词搜索 arXiv 论文。返回包含标题、摘要、作者、发布日期、分类及链接的论文信息。"
 
 #: ../../tools/arxiv_tools.rst:26 59aff00597884133a38a01c61c19b69f
 msgid "**Parameters:**"
@@ -84,26 +84,26 @@ msgstr "**参数：**"
 msgid ""
 "``query`` (string) (required) Search query for arXiv papers. Use keywords "
 "separated by spaces to refine your search."
-msgstr "``query``（字符串）（必填）用于搜索arXiv论文的查询词。使用空格分隔的关键词以细化搜索结果。"
+msgstr "``query``\\ （字符串）（必填）用于搜索arXiv论文的查询词。使用空格分隔的关键词以细化搜索结果。"
 
 #: ../../tools/arxiv_tools.rst:31 38a38957fca243fe858b6c410a5b9977
 msgid ""
 "``limit`` (integer) (optional) Number of papers to return. This sets the "
 "maximum number of papers retrieved from arXiv."
-msgstr "``limit``（整数）（可选）返回的论文数量。此参数设置从arXiv检索的论文最大数量。"
+msgstr "``limit``\\ （整数）（可选）返回的论文数量。此参数设置从arXiv检索的论文最大数量。"
 
 #: ../../tools/arxiv_tools.rst:34 985a57624f8545b997ff1c5793fd0e9e
 msgid ""
 "``sort_by`` (string) (optional) Sort order for results. Options: "
 "'relevance', 'lastUpdatedDate', 'submittedDate'"
 msgstr ""
-"``sort_by``（字符串）（可选）结果的排序方式。选项包括：'relevance'（相关性）、'lastUpdatedDate'（最后更新日期）、'submittedDate'（提交日期）"
+"``sort_by``\\ （字符串）（可选）结果的排序方式。选项包括：'relevance'（相关性）、'lastUpdatedDate'（最后更新日期）、'submittedDate'（提交日期）"
 
 #: ../../tools/arxiv_tools.rst:37 85afc4211cf44d47a4fcc669dac7e222
 msgid ""
 "``sort_order`` (string) (optional) Sort direction. Options: 'ascending', "
 "'descending'"
-msgstr "``sort_order``（字符串）（可选）排序方向。选项：‘ascending’、‘descending’"
+msgstr "``sort_order``\\ （字符串）（可选）排序方向。选项：‘ascending’、‘descending’"
 
 #: ../../tools/arxiv_tools.rst:40 1cedbddd0f0d498580d0bc8d2ace4e34
 msgid "**Example Usage:**"

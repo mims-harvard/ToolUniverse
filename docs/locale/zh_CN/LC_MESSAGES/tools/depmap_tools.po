@@ -29,9 +29,9 @@ msgid ""
 "**Configuration File**: ``remote_tools/depmap_tools.json`` **Tool Type**:"
 " Remote **Tools Count**: 1"
 msgstr ""
-"**配置文件**：``remote_tools/depmap_tools.json``  \n"
-"**工具类型**：远程  \n"
-"**工具数量**：1"
+"**配置文件**\\ ：``remote_tools/depmap_tools.json``  \n"
+"**工具类型**\\ ：远程  \n"
+"**工具数量**\\ ：1"
 
 #: ../../tools/depmap_tools.rst:8 16e4fb575a66447caef16eaf7b823b3b
 msgid ""
@@ -45,7 +45,7 @@ msgstr "可用工具"
 
 #: ../../tools/depmap_tools.rst:14 0df3a82b5fd74296b1bc06dbbd904777
 msgid "**compute_depmap24q2_gene_correlations** (Type: RemoteTool)"
-msgstr "**compute_depmap24q2_gene_correlations**（类型：远程工具）"
+msgstr "**compute_depmap24q2_gene_correlations**\\ （类型：远程工具）"
 
 #: ../../tools/depmap_tools.rst:16 d195265a6a9a48fbb756ee6a3aeaa578
 msgid ""
@@ -63,11 +63,11 @@ msgstr "**工具信息：**"
 
 #: ../../tools/depmap_tools.rst:22 059ffe51b5c74145aec82a3a78d7c50d
 msgid "**Name**: ``compute_depmap24q2_gene_correlations``"
-msgstr "**名称**：``compute_depmap24q2_gene_correlations``"
+msgstr "**名称**\\ ：``compute_depmap24q2_gene_correlations``"
 
 #: ../../tools/depmap_tools.rst:23 e34693680dc242c995844e37df960cab
 msgid "**Type**: ``RemoteTool``"
-msgstr "**类型**：``RemoteTool``"
+msgstr "**类型**\\ ：``RemoteTool``"
 
 #: ../../tools/depmap_tools.rst:24 7dc140830f1c4d6cbe84f8a3570f24ec
 msgid ""
@@ -78,7 +78,7 @@ msgid ""
 "effects, providing insights into genetic dependencies and synthetic "
 "lethal relationships."
 msgstr ""
-"**描述**：分析来自DepMap CRISPR敲除筛选数据的基因-基因相关性。本工具使用DepMap "
+"**描述**\\ ：分析来自DepMap CRISPR敲除筛选数据的基因-基因相关性。本工具使用DepMap "
 "24Q2数据集中1,320多个癌细胞系的实证细胞活力数据验证基因交互作用。它能够判断两个基因的敲除效应是否相关，从而提供关于基因依赖性和合成致死关系的见解。"
 
 #: ../../tools/depmap_tools.rst:26 6b0ac59da2bb4db7b74e13753a8cd1f5
@@ -89,14 +89,14 @@ msgstr "**参数：**"
 msgid ""
 "``gene_a`` (string) (required) First gene symbol for correlation analysis"
 " (e.g., 'BRAF', 'TP53'). Must use standard HUGO gene nomenclature."
-msgstr "``gene_a``（字符串）（必填）用于相关性分析的第一个基因符号（例如：'BRAF'、'TP53'）。必须使用标准的HUGO基因命名法。"
+msgstr "``gene_a``\\ （字符串）（必填）用于相关性分析的第一个基因符号（例如：'BRAF'、'TP53'）。必须使用标准的HUGO基因命名法。"
 
 #: ../../tools/depmap_tools.rst:31 122ec370b70c46019b4a18898d9bbe5b
 msgid ""
 "``gene_b`` (string) (required) Second gene symbol for correlation "
 "analysis (e.g., 'MAPK1', 'MDM2'). Must use standard HUGO gene "
 "nomenclature."
-msgstr "``gene_b``（字符串）（必填）用于相关性分析的第二个基因符号（例如：'MAPK1'、'MDM2'）。必须使用标准的HUGO基因命名法。"
+msgstr "``gene_b``\\ （字符串）（必填）用于相关性分析的第二个基因符号（例如：'MAPK1'、'MDM2'）。必须使用标准的HUGO基因命名法。"
 
 #: ../../tools/depmap_tools.rst:34 48342c6872084711a48df876d0075c15
 #, fuzzy
@@ -104,7 +104,7 @@ msgid ""
 "``data_dir`` (string) (required) Path to directory containing DepMap "
 "correlation matrices. If None, uses DEPMAP_DATA_PATH/depmap_24q2."
 msgstr ""
-"``data_dir``（字符串）（可选）包含 DepMap 相关矩阵的目录路径。如果为 None，则使用 "
+"``data_dir``\\ （字符串）（可选）包含 DepMap 相关矩阵的目录路径。如果为 None，则使用 "
 "DEPMAP_DATA_PATH/depmap_24q2。"
 
 #: ../../tools/depmap_tools.rst:37 02c52c90f48b4173bc5fb22942709668

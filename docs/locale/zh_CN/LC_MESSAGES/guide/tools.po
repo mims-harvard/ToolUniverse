@@ -822,19 +822,19 @@ msgstr "优化策略"
 
 #: ../../guide/tools.rst:818 8bcfbb03ea2845cbb7f3c4897ad9c7b3
 msgid "**Use specific queries**: More specific queries return faster"
-msgstr "**使用特定查询**：更具体的查询可以更快返回结果"
+msgstr "**使用特定查询**\\ ：更具体的查询可以更快返回结果"
 
 #: ../../guide/tools.rst:819 793a6b8494b64796a1dbf88791385cb6
 msgid "**Limit results**: Use ``limit`` parameter to control result size"
-msgstr "**限制结果**：使用 ``limit`` 参数来控制结果大小"
+msgstr "**限制结果**\\ ：使用 ``limit`` 参数来控制结果大小"
 
 #: ../../guide/tools.rst:820 3a793a82c95b4564b5e5bb5eb42c2955
 msgid "**Cache results**: Enable caching for repeated queries"
-msgstr "**缓存结果**：启用缓存以加速重复查询"
+msgstr "**缓存结果**\\ ：启用缓存以加速重复查询"
 
 #: ../../guide/tools.rst:821 b15b08b3679c4cb788788fcc3c6d00da
 msgid "**Batch when possible**: Some tools support batch operations"
-msgstr "**尽量批量处理**：某些工具支持批量操作"
+msgstr "**尽量批量处理**\\ ：某些工具支持批量操作"
 
 #: ../../guide/tools.rst:824 6274993e2d9e4dfcb85628723aa7ead0
 msgid "Rate Limiting"
@@ -866,7 +866,7 @@ msgid ""
 "**ML Models**: - Remote execution reduces local resource requirements - "
 "Batch predictions when possible - Cache results for expensive computations"
 msgstr ""
-"**ML 模型**：  \n"
+"**ML 模型**\\ ：  \n"
 "- 远程执行可减少本地资源需求  \n"
 "- 尽可能进行批量预测  \n"
 "- 对于高成本计算结果进行缓存"
@@ -876,7 +876,7 @@ msgid ""
 "**APIs**: - Respect rate limits and implement backoff - Use pagination for "
 "large datasets - Cache frequent queries"
 msgstr ""
-"**API**：  \n"
+"**API**\\ ：  \n"
 "- 遵守速率限制并实现退避机制  \n"
 "- 对于大型数据集使用分页  \n"
 "- 对频繁查询结果进行缓存"
@@ -886,7 +886,7 @@ msgid ""
 "**Databases**: - Use specific field queries instead of full searches - "
 "Implement result limits for exploration - Index frequently accessed data"
 msgstr ""
-"**数据库**：  \n"
+"**数据库**\\ ：  \n"
 "- 使用特定字段查询代替全文搜索  \n"
 "- 为数据检索设置结果限制  \n"
 "- 为经常访问的数据建立索引"
@@ -896,7 +896,7 @@ msgid ""
 "**Agents**: - Configure appropriate timeout values - Use streaming for long-"
 "running tasks - Implement progress monitoring"
 msgstr ""
-"**代理**：  \n"
+"**代理**\\ ：  \n"
 "- 配置适当的超时值  \n"
 "- 对于长时间运行的任务使用流式处理  \n"
 "- 实现进度监控"
@@ -907,28 +907,28 @@ msgstr "最佳实践"
 
 #: ../../guide/tools.rst:883 4337340745214b72a440f177c3b8bcd5
 msgid "**Tool Selection**: Choose the right tool for your specific use case"
-msgstr "**工具选择**：根据您的具体使用场景选择合适的工具"
+msgstr "**工具选择**\\ ：根据您的具体使用场景选择合适的工具"
 
 #: ../../guide/tools.rst:884 3f4b826a2384492ab8d371a88e5d1098
 msgid "**Rate Limiting**: Respect API rate limits to avoid blocking"
-msgstr "**速率限制**：遵守 API 速率限制以避免被阻止"
+msgstr "**速率限制**\\ ：遵守 API 速率限制以避免被阻止"
 
 #: ../../guide/tools.rst:885 aa4c38f7948a4eeeb1a1049aaf82281d
 msgid "**Error Handling**: Always handle potential API errors gracefully"
-msgstr "**错误处理**：始终以优雅的方式处理潜在的 API 错误"
+msgstr "**错误处理**\\ ：始终以优雅的方式处理潜在的 API 错误"
 
 #: ../../guide/tools.rst:886 32b54bcc87f04a50ac50c03618c76de6
 msgid "**Caching**: Use caching for frequently accessed data"
-msgstr "**缓存**：对经常访问的数据使用缓存"
+msgstr "**缓存**\\ ：对经常访问的数据使用缓存"
 
 #: ../../guide/tools.rst:887 03894c69a31a460cac91704c92bbd03e
 msgid ""
 "**Batch Processing**: Use batch operations when available for efficiency"
-msgstr "**批量处理**：在可能的情况下使用批量操作以提高效率"
+msgstr "**批量处理**\\ ：在可能的情况下使用批量操作以提高效率"
 
 #: ../../guide/tools.rst:888 f0f2d2f4cb8148d3b6a64136919b4e9c
 msgid "**Configuration**: Configure tools appropriately for your environment"
-msgstr "**配置**：根据您的环境适当配置工具"
+msgstr "**配置**\\ ：根据您的环境适当配置工具"
 
 #: ../../guide/tools.rst:891 5f12f10e825b49489c238e8a3bf5f35a
 msgid "Tool Discovery & Selection"
@@ -965,11 +965,11 @@ msgid ""
 "scheduling - **Cloud Services**: Distributed computing and storage - "
 "**Compliance Tools**: Regulatory and ethics validation"
 msgstr ""
-"**计划类别**：  \n"
-"- **可视化工具**：交互式绘图和仪表板生成  \n"
-"- **工作流引擎**：高级编排和调度  \n"
-"- **云服务**：分布式计算和存储  \n"
-"- **合规工具**：法规与伦理验证"
+"**计划类别**\\ ：  \n"
+"- **可视化工具**\\ ：交互式绘图和仪表板生成  \n"
+"- **工作流引擎**\\ ：高级编排和调度  \n"
+"- **云服务**\\ ：分布式计算和存储  \n"
+"- **合规工具**\\ ：法规与伦理验证"
 
 #: ../../guide/tools.rst:963 22a4c2bc792f4f94ad59501b7620f574
 msgid ""
@@ -977,7 +977,7 @@ msgid ""
 "assurance processes - Community voting and validation - Maintenance and "
 "updates"
 msgstr ""
-"**社区贡献**：  \n"
+"**社区贡献**\\ ：  \n"
 "- 工具提交指南  \n"
 "- 质量保证流程  \n"
 "- 社区投票与验证  \n"
@@ -993,18 +993,18 @@ msgstr "现在您已经了解有哪些可用的工具："
 
 #: ../../guide/tools.rst:974 991a62623b034ae28349ea622494f9c4
 msgid "🚀 **Try Examples**: :doc:`examples` - See tools in action"
-msgstr "🚀 **尝试示例**：:doc:`examples` - 查看工具的实际应用"
+msgstr "🚀 **尝试示例**\\ ：:doc:`examples` - 查看工具的实际应用"
 
 #: ../../guide/tools.rst:975 72436b98d1b2432cb4b51fade84fada8
 msgid ""
 "🔬 **Build Workflows**: :doc:`scientific_workflows` - Combine tools for "
 "research"
-msgstr "🔬 **构建工作流**：:doc:`scientific_workflows` - 组合工具以支持研究"
+msgstr "🔬 **构建工作流**\\ ：:doc:`scientific_workflows` - 组合工具以支持研究"
 
 #: ../../guide/tools.rst:976 3aa3b199b5744d2daaa44fd6fdf1dfd2
 msgid ""
 "⚡ **Optimize**: :doc:`best_practices` - Performance and production tips"
-msgstr "⚡ **优化**：:doc:`best_practices` - 性能与生产环境优化提示"
+msgstr "⚡ **优化**\\ ：:doc:`best_practices` - 性能与生产环境优化提示"
 
 #: ../../guide/tools.rst:977 7c9d5b7650454597b93f9945d2b42c61
 msgid ""
@@ -1016,7 +1016,7 @@ msgstr "🛠️ **创建自定义工具**: :doc:`../tutorials/custom_tools` - �
 msgid ""
 "**Discovery tip**: Use the AI-powered tool discovery features to find the "
 "right tools for your specific research questions!"
-msgstr "**发现提示**：使用人工智能驱动的工具发现功能，找到适合您特定研究问题的正确工具！"
+msgstr "**发现提示**\\ ：使用人工智能驱动的工具发现功能，找到适合您特定研究问题的正确工具！"
 
 #: ../../guide/tools.rst:983 06664afd699c4c9db110298264f7403e
 msgid ""
@@ -1025,5 +1025,5 @@ msgid ""
 "orchestrate complex workflows, while databases and embedding stores enable "
 "efficient information management."
 msgstr ""
-"**工具生态系统协同**：这八个类别旨在协同工作。API 提供数据访问，ML "
+"**工具生态系统协同**\\ ：这八个类别旨在协同工作。API 提供数据访问，ML "
 "模型增加智能，代理负责协调复杂的工作流，而数据库和嵌入存储支持高效的信息管理。"

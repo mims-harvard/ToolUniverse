@@ -29,6 +29,7 @@ class iPTMnetTool(BaseTool):
     Tool for querying the iPTMnet PTM network database.
 
     Supported operations:
+
     - search: Search proteins by name/keyword with role and PTM type filters
     - get_ptm_sites: Get all PTM sites for a protein (phosphorylation, etc.)
     - get_proteoforms: Get proteoform records with specific PTM combinations

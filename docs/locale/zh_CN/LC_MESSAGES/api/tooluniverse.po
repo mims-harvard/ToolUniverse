@@ -461,7 +461,7 @@ msgstr "用于测试目的访问内部缓存。"
 msgid ""
 "Check if a tool's required API keys are available. Also supports "
 "optional_api_keys where at least one key from the list must be available."
-msgstr "检查工具所需的 API 密钥是否可用。同时支持 `optional_api_keys`，其中列表中的至少一个密钥必须可用。"
+msgstr "检查工具所需的 API 密钥是否可用。同时支持 `optional_api_keys`\\ ，其中列表中的至少一个密钥必须可用。"
 
 #: 26dbc2b0a9714c989c08a826761f3e11 b4fbdc4f70394e559c8f15358d3e0dcf of
 #: tooluniverse.execute_function.ToolUniverse._check_api_key_requirements:4
@@ -831,7 +831,7 @@ msgstr "最大并行工作线程数；值 <=1 时将回退到顺序执行。"
 #: 16f94931fceb40998ec815357e2fac9a 32a4490b3a1644b29ee26d5cfc5cb302 of
 #: tooluniverse.execute_function.ToolUniverse._execute_function_call_list:8
 msgid "List of results aligned with ``function_calls`` order."
-msgstr "与``function_calls``顺序对齐的结果列表。"
+msgstr "与``function_calls``\\ 顺序对齐的结果列表。"
 
 #: 340e7689807a467e81554e396596730c 58602c9306da43ff8bb644f15d5321b6 of
 #: tooluniverse.execute_function.ToolUniverse._execute_tool_with_stream:1
@@ -4739,7 +4739,7 @@ msgstr "关键功能："
 msgid ""
 "🔬 **Scientific Tool Integration**: Native access to 350+ specialized tools "
 "covering"
-msgstr "🔬 **科学工具集成**：原生支持访问350多种专业工具，涵盖"
+msgstr "🔬 **科学工具集成**\\ ：原生支持访问350多种专业工具，涵盖"
 
 #: 64aa96c204ba473182321f9172a5631f 8515240122014983b72bc2b8fd11de2c of
 #: tooluniverse.smcp.SMCP:16
@@ -4753,7 +4753,7 @@ msgstr "科学数据库、文献检索、临床数据、基因组学、蛋白质
 msgid ""
 "🧠 **AI-Powered Tool Discovery**: Multi-tiered intelligent search system "
 "using:"
-msgstr "🧠 **AI 驱动的工具发现**：使用多层次智能搜索系统："
+msgstr "🧠 **AI 驱动的工具发现**\\ ：使用多层次智能搜索系统："
 
 #: 706e2aba2f774354b8bff70628d91e43 99b435fb5ea64df78e7c72aafc8e9428 of
 #: tooluniverse.smcp.SMCP:20
@@ -4777,13 +4777,13 @@ msgstr "关键词搜索：作为可靠的备用方案，进行简单的文本匹
 msgid ""
 "📡 **Full MCP Protocol Support**: Complete implementation of MCP "
 "specification with:"
-msgstr "📡 **全面支持MCP协议**：完整实现MCP规范，包括："
+msgstr "📡 **全面支持MCP协议**\\ ：完整实现MCP规范，包括："
 
 #: d2093ec944cb4985ad895666106810ee e81c49b9ef044b4292604e3011c4e305 of
 #: tooluniverse.smcp.SMCP:25
 #, fuzzy
 msgid "Standard methods (tools/list, tools/call, resources/*, prompts/*)"
-msgstr "标准方法（tools/list、tools/call、resources/*、prompts/*）"
+msgstr "标准方法（tools/list、tools/call、resources/*、prompts/*\\ ）"
 
 #: 0d99b88371b841fcb0ffefc65d56c254 4a553345069f400c9a9d8dd12f5f09ef
 #: eef32b38545b4367a75b2f6555ca9474 of tooluniverse.smcp:76
@@ -4805,7 +4805,7 @@ msgstr "JSON-RPC 2.0 兼容性与正确的错误处理"
 #: tooluniverse.smcp.SMCP:30
 msgid ""
 "⚡ **High-Performance Architecture**: Production-ready features including:"
-msgstr "⚡ **高性能架构**：包含可用于生产环境的功能："
+msgstr "⚡ **高性能架构**\\ ：包含可用于生产环境的功能："
 
 #: a2b4fb95f8ea472e9e8ec4b161cfbbdc b21d56a05bc841d4914804f31c18e236 of
 #: tooluniverse.smcp.SMCP:31
@@ -4831,7 +4831,7 @@ msgstr "全面的错误处理与恢复"
 #: tooluniverse.smcp.SMCP:36
 msgid ""
 "🔧 **Developer-Friendly**: Simplified configuration and deployment with:"
-msgstr "🔧 **开发者友好**：通过以下方式简化配置和部署："
+msgstr "🔧 **开发者友好**\\ ：通过以下方式简化配置和部署："
 
 #: 63384185096d4cb2ac7bbd8720b08eb3 88e1c6e66bcc40daa17e1dee45e83933 of
 #: tooluniverse.smcp.SMCP:37
@@ -5532,17 +5532,17 @@ msgstr "搜索词"
 #: 3441aca0209f413d8939d35d866c00a4 ab69e6f1b8314d64a641074aa06e2446 of
 #: tooluniverse.smcp.SMCP._add_search_tools:48
 msgid "**Preference**: ToolFinderLLM (most intelligent, cost-optimized)"
-msgstr "**偏好**：ToolFinderLLM（最智能，成本优化）"
+msgstr "**偏好**\\ ：ToolFinderLLM（最智能，成本优化）"
 
 #: 46f3c181528048a3a801f45b26b921d2 8851c1c3e70147b4b78e7eaf15525c0c of
 #: tooluniverse.smcp.SMCP._add_search_tools:49
 msgid "**Fallback**: Tool_RAG (semantic similarity)"
-msgstr "**回退**：Tool_RAG（语义相似度）"
+msgstr "**回退**\\ ：Tool_RAG（语义相似度）"
 
 #: 8ef491d2f92144ac89f54b9f55c9c352 b88cdabd236d45528d2e8d543fe03570 of
 #: tooluniverse.smcp.SMCP._add_search_tools:50
 msgid "**Final**: Simple keyword matching (always works)"
-msgstr "**最终**：简单的关键词匹配（始终有效）"
+msgstr "**最终**\\ ：简单的关键词匹配（始终有效）"
 
 #: 36b42150b3d94b588d27516a710a5a68 55bb8f4baab84fd680683e84276cd296 of
 #: tooluniverse.smcp.SMCP._add_search_tools:53
@@ -6795,7 +6795,7 @@ msgstr "自定义科学方法（tools/find, tools/search）"
 #: tooluniverse.smcp.SMCP._register_custom_mcp_methods:17
 #, fuzzy
 msgid "Standard MCP methods (tools/list, tools/call) are handled by FastMCP"
-msgstr "标准方法（tools/list、tools/call、resources/*、prompts/*）"
+msgstr "标准方法（tools/list、tools/call、resources/*、prompts/*\\ ）"
 
 #: 0113e8fede2d4f548120e6d64f033c3e 940c912049eb40a98c7b76b627d52c35 of
 #: tooluniverse.smcp.SMCP._register_custom_mcp_methods:18
@@ -8057,32 +8057,32 @@ msgstr "使用此功能的优势："
 #, fuzzy
 msgid ""
 "**Simplified Setup**: Reduces boilerplate code for common configurations"
-msgstr "**简化设置**：减少常见配置的样板代码"
+msgstr "**简化设置**\\ ：减少常见配置的样板代码"
 
 #: 16dab5b5d1eb40daa927f51d4f114708 c125dec697fc4e1fb11cd5e5ba5ee578 of
 #: tooluniverse.smcp.create_smcp_server:95
 #, fuzzy
 msgid "**Best Practices**: Applies recommended settings automatically"
-msgstr "**最佳实践**：自动应用推荐设置"
+msgstr "**最佳实践**\\ ：自动应用推荐设置"
 
 #: 23b077edc8e54c129afc4125aeb017d7 b2f7038f27be4347bac2f27fd5307f79 of
 #: tooluniverse.smcp.create_smcp_server:96
 #, fuzzy
 msgid "**Consistent Naming**: Encourages good server naming conventions"
-msgstr "**一致性命名**：鼓励采用良好的服务器命名规范"
+msgstr "**一致性命名**\\ ：鼓励采用良好的服务器命名规范"
 
 #: 18479950704e4a1cbb5a6218a6a3c7c0 fca12d75cf6a4ad5b98730e168f4d002 of
 #: tooluniverse.smcp.create_smcp_server:97
 #, fuzzy
 msgid ""
 "**Future-Proof**: Will include new recommended defaults in future versions"
-msgstr "**面向未来**：将在未来版本中包含新的推荐默认设置"
+msgstr "**面向未来**\\ ：将在未来版本中包含新的推荐默认设置"
 
 #: 15a2c2b8349942c286c77b350cd1bfa8 864925c151394c85bc47ca0d0c0d0649 of
 #: tooluniverse.smcp.create_smcp_server:98
 #, fuzzy
 msgid "**Documentation**: Provides clear examples and guidance"
-msgstr "**文档**：提供清晰的示例和指导"
+msgstr "**文档**\\ ：提供清晰的示例和指导"
 
 #: 9715ed0981aa4cf88ee54b26fe5aa9ee edadcce9472c47899defe56ba495b2af of
 #: tooluniverse.smcp.create_smcp_server:101
@@ -8853,13 +8853,13 @@ msgid ""
 "categories to filter by"
 msgstr ""
 "包含以下内容的字典：  \n"
-"- **description**（字符串，可选）：用于查询工具的消息（对应“message”）  \n"
-"- **limit**（整数，可选）：返回的工具数量（对应“rag_num”）。默认为5。  \n"
-"- **picked_tool_names**（列表，可选）：预先选择要处理的工具名称  \n"
-"- **return_call_result**（布尔值，可选）：是否同时返回提示和名称。默认为False。  \n"
-"- **return_format**（字符串，可选）：返回格式为“json”（默认）或“legacy”（旧格式）  \n"
-"- **return_list_only**（布尔值，可选）：是否仅以列表形式返回工具规格  \n"
-"- **categories**（列表，可选）：用于筛选的工具类别列表"
+"- **description**\\ （字符串，可选）：用于查询工具的消息（对应“message”）  \n"
+"- **limit**\\ （整数，可选）：返回的工具数量（对应“rag_num”）。默认为5。  \n"
+"- **picked_tool_names**\\ （列表，可选）：预先选择要处理的工具名称  \n"
+"- **return_call_result**\\ （布尔值，可选）：是否同时返回提示和名称。默认为False。  \n"
+"- **return_format**\\ （字符串，可选）：返回格式为“json”（默认）或“legacy”（旧格式）  \n"
+"- **return_list_only**\\ （布尔值，可选）：是否仅以列表形式返回工具规格  \n"
+"- **categories**\\ （列表，可选）：用于筛选的工具类别列表"
 
 #: 1a2df8a4a2a94a10b1231babcfce2e6c 73b665e9e2e84a839ae9d4f0d415b483 of
 #: tooluniverse.url_tool.URLHTMLTagTool:1
@@ -9055,7 +9055,7 @@ msgid ""
 "Bases: :py:class:`~tooluniverse.base_tool.BaseTool`, "
 ":py:class:`~tooluniverse.mcp_client_tool.BaseMCPClient`"
 msgstr ""
-"基础类：:py:class:`~tooluniverse.base_tool.BaseTool`，:py:class:`~tooluniverse.mcp_client_tool.BaseMCPClient`"
+"基础类：:py:class:`~tooluniverse.base_tool.BaseTool`\\ ，:py:class:`~tooluniverse.mcp_client_tool.BaseMCPClient`"
 
 #: 44c7828c4faa48adb911420305d186d4 bfb7e51a2f6448469a550bbbd80c708d of
 #: tooluniverse.mcp_client_tool.MCPClientTool:1
@@ -9215,10 +9215,10 @@ msgid ""
 "load_database: Load existing database from path"
 msgstr ""
 "统一嵌入式数据库工具，支持多种操作：  \n"
-"- **create_from_docs**：从文档创建新数据库  \n"
-"- **add_docs**：向现有数据库添加文档  \n"
-"- **search**：搜索相似文档  \n"
-"- **load_database**：从路径加载现有数据库"
+"- **create_from_docs**\\ ：从文档创建新数据库  \n"
+"- **add_docs**\\ ：向现有数据库添加文档  \n"
+"- **search**\\ ：搜索相似文档  \n"
+"- **load_database**\\ ：从路径加载现有数据库"
 
 #: 4c087b0c384d434cb0d30e60e1542438 4e29def7df804110a7df5cf4cbddc366 of
 #: tooluniverse.embedding_database.EmbeddingDatabase._add_documents:1
@@ -9534,11 +9534,11 @@ msgid ""
 "categories (list, optional): List of tool categories to filter by"
 msgstr ""
 "包含以下内容的字典：  \n"
-"- **description**（字符串，可选）：查询消息，用于查找工具（对应“message”）  \n"
-"- **limit**（整数，可选）：返回的工具数量（对应“rag_num”）。默认为 5。  \n"
-"- **picked_tool_names**（列表，可选）：预先选择的工具名称，用于处理  \n"
-"- **return_call_result**（布尔值，可选）：是否同时返回提示和名称。默认为 False。  \n"
-"- **categories**（列表，可选）：用于筛选的工具类别列表"
+"- **description**\\ （字符串，可选）：查询消息，用于查找工具（对应“message”）  \n"
+"- **limit**\\ （整数，可选）：返回的工具数量（对应“rag_num”）。默认为 5。  \n"
+"- **picked_tool_names**\\ （列表，可选）：预先选择的工具名称，用于处理  \n"
+"- **return_call_result**\\ （布尔值，可选）：是否同时返回提示和名称。默认为 False。  \n"
+"- **categories**\\ （列表，可选）：用于筛选的工具类别列表"
 
 #: 0e346b0981d24785abdc8f32393bfab5 1f84dba8ae2647d38b8d10407da15310 of
 #: tooluniverse.alphafold_tool.AlphaFoldRESTTool:1
@@ -13908,7 +13908,7 @@ msgstr ""
 #: 50f8233da6be42b48de251abde2049ee of tooluniverse.smcp:75
 #, fuzzy
 msgid "Standard MCP methods (tools/list, tools/call, etc.)"
-msgstr "标准方法（tools/list、tools/call、resources/*、prompts/*）"
+msgstr "标准方法（tools/list、tools/call、resources/*、prompts/*\\ ）"
 
 #: 1249225fe51147a59ae60b0c87c9acc6 of tooluniverse.smcp:77
 #, fuzzy

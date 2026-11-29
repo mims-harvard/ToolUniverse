@@ -29,9 +29,9 @@ msgid ""
 "**Configuration File**: ``packages/cheminformatics_tools.json`` **Tool "
 "Type**: Local **Tools Count**: 12"
 msgstr ""
-"**配置文件**：``packages/cheminformatics_tools.json``  \n"
-"**工具类型**：本地  \n"
-"**工具数量**：12"
+"**配置文件**\\ ：``packages/cheminformatics_tools.json``  \n"
+"**工具类型**\\ ：本地  \n"
+"**工具数量**\\ ：12"
 
 #: ../../tools/cheminformatics_tools.rst:8 99ca50a485d74ca9b89a26521fab5f60
 msgid ""
@@ -45,7 +45,7 @@ msgstr "可用工具"
 
 #: ../../tools/cheminformatics_tools.rst:14 d44ab0c8ced64f2b9e7d0e7051087743
 msgid "**get_chembl_webresource_client_info** (Type: PackageTool)"
-msgstr "**get_chembl_webresource_client_info**（类型：PackageTool）"
+msgstr "**get_chembl_webresource_client_info**\\ （类型：PackageTool）"
 
 #: ../../tools/cheminformatics_tools.rst:16 cb0938bce414441db752ae898ff7652d
 msgid ""
@@ -80,7 +80,7 @@ msgstr "**工具信息：**"
 
 #: ../../tools/cheminformatics_tools.rst:22 10d004e8b00b450db5a052c26d6f850b
 msgid "**Name**: ``get_chembl_webresource_client_info``"
-msgstr "**名称**：``get_chembl_webresource_client_info``"
+msgstr "**名称**\\ ：``get_chembl_webresource_client_info``"
 
 #: ../../tools/cheminformatics_tools.rst:23
 #: ../../tools/cheminformatics_tools.rst:52
@@ -101,13 +101,13 @@ msgstr "**名称**：``get_chembl_webresource_client_info``"
 #: ce88c3325eca4e8f9af56dbd54ce1515 ed5ce6bbe0cc4e4c8cc79488252d61c3
 #: f9a0032a807940c4bb8e045019b63fbb
 msgid "**Type**: ``PackageTool``"
-msgstr "**类型**：``PackageTool``"
+msgstr "**类型**\\ ：``PackageTool``"
 
 #: ../../tools/cheminformatics_tools.rst:24 3c355c42ddd34a569030ecaab3cd957f
 msgid ""
 "**Description**: Get information about the chembl-webresource-client "
 "package. Python client for ChEMBL web services"
-msgstr "**描述**：获取有关 chembl-webresource-client 包的信息。用于 ChEMBL 网络服务的 Python 客户端"
+msgstr "**描述**\\ ：获取有关 chembl-webresource-client 包的信息。用于 ChEMBL 网络服务的 Python 客户端"
 
 #: ../../tools/cheminformatics_tools.rst:26
 #: ../../tools/cheminformatics_tools.rst:55
@@ -165,7 +165,7 @@ msgstr "**示例用法：**"
 
 #: ../../tools/cheminformatics_tools.rst:43 175f4d55af99416dabba1677e6b50653
 msgid "**get_cobra_info** (Type: PackageTool)"
-msgstr "**get_cobra_info**（类型：PackageTool）"
+msgstr "**get_cobra_info**\\ （类型：PackageTool）"
 
 #: ../../tools/cheminformatics_tools.rst:45 35fe26e898c54af28579e3113d5331c8
 msgid ""
@@ -185,7 +185,7 @@ msgstr "**名称**: ``get_cobra_info``"
 msgid ""
 "**Description**: Get comprehensive information about COBRApy – "
 "constraint-based metabolic modeling"
-msgstr "**描述**：获取关于COBRApy（基于约束的代谢建模）的全面信息"
+msgstr "**描述**\\ ：获取关于COBRApy（基于约束的代谢建模）的全面信息"
 
 #: ../../tools/cheminformatics_tools.rst:57
 #: ../../tools/cheminformatics_tools.rst:117
@@ -198,11 +198,11 @@ msgstr "**描述**：获取关于COBRApy（基于约束的代谢建模）的全�
 msgid ""
 "``include_examples`` (boolean) (required) Whether to include usage "
 "examples and quick start guide"
-msgstr "``include_examples``（布尔值）（可选）是否包含使用示例和快速入门指南"
+msgstr "``include_examples``\\ （布尔值）（可选）是否包含使用示例和快速入门指南"
 
 #: ../../tools/cheminformatics_tools.rst:74 54c44b3e799f4ceabf2e160a811a4f8f
 msgid "**get_datamol_info** (Type: PackageTool)"
-msgstr "**get_datamol_info**（类型：PackageTool）"
+msgstr "**get_datamol_info**\\ （类型：PackageTool）"
 
 #: ../../tools/cheminformatics_tools.rst:76 f4680a380221489d8386a4c8e33e118f
 msgid ""
@@ -222,11 +222,11 @@ msgstr "**名称**: ``get_datamol_info``"
 msgid ""
 "**Description**: Get information about the datamol package. Molecular "
 "manipulation made easy"
-msgstr "**描述**：获取有关datamol软件包的信息。轻松实现分子操作"
+msgstr "**描述**\\ ：获取有关datamol软件包的信息。轻松实现分子操作"
 
 #: ../../tools/cheminformatics_tools.rst:103 e503df69e79740819701c1896d681fce
 msgid "**get_deepchem_info** (Type: PackageTool)"
-msgstr "**get_deepchem_info**（类型：PackageTool）"
+msgstr "**get_deepchem_info**\\ （类型：PackageTool）"
 
 #: ../../tools/cheminformatics_tools.rst:105 e40d6b696b0d4cdbbbae1aa001058f10
 msgid ""
@@ -247,11 +247,11 @@ msgid ""
 "**Description**: Get comprehensive information about DeepChem – an open-"
 "source toolkit that brings advanced AI/ML techniques to drug discovery, "
 "materials science and quantum chemistry."
-msgstr "**描述**：获取关于DeepChem的全面信息——一个开源工具包，将先进的人工智能/机器学习技术应用于药物发现、材料科学和量子化学领域。"
+msgstr "**描述**\\ ：获取关于DeepChem的全面信息——一个开源工具包，将先进的人工智能/机器学习技术应用于药物发现、材料科学和量子化学领域。"
 
 #: ../../tools/cheminformatics_tools.rst:134 c1a65aad7cec4e728eff4c394a31c22a
 msgid "**get_dscribe_info** (Type: PackageTool)"
-msgstr "**get_dscribe_info**（类型：PackageTool）"
+msgstr "**get_dscribe_info**\\ （类型：PackageTool）"
 
 #: ../../tools/cheminformatics_tools.rst:136 70bafadd4b7940f78c1c9d1b080e1395
 msgid ""
@@ -265,17 +265,17 @@ msgstr "get_dscribe_info 工具规格说明"
 
 #: ../../tools/cheminformatics_tools.rst:142 71ed3ddec6664b098a1216e7393b145c
 msgid "**Name**: ``get_dscribe_info``"
-msgstr "**名称**：``get_dscribe_info``"
+msgstr "**名称**\\ ：``get_dscribe_info``"
 
 #: ../../tools/cheminformatics_tools.rst:144 3673e9f0a8f24c3c8420cfa1874a04f4
 msgid ""
 "**Description**: Get comprehensive information about DScribe – a library "
 "for generating machine-learning descriptors for materials and molecules."
-msgstr "**描述**：获取关于 DScribe 的全面信息——一个用于生成材料和分子机器学习描述符的库。"
+msgstr "**描述**\\ ：获取关于 DScribe 的全面信息——一个用于生成材料和分子机器学习描述符的库。"
 
 #: ../../tools/cheminformatics_tools.rst:165 bcffb63cf958416a9416b1f3c60aded9
 msgid "**get_molfeat_info** (Type: PackageTool)"
-msgstr "**get_molfeat_info**（类型：PackageTool）"
+msgstr "**get_molfeat_info**\\ （类型：PackageTool）"
 
 #: ../../tools/cheminformatics_tools.rst:167 f3e4ebf90d0e4cdab2b885f369d2c848
 msgid ""
@@ -289,17 +289,17 @@ msgstr "get_molfeat_info 工具规格说明"
 
 #: ../../tools/cheminformatics_tools.rst:173 db609bc782f747269820869bdee5c84b
 msgid "**Name**: ``get_molfeat_info``"
-msgstr "**名称**：``get_molfeat_info``"
+msgstr "**名称**\\ ：``get_molfeat_info``"
 
 #: ../../tools/cheminformatics_tools.rst:175 a3d67383327941afa75bdd199f6415fe
 msgid ""
 "**Description**: Get information about the molfeat package. Simple and "
 "robust molecular featurization"
-msgstr "**描述**：获取有关 molfeat 软件包的信息。简单且稳健的分子特征提取工具。"
+msgstr "**描述**\\ ：获取有关 molfeat 软件包的信息。简单且稳健的分子特征提取工具。"
 
 #: ../../tools/cheminformatics_tools.rst:194 2412900ed15741a2906b56b946318d7c
 msgid "**get_molvs_info** (Type: PackageTool)"
-msgstr "**get_molvs_info**（类型：PackageTool）"
+msgstr "**get_molvs_info**\\ （类型：PackageTool）"
 
 #: ../../tools/cheminformatics_tools.rst:196 c177532a372c48758dfd379ba3c574ba
 msgid ""
@@ -313,17 +313,17 @@ msgstr "get_molvs_info 工具规格说明"
 
 #: ../../tools/cheminformatics_tools.rst:202 95ad0404c50c46e1951303df4a1252d7
 msgid "**Name**: ``get_molvs_info``"
-msgstr "**名称**：``get_molvs_info``"
+msgstr "**名称**\\ ：``get_molvs_info``"
 
 #: ../../tools/cheminformatics_tools.rst:204 f71c5794aa1e4b5ba73aabbc0c87842e
 msgid ""
 "**Description**: Get information about the molvs package. Molecule "
 "validation and standardization"
-msgstr "**描述**：获取有关 molvs 包的信息。分子验证与标准化"
+msgstr "**描述**\\ ：获取有关 molvs 包的信息。分子验证与标准化"
 
 #: ../../tools/cheminformatics_tools.rst:223 7d95be7f1ce84c1b9e60469c7d7d1d04
 msgid "**get_mordred_info** (Type: PackageTool)"
-msgstr "**get_mordred_info**（类型：PackageTool）"
+msgstr "**get_mordred_info**\\ （类型：PackageTool）"
 
 #: ../../tools/cheminformatics_tools.rst:225 14b6aae11a404076b08e14f59e8987dc
 msgid "Get information about the mordred package. Molecular descriptor calculator"
@@ -335,17 +335,17 @@ msgstr "get_mordred_info 工具规格说明"
 
 #: ../../tools/cheminformatics_tools.rst:231 56f9c9b0e2be47fcbe87bd729cac8f7f
 msgid "**Name**: ``get_mordred_info``"
-msgstr "**名称**：``get_mordred_info``"
+msgstr "**名称**\\ ：``get_mordred_info``"
 
 #: ../../tools/cheminformatics_tools.rst:233 9fbf9615dd4648e8907b750fba71313e
 msgid ""
 "**Description**: Get information about the mordred package. Molecular "
 "descriptor calculator"
-msgstr "**描述**：获取有关mordred包的信息。分子描述符计算器"
+msgstr "**描述**\\ ：获取有关mordred包的信息。分子描述符计算器"
 
 #: ../../tools/cheminformatics_tools.rst:252 f53ca33ff1a5400f8500c4c5771d31cc
 msgid "**get_openbabel_info** (Type: PackageTool)"
-msgstr "**get_openbabel_info**（类型：PackageTool）"
+msgstr "**get_openbabel_info**\\ （类型：PackageTool）"
 
 #: ../../tools/cheminformatics_tools.rst:254 1b020d6c94de4d8e8dc2a017dcc5ec88
 msgid ""
@@ -359,17 +359,17 @@ msgstr "get_openbabel_info 工具规格说明"
 
 #: ../../tools/cheminformatics_tools.rst:260 99e2153fb9734ae496b131f4ce140e54
 msgid "**Name**: ``get_openbabel_info``"
-msgstr "**名称**：``get_openbabel_info``"
+msgstr "**名称**\\ ：``get_openbabel_info``"
 
 #: ../../tools/cheminformatics_tools.rst:262 f7ccdbafbe5b49e99401727df0458b4d
 msgid ""
 "**Description**: Get comprehensive information about OpenBabel – chemical"
 " format conversion and analysis"
-msgstr "**描述**：获取关于 OpenBabel——化学格式转换与分析的全面信息"
+msgstr "**描述**\\ ：获取关于 OpenBabel——化学格式转换与分析的全面信息"
 
 #: ../../tools/cheminformatics_tools.rst:283 ac66fc5ef957460cbdce5f59289bf08c
 msgid "**get_openchem_info** (Type: PackageTool)"
-msgstr "**get_openchem_info**（类型：PackageTool）"
+msgstr "**get_openchem_info**\\ （类型：PackageTool）"
 
 #: ../../tools/cheminformatics_tools.rst:285 8e25fd047c7e4d38920753a63c728d6b
 msgid ""
@@ -383,23 +383,23 @@ msgstr "get_openchem_info 工具规范"
 
 #: ../../tools/cheminformatics_tools.rst:291 1a1c560ff9e64295b4908c7844528163
 msgid "**Name**: ``get_openchem_info``"
-msgstr "**名称**：``get_openchem_info``"
+msgstr "**名称**\\ ：``get_openchem_info``"
 
 #: ../../tools/cheminformatics_tools.rst:293 1ae9d35ebbd54a19bcb5b0b688009c8b
 msgid ""
 "**Description**: Get comprehensive information about OpenChem – deep "
 "learning toolkit for drug discovery"
-msgstr "**描述**：获取关于 OpenChem —— 用于药物发现的深度学习工具包的全面信息"
+msgstr "**描述**\\ ：获取关于 OpenChem —— 用于药物发现的深度学习工具包的全面信息"
 
 #: ../../tools/cheminformatics_tools.rst:297 6ac68d687c3e45ffbf0655345cf7b69e
 msgid ""
 "``info_type`` (string) (required) Type of information to retrieve about "
 "OpenChem"
-msgstr "``info_type``（字符串）（必填） 要检索的关于 OpenChem 的信息类型"
+msgstr "``info_type``\\ （字符串）（必填） 要检索的关于 OpenChem 的信息类型"
 
 #: ../../tools/cheminformatics_tools.rst:314 5e62ee8a05644b31a7f5ec11c63b1209
 msgid "**get_pubchempy_info** (Type: PackageTool)"
-msgstr "**get_pubchempy_info**（类型：PackageTool）"
+msgstr "**get_pubchempy_info**\\ （类型：PackageTool）"
 
 #: ../../tools/cheminformatics_tools.rst:316 6b96f907fd194d568bc8c699d49c3b23
 msgid ""
@@ -413,17 +413,17 @@ msgstr "get_pubchempy_info 工具规格说明"
 
 #: ../../tools/cheminformatics_tools.rst:322 e9ee17880ec847de943bf8494884baf1
 msgid "**Name**: ``get_pubchempy_info``"
-msgstr "**名称**：``get_pubchempy_info``"
+msgstr "**名称**\\ ：``get_pubchempy_info``"
 
 #: ../../tools/cheminformatics_tools.rst:324 3a8b54c399ea46a788933b06c4053528
 msgid ""
 "**Description**: Get information about the pubchempy package. Python "
 "interface for PubChem REST API"
-msgstr "**描述**：获取有关 pubchempy 包的信息。PubChem REST API 的 Python 接口"
+msgstr "**描述**\\ ：获取有关 pubchempy 包的信息。PubChem REST API 的 Python 接口"
 
 #: ../../tools/cheminformatics_tools.rst:343 5b0f5e6fb5ba4f65842a86c30f4a5100
 msgid "**get_rdkit_info** (Type: PackageTool)"
-msgstr "**get_rdkit_info**（类型：PackageTool）"
+msgstr "**get_rdkit_info**\\ （类型：PackageTool）"
 
 #: ../../tools/cheminformatics_tools.rst:345 7ee0f8e4ea3541cc9b5fe23dd9d370c4
 msgid ""
@@ -437,13 +437,13 @@ msgstr "get_rdkit_info 工具规格说明"
 
 #: ../../tools/cheminformatics_tools.rst:351 efe0222a1a544ca7805654c6ce8e010f
 msgid "**Name**: ``get_rdkit_info``"
-msgstr "**名称**：``get_rdkit_info``"
+msgstr "**名称**\\ ：``get_rdkit_info``"
 
 #: ../../tools/cheminformatics_tools.rst:353 1a8f0b6a852e4ca987db61fcf71a2e47
 msgid ""
 "**Description**: Get comprehensive information about RDKit – "
 "cheminformatics and machine learning toolkit"
-msgstr "**描述**：获取关于 RDKit —— 化学信息学与机器学习工具包的全面信息"
+msgstr "**描述**\\ ：获取关于 RDKit —— 化学信息学与机器学习工具包的全面信息"
 
 #: ../../tools/cheminformatics_tools.rst:374 ad3d753fcc284748add659f411358d09
 msgid "Navigation"

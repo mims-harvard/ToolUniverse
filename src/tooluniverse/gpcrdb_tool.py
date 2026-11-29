@@ -26,6 +26,7 @@ class GPCRdbTool(BaseTool):
     Tool for querying GPCRdb GPCR database.
 
     GPCRdb provides:
+
     - GPCR protein information and classification
     - Structure data for GPCR crystal/cryo-EM structures
     - Ligand binding data
@@ -85,6 +86,7 @@ class GPCRdbTool(BaseTool):
 
         Args:
             arguments: Dict containing:
+
                 - protein: Protein entry name (e.g., adrb2_human) or UniProt accession
         """
         protein = arguments.get("protein", "")
@@ -220,6 +222,7 @@ class GPCRdbTool(BaseTool):
 
         Args:
             arguments: Dict containing:
+
                 - family: GPCR family slug (e.g., '001') or human-readable name
                   (e.g., 'Chemokine receptors'). If provided, returns proteins in
                   that family.
@@ -301,6 +304,7 @@ class GPCRdbTool(BaseTool):
 
         Args:
             arguments: Dict containing:
+
                 - protein: Protein entry name (e.g., adrb2_human) or gene symbol (e.g., ADRB2) — optional
                 - state: Receptor state filter (active, inactive, intermediate)
         """
@@ -378,6 +382,7 @@ class GPCRdbTool(BaseTool):
 
         Args:
             arguments: Dict containing:
+
                 - protein: Protein entry name (e.g., adrb2_human) or gene symbol (e.g., ADRB2)
         """
         protein = self._normalize_protein(arguments.get("protein", ""))
@@ -469,6 +474,7 @@ class GPCRdbTool(BaseTool):
 
         Args:
             arguments: Dict containing:
+
                 - protein: Protein entry name (e.g., adrb2_human) or gene symbol (e.g., ADRB2)
         """
         protein = self._normalize_protein(arguments.get("protein", ""))

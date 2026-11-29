@@ -36,8 +36,8 @@ msgid ""
 "Tutorial and have ToolUniverse installed (see :doc:`installation`). This "
 "tutorial assumes basic Python knowledge and internet access for API calls."
 msgstr ""
-"**先决条件**：您应该已经完成了 :doc:`quickstart` 教程并安装了 ToolUniverse（请参阅 "
-":doc:`installation`）。本教程假设您具备基本的 Python 知识和用于 API 调用的互联网访问权限。"
+"**先决条件**\\ ：您应该已经完成了 :doc:`quickstart` 教程并安装了 ToolUniverse（请参阅 "
+":doc:`installation`\\ ）。本教程假设您具备基本的 Python 知识和用于 API 调用的互联网访问权限。"
 
 #: ../../getting_started.rst:9 53c44ba2343640e98286776a219aa069
 msgid "🧪 Step-by-Step Tutorial"
@@ -53,19 +53,19 @@ msgstr "ToolUniverse 遵循一个简单但强大的模式："
 
 #: ../../getting_started.rst:16 d43bcb2b64954df997be8a4d416532e3
 msgid "**Initialize once**: Create a ToolUniverse instance"
-msgstr "**一次性初始化**：创建 ToolUniverse 实例"
+msgstr "**一次性初始化**\\ ：创建 ToolUniverse 实例"
 
 #: ../../getting_started.rst:17 c7559c7210644a10ab06f760799b61ae
 msgid "**Load tools**: Load available tools from various databases"
-msgstr "**加载工具**：从各种数据库加载可用工具"
+msgstr "**加载工具**\\ ：从各种数据库加载可用工具"
 
 #: ../../getting_started.rst:18 6a3cec3b67dc48299877fc3fea8bccac
 msgid "**Query tools**: Use standardized query format"
-msgstr "**查询工具**：使用标准化的查询格式"
+msgstr "**查询工具**\\ ：使用标准化的查询格式"
 
 #: ../../getting_started.rst:19 9f86edee2d98466c9d60cfb08a019839
 msgid "**Get results**: Receive structured data"
-msgstr "**获取结果**：接收结构化数据"
+msgstr "**获取结果**\\ ：接收结构化数据"
 
 #: ../../getting_started.rst:22 234780b9d70142b6963e9a77326f2b61
 msgid ""
@@ -243,7 +243,7 @@ msgstr "ToolUniverse 功能特性"
 msgid ""
 "💡 **For Python API documentation**, see the dedicated :doc:`api/modules` "
 "section."
-msgstr "💡 **有关 Python API 文档**，请参阅专门的 :doc:`api/modules` 部分。"
+msgstr "💡 **有关 Python API 文档**\\ ，请参阅专门的 :doc:`api/modules` 部分。"
 
 #: ../../getting_started.rst:236 f2a0b91bfddb437ba5fa7cbffa2f25e6
 msgid "📖 Building AI Scientists"

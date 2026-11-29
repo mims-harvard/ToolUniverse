@@ -39,7 +39,7 @@ msgid "Streaming Built-in Agentic Tools"
 msgstr "使用内置 Agentic 工具的流式功能"
 
 msgid "The ToolUniverse distribution ships with many Agentic tools, such as ``ScientificTextSummarizer`` (defined in ``agentic_tools.json``). The snippet below shows how to run it with a streaming callback using ``ToolUniverse.run``:"
-msgstr "ToolUniverse 内置了大量 Agentic 工具，例如定义在 ``agentic_tools.json`` 中的 ``ScientificTextSummarizer``。下面的示例演示如何配合 ``ToolUniverse.run`` 与回调函数实现流式输出："
+msgstr "ToolUniverse 内置了大量 Agentic 工具，例如定义在 ``agentic_tools.json`` 中的 ``ScientificTextSummarizer``\\ 。下面的示例演示如何配合 ``ToolUniverse.run`` 与回调函数实现流式输出："
 
 msgid "Key points:"
 msgstr "要点："
@@ -48,7 +48,7 @@ msgid "* Passing ``stream_callback`` tells ToolUniverse that the caller can acce
 msgstr "* 传入 ``stream_callback`` 表示调用方可以接收流式数据块。"
 
 msgid "* ``ToolUniverse.run`` accepts the same JSON structure used by MCP calls. When a callback is present the framework automatically sets ``AgenticTool.STREAM_FLAG_KEY`` in the argument dict so AgenticTool knows streaming was requested."
-msgstr "* ``ToolUniverse.run`` 接受与 MCP 调用相同的 JSON 结构。一旦提供回调，框架会自动在参数字典中设置 ``AgenticTool.STREAM_FLAG_KEY``，确保 AgenticTool 知道需要启用流式输出。"
+msgstr "* ``ToolUniverse.run`` 接受与 MCP 调用相同的 JSON 结构。一旦提供回调，框架会自动在参数字典中设置 ``AgenticTool.STREAM_FLAG_KEY``\\ ，确保 AgenticTool 知道需要启用流式输出。"
 
 msgid "* If the callback is omitted the tool still works—it simply returns one final string."
 msgstr "* 如果没有回调，工具仍会正常执行，只是一次性返回完整结果。"
@@ -60,7 +60,7 @@ msgid "Streaming via MCP / JSON Parameters"
 msgstr "在 MCP / JSON 调用中开启流式输出"
 
 msgid "When the client cannot pass a Python callback (for example, MCP or pure HTTP JSON), stream mode can be toggled in the arguments using the flag defined by the tool's ``STREAM_FLAG_KEY`` (``_tooluniverse_stream`` for AgenticTool-based tools):"
-msgstr "当客户端无法提供 Python 回调时（例如 MCP 或纯 JSON 请求），可以在参数里设置工具声明的 ``STREAM_FLAG_KEY``（AgenticTool 默认为 ``_tooluniverse_stream``）来开启流式模式："
+msgstr "当客户端无法提供 Python 回调时（例如 MCP 或纯 JSON 请求），可以在参数里设置工具声明的 ``STREAM_FLAG_KEY``\\ （AgenticTool 默认为 ``_tooluniverse_stream``\\ ）来开启流式模式："
 
 msgid "The SMCP server forwards each streamed chunk as a ``ctx.info`` log message. The final aggregated result is still returned via the normal MCP response."
 msgstr "SMCP 服务器会将实时数据块转换为 ``ctx.info`` 日志通知发送给客户端，最后的汇总结果仍通过常规 MCP 响应返回。"
@@ -72,10 +72,10 @@ msgid "Any custom tool can opt into streaming with three small changes:"
 msgstr "自定义工具只需完成以下三步即可具备流式能力："
 
 msgid "1. **Declare a flag key** on the class so ToolUniverse knows which argument to populate when a callback is provided."
-msgstr "1. **在类上声明流式旗标**，用于与 ToolUniverse 协议沟通。"
+msgstr "1. **在类上声明流式旗标**\\ ，用于与 ToolUniverse 协议沟通。"
 
 msgid "2. **Accept ``stream_callback`` in ``run`` and forward chunks.** Remove the flag from the argument dict before downstream validation."
-msgstr "2. **在 ``run`` 中接受 ``stream_callback`` 并输出数据块**，记得在后续校验前移除该旗标。"
+msgstr "2. **在 ``run`` 中接受 ``stream_callback`` 并输出数据块**\\ ，记得在后续校验前移除该旗标。"
 
 msgid "   If the tool cannot deliver chunks for some reason, fall back to your non-streaming path (as AgenticTool does)."
 msgstr "   如果工具因故无法流式输出，请回退到普通执行路径（与 AgenticTool 的做法一致）。"

@@ -31,14 +31,14 @@ msgid ""
 "**Configuration File**: ``output_summarization_tools.json`` **Tool Type**: "
 "Local **Tools Count**: 2"
 msgstr ""
-"**配置文件**: ``output_summarization_tools.json`` **工具类型**: 本地 **工具数量**: 2"
+"**配置文件**: ``output_summarization_tools.json`` **\\ 工具类型**: 本地 **\\ 工具数量**: 2"
 
 #: ../../tools/output_summarization_tools.rst:8
 #: 1a16185b27dc48deaac5bb8d0b9e13d6
 msgid ""
 "This page contains all tools defined in the "
 "``output_summarization_tools.json`` configuration file."
-msgstr "此页面包含在``output_summarization_tools.json``配置文件中定义的所有工具。"
+msgstr "此页面包含在``output_summarization_tools.json``\\ 配置文件中定义的所有工具。"
 
 #: ../../tools/output_summarization_tools.rst:11
 #: 3ec68d0fbef0478086df5da0a0c754b3
@@ -48,7 +48,7 @@ msgstr "可用工具"
 #: ../../tools/output_summarization_tools.rst:14
 #: 147f2e5aa7904ffd917790adf89e2bac
 msgid "**OutputSummarizationComposer** (Type: ComposeTool)"
-msgstr "**OutputSummarizationComposer**（类型：ComposeTool）"
+msgstr "**OutputSummarizationComposer**\\ （类型：ComposeTool）"
 
 #: ../../tools/output_summarization_tools.rst:16
 #: 061e7e26e9f444d78417d77f3e63c153
@@ -85,7 +85,7 @@ msgstr "**类型**: ``ComposeTool``"
 msgid ""
 "**Description**: Composes output summarization workflow by chunking long "
 "outputs, processing each chunk with AI summarization, and merging results"
-msgstr "**描述**：通过将长输出分块、使用AI摘要处理每个分块并合并结果，构建输出摘要工作流程"
+msgstr "**描述**\\ ：通过将长输出分块、使用AI摘要处理每个分块并合并结果，构建输出摘要工作流程"
 
 #: ../../tools/output_summarization_tools.rst:26
 #: ../../tools/output_summarization_tools.rst:74
@@ -99,35 +99,35 @@ msgstr "**参数：**"
 msgid ""
 "``tool_output`` (string) (required) The original tool output to be "
 "summarized"
-msgstr "``tool_output``（字符串）（必填）需要汇总的原始工具输出"
+msgstr "``tool_output``\\ （字符串）（必填）需要汇总的原始工具输出"
 
 #: ../../tools/output_summarization_tools.rst:31
 #: f6d19a264fcc4c498cacbe502992d2fd
 msgid "``query_context`` (string) (required) Context about the original query"
-msgstr "``query_context``（字符串）（必填）关于原始查询的上下文"
+msgstr "``query_context``\\ （字符串）（必填）关于原始查询的上下文"
 
 #: ../../tools/output_summarization_tools.rst:34
 #: ../../tools/output_summarization_tools.rst:82
 #: 5d1249cea2314353a44568df6be86c71 fd8264c1df79468b93e3df2d87280f18
 msgid ""
 "``tool_name`` (string) (required) Name of the tool that generated the output"
-msgstr "``tool_name``（字符串）（必填）生成输出结果的工具名称"
+msgstr "``tool_name``\\ （字符串）（必填）生成输出结果的工具名称"
 
 #: ../../tools/output_summarization_tools.rst:37
 #: 2c23ca691156421c8897f3bf142b2d0e
 msgid "``chunk_size`` (integer) (optional) Size of each chunk for processing"
-msgstr "``chunk_size``（整数）（可选）每个处理块的大小"
+msgstr "``chunk_size``\\ （整数）（可选）每个处理块的大小"
 
 #: ../../tools/output_summarization_tools.rst:40
 #: 530b846808984d0dbccfcbbcb267acdf
 msgid "``focus_areas`` (string) (optional) Areas to focus on in summarization"
-msgstr "``focus_areas``（字符串）（可选）总结时需要关注的领域"
+msgstr "``focus_areas``\\ （字符串）（可选）总结时需要关注的领域"
 
 #: ../../tools/output_summarization_tools.rst:43
 #: 935c74fc297f4ac2b7db4c9d12c13234
 msgid ""
 "``max_summary_length`` (integer) (optional) Maximum length of final summary"
-msgstr "``max_summary_length``（整数）（可选）最终摘要的最大长度"
+msgstr "``max_summary_length``\\ （整数）（可选）最终摘要的最大长度"
 
 #: ../../tools/output_summarization_tools.rst:46
 #: ../../tools/output_summarization_tools.rst:91
@@ -138,7 +138,7 @@ msgstr "**示例用法：**"
 #: ../../tools/output_summarization_tools.rst:62
 #: ba3f368709654c809c8904c32097ff6a
 msgid "**ToolOutputSummarizer** (Type: AgenticTool)"
-msgstr "**ToolOutputSummarizer**（类型：AgenticTool）"
+msgstr "**ToolOutputSummarizer**\\ （类型：AgenticTool）"
 
 #: ../../tools/output_summarization_tools.rst:64
 #: 6bcc41d6a8614560a1dd9448d3d74ec3
@@ -154,40 +154,40 @@ msgstr "ToolOutputSummarizer 工具规格说明"
 #: ../../tools/output_summarization_tools.rst:70
 #: c5728605684544829af3196ef09da4ff
 msgid "**Name**: ``ToolOutputSummarizer``"
-msgstr "**名称**：``ToolOutputSummarizer``"
+msgstr "**名称**\\ ：``ToolOutputSummarizer``"
 
 #: ../../tools/output_summarization_tools.rst:71
 #: fa7f00e7e1774cb2b9d66c05e8fe5cc5
 msgid "**Type**: ``AgenticTool``"
-msgstr "**类型**：``AgenticTool``"
+msgstr "**类型**\\ ：``AgenticTool``"
 
 #: ../../tools/output_summarization_tools.rst:72
 #: f0bd9c56fbc9493f96386c39e82ba538
 msgid ""
 "**Description**: AI-powered tool for summarizing long tool outputs, focusing"
 " on key information relevant to the original query"
-msgstr "**描述**：基于人工智能的工具，用于总结冗长的工具输出，重点提取与原始查询相关的关键信息。"
+msgstr "**描述**\\ ：基于人工智能的工具，用于总结冗长的工具输出，重点提取与原始查询相关的关键信息。"
 
 #: ../../tools/output_summarization_tools.rst:79
 #: 30b77d775afe42008e01b65fffdf4b4f
 msgid ""
 "``query_context`` (string) (required) Context about the original query that "
 "triggered the tool"
-msgstr "``query_context``（字符串）（必填）触发该工具的原始查询的上下文信息"
+msgstr "``query_context``\\ （字符串）（必填）触发该工具的原始查询的上下文信息"
 
 #: ../../tools/output_summarization_tools.rst:85
 #: da7e9e52b9754d529d38a5629d0bde5a
 msgid ""
 "``focus_areas`` (string) (optional) Specific areas to focus on in the "
 "summary"
-msgstr "``focus_areas``（字符串）（可选）摘要中需重点关注的具体领域"
+msgstr "``focus_areas``\\ （字符串）（可选）摘要中需重点关注的具体领域"
 
 #: ../../tools/output_summarization_tools.rst:88
 #: 36769b82b1f748f78485171bcd262bdb
 msgid ""
 "``max_length`` (integer) (optional) Maximum length of the summary in "
 "characters"
-msgstr "``max_length``（整数）（可选）摘要的最大字符长度"
+msgstr "``max_length``\\ （整数）（可选）摘要的最大字符长度"
 
 #: ../../tools/output_summarization_tools.rst:107
 #: a1a92d667c854e49be9e30fba6119ea4

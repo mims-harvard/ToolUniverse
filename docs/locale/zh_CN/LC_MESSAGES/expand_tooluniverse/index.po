@@ -40,22 +40,22 @@ msgstr "**您将学到：**"
 #: ../../expand_tooluniverse/index.rst:9 164f0e32432b4be3a533a30cfef448a2
 msgid ""
 "🏠 **Local Tool Development**: Create tools that run within ToolUniverse"
-msgstr "🏠 **本地工具开发**：创建在 ToolUniverse 中运行的工具"
+msgstr "🏠 **本地工具开发**\\ ：创建在 ToolUniverse 中运行的工具"
 
 #: ../../expand_tooluniverse/index.rst:10 068b137f212b40198362ccbe3102910f
 msgid "🔗 **Remote Tool Integration**: Connect with external services and APIs"
-msgstr "🔗 **远程工具集成**：与外部服务和 API 连接"
+msgstr "🔗 **远程工具集成**\\ ：与外部服务和 API 连接"
 
 #: ../../expand_tooluniverse/index.rst:11 8c9439aa8a6245c699a081a2cdb87251
 msgid ""
 "📤 **Community Contributions**: Submit your tools to the ToolUniverse "
 "repository"
-msgstr "📤 **社区贡献**：将您的工具提交到 ToolUniverse 仓库"
+msgstr "📤 **社区贡献**\\ ：将您的工具提交到 ToolUniverse 仓库"
 
 #: ../../expand_tooluniverse/index.rst:12 a132c38e7e83415aa1ce6fa33b4484f9
 msgid ""
 "🔧 **Advanced Patterns**: Best practices and advanced development techniques"
-msgstr "🔧 **高级模式**：最佳实践和高级开发技术"
+msgstr "🔧 **高级模式**\\ ：最佳实践和高级开发技术"
 
 #: ../../expand_tooluniverse/index.rst:15 fa2ebe44b3b74671a28f00db3fa75219
 msgid "Quick Start"
@@ -76,7 +76,7 @@ msgstr "**我想系统地学习工具开发：** → 选择您的路径："
 msgid ""
 "**Local tools**: :doc:`local_tools/tutorial` - Python classes for API "
 "wrappers, data processing"
-msgstr "**本地工具**：:doc:`local_tools/tutorial` - 用于API封装和数据处理的Python类"
+msgstr "**本地工具**\\ ：:doc:`local_tools/tutorial` - 用于API封装和数据处理的Python类"
 
 #: ../../expand_tooluniverse/index.rst:23 2bd5e0211b714387ba4c88ace20e6dcb
 msgid ""
@@ -94,8 +94,8 @@ msgid ""
 "**Local tools**: :doc:`contributing/local_tools` - Submit Python tools "
 "(requires modifying ``__init__.py``)"
 msgstr ""
-"**本地工具**：:doc:`contributing/local_tools` - 提交 Python 工具（需要修改 "
-"``__init__.py``）"
+"**本地工具**\\ ：:doc:`contributing/local_tools` - 提交 Python 工具（需要修改 "
+"``__init__.py``\\ ）"
 
 #: ../../expand_tooluniverse/index.rst:28 6c1e58d3142845c2af7e46f09e717e6f
 msgid ""
@@ -107,7 +107,7 @@ msgstr "**远程工具**: :doc:`contributing/remote_tools` - 提交MCP服务器�
 msgid ""
 "**Complete guide**: :doc:`contributing/index` - Full contribution guidelines"
 " with code examples"
-msgstr "**完整指南**：:doc:`contributing/index` - 包含代码示例的完整贡献指南"
+msgstr "**完整指南**\\ ：:doc:`contributing/index` - 包含代码示例的完整贡献指南"
 
 #: ../../expand_tooluniverse/index.rst:31 6bfc8e5d7faa44738d1edbfe8dedb3a5
 #, fuzzy
@@ -133,19 +133,19 @@ msgstr "本地工具是在与 ToolUniverse 相同进程中运行的 Python 类�
 
 #: ../../expand_tooluniverse/index.rst:42 9d22cb052b634914b9ff1b12b8adf8c2
 msgid "**High Performance**: No network overhead"
-msgstr "**高性能**：无网络开销"
+msgstr "**高性能**\\ ：无网络开销"
 
 #: ../../expand_tooluniverse/index.rst:43 99e7416c8a34462f868525aa211119ef
 msgid "**Easy Development**: Simple Python classes"
-msgstr "**易于开发**：简单的 Python 类"
+msgstr "**易于开发**\\ ：简单的 Python 类"
 
 #: ../../expand_tooluniverse/index.rst:44 65b8234ee15e4c658aa632002a7c2e9a
 msgid "**Automatic Discovery**: Tools auto-register with decorators"
-msgstr "**自动发现**：工具使用装饰器自动注册"
+msgstr "**自动发现**\\ ：工具使用装饰器自动注册"
 
 #: ../../expand_tooluniverse/index.rst:45 6fdd14bc0206493684176c3affc80523
 msgid "**Full Integration**: Access to all ToolUniverse features"
-msgstr "**完全集成**：访问所有 ToolUniverse 功能"
+msgstr "**完全集成**\\ ：访问所有 ToolUniverse 功能"
 
 #: ../../expand_tooluniverse/index.rst:47 e6a4ea72737a4a738094bc1018f8b120
 #, fuzzy
@@ -158,7 +158,7 @@ msgstr "**最适合：** - 数据处理和分析 - 文件操作 工具 - 简单�
 msgid ""
 "**Key Point**: Contributing local tools requires modifying ``__init__.py`` "
 "in 4 specific locations."
-msgstr "**关键点**：贡献本地工具需要在 4 个特定位置修改 ``__init__.py`` 文件。"
+msgstr "**关键点**\\ ：贡献本地工具需要在 4 个特定位置修改 ``__init__.py`` 文件。"
 
 #: ../../expand_tooluniverse/index.rst:55 47bbe8d7de8b48cfb5aee31d08e594e9
 msgid "Remote Tools"
@@ -172,19 +172,19 @@ msgstr "远程工具允许您集成外部服务、API 或在不同服务器上�
 
 #: ../../expand_tooluniverse/index.rst:59 393f7572759d477581208bffd03aaab1
 msgid "**Scalability**: Offload heavy computation to dedicated servers"
-msgstr "**可扩展性**：将繁重计算卸载到专用服务器"
+msgstr "**可扩展性**\\ ：将繁重计算卸载到专用服务器"
 
 #: ../../expand_tooluniverse/index.rst:60 6004ab3026424fe295b929547d8383f4
 msgid "**Integration**: Connect with existing systems and services"
-msgstr "**集成**：与现有系统和服务连接"
+msgstr "**集成**\\ ：与现有系统和服务连接"
 
 #: ../../expand_tooluniverse/index.rst:61 423edddaff474b4d84c48bf2246d8ade
 msgid "**Flexibility**: Use tools in different programming languages"
-msgstr "**灵活性**：使用不同编程语言的工具"
+msgstr "**灵活性**\\ ：使用不同编程语言的工具"
 
 #: ../../expand_tooluniverse/index.rst:62 1987114aa51d4a1d9a3666accad048fa
 msgid "**Isolation**: Keep sensitive operations separate"
-msgstr "**隔离**：保持敏感操作分离"
+msgstr "**隔离**\\ ：保持敏感操作分离"
 
 #: ../../expand_tooluniverse/index.rst:64 55d3fd9a49ef4c4a8656f99ad71f651a
 msgid ""
@@ -196,7 +196,7 @@ msgstr "**最适合：** - 外部 API 集成 - 微服务连接 - 基于云的 AI
 msgid ""
 "**Key Point**: Contributing remote tools requires providing a publicly "
 "accessible server or detailed deployment documentation."
-msgstr "**关键点**：贡献远程工具需要提供一个公开可访问的服务器或详细的部署文档。"
+msgstr "**关键点**\\ ：贡献远程工具需要提供一个公开可访问的服务器或详细的部署文档。"
 
 #: ../../expand_tooluniverse/index.rst:73 be6270a8f0444d35a100566f69831e37
 msgid "Development Workflow"
@@ -246,20 +246,20 @@ msgstr "有关详细示例和代码样本，请参见："
 msgid ""
 "**Local Tools**: :doc:`local_tools/tutorial` - Complete examples with step-"
 "by-step instructions"
-msgstr "**本地工具**：:doc:`local_tools/tutorial` - 用于API封装和数据处理的Python类"
+msgstr "**本地工具**\\ ：:doc:`local_tools/tutorial` - 用于API封装和数据处理的Python类"
 
 #: ../../expand_tooluniverse/index.rst:106 55c5a81047164050bd3461ee9aac7a59
 #, fuzzy
 msgid ""
 "**Remote Tools**: :doc:`remote_tools/tutorial` - MCP integration and API "
 "examples"
-msgstr "🔗 **远程工具**：:doc:`remote_tool_registration` - 了解远程集成"
+msgstr "🔗 **远程工具**\\ ：:doc:`remote_tool_registration` - 了解远程集成"
 
 #: ../../expand_tooluniverse/index.rst:107 c8d72b55fd404783beab64eb0e7833e6
 #, fuzzy
 msgid ""
 "**Quick Start**: :doc:`quick_start` - Simple 5-minute example to get started"
-msgstr "🚀 **快速开始**：:doc:`quick_start` - 在5分钟内创建您的第一个工具"
+msgstr "🚀 **快速开始**\\ ：:doc:`quick_start` - 在5分钟内创建您的第一个工具"
 
 #: ../../expand_tooluniverse/index.rst:110 a9e268f6564b45be868835939e74a58d
 msgid "Getting Help"
@@ -271,19 +271,19 @@ msgstr "如果您需要工具开发的帮助："
 
 #: ../../expand_tooluniverse/index.rst:114 b1609038994048a8a75120c1e3ae3081
 msgid "**Documentation**: Check the specific guides for detailed information"
-msgstr "**文档**：查看特定指南以获取详细信息"
+msgstr "**文档**\\ ：查看特定指南以获取详细信息"
 
 #: ../../expand_tooluniverse/index.rst:115 cbacbb443a4d41af9c5c32dc8f54c9e1
 msgid "**Examples**: Look at existing tools in the codebase"
-msgstr "**示例**：查看代码库中的现有工具"
+msgstr "**示例**\\ ：查看代码库中的现有工具"
 
 #: ../../expand_tooluniverse/index.rst:116 f7bd2583ce594b05b249ba2a21dbcbfb
 msgid "**Community**: Ask questions in GitHub discussions"
-msgstr "**社区**：在 GitHub 讨论区提问"
+msgstr "**社区**\\ ：在 GitHub 讨论区提问"
 
 #: ../../expand_tooluniverse/index.rst:117 2a558c29a79a47139aabc278f172fc30
 msgid "**Issues**: Report bugs or request features"
-msgstr "**问题**：报告错误或请求功能"
+msgstr "**问题**\\ ：报告错误或请求功能"
 
 #: ../../expand_tooluniverse/index.rst:120 a33c34a58aa94ae186924b6e8f58ea7e
 msgid "Resources"
@@ -293,22 +293,22 @@ msgstr "资源"
 #, fuzzy
 msgid ""
 "**ToolUniverse Repository**: https://github.com/mims-harvard/ToolUniverse"
-msgstr "**ToolUniverse 仓库**：https://github.com/original/ToolUniverse"
+msgstr "**ToolUniverse 仓库**\\ ：https://github.com/original/ToolUniverse"
 
 #: ../../expand_tooluniverse/index.rst:123 dc4f036e8df149f59fa178b3757fde56
 #, fuzzy
 msgid "**Issue Tracker**: https://github.com/mims-harvard/ToolUniverse/issues"
-msgstr "**问题跟踪器**：https://github.com/original/ToolUniverse/issues"
+msgstr "**问题跟踪器**\\ ：https://github.com/original/ToolUniverse/issues"
 
 #: ../../expand_tooluniverse/index.rst:124 a052232a25804e55be6f98a5f0f62950
 #, fuzzy
 msgid ""
 "**Discussions**: https://github.com/mims-harvard/ToolUniverse/discussions"
-msgstr "**讨论区**：https://github.com/original/ToolUniverse/discussions"
+msgstr "**讨论区**\\ ：https://github.com/original/ToolUniverse/discussions"
 
 #: ../../expand_tooluniverse/index.rst:125 08dda194f20d45f98bbe92d8f6f61f0b
 msgid "**Documentation**: https://tooluniverse.readthedocs.io"
-msgstr "**文档**：https://tooluniverse.readthedocs.io"
+msgstr "**文档**\\ ：https://tooluniverse.readthedocs.io"
 
 #: ../../expand_tooluniverse/index.rst:128 e7078c8242784224b99b89f7b8d7056a
 msgid "Next Steps"
@@ -321,33 +321,33 @@ msgstr "准备开始？请选择您的路径："
 #: ../../expand_tooluniverse/index.rst:132 41f63ba5c82a49449739f825250ebf0b
 msgid ""
 "🚀 **Quick Start**: :doc:`quick_start` - Create your first tool in 5 minutes"
-msgstr "🚀 **快速开始**：:doc:`quick_start` - 在5分钟内创建您的第一个工具"
+msgstr "🚀 **快速开始**\\ ：:doc:`quick_start` - 在5分钟内创建您的第一个工具"
 
 #: ../../expand_tooluniverse/index.rst:133 6fd954787842483fa5a76da1fa44c6e1
 #, fuzzy
 msgid ""
 "🏠 **Local Tools**: :doc:`local_tools/tutorial` - Learn local tool "
 "development"
-msgstr "🏠 **本地工具**：:doc:`local_tool_registration` - 从本地工具开发开始"
+msgstr "🏠 **本地工具**\\ ：:doc:`local_tool_registration` - 从本地工具开发开始"
 
 #: ../../expand_tooluniverse/index.rst:134 a7fe6d49bc6a438ebc3f147b98e7d134
 #, fuzzy
 msgid ""
 "🔗 **Remote Tools**: :doc:`remote_tools/tutorial` - Learn remote tool "
 "integration"
-msgstr "🔗 **远程工具**：:doc:`remote_tool_registration` - 了解远程集成"
+msgstr "🔗 **远程工具**\\ ：:doc:`remote_tool_registration` - 了解远程集成"
 
 #: ../../expand_tooluniverse/index.rst:135 c11689a8f209476fb26e79ba6c70bac0
 msgid ""
 "🎁 **Contributing**: :doc:`contributing/index` - Submit tools to the "
 "community"
-msgstr "🎁 **贡献**：:doc:`contributing/index` - 向社区提交工具"
+msgstr "🎁 **贡献**\\ ：:doc:`contributing/index` - 向社区提交工具"
 
 #: ../../expand_tooluniverse/index.rst:136 4bd46925135645938176a825380b7e92
 msgid ""
 "🔍 **Understanding**: Review the tool type comparison table in "
 ":doc:`contributing/index`"
-msgstr "🔍 **理解**：查看 :doc:`contributing/index` 中的工具类型对比表"
+msgstr "🔍 **理解**\\ ：查看 :doc:`contributing/index` 中的工具类型对比表"
 
 #: ../../expand_tooluniverse/index.rst:139 a54c30b9d80b4d3e82e47d8e090b7ad0
 #, fuzzy
@@ -355,7 +355,7 @@ msgid ""
 "**Getting Started**: We recommend starting with the quick start tutorial to "
 "understand the basics, then choosing the appropriate detailed guide based on"
 " your needs. The community is here to help you succeed!"
-msgstr "**入门指南**：我们建议先从一个简单的本地工具开始，以了解整个流程，然后再逐步过渡到更复杂的集成。社区将随时为您的成功提供支持！"
+msgstr "**入门指南**\\ ：我们建议先从一个简单的本地工具开始，以了解整个流程，然后再逐步过渡到更复杂的集成。社区将随时为您的成功提供支持！"
 
 #~ msgid ""
 #~ "#: ../../expand_tooluniverse/index.rst:281 54a4942705de413185e62cf98aa1252"

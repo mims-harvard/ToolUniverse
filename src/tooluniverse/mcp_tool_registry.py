@@ -8,7 +8,8 @@ integration.
 Usage
 -----
 
-Server Side (Tool Provider):
+Server side (tool provider):
+
 .. code-block:: python
 
     from tooluniverse.mcp_tool_registry import (
@@ -22,29 +23,29 @@ Server Side (Tool Provider):
         },
         mcp_config={
             "server_name": "Custom Analysis Server",
-        "host": "127.0.0.1",
-        "port": 8001
-    }
-)
-class MyAnalysisTool:
-    def run(self, arguments):
-        return {"result": "analysis complete"}
+            "host": "127.0.0.1",
+            "port": 8001,
+        },
+    )
+    class MyAnalysisTool:
+        def run(self, arguments):
+            return {"result": "analysis complete"}
 
-# Start MCP server with registered tools
-start_mcp_server()
-```
+    # Start MCP server with registered tools
+    start_mcp_server()
 
-Client Side (Tool Consumer):
-```python
-from tooluniverse import ToolUniverse
+Client side (tool consumer):
 
-# Auto-discover and load MCP tools from remote servers
-tu = ToolUniverse()
-tu.load_mcp_tools(server_urls=["http://localhost:8001"])
+.. code-block:: python
 
-# Use the remote tool
-result = tu.run_tool("my_analysis_tool", {"data": "input"})
-```
+    from tooluniverse import ToolUniverse
+
+    # Auto-discover and load MCP tools from remote servers
+    tu = ToolUniverse()
+    tu.load_mcp_tools(server_urls=["http://localhost:8001"])
+
+    # Use the remote tool
+    result = tu.run_tool("my_analysis_tool", {"data": "input"})
 """
 
 import asyncio
@@ -101,11 +102,12 @@ def register_mcp_tool(tool_type_name=None, config=None, mcp_config=None):
 
     mcp_config : dict, optional
         Additional MCP server configuration. Can include:
-        - server_name: Name of the MCP server
-        - host: Server host (default: "localhost")
-        - port: Server port (default: 8000)
-        - transport: "http" or "stdio" (default: "http")
-        - auto_start: Whether to auto-start server when tool is registered
+
+        - ``server_name``: Name of the MCP server
+        - ``host``: Server host (default: ``"localhost"``)
+        - ``port``: Server port (default: ``8000``)
+        - ``transport``: ``"http"`` or ``"stdio"`` (default: ``"http"``)
+        - ``auto_start``: Whether to auto-start the server on registration
 
     Returns
     -------
@@ -116,16 +118,17 @@ def register_mcp_tool(tool_type_name=None, config=None, mcp_config=None):
     --------
 
     MCP tool registration:
-    ```python
-    @register_mcp_tool('CustomToolName', config={...},
-                       mcp_config={"port": 8001})
-    class MyTool:
-        pass
 
-    @register_mcp_tool()  # Uses class name, default MCP config
-    class AnotherTool:
-        pass
-    ```
+    .. code-block:: python
+
+        @register_mcp_tool('CustomToolName', config={...},
+                           mcp_config={"port": 8001})
+        class MyTool:
+            pass
+
+        @register_mcp_tool()  # Uses class name, default MCP config
+        class AnotherTool:
+            pass
     """
 
     def decorator(cls):
@@ -463,17 +466,17 @@ def register_mcp_tool_from_config(tool_class: type, config: Dict[str, Any]):
 
     Examples
     --------
-    ```python
-    class ExistingTool:
-        def run(self, arguments):
-            return {"status": "processed"}
+    .. code-block:: python
 
-    register_mcp_tool_from_config(ExistingTool, {
-        "name": "existing_tool",
-        "description": "An existing tool exposed via MCP",
-        "mcp_config": {"port": 8002}
-    })
-    ```
+            class ExistingTool:
+                def run(self, arguments):
+                    return {"status": "processed"}
+
+            register_mcp_tool_from_config(ExistingTool, {
+                "name": "existing_tool",
+                "description": "An existing tool exposed via MCP",
+                "mcp_config": {"port": 8002}
+            })
     """
     name = config.get("name") or tool_class.__name__
     tool_config = {k: v for k, v in config.items() if k != "mcp_config"}
@@ -535,16 +538,16 @@ def start_mcp_server(port: Optional[int] = None, **kwargs):
 
     Examples
     --------
-    ```python
-    # Start server for specific port
-    start_mcp_server(port=8001)
+    .. code-block:: python
 
-    # Start all servers
-    start_mcp_server()
+            # Start server for specific port
+            start_mcp_server(port=8001)
 
-    # Start with custom configuration
-    start_mcp_server(max_workers=20, debug=True)
-    ```
+            # Start all servers
+            start_mcp_server()
+
+            # Start with custom configuration
+            start_mcp_server(max_workers=20, debug=True)
     """
 
     try:
@@ -765,21 +768,21 @@ def load_mcp_tools_to_tooluniverse(tu, server_urls: Optional[List[str]] = None):
 
     Examples
     --------
-    ```python
-    from tooluniverse import ToolUniverse
-    from tooluniverse.mcp_tool_registry import load_mcp_tools_to_tooluniverse
+    .. code-block:: python
 
-    tu = ToolUniverse()
+            from tooluniverse import ToolUniverse
+            from tooluniverse.mcp_tool_registry import load_mcp_tools_to_tooluniverse
 
-    # Load from specific servers
-    load_mcp_tools_to_tooluniverse(tu, [
-        "http://localhost:8001",
-        "http://analysis-server:8002"
-    ])
+            tu = ToolUniverse()
 
-    # Load from all local registered servers
-    load_mcp_tools_to_tooluniverse(tu)
-    ```
+            # Load from specific servers
+            load_mcp_tools_to_tooluniverse(tu, [
+                "http://localhost:8001",
+                "http://analysis-server:8002"
+            ])
+
+            # Load from all local registered servers
+            load_mcp_tools_to_tooluniverse(tu)
     """
     if server_urls is None:
         server_urls = get_mcp_tool_urls()

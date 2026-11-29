@@ -15,37 +15,37 @@ Usage Patterns
 
 Quick Start:
 
-```python
-# High-performance server with custom configuration
-server = SMCP(
-    name="Production Scientific API",
-    tool_categories=["uniprot", "ChEMBL", "opentarget", "hpa"],
-    max_workers=20,
-    search_enabled=True
-)
-server.run_simple(
-    transport="http",
-    host="127.0.0.1",
-    port=7000
-)
-```
+.. code-block:: python
+
+    # High-performance server with custom configuration
+    server = SMCP(
+        name="Production Scientific API",
+        tool_categories=["uniprot", "ChEMBL", "opentarget", "hpa"],
+        max_workers=20,
+        search_enabled=True
+    )
+    server.run_simple(
+        transport="http",
+        host="127.0.0.1",
+        port=7000
+    )
 
 Client Integration:
-```python
-# Using MCP client to discover and use tools
-import json
+.. code-block:: python
 
-# Discover protein analysis tools
-response = await client.call_tool("find_tools", {
-    "query": "protein structure analysis",
-    "limit": 5
-})
+    # Using MCP client to discover and use tools
+    import json
 
-# Use discovered tool
-result = await client.call_tool("UniProt_get_entry_by_accession", {
-    "arguments": json.dumps({"accession": "P05067"})
-})
-```
+    # Discover protein analysis tools
+    response = await client.call_tool("find_tools", {
+        "query": "protein structure analysis",
+        "limit": 5
+    })
+
+    # Use discovered tool
+    result = await client.call_tool("UniProt_get_entry_by_accession", {
+        "arguments": json.dumps({"accession": "P05067"})
+    })
 
 Architecture
 ------------
@@ -63,6 +63,7 @@ Architecture
                        └──────────────────┘
 
 The SMCP server acts as an intelligent middleware layer that:
+
 1. Receives MCP requests from AI agents/clients
 2. Translates requests to ToolUniverse tool calls
 3. Executes tools against scientific databases/services
@@ -73,18 +74,21 @@ Integration Points
 ------------------
 
 MCP Protocol Layer:
+
     - Standard MCP methods (tools/list, tools/call, etc.)
     - Custom scientific methods (tools/find, tools/search)
     - Transport-agnostic communication (stdio, HTTP, SSE)
     - Proper error codes and JSON-RPC 2.0 compliance
 
 ToolUniverse Integration:
+
     - Dynamic tool loading and configuration
     - Schema transformation and validation
     - Execution wrapper with error handling
     - Category-based tool organization
 
 AI Agent Interface:
+
     - Natural language tool discovery
     - Contextual tool recommendations
     - Structured parameter schemas
@@ -324,23 +328,27 @@ class SMCP(FastMCP):
        chemical informatics, and AI-powered analysis capabilities.
 
     🧠 **AI-Powered Tool Discovery**: Multi-tiered intelligent search system using:
+
        - ToolFinderLLM: Cost-optimized LLM-based semantic understanding with pre-filtering
        - Tool_RAG: Embedding-based similarity search
        - Keyword Search: Simple text matching as reliable fallback
 
     📡 **Full MCP Protocol Support**: Complete implementation of MCP specification with:
+
        - Standard methods (tools/list, tools/call, resources/*, prompts/*)
        - Custom scientific methods (tools/find, tools/search)
        - Multi-transport support (stdio, HTTP, SSE)
        - JSON-RPC 2.0 compliance with proper error handling
 
     ⚡ **High-Performance Architecture**: Production-ready features including:
+
        - Configurable thread pools for concurrent tool execution
        - Intelligent tool loading and caching
        - Resource management and graceful degradation
        - Comprehensive error handling and recovery
 
     🔧 **Developer-Friendly**: Simplified configuration and deployment with:
+
        - Sensible defaults for scientific computing
        - Flexible customization options
        - Comprehensive documentation and examples
@@ -371,6 +379,7 @@ class SMCP(FastMCP):
     tool_categories : list of str, optional
         Specific ToolUniverse categories to load. If None and auto_expose_tools=True,
         loads all available tools. Common combinations:
+
         - Scientific: ["ChEMBL", "uniprot", "opentarget", "pubchem", "hpa"]
         - Literature: ["EuropePMC", "semantic_scholar", "pubtator", "agents"]
         - Clinical: ["fda_drug_label", "clinical_trials", "adverse_events"]
@@ -412,6 +421,7 @@ class SMCP(FastMCP):
     profile : str or list of str, optional
         Profile configuration URI(s) to load. Can be a single URI string or a list
         of URIs for loading multiple Profile configurations. Supported formats:
+
         - Local file: "./config.yaml" or "/path/to/config.yaml"
         - HuggingFace: "hf:username/repo" or "hf:username/repo/file.yaml"
         - HTTP URL: "https://example.com/config.yaml"
@@ -463,6 +473,7 @@ class SMCP(FastMCP):
     compact_mode : bool, default False
         Enable compact mode that only exposes core tools to prevent context window overflow.
         When True:
+
         - Only exposes search tools (find_tools), execute tool (execute_tool),
           and tool discovery tools (list_tools, grep_tools, get_tool_info)
         - All tools are still loaded in background for execute_tool to work

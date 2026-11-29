@@ -101,6 +101,7 @@ class GTExV2Tool(BaseTool):
     GTEx Portal API V2 tool for gene expression and eQTL analysis.
 
     Provides access to:
+
     - Gene expression data (median, per-sample)
     - eQTL associations (single-tissue, multi-tissue)
     - Tissue and sample metadata
@@ -627,6 +628,7 @@ class GTExV2Tool(BaseTool):
         """Get single-tissue splicing QTLs (sQTLs) or sGenes.
 
         Two sub-modes via `result_type`:
+
         - "sqtl" (default): significant single-tissue sQTL associations for a
           gene/tissue. phenotypeId encodes the LeafCutter intron-excision cluster.
         - "sgene": genes with at least one significant sQTL (sGenes) in a tissue.
@@ -739,6 +741,7 @@ class GTExV2Tool(BaseTool):
         """Get GTEx single-nucleus (snRNA-seq) expression resolved by cell type.
 
         Two sub-modes via `result_type`:
+
         - "detail" (default): per-cell-type mean/median (with/without zeros) and
           cell counts for a gene from /singleNucleusGeneExpression.
         - "summary": tissue x cell-type cell-count summary from
@@ -798,6 +801,7 @@ class GTExV2Tool(BaseTool):
         """Get statistical fine-mapping credible sets or conditionally-independent eQTLs.
 
         Two sub-modes via `result_type`:
+
         - "finemapping" (default): DAP-G credible sets with PIP per variant from
           /fineMapping (likely causal variants).
         - "independent": rank-ordered conditionally-independent (secondary) eQTL

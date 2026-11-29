@@ -93,7 +93,7 @@ msgid ""
 "compatibility across platforms such as GPT, Claude, Gemini, and open-source "
 "models."
 msgstr ""
-"通过其 **AI-工具交互协议**，ToolUniverse 为 LLM 和工具之间的无缝通信提供了一个通用接口，确保在 "
+"通过其 **AI-工具交互协议**\\ ，ToolUniverse 为 LLM 和工具之间的无缝通信提供了一个通用接口，确保在 "
 "GPT、Claude、Gemini 和开源模型等平台上的兼容性。"
 
 #: ../../index.rst:63 4546b2bc0ed54556b5f4d1d1d397ba75
@@ -110,14 +110,14 @@ msgstr "使用 ToolUniverse 的全面集成指南，将任何 LLM/推理模型/�
 msgid ""
 "📖 **Complete Tutorial**: `Building AI Scientists Overview "
 "<guide/building_ai_scientists/index.html>`_"
-msgstr "📖 **完整教程**：`构建 AI 科学家概述 <guide/building_ai_scientists/index.html>`_"
+msgstr "📖 **完整教程**\\ ：`构建 AI 科学家概述 <guide/building_ai_scientists/index.html>`_"
 
 #: ../../index.rst:70 93008d36b16f4865ba7e539e2165c9e1
 msgid ""
 "**Claude Desktop**: `Claude Desktop Integration "
 "<guide/building_ai_scientists/claude_desktop.html>`_"
 msgstr ""
-"**Claude Desktop**：`Claude Desktop 集成 "
+"**Claude Desktop**\\ ：`Claude Desktop 集成 "
 "<guide/building_ai_scientists/claude_desktop.html>`_"
 
 #: ../../index.rst:71 4327c8c19e2f499cabbba2154f541784
@@ -125,7 +125,7 @@ msgid ""
 "**Claude Code**: `Claude Code Integration "
 "<guide/building_ai_scientists/claude_code.html>`_"
 msgstr ""
-"**Claude Code**：`Claude Code 集成 "
+"**Claude Code**\\ ：`Claude Code 集成 "
 "<guide/building_ai_scientists/claude_code.html>`_"
 
 #: ../../index.rst:72 4d3d82ca82ed4b3283c31ee704045676
@@ -133,7 +133,7 @@ msgid ""
 "**Gemini CLI**: `Gemini CLI Integration "
 "<guide/building_ai_scientists/gemini_cli.html>`_"
 msgstr ""
-"**Gemini CLI**：`Gemini CLI 集成 "
+"**Gemini CLI**\\ ：`Gemini CLI 集成 "
 "<guide/building_ai_scientists/gemini_cli.html>`_"
 
 #: ../../index.rst:73 905221632b404173918460bb78a1e229
@@ -141,21 +141,21 @@ msgid ""
 "**Qwen Code**: `Qwen Code Integration "
 "<guide/building_ai_scientists/qwen_code.html>`_"
 msgstr ""
-"**Qwen Code**：`Qwen Code 集成 <guide/building_ai_scientists/qwen_code.html>`_"
+"**Qwen Code**\\ ：`Qwen Code 集成 <guide/building_ai_scientists/qwen_code.html>`_"
 
 #: ../../index.rst:74 cfb5fb10751b4c2e9840fd478efa6261
 msgid ""
 "**Codex CLI**: `Codex CLI Integration "
 "<guide/building_ai_scientists/codex_cli.html>`_"
 msgstr ""
-"**Codex CLI**：`Codex CLI 集成 <guide/building_ai_scientists/codex_cli.html>`_"
+"**Codex CLI**\\ ：`Codex CLI 集成 <guide/building_ai_scientists/codex_cli.html>`_"
 
 #: ../../index.rst:75 21b5a414f9334559869ec43b4961bedf
 msgid ""
 "**ChatGPT API**: `ChatGPT API Integration "
 "<guide/building_ai_scientists/chatgpt_api.html>`_"
 msgstr ""
-"**ChatGPT API**：`ChatGPT API 集成 "
+"**ChatGPT API**\\ ：`ChatGPT API 集成 "
 "<guide/building_ai_scientists/chatgpt_api.html>`_"
 
 #: ../../index.rst:78 b688cec29e674612a55b3b5b0dcd1f5b
@@ -184,14 +184,14 @@ msgstr "**加入社区**"
 
 #: ../../index.rst:87 bdf46c65f9784aa7a7e6df29f2b6aa89
 msgid "**Web Service**: `aiscientist.tools <https://aiscientist.tools>`_"
-msgstr "**Web 服务**：`aiscientist.tools <https://aiscientist.tools>`_"
+msgstr "**Web 服务**\\ ：`aiscientist.tools <https://aiscientist.tools>`_"
 
 #: ../../index.rst:88 dff94e4e463742fbb98aaa04b96a2f3d
 msgid ""
 "**GitHub Repository**: `mims-harvard/ToolUniverse <https://github.com/mims-"
 "harvard/ToolUniverse>`_"
 msgstr ""
-"**GitHub 仓库**：`mims-harvard/ToolUniverse <https://github.com/mims-"
+"**GitHub 仓库**\\ ：`mims-harvard/ToolUniverse <https://github.com/mims-"
 "harvard/ToolUniverse>`_"
 
 #: ../../index.rst:89 369527e43cbf473985aef4d92a6bd005
@@ -199,7 +199,7 @@ msgid ""
 "**Report Issues**: `GitHub Issues <https://github.com/mims-"
 "harvard/ToolUniverse/issues>`_"
 msgstr ""
-"**报告问题**：`GitHub Issues <https://github.com/mims-"
+"**报告问题**\\ ：`GitHub Issues <https://github.com/mims-"
 "harvard/ToolUniverse/issues>`_"
 
 #: ../../index.rst:90 5fc653c3278e4ce09bc2683b3a541367
@@ -207,7 +207,7 @@ msgid ""
 "**Discussions**: `Join our Slack community "
 "<https://join.slack.com/t/tooluniversehq/shared_invite/zt-4hbw8ff4y-AaMwpTbkvbjWsnmMqHmQYA>`_"
 msgstr ""
-"**讨论**：`加入我们的 Slack 社区 "
+"**讨论**\\ ：`加入我们的 Slack 社区 "
 "<https://join.slack.com/t/tooluniversehq/shared_invite/zt-4hbw8ff4y-AaMwpTbkvbjWsnmMqHmQYA>`_"
 
 #: ../../index.rst:93 8ecca50594c64ea4b77f5f3fa168f2d2

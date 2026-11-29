@@ -81,10 +81,10 @@ msgid ""
 "languages - ✅ **Isolation**: Keep sensitive operations separate - ✅ "
 "**Performance**: Optimize for specific hardware requirements"
 msgstr ""
-"**主要优势：** - ✅ **可扩展性**：将繁重计算卸载到专用服务器 - ✅ **集成**：与现有系统和服务连接 - ✅ "
-"**灵活性**：使用不同编程语言的工具 - ✅ **隔离**：保持敏感操作分离 - ✅ **性能**：针对特定硬件需求进行优化**主要优势：** "
-"- ✅ **可扩展性**：将繁重计算卸载到专用服务器 - ✅ **集成**：与现有系统和服务连接 - ✅ **灵活性**：使用不同编程语言的工具 "
-"- ✅ **隔离**：保持敏感操作分离 - ✅ **性能**：针对特定硬件需求进行优化"
+"**主要优势：** - ✅ **\\ 可扩展性**\\ ：将繁重计算卸载到专用服务器 - ✅ **\\ 集成**\\ ：与现有系统和服务连接 - ✅ "
+"**灵活性**\\ ：使用不同编程语言的工具 - ✅ **\\ 隔离**\\ ：保持敏感操作分离 - ✅ **\\ 性能**\\ ：针对特定硬件需求进行优化**\\ 主要优势：** "
+"- ✅ **可扩展性**\\ ：将繁重计算卸载到专用服务器 - ✅ **\\ 集成**\\ ：与现有系统和服务连接 - ✅ **\\ 灵活性**\\ ：使用不同编程语言的工具 "
+"- ✅ **隔离**\\ ：保持敏感操作分离 - ✅ **\\ 性能**\\ ：针对特定硬件需求进行优化"
 
 #: ../../expand_tooluniverse/remote_tool_registration.rst:25
 #: f7aa939edcc34d1cb75ddf080bbcb30e
@@ -391,7 +391,7 @@ msgstr "现在您可以集成远程工具："
 msgid ""
 "🏠 **Local Tools**: :doc:`local_tools/tutorial` - Learn about local tool "
 "development"
-msgstr "🏠 **本地工具**：:doc:`local_tool_registration` - 了解本地工具开发"
+msgstr "🏠 **本地工具**\\ ：:doc:`local_tool_registration` - 了解本地工具开发"
 
 #: ../../expand_tooluniverse/remote_tool_registration.rst:886
 #: c202fe807d594a23a4c9701aca4c49ae
@@ -399,14 +399,14 @@ msgstr "🏠 **本地工具**：:doc:`local_tool_registration` - 了解本地工
 msgid ""
 "📤 **Contributing**: :doc:`../contributing/remote_tools` - Submit your "
 "tools to ToolUniverse"
-msgstr "📤 **贡献**：:doc:`contributing_tools` - 将您的工具提交到 ToolUniverse"
+msgstr "📤 **贡献**\\ ：:doc:`contributing_tools` - 将您的工具提交到 ToolUniverse"
 
 #: ../../expand_tooluniverse/remote_tool_registration.rst:887
 #: de22cb7dc38349a5b3236f1564495cbd
 msgid ""
 "🔧 **Advanced Patterns**: :doc:`../advanced/custom_tools` - Advanced "
 "development patterns"
-msgstr "🔧 **高级模式**：:doc:`../advanced/custom_tools` - 高级开发模式"
+msgstr "🔧 **高级模式**\\ ：:doc:`../advanced/custom_tools` - 高级开发模式"
 
 #: ../../expand_tooluniverse/remote_tool_registration.rst:888
 #: 96422bfb3ca94dff913547ff24543e9e
@@ -415,7 +415,7 @@ msgid ""
 ":doc:`../guide/building_ai_scientists/mcp_integration` - Connect with AI "
 "assistants"
 msgstr ""
-"🤖 **AI 集成**：:doc:`../guide/building_ai_scientists/mcp_integration` - 与 AI"
+"🤖 **AI 集成**\\ ：:doc:`../guide/building_ai_scientists/mcp_integration` - 与 AI"
 " 助手连接"
 
 #: ../../expand_tooluniverse/remote_tool_registration.rst:891
@@ -424,5 +424,5 @@ msgid ""
 "**Integration tip**: Start with simple REST API wrappers, then move to "
 "MCP for more complex integrations. Always implement proper error handling"
 " and monitoring!"
-msgstr "**集成提示**：从简单的 REST API 包装器开始，然后转向 MCP 以进行更复杂的集成。始终实施适当的错误处理和监控！"
+msgstr "**集成提示**\\ ：从简单的 REST API 包装器开始，然后转向 MCP 以进行更复杂的集成。始终实施适当的错误处理和监控！"
 

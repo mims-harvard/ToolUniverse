@@ -323,28 +323,28 @@ async def call_method(request: CallMethodRequest):
     This is the main endpoint - it can call ANY public method on ToolUniverse.
 
     Example request body:
-    ```json
-    {
-        "method": "load_tools",
-        "kwargs": {
-            "tool_type": ["uniprot", "ChEMBL"],
-            "exclude_tools": []
-        }
-    }
-    ```
+    .. code-block:: json
+
+            {
+                "method": "load_tools",
+                "kwargs": {
+                    "tool_type": ["uniprot", "ChEMBL"],
+                    "exclude_tools": []
+                }
+            }
 
     Example request body:
-    ```json
-    {
-        "method": "run_one_function",
-        "kwargs": {
-            "function_call_json": {
-                "name": "UniProt_get_entry_by_accession",
-                "arguments": {"accession": "P05067"}
+    .. code-block:: json
+
+            {
+                "method": "run_one_function",
+                "kwargs": {
+                    "function_call_json": {
+                        "name": "UniProt_get_entry_by_accession",
+                        "arguments": {"accession": "P05067"}
+                    }
+                }
             }
-        }
-    }
-    ```
     """
     try:
         # Get ToolUniverse instance
@@ -424,12 +424,12 @@ async def reset_instance(config: Optional[Dict[str, Any]] = None):
     Reset the ToolUniverse instance.
 
     Optionally provide configuration for the new instance:
-    ```json
-    {
-        "log_level": "DEBUG",
-        "hooks_enabled": true
-    }
-    ```
+    .. code-block:: json
+
+            {
+                "log_level": "DEBUG",
+                "hooks_enabled": true
+            }
     """
     try:
         if config:

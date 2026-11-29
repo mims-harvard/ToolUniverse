@@ -54,23 +54,23 @@ msgstr "3. 您将获得的内容"
 #: c6b0984479244c619ee768ca3bd87070
 msgid ""
 "✅ **Improved Descriptions**: More accurate and clear tool documentation"
-msgstr "✅ **改进的描述**：更准确、更清晰的工具文档"
+msgstr "✅ **改进的描述**\\ ：更准确、更清晰的工具文档"
 
 #: ../../tutorials/optimization/Tool_Description_Optimizer_Quick_Start.md:47
 #: cec43c38820d466bb188e1520f84cecb
 msgid ""
 "✅ **Quality Scores**: Objective metrics for description quality (1-10 scale)"
-msgstr "✅ **质量评分**：描述质量的客观指标（1-10 分制）"
+msgstr "✅ **质量评分**\\ ：描述质量的客观指标（1-10 分制）"
 
 #: ../../tutorials/optimization/Tool_Description_Optimizer_Quick_Start.md:48
 #: 1156fe2d62c249e8ae95c233966594f2
 msgid "✅ **Detailed Report**: Complete optimization history saved to file"
-msgstr "✅ **详细报告**：完整的优化历史已保存至文件"
+msgstr "✅ **详细报告**\\ ：完整的优化历史已保存至文件"
 
 #: ../../tutorials/optimization/Tool_Description_Optimizer_Quick_Start.md:49
 #: b73a0fe073a041299aa7fcaae6892fee
 msgid "✅ **Test Results**: Real tool execution data used for optimization"
-msgstr "✅ **测试结果**：用于优化的真实工具执行数据"
+msgstr "✅ **测试结果**\\ ：用于优化的真实工具执行数据"
 
 #: ../../tutorials/optimization/Tool_Description_Optimizer_Quick_Start.md:51
 #: 7a3f35553ad84f51914781cfa69bab99
@@ -165,27 +165,27 @@ msgstr "优化器改进："
 #: ../../tutorials/optimization/Tool_Description_Optimizer_Quick_Start.md:75
 #: ae5cf862ad3c496595b0773a66ef759e
 msgid "**Tool Description**: Overall purpose and functionality"
-msgstr "**工具说明**：整体目的与功能"
+msgstr "**工具说明**\\ ：整体目的与功能"
 
 #: ../../tutorials/optimization/Tool_Description_Optimizer_Quick_Start.md:76
 #: 92f4eb93e6394059b49b35f48188df0f
 msgid "**Parameter Descriptions**: Input requirements and constraints"
-msgstr "**参数描述**：输入要求和约束"
+msgstr "**参数描述**\\ ：输入要求和约束"
 
 #: ../../tutorials/optimization/Tool_Description_Optimizer_Quick_Start.md:77
 #: c170d4aa79bd48e0baa985b69187d382
 msgid "**Clarity**: Easy to understand language"
-msgstr "**清晰度**：易于理解的语言"
+msgstr "**清晰度**\\ ：易于理解的语言"
 
 #: ../../tutorials/optimization/Tool_Description_Optimizer_Quick_Start.md:78
 #: d002ebaac7434c0daa2dc09bb528b7f0
 msgid "**Accuracy**: Matches actual tool behavior"
-msgstr "**准确性**：与实际工具行为相符"
+msgstr "**准确性**\\ ：与实际工具行为相符"
 
 #: ../../tutorials/optimization/Tool_Description_Optimizer_Quick_Start.md:79
 #: c33f488f0e924221af6502c5bc0e9844
 msgid "**Conciseness**: Removes redundancy and filler"
-msgstr "**简洁性**：去除冗余和填充内容"
+msgstr "**简洁性**\\ ：去除冗余和填充内容"
 
 #: ../../tutorials/optimization/Tool_Description_Optimizer_Quick_Start.md:81
 #: 0f8a96fd683d47f4b030325201dd7e07

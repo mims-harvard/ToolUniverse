@@ -6,6 +6,7 @@ It supports loading tools from JSON configurations, organizing them by categorie
 and executing tools with proper error handling and caching.
 
 The module includes support for:
+
 - GraphQL tools (OpenTarget, OpenTarget Genetics)
 - RESTful API tools (Monarch, ChEMBL, PubChem, etc.)
 - FDA drug labeling and adverse event tools
@@ -811,6 +812,7 @@ class ToolUniverse:
         Resolve the effective workspace directory.
 
         Priority order:
+
         1. ``workspace`` parameter (if provided) — directory is created if absent
         2. ``TOOLUNIVERSE_HOME`` environment variable — directory is created if absent
         3. ``~/.tooluniverse`` when ``use_global=True``
@@ -1785,6 +1787,7 @@ class ToolUniverse:
         directory does not exist, an empty list pair is returned.
 
         Supports two layout conventions:
+
         - Flat: ``*.py`` / ``*.json`` directly in the workspace root
         - Organised: ``tools/*.py`` and ``data/`` or ``configs/*.json``
         """
@@ -2093,6 +2096,7 @@ class ToolUniverse:
         async operations properly with cleanup and error handling.
 
         Side Effects:
+
             - May add new tools to the tool registry
             - Logs debug information about the discovery process
             - Updates tool counts after MCP registration
@@ -2289,6 +2293,7 @@ class ToolUniverse:
 
         Returns:
             dict or list:
+
                 - For 'config' and 'type' modes: A dictionary containing tool statistics
                 - For 'list_name' mode: A list of all tool names
                 - For 'list_spec' mode: A list of all tool specifications
@@ -2303,6 +2308,7 @@ class ToolUniverse:
             >>> tool_names = tool_universe.list_built_in_tools(mode='list_name', scan_all=True)
 
         Note:
+
             - This method reads directly from tool files and works without calling load_tools()
             - Tools are deduplicated across categories, so the same tool won't be counted multiple times
             - The summary is automatically printed to console when this method is called (except for list_name and list_spec modes)
@@ -2742,6 +2748,7 @@ class ToolUniverse:
         Args:
             tool_list (list): List of tool configuration dictionaries.
             mode (str): Preparation mode. Options:
+
                 - 'prompt': Keep essential keys for prompting (name, description, parameter, required)
                 - 'example': Keep extended keys for examples (name, description, parameter, required, query_schema, fields, label, type)
                 - 'custom': Use custom valid_keys parameter
@@ -3535,6 +3542,7 @@ class ToolUniverse:
         Resolve tool name to its primary identifier.
 
         Uses the ToolNameMapper to handle:
+
         1. Aliases (e.g., old tool names) -> primary name
         2. Original names -> shortened names (if shortening enabled)
         3. Already primary names -> return as-is
@@ -4886,6 +4894,7 @@ class ToolUniverse:
         Clear all loaded tools from the registry.
 
         This method resets the tool registry to its initial empty state, allowing you to:
+
         - Free memory after loading many tools
         - Reset state between different workflows
         - Load a fresh set of tools for a new context
@@ -4907,6 +4916,7 @@ class ToolUniverse:
             tu.load_tools(include_tools=["UniProt_get_entry_by_accession"])
 
         Note:
+
             - This clears process-level and credential-partitioned tool instances
             - Subsequent tool access will trigger on-demand loading
             - Use clear_cache=True if you also want to clear result cache
@@ -4994,6 +5004,7 @@ class ToolUniverse:
 
         Returns:
             tuple: A tuple of (is_valid, message) where:
+
                 - is_valid (bool): True if the function call is valid, False otherwise
                 - message (str): Error message if invalid, empty if valid
         """

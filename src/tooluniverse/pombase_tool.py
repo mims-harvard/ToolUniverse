@@ -7,7 +7,7 @@ Schizosaccharomyces pombe. It provides curated gene information,
 protein domains, phenotypes, GO annotations, and interactions.
 Complements SGD (budding yeast S. cerevisiae).
 
-API: https://www.pombase.org/api/v1/dataset/latest/data
+API: https://www.pombase.org/api/v2/dataset/latest/data
 No authentication required. Free for academic/research use.
 """
 
@@ -16,21 +16,35 @@ from typing import Dict, Any
 from .base_tool import BaseTool
 from .tool_registry import register_tool
 
-POMBASE_BASE_URL = "https://www.pombase.org/api/v1/dataset/latest/data"
+POMBASE_BASE_URL = "https://www.pombase.org/api/v2/dataset/latest/data"
 
 
 def _decoded(response: "requests.Response") -> Any:
     """The JSON body, or a failure that says what arrived instead.
 
-    PomBase answers every path under /api/v1/dataset/latest/data with its
-    single-page web app: measured 2026-11-28, the gene, summary and dataset
-    paths all return HTTP 200 and the same 17832 bytes of
-    `<!doctype html><html data-beasties-container>` as the site root. The
-    tools reported that as "Unexpected error querying PomBase: Expecting
-    value: line 1 column 1 (char 0)", which names the json module's position
-    in a string the caller never sees and says nothing about the API being
-    gone. Nothing here guesses a replacement path -- none of the five tried
-    on that date returned JSON -- it only reports what happened.
+    PomBase retired the /api/v1/ prefix and serves the same data under
+    /api/v2/. The retired prefix falls through to the Angular catch-all, so
+    every v1 path returns HTTP 200 with the same 17832 bytes of
+    `<!doctype html><html data-beasties-container>` as the site root -- the
+    same reply a nonsense path gets. Measured 2026-11-29:
+
+        /api/v1/dataset/latest/data/gene/SPBC11B10.09
+            -> 200 text/html, 17832 bytes
+        /api/v2/dataset/latest/data/gene/SPBC11B10.09
+            -> 200 application/json, 1766805 bytes
+
+    An earlier round (2026-11-28) concluded the API was gone and left this
+    reporting the HTML. It had tried five paths, all of them under v1, so the
+    one thing that distinguishes "the API moved" from "the API is gone" was
+    never tested. PomBase's own front-end bundle settles it: it references
+    /api/v2/dataset/latest/ twenty times and /api/v1/ not once.
+
+    The reply shape is unchanged across the move -- uniquename, name, product,
+    synonyms, cv_annotations, physical_interactions and genetic_interactions
+    are all still there -- so nothing below needed to change with the URL.
+
+    This function stays, because a path that answers with a web page is worth
+    naming as that rather than as a json decode error at character 0.
     """
     try:
         return response.json()

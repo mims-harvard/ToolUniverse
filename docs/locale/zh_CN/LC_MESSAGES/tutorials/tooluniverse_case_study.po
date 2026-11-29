@@ -66,19 +66,19 @@ msgid ""
 "**AI scientist reasoning**: See how Gemini 2.5 Pro uses ToolUniverse tools "
 "to select targets, analyze tissue expression, choose drugs, and optimize "
 "molecules"
-msgstr "**AI科学家推理**：了解Gemini 2.5 Pro如何使用ToolUniverse工具选择目标、分析组织表达、筛选药物及优化分子。"
+msgstr "**AI科学家推理**\\ ：了解Gemini 2.5 Pro如何使用ToolUniverse工具选择目标、分析组织表达、筛选药物及优化分子。"
 
 #: ../../tutorials/tooluniverse_case_study.rst:16
 #: f5c716f040584f7bbdaebf12f0cd5db6
 msgid ""
 "**Human-in-the-loop**: Integrates expert feedback for final decision making"
-msgstr "**人机交互环节**：整合专家反馈以辅助最终决策"
+msgstr "**人机交互环节**\\ ：整合专家反馈以辅助最终决策"
 
 #: ../../tutorials/tooluniverse_case_study.rst:17
 #: 58848300b30c4a7f9b9a4fce31d53b95
 msgid ""
 "**Tool calls and outputs**: All code and tool calls are shown step-by-step"
-msgstr "**工具调用与输出**：所有代码和工具调用均逐步展示"
+msgstr "**工具调用与输出**\\ ：所有代码和工具调用均逐步展示"
 
 #: ../../tutorials/tooluniverse_case_study.rst:20
 #: 3970adf3efde4b34ab5988292f82cf4f
@@ -90,34 +90,34 @@ msgstr "教程章节："
 msgid ""
 "**Target Selection**: Identify top protein targets for hypercholesterolemia "
 "using OpenTargets and literature review"
-msgstr "**目标选择**：使用OpenTargets和文献综述识别高胆固醇血症的主要蛋白靶点"
+msgstr "**目标选择**\\ ：使用OpenTargets和文献综述识别高胆固醇血症的主要蛋白靶点"
 
 #: ../../tutorials/tooluniverse_case_study.rst:22
 #: 27808d000c6a401fa5cb360469673cec
 msgid ""
 "**Target Characterization**: Analyze tissue/organ expression of selected "
 "target to assess drug side effects"
-msgstr "**靶点特性分析**：分析所选靶点在组织/器官中的表达情况，以评估药物副作用"
+msgstr "**靶点特性分析**\\ ：分析所选靶点在组织/器官中的表达情况，以评估药物副作用"
 
 #: ../../tutorials/tooluniverse_case_study.rst:23
 #: 0cdf85c7929e42339414fd4a8322c3c4
 msgid ""
 "**Drug Selection**: Review current drugs targeting the protein and select a "
 "molecule to optimize"
-msgstr "**药物选择**：审查当前针对该蛋白的药物，并选择一种分子进行优化"
+msgstr "**药物选择**\\ ：审查当前针对该蛋白的药物，并选择一种分子进行优化"
 
 #: ../../tutorials/tooluniverse_case_study.rst:24
 #: 260fd6a285f64c3bbe1ad34d7cfeed7a
 msgid ""
 "**Analog Search & ADMET Prediction**: Find structural analogs and predict "
 "pharmaceutical properties"
-msgstr "**类比搜索与ADMET预测**：查找结构类似物并预测药物特性"
+msgstr "**类比搜索与ADMET预测**\\ ：查找结构类似物并预测药物特性"
 
 #: ../../tutorials/tooluniverse_case_study.rst:25
 #: cae385fcf5d4482787c8b84b74dfaad3
 msgid ""
 "**IP Review**: Check intellectual property status for the optimized molecule"
-msgstr "**知识产权审查**：检查优化分子的知识产权状态"
+msgstr "**知识产权审查**\\ ：检查优化分子的知识产权状态"
 
 #: ../../tutorials/tooluniverse_case_study.rst:28
 #: 963970cb7c8a476d89de23c5f2fbc832
@@ -127,21 +127,21 @@ msgstr "如何使用本教程："
 #: ../../tutorials/tooluniverse_case_study.rst:29
 #: 58d5259d392d40afa8759a6c304e8065
 msgid "**Open the Colab notebook**: Click the badge or link above"
-msgstr "**打开 Colab 笔记本**：点击上方的徽章或链接"
+msgstr "**打开 Colab 笔记本**\\ ：点击上方的徽章或链接"
 
 #: ../../tutorials/tooluniverse_case_study.rst:30
 #: 68288ea38e7e44699421fb3f03d10706
 msgid ""
 "**Follow the step-by-step code**: Each section includes code, tool calls, "
 "and reasoning"
-msgstr "**按照分步代码操作**：每个部分都包含代码、工具调用和逻辑说明"
+msgstr "**按照分步代码操作**\\ ：每个部分都包含代码、工具调用和逻辑说明"
 
 #: ../../tutorials/tooluniverse_case_study.rst:31
 #: 6a333d3175b148b8913beedefdc292b6
 msgid ""
 "**Learn by example**: See how ToolUniverse enables agentic workflows for "
 "real-world biomedical research"
-msgstr "**通过示例学习**：了解ToolUniverse如何为实际生物医学研究实现自主工作流"
+msgstr "**通过示例学习**\\ ：了解ToolUniverse如何为实际生物医学研究实现自主工作流"
 
 #: ../../tutorials/tooluniverse_case_study.rst:34
 #: 8d1a32bf200442e4bde3b45cfddc951f

@@ -28,13 +28,13 @@ msgstr "单细胞工具"
 msgid ""
 "**Configuration File**: ``packages/single_cell_tools.json`` **Tool "
 "Type**: Local **Tools Count**: 14"
-msgstr "**配置文件**: ``packages/single_cell_tools.json`` **工具类型**: 本地 **工具数量**: 14"
+msgstr "**配置文件**: ``packages/single_cell_tools.json`` **\\ 工具类型**: 本地 **\\ 工具数量**: 14"
 
 #: ../../tools/single_cell_tools.rst:8 45832e4786c64ac399a04b1842e75d46
 msgid ""
 "This page contains all tools defined in the ``single_cell_tools.json`` "
 "configuration file."
-msgstr "本页面包含在``single_cell_tools.json``配置文件中定义的所有工具。"
+msgstr "本页面包含在``single_cell_tools.json``\\ 配置文件中定义的所有工具。"
 
 #: ../../tools/single_cell_tools.rst:11 fd7ea0be39f64b689544077387849970
 msgid "Available Tools"
@@ -42,7 +42,7 @@ msgstr "可用工具"
 
 #: ../../tools/single_cell_tools.rst:14 a0269ce82456402cbeff5863a0b674b1
 msgid "**get_anndata_info** (Type: PackageTool)"
-msgstr "**get_anndata_info**（类型：PackageTool）"
+msgstr "**get_anndata_info**\\ （类型：PackageTool）"
 
 #: ../../tools/single_cell_tools.rst:16 548aea486b9341a0944816273ffe6e6f
 msgid ""
@@ -99,7 +99,7 @@ msgstr "**类型**: ``PackageTool``"
 msgid ""
 "**Description**: Get comprehensive information about AnnData – annotated "
 "data for computational biology"
-msgstr "**描述**：获取关于 AnnData 的全面信息——用于计算生物学的注释数据"
+msgstr "**描述**\\ ：获取关于 AnnData 的全面信息——用于计算生物学的注释数据"
 
 #: ../../tools/single_cell_tools.rst:26 ../../tools/single_cell_tools.rst:57
 #: ../../tools/single_cell_tools.rst:86 ../../tools/single_cell_tools.rst:115
@@ -127,7 +127,7 @@ msgstr "**参数：**"
 msgid ""
 "``include_examples`` (boolean) (required) Whether to include usage "
 "examples and quick start guide"
-msgstr "``include_examples``（布尔值）（可选）是否包含使用示例和快速入门指南"
+msgstr "``include_examples``\\ （布尔值）（可选）是否包含使用示例和快速入门指南"
 
 #: ../../tools/single_cell_tools.rst:31 ../../tools/single_cell_tools.rst:61
 #: ../../tools/single_cell_tools.rst:90 ../../tools/single_cell_tools.rst:120
@@ -148,7 +148,7 @@ msgstr "**示例用法：**"
 
 #: ../../tools/single_cell_tools.rst:45 ce0cc5c709ed4244b38aa12fa3681996
 msgid "**get_cellrank_info** (Type: PackageTool)"
-msgstr "**get_cellrank_info**（类型：PackageTool）"
+msgstr "**get_cellrank_info**\\ （类型：PackageTool）"
 
 #: ../../tools/single_cell_tools.rst:47 e618585b0c294111b1c5f459b7d5e19e
 msgid ""
@@ -168,7 +168,7 @@ msgstr "**名称**: ``get_cellrank_info``"
 msgid ""
 "**Description**: Get information about the cellrank package. Trajectory "
 "inference and cell fate mapping in single-cell data"
-msgstr "**描述**：获取有关 cellrank 软件包的信息。单细胞数据中的轨迹推断和细胞命运映射"
+msgstr "**描述**\\ ：获取有关 cellrank 软件包的信息。单细胞数据中的轨迹推断和细胞命运映射"
 
 #: ../../tools/single_cell_tools.rst:59 ../../tools/single_cell_tools.rst:88
 #: ../../tools/single_cell_tools.rst:148 ../../tools/single_cell_tools.rst:208
@@ -181,7 +181,7 @@ msgstr "无需参数。"
 
 #: ../../tools/single_cell_tools.rst:74 81e8a329dc584adf9e6c450a0647e537
 msgid "**get_episcanpy_info** (Type: PackageTool)"
-msgstr "**get_episcanpy_info**（类型：PackageTool）"
+msgstr "**get_episcanpy_info**\\ （类型：PackageTool）"
 
 #: ../../tools/single_cell_tools.rst:76 898369416e99461f812ca568bcbe4d74
 msgid ""
@@ -195,17 +195,17 @@ msgstr "get_episcanpy_info 工具规格说明"
 
 #: ../../tools/single_cell_tools.rst:82 c4e8c51d16ef4ca6aed8a7f6a830f387
 msgid "**Name**: ``get_episcanpy_info``"
-msgstr "**名称**：``get_episcanpy_info``"
+msgstr "**名称**\\ ：``get_episcanpy_info``"
 
 #: ../../tools/single_cell_tools.rst:84 4948a308b88246598f0bfb1bdc97f19f
 msgid ""
 "**Description**: Get information about the episcanpy package. Epigenomics"
 " single cell analysis in Python"
-msgstr "**描述**：获取有关 episcanpy 包的信息。Python 中的表观基因组学单细胞分析"
+msgstr "**描述**\\ ：获取有关 episcanpy 包的信息。Python 中的表观基因组学单细胞分析"
 
 #: ../../tools/single_cell_tools.rst:103 df16b7bc7a0646228441b8d9d7220d46
 msgid "**get_mudata_info** (Type: PackageTool)"
-msgstr "**get_mudata_info**（类型：PackageTool）"
+msgstr "**get_mudata_info**\\ （类型：PackageTool）"
 
 #: ../../tools/single_cell_tools.rst:105 64aad75e6bc34e03a0afebeec3c35327
 msgid ""
@@ -219,17 +219,17 @@ msgstr "get_mudata_info 工具规格说明"
 
 #: ../../tools/single_cell_tools.rst:111 11358b4e0ace48adaf4c3f85b5075ccc
 msgid "**Name**: ``get_mudata_info``"
-msgstr "**名称**：``get_mudata_info``"
+msgstr "**名称**\\ ：``get_mudata_info``"
 
 #: ../../tools/single_cell_tools.rst:113 2a7447e1b0184effa2cd69cb7f4ed1f7
 msgid ""
 "**Description**: Get comprehensive information about MuData – multimodal "
 "annotated data for computational biology"
-msgstr "**描述**：获取关于MuData——用于计算生物学的多模态注释数据的全面信息"
+msgstr "**描述**\\ ：获取关于MuData——用于计算生物学的多模态注释数据的全面信息"
 
 #: ../../tools/single_cell_tools.rst:134 ed89682a9b1a425b9a1b5b6ce4f748c1
 msgid "**get_palantir_info** (Type: PackageTool)"
-msgstr "**get_palantir_info**（类型：PackageTool）"
+msgstr "**get_palantir_info**\\ （类型：PackageTool）"
 
 #: ../../tools/single_cell_tools.rst:136 3650ab61a98e407a8a345235f3f55e50
 msgid ""
@@ -249,11 +249,11 @@ msgstr "**名称**: ``get_palantir_info``"
 msgid ""
 "**Description**: Get information about the palantir package. Algorithm "
 "for modeling continuous cell state transitions"
-msgstr "**描述**：获取有关 palantir 软件包的信息。用于建模连续细胞状态转换的算法"
+msgstr "**描述**\\ ：获取有关 palantir 软件包的信息。用于建模连续细胞状态转换的算法"
 
 #: ../../tools/single_cell_tools.rst:163 e1ff353d853d4e93ba54263ead641992
 msgid "**get_pyscenic_info** (Type: PackageTool)"
-msgstr "**get_pyscenic_info**（类型：PackageTool）"
+msgstr "**get_pyscenic_info**\\ （类型：PackageTool）"
 
 #: ../../tools/single_cell_tools.rst:165 0c79eaf988c04b95a0e60b685f197d65
 msgid ""
@@ -273,17 +273,17 @@ msgstr "**名称**: ``get_pyscenic_info``"
 msgid ""
 "**Description**: Get comprehensive information about pySCENIC – single-"
 "cell regulatory network inference"
-msgstr "**描述**：获取关于 pySCENIC 的全面信息——单细胞调控网络推断"
+msgstr "**描述**\\ ：获取关于 pySCENIC 的全面信息——单细胞调控网络推断"
 
 #: ../../tools/single_cell_tools.rst:177 a5e97744fc4745d8b98968b86e1d15db
 msgid ""
 "``info_type`` (string) (required) Type of information to retrieve about "
 "pySCENIC"
-msgstr "``info_type``（字符串）（必填）关于 pySCENIC 要检索的信息类型"
+msgstr "``info_type``\\ （字符串）（必填）关于 pySCENIC 要检索的信息类型"
 
 #: ../../tools/single_cell_tools.rst:194 0ad54395791d41b49fc57e329ed85fea
 msgid "**get_scanorama_info** (Type: PackageTool)"
-msgstr "**get_scanorama_info**（类型：PackageTool）"
+msgstr "**get_scanorama_info**\\ （类型：PackageTool）"
 
 #: ../../tools/single_cell_tools.rst:196 34cd318be2114de8aba17540734e616b
 msgid ""
@@ -303,11 +303,11 @@ msgstr "**名称**: ``get_scanorama_info``"
 msgid ""
 "**Description**: Get information about the scanorama package. Batch "
 "correction and integration of single-cell data"
-msgstr "**描述**：获取有关scanorama软件包的信息。用于单细胞数据的批次校正和整合"
+msgstr "**描述**\\ ：获取有关scanorama软件包的信息。用于单细胞数据的批次校正和整合"
 
 #: ../../tools/single_cell_tools.rst:223 3b7e6345572b4ba78f794f95ff249c5e
 msgid "**get_scanpy_info** (Type: PackageTool)"
-msgstr "**get_scanpy_info**（类型：PackageTool）"
+msgstr "**get_scanpy_info**\\ （类型：PackageTool）"
 
 #: ../../tools/single_cell_tools.rst:225 c977548dcb5846d28ab4fc658d4a2107
 msgid ""
@@ -327,11 +327,11 @@ msgstr "**名称**: ``get_scanpy_info``"
 msgid ""
 "**Description**: Get comprehensive information about Scanpy – scalable "
 "single-cell analysis in Python"
-msgstr "**描述**：获取关于 Scanpy —— Python 中可扩展的单细胞分析的全面信息"
+msgstr "**描述**\\ ：获取关于 Scanpy —— Python 中可扩展的单细胞分析的全面信息"
 
 #: ../../tools/single_cell_tools.rst:254 5215034b0f5b458a9900a53e612c9902
 msgid "**get_scrublet_info** (Type: PackageTool)"
-msgstr "**get_scrublet_info**（类型：PackageTool）"
+msgstr "**get_scrublet_info**\\ （类型：PackageTool）"
 
 #: ../../tools/single_cell_tools.rst:256 51d98bb604704f278e3462c0dacc6900
 msgid ""
@@ -345,17 +345,17 @@ msgstr "get_scrublet_info 工具规格说明"
 
 #: ../../tools/single_cell_tools.rst:262 f66cb08b896140579b970b04d9953b74
 msgid "**Name**: ``get_scrublet_info``"
-msgstr "**名称**：``get_scrublet_info``"
+msgstr "**名称**\\ ：``get_scrublet_info``"
 
 #: ../../tools/single_cell_tools.rst:264 9b47c0d99915467ab07a745634c67102
 msgid ""
 "**Description**: Get comprehensive information about Scrublet – single-"
 "cell doublet detection"
-msgstr "**描述**：获取关于 Scrublet —— 单细胞双重体检测的全面信息"
+msgstr "**描述**\\ ：获取关于 Scrublet —— 单细胞双重体检测的全面信息"
 
 #: ../../tools/single_cell_tools.rst:285 7a026f76190f4038b1e9fde6f4156382
 msgid "**get_scvelo_info** (Type: PackageTool)"
-msgstr "**get_scvelo_info**（类型：PackageTool）"
+msgstr "**get_scvelo_info**\\ （类型：PackageTool）"
 
 #: ../../tools/single_cell_tools.rst:287 822b7ea0838c4191baabfeefd270c6bf
 msgid ""
@@ -369,17 +369,17 @@ msgstr "get_scvelo_info 工具规格说明"
 
 #: ../../tools/single_cell_tools.rst:293 58d4d5d922b64517936b4f8d1113542b
 msgid "**Name**: ``get_scvelo_info``"
-msgstr "**名称**：``get_scvelo_info``"
+msgstr "**名称**\\ ：``get_scvelo_info``"
 
 #: ../../tools/single_cell_tools.rst:295 0a5811a4011542d6b34958bc3a02f7de
 msgid ""
 "**Description**: Get comprehensive information about scVelo – RNA "
 "velocity analysis in single cells"
-msgstr "**描述**：获取关于 scVelo —— 单细胞 RNA 速度分析的全面信息"
+msgstr "**描述**\\ ：获取关于 scVelo —— 单细胞 RNA 速度分析的全面信息"
 
 #: ../../tools/single_cell_tools.rst:316 7153b7668dd6400a8bfaf758b5dac315
 msgid "**get_scvi_tools_info** (Type: PackageTool)"
-msgstr "**get_scvi_tools_info**（类型：PackageTool）"
+msgstr "**get_scvi_tools_info**\\ （类型：PackageTool）"
 
 #: ../../tools/single_cell_tools.rst:318 a74f6776cb4b463e85b2c1e7848975e0
 msgid ""
@@ -393,17 +393,17 @@ msgstr "get_scvi_tools_info 工具规格说明"
 
 #: ../../tools/single_cell_tools.rst:324 20e1591f4b7542b69e0fad4424f21b2f
 msgid "**Name**: ``get_scvi_tools_info``"
-msgstr "**名称**：``get_scvi_tools_info``"
+msgstr "**名称**\\ ：``get_scvi_tools_info``"
 
 #: ../../tools/single_cell_tools.rst:326 ae0fb59833b24185a2b728d7dd64a724
 msgid ""
 "**Description**: Get information about the scvi-tools package. Deep "
 "probabilistic analysis of single-cell omics data"
-msgstr "**描述**：获取有关 scvi-tools 软件包的信息。单细胞组学数据的深度概率分析"
+msgstr "**描述**\\ ：获取有关 scvi-tools 软件包的信息。单细胞组学数据的深度概率分析"
 
 #: ../../tools/single_cell_tools.rst:345 24bcb403f4994589a9d1fb22f436c635
 msgid "**get_souporcell_info** (Type: PackageTool)"
-msgstr "**get_souporcell_info**（类型：PackageTool）"
+msgstr "**get_souporcell_info**\\ （类型：PackageTool）"
 
 #: ../../tools/single_cell_tools.rst:347 de3f40f754004e35852e4c664f6a98ec
 msgid ""
@@ -417,23 +417,23 @@ msgstr "get_souporcell_info 工具规格说明"
 
 #: ../../tools/single_cell_tools.rst:353 0c971b489fae4f5eb15999e86bd74af1
 msgid "**Name**: ``get_souporcell_info``"
-msgstr "**名称**：``get_souporcell_info``"
+msgstr "**名称**\\ ：``get_souporcell_info``"
 
 #: ../../tools/single_cell_tools.rst:355 00c0dd790d6d45f58abe8ca7c6cfed3b
 msgid ""
 "**Description**: Get comprehensive information about souporcell – scRNA-"
 "seq genotype clustering"
-msgstr "**描述**：获取关于 souporcell – scRNA-seq 基因型聚类的全面信息"
+msgstr "**描述**\\ ：获取关于 souporcell – scRNA-seq 基因型聚类的全面信息"
 
 #: ../../tools/single_cell_tools.rst:359 2637d42e828e4a6682dceb7b3db2b0e9
 msgid ""
 "``info_type`` (string) (required) Type of information to retrieve about "
 "souporcell"
-msgstr "``info_type``（字符串）（必填）要检索的关于 souporcell 的信息类型"
+msgstr "``info_type``\\ （字符串）（必填）要检索的关于 souporcell 的信息类型"
 
 #: ../../tools/single_cell_tools.rst:376 8654efa681c442df98b6ca0a75ea26be
 msgid "**get_tiledbsoma_info** (Type: PackageTool)"
-msgstr "**get_tiledbsoma_info**（类型：PackageTool）"
+msgstr "**get_tiledbsoma_info**\\ （类型：PackageTool）"
 
 #: ../../tools/single_cell_tools.rst:378 a3be2693b34444f98efeb2fdcd08dd8e
 msgid ""
@@ -447,23 +447,23 @@ msgstr "get_tiledbsoma_info 工具规格说明"
 
 #: ../../tools/single_cell_tools.rst:384 d1d8ab6e24544cb28b4fe91bf5dd4850
 msgid "**Name**: ``get_tiledbsoma_info``"
-msgstr "**名称**：``get_tiledbsoma_info``"
+msgstr "**名称**\\ ：``get_tiledbsoma_info``"
 
 #: ../../tools/single_cell_tools.rst:386 e358f816548b41e7b4c5339749b7110c
 msgid ""
 "**Description**: Get comprehensive information about TileDB-SOMA – "
 "single-cell data storage with TileDB"
-msgstr "**描述**：获取有关 TileDB-SOMA 的全面信息——基于 TileDB 的单细胞数据存储方案"
+msgstr "**描述**\\ ：获取有关 TileDB-SOMA 的全面信息——基于 TileDB 的单细胞数据存储方案"
 
 #: ../../tools/single_cell_tools.rst:390 fd81afeb86e140cab208b4ee521e998a
 msgid ""
 "``info_type`` (string) (required) Type of information to retrieve about "
 "TileDB-SOMA"
-msgstr "``info_type``（字符串）（必填）要检索的有关 TileDB-SOMA 的信息类型"
+msgstr "``info_type``\\ （字符串）（必填）要检索的有关 TileDB-SOMA 的信息类型"
 
 #: ../../tools/single_cell_tools.rst:407 a81b0255b00e493392fc69472d1d1e60
 msgid "**get_velocyto_info** (Type: PackageTool)"
-msgstr "**get_velocyto_info**（类型：PackageTool）"
+msgstr "**get_velocyto_info**\\ （类型：PackageTool）"
 
 #: ../../tools/single_cell_tools.rst:409 2e5edd7263d643e58b42a4efcb88216d
 msgid ""
@@ -477,13 +477,13 @@ msgstr "get_velocyto_info 工具规格说明"
 
 #: ../../tools/single_cell_tools.rst:415 2b5a633e22624e76b501aa6f039a2b24
 msgid "**Name**: ``get_velocyto_info``"
-msgstr "**名称**：``get_velocyto_info``"
+msgstr "**名称**\\ ：``get_velocyto_info``"
 
 #: ../../tools/single_cell_tools.rst:417 0f56f6b926cb44ba855de3b8cb4f2a93
 msgid ""
 "**Description**: Get information about the velocyto package. RNA velocity"
 " analysis for single cell RNA-seq data"
-msgstr "**描述**：获取关于velocyto软件包的信息。用于单细胞RNA测序数据的RNA速度分析。"
+msgstr "**描述**\\ ：获取关于velocyto软件包的信息。用于单细胞RNA测序数据的RNA速度分析。"
 
 #: ../../tools/single_cell_tools.rst:436 9ef7fcb73a2647a280b8a9200693fcb5
 msgid "Navigation"

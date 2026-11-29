@@ -162,7 +162,7 @@ msgstr "下一步"
 msgid ""
 "🚀 **Contributing**: :doc:`../contributing/remote_tools` - Submit your "
 "advanced MCP server"
-msgstr "🚀 **贡献**：:doc:`../contributing/remote_tools` - 提交您的高级MCP服务器"
+msgstr "🚀 **贡献**\\ ：:doc:`../contributing/remote_tools` - 提交您的高级MCP服务器"
 
 #: ../../expand_tooluniverse/remote_tools/advanced_patterns.rst:629
 #: e55e45f467494ec9bcc8e0bb4628a7bd
@@ -172,7 +172,7 @@ msgstr "📚 **教程**: :doc:`tutorial` - 学习基本的远程工具集成"
 #: ../../expand_tooluniverse/remote_tools/advanced_patterns.rst:630
 #: fb01774efc8046d8a427a15f3aa2e35e
 msgid "🔧 **MCP Server**: :doc:`mcp_server` - Learn MCP server development"
-msgstr "🔧 **MCP服务器**：:doc:`mcp_server` - 了解MCP服务器开发"
+msgstr "🔧 **MCP服务器**\\ ：:doc:`mcp_server` - 了解MCP服务器开发"
 
 #: ../../expand_tooluniverse/remote_tools/advanced_patterns.rst:631
 #: ca214f6ef2f545fb8d84e99ba1c8d261
@@ -186,4 +186,4 @@ msgstr "🔍 **架构**: :doc:`../reference/architecture` - 了解 ToolUniverse 
 msgid ""
 "**Advanced tip**: Start with basic patterns and gradually add complexity. "
 "Always test thoroughly and monitor performance in production!"
-msgstr "**高级提示**：从基本模式开始，逐步增加复杂性。始终进行全面测试，并在生产环境中监控性能！"
+msgstr "**高级提示**\\ ：从基本模式开始，逐步增加复杂性。始终进行全面测试，并在生产环境中监控性能！"

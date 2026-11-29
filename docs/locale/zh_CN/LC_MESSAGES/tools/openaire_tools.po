@@ -29,9 +29,9 @@ msgid ""
 "**Configuration File**: ``openaire_tools.json`` **Tool Type**: Local "
 "**Tools Count**: 1"
 msgstr ""
-"**配置文件**：``openaire_tools.json``  \n"
-"**工具类型**：本地  \n"
-"**工具数量**：1"
+"**配置文件**\\ ：``openaire_tools.json``  \n"
+"**工具类型**\\ ：本地  \n"
+"**工具数量**\\ ：1"
 
 #: ../../tools/openaire_tools.rst:8 fdf7835f2c344782ad14d1cbdb85f258
 msgid ""
@@ -45,7 +45,7 @@ msgstr "可用工具"
 
 #: ../../tools/openaire_tools.rst:14 dc98967f8a42478185251e543b0d0953
 msgid "**OpenAIRE_search_publications** (Type: OpenAIRETool)"
-msgstr "**OpenAIRE_search_publications**（类型：OpenAIRE工具）"
+msgstr "**OpenAIRE_search_publications**\\ （类型：OpenAIRE工具）"
 
 #: ../../tools/openaire_tools.rst:16 9f737fc85a45436dbc5786ad1c7efd94
 msgid ""
@@ -63,11 +63,11 @@ msgstr "**工具信息：**"
 
 #: ../../tools/openaire_tools.rst:22 7840709462814ef59acac2a4775a6ae3
 msgid "**Name**: ``OpenAIRE_search_publications``"
-msgstr "**名称**：``OpenAIRE_search_publications``"
+msgstr "**名称**\\ ：``OpenAIRE_search_publications``"
 
 #: ../../tools/openaire_tools.rst:23 16798618c97143b884297e22154fb60b
 msgid "**Type**: ``OpenAIRETool``"
-msgstr "**类型**：``OpenAIRETool``"
+msgstr "**类型**\\ ：``OpenAIRETool``"
 
 #: ../../tools/openaire_tools.rst:24 2b756421b86d47a09fb1720eaea780fe
 msgid ""
@@ -76,7 +76,7 @@ msgid ""
 "science platform that provides access to research outputs from EU-funded "
 "projects."
 msgstr ""
-"**描述**：在 OpenAIRE Explore 中搜索研究成果，包括出版物、数据集和软件。OpenAIRE "
+"**描述**\\ ：在 OpenAIRE Explore 中搜索研究成果，包括出版物、数据集和软件。OpenAIRE "
 "是欧洲开放科学平台，提供欧盟资助项目的研究成果访问。"
 
 #: ../../tools/openaire_tools.rst:26 ca1b3f2d8fbd4c1eb2703106f72d28b7
@@ -87,14 +87,14 @@ msgstr "**参数：**"
 msgid ""
 "``query`` (string) (required) Search query for OpenAIRE research "
 "products. Use keywords to search across titles, abstracts, and metadata."
-msgstr "``query``（字符串）（必填）用于搜索OpenAIRE研究产品的查询条件。使用关键词在标题、摘要和元数据中进行搜索。"
+msgstr "``query``\\ （字符串）（必填）用于搜索OpenAIRE研究产品的查询条件。使用关键词在标题、摘要和元数据中进行搜索。"
 
 #: ../../tools/openaire_tools.rst:31 f1ac102bde43455bb4ceb1b46995789b
 #, fuzzy
 msgid ""
 "``max_results`` (integer) (required) Maximum number of results to return."
 " Default is 10, maximum is 100."
-msgstr "``max_results``（整数）（可选）返回结果的最大数量。默认值为10，最大值为100。"
+msgstr "``max_results``\\ （整数）（可选）返回结果的最大数量。默认值为10，最大值为100。"
 
 #: ../../tools/openaire_tools.rst:34 3e81d5b57c4d437b9e592061e8e04c14
 #, fuzzy
@@ -102,7 +102,7 @@ msgid ""
 "``type`` (string) (required) Type of research product to search: "
 "'publications', 'datasets', or 'software'. Default is 'publications'."
 msgstr ""
-"``type``（字符串）（可选）要搜索的研究产品类型：‘publications’、‘datasets’ 或 ‘software’。默认值为 "
+"``type``\\ （字符串）（可选）要搜索的研究产品类型：‘publications’、‘datasets’ 或 ‘software’。默认值为 "
 "‘publications’。"
 
 #: ../../tools/openaire_tools.rst:37 7bd0aa8512e6490bbf11686699dbe371

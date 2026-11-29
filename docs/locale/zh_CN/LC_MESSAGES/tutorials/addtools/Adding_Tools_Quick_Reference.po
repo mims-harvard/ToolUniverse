@@ -120,12 +120,12 @@ msgstr "[ ] 类具有 `run(self, arguments)` 方法"
 msgid ""
 "[ ] Config has all required fields (`name`, `type`, `description`, "
 "`parameter`)"
-msgstr "[ ] Config 包含所有必填字段（`name`、`type`、`description`、`parameter`）"
+msgstr "[ ] Config 包含所有必填字段（`name`\\ 、`type`\\ 、`description`\\ 、`parameter`\\ ）"
 
 #: ../../tutorials/addtools/Adding_Tools_Quick_Reference.md:155
 #: d0778b8f7abd4232b2ff805c52bc66c9
 msgid "[ ] Returns consistent format (`success: True/False`)"
-msgstr "[ ] 返回一致的格式（`success: True/False`）"
+msgstr "[ ] 返回一致的格式（`success: True/False`\\ ）"
 
 #: ../../tutorials/addtools/Adding_Tools_Quick_Reference.md:156
 #: 8148f899bbf54e84a8661d816851eac6

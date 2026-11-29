@@ -17,6 +17,7 @@ class RCSBSearchTool(BaseTool):
     Tool for searching similar protein structures using RCSB PDB Search API v2.
 
     Supports:
+
     - Sequence-based similarity search
     - Structure-based similarity search (using PDB ID)
     - Text-based search (by name, keyword, etc.)
@@ -52,6 +53,7 @@ class RCSBSearchTool(BaseTool):
         Build sequence similarity search query.
 
         Uses the correct RCSB Search API v2 format:
+
         - Uses "value" parameter (not "target")
         - Includes evalue_cutoff (required, default 0.1)
         - Includes identity_cutoff (optional, 0-1)
@@ -91,6 +93,7 @@ class RCSBSearchTool(BaseTool):
         Build structure similarity search query.
 
         Uses the correct RCSB Search API v2 format:
+
         - Uses "value" as an object with "entry_id" and "assembly_id"
         - Includes "operator" (default: "strict_shape_match")
         - Includes "target_search_space" (default: "assembly")
@@ -220,6 +223,7 @@ class RCSBSearchTool(BaseTool):
         Build text search query.
 
         Uses the correct RCSB Search API v2 format:
+
         - Searches in multiple attributes
           (struct.title, struct_keywords.pdbx_keywords)
         - Uses OR logic to combine search conditions
@@ -326,6 +330,7 @@ class RCSBSearchTool(BaseTool):
 
         Args:
             arguments: Dictionary containing:
+
                 - query: PDB ID, protein sequence, or search text
                 - search_type: "sequence", "structure", or "text"
                   (default: "sequence")

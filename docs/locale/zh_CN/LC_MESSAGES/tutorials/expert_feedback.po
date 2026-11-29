@@ -44,7 +44,7 @@ msgid ""
 "particularly in medical and scientific domains where expert knowledge is "
 "crucial."
 msgstr ""
-"人类专家反馈系统是一款为ToolUniverse设计的先进**人机交互**咨询平台。该系统使人工智能在面对复杂决策时，能够无缝地与人类专家进行咨询，尤其适用于医学和科学领域，这些领域对专家知识的依赖尤为关键。"
+"人类专家反馈系统是一款为ToolUniverse设计的先进**人机交互**\\ 咨询平台。该系统使人工智能在面对复杂决策时，能够无缝地与人类专家进行咨询，尤其适用于医学和科学领域，这些领域对专家知识的依赖尤为关键。"
 
 #: ../../tutorials/expert_feedback.md:7 e3cfece031764d1baa6bdbebaa3d56e5
 msgid "Key Capabilities"
@@ -54,37 +54,37 @@ msgstr "关键能力"
 msgid ""
 "**🔄 Real-time Consultation**: Submit questions to human experts and receive "
 "responses in real-time"
-msgstr "**🔄 实时咨询**：向人工专家提交问题，实时获得回复"
+msgstr "**🔄 实时咨询**\\ ：向人工专家提交问题，实时获得回复"
 
 #: ../../tutorials/expert_feedback.md:10 4c5f409f609148e8b7528e0fa7f15715
 msgid ""
 "**🌐 Modern Web Interface**: Beautiful, responsive dashboard with auto-"
 "refresh for expert interactions"
-msgstr "**🌐 现代网页界面**：美观且响应迅速的仪表盘，支持专家交互的自动刷新功能"
+msgstr "**🌐 现代网页界面**\\ ：美观且响应迅速的仪表盘，支持专家交互的自动刷新功能"
 
 #: ../../tutorials/expert_feedback.md:11 a8bb22afe9f54f12b6beb69e542dd3fe
 msgid ""
 "**⚡ MCP Integration**: Built on Model Context Protocol for seamless "
 "ToolUniverse integration"
-msgstr "**⚡ MCP 集成**：基于模型上下文协议构建，实现与 ToolUniverse 的无缝集成"
+msgstr "**⚡ MCP 集成**\\ ：基于模型上下文协议构建，实现与 ToolUniverse 的无缝集成"
 
 #: ../../tutorials/expert_feedback.md:12 f56ee088ac58492998211311c0ea3603
 msgid ""
 "**🎨 Priority Management**: Support for normal, high, and urgent priority "
 "requests with visual indicators"
-msgstr "**🎨 优先级管理**：支持普通、高优先级及紧急请求，并配有视觉指示器"
+msgstr "**🎨 优先级管理**\\ ：支持普通、高优先级及紧急请求，并配有视觉指示器"
 
 #: ../../tutorials/expert_feedback.md:13 7487f77ce8bb43039ee6ab49eb5132cf
 msgid ""
 "**📱 Multi-Interface**: Web-based and terminal-based interfaces for different"
 " user preferences"
-msgstr "**📱 多界面**：基于网页和终端的界面，满足不同用户偏好"
+msgstr "**📱 多界面**\\ ：基于网页和终端的界面，满足不同用户偏好"
 
 #: ../../tutorials/expert_feedback.md:14 ae68cacb6aaf4a0b89f380e8ec18374d
 msgid ""
 "**🔌 Flexible Deployment**: Auto-port discovery and custom configuration "
 "options"
-msgstr "**🔌 灵活部署**：自动端口发现与自定义配置选项"
+msgstr "**🔌 灵活部署**\\ ：自动端口发现与自定义配置选项"
 
 #: ../../tutorials/expert_feedback.md:16 2f4a491d82964d4fa2170f1f1bb29e1c
 msgid "Use Cases"
@@ -92,31 +92,31 @@ msgstr "使用案例"
 
 #: ../../tutorials/expert_feedback.md:18 5cf2ae8ab2c14fd4b9c01ace550b1623
 msgid "**Medical AI**: Get expert medical opinions for complex patient cases"
-msgstr "**医疗人工智能**：为复杂患者病例提供专家医疗意见"
+msgstr "**医疗人工智能**\\ ：为复杂患者病例提供专家医疗意见"
 
 #: ../../tutorials/expert_feedback.md:19 94191e8d27aa484c81569f19434f03bc
 msgid ""
 "**Scientific Research**: Consult domain experts for research methodology and"
 " analysis"
-msgstr "**科学研究**：咨询领域专家以获取研究方法和分析"
+msgstr "**科学研究**\\ ：咨询领域专家以获取研究方法和分析"
 
 #: ../../tutorials/expert_feedback.md:20 f0321fe903fa4404828d75d9f09c2b72
 msgid ""
 "**Drug Discovery**: Expert review of molecular compounds and drug "
 "interactions"
-msgstr "**药物发现**：分子化合物及药物相互作用的专家评审"
+msgstr "**药物发现**\\ ：分子化合物及药物相互作用的专家评审"
 
 #: ../../tutorials/expert_feedback.md:21 d27111369d184299807d0a4a8c05caa0
 msgid ""
 "**Clinical Decision Support**: Real-time consultation for treatment "
 "recommendations"
-msgstr "**临床决策支持**：实时咨询以获取治疗建议"
+msgstr "**临床决策支持**\\ ：实时咨询以获取治疗建议"
 
 #: ../../tutorials/expert_feedback.md:22 d0fe9a82301e43be9107ea2644f9ed02
 msgid ""
 "**Research Validation**: Expert validation of AI-generated hypotheses and "
 "findings"
-msgstr "**研究验证**：专家对人工智能生成的假设和发现进行验证"
+msgstr "**研究验证**\\ ：专家对人工智能生成的假设和发现进行验证"
 
 #: ../../tutorials/expert_feedback.md:24 dc4749a93d074e10b221202a56b7fe5e
 msgid "Quick Start"
@@ -165,17 +165,17 @@ msgstr "**双服务器设计：**"
 #: ../../tutorials/expert_feedback.md:59 7859477583eb4789b9372a7aa411a22e
 msgid ""
 "**Router-ToolUniverse Server (Port 9876)**: Handles ToolUniverse tool calls"
-msgstr "**Router-ToolUniverse 服务器（端口 9876）**：处理 ToolUniverse 工具调用"
+msgstr "**Router-ToolUniverse 服务器（端口 9876）**\\ ：处理 ToolUniverse 工具调用"
 
 #: ../../tutorials/expert_feedback.md:60 57b1511aca1d42baaec6e9a6a177c068
 msgid ""
 "**Router-Expert Server (Port 9877)**: Handles expert web interface "
 "communication"
-msgstr "**Router-Expert 服务器（端口 9877）**：负责专家网页界面通信"
+msgstr "**Router-Expert 服务器（端口 9877）**\\ ：负责专家网页界面通信"
 
 #: ../../tutorials/expert_feedback.md:61 4b58640b8d5e405a8ced1307dcc59c33
 msgid "**Shared Data**: Both servers access the same expert system instance"
-msgstr "**共享数据**：两台服务器访问同一专家系统实例"
+msgstr "**共享数据**\\ ：两台服务器访问同一专家系统实例"
 
 #: ../../tutorials/expert_feedback.md:64 644fef9132e544ae98b73fe7c18a1f70
 msgid "Usage in ToolUniverse"
@@ -269,24 +269,24 @@ msgstr "网页界面功能"
 
 #: ../../tutorials/expert_feedback.md:121 629ee8c38e414f77b74244647e967b13
 msgid "**Modern UI**: Gradient backgrounds, card layouts, responsive design"
-msgstr "**现代界面**：渐变背景、卡片布局、响应式设计"
+msgstr "**现代界面**\\ ：渐变背景、卡片布局、响应式设计"
 
 #: ../../tutorials/expert_feedback.md:122 6e831f893f5c4b07aa0a5bb9fd720420
 msgid "**Auto-refresh**: 15-second updates with countdown timer"
-msgstr "**自动刷新**：15秒更新，带倒计时器"
+msgstr "**自动刷新**\\ ：15秒更新，带倒计时器"
 
 #: ../../tutorials/expert_feedback.md:123 7b3a260dc913406a94ad777536da2816
 msgid ""
 "**Priority colors**: Normal (blue), High (orange), Urgent (red + animation)"
-msgstr "**优先级颜色**：普通（蓝色）、高（橙色）、紧急（红色 + 动画）"
+msgstr "**优先级颜色**\\ ：普通（蓝色）、高（橙色）、紧急（红色 + 动画）"
 
 #: ../../tutorials/expert_feedback.md:124 3818dbdcbf5c4369b67e9fc745c6be3a
 msgid "**Real-time notifications**: Toast messages for user actions"
-msgstr "**实时通知**：用户操作的提示消息"
+msgstr "**实时通知**\\ ：用户操作的提示消息"
 
 #: ../../tutorials/expert_feedback.md:125 6f592f77081b4ff1a724657296be9e2b
 msgid "**Mobile-friendly**: Works on all screen sizes"
-msgstr "**移动友好**：适用于所有屏幕尺寸"
+msgstr "**移动友好**\\ ：适用于所有屏幕尺寸"
 
 #: ../../tutorials/expert_feedback.md:129 0e71d3857f584bac8eefe3582e647d98
 msgid "*🧑‍⚕️ Built for professionals and AI systems*"

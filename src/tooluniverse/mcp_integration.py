@@ -29,11 +29,13 @@ def load_mcp_tools(self, server_urls: List[str] = None, **kwargs):
     **kwargs
         Additional configuration options:
 
-        - tool_prefix (str): Prefix for loaded tool names (default: "mcp_")
-        - timeout (int): Connection timeout in seconds (default: 30)
-        - auto_register (bool): Whether to auto-register discovered tools (default: True)
-        - selected_tools (list): Specific tools to load from each server
-        - categories (list): Tool categories to filter by
+        - ``tool_prefix`` (str): Prefix for loaded tool names
+          (default: ``"mcp_"``)
+        - ``timeout`` (int): Connection timeout in seconds (default: ``30``)
+        - ``auto_register`` (bool): Whether to auto-register discovered tools
+          (default: ``True``)
+        - ``selected_tools`` (list): Specific tools to load from each server
+        - ``categories`` (list): Tool categories to filter by
 
     Returns
     -------
@@ -63,18 +65,18 @@ def load_mcp_tools(self, server_urls: List[str] = None, **kwargs):
     .. code-block:: python
 
         tu.load_mcp_tools(
-        server_urls=["http://localhost:8001"],
-        tool_prefix="analysis\\_",
-        timeout=60,
-        selected_tools=["protein_analysis", "drug_interaction"]
-    )
-    ```
+            server_urls=["http://localhost:8001"],
+            tool_prefix="analysis_",
+            timeout=60,
+            selected_tools=["protein_analysis", "drug_interaction"],
+        )
 
-    Auto-discovery from local registry:
-    ```python
-    # If you have registered MCP tools locally, auto-discover their servers
-    tu.load_mcp_tools()  # Uses servers from mcp_tool_registry
-    ```
+    Auto-discovery from the local registry:
+
+    .. code-block:: python
+
+        # If you have registered MCP tools locally, auto-discover their servers
+        tu.load_mcp_tools()  # Uses servers from mcp_tool_registry
     """
     # Default configuration
     config = {

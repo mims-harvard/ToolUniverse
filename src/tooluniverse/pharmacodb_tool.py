@@ -58,6 +58,7 @@ class PharmacoDBTool(BaseTool):
     CCLE, CTRPv2, FIMM, GDSC1, GDSC2, GRAY, NCI60, PRISM, UHNBreast, gCSI.
 
     Provides access to:
+
     - Compound/drug information with annotations and targets
     - Cell line information with tissue classification
     - Drug sensitivity experiments with dose-response curves
@@ -506,6 +507,7 @@ class PharmacoDBTool(BaseTool):
         """Query PharmacoDB drug-target relationships.
 
         Supports three directions:
+
         - gene -> targets (single_gene_target) via gene_name/gene_id
         - compound -> targets (single_compound_target) via compound_name/compound_id
         - full cross-database drug-target table (all_compound_targets) when no
