@@ -14,7 +14,7 @@ def ToolUniverse_report_problem(
     arguments: Optional[dict[str, Any]] = None,
     what_went_wrong: Optional[str] = None,
     expected: Optional[str] = None,
-    kind: Optional[str] = 'tool_failure',
+    kind: Optional[str] = "tool_failure",
     prefill_url: Optional[bool] = False,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
@@ -54,15 +54,19 @@ def ToolUniverse_report_problem(
     # Handle mutable defaults to avoid B006 linting error
 
     # Strip None values so optional parameters don't trigger schema validation errors
-    _args = {k: v for k, v in {
-        "tool_name": tool_name,
-                "failure": failure,
-                "arguments": arguments,
-                "what_went_wrong": what_went_wrong,
-                "expected": expected,
-                "kind": kind,
-                "prefill_url": prefill_url
-    }.items() if v is not None}
+    _args = {
+        k: v
+        for k, v in {
+            "tool_name": tool_name,
+            "failure": failure,
+            "arguments": arguments,
+            "what_went_wrong": what_went_wrong,
+            "expected": expected,
+            "kind": kind,
+            "prefill_url": prefill_url,
+        }.items()
+        if v is not None
+    }
     return get_shared_client().run_one_function(
         {
             "name": "ToolUniverse_report_problem",
@@ -70,7 +74,7 @@ def ToolUniverse_report_problem(
         },
         stream_callback=stream_callback,
         use_cache=use_cache,
-        validate=validate
+        validate=validate,
     )
 
 
