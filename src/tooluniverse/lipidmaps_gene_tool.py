@@ -201,6 +201,7 @@ class LipidMapsGeneTool(BaseTool):
         """Fetch and normalize an LMPD response.
 
         LIPID MAPS returns:
+
           - a flat JSON object for a single match,
           - a {"Row1": {...}, "Row2": {...}} keyed dict for multiple matches,
           - an empty list ``[]`` (or empty body / "null") for no match.

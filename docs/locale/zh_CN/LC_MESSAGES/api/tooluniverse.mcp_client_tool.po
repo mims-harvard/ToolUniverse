@@ -90,7 +90,7 @@ msgid ""
 "Bases: :py:class:`~tooluniverse.base_tool.BaseTool`, "
 ":py:class:`~tooluniverse.mcp_client_tool.BaseMCPClient`"
 msgstr ""
-"基础类：:py:class:`~tooluniverse.base_tool.BaseTool`，:py:class:`~tooluniverse.mcp_client_tool.BaseMCPClient`"
+"基础类：:py:class:`~tooluniverse.base_tool.BaseTool`\\ ，:py:class:`~tooluniverse.mcp_client_tool.BaseMCPClient`"
 
 #: 0c12e0d282eb4a748a2f7fa2b5ec593d of
 #: tooluniverse.mcp_client_tool.MCPClientTool:1

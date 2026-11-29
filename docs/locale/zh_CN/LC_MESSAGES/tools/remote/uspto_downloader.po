@@ -45,7 +45,7 @@ msgstr "该目录包含以下 MCP 服务器实现："
 msgid ""
 "**uspto_downloader_MCP.py**: Enables patent document downloading and "
 "processing from USPTO"
-msgstr "**uspto_downloader_MCP.py**：实现从USPTO下载和处理专利文档功能"
+msgstr "**uspto_downloader_MCP.py**\\ ：实现从USPTO下载和处理专利文档功能"
 
 #: ../../tools/remote/uspto_downloader.md:10 4739ff8881264b84914c33d1d990bfba
 msgid "Prerequisites"
@@ -57,7 +57,7 @@ msgstr "硬件要求"
 
 #: ../../tools/remote/uspto_downloader.md:13 bfe596c9604d46da98e874eac19ed8dd
 msgid "**GPU**: NVIDIA A100 or H100 GPU recommended"
-msgstr "**GPU**：推荐使用 NVIDIA A100 或 H100 GPU"
+msgstr "**GPU**\\ ：推荐使用 NVIDIA A100 或 H100 GPU"
 
 #: ../../tools/remote/uspto_downloader.md:15 e9d50dcfaabd47208c07eea6c5900a14
 msgid "System Requirements"
@@ -100,14 +100,14 @@ msgid ""
 "Set the required environment variables on the **client machine** where "
 "you're calling the MCP tool from ToolUniverse (not on the GPU server where "
 "the tool is running):"
-msgstr "在调用 ToolUniverse 的 MCP 工具的**客户端机器**上设置所需的环境变量（而不是在运行该工具的 GPU 服务器上）："
+msgstr "在调用 ToolUniverse 的 MCP 工具的**客户端机器**\\ 上设置所需的环境变量（而不是在运行该工具的 GPU 服务器上）："
 
 #: ../../tools/remote/uspto_downloader.md:61 43010f645fd84848a3fbc5cf75b5422e
 msgid ""
 "**Important**: Set these variables on the machine where you're executing "
 "your ToolUniverse code, even if the MCP server is running on a different GPU"
 " machine."
-msgstr "**重要提示**：即使 MCP 服务器运行在不同的 GPU 机器上，也请在执行 ToolUniverse 代码的机器上设置这些变量。"
+msgstr "**重要提示**\\ ：即使 MCP 服务器运行在不同的 GPU 机器上，也请在执行 ToolUniverse 代码的机器上设置这些变量。"
 
 #: ../../tools/remote/uspto_downloader.md:63 147ae63130c74103b65a138335da3e8b
 msgid "**Finding your GPU hostname:**"
@@ -127,7 +127,7 @@ msgid ""
 "your GPU hostname (e.g., `http://your-gpu-hostname:7000`) for patent "
 "document retrieval."
 msgstr ""
-"服务器将启动于 `http://0.0.0.0:7000`，但可通过您的 GPU 主机名访问（例如，`http://your-gpu-"
+"服务器将启动于 `http://0.0.0.0:7000`\\ ，但可通过您的 GPU 主机名访问（例如，`http://your-gpu-"
 "hostname:7000`）以检索专利文档。"
 
 #: ../../tools/remote/uspto_downloader.md:85 fe659abc1b384c628b024809c9177c60

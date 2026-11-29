@@ -109,7 +109,7 @@ msgstr ""
 #: ../../old_files/MULTILANG_README.md:55 29c79b5b97464853b9836f2800d76249
 msgid "示例（`locale/zh_CN/LC_MESSAGES/index.po`）："
 msgstr ""
-"示例（`locale/zh_CN/LC_MESSAGES/index.po`）：  \n"
+"示例（`locale/zh_CN/LC_MESSAGES/index.po`\\ ）：  \n"
 "\n"
 "上下文：文档"
 

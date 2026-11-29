@@ -169,32 +169,32 @@ msgstr "步骤 2：配置参数说明"
 #: ../../tutorials/aiscientists/MCP_Server_Tutorial.md:194
 #: d54b835703374b898823058ddf0f58f4
 msgid "**name**: Unique identifier for your MCP loader"
-msgstr "**名称**：MCP加载器的唯一标识符"
+msgstr "**名称**\\ ：MCP加载器的唯一标识符"
 
 #: ../../tutorials/aiscientists/MCP_Server_Tutorial.md:195
 #: d76c03cb9b7e462a9963723a2ce88940
 msgid "**server_url**: URL where your MCP server is running"
-msgstr "**server_url**：您的MCP服务器正在运行的URL"
+msgstr "**server_url**\\ ：您的MCP服务器正在运行的URL"
 
 #: ../../tutorials/aiscientists/MCP_Server_Tutorial.md:196
 #: d05fdc6a767242eb84fb049b24f8d8a6
 msgid "**transport**: Communication protocol (typically \"http\")"
-msgstr "**transport**：通信协议（通常为 \"http\"）"
+msgstr "**transport**\\ ：通信协议（通常为 \"http\"）"
 
 #: ../../tutorials/aiscientists/MCP_Server_Tutorial.md:197
 #: 3f01a533028d4a4d85944c70bb432e8c
 msgid "**auto_register**: Whether to automatically register tools"
-msgstr "**auto_register**：是否自动注册工具"
+msgstr "**auto_register**\\ ：是否自动注册工具"
 
 #: ../../tutorials/aiscientists/MCP_Server_Tutorial.md:198
 #: a2a2a0a4afdb4956ae9080c374450ab4
 msgid "**tool_prefix**: Prefix added to tool names (e.g., \"mcp_\")"
-msgstr "**tool_prefix**：添加到工具名称前的前缀（例如，“mcp_”）"
+msgstr "**tool_prefix**\\ ：添加到工具名称前的前缀（例如，“mcp_”）"
 
 #: ../../tutorials/aiscientists/MCP_Server_Tutorial.md:199
 #: 9dd0325084674eb3a1aaf9408e6dbb4c
 msgid "**selected_tools**: Specific tools to load (null means load all)"
-msgstr "**selected_tools**：要加载的特定工具（null 表示加载全部）"
+msgstr "**selected_tools**\\ ：要加载的特定工具（null 表示加载全部）"
 
 #: ../../tutorials/aiscientists/MCP_Server_Tutorial.md:201
 #: fc485220a67a4e67a6c535f56a89f500
@@ -251,17 +251,17 @@ msgstr "完整示例"
 #: ../../tutorials/aiscientists/MCP_Server_Tutorial.md:269
 #: 487d7305250d4a55af94368678f25b37
 msgid "1. MCP Server (`run_mcp.py`)"
-msgstr "1. MCP 服务器（`run_mcp.py`）"
+msgstr "1. MCP 服务器（`run_mcp.py`\\ ）"
 
 #: ../../tutorials/aiscientists/MCP_Server_Tutorial.md:287
 #: 84e75ceac6e647de962a19ae59ca4b96
 msgid "2. Configuration (`your_tool_config.json`)"
-msgstr "2. 配置（`your_tool_config.json`）"
+msgstr "2. 配置（`your_tool_config.json`\\ ）"
 
 #: ../../tutorials/aiscientists/MCP_Server_Tutorial.md:302
 #: 79b4ff04b43e4b4d9d34e332c85aaec7
 msgid "3. Client Usage (`client.py`)"
-msgstr "3. 客户端使用（`client.py`）"
+msgstr "3. 客户端使用（`client.py`\\ ）"
 
 #: ../../tutorials/aiscientists/MCP_Server_Tutorial.md:318
 #: ea2672fd3ca943f1bde6fea4706f10e0
@@ -341,7 +341,7 @@ msgstr "**内存问题**"
 #: ../../tutorials/aiscientists/MCP_Server_Tutorial.md:338
 #: ea4048269b8f49ababfb1040a3b71eea
 msgid "Set appropriate environment variables (e.g., `MKL_THREADING_LAYER`)"
-msgstr "设置适当的环境变量（例如，`MKL_THREADING_LAYER`）"
+msgstr "设置适当的环境变量（例如，`MKL_THREADING_LAYER`\\ ）"
 
 #: ../../tutorials/aiscientists/MCP_Server_Tutorial.md:339
 #: 0ffde9b61b254edc8d0113307f713e10
@@ -362,27 +362,27 @@ msgstr "最佳实践"
 #: 76196123f65040faa079c3be6c0bb91a
 msgid ""
 "**Error Handling**: Add proper error handling in your MCP server functions"
-msgstr "**错误处理**：在您的 MCP 服务器功能中添加适当的错误处理机制"
+msgstr "**错误处理**\\ ：在您的 MCP 服务器功能中添加适当的错误处理机制"
 
 #: ../../tutorials/aiscientists/MCP_Server_Tutorial.md:345
 #: 2db9fd04cf0e4c78a32ba717c4f7ab0d
 msgid "**Documentation**: Provide clear docstrings for all exposed functions"
-msgstr "**文档**：为所有公开函数提供清晰的文档字符串"
+msgstr "**文档**\\ ：为所有公开函数提供清晰的文档字符串"
 
 #: ../../tutorials/aiscientists/MCP_Server_Tutorial.md:346
 #: 20e43ebf92034118a4598a4d86fccccc
 msgid "**Logging**: Implement logging for debugging and monitoring"
-msgstr "**日志记录**：实现日志记录以便调试和监控"
+msgstr "**日志记录**\\ ：实现日志记录以便调试和监控"
 
 #: ../../tutorials/aiscientists/MCP_Server_Tutorial.md:347
 #: 8675698edec34881959c005185ad2617
 msgid "**Security**: Consider authentication for production deployments"
-msgstr "**安全性**：考虑在生产环境部署中实施身份验证"
+msgstr "**安全性**\\ ：考虑在生产环境部署中实施身份验证"
 
 #: ../../tutorials/aiscientists/MCP_Server_Tutorial.md:348
 #: 29c276659d1c4cccbff2aa61662c727c
 msgid "**Performance**: Use appropriate timeouts and resource limits"
-msgstr "**性能**：使用适当的超时设置和资源限制"
+msgstr "**性能**\\ ：使用适当的超时设置和资源限制"
 
 #: ../../tutorials/aiscientists/MCP_Server_Tutorial.md:350
 #: 6072774583fc486ab3a71856f70a451f

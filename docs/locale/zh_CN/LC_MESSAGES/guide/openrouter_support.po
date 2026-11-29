@@ -41,15 +41,15 @@ msgstr "OpenRouter 提供以下模型的访问权限："
 
 #: ../../guide/openrouter_support.rst:11 9dbadbde77b7452f86c39a26ab46fd5d
 msgid "**OpenAI** (GPT-5)"
-msgstr "**OpenAI**（GPT-5）"
+msgstr "**OpenAI**\\ （GPT-5）"
 
 #: ../../guide/openrouter_support.rst:12 b86691bc2bdd4f58a1a849e8f5b33abd
 msgid "**Anthropic** (Claude Sonnet 4.5)"
-msgstr "**Anthropic**（Claude Sonnet 4.5）"
+msgstr "**Anthropic**\\ （Claude Sonnet 4.5）"
 
 #: ../../guide/openrouter_support.rst:13 cebf75fe95554a2582a4e5840efc8331
 msgid "**Google** (Gemini 2.5 Flash, Gemini 2.5 Pro)"
-msgstr "**Google**（Gemini 2.5 Flash，Gemini 2.5 Pro）"
+msgstr "**Google**\\ （Gemini 2.5 Flash，Gemini 2.5 Pro）"
 
 #: ../../guide/openrouter_support.rst:14 15680764187a41438098b8f124999e37
 msgid "And many more!"

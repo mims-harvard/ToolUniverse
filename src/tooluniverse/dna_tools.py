@@ -740,6 +740,7 @@ class DNATool(BaseTool):
     Local DNA sequence analysis and design tools.
 
     No external API calls. Provides:
+
     - Restriction site detection (NEB enzyme library)
     - Open reading frame (ORF) finding
     - GC content calculation

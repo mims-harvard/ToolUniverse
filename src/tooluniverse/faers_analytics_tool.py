@@ -498,6 +498,7 @@ class FAERSAnalyticsTool(BaseTool):
     FAERS Analytics Tool for statistical signal detection in adverse event data.
 
     Provides:
+
     - Disproportionality analysis (ROR, PRR, IC, EBGM)
     - Demographic stratification
     - Serious event filtering

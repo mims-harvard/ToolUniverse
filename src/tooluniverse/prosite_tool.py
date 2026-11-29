@@ -6,6 +6,7 @@ PROSITE is a database of protein domains, families and functional sites,
 maintained by SIB Swiss Institute of Bioinformatics (ExPASy).
 
 This tool provides:
+
 1. Entry lookup: Retrieve PROSITE pattern/profile entries by accession (PS00xxx)
    using the ExPASy text format endpoint with parsing
 2. Search: Search PROSITE entries by keyword via the EBI InterPro API
@@ -13,6 +14,7 @@ This tool provides:
    using the ScanProsite CGI with JSON output
 
 APIs used:
+
 - https://prosite.expasy.org/{accession}.txt (entry text format)
 - https://www.ebi.ac.uk/interpro/api/entry/prosite (search via InterPro)
 - https://prosite.expasy.org/cgi-bin/prosite/PSScan.cgi (sequence scanning)
@@ -33,6 +35,7 @@ class PROSITETool(BaseTool):
     Tool for querying the PROSITE protein motif/domain database.
 
     Supports four operations:
+
     - get_entry: Retrieve a PROSITE entry by accession (parses text format)
     - search: Search PROSITE entries by keyword (via InterPro API)
     - scan_sequence: Scan a protein sequence for PROSITE pattern matches

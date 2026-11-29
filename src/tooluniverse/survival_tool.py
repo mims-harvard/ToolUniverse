@@ -35,6 +35,7 @@ class SurvivalTool(BaseTool):
     Local survival analysis tools.
 
     Implements:
+
     - Kaplan-Meier survival estimator
     - Log-rank test (Mantel-Cox)
     - Cox proportional hazards regression (basic)

@@ -143,6 +143,7 @@ class SCExpressionAtlasTool(BaseTool):
         """Get computed marker genes per cell cluster (or per cell type).
 
         marker_type:
+
         - "clusters" (default): top marker genes per cell cluster at clustering
           resolution k. Requires `k`. Route: /marker-genes/clusters?k={k}
         - "cell_types": marker genes per inferred cell type for an organism part.

@@ -89,7 +89,7 @@ msgid ""
 "To access the configuration file, open the Claude Desktop App and navigate "
 "to **Settings → Developer → Edit Config**. This will allow you to directly "
 "edit Claude configuration file."
-msgstr "要访问配置文件，请打开Claude桌面应用，依次进入**设置 → 开发者 → 编辑配置**。这样您就可以直接编辑Claude配置文件。"
+msgstr "要访问配置文件，请打开Claude桌面应用，依次进入**设置 → 开发者 → 编辑配置**\\ 。这样您就可以直接编辑Claude配置文件。"
 
 #: ../../tutorials/aiscientists/MCP_for_Claude.md:23
 #: 8e79e5c4b48446deae27723636012d37
@@ -109,7 +109,7 @@ msgid ""
 "**Important**: Replace `Change_this_to_your_path_to_ToolUniverse` with your "
 "actual ToolUniverse project path."
 msgstr ""
-"**重要说明**：将 `Change_this_to_your_path_to_ToolUniverse` 替换为您实际的 ToolUniverse "
+"**重要说明**\\ ：将 `Change_this_to_your_path_to_ToolUniverse` 替换为您实际的 ToolUniverse "
 "项目路径。"
 
 #: ../../tutorials/aiscientists/MCP_for_Claude.md:45
@@ -120,38 +120,38 @@ msgstr "3. 配置说明"
 #: ../../tutorials/aiscientists/MCP_for_Claude.md:47
 #: 7d7930d05ef240b2a72a8fb44203e5e4
 msgid "**mcpServers**: The main container for all MCP server configurations"
-msgstr "**mcpServers**：所有MCP服务器配置的主要容器"
+msgstr "**mcpServers**\\ ：所有MCP服务器配置的主要容器"
 
 #: ../../tutorials/aiscientists/MCP_for_Claude.md:48
 #: 092ddf72d1184c689e7b25d6e201828e
 msgid "**tooluniverse**: The name identifier for your ToolUniverse MCP server"
-msgstr "**tooluniverse**：您ToolUniverse MCP服务器的名称标识符"
+msgstr "**tooluniverse**\\ ：您ToolUniverse MCP服务器的名称标识符"
 
 #: ../../tutorials/aiscientists/MCP_for_Claude.md:49
 #: a0812d482dc4448db9bb9dba90cbaf2b
 msgid "**command**: Uses `uv` package manager to run the MCP server"
-msgstr "**command**：使用 `uv` 包管理器运行 MCP 服务器"
+msgstr "**command**\\ ：使用 `uv` 包管理器运行 MCP 服务器"
 
 #: ../../tutorials/aiscientists/MCP_for_Claude.md:50
 #: bbffcf462a9e4022adc6ed08480392e2
 msgid "**args**: Command line arguments passed to uv:"
-msgstr "**args**：传递给 uv 的命令行参数："
+msgstr "**args**\\ ：传递给 uv 的命令行参数："
 
 #: ../../tutorials/aiscientists/MCP_for_Claude.md:51
 #: 91119b8c435a49dbb4bfadfbbeaf17db
 msgid ""
 "`--directory`: Specifies the working directory for the ToolUniverse project"
-msgstr "`--directory`：指定 ToolUniverse 项目的工作目录"
+msgstr "`--directory`\\ ：指定 ToolUniverse 项目的工作目录"
 
 #: ../../tutorials/aiscientists/MCP_for_Claude.md:52
 #: 0db88b6b6e2f466cbcaeaa812e40ff17
 msgid "`run`: Tells uv to run a command"
-msgstr "`run`：用于指示 uv 执行一条命令"
+msgstr "`run`\\ ：用于指示 uv 执行一条命令"
 
 #: ../../tutorials/aiscientists/MCP_for_Claude.md:53
 #: 8288e9736597435da56c84c50cd90ec8
 msgid "`tooluniverse-smcp-stdio`: The specific MCP command to execute"
-msgstr "`tooluniverse-smcp-stdio`：用于执行的特定MCP命令"
+msgstr "`tooluniverse-smcp-stdio`\\ ：用于执行的特定MCP命令"
 
 #: ../../tutorials/aiscientists/MCP_for_Claude.md:55
 #: 93b4bf53081641979a53d43d2e7022b8
@@ -191,5 +191,5 @@ msgid ""
 "Claude may exceed its context window limit, which can cause errors. To avoid"
 " this, only enable a subset of essential tools in your Claude."
 msgstr ""
-"**加载工具过多**：如果在 ToolUniverse 中启用了过多工具，Claude 可能会超出其上下文窗口限制，从而导致错误。为避免此问题，请仅在 "
+"**加载工具过多**\\ ：如果在 ToolUniverse 中启用了过多工具，Claude 可能会超出其上下文窗口限制，从而导致错误。为避免此问题，请仅在 "
 "Claude 中启用必要工具的子集。"

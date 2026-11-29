@@ -79,6 +79,7 @@ class FDAOrangeBookTool(BaseTool):
     FDA Orange Book and Drugs@FDA tool for drug approval information.
 
     Provides:
+
     - Drug approval history
     - Patent information
     - Exclusivity dates

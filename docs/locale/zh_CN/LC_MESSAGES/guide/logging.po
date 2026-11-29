@@ -48,21 +48,21 @@ msgstr "ToolUniverse 使用 Python 的标准日志模块，并结合增强的格
 
 #: ../../guide/logging.rst:13 918779d5c04144a8b6687dde738f00c2
 msgid "**5 Standard Log Levels**: DEBUG, INFO, WARNING, ERROR, CRITICAL"
-msgstr "**5个标准日志级别**：DEBUG、INFO、WARNING、ERROR、CRITICAL"
+msgstr "**5个标准日志级别**\\ ：DEBUG、INFO、WARNING、ERROR、CRITICAL"
 
 #: ../../guide/logging.rst:14 98d4361430914d23b4d7f674434b62a8
 msgid "**1 Custom Level**: PROGRESS (for workflow tracking)"
-msgstr "**1 自定义级别**：进度（用于工作流程跟踪）"
+msgstr "**1 自定义级别**\\ ：进度（用于工作流程跟踪）"
 
 #: ../../guide/logging.rst:15 abf3a1362af4456fa83c9412dc4a29f7
 msgid "**Emoji Indicators**: Visual cues for different message types"
-msgstr "**表情符号指示器**：用于不同消息类型的视觉提示"
+msgstr "**表情符号指示器**\\ ：用于不同消息类型的视觉提示"
 
 #: ../../guide/logging.rst:16 4d41c4de55214c0398bf0046cbb2438c
 msgid ""
 "**Flexible Configuration**: Environment variables, programmatic setup, and "
 "per-instance control"
-msgstr "**灵活配置**：环境变量、编程设置和按实例控制"
+msgstr "**灵活配置**\\ ：环境变量、编程设置和按实例控制"
 
 #: ../../guide/logging.rst:19 f59216f7ebe44a65ab5aa25d57e882d0
 msgid "📊 Log Levels Explained"
@@ -78,7 +78,7 @@ msgstr "调试级别"
 
 #: ../../guide/logging.rst:26 035f49bc18e348eb839a2425f4cfee95
 msgid "**When to use**: Detailed diagnostic information for troubleshooting"
-msgstr "**使用时机**：用于故障排除的详细诊断信息"
+msgstr "**使用时机**\\ ：用于故障排除的详细诊断信息"
 
 #: ../../guide/logging.rst:28 7b9152d1d0e94961b927520fcec34638
 msgid "Tool loading details"
@@ -111,7 +111,7 @@ msgstr "INFO 等级（默认）"
 
 #: ../../guide/logging.rst:57 15a7640cecb14b4b8d8c6d5941a66877
 msgid "**When to use**: General information about normal operations"
-msgstr "**使用时机**：关于正常操作的常规信息"
+msgstr "**使用时机**\\ ：关于正常操作的常规信息"
 
 #: ../../guide/logging.rst:59 9625f461b79448aea28076b60b1b93ee
 msgid "Tool registration confirmations"
@@ -135,7 +135,7 @@ msgstr "进度等级（自定义）"
 
 #: ../../guide/logging.rst:81 0952c35bde174ba79519036e75a51411
 msgid "**When to use**: Track progress of long-running workflows"
-msgstr "**使用时机**：跟踪长时间运行工作流的进度"
+msgstr "**使用时机**\\ ：跟踪长时间运行工作流的进度"
 
 #: ../../guide/logging.rst:83 659fe01c47514defb798add0dba0f663
 msgid "Multi-step research pipelines"
@@ -155,7 +155,7 @@ msgstr "警告级别"
 
 #: ../../guide/logging.rst:113 46987f0c8d9443d3a9daef60cd97abde
 msgid "**When to use**: Something unexpected happened but execution continues"
-msgstr "**使用时机**：发生了意外情况，但执行仍然继续进行"
+msgstr "**使用时机**\\ ：发生了意外情况，但执行仍然继续进行"
 
 #: ../../guide/logging.rst:115 2f91c36df6b848baa9be1063686b94be
 msgid "API rate limiting"
@@ -179,7 +179,7 @@ msgstr "错误级别"
 
 #: ../../guide/logging.rst:137 42c1e66fd5b449c1a5fbb5d70e542fcc
 msgid "**When to use**: Serious problems that prevent specific operations"
-msgstr "**使用时机**：导致特定操作无法进行的严重问题"
+msgstr "**使用时机**\\ ：导致特定操作无法进行的严重问题"
 
 #: ../../guide/logging.rst:139 511499bb15454cd19142695a7a88840e
 msgid "Tool execution failures"
@@ -203,7 +203,7 @@ msgstr "关键级别"
 
 #: ../../guide/logging.rst:154 88e9362b05b4462db7d8082b77f0fd05
 msgid "**When to use**: Very serious errors that might stop the program"
-msgstr "**使用时机**：可能导致程序停止的严重错误"
+msgstr "**使用时机**\\ ：可能导致程序停止的严重错误"
 
 #: ../../guide/logging.rst:156 a712fb1424fd45b4bf60d3fddd3601ad
 msgid "System-level failures"
@@ -295,19 +295,19 @@ msgstr "选择合适的日志级别"
 
 #: ../../guide/logging.rst:413 c24b202297214dc8a2edae512f25b3d4
 msgid "**Production**: Use INFO or WARNING to reduce noise"
-msgstr "**生产环境**：使用 INFO 或 WARNING 级别以减少噪音"
+msgstr "**生产环境**\\ ：使用 INFO 或 WARNING 级别以减少噪音"
 
 #: ../../guide/logging.rst:414 accc48d30131427b92d549a27d66d245
 msgid "**Development**: Use DEBUG for detailed diagnostics"
-msgstr "**开发**：使用 DEBUG 进行详细诊断"
+msgstr "**开发**\\ ：使用 DEBUG 进行详细诊断"
 
 #: ../../guide/logging.rst:415 c7e98a1edaec4e46ab169615f33af584
 msgid "**CI/CD**: Use ERROR to only show failures"
-msgstr "**CI/CD**：使用 ERROR 仅显示失败信息"
+msgstr "**CI/CD**\\ ：使用 ERROR 仅显示失败信息"
 
 #: ../../guide/logging.rst:416 b418b27e0f9443ffa9a3a0fbf954c56c
 msgid "**Demonstrations**: Use PROGRESS to show workflow steps"
-msgstr "**演示**：使用 PROGRESS 显示工作流程步骤"
+msgstr "**演示**\\ ：使用 PROGRESS 显示工作流程步骤"
 
 #: ../../guide/logging.rst:432 d776920511d84746b10f85ea7cad8095
 msgid "Structure Your Log Messages"
@@ -335,19 +335,19 @@ msgstr "常见问题及解决方案"
 
 #: ../../guide/logging.rst:477 c63bb9e0c5bc4953888382a327431407
 msgid "**Issue**: No log messages appearing"
-msgstr "**问题**：无日志消息显示"
+msgstr "**问题**\\ ：无日志消息显示"
 
 #: ../../guide/logging.rst:485 be4dfb7de6dc45ca93508ce8d8fe8ee7
 msgid "**Issue**: Too many log messages"
-msgstr "**问题**：日志消息过多"
+msgstr "**问题**\\ ：日志消息过多"
 
 #: ../../guide/logging.rst:493 ebb02b8cf7a54ed1abe8896566c49a81
 msgid "**Issue**: Log messages not showing emoji"
-msgstr "**问题**：日志消息未显示表情符号"
+msgstr "**问题**\\ ：日志消息未显示表情符号"
 
 #: ../../guide/logging.rst:500 075c0bea8aa6497193c147267d182485
 msgid "**Issue**: Want to disable all logging"
-msgstr "**问题**：希望禁用所有日志记录"
+msgstr "**问题**\\ ：希望禁用所有日志记录"
 
 #: ../../guide/logging.rst:509 88a6cfcbaf1f4ff887f0a62080834d94
 msgid "Check Current Log Level"
@@ -399,5 +399,5 @@ msgid ""
 "investigating issues, and use PROGRESS for long-running workflows to track "
 "execution progress!"
 msgstr ""
-"**专业提示**：日常使用建议从 INFO 级别开始，排查问题时切换到 DEBUG 级别，长时间运行的工作流则使用 PROGRESS "
+"**专业提示**\\ ：日常使用建议从 INFO 级别开始，排查问题时切换到 DEBUG 级别，长时间运行的工作流则使用 PROGRESS "
 "级别以跟踪执行进度！"

@@ -29,9 +29,9 @@ msgid ""
 "**Configuration File**: ``semantic_scholar_tools.json`` **Tool Type**: "
 "Local **Tools Count**: 1"
 msgstr ""
-"**配置文件**：``semantic_scholar_tools.json``  \n"
-"**工具类型**：本地  \n"
-"**工具数量**：1"
+"**配置文件**\\ ：``semantic_scholar_tools.json``  \n"
+"**工具类型**\\ ：本地  \n"
+"**工具数量**\\ ：1"
 
 #: ../../tools/semantic_scholar_tools.rst:8 62d345ecb1ea4f1b8057255b6d8e8e36
 msgid ""
@@ -45,7 +45,7 @@ msgstr "可用工具"
 
 #: ../../tools/semantic_scholar_tools.rst:14 26cb48431b1b4d3da116eca140451c3b
 msgid "**SemanticScholar_search_papers** (Type: SemanticScholarTool)"
-msgstr "**SemanticScholar_search_papers**（类型：SemanticScholar工具）"
+msgstr "**SemanticScholar_search_papers**\\ （类型：SemanticScholar工具）"
 
 #: ../../tools/semantic_scholar_tools.rst:16 c9692b81cff5452a86d516af6344fca2
 msgid ""
@@ -63,11 +63,11 @@ msgstr "**工具信息：**"
 
 #: ../../tools/semantic_scholar_tools.rst:22 027740b080044cdfb7acef46418ba6e4
 msgid "**Name**: ``SemanticScholar_search_papers``"
-msgstr "**名称**：``SemanticScholar_search_papers``"
+msgstr "**名称**\\ ：``SemanticScholar_search_papers``"
 
 #: ../../tools/semantic_scholar_tools.rst:23 aba2c380f6cf45dfb6a7ec0d9b7016ee
 msgid "**Type**: ``SemanticScholarTool``"
-msgstr "**类型**：``SemanticScholarTool``"
+msgstr "**类型**\\ ：``SemanticScholarTool``"
 
 #: ../../tools/semantic_scholar_tools.rst:24 2c4cf300c4d441119501002fe6a9ab84
 msgid ""
@@ -76,7 +76,7 @@ msgid ""
 "language keywords and returns papers with details such as title, "
 "abstract, publication year, journal (venue), and URL."
 msgstr ""
-"**描述**：搜索Semantic Scholar上的论文，包括摘要。该工具使用自然语言关键词查询Semantic Scholar "
+"**描述**\\ ：搜索Semantic Scholar上的论文，包括摘要。该工具使用自然语言关键词查询Semantic Scholar "
 "API，并返回包含标题、摘要、发表年份、期刊（出版物）和URL等详细信息的论文。"
 
 #: ../../tools/semantic_scholar_tools.rst:26 ae3c08d58a844ecea91985491880001e
@@ -87,20 +87,20 @@ msgstr "**参数：**"
 msgid ""
 "``query`` (string) (required) Search query for Semantic Scholar. Use "
 "keywords separated by spaces to refine the search."
-msgstr "``query``（字符串）（必填）用于Semantic Scholar的搜索查询。使用以空格分隔的关键词来优化搜索结果。"
+msgstr "``query``\\ （字符串）（必填）用于Semantic Scholar的搜索查询。使用以空格分隔的关键词来优化搜索结果。"
 
 #: ../../tools/semantic_scholar_tools.rst:31 8d683d06697d4111a0b2b572367d7c34
 #, fuzzy
 msgid ""
 "``limit`` (integer) (required) Maximum number of papers to return from "
 "Semantic Scholar."
-msgstr "``limit``（整数）（可选）从Semantic Scholar返回的论文最大数量。"
+msgstr "``limit``\\ （整数）（可选）从Semantic Scholar返回的论文最大数量。"
 
 #: ../../tools/semantic_scholar_tools.rst:34 d46f45297b5f4cf18efa49e76adc9a3a
 msgid ""
 "``api_key`` (string) (optional) Optional API key for Semantic Scholar to "
 "obtain a higher quota."
-msgstr "``api_key``（字符串）（可选）用于 Semantic Scholar 的可选 API 密钥，以获取更高的配额。"
+msgstr "``api_key``\\ （字符串）（可选）用于 Semantic Scholar 的可选 API 密钥，以获取更高的配额。"
 
 #: ../../tools/semantic_scholar_tools.rst:37 37e00a73ab564727a269af2af625c245
 msgid "**Example Usage:**"

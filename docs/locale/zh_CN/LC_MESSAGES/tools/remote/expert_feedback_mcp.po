@@ -69,7 +69,7 @@ msgstr "当服务器启动时，将显示："
 msgid ""
 "**Step 2: Set the environment variable** Based on the displayed URL, set the"
 " environment variable (use `localhost:7001` for the environment variable):"
-msgstr "**步骤 2：设置环境变量** 根据显示的 URL，设置环境变量（环境变量使用 `localhost:7001`）："
+msgstr "**步骤 2：设置环境变量** 根据显示的 URL，设置环境变量（环境变量使用 `localhost:7001`\\ ）："
 
 #: ../../tools/remote/expert_feedback_mcp.md:29
 #: dbdde5c509444ef4997c0f5a02aac75d
@@ -79,7 +79,7 @@ msgstr "或者创建一个 `.env` 文件（从 `.env.template` 复制）并设�
 #: ../../tools/remote/expert_feedback_mcp.md:34
 #: 49110d5c6592441a89e4f0fb360e1ae5
 msgid "**Important**:"
-msgstr "**重要**："
+msgstr "**重要**\\ ："
 
 #: ../../tools/remote/expert_feedback_mcp.md:35
 #: 93e0e694133145cf9d3c47b4d69d083f
@@ -87,7 +87,7 @@ msgid ""
 "The server runs on `http://0.0.0.0:7001` but the environment variable should"
 " be set to `localhost:7001` (without `http://` prefix)"
 msgstr ""
-"服务器运行在 `http://0.0.0.0:7001`，但环境变量应设置为 `localhost:7001`（不包含 `http://` 前缀）。"
+"服务器运行在 `http://0.0.0.0:7001`\\ ，但环境变量应设置为 `localhost:7001`\\ （不包含 `http://` 前缀）。"
 
 #: ../../tools/remote/expert_feedback_mcp.md:36
 #: 4b929fb86c4549e3afb968ae99996ab8
@@ -149,28 +149,28 @@ msgstr "使用工作流程"
 #: ../../tools/remote/expert_feedback_mcp.md:62
 #: d576d6a7a7f449588b627f0e8aae88d3
 msgid "**Start the MCP server first**: `python human_expert_mcp_server.py`"
-msgstr "**首先启动MCP服务器**：`python human_expert_mcp_server.py`"
+msgstr "**首先启动MCP服务器**\\ ：`python human_expert_mcp_server.py`"
 
 #: ../../tools/remote/expert_feedback_mcp.md:63
 #: 216a90cf571e4dd1a44e96f9bd16befc
 msgid ""
 "**Note the server URL displayed**: The server will show `🚀 MCP Server "
 "running on http://0.0.0.0:7001`"
-msgstr "**注意显示的服务器 URL**：服务器将显示 `🚀 MCP Server running on http://0.0.0.0:7001`"
+msgstr "**注意显示的服务器 URL**\\ ：服务器将显示 `🚀 MCP Server running on http://0.0.0.0:7001`"
 
 #: ../../tools/remote/expert_feedback_mcp.md:64
 #: daea2ebdabbf47d9ac5060e841db8d8d
 msgid ""
 "**Set Environment Variable**: `export "
 "EXPERT_FEEDBACK_MCP_SERVER_URL=localhost:7001`"
-msgstr "**设置环境变量**：`export EXPERT_FEEDBACK_MCP_SERVER_URL=localhost:7001`"
+msgstr "**设置环境变量**\\ ：`export EXPERT_FEEDBACK_MCP_SERVER_URL=localhost:7001`"
 
 #: ../../tools/remote/expert_feedback_mcp.md:65
 #: d9ade595b3bb42f4b8948da11c800199
 msgid ""
 "**Start either the web interface OR terminal interface** (for experts to "
 "monitor requests)"
-msgstr "**启动网页界面或终端界面**（供专家监控请求）"
+msgstr "**启动网页界面或终端界面**\\ （供专家监控请求）"
 
 #: ../../tools/remote/expert_feedback_mcp.md:66
 #: b2347cf4f55040dd8db164b99633baed
@@ -246,27 +246,27 @@ msgstr "可用的 MCP 工具"
 #: ../../tools/remote/expert_feedback_mcp.md:121
 #: 2bb1d8d535eb44d3b8d86cd5f67a0bf5
 msgid "`consult_human_expert`: Submit questions to human experts"
-msgstr "`consult_human_expert`：提交问题给人工专家"
+msgstr "`consult_human_expert`\\ ：提交问题给人工专家"
 
 #: ../../tools/remote/expert_feedback_mcp.md:122
 #: b72b6550360346f9a95f9975d2616937
 msgid "`get_expert_response`: Check for expert responses"
-msgstr "`get_expert_response`：检查专家回复"
+msgstr "`get_expert_response`\\ ：检查专家回复"
 
 #: ../../tools/remote/expert_feedback_mcp.md:123
 #: 09be611db24d4cb8aee584bce1bdc4bd
 msgid "`list_pending_expert_requests`: View pending requests (for experts)"
-msgstr "`list_pending_expert_requests`：查看待处理请求（专家用）"
+msgstr "`list_pending_expert_requests`\\ ：查看待处理请求（专家用）"
 
 #: ../../tools/remote/expert_feedback_mcp.md:124
 #: f6606e6312ff4a9ba70f657fcedebcf2
 msgid "`submit_expert_response`: Submit expert responses (for experts)"
-msgstr "`submit_expert_response`：提交专家回复（仅限专家）"
+msgstr "`submit_expert_response`\\ ：提交专家回复（仅限专家）"
 
 #: ../../tools/remote/expert_feedback_mcp.md:125
 #: 0d76085999dc43dcadee31b232565cd7
 msgid "`get_expert_status`: Get system status"
-msgstr "`get_expert_status`：获取系统状态"
+msgstr "`get_expert_status`\\ ：获取系统状态"
 
 #: ../../tools/remote/expert_feedback_mcp.md:127
 #: a52792ccb9d84f4fb74d263bcf5e95cb
@@ -287,17 +287,17 @@ msgstr ""
 #: ../../tools/remote/expert_feedback_mcp.md:131
 #: 364e53930d2840e5acf03718c9c06d6e
 msgid "**Important Configuration Steps**:"
-msgstr "**重要配置步骤**："
+msgstr "**重要配置步骤**\\ ："
 
 #: ../../tools/remote/expert_feedback_mcp.md:132
 #: 6f7d2ff0de7949658e713ee90729feb4
 msgid "**Start the MCP server first** to see the URL it displays"
-msgstr "**首先启动 MCP 服务器**，以查看其显示的 URL。"
+msgstr "**首先启动 MCP 服务器**\\ ，以查看其显示的 URL。"
 
 #: ../../tools/remote/expert_feedback_mcp.md:133
 #: d771b0c26bc74127a6a2e33cc270d8d7
 msgid "**Set the environment variable** based on the server output:"
-msgstr "**根据服务器输出设置环境变量**："
+msgstr "**根据服务器输出设置环境变量**\\ ："
 
 #: ../../tools/remote/expert_feedback_mcp.md:138
 #: a94a0b0ca76648559225ee145ba8d7b6
@@ -305,7 +305,7 @@ msgid ""
 "The configuration file expects this format: `localhost:7001` (without "
 "`http://` prefix), even though the server displays `http://0.0.0.0:7001`."
 msgstr ""
-"配置文件要求的格式为：`localhost:7001`（不含 `http://` 前缀），尽管服务器显示为 `http://0.0.0.0:7001`。"
+"配置文件要求的格式为：`localhost:7001`\\ （不含 `http://` 前缀），尽管服务器显示为 `http://0.0.0.0:7001`\\ 。"
 
 #: ../../tools/remote/expert_feedback_mcp.md:140
 #: 74777f0888b041d1ab290511b908ac84
@@ -315,12 +315,12 @@ msgstr "通过 ToolUniverse 使用这些工具："
 #: ../../tools/remote/expert_feedback_mcp.md:142
 #: b0ea3c93920e41ef8c806931fd2d523b
 msgid "**Start the MCP server** and note the displayed URL"
-msgstr "**启动 MCP 服务器**，并记录显示的 URL 地址"
+msgstr "**启动 MCP 服务器**\\ ，并记录显示的 URL 地址"
 
 #: ../../tools/remote/expert_feedback_mcp.md:143
 #: 127f25ce0d594863904c0adc24ab6d0f
 msgid "**Set the environment variable** (required for the MCP connection)"
-msgstr "**设置环境变量**（MCP 连接必需）"
+msgstr "**设置环境变量**\\ （MCP 连接必需）"
 
 #: ../../tools/remote/expert_feedback_mcp.md:144
 #: ed9154a5b5e64094b8c7ecbc19c5d508
@@ -332,7 +332,7 @@ msgstr "**确保 MCP 服务器正在** 7001 端口运行"
 msgid ""
 "**Load tools in ToolUniverse** and they will be available with the `expert_`"
 " prefix:"
-msgstr "**在 ToolUniverse 中加载工具**，它们将以 `expert_` 前缀可用："
+msgstr "**在 ToolUniverse 中加载工具**\\ ，它们将以 `expert_` 前缀可用："
 
 #: ../../tools/remote/expert_feedback_mcp.md:146
 #: b29320631a7c435ea8b04b2cea32b367
@@ -429,7 +429,7 @@ msgstr "**环境变量：**"
 msgid ""
 "`EXPERT_FEEDBACK_MCP_SERVER_URL`: Must be set to `localhost:7001` for the "
 "system to work properly"
-msgstr "`EXPERT_FEEDBACK_MCP_SERVER_URL`：必须设置为 `localhost:7001`，系统才能正常运行"
+msgstr "`EXPERT_FEEDBACK_MCP_SERVER_URL`\\ ：必须设置为 `localhost:7001`\\ ，系统才能正常运行"
 
 #: ../../tools/remote/expert_feedback_mcp.md:197
 #: 0667e8b8cafc42219a737d06a616d349
@@ -490,7 +490,7 @@ msgstr "系统采用简洁的模块化设计，由三个独立组件组成："
 msgid ""
 "**MCP Server** (`human_expert_mcp_server.py`) - Core server that handles "
 "expert consultation requests"
-msgstr "**MCP服务器**（`human_expert_mcp_server.py`）- 处理专家咨询请求的核心服务器"
+msgstr "**MCP服务器**\\ （`human_expert_mcp_server.py`\\ ）- 处理专家咨询请求的核心服务器"
 
 #: ../../tools/remote/expert_feedback_mcp.md:212
 #: 34c9f2afecc141b88c835242618ca41a
@@ -504,7 +504,7 @@ msgstr "**网页界面** (`start_web_interface.py`) - 面向专家的用户友�
 msgid ""
 "**Terminal Interface** (built into MCP server with `--interface-only` flag) "
 "- Command-line interface for experts"
-msgstr "**终端界面**（内置于 MCP 服务器，使用 `--interface-only` 参数启动）— 面向专家的命令行界面"
+msgstr "**终端界面**\\ （内置于 MCP 服务器，使用 `--interface-only` 参数启动）— 面向专家的命令行界面"
 
 #: ../../tools/remote/expert_feedback_mcp.md:215
 #: 981959ed7b794ad1b3676f3f85561408
@@ -563,12 +563,12 @@ msgstr "手动测试工作流程"
 #: 7f0a7b084edb47f3bd82a664de1dda75
 msgid ""
 "**Start the MCP server** and note the displayed URL (`http://0.0.0.0:7001`)"
-msgstr "**启动 MCP 服务器** 并记录显示的 URL（`http://0.0.0.0:7001`）"
+msgstr "**启动 MCP 服务器** 并记录显示的 URL（`http://0.0.0.0:7001`\\ ）"
 
 #: ../../tools/remote/expert_feedback_mcp.md:249
 #: d170f624983c40579adbfb2f91a5db7b
 msgid "**Set the environment variable** to `localhost:7001`"
-msgstr "**设置环境变量**为`localhost:7001`"
+msgstr "**设置环境变量**\\ 为`localhost:7001`"
 
 #: ../../tools/remote/expert_feedback_mcp.md:250
 #: e4274cda174e494dbf1b1525cde272da
@@ -585,7 +585,7 @@ msgstr "**使用 ToolUniverse 或测试脚本提交测试题目**"
 msgid ""
 "**Check the web interface** at `http://localhost:8080` to see the pending "
 "request"
-msgstr "**在 `http://localhost:8080` 检查网页界面**，以查看待处理的请求。"
+msgstr "**在 `http://localhost:8080` 检查网页界面**\\ ，以查看待处理的请求。"
 
 #: ../../tools/remote/expert_feedback_mcp.md:253
 #: 8c25a822801f42bc8c87f6abec2a021f

@@ -27,6 +27,7 @@ class IMGTTool(BaseTool):
     Tool for accessing IMGT immunoglobulin/TCR data.
 
     IMGT provides:
+
     - Immunoglobulin gene sequences
     - T cell receptor sequences
     - MHC/HLA sequences
@@ -94,6 +95,7 @@ class IMGTTool(BaseTool):
 
         Args:
             arguments: Dict containing:
+
                 - gene_type: IG/TR gene type, e.g. IGHV, IGHD, IGHJ, IGKV,
                   IGLV, TRAV, TRBV, TRBD, TRBJ (alias: query when it is a gene type)
                 - species: species name (default: Homo sapiens)
@@ -187,6 +189,7 @@ class IMGTTool(BaseTool):
 
         Args:
             arguments: Dict containing:
+
                 - accession: IMGT/LIGM-DB accession or EMBL/GenBank accession
                 - format: Output format (fasta, embl). Default: fasta
         """
@@ -256,6 +259,7 @@ class IMGTTool(BaseTool):
 
         Args:
             arguments: Dict containing:
+
                 - query: Search query (gene name, species)
                 - gene_type: Gene type filter (IGHV, IGKV, IGLV, TRAV, TRBV, etc.)
                 - species: Species filter (e.g., Homo sapiens)

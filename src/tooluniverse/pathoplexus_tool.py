@@ -130,6 +130,7 @@ class PathoplexusCountTool(_PathoplexusBase):
     """Pathoplexus organism queries.
 
     The ``fields.mode`` config selects the LAPIS endpoint:
+
       - ``"aggregated"`` (default): aggregated sequence counts (original behavior)
       - ``"details"``: per-sequence metadata table (accession, country, date, ...)
       - ``"fasta"``: download unaligned/aligned nucleotide or amino-acid FASTA

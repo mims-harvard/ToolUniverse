@@ -74,7 +74,7 @@ msgid ""
 "For model-training style workloads you can pass a list of calls to "
 "``tu.run`` and enable parallel workers. Each call still consults the cache "
 "before hitting the network:"
-msgstr "对于模型训练类型的工作负载，您可以传递调用列表给``tu.run``并启用并行工作线程。每次调用仍会在访问网络之前检查缓存："
+msgstr "对于模型训练类型的工作负载，您可以传递调用列表给``tu.run``\\ 并启用并行工作线程。每次调用仍会在访问网络之前检查缓存："
 
 #: ../../guide/cache_system.rst:60 034f2b9c8aab4e18af7388c0b33b775b
 msgid "Batch Execution Tips"
@@ -91,7 +91,7 @@ msgid ""
 "is also stored so later batches return instantly."
 msgstr ""
 "**调用去重** – "
-"相同的``name``/``arguments``对仅执行一次，并将结果分发给每个请求者。启用``use_cache=True``时，结果也会被存储，以便后续批次能够立即返回结果。"
+"相同的``name``/``arguments``\\ 对仅执行一次，并将结果分发给每个请求者。启用``use_cache=True``\\ 时，结果也会被存储，以便后续批次能够立即返回结果。"
 
 #: ../../guide/cache_system.rst:67 c96d8c11fd6243069c998cfbed16dbc4
 msgid ""
@@ -147,7 +147,7 @@ msgid ""
 "``STATIC_CACHE_VERSION`` counter). Tools can also override ``get_cache_ttl``"
 " to specify per-result expiration."
 msgstr ""
-"每个工具都继承了一个默认的指纹（`get_cache_version`），该指纹结合了工具的源代码和参数结构。您可以在自定义工具中重写此钩子，以实现更精细的控制（例如，添加一个手动的``STATIC_CACHE_VERSION``计数器）。工具还可以重写``get_cache_ttl``，以指定每个结果的过期时间。"
+"每个工具都继承了一个默认的指纹（`get_cache_version`\\ ），该指纹结合了工具的源代码和参数结构。您可以在自定义工具中重写此钩子，以实现更精细的控制（例如，添加一个手动的``STATIC_CACHE_VERSION``\\ 计数器）。工具还可以重写``get_cache_ttl``\\ ，以指定每个结果的过期时间。"
 
 #: ../../guide/cache_system.rst:135 f9613d04a1d84d818f7da6927ddad67c
 msgid "Asynchronous Persistence"
@@ -174,7 +174,7 @@ msgstr ""
 msgid ""
 "Create a custom ``ResultCacheManager`` with a larger queue if you expect an "
 "extremely write-heavy workload:"
-msgstr "如果预计工作负载中写操作非常频繁，可以创建一个具有更大队列的自定义``ResultCacheManager``："
+msgstr "如果预计工作负载中写操作非常频繁，可以创建一个具有更大队列的自定义``ResultCacheManager``\\ ："
 
 #: ../../guide/cache_system.rst:159 366993c656cf42658d0a8c8e05587ab4
 msgid ""
@@ -183,7 +183,7 @@ msgid ""
 "reports ``pending_writes`` so you can monitor the queue depth during batch "
 "jobs."
 msgstr ""
-"使用``tu.cache_manager.flush()``，如果您需要等待未完成的写入操作（例如，在关闭工作线程之前）。现在``tu.get_cache_stats()``会报告``pending_writes``，因此您可以在批处理任务期间监控队列深度。"
+"使用``tu.cache_manager.flush()``\\ ，如果您需要等待未完成的写入操作（例如，在关闭工作线程之前）。现在``tu.get_cache_stats()``\\ 会报告``pending_writes``\\ ，因此您可以在批处理任务期间监控队列深度。"
 
 #: ../../guide/cache_system.rst:164 52cda95d633f45dfa3649743e5fbe72e
 msgid "Best Practices"
@@ -203,7 +203,7 @@ msgstr "在结果对时间敏感时，请设置明确的TTL。"
 msgid ""
 "Call ``tu.clear_cache()`` in long-running services if you need a fresh "
 "start."
-msgstr "在长时间运行的服务中，如果需要重新开始，请调用 ``tu.clear_cache()``。"
+msgstr "在长时间运行的服务中，如果需要重新开始，请调用 ``tu.clear_cache()``\\ 。"
 
 #: ../../guide/cache_system.rst:170 12f0f0bcefac41d68189c68a605417f3
 msgid ""
@@ -211,8 +211,8 @@ msgid ""
 "walkthrough) or ``examples/cache_stress_test.py`` (randomized load test with"
 " summary stats). .. code-block:: json"
 msgstr ""
-"对于动手演示，请运行 ``examples/cache_usage_example.py``（基础演练）或 "
-"``examples/cache_stress_test.py``（随机负载测试及统计摘要）。 .. code-block:: json"
+"对于动手演示，请运行 ``examples/cache_usage_example.py``\\ （基础演练）或 "
+"``examples/cache_stress_test.py``\\ （随机负载测试及统计摘要）。 .. code-block:: json"
 
 #: ../../guide/cache_system.rst:174 c24fef9f5fd145d29f1fc5e75086b0ad
 msgid "{"

@@ -60,25 +60,25 @@ msgstr "Space 是一个统一的系统，用于管理工具配置，支持："
 
 #: ../../guide/toolspace.rst:43 fb256058dbfa486f87845aac592a6fbf
 msgid "**Presets**: Simple tool collections for specific domains"
-msgstr "**预设**：针对特定领域的简单工具集合"
+msgstr "**预设**\\ ：针对特定领域的简单工具集合"
 
 #: ../../guide/toolspace.rst:44 aa2fcb0c849b4a9cb79aefe3285e5021
 msgid ""
 "**Workspaces**: Complete environments with tools, AI config, and workflows"
-msgstr "**工作空间**：包含工具、AI配置和工作流程的完整环境"
+msgstr "**工作空间**\\ ：包含工具、AI配置和工作流程的完整环境"
 
 #: ../../guide/toolspace.rst:45 16f6ca10650d4ebcaa108b787919aca4
 msgid ""
 "**Sharing**: Easy sharing via HuggingFace Hub, HTTP URLs, or local files"
-msgstr "**共享**：通过 HuggingFace Hub、HTTP URL 或本地文件轻松共享"
+msgstr "**共享**\\ ：通过 HuggingFace Hub、HTTP URL 或本地文件轻松共享"
 
 #: ../../guide/toolspace.rst:46 32720c5177ee4c62b461a1edb151db41
 msgid "**Versioning**: Support for versioned configurations"
-msgstr "**版本控制**：支持版本化配置"
+msgstr "**版本控制**\\ ：支持版本化配置"
 
 #: ../../guide/toolspace.rst:47 bdfec7de981148b4bf18bebd6befb1fd
 msgid "**Validation**: Built-in configuration validation"
-msgstr "**验证**：内置配置验证"
+msgstr "**验证**\\ ：内置配置验证"
 
 #: ../../guide/toolspace.rst:50 81b9300760b647e0ba6ee9eb2278eb7d
 msgid "Configuration Types"

@@ -45,7 +45,7 @@ msgid ""
 "supports multiple modes to help you understand tools from different "
 "perspectives and access tool data in various formats."
 msgstr ""
-"工具发现的主要方法是``list_built_in_tools()``，它提供了关于所有可用工具的全面信息。此方法支持多种模式，帮助您从不同角度了解工具，并以多种格式访问工具数据。"
+"工具发现的主要方法是``list_built_in_tools()``\\ ，它提供了关于所有可用工具的全面信息。此方法支持多种模式，帮助您从不同角度了解工具，并以多种格式访问工具数据。"
 
 #: ../../guide/listing_tools.rst:12 1092743f6240463caca4a9944cd16ca4
 msgid "API Reference"
@@ -58,7 +58,7 @@ msgid ""
 "for commonly used classes and methods, or :doc:`api_comprehensive` for full "
 "API reference."
 msgstr ""
-"**完整的 Python API 文档**请参阅 :doc:`../api_quick_reference` 了解常用的类和方法，或查看 "
+"**完整的 Python API 文档**\\ 请参阅 :doc:`../api_quick_reference` 了解常用的类和方法，或查看 "
 ":doc:`../api_comprehensive` 获取完整的 API 参考。"
 
 #: b04040449910428c8159770f91c07598 of
@@ -486,19 +486,19 @@ msgstr "``list_built_in_tools()`` 方法提供四种模式的灵活工具发现�
 
 #: ../../guide/listing_tools.rst:349 e36a310f4fed4991b435ffc9dba0bd94
 msgid "**list_name**: Simple list of tool names"
-msgstr "**list_name**：工具名称的简单列表"
+msgstr "**list_name**\\ ：工具名称的简单列表"
 
 #: ../../guide/listing_tools.rst:350 2ddd448add9a4cba8a86e7559ee1c3e0
 msgid "**list_spec**: Complete tool specifications"
-msgstr "**list_spec**：完整的工具规格说明"
+msgstr "**list_spec**\\ ：完整的工具规格说明"
 
 #: ../../guide/listing_tools.rst:351 79364a74db4b454f8360e9b722ece693
 msgid "**config**: Organized by configuration categories"
-msgstr "**config**：按配置类别组织"
+msgstr "**config**\\ ：按配置类别组织"
 
 #: ../../guide/listing_tools.rst:352 36983552189b4221b701729d0865b05a
 msgid "**type**: Organized by implementation types"
-msgstr "**type**：按实现类型组织"
+msgstr "**type**\\ ：按实现类型组织"
 
 #: ../../guide/listing_tools.rst:354 bf82ef57e6834edf81d7b97d04eb7864
 msgid ""
@@ -506,4 +506,4 @@ msgid ""
 "discovery. This makes it easy to explore, validate, and work with tools in "
 "ToolUniverse without needing to load them first."
 msgstr ""
-"所有模式均支持``scan_all``参数，以实现全面的工具发现。这样，用户无需预先加载工具即可轻松浏览、验证并使用ToolUniverse中的工具。"
+"所有模式均支持``scan_all``\\ 参数，以实现全面的工具发现。这样，用户无需预先加载工具即可轻松浏览、验证并使用ToolUniverse中的工具。"

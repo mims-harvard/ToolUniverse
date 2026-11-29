@@ -29,13 +29,13 @@ msgid ""
 "**Configuration File**: ``packages/neuroscience_tools.json`` **Tool Type**: "
 "Local **Tools Count**: 5"
 msgstr ""
-"**配置文件**: ``packages/neuroscience_tools.json`` **工具类型**: 本地 **工具数量**: 5"
+"**配置文件**: ``packages/neuroscience_tools.json`` **\\ 工具类型**: 本地 **\\ 工具数量**: 5"
 
 #: ../../tools/neuroscience_tools.rst:8 509e6f31415846eeb4ebd36ec39f0e05
 msgid ""
 "This page contains all tools defined in the ``neuroscience_tools.json`` "
 "configuration file."
-msgstr "此页面包含在``neuroscience_tools.json``配置文件中定义的所有工具。"
+msgstr "此页面包含在``neuroscience_tools.json``\\ 配置文件中定义的所有工具。"
 
 #: ../../tools/neuroscience_tools.rst:11 b88c5e8d9c5448c9837c451738c5cfd0
 msgid "Available Tools"
@@ -43,7 +43,7 @@ msgstr "可用工具"
 
 #: ../../tools/neuroscience_tools.rst:14 e09dc6cbdc80479fa5a8d710ff015589
 msgid "**get_brian2_info** (Type: PackageTool)"
-msgstr "**get_brian2_info**（类型：PackageTool）"
+msgstr "**get_brian2_info**\\ （类型：PackageTool）"
 
 #: ../../tools/neuroscience_tools.rst:16 44f2cf89c6f94210afd5e44dd26d0b02
 msgid ""
@@ -80,7 +80,7 @@ msgstr "**类型**: ``PackageTool``"
 msgid ""
 "**Description**: Get information about the brian2 package. Spiking neural "
 "network simulator"
-msgstr "**描述**：获取有关 brian2 软件包的信息。尖峰神经网络模拟器"
+msgstr "**描述**\\ ：获取有关 brian2 软件包的信息。尖峰神经网络模拟器"
 
 #: ../../tools/neuroscience_tools.rst:26 ../../tools/neuroscience_tools.rst:55
 #: ../../tools/neuroscience_tools.rst:84
@@ -111,7 +111,7 @@ msgstr "**示例用法：**"
 
 #: ../../tools/neuroscience_tools.rst:43 f26d9c3d13494c5593b9980c075d03f2
 msgid "**get_elephant_info** (Type: PackageTool)"
-msgstr "**get_elephant_info**（类型：PackageTool）"
+msgstr "**get_elephant_info**\\ （类型：PackageTool）"
 
 #: ../../tools/neuroscience_tools.rst:45 be28e7f6ab8b406f86dc69074ab9a980
 msgid ""
@@ -131,11 +131,11 @@ msgstr "**名称**: ``get_elephant_info``"
 msgid ""
 "**Description**: Get information about the elephant package. "
 "Electrophysiology analysis toolkit"
-msgstr "**描述**：获取有关 elephant 软件包的信息。电生理分析工具包"
+msgstr "**描述**\\ ：获取有关 elephant 软件包的信息。电生理分析工具包"
 
 #: ../../tools/neuroscience_tools.rst:72 93dd18a9ea9943429fd0606f3a8620c4
 msgid "**get_mne_info** (Type: PackageTool)"
-msgstr "**get_mne_info**（类型：PackageTool）"
+msgstr "**get_mne_info**\\ （类型：PackageTool）"
 
 #: ../../tools/neuroscience_tools.rst:74 c4540f8341f840b5b97c29b18801a000
 msgid "Get information about the mne package. MEG and EEG data analysis"
@@ -147,17 +147,17 @@ msgstr "get_mne_info 工具规格说明"
 
 #: ../../tools/neuroscience_tools.rst:80 67fe968a9f0d4af79e7c0a4058653708
 msgid "**Name**: ``get_mne_info``"
-msgstr "**名称**：``get_mne_info``"
+msgstr "**名称**\\ ：``get_mne_info``"
 
 #: ../../tools/neuroscience_tools.rst:82 bca9d6f2cefe45de886048ac5aefdf95
 msgid ""
 "**Description**: Get information about the mne package. MEG and EEG data "
 "analysis"
-msgstr "**描述**：获取有关 mne 软件包的信息。MEG 和 EEG 数据分析"
+msgstr "**描述**\\ ：获取有关 mne 软件包的信息。MEG 和 EEG 数据分析"
 
 #: ../../tools/neuroscience_tools.rst:101 ec401eab33094d1a84e341674ff6aef1
 msgid "**get_neo_info** (Type: PackageTool)"
-msgstr "**get_neo_info**（类型：PackageTool）"
+msgstr "**get_neo_info**\\ （类型：PackageTool）"
 
 #: ../../tools/neuroscience_tools.rst:103 3286ab1ab6824e6b8b57b24b0b28ff92
 msgid ""
@@ -171,17 +171,17 @@ msgstr "get_neo_info 工具规格说明"
 
 #: ../../tools/neuroscience_tools.rst:109 b2ec4a7333c74125b1cdc303eb0152e8
 msgid "**Name**: ``get_neo_info``"
-msgstr "**名称**：``get_neo_info``"
+msgstr "**名称**\\ ：``get_neo_info``"
 
 #: ../../tools/neuroscience_tools.rst:111 dfc0c768c3ad4701955471b5f7fe2e7f
 msgid ""
 "**Description**: Get information about the neo package. Representation of "
 "electrophysiology data"
-msgstr "**描述**：获取有关 neo 包的信息。电生理数据的表示。"
+msgstr "**描述**\\ ：获取有关 neo 包的信息。电生理数据的表示。"
 
 #: ../../tools/neuroscience_tools.rst:130 a568b52f20d349cf808fc67ee877f370
 msgid "**get_nilearn_info** (Type: PackageTool)"
-msgstr "**get_nilearn_info**（类型：PackageTool）"
+msgstr "**get_nilearn_info**\\ （类型：PackageTool）"
 
 #: ../../tools/neuroscience_tools.rst:132 5b6b17e6f8e248c88ab97e30d3ad56b2
 msgid ""
@@ -200,7 +200,7 @@ msgstr "**名称**: ``get_nilearn_info``"
 msgid ""
 "**Description**: Get information about the nilearn package. Machine learning"
 " for neuroimaging"
-msgstr "**描述**：获取有关 nilearn 包的信息。用于神经影像的机器学习"
+msgstr "**描述**\\ ：获取有关 nilearn 包的信息。用于神经影像的机器学习"
 
 #: ../../tools/neuroscience_tools.rst:159 22360634d462491996b9e75523489dbd
 msgid "Navigation"

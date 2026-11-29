@@ -34,19 +34,19 @@ msgstr "📋 项目信息"
 
 #: ../../about/index.rst:16 e48c543964e64c218757f66214e26247
 msgid "**Version**: 0.3.0"
-msgstr "**版本**：0.3.0"
+msgstr "**版本**\\ ：0.3.0"
 
 #: ../../about/index.rst:18 4cd6816e7d1e44cfa6e166918d6e52b8
 msgid "**License**: MIT License"
-msgstr "**许可证**：MIT 许可证"
+msgstr "**许可证**\\ ：MIT 许可证"
 
 #: ../../about/index.rst:20 fd33ea64ab6b4f0aa7e295d9ad156535
 msgid "**Repository**: `GitHub <https://github.com/mims-harvard/ToolUniverse>`_"
-msgstr "**代码仓库**：`GitHub <https://github.com/mims-harvard/ToolUniverse>`_"
+msgstr "**代码仓库**\\ ：`GitHub <https://github.com/mims-harvard/ToolUniverse>`_"
 
 #: ../../about/index.rst:22 4692829ed4fd445f948aed733bff825c
 msgid "**Documentation**: You're reading it!"
-msgstr "**文档**：您正在阅读它！"
+msgstr "**文档**\\ ：您正在阅读它！"
 
 #: ../../about/index.rst:25 99dec92e803b492d93eb16df7c71b373
 msgid "🎯 Project Goals"
@@ -80,15 +80,15 @@ msgstr "👥 社区"
 
 #: ../../about/index.rst:37 164cd47156b34330988a2ff8090fc9c3
 msgid "**Contributors**: Scientists, developers, and researchers worldwide"
-msgstr "**贡献者**：来自全球的科学家、开发人员和研究人员"
+msgstr "**贡献者**\\ ：来自全球的科学家、开发人员和研究人员"
 
 #: ../../about/index.rst:38 bf27ac5972bd41958f063281f0bd7064
 msgid "**Maintainers**: MIMS Lab at Harvard Medical School"
-msgstr "**维护者**：哈佛医学院 MIMS 实验室"
+msgstr "**维护者**\\ ：哈佛医学院 MIMS 实验室"
 
 #: ../../about/index.rst:39 e4f6500797a44a05a784357ee8b037b6
 msgid "**Users**: Research institutions, pharmaceutical companies, academic labs"
-msgstr "**用户**：研究机构、制药公司、学术实验室"
+msgstr "**用户**\\ ：研究机构、制药公司、学术实验室"
 
 #: ../../about/index.rst:42 b9c7a6b5d5ff4ecbafdc440888b2f403
 msgid "📈 Development"

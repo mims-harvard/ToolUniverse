@@ -26,6 +26,7 @@ class HarmonizomeTool(BaseTool):
     Tool for querying Harmonizome gene and dataset information.
 
     Supports:
+
     - Gene details (symbol, name, description, synonyms, proteins)
     - Dataset catalog (100+ integrated genomics datasets)
 
@@ -519,6 +520,7 @@ class HarmonizomeTool(BaseTool):
         """Retrieve Harmonizome gene-set members or per-gene associations.
 
         Two modes via `mode`:
+
         - "gene_set" (default): member genes of a curated attribute set, each with
           thresholdValue + standardizedValue. Requires `attribute` and `dataset`.
           Endpoint: /gene_set/{attribute}/{dataset}

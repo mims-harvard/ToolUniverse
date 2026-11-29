@@ -139,10 +139,10 @@ msgid ""
 " settings - **MCP Integration**: Connects with remote tools via MCP protocol"
 msgstr ""
 "**ToolUniverse 核心组件：**  \n"
-"- **工具注册表**：管理工具的发现和注册  \n"
-"- **执行引擎**：处理工具执行和错误管理  \n"
-"- **配置系统**：管理工具参数和设置  \n"
-"- **MCP 集成**：通过 MCP 协议连接远程工具"
+"- **工具注册表**\\ ：管理工具的发现和注册  \n"
+"- **执行引擎**\\ ：处理工具执行和错误管理  \n"
+"- **配置系统**\\ ：管理工具参数和设置  \n"
+"- **MCP 集成**\\ ：通过 MCP 协议连接远程工具"
 
 #: ../../expand_tooluniverse/reference/index.rst:54
 #: b1c5be435cd24cd3b05d1b4f7aa152ed
@@ -153,11 +153,11 @@ msgid ""
 "parameters 5. **Response**: Results are returned to the caller"
 msgstr ""
 "**工具生命周期：**  \n"
-"1. **注册**：工具在注册表中进行注册  \n"
-"2. **发现**：ToolUniverse 发现可用的工具  \n"
-"3. **配置**：工具加载其配置  \n"
-"4. **执行**：工具根据参数被调用  \n"
-"5. **响应**：结果返回给调用方"
+"1. **注册**\\ ：工具在注册表中进行注册  \n"
+"2. **发现**\\ ：ToolUniverse 发现可用的工具  \n"
+"3. **配置**\\ ：工具加载其配置  \n"
+"4. **执行**\\ ：工具根据参数被调用  \n"
+"5. **响应**\\ ：结果返回给调用方"
 
 #: ../../expand_tooluniverse/reference/index.rst:61
 #: 097a492c502c4b8b943e2bb7fe7cf555
@@ -276,33 +276,33 @@ msgstr "资源"
 #: ../../expand_tooluniverse/reference/index.rst:117
 #: d519716ff64e40fd86f28a7df43eac5a
 msgid "**Local Tools Guide**: :doc:`../local_tools/index`"
-msgstr "**本地工具指南**：:doc:`../local_tools/index`"
+msgstr "**本地工具指南**\\ ：:doc:`../local_tools/index`"
 
 #: ../../expand_tooluniverse/reference/index.rst:118
 #: 60e1ee53a8364f4bbc7bfb66328e7dde
 msgid "**Remote Tools Guide**: :doc:`../remote_tools/index`"
-msgstr "**远程工具指南**：:doc:`../remote_tools/index`"
+msgstr "**远程工具指南**\\ ：:doc:`../remote_tools/index`"
 
 #: ../../expand_tooluniverse/reference/index.rst:119
 #: 56db88a0f6774ddfa782f9821c945451
 msgid "**Contributing Guide**: :doc:`../contributing/index`"
-msgstr "**贡献指南**：:doc:`../contributing/index`"
+msgstr "**贡献指南**\\ ：:doc:`../contributing/index`"
 
 #: ../../expand_tooluniverse/reference/index.rst:120
 #: cf2a9830358f45fea3cb194a8dfec7a5
 msgid "**Quick Start**: :doc:`../quick_start`"
-msgstr "**快速开始**：:doc:`../quick_start`"
+msgstr "**快速开始**\\ ：:doc:`../quick_start`"
 
 #: ../../expand_tooluniverse/reference/index.rst:121
 #: 6dcc2f5c8a524369a01b66fe537bc847
 msgid "**Architecture**: :doc:`architecture`"
-msgstr "**架构**：:doc:`architecture`"
+msgstr "**架构**\\ ：:doc:`architecture`"
 
 #: ../../expand_tooluniverse/reference/index.rst:122
 #: 649559233c7845d2bbd7ee925ccb1b6d
 msgid ""
 "**Comparison**: Review the comparison table in :doc:`../contributing/index`"
-msgstr "**比较**：请查看 :doc:`../contributing/index` 中的比较表格"
+msgstr "**比较**\\ ：请查看 :doc:`../contributing/index` 中的比较表格"
 
 #: ../../expand_tooluniverse/reference/index.rst:125
 #: 7505172b1ee844f3a35759499f17e44c
@@ -317,35 +317,35 @@ msgstr "准备好深入探索了吗？请选择您的重点："
 #: ../../expand_tooluniverse/reference/index.rst:129
 #: 132b8bf8746d4c4cb5747878e0faf3ef
 msgid "🏗️ **Architecture**: :doc:`architecture` - Understand system design"
-msgstr "🏗️ **架构**：:doc:`architecture` - 了解系统设计"
+msgstr "🏗️ **架构**\\ ：:doc:`architecture` - 了解系统设计"
 
 #: ../../expand_tooluniverse/reference/index.rst:130
 #: fb0f92b10296437590a8b171cb7eb82d
 msgid ""
 "⚖️ **Comparison**: Review the tool type comparison table in "
 ":doc:`../contributing/index`"
-msgstr "⚖️ **比较**：请查看 :doc:`../contributing/index` 中的工具类型比较表。"
+msgstr "⚖️ **比较**\\ ：请查看 :doc:`../contributing/index` 中的工具类型比较表。"
 
 #: ../../expand_tooluniverse/reference/index.rst:131
 #: f8c7822ffc094795937f5af3f534df68
 msgid ""
 "🏠 **Local Tools**: :doc:`../local_tools/index` - Learn local tool "
 "development"
-msgstr "🏠 **本地工具**：:doc:`../local_tools/index` - 学习本地工具开发"
+msgstr "🏠 **本地工具**\\ ：:doc:`../local_tools/index` - 学习本地工具开发"
 
 #: ../../expand_tooluniverse/reference/index.rst:132
 #: 742190e159ca44aeaecb05435e0523ad
 msgid ""
 "🔗 **Remote Tools**: :doc:`../remote_tools/index` - Learn remote tool "
 "integration"
-msgstr "🔗 **远程工具**：:doc:`../remote_tools/index` - 学习远程工具集成"
+msgstr "🔗 **远程工具**\\ ：:doc:`../remote_tools/index` - 学习远程工具集成"
 
 #: ../../expand_tooluniverse/reference/index.rst:133
 #: ec6f45defed040ea9de44848a52cf60f
 msgid ""
 "🎁 **Contributing**: :doc:`../contributing/index` - Submit tools to "
 "ToolUniverse"
-msgstr "🎁 **贡献**：:doc:`../contributing/index` - 向 ToolUniverse 提交工具"
+msgstr "🎁 **贡献**\\ ：:doc:`../contributing/index` - 向 ToolUniverse 提交工具"
 
 #: ../../expand_tooluniverse/reference/index.rst:136
 #: 9ae76cc3a5124b7eb38e72172b710ea4
@@ -353,4 +353,4 @@ msgid ""
 "**Reference First**: Understanding the architecture and differences between "
 "tool types will help you make better decisions about which approach to use "
 "for your specific needs."
-msgstr "**参考优先**：了解工具类型的架构和差异将帮助您更好地决定针对特定需求采用哪种方法。"
+msgstr "**参考优先**\\ ：了解工具类型的架构和差异将帮助您更好地决定针对特定需求采用哪种方法。"

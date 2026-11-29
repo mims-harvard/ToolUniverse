@@ -38,7 +38,7 @@ msgid ""
 "功能来构建强大的翻译工具。"
 msgstr ""
 "我们成功创建了一个基于 ToolUniverse AgenticTool 框架的翻译工具，用于批量翻译 .po "
-"文件，**无需修改任何源代码**。该解决方案完全实现于 `docs` 目录下，展示了如何利用 ToolUniverse 的 AgenticTool "
+"文件，**无需修改任何源代码**\\ 。该解决方案完全实现于 `docs` 目录下，展示了如何利用 ToolUniverse 的 AgenticTool "
 "功能构建强大的翻译工具。"
 
 #: ../../translation_tools/AGENTIC_TRANSLATION_TOOL_SUMMARY.md:7
@@ -95,7 +95,7 @@ msgstr ""
 #: ../../translation_tools/AGENTIC_TRANSLATION_TOOL_SUMMARY.md:20
 #: ef2a12b292be4292b9d2aeee5d2d23ef
 msgid "**功能**：简化的批量翻译脚本，专门用于 .po 文件翻译"
-msgstr "**功能**：专为 .po 文件翻译设计的简化批量翻译脚本"
+msgstr "**功能**\\ ：专为 .po 文件翻译设计的简化批量翻译脚本"
 
 #: ../../translation_tools/AGENTIC_TRANSLATION_TOOL_SUMMARY.md:22
 #: 5c99f953e0fc4f93a11361bbe5b47993
@@ -514,22 +514,22 @@ msgstr ""
 #: ../../translation_tools/AGENTIC_TRANSLATION_TOOL_SUMMARY.md:204
 #: 4fb746526b704ee3bb16b76e9d614672
 msgid "📊 **详细统计**：完整的翻译进度和状态信息"
-msgstr "📊 **详细统计**：完整的翻译进度与状态信息"
+msgstr "📊 **详细统计**\\ ：完整的翻译进度与状态信息"
 
 #: ../../translation_tools/AGENTIC_TRANSLATION_TOOL_SUMMARY.md:205
 #: 7b61ade9f7824096a5f70fd1753f3aa4
 msgid "🛡️ **错误处理**：优雅处理各种异常情况"
-msgstr "🛡️ **错误处理**：优雅地处理各种异常情况"
+msgstr "🛡️ **错误处理**\\ ：优雅地处理各种异常情况"
 
 #: ../../translation_tools/AGENTIC_TRANSLATION_TOOL_SUMMARY.md:206
 #: 1f338060717d4b79b6095db9725f46ae
 msgid "🔄 **批量处理**：支持大规模翻译任务"
-msgstr "🔄 **Batch Processing**：支持大规模翻译任务"
+msgstr "🔄 **Batch Processing**\\ ：支持大规模翻译任务"
 
 #: ../../translation_tools/AGENTIC_TRANSLATION_TOOL_SUMMARY.md:207
 #: 56d5eceb253c42729f4bfd79986b54a9
 msgid "🎯 **智能翻译**：使用 LLM 进行高质量翻译"
-msgstr "🎯 **智能翻译**：利用大型语言模型（LLM）实现高质量翻译"
+msgstr "🎯 **智能翻译**\\ ：利用大型语言模型（LLM）实现高质量翻译"
 
 #: ../../translation_tools/AGENTIC_TRANSLATION_TOOL_SUMMARY.md:209
 #: 48e8a5f33d9a474493fb5014890c9db7

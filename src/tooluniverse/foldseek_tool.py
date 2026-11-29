@@ -26,6 +26,7 @@ class FoldseekTool(BaseRESTTool):
     Tool for searching protein structures using Foldseek.
 
     Supports:
+
     - Submitting PDB structures for similarity search against AlphaFold DB,
       PDB, and other databases
     - Polling for job completion (async)

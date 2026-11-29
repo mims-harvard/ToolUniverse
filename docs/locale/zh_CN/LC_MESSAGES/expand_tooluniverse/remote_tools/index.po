@@ -48,22 +48,22 @@ msgstr "远程工具将 ToolUniverse 与外部服务和系统连接起来。它�
 #: ../../expand_tooluniverse/remote_tools/index.rst:11
 #: 1f046b5bc5124f24bc3834b671a44a22
 msgid "**Scalability**: Offload heavy computation to dedicated servers"
-msgstr "**可扩展性**：将繁重的计算任务卸载到专用服务器"
+msgstr "**可扩展性**\\ ：将繁重的计算任务卸载到专用服务器"
 
 #: ../../expand_tooluniverse/remote_tools/index.rst:12
 #: c808a994dc4c4970bc1f4335ef673447
 msgid "**Integration**: Connect with existing systems and services"
-msgstr "**集成**：与现有系统和服务连接"
+msgstr "**集成**\\ ：与现有系统和服务连接"
 
 #: ../../expand_tooluniverse/remote_tools/index.rst:13
 #: 0ea80652e7ba46af9e2d6b9c7c9e4b3a
 msgid "**Flexibility**: Use tools in different programming languages"
-msgstr "**灵活性**：使用不同编程语言的工具"
+msgstr "**灵活性**\\ ：使用不同编程语言的工具"
 
 #: ../../expand_tooluniverse/remote_tools/index.rst:14
 #: 5c8e76f429c245abab7556f16c70fb18
 msgid "**Isolation**: Keep sensitive operations separate"
-msgstr "**隔离**：将敏感操作分离开"
+msgstr "**隔离**\\ ：将敏感操作分离开"
 
 #: ../../expand_tooluniverse/remote_tools/index.rst:16
 #: b6efc0a3ead74a83b10fe1bb46979184
@@ -145,7 +145,7 @@ msgstr "**配置** - 在JSON配置文件中定义远程工具 - 指定服务器U
 msgid ""
 "**Self-Use vs Contribution** - **Self-Use**: Local server or private "
 "deployment - **Contribution**: Public server or detailed deployment docs"
-msgstr "**自用与贡献** - **自用**：本地服务器或私有部署 - **贡献**：公共服务器或详细部署文档"
+msgstr "**自用与贡献** - **\\ 自用**\\ ：本地服务器或私有部署 - **\\ 贡献**\\ ：公共服务器或详细部署文档"
 
 #: ../../expand_tooluniverse/remote_tools/index.rst:61
 #: 348b4d4e4bea440189aaec8903524e32
@@ -508,7 +508,7 @@ msgstr "📚 **教程**: :doc:`tutorial` - 了解远程工具集成"
 #: ../../expand_tooluniverse/remote_tools/index.rst:280
 #: b3ef8df7f8ef41b1a32a67fb3263599d
 msgid "🔧 **MCP Server**: :doc:`mcp_server` - Learn MCP server development"
-msgstr "🔧 **MCP服务器**：:doc:`mcp_server` - 了解MCP服务器开发"
+msgstr "🔧 **MCP服务器**\\ ：:doc:`mcp_server` - 了解MCP服务器开发"
 
 #: ../../expand_tooluniverse/remote_tools/index.rst:281
 #: 89a0d34735e64b31b4ad3722a2f435dd
@@ -520,14 +520,14 @@ msgstr "🚀 **高级**: :doc:`advanced_patterns` - 学习高级模式"
 msgid ""
 "🎁 **Contributing**: :doc:`../contributing/remote_tools` - Submit tools to "
 "ToolUniverse"
-msgstr "🎁 **贡献**：:doc:`../contributing/remote_tools` - 向 ToolUniverse 提交工具"
+msgstr "🎁 **贡献**\\ ：:doc:`../contributing/remote_tools` - 向 ToolUniverse 提交工具"
 
 #: ../../expand_tooluniverse/remote_tools/index.rst:283
 #: c43595d7b50d45bab90e221970f58b03
 msgid ""
 "🔍 **Compare**: Review the tool type comparison table in "
 ":doc:`../contributing/index`"
-msgstr "🔍 **比较**：请查看 :doc:`../contributing/index` 中的工具类型对比表"
+msgstr "🔍 **比较**\\ ：请查看 :doc:`../contributing/index` 中的工具类型对比表"
 
 #: ../../expand_tooluniverse/remote_tools/index.rst:294
 #: fee123c59c934ecaae6f975dbc8ad080
@@ -535,7 +535,7 @@ msgid ""
 "**Getting Started**: We recommend starting with the tutorial to understand "
 "basic concepts, then choosing the appropriate guide based on your needs. MCP"
 " is the recommended approach for new remote tools."
-msgstr "**入门指南**：我们建议从教程开始，以了解基本概念，然后根据您的需求选择适合的指南。对于新的远程工具，推荐使用MCP方法。"
+msgstr "**入门指南**\\ ：我们建议从教程开始，以了解基本概念，然后根据您的需求选择适合的指南。对于新的远程工具，推荐使用MCP方法。"
 
 #~ msgid ""
 #~ "🔍 **Compare**: :doc:`../reference/comparison` - Compare with local tools"

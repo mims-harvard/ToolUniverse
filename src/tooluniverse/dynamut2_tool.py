@@ -4,10 +4,12 @@ DynaMut2 Tool - Protein Stability Prediction from Mutations
 DynaMut2 predicts the effect of single-point mutations on protein stability
 and dynamics using Normal Mode Analysis (NMA) and graph-based signatures.
 Returns predicted change in Gibbs free energy (ddG in kcal/mol):
+
   - Positive ddG: stabilizing mutation
   - Negative ddG: destabilizing mutation
 
 API pattern:
+
 1. Download PDB structure from RCSB (user provides 4-character PDB code)
 2. POST multipart/form-data with pdb_file + mutation + chain to DynaMut2 API
 3. Receive job_id, poll GET endpoint until status == "DONE"
@@ -92,6 +94,7 @@ class DynaMut2Tool(BaseTool):
     stability and dynamics using the DynaMut2 web server.
 
     Supports two operations:
+
     - predict_stability: Submit a stability prediction for a PDB structure
       with a specified single-point mutation. Downloads the PDB file from
       RCSB, uploads to DynaMut2, and polls for results.
@@ -160,6 +163,7 @@ class DynaMut2Tool(BaseTool):
         Predict the stability effect of a single-point mutation on a protein.
 
         Steps:
+
         1. Download PDB file from RCSB
         2. Upload to DynaMut2 with mutation and chain
         3. Poll for results
