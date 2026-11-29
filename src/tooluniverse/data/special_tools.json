@@ -145,5 +145,135 @@
         "solution": "Start from the genes implicated in the disease, then check each one for a drug with a known mechanism against it."
       }
     ]
+  },
+  {
+    "name": "ToolUniverse_report_problem",
+    "type": "ProblemReportTool",
+    "category": "special_tools",
+    "description": "Turn a tool failure or a wrong result into a report a ToolUniverse maintainer can act on, and say first whether it is worth reporting at all. Pass the name of the tool that misbehaved and, when you have it, the exact result it returned and the arguments you called it with. Returns a verdict (is this ToolUniverse's defect, the service's, a missing API key, or your arguments?), what to do about it, and -- only when the defect looks like ToolUniverse's -- a prefilled GitHub issue link plus the issue body. IT SENDS NOTHING: give the link to the person so they can review the report and decide. Credentials, email addresses and home directories are masked before the report is assembled, and the count of masked values is returned. Offline, no API key, no network access.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "tool_name": {
+          "type": "string",
+          "description": "The tool that misbehaved, e.g. 'UniProt_get_entry_by_accession'."
+        },
+        "failure": {
+          "type": "object",
+          "description": "The result the tool returned, passed through unchanged. This is what the verdict is computed from, so pass it whenever you have it rather than retyping the message."
+        },
+        "arguments": {
+          "type": "object",
+          "description": "The arguments the tool was called with, so the failure can be reproduced."
+        },
+        "what_went_wrong": {
+          "type": "string",
+          "description": "One or two sentences in your own words. Say what you asked for and what made the answer wrong -- especially for a result that came back as a success but is wrong, which nothing here can detect on its own."
+        },
+        "expected": {
+          "type": "string",
+          "description": "What the tool's own description led you to expect instead."
+        },
+        "kind": {
+          "type": "string",
+          "description": "'tool_failure' (it errored), 'wrong_result' (it succeeded and the answer is wrong), 'declaration_mismatch' (the reply does not match the declared return_schema), 'documentation' (the description or an example is wrong), or 'other'.",
+          "enum": [
+            "tool_failure",
+            "wrong_result",
+            "declaration_mismatch",
+            "documentation",
+            "other"
+          ],
+          "default": "tool_failure"
+        }
+      },
+      "required": [
+        "tool_name"
+      ]
+    },
+    "return_schema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "success",
+            "error"
+          ]
+        },
+        "error": {
+          "type": "string"
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "verdict": {
+              "type": "string",
+              "enum": [
+                "tooluniverse",
+                "upstream",
+                "caller",
+                "configuration",
+                "unknown"
+              ],
+              "description": "Whose defect this looks like."
+            },
+            "why": {
+              "type": "string",
+              "description": "The evidence the verdict was read from."
+            },
+            "worth_reporting": {
+              "type": "boolean",
+              "description": "True only when the defect looks like ToolUniverse's own."
+            },
+            "next_step": {
+              "type": "string",
+              "description": "What to do about it, which is usually not 'file an issue'."
+            },
+            "report_url": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "A prefilled GitHub issue form for a person to review and send, or null when the failure is not ToolUniverse's to fix. Nothing is sent."
+            },
+            "report_body": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "The issue body as markdown, redacted; null when there is nothing to report."
+            },
+            "fingerprint": {
+              "type": "string",
+              "description": "A short stable id for this failure shape. Two callers hitting one defect get the same fingerprint, so a maintainer can tell a repeat from a new report."
+            },
+            "redactions": {
+              "type": "integer",
+              "description": "How many values were masked while assembling the report."
+            },
+            "report": {
+              "type": "object",
+              "description": "The full structured report. Channel-agnostic and versioned by 'schema_version'."
+            }
+          },
+          "required": [
+            "verdict",
+            "why",
+            "worth_reporting",
+            "next_step",
+            "fingerprint",
+            "redactions"
+          ]
+        }
+      },
+      "required": [
+        "status"
+      ]
+    },
+    "mcp_annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false
+    }
   }
 ]

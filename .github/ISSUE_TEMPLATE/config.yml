@@ -1,0 +1,17 @@
+blank_issues_enabled: true
+contact_links:
+  - name: A tool wants an API key I do not have
+    url: https://github.com/mims-harvard/ToolUniverse/blob/main/docs/guide/api_keys.rst
+    about: >
+      Which key unlocks what, where to get it and where to put it. `tu status`
+      lists the keys the tools you loaded can use. This is configuration, not a
+      defect — no issue needed.
+  - name: A service is down, rate-limiting me, or behind a bot check
+    url: https://github.com/mims-harvard/ToolUniverse/blob/main/src/tooluniverse/data/broken_apis/README.md
+    about: >
+      Upstream outages, 429s and anti-bot walls are not ours to fix and we do
+      not work around them. File an issue only if the tool's own description
+      still claims the service works.
+  - name: How do I install or use ToolUniverse?
+    url: https://aiscientist.tools
+    about: Setup for MCP, the CLI and the Python SDK, and the tool catalogue.
