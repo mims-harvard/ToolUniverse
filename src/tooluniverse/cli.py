@@ -1463,14 +1463,26 @@ def _render_report(report: dict) -> str:
     if report.get("worth_reporting"):
         lines.append("")
         lines.append(
-            "This looks like a defect in ToolUniverse. Open this link to review "
-            "and send it - nothing has been sent:"
+            "This looks like a defect in ToolUniverse. Here is the whole report. "
+            "Nothing has been sent, and reading it here sends nothing:"
         )
-        lines.append("")
-        lines.append(f"  {report.get('report_url', '')}")
         lines.append("")
         lines.append("--- issue body ---")
         lines.append(report.get("report_body") or "")
+        lines.append("--- end ---")
+        lines.append("")
+        lines.append("Paste it into the blank issue form:")
+        lines.append("")
+        lines.append(f"  {report.get('report_url', '')}")
+        if report.get("prefilled_report_url"):
+            lines.append("")
+            lines.append(
+                "Prefilled form, as you asked. Opening this link sends the "
+                "report above to GitHub before you press Submit, and forwarding "
+                "the link forwards the report with it:"
+            )
+            lines.append("")
+            lines.append(f"  {report['prefilled_report_url']}")
     else:
         lines.append("")
         lines.append("No issue is needed for this. Nothing has been sent.")
@@ -1541,6 +1553,7 @@ def cmd_report(args: argparse.Namespace) -> None:
                     "what_went_wrong": args.note or "",
                     "expected": args.expected or "",
                     "kind": args.kind,
+                    "prefill_url": bool(args.prefill_url),
                 },
             }
         )
@@ -4376,7 +4389,8 @@ def build_parser() -> argparse.ArgumentParser:
         "report",
         help=(
             "Work out whether a misbehaving tool is a ToolUniverse defect, and "
-            "if it is, prefill a GitHub issue for you to review (sends nothing)"
+            "if it is, print the issue report for you to review and send "
+            "(sends nothing)"
         ),
         parents=[_out],
     )
@@ -4427,6 +4441,16 @@ def build_parser() -> argparse.ArgumentParser:
         "--no-run",
         action="store_true",
         help="Do not call the tool again; classify only what was supplied",
+    )
+    p.add_argument(
+        "--prefill-url",
+        action="store_true",
+        help=(
+            "Also print a GitHub link with the report already filled in. Off by "
+            "default: a prefilled form carries its fields in the URL, so "
+            "opening that link sends the report to GitHub before you press "
+            "Submit. The report body is printed either way."
+        ),
     )
     p.set_defaults(func=cmd_report)
 

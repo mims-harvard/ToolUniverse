@@ -15,6 +15,7 @@ def ToolUniverse_report_problem(
     what_went_wrong: Optional[str] = None,
     expected: Optional[str] = None,
     kind: Optional[str] = "tool_failure",
+    prefill_url: Optional[bool] = False,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -37,6 +38,8 @@ def ToolUniverse_report_problem(
         What the tool's own description led you to expect instead.
     kind : str
         'tool_failure' (it errored), 'wrong_result' (it succeeded and the answer is w...
+    prefill_url : bool
+        Also return a GitHub issue link with the report already filled in. Off by def...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -60,6 +63,7 @@ def ToolUniverse_report_problem(
             "what_went_wrong": what_went_wrong,
             "expected": expected,
             "kind": kind,
+            "prefill_url": prefill_url,
         }.items()
         if v is not None
     }

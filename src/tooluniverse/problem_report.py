@@ -20,12 +20,19 @@ Redaction runs over the assembled report, not over the pieces, so a value that
 reaches it by a path nobody anticipated is still masked.
 
 **A channel-agnostic report.** `build_report()` returns one structure with a
-`schema_version`. `issue_url()` renders it as a prefilled GitHub issue form;
+`schema_version`. `prefilled_issue_url()` renders it into a GitHub issue form;
 a future receiving endpoint would post the same dict. Neither is the source of
 truth about what a report contains.
 
-Nothing here sends anything. `issue_url()` returns a link for a person to open
-and review; the decision to publish stays with them.
+No function here opens a network connection. But "it sends nothing" is a claim about this
+code, not about a link this code hands out, and those are not the same thing: a
+prefilled form carries its fields in the query string, so GitHub receives the
+whole report the instant the link is opened -- before anyone presses Submit, and
+whether or not they then close the tab. So `issue_url()`, the default, is the
+*blank* form and carries nothing at all; `prefilled_issue_url()` is a separate
+function whose name says what opening it costs, and the body is returned
+alongside for a person to read first, in the terminal, where reading it sends
+nothing.
 """
 
 from __future__ import annotations
@@ -48,6 +55,7 @@ __all__ = [
     "classify",
     "fingerprint",
     "issue_url",
+    "prefilled_issue_url",
     "redact",
     "render_markdown",
 ]
@@ -579,8 +587,29 @@ def render_markdown(report: Dict[str, Any], *, budget: int = 4000) -> str:
     return "\n".join(lines)
 
 
-def issue_url(report: Dict[str, Any], *, body: str | None = None) -> str:
-    """A prefilled GitHub issue form. Opening it is a person's decision."""
+def issue_url() -> str:
+    """The blank issue form. Carries nothing: opening it transmits nothing.
+
+    This is the default link, and it is blank on purpose. The prefilled variant
+    below puts the report in a query string, and a query string is sent the
+    moment the link is opened -- see `prefilled_issue_url`.
+    """
+    return f"{REPO_URL}/issues/new?{urlencode({'template': ISSUE_FORM})}"
+
+
+def prefilled_issue_url(report: Dict[str, Any], *, body: str | None = None) -> str:
+    """A prefilled GitHub issue form. **Opening it sends the report.**
+
+    The fields ride in the query string, so GitHub receives the whole body --
+    the failing arguments included -- as soon as the link is opened, before
+    anyone presses Submit, and closing the tab does not take it back. A link is
+    also forwarded more freely than a document is: it looks like an address, not
+    like content, so it travels into chats and tickets carrying the report with
+    it.
+
+    That is a real convenience and a real cost, so it is never the default.
+    Callers ask for it by name, and the name is the warning.
+    """
     c = report.get("classification") or {}
     # The caller's own sentence makes a better title than the classifier's
     # reason, and for a wrong-but-successful answer the classifier has no
