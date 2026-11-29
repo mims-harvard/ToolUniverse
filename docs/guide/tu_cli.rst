@@ -92,6 +92,37 @@ Show how many tools are loaded and the top categories.
 
    tu status
 
+report
+~~~~~~
+
+Work out whether a misbehaving tool is a defect in ToolUniverse, and if it is,
+prefill a GitHub issue for you to review. **It sends nothing** — it prints a
+link and the issue body.
+
+Most tool failures are not defects here: a rate limit, an anti-bot wall, an
+upstream outage, a missing API key or an argument the tool rejected are none of
+them ours. ``tu report`` names which kind you have and what to do instead, so
+the reportable minority stays visible.
+
+It reproduces the call first, using the tool's own first test example unless
+you pass ``--arguments``. Credentials, email addresses and home directories are
+masked before the report is assembled, and the number masked is printed.
+
+.. code-block:: bash
+
+   tu report BiGG_get_model
+   tu report UniProt_get_entry_by_accession --arguments '{"accession": "P05067"}'
+   tu report Monarch_get_disease --kind wrong_result \
+       --note "the search named for mouse returned no mouse gene" --no-run
+
+``--kind`` accepts ``tool_failure`` (default), ``wrong_result``,
+``declaration_mismatch``, ``documentation`` and ``other``. A wrong answer that
+came back as a success leaves no error text, so for those ``--note`` is the
+only evidence there is and nothing is reportable without it.
+
+The same thing is available to an agent as the ``ToolUniverse_report_problem``
+tool.
+
 build
 ~~~~~
 

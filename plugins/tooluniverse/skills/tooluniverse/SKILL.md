@@ -267,6 +267,7 @@ These reminders are for fast pattern recognition during routing. Detailed `❌ W
 | "**custom tool**", "add my own tool", "local tool", "create tool", "extend ToolUniverse" | `Skill(skill="tooluniverse-custom-tool")` |
 | "**SDK**", "Python SDK", "build AI scientist", "programmatic access", "**import tooluniverse**", "**coding API**", "**tu build**", "**typed wrappers**" | `Skill(skill="tooluniverse-sdk")` |
 | "**install skills**", "missing skills", "skill not found", "add skills" | `Skill(skill="tooluniverse-install-skills")` |
+| "**this tool is broken**", "report a bug", "file an issue", "wrong answer from a tool", "the tool does not match its description", "schema mismatch" | `ToolUniverse_report_problem` (see "When a tool misbehaves" below) |
 | "**self-review**", "eval current work", "evaluate this work", "check my work", "is this complete", "definition of done", "evaluation rubric", "success criteria", "grading criteria", "LLM-as-judge" | `Skill(skill="tooluniverse-self-review")` |
 
 ### 13. Sharing & Account Tasks (you do the work; the user only answers and clicks Allow)
@@ -403,3 +404,40 @@ Examples:
 - **Compute, don't estimate**: Write and run Python/R code for any calculation.
 - **Analyze, don't just retrieve**: For data analysis tasks, execute code and report results.
 - **Trust tools over memory**: If a tool result disagrees with your knowledge, trust the tool.
+
+## When a tool misbehaves
+
+Most tool failures are **not** defects in ToolUniverse. A rate limit, an
+anti-bot wall, an upstream outage, a missing API key, or an argument the tool
+rejected before calling out are none of them ours, and telling the user to file
+an issue for one of those wastes their time. So do not judge it yourself:
+
+```python
+tu.run({"name": "ToolUniverse_report_problem",
+        "arguments": {"tool_name": "<the tool>",
+                      "failure": result,              # pass it through unchanged
+                      "arguments": {...},             # what you called it with
+                      "what_went_wrong": "..."}})     # your own words
+```
+
+It returns a `verdict` (`upstream`, `configuration`, `caller`, `tooluniverse`,
+`unknown`), a `next_step` for each, and — **only** when the defect looks like
+ToolUniverse's own — a `report_url`: a prefilled GitHub issue.
+
+Three rules:
+
+1. **It sends nothing, and neither do you.** Give the `report_url` to the user
+   and say what it contains. Opening it is their decision, and the report is
+   public once sent.
+2. **Reach for it on the cases nothing can detect.** A tool that returns
+   `status: "success"` with a wrong or empty answer leaves no error text, so the
+   classifier has nothing to read: your own `what_went_wrong`, with
+   `kind="wrong_result"`, is the only evidence there is. Same for a description
+   that promised something the tool does not do (`kind="documentation"`).
+3. **A `verdict` that is not `tooluniverse` is an answer, not a dead end.**
+   Follow its `next_step` — retry later, add the key, fix the argument — and
+   tell the user which of those it was.
+
+Credentials, email addresses and home directories are masked before the report
+is assembled, and the number masked is returned as `redactions`. From a
+terminal, `tu report <tool>` does the same thing and reproduces the call first.

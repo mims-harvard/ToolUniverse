@@ -1,0 +1,372 @@
+"""A failure report has to say whose defect it is, and usually it is not ours.
+
+Measured 2026-11-29 against failures this repository actually produced, not
+invented ones: MassBank's silent host, BiGG's expired certificate, ConoServer's
+sgcaptcha wall, OpenAlex's shared-IP 429, EBI Job Dispatcher's 403, iPTMnet's
+503, DBLP's Anubis check, PubMLST's 401, a keyless Gemini initialisation,
+`evaluate_function_call`'s missing-parameter message, jsonschema's "is a
+required property", ChEMBL's schema mismatch under a `fields` projection,
+PomBase's single-page app and a retired search endpoint.
+
+Two of these cases were wrong when first written, which is why they are pinned:
+
+* **OpenAlex's 429 was classified `configuration`**, because its message
+  suggests configuring a key and the credential patterns ran first. The remedy
+  a message suggests is not its cause, so what the service demonstrably did is
+  now read before anything else.
+* **A schema mismatch on a tool that sends a key was also `configuration`**,
+  because an `api_key=` in the request URL matched a bare `api[_-]?key`
+  pattern. A key in a URL says one was sent, not that one is missing. The
+  credential patterns now need a statement of absence or refusal, and
+  "Schema Mismatch" — which only our own validator can emit — is read first.
+
+The negative controls matter as much as the table: `test_a_caller_s_own_query`
+holds the line that "not found" for an identifier nobody has is not a defect
+here, and `test_nothing_is_ever_sent` holds the design: this code hands a
+person a link and stops.
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from urllib.parse import parse_qs, urlparse
+
+import pytest
+
+from tooluniverse.problem_report import (
+    ISSUE_FORM,
+    SCHEMA_VERSION,
+    build_report,
+    classify,
+    fingerprint,
+    issue_url,
+    redact,
+    render_markdown,
+)
+
+pytestmark = pytest.mark.unit
+
+
+def _as_failure(message: str) -> dict:
+    return {"status": "error", "error": message}
+
+
+# (expected verdict, the message as the tool actually produced it)
+MEASURED = [
+    (
+        "upstream",
+        "HTTPSConnectionPool(host='msbi.ipb-halle.de', port=443): Read timed out. "
+        "(read timeout=30) (3 attempts over 92.5s)",
+    ),
+    (
+        "upstream",
+        "HTTPSConnectionPool(host='bigg.ucsd.edu', port=443): certificate verify "
+        "failed: certificate has expired",
+    ),
+    (
+        "upstream",
+        "ConoServer is unreachable: an anti-bot wall answered (/.well-known/sgcaptcha).",
+    ),
+    (
+        "upstream",
+        "OpenAlex rate-limited this host: HTTP 429. Retry later or configure an API key.",
+    ),
+    ("upstream", "EBI Job Dispatcher returned HTTP 403 for the submission."),
+    ("upstream", "iPTMnet API returned HTTP 503 Service Unavailable."),
+    (
+        "upstream",
+        "DBLP is behind an Anubis browser check; no API response was received.",
+    ),
+    (
+        "configuration",
+        "PubMLST requires a registered API account for this route; request one at "
+        "https://pubmlst.org/site-accounts",
+    ),
+    (
+        "configuration",
+        "Failed to initialize GEMINI model gemini-3.6-flash: GEMINI_API_KEY not found",
+    ),
+    ("configuration", "HTTP 401 Unauthorized: the OMIM key was rejected"),
+    ("configuration", "OMIM_API_KEY not set"),
+    ("caller", "Missing required parameters: ['motif_id']"),
+    (
+        "caller",
+        "Parameter validation failed for 'root': 'model_id' is a required property",
+    ),
+    ("caller", "Unknown topic 'foo'. Choose one of: ['loading', 'running', 'all']"),
+    ("caller", "filter_status must be one of ACTIVE_NOT_RECRUITING, COMPLETED"),
+    (
+        "tooluniverse",
+        "Schema Mismatch: At $.data[0]: 'molecule_chembl_id' is a required property",
+    ),
+    ("tooluniverse", "KeyError: 'results'"),
+    ("tooluniverse", "Traceback (most recent call last):\n  TypeError: bad operand"),
+    ("tooluniverse", "PomBase returned its web page (HTML) instead of JSON"),
+    (
+        # The host is deliberately a placeholder: a guard added with #914
+        # forbids the retired iDigBio search URL anywhere in the repository,
+        # and the classification reads the `HTTP 404` shape, not the host.
+        "tooluniverse",
+        "search failed: HTTP 404 Not Found for https://example.invalid/v2/search/records",
+    ),
+]
+
+
+@pytest.mark.parametrize(
+    ("verdict", "message"),
+    MEASURED,
+    ids=[f"{v}-{i}" for i, (v, _) in enumerate(MEASURED)],
+)
+def test_each_measured_failure_is_placed_where_it_belongs(verdict, message):
+    """Every row was taken from a real failure; the verdict decides who acts."""
+    got = classify(_as_failure(message))
+    assert got["verdict"] == verdict, (
+        f"{message[:70]!r} was classified {got['verdict']!r} ({got['why']})"
+    )
+    assert got["worth_reporting"] is (verdict == "tooluniverse")
+    assert got["why"], "a verdict with no stated evidence cannot be argued with"
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        "No gene found for symbol 'ZZZZZ'.",
+        "The study ES99999 was not found in EWAS Atlas.",
+        "0 results",
+        "",
+    ],
+)
+def test_a_caller_s_own_query_is_not_a_defect_here(message):
+    """A query for something nobody has is the commonest reason for a bare
+    "not found", and inviting an issue for it is how a tracker fills with
+    other people's typing. The 404 evidence is therefore HTTP-shaped only."""
+    got = classify(_as_failure(message))
+    assert got["worth_reporting"] is False, got
+    assert got["verdict"] != "tooluniverse"
+
+
+def test_the_remedy_a_message_suggests_is_not_its_cause():
+    """OpenAlex's 429 names a key as a remedy. It is still a rate limit."""
+    got = classify(_as_failure("HTTP 429. Retry later or configure an API key."))
+    assert got["verdict"] == "upstream"
+
+
+def test_a_key_in_a_url_does_not_make_a_schema_mismatch_a_key_problem():
+    """Measured: an `api_key=` in the request URL used to win over the
+    schema mismatch, so the one verdict worth reporting was suppressed."""
+    report = build_report(
+        tool="OpenAlex_search_works",
+        failure={
+            "status": "error",
+            "error": "Schema Mismatch: At $.data[0].doi: None is not of type 'string'",
+            "data": {"request": "https://api.openalex.org/works?api_key=abc123"},
+        },
+        arguments={"query": "crispr", "api_key": "abc123"},
+    )
+    assert report["classification"]["verdict"] == "tooluniverse"
+    assert report["classification"]["worth_reporting"] is True
+
+
+# --------------------------------------------------------------------------
+# Redaction. A report is public once sent, so this is the part that has to
+# hold even when every other part is wrong.
+# --------------------------------------------------------------------------
+
+
+def test_a_value_from_the_environment_is_masked_wherever_it_appears(monkeypatch):
+    """The general guard: anything in the environment is masked on sight, so a
+    credential this module has never been told about is still covered."""
+    secret = "sk-live-7f3a9c2e8b1d45"
+    monkeypatch.setenv("SOME_SERVICE_TOKEN", secret)
+    report = build_report(
+        tool="X_search",
+        failure={"status": "error", "error": f"called with {secret}"},
+        arguments={"token": secret, "nested": {"again": [secret]}},
+    )
+    blob = json.dumps(report)
+    assert secret not in blob
+    assert report["redactions"] >= 3
+
+
+def test_an_email_address_and_a_home_directory_do_not_survive():
+    report = build_report(
+        tool="X_search",
+        failure={"status": "error", "error": "contact someone@example.org"},
+        arguments={"path": "/home/someone/data/x.csv"},
+    )
+    blob = json.dumps(report)
+    assert "someone@example.org" not in blob
+    assert "<redacted-email>" in blob
+
+
+def test_an_accession_is_not_mistaken_for_a_credential():
+    """Redaction that eats the identifiers makes a report useless. The
+    token-shaped pattern needs both length and a digit, so an accession and an
+    ordinary word are left alone."""
+    kept, _ = redact({"accession": "ENSG00000133703", "gene": "transcription"})
+    assert kept["accession"] == "ENSG00000133703"
+    assert kept["gene"] == "transcription"
+
+
+# --------------------------------------------------------------------------
+# Fingerprints
+# --------------------------------------------------------------------------
+
+
+def test_one_defect_hit_by_two_callers_has_one_fingerprint():
+    """Built from the shape of the message, not its text, so different
+    identifiers and different numbers still collapse to one id."""
+    a = fingerprint(
+        tool="T",
+        verdict="tooluniverse",
+        why="w",
+        error="Schema Mismatch: At $.data[3].doi: None is not of type 'string'",
+    )
+    b = fingerprint(
+        tool="T",
+        verdict="tooluniverse",
+        why="w",
+        error="Schema Mismatch: At $.data[17].doi: None is not of type 'string'",
+    )
+    assert a == b
+
+
+def test_two_defects_do_not_share_a_fingerprint():
+    a = fingerprint(
+        tool="T", verdict="tooluniverse", why="w", error="KeyError: 'results'"
+    )
+    b = fingerprint(tool="T", verdict="tooluniverse", why="w", error="KeyError: 'rows'")
+    c = fingerprint(
+        tool="U", verdict="tooluniverse", why="w", error="KeyError: 'results'"
+    )
+    assert len({a, b, c}) == 3
+
+
+# --------------------------------------------------------------------------
+# The channel, and the line this code does not cross
+# --------------------------------------------------------------------------
+
+
+def test_the_prefilled_form_matches_a_template_that_exists():
+    """A renamed issue template would make every prefilled link open a blank
+    form, and nothing else in the repository connects the two names."""
+    root = Path(__file__).resolve().parents[2]
+    assert (root / ".github" / "ISSUE_TEMPLATE" / ISSUE_FORM).is_file()
+
+
+def test_the_link_carries_the_report_the_person_will_read():
+    report = build_report(
+        tool="ChEMBL_get_activities",
+        failure=_as_failure("Schema Mismatch: At $.data[0]: required property"),
+        what_went_wrong="every row failed the tool's own schema",
+    )
+    body = render_markdown(report)
+    url = issue_url(report, body=body)
+    query = parse_qs(urlparse(url).query)
+    assert query["template"] == [ISSUE_FORM]
+    assert query["tool"] == ["ChEMBL_get_activities"]
+    assert "every row failed" in query["details"][0]
+    assert report["fingerprint"] in query["details"][0]
+
+
+def test_a_long_report_is_cut_to_fit_the_link_and_says_so():
+    report = build_report(
+        tool="T",
+        failure={"status": "error", "error": "Schema Mismatch: " + "x " * 8000},
+    )
+    url = issue_url(report)
+    assert len(url) <= 6000
+    assert "truncated" in parse_qs(urlparse(url).query)["details"][0]
+
+
+def test_the_report_is_versioned_so_a_second_channel_can_read_it():
+    """`issue_url` is one renderer of the report, not its definition. A
+    receiving endpoint would post the same dict, so the shape carries a
+    version."""
+    report = build_report(tool="T", failure=_as_failure("KeyError: 'x'"))
+    assert report["schema_version"] == SCHEMA_VERSION
+    for key in (
+        "kind",
+        "tool",
+        "classification",
+        "observed",
+        "environment",
+        "fingerprint",
+    ):
+        assert key in report
+
+
+def test_nothing_is_ever_sent():
+    """The design, not an implementation detail: an agent that files its own
+    issues turns a tracker into a log. Neither module may reach the network."""
+    import tooluniverse.problem_report as core
+    import tooluniverse.problem_report_tool as tool
+
+    for module in (core, tool):
+        source = Path(module.__file__).read_text()
+        for forbidden in (
+            "import requests",
+            "urlopen",
+            "httpx",
+            "socket.",
+            "subprocess",
+        ):
+            assert forbidden not in source, (
+                f"{module.__name__} reaches out via {forbidden}"
+            )
+
+
+def test_the_tool_withholds_a_link_when_the_defect_is_not_ours():
+    from tooluniverse.problem_report_tool import ProblemReportTool
+
+    result = ProblemReportTool(tool_config={}).run(
+        {
+            "tool_name": "MassBank_search",
+            "failure": _as_failure("Read timed out. (read timeout=30)"),
+        }
+    )
+    data = result["data"]
+    assert result["status"] == "success"
+    assert data["verdict"] == "upstream"
+    assert data["worth_reporting"] is False
+    assert data["report_url"] is None
+    assert data["report_body"] is None
+    assert data["sent"] is False
+    assert "Retry later" in data["next_step"]
+
+
+def test_a_wrong_but_successful_answer_can_only_be_reported_by_describing_it():
+    """A tool that returns success with a wrong answer leaves no error text, so
+    the classifier has nothing to read. The caller's own words are the only
+    evidence there is, and they are what promotes it."""
+    from tooluniverse.problem_report_tool import ProblemReportTool
+
+    tool = ProblemReportTool(tool_config={})
+    silent = tool.run(
+        {
+            "tool_name": "T_search",
+            "kind": "wrong_result",
+            "failure": {"status": "success"},
+        }
+    )
+    assert silent["data"]["worth_reporting"] is False, "no description, no report"
+
+    described = tool.run(
+        {
+            "tool_name": "T_search",
+            "kind": "wrong_result",
+            "failure": {"status": "success", "data": []},
+            "what_went_wrong": "the mouse search returned no mouse gene",
+        }
+    )
+    assert described["data"]["worth_reporting"] is True
+    assert described["data"]["report_url"]
+
+
+def test_the_tool_refuses_without_a_tool_name():
+    from tooluniverse.problem_report_tool import ProblemReportTool
+
+    result = ProblemReportTool(tool_config={}).run({})
+    assert result["status"] == "error"
+    assert "tool_name" in result["error"]
