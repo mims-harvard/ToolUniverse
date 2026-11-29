@@ -96,8 +96,8 @@ report
 ~~~~~~
 
 Work out whether a misbehaving tool is a defect in ToolUniverse, and if it is,
-prefill a GitHub issue for you to review. **It sends nothing** — it prints a
-link and the issue body.
+print the issue for you to review and send. **It sends nothing** — it prints the
+issue body and a link to the blank issue form for you to paste it into.
 
 Most tool failures are not defects here: a rate limit, an anti-bot wall, an
 upstream outage, a missing API key or an argument the tool rejected are none of
@@ -119,6 +119,16 @@ masked before the report is assembled, and the number masked is printed.
 ``declaration_mismatch``, ``documentation`` and ``other``. A wrong answer that
 came back as a success leaves no error text, so for those ``--note`` is the
 only evidence there is and nothing is reportable without it.
+
+``--prefill-url`` additionally prints a link with the issue fields already
+filled in. It is off by default, and that is the whole point of the default: a
+prefilled form carries its fields in the query string, so **opening that link
+hands the report to GitHub before you press Submit** — the failing call's
+arguments with it, which may say what you are researching — and closing the tab
+does not take it back. A URL also travels further than a document: it looks
+like an address, so it gets pasted into chats and tickets, carrying the report
+along. The body is printed either way, and pasting it yourself sends nothing
+until you submit.
 
 The same thing is available to an agent as the ``ToolUniverse_report_problem``
 tool.

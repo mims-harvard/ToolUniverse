@@ -1,8 +1,15 @@
 """The tool an agent reaches for when a tool looks broken.
 
-It assembles a report and hands back a link. It does not send anything, and it
-has no network access at all: an agent that files issues by itself turns an
-issue tracker into a log, and nobody reads a log. The person decides.
+It assembles a report and hands back a link. It has no network access at all:
+an agent that files issues by itself turns an issue tracker into a log, and
+nobody reads a log. The person decides.
+
+The link it hands back by default is the *blank* issue form, and the report body
+comes back beside it as text. That is not a missing feature. A prefilled form
+carries its fields in the URL, so opening one sends the whole report -- the
+failing arguments included -- to GitHub before anyone presses Submit. The
+convenience is real, so the prefilled link is still available, but under a name
+that says what it costs and only when the caller asks for it.
 
 It is also useful when the answer is "do not report this". Most failures are an
 upstream outage, a wall, a rate limit, a missing key or a bad argument, and for
@@ -20,6 +27,7 @@ from tooluniverse.problem_report import (
     REPO_URL,
     build_report,
     issue_url,
+    prefilled_issue_url,
     render_markdown,
 )
 from tooluniverse.tool_registry import register_tool
@@ -42,9 +50,13 @@ _NEXT_STEP = {
         "-- then the defect is the description."
     ),
     "tooluniverse": (
-        "This looks like a defect in ToolUniverse itself. Give the person the "
-        "`report_url` below and let them review and send it. Do not open it "
-        "yourself."
+        "This looks like a defect in ToolUniverse itself. Show the person "
+        "`report_body` -- that is the whole report, and showing it sends "
+        "nothing -- together with `report_url`, which is the blank issue form. "
+        "They paste and submit. Do not open the form yourself. Only if they ask "
+        "for the fields filled in for them, call this again with "
+        "`prefill_url: true`, and tell them that opening that link hands the "
+        "report to GitHub before they press Submit."
     ),
     "unknown": (
         "The cause could not be placed. If the tool's description promised what "
@@ -68,13 +80,16 @@ _NEXT_STEP = {
             "have it, the exact result it returned and the arguments you called "
             "it with. Returns a verdict (is this ToolUniverse's defect, the "
             "service's, a missing API key, or your arguments?), what to do about "
-            "it, and -- only when the defect looks like ToolUniverse's -- a "
-            "prefilled GitHub issue link plus the issue body. "
-            "IT SENDS NOTHING: give the link to the person so they can review "
-            "the report and decide. Credentials, email addresses and home "
-            "directories are masked before the report is assembled, and the "
-            "count of masked values is returned. Offline, no API key, no "
-            "network access."
+            "it, and -- only when the defect looks like ToolUniverse's -- the "
+            "issue body plus a link to the blank issue form. "
+            "THIS TOOL SENDS NOTHING AND THE LINK IT RETURNS CARRIES NOTHING: "
+            "show the person the body and the form link so they can review it "
+            "and paste it themselves. Set prefill_url if they want the fields "
+            "filled in, and read that parameter's description first -- opening "
+            "a prefilled link hands the report to GitHub before anyone presses "
+            "Submit. Credentials, email addresses and home directories are "
+            "masked before the report is assembled, and the count of masked "
+            "values is returned. Offline, no API key, no network access."
         ),
         "parameter": {
             "type": "object",
@@ -120,6 +135,22 @@ _NEXT_STEP = {
                     "enum": list(KINDS),
                     "default": "tool_failure",
                 },
+                "prefill_url": {
+                    "type": "boolean",
+                    "description": (
+                        "Also return a GitHub issue link with the report "
+                        "already filled in. Off by default, and leave it off "
+                        "unless the person asked for it: a prefilled form "
+                        "carries its fields in the URL, so opening that link "
+                        "transmits the whole report -- including the arguments "
+                        "of the failing call, which may say what the person is "
+                        "researching -- to GitHub before they press Submit, and "
+                        "closing the tab does not take it back. The default "
+                        "link is the blank form and the body comes back as text, "
+                        "which is enough to paste and send."
+                    ),
+                    "default": False,
+                },
             },
             "required": ["tool_name"],
         },
@@ -157,9 +188,21 @@ _NEXT_STEP = {
                         "report_url": {
                             "type": ["string", "null"],
                             "description": (
-                                "A prefilled GitHub issue form for a person to "
-                                "review and send, or null when the failure is "
-                                "not ToolUniverse's to fix. Nothing is sent."
+                                "The BLANK GitHub issue form, for a person to "
+                                "paste 'report_body' into, or null when the "
+                                "failure is not ToolUniverse's to fix. It "
+                                "carries no part of the report, so opening it "
+                                "transmits nothing."
+                            ),
+                        },
+                        "prefilled_report_url": {
+                            "type": ["string", "null"],
+                            "description": (
+                                "The same form with the report filled in, "
+                                "returned only when 'prefill_url' was set. Null "
+                                "otherwise. Opening it sends the report to "
+                                "GitHub before anyone presses Submit, because "
+                                "the fields travel in the query string."
                             ),
                         },
                         "report_body": {
@@ -253,7 +296,15 @@ class ProblemReportTool(BaseTool):
             )
 
         body = render_markdown(report) if worth else None
-        url = issue_url(report, body=body) if worth else None
+        # The default link is blank, so returning it costs the caller nothing
+        # to show and the person nothing to open. The prefilled one is the
+        # thing with a cost, and it is built only when asked for -- not merely
+        # withheld from the return value, because a URL that exists tends to
+        # get logged.
+        url = issue_url() if worth else None
+        prefilled = None
+        if worth and arguments.get("prefill_url"):
+            prefilled = prefilled_issue_url(report, body=body)
 
         return {
             "status": "success",
@@ -263,6 +314,7 @@ class ProblemReportTool(BaseTool):
                 "worth_reporting": worth,
                 "next_step": _NEXT_STEP.get(verdict, _NEXT_STEP["unknown"]),
                 "report_url": url,
+                "prefilled_report_url": prefilled,
                 "report_body": body,
                 "fingerprint": report["fingerprint"],
                 "redactions": report["redactions"],

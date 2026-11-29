@@ -24,10 +24,21 @@ The negative controls matter as much as the table: `test_a_caller_s_own_query`
 holds the line that "not found" for an identifier nobody has is not a defect
 here, and `test_nothing_is_ever_sent` holds the design: this code hands a
 person a link and stops.
+
+A third control was added after the first version shipped. "It sends nothing"
+was true of this code and false of the link it handed out: a prefilled issue
+form carries its fields in the query string, so GitHub received the whole
+report -- the failing call's arguments with it -- the moment anyone opened the
+link, before pressing Submit. The default link is now blank, the prefilled one
+is opt-in, and `test_the_default_link_carries_no_part_of_the_report` freezes
+`issue_url`'s *signature* rather than only its output: a function given nothing
+returns nothing identifying for trivial reasons, so the parameter list is what
+the test has to hold.
 """
 
 from __future__ import annotations
 
+import inspect
 import json
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
@@ -41,6 +52,7 @@ from tooluniverse.problem_report import (
     classify,
     fingerprint,
     issue_url,
+    prefilled_issue_url,
     redact,
     render_markdown,
 )
@@ -255,6 +267,39 @@ def test_the_prefilled_form_matches_a_template_that_exists():
     assert (root / ".github" / "ISSUE_TEMPLATE" / ISSUE_FORM).is_file()
 
 
+def test_the_default_link_carries_no_part_of_the_report():
+    """A prefilled form puts its fields in the query string, so GitHub receives
+    them the moment the link is opened -- before anyone presses Submit. The
+    default link therefore carries nothing: not the body, not the title, not
+    even the tool's name. The body is returned separately, as text."""
+    report = build_report(
+        tool="AlphaFold_get_structure",
+        failure=_as_failure("Schema Mismatch: At $.data[0]: required property"),
+        arguments={"gene": "BRCA2", "cohort": "unpublished-trial-cohort-7"},
+        what_went_wrong="the structure came back for the wrong accession",
+    )
+    url = issue_url()
+    assert parse_qs(urlparse(url).query) == {"template": [ISSUE_FORM]}
+    # Nothing identifying survives -- an argument says what is being researched.
+    for leaked in (
+        "BRCA2",
+        "unpublished-trial-cohort-7",
+        "AlphaFold_get_structure",
+        "wrong accession",
+        report["fingerprint"],
+    ):
+        assert leaked not in url, f"the default link leaks {leaked!r}"
+
+    # And it takes no report to leak. Checking only the output would pass
+    # trivially: the function is blank because it is given nothing, so the
+    # guarantee is the signature. A parameter added here is the regression,
+    # because then a caller can quietly feed the report back into the default.
+    assert list(inspect.signature(issue_url).parameters) == [], (
+        "issue_url takes no arguments by design -- route report data through "
+        "prefilled_issue_url, whose name carries the warning"
+    )
+
+
 def test_the_link_carries_the_report_the_person_will_read():
     report = build_report(
         tool="ChEMBL_get_activities",
@@ -262,7 +307,7 @@ def test_the_link_carries_the_report_the_person_will_read():
         what_went_wrong="every row failed the tool's own schema",
     )
     body = render_markdown(report)
-    url = issue_url(report, body=body)
+    url = prefilled_issue_url(report, body=body)
     query = parse_qs(urlparse(url).query)
     assert query["template"] == [ISSUE_FORM]
     assert query["tool"] == ["ChEMBL_get_activities"]
@@ -275,13 +320,13 @@ def test_a_long_report_is_cut_to_fit_the_link_and_says_so():
         tool="T",
         failure={"status": "error", "error": "Schema Mismatch: " + "x " * 8000},
     )
-    url = issue_url(report)
+    url = prefilled_issue_url(report)
     assert len(url) <= 6000
     assert "truncated" in parse_qs(urlparse(url).query)["details"][0]
 
 
 def test_the_report_is_versioned_so_a_second_channel_can_read_it():
-    """`issue_url` is one renderer of the report, not its definition. A
+    """`prefilled_issue_url` is one renderer of the report, not its definition. A
     receiving endpoint would post the same dict, so the shape carries a
     version."""
     report = build_report(tool="T", failure=_as_failure("KeyError: 'x'"))
@@ -362,6 +407,40 @@ def test_a_wrong_but_successful_answer_can_only_be_reported_by_describing_it():
     )
     assert described["data"]["worth_reporting"] is True
     assert described["data"]["report_url"]
+
+
+def test_the_tool_hands_out_a_prefilled_link_only_when_asked():
+    """The default is a blank form plus the body as text. A prefilled URL is a
+    content carrier that does not look like one: it gets forwarded into chats
+    and tickets, and opening it reaches GitHub before anyone submits. So it is
+    opt-in, under its own name, and nothing identifying rides in the default."""
+    from tooluniverse.problem_report_tool import ProblemReportTool
+
+    tool = ProblemReportTool(tool_config={})
+    call = {
+        "tool_name": "ChEMBL_get_activities",
+        "failure": _as_failure("Schema Mismatch: At $.data[0]: required property"),
+        "arguments": {"target": "unpublished-target-X", "assay": "cohort-7"},
+        "what_went_wrong": "every row failed the tool's own schema",
+    }
+
+    default = tool.run(dict(call))["data"]
+    assert default["worth_reporting"] is True
+    assert default["prefilled_report_url"] is None, "not asked for, not built"
+    assert default["report_url"], "the blank form is still offered"
+    assert parse_qs(urlparse(default["report_url"]).query) == {"template": [ISSUE_FORM]}
+    # The body is how the report reaches a person, and it is text, not a URL.
+    assert "unpublished-target-X" in default["report_body"]
+    for url in (default["report_url"],):
+        for leaked in ("unpublished-target-X", "cohort-7", "ChEMBL_get_activities"):
+            assert leaked not in url, f"the default link leaks {leaked!r}"
+
+    asked = tool.run(dict(call, prefill_url=True))["data"]
+    assert asked["prefilled_report_url"], "requested, so built"
+    details = parse_qs(urlparse(asked["prefilled_report_url"]).query)["details"][0]
+    assert "every row failed" in details
+    assert asked["report_url"] == default["report_url"], "the blank form is unchanged"
+    assert asked["sent"] is False
 
 
 def test_the_tool_refuses_without_a_tool_name():

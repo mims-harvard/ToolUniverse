@@ -422,13 +422,23 @@ tu.run({"name": "ToolUniverse_report_problem",
 
 It returns a `verdict` (`upstream`, `configuration`, `caller`, `tooluniverse`,
 `unknown`), a `next_step` for each, and — **only** when the defect looks like
-ToolUniverse's own — a `report_url`: a prefilled GitHub issue.
+ToolUniverse's own — a `report_body` (the whole issue, as text) plus a
+`report_url`, which is the **blank** issue form.
 
 Three rules:
 
-1. **It sends nothing, and neither do you.** Give the `report_url` to the user
-   and say what it contains. Opening it is their decision, and the report is
-   public once sent.
+1. **It sends nothing, and neither do you.** Show the user `report_body` —
+   that is the report, and showing it transmits nothing — next to the blank
+   `report_url` for them to paste it into. Submitting is their decision, and
+   the report is public once sent.
+
+   If they want the form filled in for them, call it again with
+   `prefill_url: true` and hand them `prefilled_report_url`, **saying what it
+   costs**: a prefilled form carries its fields in the URL, so opening that
+   link gives GitHub the whole report — the failing call's arguments included,
+   which may say what they are researching — before they press Submit, and a
+   link gets forwarded far more readily than a document does. Never reach for
+   it unasked, and never open either link yourself.
 2. **Reach for it on the cases nothing can detect.** A tool that returns
    `status: "success"` with a wrong or empty answer leaves no error text, so the
    classifier has nothing to read: your own `what_went_wrong`, with
