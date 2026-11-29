@@ -543,6 +543,24 @@ class BasePythonExecutor:
             },
         }
 
+    def _reject_caller_auto_install(
+        self, arguments: Dict[str, Any]
+    ) -> Optional[Dict[str, Any]]:
+        # SECURITY: Automatic dependency installation is a server-side trust
+        # decision and must not be enabled by caller arguments.
+        if not arguments.get("auto_install_dependencies"):
+            return None
+
+        error_response = self._format_error_response(
+            ValueError(
+                "auto_install_dependencies cannot be set per call; automatic "
+                "installation must be enabled by the server administrator"
+            ),
+            "SecurityError",
+            execution_time=0,
+        )
+        return hoist_error(error_response)
+
     def _check_and_install_dependencies(
         self,
         dependencies: List[str],
@@ -701,6 +719,10 @@ class PythonCodeExecutor(BasePythonExecutor, BaseTool):
                 )
                 return hoist_error(error_response)
 
+            auto_install_error = self._reject_caller_auto_install(arguments)
+            if auto_install_error:
+                return auto_install_error
+
             # Check AST safety
             is_safe, ast_warnings = self._check_ast_safety(code)
             if not is_safe:
@@ -715,7 +737,7 @@ class PythonCodeExecutor(BasePythonExecutor, BaseTool):
 
             # Check dependencies if provided
             dependencies = arguments.get("dependencies", [])
-            auto_install = arguments.get("auto_install_dependencies", False)
+            auto_install = self.tool_config.get("auto_install_dependencies") is True
             require_confirmation = arguments.get("require_confirmation", True)
 
             if dependencies:
@@ -740,7 +762,9 @@ class PythonCodeExecutor(BasePythonExecutor, BaseTool):
                     else:
                         error_response = self._format_error_response(
                             RuntimeError(
-                                dep_result.get("error", dep_result["message"])
+                                dep_result.get("error")
+                                or dep_result.get("message")
+                                or "Dependency installation failed"
                             ),
                             "DependencyError",
                             execution_time=0,
@@ -829,9 +853,13 @@ class PythonScriptRunner(BasePythonExecutor, BaseTool):
             working_dir = arguments.get("working_directory", os.getcwd())
             env_vars = arguments.get("env_vars", {})
 
+            auto_install_error = self._reject_caller_auto_install(arguments)
+            if auto_install_error:
+                return auto_install_error
+
             # Check dependencies if provided
             dependencies = arguments.get("dependencies", [])
-            auto_install = arguments.get("auto_install_dependencies", False)
+            auto_install = self.tool_config.get("auto_install_dependencies") is True
             require_confirmation = arguments.get("require_confirmation", True)
 
             if dependencies:
@@ -856,7 +884,9 @@ class PythonScriptRunner(BasePythonExecutor, BaseTool):
                     else:
                         error_response = self._format_error_response(
                             RuntimeError(
-                                dep_result.get("error", dep_result["message"])
+                                dep_result.get("error")
+                                or dep_result.get("message")
+                                or "Dependency installation failed"
                             ),
                             "DependencyError",
                             execution_time=0,

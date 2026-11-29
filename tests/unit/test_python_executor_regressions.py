@@ -1,10 +1,12 @@
 """Regression tests for Python executor sandbox and subprocess behavior."""
 
 import json
+import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
 from importlib import metadata as importlib_metadata
 from pathlib import Path
+from unittest.mock import Mock
 
 import pytest
 
@@ -21,8 +23,8 @@ def _script_runner():
     return PythonScriptRunner({"name": "python_script_runner"})
 
 
-def test_allowed_imports_is_not_exposed_in_tool_schema():
-    """The MCP schema must not advertise caller-controlled import permissions."""
+def test_security_settings_are_not_exposed_in_tool_schemas():
+    """The MCP schemas must not advertise caller-controlled trust settings."""
     config_path = (
         Path(__file__).parents[2]
         / "src"
@@ -32,7 +34,17 @@ def test_allowed_imports_is_not_exposed_in_tool_schema():
     )
     config = json.loads(config_path.read_text())
 
-    assert "allowed_imports" not in config[0]["parameter"]["properties"]
+    tools = {
+        tool["name"]: tool
+        for tool in config
+        if tool["name"] in {"python_code_executor", "python_script_runner"}
+    }
+
+    assert set(tools) == {"python_code_executor", "python_script_runner"}
+    for tool in tools.values():
+        properties = tool["parameter"]["properties"]
+        assert "allowed_imports" not in properties
+        assert "auto_install_dependencies" not in properties
 
 
 def test_caller_allowed_imports_is_rejected_explicitly():
@@ -47,6 +59,171 @@ def test_caller_allowed_imports_is_rejected_explicitly():
     assert result["status"] == "error"
     assert result["data"]["error_type"] == "SecurityError"
     assert "cannot be set per call" in result["data"]["error"]
+
+
+def test_code_executor_rejects_caller_auto_install(monkeypatch):
+    """Callers must not be able to make the code executor invoke pip."""
+    run_mock = Mock()
+    monkeypatch.setattr("tooluniverse.python_executor_tool.subprocess.run", run_mock)
+
+    result = _code_executor().run(
+        {
+            "code": "result = 1",
+            "dependencies": ["tooluniverse-nonexistent-dist-928"],
+            "auto_install_dependencies": True,
+        }
+    )
+
+    assert result["status"] == "error"
+    assert result["data"]["error_type"] == "SecurityError"
+    assert result["data"]["error"].startswith(
+        "auto_install_dependencies cannot be set per call"
+    )
+    run_mock.assert_not_called()
+
+
+def test_script_runner_rejects_caller_auto_install(monkeypatch, tmp_path):
+    """Callers must not be able to make the script runner invoke pip."""
+    script = tmp_path / "safe.py"
+    script.write_text('print("safe")\n')
+    run_mock = Mock()
+    monkeypatch.setattr("tooluniverse.python_executor_tool.subprocess.run", run_mock)
+
+    result = _script_runner().run(
+        {
+            "script_path": str(script),
+            "dependencies": ["tooluniverse-nonexistent-dist-928"],
+            "auto_install_dependencies": True,
+        }
+    )
+
+    assert result["status"] == "error"
+    assert result["data"]["error_type"] == "SecurityError"
+    assert result["data"]["error"].startswith(
+        "auto_install_dependencies cannot be set per call"
+    )
+    run_mock.assert_not_called()
+
+
+def test_false_caller_auto_install_still_requires_confirmation(monkeypatch, tmp_path):
+    """Both tools ignore a legacy false value without invoking pip."""
+    script = tmp_path / "safe.py"
+    script.write_text('print("safe")\n')
+    run_mock = Mock()
+    monkeypatch.setattr("tooluniverse.python_executor_tool.subprocess.run", run_mock)
+    cases = [
+        (_code_executor(), {"code": "result = 1"}),
+        (_script_runner(), {"script_path": str(script)}),
+    ]
+
+    for executor, arguments in cases:
+        arguments.update(
+            {
+                "dependencies": ["tooluniverse-nonexistent-dist-928"],
+                "auto_install_dependencies": False,
+            }
+        )
+        result = executor.run(arguments)
+
+        assert result["success"] is False
+        assert result["data"]["requires_confirmation"] is True
+
+    run_mock.assert_not_called()
+
+
+def test_server_auto_install_opt_in_invokes_pip(monkeypatch):
+    """An administrator-configured opt-in retains automatic installation."""
+    run_mock = Mock(return_value=Mock(returncode=0, stdout="", stderr=""))
+    monkeypatch.setattr("tooluniverse.python_executor_tool.subprocess.run", run_mock)
+    executor = PythonCodeExecutor(
+        {"name": "python_code_executor", "auto_install_dependencies": True}
+    )
+
+    result = executor.run(
+        {
+            "code": "result = 1",
+            "dependencies": ["tooluniverse-nonexistent-dist-928"],
+        }
+    )
+
+    assert result["status"] == "success"
+    run_mock.assert_called_once_with(
+        [
+            sys.executable,
+            "-m",
+            "pip",
+            "install",
+            "tooluniverse-nonexistent-dist-928",
+        ],
+        capture_output=True,
+        text=True,
+        timeout=300,
+    )
+
+
+def test_string_false_server_auto_install_still_requires_confirmation(
+    monkeypatch, tmp_path
+):
+    """Only the boolean true server setting may enable automatic installation."""
+    script = tmp_path / "safe.py"
+    script.write_text('print("safe")\n')
+    run_mock = Mock()
+    monkeypatch.setattr("tooluniverse.python_executor_tool.subprocess.run", run_mock)
+    cases = [
+        (
+            PythonCodeExecutor(
+                {"name": "python_code_executor", "auto_install_dependencies": "false"}
+            ),
+            {"code": "result = 1"},
+        ),
+        (
+            PythonScriptRunner(
+                {"name": "python_script_runner", "auto_install_dependencies": "false"}
+            ),
+            {"script_path": str(script)},
+        ),
+    ]
+
+    for executor, arguments in cases:
+        arguments["dependencies"] = ["tooluniverse-nonexistent-dist-928"]
+        result = executor.run(arguments)
+
+        assert result["success"] is False
+        assert result["data"]["requires_confirmation"] is True
+
+    run_mock.assert_not_called()
+
+
+def test_server_auto_install_failure_returns_pip_error(monkeypatch, tmp_path):
+    """Both tools must return pip's diagnostic instead of a message KeyError."""
+    script = tmp_path / "safe.py"
+    script.write_text('print("safe")\n')
+    run_mock = Mock(return_value=Mock(returncode=1, stdout="", stderr="boom"))
+    monkeypatch.setattr("tooluniverse.python_executor_tool.subprocess.run", run_mock)
+    cases = [
+        (
+            PythonCodeExecutor(
+                {"name": "python_code_executor", "auto_install_dependencies": True}
+            ),
+            {"code": "result = 1"},
+        ),
+        (
+            PythonScriptRunner(
+                {"name": "python_script_runner", "auto_install_dependencies": True}
+            ),
+            {"script_path": str(script)},
+        ),
+    ]
+
+    for executor, arguments in cases:
+        arguments["dependencies"] = ["tooluniverse-nonexistent-dist-928"]
+        result = executor.run(arguments)
+
+        assert result["status"] == "error"
+        assert result["data"]["error_type"] == "DependencyError"
+        assert "boom" in result["data"]["error"]
+
+    assert run_mock.call_count == 2
 
 
 def test_allowed_package_submodules_are_importable():
