@@ -289,3 +289,105 @@ def test_dependency_check_does_not_truncate_dotted_distribution(monkeypatch):
     assert result["success"] is False
     assert result["missing_packages"] == ["example.plugin"]
     assert result["packages_to_install"] == ["example.plugin"]
+
+
+# --- numpy filesystem / deserialization sinks (sandbox escape) ---
+
+
+@pytest.mark.parametrize(
+    "code",
+    [
+        "import numpy as np\nresult = np.load('x.npy')",
+        "import numpy as np\nresult = np.load('x', allow_pickle=True)",
+        # aliasing the sink must still trip the attribute-access check, which a
+        # call-site argument inspection would miss
+        "import numpy as np\nf = np.load\nresult = f('x', allow_pickle=True)",
+        "import numpy as np\nm = np.memmap('f', mode='w+', shape=(2,))\nresult = 1",
+        "import numpy as np\nresult = np.fromfile('f')",
+        "import numpy as np\nnp.savetxt('f', [1, 2])\nresult = 1",
+        "import numpy as np\nresult = np.genfromtxt('f')",
+        "a.tofile('f')\nresult = 1",
+    ],
+)
+def test_numpy_filesystem_sinks_are_blocked(code):
+    """numpy must not reopen the filesystem or unpickle past the open()/os block."""
+    result = _code_executor().run({"code": code})
+
+    assert result["status"] == "error"
+    assert result["data"]["error_type"] == "SecurityError"
+    assert "sandbox escape" in result["data"]["error"]
+
+
+def test_numpy_numeric_operations_still_work():
+    """The sink denylist must not break ordinary numeric numpy use."""
+    result = _code_executor().run(
+        {
+            "code": (
+                "import numpy as np\n"
+                "a = np.array([3.0, 4.0])\n"
+                "result = float(np.linalg.norm(a))"
+            )
+        }
+    )
+
+    assert result["status"] == "success"
+    assert result["data"]["result"] == pytest.approx(5.0)
+
+
+# --- auto_install_dependencies is a server-side trust decision (RCE) ---
+
+
+def test_auto_install_is_not_exposed_in_tool_schema():
+    """pip install is arbitrary code execution; it must not be caller-settable."""
+    config_path = (
+        Path(__file__).parents[2]
+        / "src"
+        / "tooluniverse"
+        / "data"
+        / "python_executor_tools.json"
+    )
+    config = json.loads(config_path.read_text())
+
+    for tool in config:
+        assert "auto_install_dependencies" not in tool["parameter"]["properties"]
+
+
+def test_caller_auto_install_is_rejected_code_executor():
+    """A caller cannot flip on auto-install to run pip against an attacker package."""
+    result = _code_executor().run(
+        {
+            "code": "result = 1",
+            "dependencies": ["requests"],
+            "auto_install_dependencies": True,
+        }
+    )
+
+    assert result["status"] == "error"
+    assert result["data"]["error_type"] == "SecurityError"
+    assert "cannot be set per call" in result["data"]["error"]
+
+
+def test_caller_auto_install_is_rejected_script_runner(tmp_path):
+    """The same server-side trust boundary applies to the script runner."""
+    script = tmp_path / "s.py"
+    script.write_text("result = 1\n")
+    result = _script_runner().run(
+        {
+            "script_path": str(script),
+            "dependencies": ["requests"],
+            "auto_install_dependencies": True,
+        }
+    )
+
+    assert result["status"] == "error"
+    assert result["data"]["error_type"] == "SecurityError"
+    assert "cannot be set per call" in result["data"]["error"]
+
+
+def test_server_can_still_enable_auto_install_via_config():
+    """The capability stays available as an administrator (tool_config) decision."""
+    executor = PythonCodeExecutor(
+        {"name": "python_code_executor", "auto_install_dependencies": True}
+    )
+
+    assert executor.auto_install_dependencies is True

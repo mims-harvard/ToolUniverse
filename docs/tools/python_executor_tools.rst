@@ -43,9 +43,6 @@ Execute Python code snippets safely in sandboxed environment with timeout and re
    * ``dependencies`` (array) (optional)
      List of Python packages that the code depends on. Will be checked and optionally installed before execution.
 
-   * ``auto_install_dependencies`` (boolean) (optional)
-     Whether to automatically install missing dependencies without user confirmation
-
    * ``require_confirmation`` (boolean) (optional)
      Whether to require user confirmation before installing packages
 
@@ -94,9 +91,6 @@ Run Python script files in isolated subprocess with resource limits and timeout.
 
    * ``dependencies`` (array) (optional)
      List of Python packages that the script depends on. Will be checked and optionally installed before execution.
-
-   * ``auto_install_dependencies`` (boolean) (optional)
-     Whether to automatically install missing dependencies without user confirmation
 
    * ``require_confirmation`` (boolean) (optional)
      Whether to require user confirmation before installing packages
