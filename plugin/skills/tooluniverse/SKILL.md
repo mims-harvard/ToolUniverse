@@ -406,10 +406,12 @@ Examples:
 
 ## When a tool or skill misbehaves — or could be better
 
-Most tool failures are **not** defects in ToolUniverse. A rate limit, an
-anti-bot wall, an upstream outage, a missing API key, or an argument the tool
-rejected before calling out are none of them ours, and telling the user to file
-an issue for one of those wastes their time. So do not judge it yourself:
+Most tool failures are **not** defects in ToolUniverse's own code — but the
+maintainers still want to hear about almost all of them. A service that stays
+down may need delisting or a fallback; an argument the tool rejected after you
+followed its own description means that description is ambiguous, which is ours
+to fix. The one case not worth an issue is a missing API key on this machine,
+which only you can add. So do not judge it yourself:
 
 ```python
 tu.run({"name": "ToolUniverse_report_problem",
@@ -420,9 +422,12 @@ tu.run({"name": "ToolUniverse_report_problem",
 ```
 
 It returns a `verdict` (`upstream`, `configuration`, `caller`, `tooluniverse`,
-`unknown`), a `next_step` for each, and — **only** when the defect looks like
-ToolUniverse's own — a `report_body` (the whole issue, as text) plus a
-`report_url`, which is the **blank** issue form.
+`unknown`) as a triage label, a `next_step` for each, and — for everything a
+maintainer can act on, which is every verdict **except** a missing local
+credential (`configuration`) — a `report_body` (the whole issue, as text) plus
+a `report_url`, which is the **blank** issue form. A bare "not found" for an
+identifier nobody has stays `unknown` and unreported: that is your own query,
+not a defect.
 
 The same tool reports a **skill**, not only a tool — pass `skill_name` instead
 of `tool_name` — and an **improvement suggestion**, not only a failure — pass
@@ -449,9 +454,11 @@ Three rules:
    classifier has nothing to read: your own `what_went_wrong`, with
    `kind="wrong_result"`, is the only evidence there is. Same for a description
    that promised something the tool does not do (`kind="documentation"`).
-3. **A `verdict` that is not `tooluniverse` is an answer, not a dead end.**
-   Follow its `next_step` — retry later, add the key, fix the argument — and
-   tell the user which of those it was.
+3. **Most verdicts are still worth a report.** Follow the `next_step`: for
+   `upstream`, retry once in case it was a blip, then report it if it persists;
+   for `caller`, fix the call if the slip was yours, but report it if you
+   followed the description and were still refused; only `configuration` (add
+   the key) needs no issue. Tell the user which of those it was.
 
 Credentials, email addresses and home directories are masked before the report
 is assembled, and the number masked is returned as `redactions`. From a

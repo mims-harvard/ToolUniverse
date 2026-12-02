@@ -2,15 +2,19 @@
 
 Three things live here, and they are deliberately separate:
 
-**Classification.** Most failures are not defects in this repository. Across the
-weekly health sweep the `failed` column is almost entirely runner-IP blocks,
-anti-bot walls, rate limits and upstream outages. Telling a caller to file an
-issue for one of those wastes their time and ours. ClinicalTrials.gov makes the
-mistake for us to look at: it answers a request whose enum the *caller*
-misspelled with "Retry the request / Check service status / Report issue if
-persistent", advice that is actively wrong, and `ctg_tool` carries a comment
-saying so. So `classify()` starts from "not worth reporting" and only moves off
-it for evidence that the defect is ours.
+**Classification.** Most failures are not defects in this repository's code.
+Across the weekly health sweep the `failed` column is almost entirely
+runner-IP blocks, anti-bot walls, rate limits and upstream outages. So
+`classify()` names the cause accurately -- a service outage, a missing
+credential, an ambiguous description, or our own code -- rather than echoing
+whatever the service advised: ClinicalTrials.gov answers a request whose enum
+the *caller* misspelled with "Retry the request / Check service status /
+Report issue if persistent", advice that is actively wrong, and `ctg_tool`
+carries a comment saying so. The verdict then serves as a triage label, not a
+gate: a report is offered for every cause a maintainer can act on -- an outage
+they may want to delist or wrap in a fallback, a description they need to
+disambiguate -- and withheld only for a missing local credential, which is the
+caller's own setup and nothing a maintainer can fix.
 
 **Redaction.** A useful report carries the call that failed, and a call can carry
 a credential, a home directory with a username in it, or an email address. Every
@@ -265,10 +269,15 @@ def _first_match(text: str, table: Iterable[Tuple[str, str]]) -> str | None:
 def classify(failure: Any, *, tool_name: str | None = None) -> Dict[str, Any]:
     """Say whose defect a failure looks like, and whether to report it here.
 
-    Returns ``{"verdict", "why", "worth_reporting"}``. The default is
-    ``unknown`` with ``worth_reporting`` false: a failure this function cannot
-    place is not evidence of a defect, and inviting a report for it is how an
-    issue tracker fills with other people's outages.
+    Returns ``{"verdict", "why", "worth_reporting"}``. The verdict is a triage
+    label a maintainer reads -- a service outage, a missing credential, an
+    ambiguous description, or our own code -- and every placed cause is worth
+    reporting except a missing local credential (``configuration``), which only
+    this installation can fix. The default stays ``unknown`` with
+    ``worth_reporting`` false: a failure this function cannot place -- a bare
+    "not found" for an identifier nobody has is the common one -- is not
+    evidence of anything, and inviting a report for it is how an issue tracker
+    fills with other people's typing.
     """
     text = _text_of(failure)
     if not text.strip():
@@ -293,7 +302,19 @@ def classify(failure: Any, *, tool_name: str | None = None) -> Dict[str, Any]:
     ):
         why = _first_match(text, table)
         if why:
-            return {"verdict": verdict, "why": why, "worth_reporting": False}
+            # The verdict is a triage label, not a gate. A maintainer wants to
+            # know a tool is failing even when the cause is not our code: a
+            # service that is down may need delisting or a fallback, and
+            # arguments refused after the caller followed the tool's own
+            # description mean that description is ambiguous -- our defect to
+            # fix. The one cause still withheld is a missing local credential:
+            # that is this installation's setup, nothing a maintainer can act
+            # on.
+            return {
+                "verdict": verdict,
+                "why": why,
+                "worth_reporting": verdict != VERDICT_CONFIG,
+            }
 
     why = _first_match(text, _OURS_PATTERNS)
     if why:

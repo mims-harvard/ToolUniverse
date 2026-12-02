@@ -95,15 +95,18 @@ Show how many tools are loaded and the top categories.
 report
 ~~~~~~
 
-Work out whether a misbehaving tool or skill is a defect in ToolUniverse, and
-if it is, print the issue for you to review and send. A plain **suggestion** to
-improve a tool or skill is welcome too. **It sends nothing** — it prints the
-issue body and a link to the blank issue form for you to paste it into.
+Name the cause of a misbehaving tool or skill and print the issue for you to
+review and send. A plain **suggestion** to improve a tool or skill is welcome
+too. **It sends nothing** — it prints the issue body and a link to the blank
+issue form for you to paste it into.
 
-Most tool failures are not defects here: a rate limit, an anti-bot wall, an
-upstream outage, a missing API key or an argument the tool rejected are none of
-them ours. ``tu report`` names which kind you have and what to do instead, so
-the reportable minority stays visible.
+Most tool failures are not defects in ToolUniverse's own code — a rate limit,
+an anti-bot wall, an upstream outage, an argument the tool rejected — but the
+maintainers still want to hear about almost all of them: a service that stays
+down may need delisting or a fallback, and an argument refused after you
+followed the tool's own description means that description is ambiguous.
+``tu report`` names which kind you have and prints the issue for every one
+except a missing API key on this machine, which only you can add.
 
 It reproduces the call first, using the tool's own first test example unless
 you pass ``--arguments``. Credentials, email addresses and home directories are

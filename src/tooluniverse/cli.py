@@ -1465,11 +1465,24 @@ def _render_report(report: dict) -> str:
     if report.get("worth_reporting"):
         lines.append("")
         is_suggestion = (report.get("why") or "").startswith("a suggestion")
-        lead = (
-            "This is a suggestion for ToolUniverse."
-            if is_suggestion
-            else "This looks like a defect in ToolUniverse."
-        )
+        _LEAD_BY_VERDICT = {
+            "upstream": (
+                "This is the service, not ToolUniverse's own code, but it is "
+                "worth telling the maintainers so they can delist the tool or "
+                "add a fallback."
+            ),
+            "caller": (
+                "The call was rejected. If you followed the tool's description "
+                "and it still refused you, that description is ambiguous -- "
+                "worth reporting."
+            ),
+        }
+        if is_suggestion:
+            lead = "This is a suggestion for ToolUniverse."
+        else:
+            lead = _LEAD_BY_VERDICT.get(
+                verdict, "This looks like a defect in ToolUniverse."
+            )
         lines.append(
             f"{lead} Here is the whole report. "
             "Nothing has been sent, and reading it here sends nothing:"
