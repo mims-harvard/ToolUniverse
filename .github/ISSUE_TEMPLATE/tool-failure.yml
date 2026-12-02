@@ -1,6 +1,6 @@
-name: A tool misbehaved
-description: A ToolUniverse tool failed, returned a wrong answer, or does not match its own description.
-title: "<tool name>: <what went wrong>"
+name: A tool or skill problem or suggestion
+description: A ToolUniverse tool or skill failed, returned a wrong answer, does not match its own description, or could be improved.
+title: "<tool or skill>: <what went wrong>"
 labels: ["tool"]
 body:
   - type: markdown
@@ -16,7 +16,13 @@ body:
 
         ```
         tu report <tool name>            # reproduces the call and classifies it
+        tu report --skill <skill name>   # feedback about a skill
+        tu report <tool> --kind suggestion --note "..."   # an improvement idea
         ```
+
+        A suggestion (a tool or skill that works but is awkward or could be
+        better) is welcome too -- it skips the "is this a defect" check and
+        goes straight to a report, as long as you describe it.
 
         or from an agent:
 
@@ -32,8 +38,10 @@ body:
   - type: input
     id: tool
     attributes:
-      label: Tool
-      description: The exact tool name, as `tu list` or `tu grep` prints it.
+      label: Tool or skill
+      description: >
+        The exact tool name (as `tu list` or `tu grep` prints it) or the skill
+        name. One subject per issue.
       placeholder: UniProt_get_entry_by_accession
     validations:
       required: true
@@ -47,6 +55,7 @@ body:
         - It succeeded and the answer is wrong
         - The reply does not match the tool's declared return_schema
         - The description, parameters or example are wrong
+        - A tool or skill works but is awkward or could be better (a suggestion)
         - Something else
     validations:
       required: true

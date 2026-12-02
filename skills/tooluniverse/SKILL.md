@@ -404,7 +404,7 @@ Examples:
 - **Analyze, don't just retrieve**: For data analysis tasks, execute code and report results.
 - **Trust tools over memory**: If a tool result disagrees with your knowledge, trust the tool.
 
-## When a tool misbehaves
+## When a tool or skill misbehaves — or could be better
 
 Most tool failures are **not** defects in ToolUniverse. A rate limit, an
 anti-bot wall, an upstream outage, a missing API key, or an argument the tool
@@ -423,6 +423,12 @@ It returns a `verdict` (`upstream`, `configuration`, `caller`, `tooluniverse`,
 `unknown`), a `next_step` for each, and — **only** when the defect looks like
 ToolUniverse's own — a `report_body` (the whole issue, as text) plus a
 `report_url`, which is the **blank** issue form.
+
+The same tool reports a **skill**, not only a tool — pass `skill_name` instead
+of `tool_name` — and an **improvement suggestion**, not only a failure — pass
+`kind="suggestion"` with the idea in `what_went_wrong`. A suggestion is feedback
+on ToolUniverse's own content, so it skips the is-this-a-defect check and goes
+straight to a report, as long as you describe it.
 
 Three rules:
 

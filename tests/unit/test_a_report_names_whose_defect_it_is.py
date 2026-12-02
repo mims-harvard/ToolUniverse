@@ -449,3 +449,104 @@ def test_the_tool_refuses_without_a_tool_name():
     result = ProblemReportTool(tool_config={}).run({})
     assert result["status"] == "error"
     assert "tool_name" in result["error"]
+
+
+# --------------------------------------------------------------------------
+# A subject can be a skill, and a report can be a suggestion, not a failure.
+# --------------------------------------------------------------------------
+
+
+def test_a_skill_is_a_valid_subject_and_renders_as_one():
+    """A skill has no `failure` to classify, but it is still a reportable
+    subject; the report must name it as a skill, not an empty tool."""
+    report = build_report(
+        skill="tooluniverse:literature-sweep",
+        kind="suggestion",
+        what_went_wrong="the ranked table hides the year, so I cannot sort by it",
+    )
+    assert report["subject"] == "tooluniverse:literature-sweep"
+    assert report["subject_type"] == "skill"
+    assert report["classification"]["verdict"] == "tooluniverse"
+    assert report["classification"]["worth_reporting"] is True
+    body = render_markdown(report)
+    assert "**Skill:** `tooluniverse:literature-sweep`" in body
+    # and a skill subject gets a distinct fingerprint from a same-named tool
+    assert (
+        report["fingerprint"]
+        != build_report(
+            tool="tooluniverse:literature-sweep", failure=_as_failure("KeyError")
+        )["fingerprint"]
+    )
+
+
+def test_a_suggestion_needs_a_description_to_be_worth_passing_on():
+    """A suggestion is feedback on our own content, so it is never an outage to
+    filter -- but an empty suggestion carries nothing, so it is not promoted."""
+    empty = build_report(tool="UniProt_get_entry_by_accession", kind="suggestion")
+    assert empty["classification"]["worth_reporting"] is False
+    described = build_report(
+        tool="UniProt_get_entry_by_accession",
+        kind="suggestion",
+        what_went_wrong="the accession parameter does not say it must be reviewed",
+    )
+    assert described["classification"]["worth_reporting"] is True
+
+
+def test_the_tool_reports_a_skill_suggestion_with_its_own_next_step():
+    from tooluniverse.problem_report_tool import ProblemReportTool
+
+    result = ProblemReportTool(tool_config={}).run(
+        {
+            "skill_name": "tooluniverse:compare",
+            "kind": "suggestion",
+            "what_went_wrong": "the column set is fixed; let me choose the columns",
+        }
+    )
+    data = result["data"]
+    assert result["status"] == "success"
+    assert data["worth_reporting"] is True
+    assert data["report_url"] == issue_url()
+    assert data["report_body"] is not None
+    assert "**Skill:** `tooluniverse:compare`" in data["report_body"]
+    # the next step is the suggestion one, not the whose-defect one
+    assert "suggestion" in data["next_step"].lower()
+    assert "defect in ToolUniverse" not in data["next_step"]
+    assert data["sent"] is False
+
+
+def test_a_prefilled_link_for_a_skill_carries_the_skill_name():
+    report = build_report(
+        skill="tooluniverse:cross-validate",
+        kind="suggestion",
+        what_went_wrong="let me pass the databases to check against",
+    )
+    url = prefilled_issue_url(report, body=render_markdown(report))
+    query = parse_qs(urlparse(url).query)
+    assert query["tool"] == ["tooluniverse:cross-validate"]
+    assert "tooluniverse:cross-validate" in query["title"][0]
+
+
+def test_the_tool_refuses_without_a_tool_or_skill():
+    from tooluniverse.problem_report_tool import ProblemReportTool
+
+    result = ProblemReportTool(tool_config={}).run({})
+    assert result["status"] == "error"
+    assert "tool_name" in result["error"]
+    assert "skill_name" in result["error"]
+
+
+def test_a_skill_can_also_carry_an_upstream_failure_and_not_be_reported():
+    """Naming a skill does not force the verdict to ours: a failure that shows
+    an upstream cause is still placed there and withheld from reporting."""
+    from tooluniverse.problem_report_tool import ProblemReportTool
+
+    result = ProblemReportTool(tool_config={}).run(
+        {
+            "skill_name": "tooluniverse:literature-sweep",
+            "failure": _as_failure("Read timed out. (read timeout=30)"),
+        }
+    )
+    data = result["data"]
+    assert data["verdict"] == "upstream"
+    assert data["worth_reporting"] is False
+    assert data["report_url"] is None
