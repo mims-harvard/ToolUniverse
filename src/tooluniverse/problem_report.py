@@ -1,4 +1,4 @@
-"""Turn a tool failure into a report a maintainer can act on.
+"""Turn a tool failure, or feedback about a tool or skill, into a report a maintainer can act on.
 
 Three things live here, and they are deliberately separate:
 
@@ -423,6 +423,10 @@ KINDS = (
     "wrong_result",
     "declaration_mismatch",
     "documentation",
+    # Not a failure at all: the subject works, but a tool or a skill is awkward
+    # to use, under-documented, or could be better. There is nothing to place
+    # blame for, so classification is skipped for this kind.
+    "suggestion",
     "other",
 )
 
@@ -485,7 +489,8 @@ def fingerprint(*, tool: str, verdict: str, why: str, error: str) -> str:
 
 def build_report(
     *,
-    tool: str,
+    tool: str = "",
+    skill: str = "",
     failure: Any = None,
     arguments: Any = None,
     what_went_wrong: str = "",
@@ -494,13 +499,26 @@ def build_report(
 ) -> Dict[str, Any]:
     """Assemble the channel-agnostic report, redacted.
 
-    The same dict renders as a GitHub issue form today and would be the body of
-    a POST to a receiving endpoint later; neither channel decides what a report
-    contains.
+    The subject is a tool or a skill: pass ``tool`` or ``skill``. The same dict
+    renders as a GitHub issue form today and would be the body of a POST to a
+    receiving endpoint later; neither channel decides what a report contains.
     """
     if kind not in KINDS:
         kind = "other"
-    verdict = classify(failure, tool_name=tool)
+    subject_type = "skill" if skill else "tool"
+    subject = (skill or tool or "").strip()
+    if kind == "suggestion":
+        # A suggestion is not a failure, so there is nothing to classify and no
+        # blame to place: it is feedback on ToolUniverse's own tool or skill,
+        # ours by construction, and worth passing on exactly when the person
+        # actually described it in their own words.
+        verdict = {
+            "verdict": VERDICT_OURS,
+            "why": f"a suggestion to improve a ToolUniverse {subject_type}",
+            "worth_reporting": bool((what_went_wrong or "").strip()),
+        }
+    else:
+        verdict = classify(failure, tool_name=subject)
     error = ""
     if isinstance(failure, dict):
         for key in ("error", "message", "detail"):
@@ -518,6 +536,8 @@ def build_report(
     report = {
         "schema_version": SCHEMA_VERSION,
         "kind": kind,
+        "subject": subject,
+        "subject_type": subject_type,
         "tool": tool or "",
         "classification": verdict,
         "what_went_wrong": (what_went_wrong or "").strip(),
@@ -529,7 +549,7 @@ def build_report(
     report, redactions = redact(report)
     report["redactions"] = redactions
     report["fingerprint"] = fingerprint(
-        tool=report["tool"],
+        tool=report["subject"] or report["tool"],
         verdict=report["classification"]["verdict"],
         why=report["classification"]["why"],
         error=report["observed"]["error"],
@@ -551,8 +571,10 @@ def render_markdown(report: Dict[str, Any], *, budget: int = 4000) -> str:
     """The report as the issue body a person will read before sending it."""
     c = report.get("classification") or {}
     env = report.get("environment") or {}
+    subject = report.get("subject") or report.get("tool", "")
+    subject_label = "Skill" if report.get("subject_type") == "skill" else "Tool"
     lines = [
-        f"**Tool:** `{report.get('tool', '')}`",
+        f"**{subject_label}:** `{subject}`",
         f"**ToolUniverse:** {env.get('tooluniverse', '?')}"
         f" | **Python:** {env.get('python', '?')}"
         f" | **Platform:** {env.get('platform', '?')}",
@@ -621,7 +643,8 @@ def prefilled_issue_url(report: Dict[str, Any], *, body: str | None = None) -> s
         if said
         else (c.get("why") or "unexpected failure")
     )
-    title = f"{report.get('tool') or 'ToolUniverse'}: {headline}"
+    subject = report.get("subject") or report.get("tool") or "ToolUniverse"
+    title = f"{subject}: {headline}"
     if len(title) > 120:
         title = title[:117] + "..."
     body = body if body is not None else render_markdown(report)
@@ -629,7 +652,7 @@ def prefilled_issue_url(report: Dict[str, Any], *, body: str | None = None) -> s
     fields = {
         "template": ISSUE_FORM,
         "title": title,
-        "tool": report.get("tool") or "",
+        "tool": report.get("subject") or report.get("tool") or "",
         "details": body,
     }
     url = f"{base}?{urlencode(fields)}"

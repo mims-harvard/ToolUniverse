@@ -66,6 +66,17 @@ _NEXT_STEP = {
     ),
 }
 
+# A suggestion is feedback on ToolUniverse's own tool or skill, not a failure,
+# so it does not get a whose-defect verdict -- it is routed on its own next
+# step instead.
+_SUGGESTION_NEXT_STEP = (
+    "This is a suggestion for a ToolUniverse tool or skill, not a failure. Show "
+    "the person `report_body` -- that is the whole suggestion, and showing it "
+    "sends nothing -- with `report_url`, the blank issue form, for them to "
+    "paste and submit. Describe the suggestion in `what_went_wrong`: with "
+    "nothing written there, there is nothing to pass on."
+)
+
 
 @register_tool(
     "ProblemReportTool",
@@ -74,14 +85,16 @@ _NEXT_STEP = {
         "type": "ProblemReportTool",
         "category": "special_tools",
         "description": (
-            "Turn a tool failure or a wrong result into a report a ToolUniverse "
+            "Turn a tool or skill problem -- a failure, a wrong result, or a "
+            "suggestion to improve one -- into a report a ToolUniverse "
             "maintainer can act on, and say first whether it is worth reporting "
-            "at all. Pass the name of the tool that misbehaved and, when you "
-            "have it, the exact result it returned and the arguments you called "
-            "it with. Returns a verdict (is this ToolUniverse's defect, the "
-            "service's, a missing API key, or your arguments?), what to do about "
-            "it, and -- only when the defect looks like ToolUniverse's -- the "
-            "issue body plus a link to the blank issue form. "
+            "at all. Name the tool that misbehaved (tool_name) OR the skill "
+            "(skill_name), and for a failure pass the exact result it returned "
+            "and the arguments you called it with; for a suggestion, say what "
+            "could be better in what_went_wrong. Returns a verdict (is this "
+            "ToolUniverse's defect, the service's, a missing API key, or your "
+            "arguments?), what to do about it, and -- when it is ToolUniverse's "
+            "to act on -- the issue body plus a link to the blank issue form. "
             "THIS TOOL SENDS NOTHING AND THE LINK IT RETURNS CARRIES NOTHING: "
             "show the person the body and the form link so they can review it "
             "and paste it themselves. Set prefill_url if they want the fields "
@@ -96,7 +109,20 @@ _NEXT_STEP = {
             "properties": {
                 "tool_name": {
                     "type": "string",
-                    "description": "The tool that misbehaved, e.g. 'UniProt_get_entry_by_accession'.",
+                    "description": (
+                        "The tool that misbehaved, e.g. "
+                        "'UniProt_get_entry_by_accession'. Give this or "
+                        "skill_name."
+                    ),
+                },
+                "skill_name": {
+                    "type": "string",
+                    "description": (
+                        "The skill the feedback is about, e.g. "
+                        "'tooluniverse:literature-sweep', when the problem or "
+                        "suggestion is about a skill rather than a single tool. "
+                        "Give this or tool_name."
+                    ),
                 },
                 "failure": {
                     "type": "object",
@@ -130,7 +156,10 @@ _NEXT_STEP = {
                         "succeeded and the answer is wrong), "
                         "'declaration_mismatch' (the reply does not match the "
                         "declared return_schema), 'documentation' (the "
-                        "description or an example is wrong), or 'other'."
+                        "description or an example is wrong), 'suggestion' (it "
+                        "works but a tool or skill is awkward or could be "
+                        "better -- put the idea in what_went_wrong), or "
+                        "'other'."
                     ),
                     "enum": list(KINDS),
                     "default": "tool_failure",
@@ -152,7 +181,7 @@ _NEXT_STEP = {
                     "default": False,
                 },
             },
-            "required": ["tool_name"],
+            "required": [],
         },
         "return_schema": {
             "type": "object",
@@ -250,12 +279,16 @@ class ProblemReportTool(BaseTool):
     def run(self, arguments: Dict[str, Any] | None = None) -> Dict[str, Any]:
         arguments = arguments or {}
         tool_name = arguments.get("tool_name")
-        if not isinstance(tool_name, str) or not tool_name.strip():
+        skill_name = arguments.get("skill_name")
+        tool_name = tool_name.strip() if isinstance(tool_name, str) else ""
+        skill_name = skill_name.strip() if isinstance(skill_name, str) else ""
+        if not tool_name and not skill_name:
             return {
                 "status": "error",
                 "error": (
-                    "tool_name is required: name the tool that misbehaved, e.g. "
-                    "'UniProt_get_entry_by_accession'."
+                    "name the subject: pass tool_name for the tool that "
+                    "misbehaved (e.g. 'UniProt_get_entry_by_accession') or "
+                    "skill_name for the skill the feedback is about."
                 ),
             }
 
@@ -264,7 +297,8 @@ class ProblemReportTool(BaseTool):
         kind = arguments.get("kind") or "tool_failure"
 
         report = build_report(
-            tool=tool_name.strip(),
+            tool=tool_name,
+            skill=skill_name,
             failure=failure,
             arguments=arguments.get("arguments"),
             what_went_wrong=what,
@@ -287,6 +321,7 @@ class ProblemReportTool(BaseTool):
                 "wrong_result",
                 "declaration_mismatch",
                 "documentation",
+                "suggestion",
             }
         ):
             worth = True
@@ -312,7 +347,11 @@ class ProblemReportTool(BaseTool):
                 "verdict": verdict,
                 "why": report["classification"]["why"],
                 "worth_reporting": worth,
-                "next_step": _NEXT_STEP.get(verdict, _NEXT_STEP["unknown"]),
+                "next_step": (
+                    _SUGGESTION_NEXT_STEP
+                    if kind == "suggestion"
+                    else _NEXT_STEP.get(verdict, _NEXT_STEP["unknown"])
+                ),
                 "report_url": url,
                 "prefilled_report_url": prefilled,
                 "report_body": body,

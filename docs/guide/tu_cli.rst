@@ -95,8 +95,9 @@ Show how many tools are loaded and the top categories.
 report
 ~~~~~~
 
-Work out whether a misbehaving tool is a defect in ToolUniverse, and if it is,
-print the issue for you to review and send. **It sends nothing** — it prints the
+Work out whether a misbehaving tool or skill is a defect in ToolUniverse, and
+if it is, print the issue for you to review and send. A plain **suggestion** to
+improve a tool or skill is welcome too. **It sends nothing** — it prints the
 issue body and a link to the blank issue form for you to paste it into.
 
 Most tool failures are not defects here: a rate limit, an anti-bot wall, an
@@ -114,11 +115,15 @@ masked before the report is assembled, and the number masked is printed.
    tu report UniProt_get_entry_by_accession --arguments '{"accession": "P05067"}'
    tu report Monarch_get_disease --kind wrong_result \
        --note "the search named for mouse returned no mouse gene" --no-run
+   tu report --skill tooluniverse:literature-sweep --kind suggestion \
+       --note "the ranked table should show the publication year"
 
 ``--kind`` accepts ``tool_failure`` (default), ``wrong_result``,
-``declaration_mismatch``, ``documentation`` and ``other``. A wrong answer that
-came back as a success leaves no error text, so for those ``--note`` is the
-only evidence there is and nothing is reportable without it.
+``declaration_mismatch``, ``documentation``, ``suggestion`` and ``other``. A
+wrong answer that came back as a success, and a ``suggestion``, both leave no
+error text to classify, so for those ``--note`` is the only evidence there is
+and nothing is reportable without it. Pass ``--skill <name>`` instead of a tool
+name to report a skill; the call is not reproduced for a skill.
 
 ``--prefill-url`` additionally prints a link with the issue fields already
 filled in. It is off by default, and that is the whole point of the default: a

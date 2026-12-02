@@ -150,13 +150,17 @@
     "name": "ToolUniverse_report_problem",
     "type": "ProblemReportTool",
     "category": "special_tools",
-    "description": "Turn a tool failure or a wrong result into a report a ToolUniverse maintainer can act on, and say first whether it is worth reporting at all. Pass the name of the tool that misbehaved and, when you have it, the exact result it returned and the arguments you called it with. Returns a verdict (is this ToolUniverse's defect, the service's, a missing API key, or your arguments?), what to do about it, and -- only when the defect looks like ToolUniverse's -- the issue body plus a link to the blank issue form. THIS TOOL SENDS NOTHING AND THE LINK IT RETURNS CARRIES NOTHING: show the person the body and the form link so they can review it and paste it themselves. Set prefill_url if they want the fields filled in, and read that parameter's description first -- opening a prefilled link hands the report to GitHub before anyone presses Submit. Credentials, email addresses and home directories are masked before the report is assembled, and the count of masked values is returned. Offline, no API key, no network access.",
+    "description": "Turn a tool or skill problem -- a failure, a wrong result, or a suggestion to improve one -- into a report a ToolUniverse maintainer can act on, and say first whether it is worth reporting at all. Name the tool that misbehaved (tool_name) OR the skill (skill_name), and for a failure pass the exact result it returned and the arguments you called it with; for a suggestion, say what could be better in what_went_wrong. Returns a verdict (is this ToolUniverse's defect, the service's, a missing API key, or your arguments?), what to do about it, and -- when it is ToolUniverse's to act on -- the issue body plus a link to the blank issue form. THIS TOOL SENDS NOTHING AND THE LINK IT RETURNS CARRIES NOTHING: show the person the body and the form link so they can review it and paste it themselves. Set prefill_url if they want the fields filled in, and read that parameter's description first -- opening a prefilled link hands the report to GitHub before anyone presses Submit. Credentials, email addresses and home directories are masked before the report is assembled, and the count of masked values is returned. Offline, no API key, no network access.",
     "parameter": {
       "type": "object",
       "properties": {
         "tool_name": {
           "type": "string",
-          "description": "The tool that misbehaved, e.g. 'UniProt_get_entry_by_accession'."
+          "description": "The tool that misbehaved, e.g. 'UniProt_get_entry_by_accession'. Give this or skill_name."
+        },
+        "skill_name": {
+          "type": "string",
+          "description": "The skill the feedback is about, e.g. 'tooluniverse:literature-sweep', when the problem or suggestion is about a skill rather than a single tool. Give this or tool_name."
         },
         "failure": {
           "type": "object",
@@ -176,12 +180,13 @@
         },
         "kind": {
           "type": "string",
-          "description": "'tool_failure' (it errored), 'wrong_result' (it succeeded and the answer is wrong), 'declaration_mismatch' (the reply does not match the declared return_schema), 'documentation' (the description or an example is wrong), or 'other'.",
+          "description": "'tool_failure' (it errored), 'wrong_result' (it succeeded and the answer is wrong), 'declaration_mismatch' (the reply does not match the declared return_schema), 'documentation' (the description or an example is wrong), 'suggestion' (it works but a tool or skill is awkward or could be better -- put the idea in what_went_wrong), or 'other'.",
           "enum": [
             "tool_failure",
             "wrong_result",
             "declaration_mismatch",
             "documentation",
+            "suggestion",
             "other"
           ],
           "default": "tool_failure"
@@ -192,9 +197,7 @@
           "default": false
         }
       },
-      "required": [
-        "tool_name"
-      ]
+      "required": []
     },
     "return_schema": {
       "type": "object",

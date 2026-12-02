@@ -1451,7 +1451,9 @@ def _render_report(report: dict) -> str:
     """The human rendering: the verdict first, because it is usually "do not file"."""
     lines = []
     verdict = report.get("verdict", "unknown")
-    lines.append(f"Tool:        {report.get('tool', '')}")
+    subject = report.get("subject") or report.get("tool", "")
+    label = "Skill:" if report.get("subject_type") == "skill" else "Tool: "
+    lines.append(f"{label}       {subject}")
     lines.append(f"Verdict:     {verdict} - {report.get('why', '')}")
     lines.append(f"Next step:   {report.get('next_step', '')}")
     if report.get("redactions"):
@@ -1462,8 +1464,14 @@ def _render_report(report: dict) -> str:
     lines.append(f"Fingerprint: {report.get('fingerprint', '')}")
     if report.get("worth_reporting"):
         lines.append("")
+        is_suggestion = (report.get("why") or "").startswith("a suggestion")
+        lead = (
+            "This is a suggestion for ToolUniverse."
+            if is_suggestion
+            else "This looks like a defect in ToolUniverse."
+        )
         lines.append(
-            "This looks like a defect in ToolUniverse. Here is the whole report. "
+            f"{lead} Here is the whole report. "
             "Nothing has been sent, and reading it here sends nothing:"
         )
         lines.append("")
@@ -1500,6 +1508,11 @@ def cmd_report(args: argparse.Namespace) -> None:
     import json as _json
 
     tool_name = args.tool
+    skill_name = getattr(args, "skill", None)
+    if not tool_name and not skill_name:
+        raise SystemExit(
+            "name a subject: a tool as the positional argument, or a skill with --skill"
+        )
     arguments = {}
     if args.arguments:
         try:
@@ -1518,8 +1531,10 @@ def cmd_report(args: argparse.Namespace) -> None:
 
     with _status_to_stderr():
         tu = _get_tu()
-        tu.load_tools(include_tools=[tool_name])
-        known = tool_name in (tu.all_tool_dict or {})
+        known = False
+        if tool_name:
+            tu.load_tools(include_tools=[tool_name])
+            known = tool_name in (tu.all_tool_dict or {})
         # Only borrow the tool's own example when the call is about to be made.
         # Filling it in under --no-run would put a call into the report that
         # nobody ever ran, which is worse than an empty field.
@@ -1547,7 +1562,8 @@ def cmd_report(args: argparse.Namespace) -> None:
             {
                 "name": "ToolUniverse_report_problem",
                 "arguments": {
-                    "tool_name": tool_name,
+                    "tool_name": tool_name or "",
+                    "skill_name": skill_name or "",
                     "failure": failure if isinstance(failure, dict) else None,
                     "arguments": arguments,
                     "what_went_wrong": args.note or "",
@@ -1561,8 +1577,10 @@ def cmd_report(args: argparse.Namespace) -> None:
     if not isinstance(result, dict) or result.get("status") != "success":
         raise SystemExit(_tool_error_message(result) or "could not assemble a report")
     payload = dict(result.get("data") or {})
-    payload["tool"] = tool_name
-    if not known:
+    payload["subject"] = skill_name or tool_name
+    payload["subject_type"] = "skill" if skill_name else "tool"
+    payload["tool"] = tool_name or ""
+    if tool_name and not known:
         payload["next_step"] = (
             f"No tool named {tool_name!r} is registered in this installation. "
             "Check the spelling with `tu grep`, or report the name you expected "
@@ -4394,7 +4412,22 @@ def build_parser() -> argparse.ArgumentParser:
         ),
         parents=[_out],
     )
-    p.add_argument("tool", help="The tool that misbehaved")
+    p.add_argument(
+        "tool",
+        nargs="?",
+        default=None,
+        help="The tool that misbehaved (omit and pass --skill for a skill)",
+    )
+    p.add_argument(
+        "--skill",
+        metavar="NAME",
+        default=None,
+        help=(
+            "Report a skill instead of a tool, e.g. "
+            "'tooluniverse:literature-sweep'. The call is not reproduced for a "
+            "skill; use --note (and --kind suggestion for an improvement idea)."
+        ),
+    )
     p.add_argument(
         "--arguments",
         metavar="JSON",
@@ -4433,6 +4466,7 @@ def build_parser() -> argparse.ArgumentParser:
             "wrong_result",
             "declaration_mismatch",
             "documentation",
+            "suggestion",
             "other",
         ],
         help="What kind of problem it is (default: tool_failure)",
