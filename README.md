@@ -8,7 +8,7 @@
 [![Slack](https://img.shields.io/badge/Slack-Join_Community-orange)](https://join.slack.com/t/tooluniversehq/shared_invite/zt-4hbw8ff4y-AaMwpTbkvbjWsnmMqHmQYA)
 [![WeChat](https://img.shields.io/badge/WeChat-Community-07C160)](https://aiscientist.tools/wechat)
 [![LinkedIn](https://img.shields.io/badge/LinkedIn-Follow-0077B5)](https://www.linkedin.com/in/shanghua-gao-96b0b3168/)
-[![X](https://img.shields.io/badge/X-Follow-000000)](https://x.com/ScientistTools)
+[![X](https://img.shields.io/badge/X-Follow-000000)](https://x.com/GaoShanghua)
 [![PyPI Downloads](https://static.pepy.tech/personalized-badge/tooluniverse?period=total&units=INTERNATIONAL_SYSTEM&left_color=BLACK&right_color=BLACK&left_text=downloads)](https://pepy.tech/projects/tooluniverse)
 
 [//]: # (mcp-name: io.github.mims-harvard/tooluniverse)

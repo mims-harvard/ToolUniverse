@@ -74,8 +74,8 @@ msgstr ""
 "/tooluniverse-at-harvard-b9aa88385/>`_"
 
 #: ../../wechat_community.rst:16 bcc56791b6d7452eb82ebd49dc9b09fe
-msgid "**X (Twitter)**: `Follow us on X <https://x.com/ScientistTools>`_"
-msgstr "**X (Twitter)**\\ ：`在X上关注我们 <https://x.com/ScientistTools>`_"
+msgid "**X (Twitter)**: `Follow us on X <https://x.com/GaoShanghua>`_"
+msgstr "**X (Twitter)**\\ ：`在X上关注我们 <https://x.com/GaoShanghua>`_"
 
 #: ../../wechat_community.rst:18 0a513401b1eb4b4088fb926705f04c51
 msgid "We look forward to welcoming you to our community!"

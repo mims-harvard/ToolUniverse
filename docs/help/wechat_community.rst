@@ -13,6 +13,6 @@ If you prefer other communication channels:
 - **Slack**: `Join our Slack community <https://join.slack.com/t/tooluniversehq/shared_invite/zt-4hbw8ff4y-AaMwpTbkvbjWsnmMqHmQYA>`_
 - **GitHub Discussions**: `GitHub Discussions <https://github.com/mims-harvard/ToolUniverse/discussions>`_
 - **LinkedIn**: `Follow us on LinkedIn <https://www.linkedin.com/in/tooluniverse-at-harvard-b9aa88385/>`_
-- **X (Twitter)**: `Follow us on X <https://x.com/ScientistTools>`_
+- **X (Twitter)**: `Follow us on X <https://x.com/GaoShanghua>`_
 
 We look forward to welcoming you to our community!
