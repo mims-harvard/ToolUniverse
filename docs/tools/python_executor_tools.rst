@@ -46,6 +46,8 @@ Execute Python code snippets safely in sandboxed environment with timeout and re
    * ``require_confirmation`` (boolean) (optional)
      Whether to require user confirmation before installing packages
 
+     Missing dependencies are installed automatically only when the server administrator sets ``"auto_install_dependencies": true`` in the tool configuration. Passing it per call is rejected.
+
    **Example Usage:**
 
    .. code-block:: python
@@ -94,6 +96,8 @@ Run Python script files in isolated subprocess with resource limits and timeout.
 
    * ``require_confirmation`` (boolean) (optional)
      Whether to require user confirmation before installing packages
+
+     Missing dependencies are installed automatically only when the server administrator sets ``"auto_install_dependencies": true`` in the tool configuration. Passing it per call is rejected.
 
    **Example Usage:**
 
