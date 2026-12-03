@@ -1,6 +1,6 @@
 # ToolUniverse Skills
 
-230 skills for AI agents: 154 research skills, 11 for setup and access, 63 that install a GPU-backed model on this machine, and 2 for developing ToolUniverse itself. Skills are automatically available — just ask naturally.
+231 skills for AI agents: 155 research skills, 11 for setup and access, 63 that install a GPU-backed model on this machine, and 2 for developing ToolUniverse itself. Skills are automatically available — just ask naturally.
 
 ```
 "Find the E. coli K-12 genome"           → tooluniverse-sequence-retrieval
@@ -17,7 +17,7 @@ npx skills add mims-harvard/ToolUniverse
 
 ## All Skills
 
-### Research Skills (154)
+### Research Skills (155)
 
 | Skill | Description |
 |-------|-------------|
@@ -165,6 +165,7 @@ npx skills add mims-harvard/ToolUniverse
 | `tooluniverse-stem-cell-organoid` | Stem cell, iPSC, and organoid research — pluripotency markers, differentiation protocol pathways, lineage... |
 | `tooluniverse-structural-proteomics` | Structural biology plus proteomics integration for drug target validation |
 | `tooluniverse-structural-variant-analysis` | Structural variant (SV) clinical interpretation: deletions, duplications, inversions, translocations, complex... |
+| `tooluniverse-structure-figure` | Render publication-quality static molecular structure figures with PyMOL — ray-traced PNGs, colour by chain/secondary structure/B-factor/pLDDT, binding-site highlight, ligand display, superposition with RMSD |
 | `tooluniverse-synthetic-biology-parts` | Look up synthetic biology genetic parts (promoters, RBS, CDS/genes, terminators, reporters, composite devices)... |
 | `tooluniverse-systems-biology` | Systems biology and pathway analysis integrating Reactome, KEGG, WikiPathways, BioCarta, NCI-Nature Pathway... |
 | `tooluniverse-target-research` | Comprehensive drug-target intelligence — tissue expression (GTEx, HPA), pathways, protein interactions... |
