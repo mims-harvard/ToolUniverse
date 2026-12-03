@@ -116,7 +116,11 @@ class SequenceAnalyzeTool(BaseTool):
         uniprot_id = arguments.get("uniprot_id")
 
         if seq:
-            return seq.strip()
+            # FASTA from Ensembl/NCBI/UniProt is wrapped at 60-80 characters.
+            # Drop all whitespace, not just the ends: an embedded newline made
+            # wrapped DNA fail the alphabet check (reported as "Protein"),
+            # entered the GC denominator, and shifted every 1-based position.
+            return "".join(seq.split())
         if uniprot_id:
             return _fetch_uniprot(uniprot_id.strip())
         raise ValueError("Provide either 'sequence' or 'uniprot_id'.")
@@ -166,6 +170,18 @@ class SequenceAnalyzeTool(BaseTool):
         seq = self._resolve_sequence(arguments).upper()
         if not seq:
             return {"status": "error", "error": "Empty sequence."}
+
+        invalid = sorted(set(seq) - set("ATCGUN"))
+        if invalid:
+            # Without this a protein (e.g. TP53) returned "GC 8.71%" from its
+            # cysteines and glycines, with other residues in the denominator.
+            return {
+                "status": "error",
+                "error": (
+                    "Not a nucleotide sequence: GC content needs A/C/G/T/U/N, "
+                    f"found {', '.join(invalid[:10])}."
+                ),
+            }
 
         counts = {b: seq.count(b) for b in "ATCGUN"}
         gc = counts["G"] + counts["C"]
