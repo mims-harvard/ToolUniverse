@@ -136,7 +136,10 @@ def test_each_measured_failure_is_placed_where_it_belongs(verdict, message):
     assert got["verdict"] == verdict, (
         f"{message[:70]!r} was classified {got['verdict']!r} ({got['why']})"
     )
-    assert got["worth_reporting"] is (verdict == "tooluniverse")
+    # The verdict is a triage label, not a gate: every placed cause is worth a
+    # maintainer's attention except a missing local credential, which only this
+    # installation can fix.
+    assert got["worth_reporting"] is (verdict != "configuration")
     assert got["why"], "a verdict with no stated evidence cannot be argued with"
 
 
@@ -362,7 +365,32 @@ def test_nothing_is_ever_sent():
             )
 
 
-def test_the_tool_withholds_a_link_when_the_defect_is_not_ours():
+def test_the_tool_withholds_a_link_only_for_a_missing_local_credential():
+    """A missing key is this installation's setup, nothing a maintainer can
+    fix, so it is the one cause that still hands back no link and no body."""
+    from tooluniverse.problem_report_tool import ProblemReportTool
+
+    result = ProblemReportTool(tool_config={}).run(
+        {
+            "tool_name": "OMIM_search",
+            "failure": _as_failure("OMIM_API_KEY not set"),
+        }
+    )
+    data = result["data"]
+    assert result["status"] == "success"
+    assert data["verdict"] == "configuration"
+    assert data["worth_reporting"] is False
+    assert data["report_url"] is None
+    assert data["report_body"] is None
+    assert data["sent"] is False
+    assert "No issue needed" in data["next_step"]
+
+
+def test_the_tool_reports_an_upstream_outage_with_a_retry_first_nudge():
+    """A service outage is not our code, but a maintainer still wants to know:
+    a tool whose service stays down may need delisting or a fallback. So the
+    report is handed over -- with a nudge to retry once first, so a momentary
+    blip does not become an issue."""
     from tooluniverse.problem_report_tool import ProblemReportTool
 
     result = ProblemReportTool(tool_config={}).run(
@@ -374,11 +402,33 @@ def test_the_tool_withholds_a_link_when_the_defect_is_not_ours():
     data = result["data"]
     assert result["status"] == "success"
     assert data["verdict"] == "upstream"
-    assert data["worth_reporting"] is False
-    assert data["report_url"] is None
-    assert data["report_body"] is None
+    assert data["worth_reporting"] is True
+    assert data["report_url"] == issue_url()
+    assert data["report_body"] is not None
     assert data["sent"] is False
-    assert "Retry later" in data["next_step"]
+    assert "retry once" in data["next_step"].lower()
+
+
+def test_the_tool_reports_a_rejected_argument_as_a_possible_ambiguous_description():
+    """Arguments refused before anything went out are reported too: if the
+    caller followed the tool's own description and it still refused them, the
+    description is ambiguous -- the maintainer's to fix."""
+    from tooluniverse.problem_report_tool import ProblemReportTool
+
+    result = ProblemReportTool(tool_config={}).run(
+        {
+            "tool_name": "EWAS_get_study",
+            "failure": _as_failure(
+                "filter_status must be one of ACTIVE_NOT_RECRUITING, COMPLETED"
+            ),
+        }
+    )
+    data = result["data"]
+    assert data["verdict"] == "caller"
+    assert data["worth_reporting"] is True
+    assert data["report_url"] == issue_url()
+    assert data["report_body"] is not None
+    assert "description" in data["next_step"].lower()
 
 
 def test_a_wrong_but_successful_answer_can_only_be_reported_by_describing_it():
@@ -535,9 +585,11 @@ def test_the_tool_refuses_without_a_tool_or_skill():
     assert "skill_name" in result["error"]
 
 
-def test_a_skill_can_also_carry_an_upstream_failure_and_not_be_reported():
+def test_a_skill_carrying_an_upstream_failure_is_still_placed_as_upstream():
     """Naming a skill does not force the verdict to ours: a failure that shows
-    an upstream cause is still placed there and withheld from reporting."""
+    an upstream cause is still placed there, not promoted to a code defect.
+    The report is now handed over all the same -- the verdict is the triage
+    label a maintainer reads, not a gate."""
     from tooluniverse.problem_report_tool import ProblemReportTool
 
     result = ProblemReportTool(tool_config={}).run(
@@ -548,5 +600,5 @@ def test_a_skill_can_also_carry_an_upstream_failure_and_not_be_reported():
     )
     data = result["data"]
     assert data["verdict"] == "upstream"
-    assert data["worth_reporting"] is False
-    assert data["report_url"] is None
+    assert data["worth_reporting"] is True
+    assert data["report_url"] == issue_url()

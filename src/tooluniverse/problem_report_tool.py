@@ -11,10 +11,13 @@ failing arguments included -- to GitHub before anyone presses Submit. The
 convenience is real, so the prefilled link is still available, but under a name
 that says what it costs and only when the caller asks for it.
 
-It is also useful when the answer is "do not report this". Most failures are an
-upstream outage, a wall, a rate limit, a missing key or a bad argument, and for
-those it names the cause and what to do instead. That is the common case, and
-getting it right is what keeps the reportable minority visible.
+It also names the cause. Most failures are an upstream outage, a wall, a rate
+limit, a missing key or a bad argument rather than a defect in our own code --
+but the maintainers want to hear about almost all of them anyway (a dead
+service may need delisting, an argument refused after following the description
+means the description is ambiguous), so the verdict is a triage label, not a
+gate. The one cause it withholds is a missing local credential, which only the
+caller can fix.
 """
 
 from __future__ import annotations
@@ -34,9 +37,13 @@ from tooluniverse.tool_registry import register_tool
 
 _NEXT_STEP = {
     "upstream": (
-        "This is the service, not ToolUniverse. Nothing here will fix it. Retry "
-        "later, or use another source for the same fact. Report it only if the "
-        "tool's own description still claims the service works."
+        "This is the service, not ToolUniverse's own code. If it might be a "
+        "momentary blip, retry once to confirm; if it keeps happening, it is "
+        "worth telling the maintainers -- a tool whose service stays down may "
+        "need delisting or a fallback, and they cannot see it from here. Show "
+        "the person `report_body` -- that is the whole report, and showing it "
+        "sends nothing -- with `report_url`, the blank issue form, for them to "
+        "paste and submit. Meanwhile, use another source for the same fact."
     ),
     "configuration": (
         "This installation is missing a credential. Run the setup-keys skill or "
@@ -45,9 +52,12 @@ _NEXT_STEP = {
     ),
     "caller": (
         "The arguments were rejected before anything went out. Read the tool's "
-        "own parameter description (`tu info <tool>`) and call it again. Report "
-        "it only if the description told you to pass exactly what was refused "
-        "-- then the defect is the description."
+        "own parameter description (`tu info <tool>`) and call it again. If you "
+        "followed that description and it still refused you, the description is "
+        "ambiguous -- a ToolUniverse defect worth reporting: show the person "
+        "`report_body` and `report_url`, the blank issue form, and say in "
+        "`what_went_wrong` what the description led you to expect. If you can "
+        "see your own slip, just fix the call -- no issue needed."
     ),
     "tooluniverse": (
         "This looks like a defect in ToolUniverse itself. Show the person "
@@ -93,8 +103,11 @@ _SUGGESTION_NEXT_STEP = (
             "and the arguments you called it with; for a suggestion, say what "
             "could be better in what_went_wrong. Returns a verdict (is this "
             "ToolUniverse's defect, the service's, a missing API key, or your "
-            "arguments?), what to do about it, and -- when it is ToolUniverse's "
-            "to act on -- the issue body plus a link to the blank issue form. "
+            "arguments?), what to do about it, and -- for anything a maintainer "
+            "can act on, which is everything except a missing local API key -- "
+            "the issue body plus a link to the blank issue form. A service "
+            "outage and an argument the tool's own description misled you into "
+            "are both worth reporting, not only defects in our code. "
             "THIS TOOL SENDS NOTHING AND THE LINK IT RETURNS CARRIES NOTHING: "
             "show the person the body and the form link so they can review it "
             "and paste it themselves. Set prefill_url if they want the fields "
@@ -208,11 +221,11 @@ _SUGGESTION_NEXT_STEP = (
                         },
                         "worth_reporting": {
                             "type": "boolean",
-                            "description": "True only when the defect looks like ToolUniverse's own.",
+                            "description": "True for every placed cause except a missing local credential; False for that and for an unplaceable failure.",
                         },
                         "next_step": {
                             "type": "string",
-                            "description": "What to do about it, which is usually not 'file an issue'.",
+                            "description": "What to do about it, which for most causes is how to report it.",
                         },
                         "report_url": {
                             "type": ["string", "null"],
