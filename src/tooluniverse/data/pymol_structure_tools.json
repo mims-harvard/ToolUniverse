@@ -1,0 +1,210 @@
+[
+  {
+    "name": "visualize_protein_structure_pymol",
+    "description": "Render a publication-quality static figure of a protein or molecular structure with PyMOL (ray-traced PNG). Complements visualize_protein_structure_3d (interactive py3Dmol): use this when you need a paper-ready image. Supports a PDB ID or raw PDB content; cartoon/surface/stick/sphere representations; colouring by spectrum, chain, secondary structure, B-factor, or AlphaFold pLDDT confidence; binding-site residue highlighting; ligand display; transparent backgrounds; and optional superposition of a second structure with the reported RMSD. Prerequisites: requires PyMOL (pymol-open-source), which is not on PyPI; install with 'conda install -c conda-forge pymol-open-source' into this environment, or set TOOLUNIVERSE_PYMOL_PYTHON to a Python that has it.",
+    "type": "PyMOLStructureTool",
+    "required_packages": [
+      "pymol-open-source"
+    ],
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "pdb_id": {
+          "type": "string",
+          "description": "PDB identifier to fetch from RCSB (e.g., '1CRN', '7CGO'). Provide either pdb_id or pdb_content."
+        },
+        "pdb_content": {
+          "type": "string",
+          "description": "Raw PDB-format coordinates as a string. Provide either pdb_id or pdb_content."
+        },
+        "representation": {
+          "type": "string",
+          "enum": [
+            "cartoon",
+            "surface",
+            "sticks",
+            "spheres",
+            "cartoon_sticks",
+            "ribbon"
+          ],
+          "default": "cartoon",
+          "description": "Molecular representation style."
+        },
+        "color_by": {
+          "type": "string",
+          "enum": [
+            "spectrum",
+            "chain",
+            "bfactor",
+            "plddt",
+            "ss",
+            "single"
+          ],
+          "default": "spectrum",
+          "description": "Colouring scheme. 'spectrum' = rainbow N->C; 'chain' = per-chain colours; 'bfactor' = blue-white-red over the B-factor column; 'plddt' = AlphaFold confidence (B-factor column, 0-100); 'ss' = by secondary structure; 'single' = one colour (see 'color')."
+        },
+        "color": {
+          "type": "string",
+          "default": "cyan",
+          "description": "Named PyMOL colour used when color_by='single' (e.g., 'cyan', 'marine', 'orange')."
+        },
+        "highlight_residues": {
+          "type": "string",
+          "description": "Residues to highlight as sticks (e.g., a binding site), as a PyMOL resi list like '45+67+89' or a range '45-60'."
+        },
+        "show_ligands": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show HETATM organic ligands as sticks."
+        },
+        "superpose_pdb_id": {
+          "type": "string",
+          "description": "Optional second structure (PDB ID) to align onto the primary structure; the RMSD is reported in the metadata."
+        },
+        "superpose_pdb_content": {
+          "type": "string",
+          "description": "Optional second structure (raw PDB content) to align onto the primary structure."
+        },
+        "background": {
+          "type": "string",
+          "enum": [
+            "white",
+            "black",
+            "transparent"
+          ],
+          "default": "white",
+          "description": "Figure background."
+        },
+        "width": {
+          "type": "integer",
+          "default": 1200,
+          "description": "Image width in pixels (max 4000)."
+        },
+        "height": {
+          "type": "integer",
+          "default": 900,
+          "description": "Image height in pixels (max 4000)."
+        },
+        "dpi": {
+          "type": "integer",
+          "default": 150,
+          "description": "Output DPI (max 600)."
+        },
+        "ray_trace": {
+          "type": "boolean",
+          "default": true,
+          "description": "Ray-trace the image for publication quality (slower). Set false for a faster draft render."
+        }
+      },
+      "required": []
+    },
+    "default_width": 1200,
+    "default_height": 900,
+    "default_style": {
+      "representation": "cartoon",
+      "color_by": "spectrum"
+    },
+    "return_schema": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "boolean",
+          "description": "Whether the figure was rendered successfully."
+        },
+        "visualization": {
+          "type": "object",
+          "properties": {
+            "html": {
+              "type": "string",
+              "description": "An <img> tag embedding the base64 PNG for direct display."
+            },
+            "type": {
+              "type": "string",
+              "description": "Visualization type (protein_structure_pymol)."
+            },
+            "data": {
+              "type": "object",
+              "description": "Auxiliary numeric results, e.g. alignment rmsd and n_aligned_atoms."
+            },
+            "static_image": {
+              "type": "string",
+              "description": "Base64-encoded PNG of the rendered figure."
+            },
+            "metadata": {
+              "type": "object",
+              "properties": {
+                "width": {
+                  "type": "integer"
+                },
+                "height": {
+                  "type": "integer"
+                },
+                "dpi": {
+                  "type": "integer"
+                },
+                "representation": {
+                  "type": "string"
+                },
+                "color_by": {
+                  "type": "string"
+                },
+                "background": {
+                  "type": "string"
+                },
+                "ray_trace": {
+                  "type": "boolean"
+                },
+                "pdb_id": {
+                  "type": "string"
+                },
+                "n_atoms": {
+                  "type": "integer"
+                },
+                "n_residues": {
+                  "type": "integer"
+                },
+                "n_chains": {
+                  "type": "integer"
+                },
+                "chains": {
+                  "type": "array"
+                },
+                "ligands": {
+                  "type": "array"
+                },
+                "superposed": {
+                  "type": "boolean"
+                },
+                "rmsd": {
+                  "type": "number"
+                },
+                "n_aligned_atoms": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "error": {
+          "type": "string",
+          "description": "Error message if rendering failed."
+        },
+        "error_type": {
+          "type": "string",
+          "description": "Error category if rendering failed."
+        }
+      }
+    },
+    "test_examples": [
+      {
+        "pdb_id": "1CRN",
+        "representation": "cartoon",
+        "color_by": "spectrum",
+        "background": "white",
+        "width": 800,
+        "height": 600,
+        "ray_trace": true
+      }
+    ]
+  }
+]

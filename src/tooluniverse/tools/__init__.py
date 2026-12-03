@@ -1,7 +1,7 @@
 """
 ToolUniverse Tools
 
-Type-safe Python interface to 2905 scientific tools.
+Type-safe Python interface to 2906 scientific tools.
 Each tool is in its own module for minimal import overhead.
 
 Usage:
@@ -3470,6 +3470,7 @@ from .umls_search_concepts import umls_search_concepts
 from .visualize_molecule_2d import visualize_molecule_2d
 from .visualize_molecule_3d import visualize_molecule_3d
 from .visualize_protein_structure_3d import visualize_protein_structure_3d
+from .visualize_protein_structure_pymol import visualize_protein_structure_pymol
 from .web_api_documentation_search import web_api_documentation_search
 from .web_search import web_search
 
@@ -6379,6 +6380,7 @@ __all__ = [
     "visualize_molecule_2d",
     "visualize_molecule_3d",
     "visualize_protein_structure_3d",
+    "visualize_protein_structure_pymol",
     "web_api_documentation_search",
     "web_search",
 ]

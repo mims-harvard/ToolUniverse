@@ -2776,6 +2776,7 @@
   "visualize_molecule_2d": "95b7abcecb36ffb0d2225face5f12a24",
   "visualize_molecule_3d": "fe40d0dda4632812024a8aab6810acb1",
   "visualize_protein_structure_3d": "985c63fb8c325278895428ee4cd4cd5f",
+  "visualize_protein_structure_pymol": "96a7cd53a3b5aa001ae01954e7aa99cd",
   "web_api_documentation_search": "d454030e21bf45f8a40f51994ec53033",
   "web_search": "513647992b5a1f75e715b19dd3bc52f4"
 }

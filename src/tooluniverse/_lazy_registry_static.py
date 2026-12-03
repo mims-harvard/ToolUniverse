@@ -622,6 +622,7 @@ STATIC_LAZY_REGISTRY = {
     "ProteinPKAITool": "protein_pkai_tool",
     "ProteinPKATool": "protein_pka_tool",
     "ProteinStructure3DTool": "protein_structure_3d_tool",
+    "PyMOLStructureTool": "pymol_structure_tool",
     "ProteinsAPIRESTTool": "proteins_api_tool",
     "ProteinsPlusRESTTool": "proteinsplus_tool",
     "ProteomeXchangeTool": "proteomexchange_tool",
