@@ -66,6 +66,7 @@ class IMPCTool(BaseTool):
         core: str,
         query: str,
         rows: int = 50,
+        start: int = 0,
         fields: Optional[str] = None,
         filter_query: Optional[str] = None,
     ) -> Dict[str, Any]:
@@ -73,7 +74,8 @@ class IMPCTool(BaseTool):
         url = f"{IMPC_SOLR_BASE}/{core}/select"
         params = {
             "q": query,
-            "rows": min(rows, 500),
+            "rows": rows,
+            "start": start,
             "wt": "json",
         }
         if fields:
@@ -104,6 +106,55 @@ class IMPCTool(BaseTool):
         except Exception as e:
             return {"status": "error", "error": f"Unexpected error: {str(e)}"}
 
+    @staticmethod
+    def _pagination(arguments: Dict[str, Any], default: int, maximum: int):
+        limit = arguments.get("limit", default)
+        if (
+            isinstance(limit, bool)
+            or not isinstance(limit, int)
+            or not 1 <= limit <= maximum
+        ):
+            return (
+                None,
+                None,
+                {
+                    "status": "error",
+                    "error": f"limit must be an integer between 1 and {maximum}",
+                    "parameter": "limit",
+                },
+            )
+        offset = arguments.get("offset", 0)
+        if isinstance(offset, bool) or not isinstance(offset, int) or offset < 0:
+            return (
+                None,
+                None,
+                {
+                    "status": "error",
+                    "error": "offset must be a non-negative integer",
+                    "parameter": "offset",
+                },
+            )
+        return limit, offset, None
+
+    @staticmethod
+    def _page_fields(total: Any, returned: int, limit: int, offset: int):
+        total_is_exact = (
+            isinstance(total, int) and not isinstance(total, bool) and total >= 0
+        )
+        if not total_is_exact:
+            total = None
+        has_more = offset + returned < total if total_is_exact else None
+        truncated = offset > 0 or has_more is True or not total_is_exact
+        return {
+            "total_results_is_exact": total_is_exact,
+            "limit": limit,
+            "offset": offset,
+            "has_more": has_more,
+            "next_offset": offset + returned if has_more and returned else None,
+            "truncated": truncated,
+            "result_set_complete": not truncated,
+        }
+
     def _get_gene_summary(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """
         Get gene summary from IMPC including phenotyping status, viability, and basic info.
@@ -128,8 +179,7 @@ class IMPCTool(BaseTool):
             "mgi_accession_id,marker_symbol,marker_name,marker_synonym,"
             "marker_type,human_gene_symbol,status,imits_phenotype_started,"
             "imits_phenotype_complete,imits_phenotype_status,"
-            "latest_phenotype_status,latest_production_status,"
-            "latest_phenotyping_centre,latest_production_centre,"
+            "mouse_production_status,assignment_status,"
             "allele_name,es_cell_status,mouse_status,phenotype_status,"
             "production_centre,phenotyping_centre,p_value,mp_id,mp_term,"
             "mp_term_synonym,top_level_mp_id,top_level_mp_term,"
@@ -184,13 +234,28 @@ class IMPCTool(BaseTool):
                 "synonyms": gene_data.get("marker_synonym", []),
                 "human_ortholog": gene_data.get("human_gene_symbol", []),
                 "marker_type": gene_data.get("marker_type"),
-                "phenotype_status": gene_data.get("latest_phenotype_status"),
-                "production_status": gene_data.get("latest_production_status"),
-                "phenotyping_centre": gene_data.get("latest_phenotyping_centre"),
-                "production_centre": gene_data.get("latest_production_centre"),
+                # The 'gene' core has no latest_* variants of these; the four
+                # keys below are the ones it actually carries. Measured over
+                # 300 genes: phenotype_status / phenotyping_centre /
+                # production_centre are set on 140, mouse_production_status on
+                # 151 and assignment_status on 208 -- including 57 genes that
+                # have an assignment but no mouse-production state yet.
+                "phenotype_status": gene_data.get("phenotype_status"),
+                "production_status": gene_data.get("mouse_production_status")
+                or gene_data.get("assignment_status"),
+                "phenotyping_centre": gene_data.get("phenotyping_centre"),
+                "production_centre": gene_data.get("production_centre"),
                 "has_phenotype_data": has_real_phenotype_calls
                 or gene_data.get("imits_phenotype_complete") == "1"
                 or bool(gene_data.get("mp_id")),
+                # The alleles IMPC phenotyped. A gene summary that reports a
+                # phenotype status and not which allele produced it cannot be
+                # ordered from, and the query asked for the names already --
+                # 147 of them on one response.
+                "allele_names": gene_data.get("allele_name", []),
+                "es_cell_status": gene_data.get("es_cell_status"),
+                "mouse_status": gene_data.get("mouse_status"),
+                "assignment_status": gene_data.get("assignment_status"),
                 "mp_terms": gene_data.get("mp_term", []),
                 "mp_ids": gene_data.get("mp_id", []),
                 "top_level_mp_terms": gene_data.get("top_level_mp_term", []),
@@ -216,7 +281,9 @@ class IMPCTool(BaseTool):
         """
         gene_symbol = arguments.get("gene_symbol", "")
         mgi_id = arguments.get("mgi_id", "")
-        rows = arguments.get("limit", 100)
+        rows, offset, pagination_error = self._pagination(arguments, 100, 500)
+        if pagination_error is not None:
+            return pagination_error
 
         if not gene_symbol and not mgi_id:
             return {
@@ -241,6 +308,7 @@ class IMPCTool(BaseTool):
             core="genotype-phenotype",
             query=query,
             rows=rows,
+            start=offset,
             fields=fields,
         )
 
@@ -269,6 +337,16 @@ class IMPCTool(BaseTool):
                     "effect_size": doc.get("effect_size"),
                     "phenotyping_center": doc.get("phenotyping_center"),
                     "allele_symbol": doc.get("allele_symbol"),
+                    # HOW the call was made. A phenotype hit is a statistical
+                    # result: which pipeline ran it, which test produced the
+                    # p-value, and which IMPC data release it comes from. The
+                    # query asked for all three and the row dropped them.
+                    "statistical_method": doc.get("statistical_method"),
+                    "pipeline_name": doc.get("pipeline_name"),
+                    "resource_name": doc.get("resource_name"),
+                    # And which allele, by accession -- a symbol is not a key.
+                    "allele_accession_id": doc.get("allele_accession_id"),
+                    "marker_accession_id": doc.get("marker_accession_id"),
                 }
 
         phenotypes = list(phenotype_map.values())
@@ -284,6 +362,7 @@ class IMPCTool(BaseTool):
                     top_level_groups[tname] = []
                 top_level_groups[tname].append(p["mp_term_name"])
 
+        page_fields = self._page_fields(num_found, len(docs), rows, offset)
         return {
             "status": "success",
             "data": {
@@ -292,11 +371,14 @@ class IMPCTool(BaseTool):
                 "mgi_id": mgi_id
                 or (docs[0].get("marker_accession_id", "") if docs else ""),
                 "total_phenotype_calls": num_found,
+                "phenotype_calls_returned": len(docs),
                 "unique_phenotypes": len(phenotypes),
+                "unique_phenotypes_scope": "current_page_only",
                 "phenotypes": phenotypes,
                 "phenotype_summary_by_system": {
                     system: terms for system, terms in sorted(top_level_groups.items())
                 },
+                **page_fields,
             },
             "source": "IMPC genotype-phenotype associations",
         }
@@ -308,7 +390,9 @@ class IMPCTool(BaseTool):
         Useful for finding MGI IDs from gene symbols or partial names.
         """
         query_str = arguments.get("query", "")
-        rows = arguments.get("limit", 20)
+        rows, offset, pagination_error = self._pagination(arguments, 20, 100)
+        if pagination_error is not None:
+            return pagination_error
 
         if not query_str:
             return {"status": "error", "error": "query parameter is required"}
@@ -327,11 +411,13 @@ class IMPCTool(BaseTool):
 
         fields = (
             "mgi_accession_id,marker_symbol,marker_name,marker_synonym,"
-            "marker_type,human_gene_symbol,latest_phenotype_status,"
-            "latest_production_status"
+            "marker_type,human_gene_symbol,phenotype_status,"
+            "mouse_production_status,assignment_status"
         )
 
-        result = self._solr_query(core="gene", query=query, rows=rows, fields=fields)
+        result = self._solr_query(
+            core="gene", query=query, rows=rows, start=offset, fields=fields
+        )
 
         if result["status"] != "success":
             return result
@@ -348,11 +434,24 @@ class IMPCTool(BaseTool):
                     "name": doc.get("marker_name"),
                     "synonyms": doc.get("marker_synonym", []),
                     "human_ortholog": doc.get("human_gene_symbol", []),
-                    "phenotype_status": doc.get("latest_phenotype_status"),
-                    "production_status": doc.get("latest_production_status"),
+                    # Same two keys as the gene summary above; the 'gene'
+                    # core has no latest_* variants of either.
+                    "phenotype_status": doc.get("phenotype_status"),
+                    "production_status": doc.get("mouse_production_status")
+                    or doc.get("assignment_status"),
+                    # `production_status` falls back from one of these to the
+                    # other, so neither was visible on its own: a gene with an
+                    # assignment but no mouse yet reads the same as one in
+                    # production. And `marker_type` separates a protein-coding
+                    # gene from a pseudogene, which a phenotyping search
+                    # should not hide.
+                    "assignment_status": doc.get("assignment_status"),
+                    "mouse_production_status": doc.get("mouse_production_status"),
+                    "marker_type": doc.get("marker_type"),
                 }
             )
 
+        page_fields = self._page_fields(num_found, len(docs), rows, offset)
         return {
             "status": "success",
             "data": {
@@ -360,6 +459,7 @@ class IMPCTool(BaseTool):
                 "genes": genes,
                 "count": len(genes),
                 "total_found": num_found,
+                **page_fields,
             },
             "source": "IMPC gene search",
         }
@@ -372,7 +472,9 @@ class IMPCTool(BaseTool):
         """
         gene_symbol = arguments.get("gene_symbol", "")
         mgi_id = arguments.get("mgi_id", "")
-        rows = arguments.get("limit", 100)
+        rows, offset, pagination_error = self._pagination(arguments, 100, 500)
+        if pagination_error is not None:
+            return pagination_error
         significant_only = arguments.get("significant_only", True)
 
         if not gene_symbol and not mgi_id:
@@ -398,13 +500,17 @@ class IMPCTool(BaseTool):
             "p_value,effect_size,statistical_method,significant,"
             "female_ko_parameter_estimate,male_ko_parameter_estimate,"
             "female_percentage_change,male_percentage_change,"
-            "classification_tag,life_stage_name"
+            "classification_tag,life_stage_name,"
+            # Requested because the rows now report them: the allele's own
+            # accession and the IMPC data release the call comes from.
+            "allele_accession_id,resource_name"
         )
 
         result = self._solr_query(
             core="statistical-result",
             query=query,
             rows=rows,
+            start=offset,
             fields=fields,
             filter_query=filter_query,
         )
@@ -436,9 +542,17 @@ class IMPCTool(BaseTool):
                     "male_ko_estimate": doc.get("male_ko_parameter_estimate"),
                     "phenotyping_center": doc.get("phenotyping_center"),
                     "allele_symbol": doc.get("allele_symbol"),
+                    "pipeline_name": doc.get("pipeline_name"),
+                    "marker_accession_id": doc.get("marker_accession_id"),
+                    "allele_accession_id": doc.get("allele_accession_id"),
+                    # The MP term's top-level id beside its name, which is
+                    # what groups hits across genes.
+                    "top_level_mp_term_id": doc.get("top_level_mp_term_id"),
+                    "resource_name": doc.get("resource_name"),
                 }
             )
 
+        page_fields = self._page_fields(num_found, len(docs), rows, offset)
         return {
             "status": "success",
             "data": {
@@ -448,6 +562,7 @@ class IMPCTool(BaseTool):
                 "results_returned": len(hits),
                 "significant_only": significant_only,
                 "hits": hits,
+                **page_fields,
             },
             "source": "IMPC statistical results",
         }

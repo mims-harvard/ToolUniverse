@@ -17,7 +17,7 @@ def GTDB_search_genomes(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
     Search for prokaryotic genomes in GTDB by organism name. A multi-word query (e.g. a binomial like...
 
@@ -28,9 +28,9 @@ def GTDB_search_genomes(
     query : str
         Search query for organism name (e.g., 'Escherichia', 'Staphylococcus aureus',...
     page : int
-        Page number for pagination (default: 1)
+        One-based page number (default 1). Never use 0; continue with metadata.next_p...
     items_per_page : int
-        Number of results per page (default: 10, max: 50)
+        Number of results per page (default 10, max 1000).
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -40,7 +40,7 @@ def GTDB_search_genomes(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

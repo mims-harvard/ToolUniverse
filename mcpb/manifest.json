@@ -2,7 +2,7 @@
     "manifest_version": "0.4",
     "name": "tooluniverse",
     "display_name": "ToolUniverse",
-    "version": "1.5.7",
+    "version": "1.5.13",
     "description": "ToolUniverse: an ecosystem for democratizing AI scientists with 2,700+ scientific tools.",
     "long_description": "ToolUniverse is an ecosystem for creating AI scientist systems from any large language model (LLM). It standardizes how LLMs interact with tools, integrating thousands of machine learning models, datasets, APIs, and scientific packages for data analysis, knowledge retrieval, and experimental design. This bundle exposes ToolUniverse capability via the Model Context Protocol (MCP), enabling AI assistants to perform complex scientific tasks.",
     "author": {
@@ -101,7 +101,7 @@
         "ncbi_api_key": {
             "type": "string",
             "title": "NCBI API key",
-            "description": "Optional. Raises NCBI rate limits for 34 tools that work without it.",
+            "description": "Optional. Raises NCBI rate limits for 35 tools that work without it.",
             "required": false,
             "sensitive": true
         },

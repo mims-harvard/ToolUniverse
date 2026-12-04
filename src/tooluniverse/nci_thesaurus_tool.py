@@ -81,17 +81,54 @@ class NCIThesaurusTool(BaseTool):
     def _search(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Search NCI Thesaurus by term."""
         term = arguments.get("term", "")
-        if not term:
+        if not isinstance(term, str) or not term.strip():
             return {"status": "error", "error": "term parameter is required"}
 
-        page_size = arguments.get("page_size") or 10
+        page_size = arguments.get("page_size", 10)
+        offset = arguments.get("offset", 0)
+        match_type = arguments.get("match_type", "match")
+        if (
+            isinstance(page_size, bool)
+            or not isinstance(page_size, int)
+            or not 1 <= page_size <= 100
+        ):
+            return {
+                "status": "error",
+                "error": "page_size must be an integer between 1 and 100",
+                "parameter": "page_size",
+            }
+        if isinstance(offset, bool) or not isinstance(offset, int) or offset < 0:
+            return {
+                "status": "error",
+                "error": "offset must be a non-negative integer",
+                "parameter": "offset",
+            }
+        allowed_match_types = {
+            "contains",
+            "match",
+            "startsWith",
+            "phrase",
+            "AND",
+            "OR",
+            "fuzzy",
+        }
+        if match_type not in allowed_match_types:
+            return {
+                "status": "error",
+                "error": (
+                    "match_type must be one of: contains, match, startsWith, "
+                    "phrase, AND, OR, fuzzy"
+                ),
+                "parameter": "match_type",
+            }
 
         url = f"{NCI_BASE_URL}/concept/ncit/search"
         params = {
-            "term": term,
-            "type": "match",
+            "term": term.strip(),
+            "type": match_type,
             "include": "minimal",
-            "pageSize": min(page_size, 100),
+            "fromRecord": offset,
+            "pageSize": page_size,
         }
         response = requests.get(url, params=params, timeout=self.timeout)
         response.raise_for_status()
@@ -110,13 +147,31 @@ class NCIThesaurusTool(BaseTool):
                 }
             )
 
+        total = data.get("total", len(results))
+        try:
+            total = int(total)
+        except (TypeError, ValueError):
+            total = len(results)
+        returned_count = len(results)
+        has_more = offset + returned_count < total
+
         return {
             "status": "success",
             "data": results,
             "metadata": {
                 "source": "NCI Thesaurus (NCIt)",
-                "total_results": data.get("total", len(results)),
-                "query": term,
+                "total_results": total,
+                "returned_count": returned_count,
+                "query": term.strip(),
+                "match_type": match_type,
+                "offset": offset,
+                "page_size": page_size,
+                "has_more": has_more,
+                "next_offset": (
+                    offset + returned_count if returned_count and has_more else None
+                ),
+                "truncated": has_more,
+                "result_set_complete": not has_more,
             },
         }
 
@@ -135,17 +190,53 @@ class NCIThesaurusTool(BaseTool):
 
         # Extract definition
         definitions = data.get("definitions", [])
-        definition = definitions[0].get("definition") if definitions else None
+        # Four definitions for C3224, from NCI-GLOSS, CDISC, NICHD and NCI,
+        # and `definitions[0]` is the patient-facing glossary one. NCI is the
+        # thesaurus's own source, so it is preferred and the source is
+        # reported; all four are returned beside it, because which body
+        # wrote a definition is part of what the definition is.
+        definition_rows = [
+            {
+                "definition": row.get("definition"),
+                "source": row.get("source"),
+                "type": row.get("type"),
+                "code": row.get("code"),
+            }
+            for row in definitions
+            if isinstance(row, dict) and row.get("definition")
+        ]
+        preferred_definition = next(
+            (row for row in definition_rows if (row.get("source") or "") == "NCI"),
+            definition_rows[0] if definition_rows else None,
+        )
+        definition = (
+            preferred_definition.get("definition") if preferred_definition else None
+        )
+        definition_source = (
+            preferred_definition.get("source") if preferred_definition else None
+        )
 
         # Extract synonyms
         synonyms_raw = data.get("synonyms", [])
         synonyms = []
         for s in synonyms_raw:
+            # `termType` is the term's role WITHIN its source terminology and
+            # NCIt's `type` is the annotation property the synonym came from.
+            # They are not interchangeable: C3224 has ten rows with
+            # termType "PT" -- each the preferred term of a different source
+            # -- and exactly one with type "Preferred_Name", which is NCIt's
+            # own. That one and the Display_Name row carry no termType at
+            # all, so the old row reported them as {"type": null,
+            # "source": null} and nothing marked the concept's actual name.
             synonyms.append(
                 {
                     "name": s.get("name", ""),
                     "type": s.get("termType"),
                     "source": s.get("source"),
+                    "annotation_property": s.get("type"),
+                    "annotation_property_code": s.get("typeCode"),
+                    "is_preferred_name": s.get("type") == "Preferred_Name",
+                    "is_display_name": s.get("type") == "Display_Name",
                 }
             )
 
@@ -157,6 +248,9 @@ class NCIThesaurusTool(BaseTool):
                 {
                     "type": p.get("type", ""),
                     "value": p.get("value", ""),
+                    # The P-code NCIt and its downstream datasets key on; the
+                    # readable type beside it is the label, not the id.
+                    "code": p.get("code"),
                 }
             )
 
@@ -166,6 +260,9 @@ class NCIThesaurusTool(BaseTool):
                 "code": data.get("code", ""),
                 "name": data.get("name", ""),
                 "definition": definition,
+                "definition_source": definition_source,
+                "definitions": definition_rows,
+                "definition_count": len(definition_rows),
                 "synonyms": synonyms,
                 "properties": properties,
             },

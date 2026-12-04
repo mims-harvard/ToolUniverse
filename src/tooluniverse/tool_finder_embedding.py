@@ -582,6 +582,7 @@ class ToolFinderEmbedding(BaseTool):
 
         Returns
             str or tuple:
+
                 - If return_call_result is False: Tool prompts as a formatted string
                 - If return_call_result is True: Tuple of (tool_prompts, tool_names)
 
@@ -660,6 +661,7 @@ class ToolFinderEmbedding(BaseTool):
 
         Args:
             arguments (dict): Dictionary containing:
+
                 - description (str, optional): Query message to find tools for (maps to 'message')
                 - limit (int, optional): Number of tools to return (maps to 'rag_num'). Defaults to 5.
                 - picked_tool_names (list, optional): Pre-selected tool names to process

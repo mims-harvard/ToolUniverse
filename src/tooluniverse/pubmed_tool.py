@@ -5,6 +5,7 @@ from .http_utils import redact_url_secrets, request_with_retry
 from .ncbi_eutils_tool import esearch_query_disclosure
 from .provider_rate_limit import enforce_provider_rate_limit
 from .tool_registry import register_tool
+from .utils import hoist_error
 
 
 def _clean_doi(value: Any) -> str:
@@ -403,17 +404,23 @@ class PubMedRESTTool(BaseRESTTool):
                     abstract_parts.append(f"{label}: {text}" if label else text)
             abstract = " ".join(abstract_parts)
 
-            # Authors (first 10)
+            # Complete author list, including consortium/collective authors.
             authors = []
-            for au in (art.findall("AuthorList/Author") or [])[:10]:
+            for au in art.findall("AuthorList/Author") or []:
                 last, fore = au.findtext("LastName", ""), au.findtext("ForeName", "")
-                name = f"{last} {fore}".strip() if last else fore
+                collective = au.findtext("CollectiveName", "")
+                name = (f"{last} {fore}".strip() if last else fore) or collective
                 if not name:
                     continue
                 entry = {"name": name}
-                aff = _text(au, ".//Affiliation")
-                if aff:
-                    entry["affiliation"] = aff
+                affiliations = [
+                    "".join(aff.itertext()).strip()
+                    for aff in au.findall("AffiliationInfo/Affiliation")
+                    if "".join(aff.itertext()).strip()
+                ]
+                if affiliations:
+                    entry["affiliation"] = affiliations[0]
+                    entry["affiliations"] = affiliations
                 authors.append(entry)
 
             journal_el = art.find("Journal")
@@ -463,6 +470,7 @@ class PubMedRESTTool(BaseRESTTool):
                 "title": title,
                 "abstract": abstract or None,
                 "authors": authors,
+                "author_count": len(authors),
                 "journal": journal or None,
                 "pub_date": pub_date,
                 "pub_year": pub_year,
@@ -609,11 +617,10 @@ class PubMedRESTTool(BaseRESTTool):
                 # Check for API errors in response
                 if "ERROR" in data:
                     error_msg = data.get("ERROR", "Unknown API error")
-                    return {
-                        "status": "error",
-                        "data": f"NCBI API error: {error_msg[:200]}",
-                        "url": redact_url_secrets(response.url),
-                    }
+                    return hoist_error(
+                        f"NCBI API error: {error_msg[:200]}",
+                        url=redact_url_secrets(response.url),
+                    )
 
                 # For esearch responses, extract ID list and fetch summaries
                 if "esearchresult" in data:

@@ -1,7 +1,7 @@
 """
 RGD_search_genes
 
-Search for rat genes by symbol or keyword in the Rat Genome Database. Returns matching genes with...
+Search rat, human, or mouse genes through RGD/Alliance by symbol or keyword. Returns IDs, symbols...
 """
 
 from typing import Any, Optional, Callable
@@ -15,9 +15,9 @@ def RGD_search_genes(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> list[Any] | dict[str, Any]:
     """
-    Search for rat genes by symbol or keyword in the Rat Genome Database. Returns matching genes with...
+    Search rat, human, or mouse genes through RGD/Alliance by symbol or keyword. Returns IDs, symbols...
 
     Parameters
     ----------
@@ -34,7 +34,7 @@ def RGD_search_genes(
 
     Returns
     -------
-    Any
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

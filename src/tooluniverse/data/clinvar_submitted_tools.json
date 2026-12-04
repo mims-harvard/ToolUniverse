@@ -2,7 +2,7 @@
   {
     "type": "ClinVarSubmittedRecordsTool",
     "name": "ClinVar_get_submitted_records",
-    "description": "Retrieve the individual per-submitter assertions (SCV / ClinicalAssertion records) for a ClinVar variant. Unlike ClinVar_search_variants / ClinVar_get_variant_details / ClinVar_get_clinical_significance (which use esummary and return only the single AGGREGATE germline classification), this tool calls NCBI eutils efetch (rettype=vcv) and parses the full VariationArchive XML to expose every submitter's own classification, review status, condition and last-evaluated date. Use this when you need to see who classified a variant and how (e.g. to inspect conflicting interpretations behind a 'Conflicting classifications of pathogenicity' aggregate). Keyless NCBI endpoint.",
+    "description": "Retrieve the individual per-submitter assertions (SCV / ClinicalAssertion records) for a ClinVar variant. Unlike ClinVar_search_variants / ClinVar_get_variant_details / ClinVar_get_clinical_significance (which use esummary and return only the single AGGREGATE germline classification), this tool calls NCBI eutils efetch (rettype=vcv) and parses the full VariationArchive XML to expose every submitter's own classification, review status, condition and last-evaluated date. Use this when you need to see who classified a variant and how (e.g. to inspect conflicting interpretations behind a 'Conflicting classifications of pathogenicity' aggregate). Keyless NCBI endpoint. Each submission also carries whether ClinVar counted it in the aggregate classification (contributes_to_aggregate_classification), how the observation was collected, the allele origin and affected status, the assertion method and cited PubMed ids, and -- where the submitter gave them -- sex, age bounds and HPO clinical features.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -113,6 +113,149 @@
                       "null"
                     ],
                     "description": "Date the submitter last evaluated the classification (YYYY-MM-DD)."
+                  },
+                  "submitter_org_id": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "ClinVar organization id for the submitter."
+                  },
+                  "submitter_category": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "e.g. laboratory, clinic, resource."
+                  },
+                  "submission_date": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Date this assertion was submitted."
+                  },
+                  "date_last_updated": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Date this assertion was last updated."
+                  },
+                  "contributes_to_aggregate_classification": {
+                    "type": [
+                      "boolean",
+                      "null"
+                    ],
+                    "description": "Whether ClinVar counted this submission in the record-level aggregate_classification -- the C/N badge in the ClinVar UI. Submissions that disagree with the aggregate are often the ones excluded, so a caller comparing submitters needs it. On VCV000013961, 23 of 45 submissions contribute."
+                  },
+                  "assertion_method": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "The guideline the submitter classified under, e.g. 'ACMG Guidelines, 2015'."
+                  },
+                  "citations": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "PubMed ids this submission's classification cites."
+                  },
+                  "collection_methods": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "How the observation was made, e.g. 'clinical testing', 'literature only', 'curation'. Present on every submission of VCV000013961."
+                  },
+                  "origins": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Allele origin as the submitter reported it, e.g. 'germline', 'somatic', 'unknown'."
+                  },
+                  "affected_status": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Whether the observed individuals were affected: 'yes', 'no', 'unknown'."
+                  },
+                  "sex": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Reported sex of the observed individuals, when given."
+                  },
+                  "ages": {
+                    "type": "array",
+                    "description": "Reported age bounds, when given. ClinVar sends minimum and maximum as separate entries.",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "'minimum' or 'maximum'."
+                        },
+                        "value": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "unit": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "e.g. 'years'."
+                        }
+                      }
+                    }
+                  },
+                  "clinical_features": {
+                    "type": "array",
+                    "description": "Phenotypes observed in the submitted case, as HPO cross-references. Measured on VCV000013961: 11 features across 2 of 45 submissions, and every one of them carries an hpo_id with a null name -- ClinVar's Trait element holds only <XRef DB=\"HP\" ID=\"...\"/> and no <Name>, so the human-readable label is not in this record to return. Resolve it with HPO_get_term if you need it.",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "Human-readable phenotype label. Usually null: ClinVar submitters give the HPO id without a Name element, and this field is that element, not a lookup. A null here means ClinVar did not send a label, NOT that the phenotype is unnamed -- pass hpo_id to HPO_get_term for the term name."
+                        },
+                        "hpo_id": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "Human Phenotype Ontology id, e.g. HP:0000543."
+                        },
+                        "status": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "e.g. 'present'."
+                        }
+                      }
+                    }
+                  },
+                  "families_with_variant": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Number of families reported with the variant, when given."
                   }
                 }
               }
@@ -157,7 +300,7 @@
   },
   {
     "name": "ClinVar_search_by_region",
-    "description": "Find ClinVar variants that OVERLAP a genomic region, including large copy-number variants that begin far outside it. Use this for 'which variant is located at chr:start-end' questions: Entrez's chrpos search matches a variant's START position, so a narrow window misses a pathogenic CNV that spans the region but starts megabases upstream (an 11 bp search at chr7:155593770-155593780 returns nothing, though a 1.5 Mb pathogenic loss covers it). The search therefore widens the window upstream by 'margin' and keeps only records whose span genuinely overlaps; records Entrez indexes as single-base are excluded from the upstream part of that window, since a one-base variant starting outside the region cannot reach into it. Results are sorted smallest span first, so the most specific overlapping variant comes first. Completeness is reported, not assumed: 'total_available' is Entrez's own count for the search, 'n_candidates' is how many of those records were actually fetched and checked for overlap, and 'truncated' is true (with a 'truncation_note') when the second number is smaller than the first -- in that case an empty or short 'variants' list is NOT evidence that nothing overlaps the region.",
+    "description": "Find ClinVar variants that OVERLAP a genomic region, including large copy-number variants that begin far outside it. Use this for 'which variant is located at chr:start-end' questions: Entrez's chrpos search matches a variant's START position, so a narrow window misses a pathogenic CNV that spans the region but starts megabases upstream (an 11 bp search at chr7:155593770-155593780 returns nothing, though a 1.5 Mb pathogenic loss covers it). The search therefore widens the window upstream by 'margin' and keeps only records whose span genuinely overlaps; records Entrez indexes as single-base are excluded from the upstream part of that window, since a one-base variant starting outside the region cannot reach into it. Results are sorted smallest span first within each candidate page. Completeness is reported, not assumed: 'total_available' (also 'candidate_total') is Entrez's own count for the search, 'n_candidates' is how many of those records were fetched and checked for overlap in this candidate page, and 'truncated' is true (with a 'truncation_note') when the second number is smaller than the first -- in that case an empty or short 'variants' list is NOT evidence that nothing overlaps the region. Pagination is two-dimensional: exhaust next_result_offset within the current candidate page, then advance next_candidate_offset; aggregate every candidate page before making global completeness or smallest-span claims.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -197,8 +340,29 @@
         },
         "max_results": {
           "type": "integer",
-          "description": "Maximum overlapping variants to return; the full number found is reported as 'n_overlapping'. Default 50.",
-          "default": 50
+          "description": "Maximum overlapping variants to return from this candidate page; the full number found in the page is reported as 'n_overlapping'. Default 50.",
+          "default": 50,
+          "minimum": 1,
+          "maximum": 500
+        },
+        "result_offset": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0,
+          "description": "Offset within overlaps found in the current candidate page. Follow next_result_offset first."
+        },
+        "candidate_limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500,
+          "default": 500,
+          "description": "Number of Entrez candidates to inspect in this page."
+        },
+        "candidate_offset": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0,
+          "description": "Entrez candidate offset. Advance to next_candidate_offset after exhausting result pages."
         }
       },
       "required": []
@@ -284,6 +448,78 @@
                       "null"
                     ],
                     "description": "Aggregate germline classification, e.g. 'Pathogenic'."
+                  },
+                  "genes": {
+                    "type": "array",
+                    "description": "The genes the variant covers, capped at GENES_PER_OVERLAP_ROW. A 668 kb pathogenic deletion hits five of them and a 30 kb one hits SHH; the span alone said neither",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "symbol": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "Gene symbol"
+                        },
+                        "gene_id": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "NCBI Gene id, the field a caller joins on"
+                        },
+                        "strand": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "+ or -"
+                        },
+                        "source": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "'submitted' when the submitter asserted the gene, 'calculated' when ClinVar derived it from the coordinates - a different claim"
+                        }
+                      }
+                    }
+                  },
+                  "gene_count": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "description": "How many genes the record lists, before the cap. ClinVar 147398 lists 696"
+                  },
+                  "genes_truncated": {
+                    "type": [
+                      "boolean",
+                      "null"
+                    ],
+                    "description": "True when the cap applied"
+                  },
+                  "review_status": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "How well-reviewed the classification is, e.g. 'criteria provided, single submitter'"
+                  },
+                  "accession": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "ClinVar accession, e.g. VCV001807779 - how the record is cited and fetched"
+                  },
+                  "accession_version": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "That accession with its version"
                   }
                 }
               }
@@ -291,6 +527,62 @@
             "note": {
               "type": "string",
               "description": "How the widened-window search works and what the counts mean."
+            },
+            "returned": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Overlapping variants in this page"
+            },
+            "result_offset": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Offset into the overlapping set"
+            },
+            "result_has_more": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "Whether more overlapping variants remain"
+            },
+            "candidate_total": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Candidates Entrez reports for the term"
+            },
+            "candidate_offset": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Offset into the candidate set"
+            },
+            "candidate_returned": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Candidates fetched in this call"
+            },
+            "candidate_has_more": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "Whether more candidates remain to inspect"
+            },
+            "matched_in_candidate_page": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "How many of this candidate page overlapped the region"
             }
           },
           "required": [

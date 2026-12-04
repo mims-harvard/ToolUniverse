@@ -29,9 +29,9 @@ msgid ""
 "**Configuration File**: ``uspto_tools.json`` **Tool Type**: Local **Tools"
 " Count**: 6"
 msgstr ""
-"**配置文件**：``uspto_tools.json``  \n"
-"**工具类型**：本地  \n"
-"**工具数量**：6"
+"**配置文件**\\ ：``uspto_tools.json``  \n"
+"**工具类型**\\ ：本地  \n"
+"**工具数量**\\ ：6"
 
 #: ../../tools/uspto_tools.rst:8 b7aa00522474496c835dca597da16e79
 msgid ""
@@ -45,7 +45,7 @@ msgstr "可用工具"
 
 #: ../../tools/uspto_tools.rst:14 6e01f4bc081845d2b25cda55291bbabd
 msgid "**get_associated_documents_metadata** (Type: USPTOOpenDataPortalTool)"
-msgstr "**get_associated_documents_metadata**（类型：USPTOOpenDataPortalTool）"
+msgstr "**get_associated_documents_metadata**\\ （类型：USPTOOpenDataPortalTool）"
 
 #: ../../tools/uspto_tools.rst:16 153d8f96f8a54058ab4301748657d04f
 msgid ""
@@ -68,7 +68,7 @@ msgstr "**工具信息：**"
 
 #: ../../tools/uspto_tools.rst:22 bb2714933b054471ba655f26efe9ea0e
 msgid "**Name**: ``get_associated_documents_metadata``"
-msgstr "**名称**：``get_associated_documents_metadata``"
+msgstr "**名称**\\ ：``get_associated_documents_metadata``"
 
 #: ../../tools/uspto_tools.rst:23 ../../tools/uspto_tools.rst:54
 #: ../../tools/uspto_tools.rst:85 ../../tools/uspto_tools.rst:116
@@ -77,13 +77,13 @@ msgstr "**名称**：``get_associated_documents_metadata``"
 #: 2ebca52d3ad94c11aac0003cf0091fe7 5747044de2a949fca0b53e5ef919e97e
 #: 5a1cc51bc3b64ed6a7c58d44f7c091ab b2bf5704a7c640228dc462a3cc90f041
 msgid "**Type**: ``USPTOOpenDataPortalTool``"
-msgstr "**类型**：``USPTOOpenDataPortalTool``"
+msgstr "**类型**\\ ：``USPTOOpenDataPortalTool``"
 
 #: ../../tools/uspto_tools.rst:24 b9879fd246c44088aff345e6f7523905
 msgid ""
 "**Description**: Obtains metadata for documents associated with an "
 "application, such as publications and grants."
-msgstr "**描述**：获取与应用程序相关的文档元数据，例如出版物和资助信息。"
+msgstr "**描述**\\ ：获取与应用程序相关的文档元数据，例如出版物和资助信息。"
 
 #: ../../tools/uspto_tools.rst:26 ../../tools/uspto_tools.rst:57
 #: ../../tools/uspto_tools.rst:88 ../../tools/uspto_tools.rst:119
@@ -103,7 +103,7 @@ msgstr "**参数：**"
 msgid ""
 "``applicationNumberText`` (string) (required) The application number of "
 "the patent."
-msgstr "``applicationNumberText``（字符串）（可选）专利的申请号。"
+msgstr "``applicationNumberText``\\ （字符串）（可选）专利的申请号。"
 
 #: ../../tools/uspto_tools.rst:31 ../../tools/uspto_tools.rst:62
 #: ../../tools/uspto_tools.rst:93 ../../tools/uspto_tools.rst:124
@@ -116,7 +116,7 @@ msgstr "**示例用法：**"
 
 #: ../../tools/uspto_tools.rst:45 2987813745e140988e4b81117ce47894
 msgid "**get_patent_application_metadata** (Type: USPTOOpenDataPortalTool)"
-msgstr "**get_patent_application_metadata**（类型：USPTOOpenDataPortalTool）"
+msgstr "**get_patent_application_metadata**\\ （类型：USPTOOpenDataPortalTool）"
 
 #: ../../tools/uspto_tools.rst:47 53193aad5c804a6fae10be71fe959ac2
 msgid ""
@@ -136,11 +136,11 @@ msgstr "**名称**: ``get_patent_application_metadata``"
 msgid ""
 "**Description**: Retrieves only the metadata for a specific patent "
 "application by its application number."
-msgstr "**描述**：根据申请号仅检索特定专利申请的元数据。"
+msgstr "**描述**\\ ：根据申请号仅检索特定专利申请的元数据。"
 
 #: ../../tools/uspto_tools.rst:76 ff38059345fb46489e11c597a0319951
 msgid "**get_patent_continuity_data** (Type: USPTOOpenDataPortalTool)"
-msgstr "**get_patent_continuity_data**（类型：USPTOOpenDataPortalTool）"
+msgstr "**get_patent_continuity_data**\\ （类型：USPTOOpenDataPortalTool）"
 
 #: ../../tools/uspto_tools.rst:78 c9e6b424441d40d9b295cd8a1983ad83
 msgid ""
@@ -160,11 +160,11 @@ msgstr "**名称**: ``get_patent_continuity_data``"
 msgid ""
 "**Description**: Fetches the parent and child continuity data for a "
 "patent application, showing its relationship to other applications."
-msgstr "**描述**：获取专利申请的父项和子项连续性数据，显示其与其他申请的关系。"
+msgstr "**描述**\\ ：获取专利申请的父项和子项连续性数据，显示其与其他申请的关系。"
 
 #: ../../tools/uspto_tools.rst:107 5468ad8a55b349cb9aa8a4abd2eea845
 msgid "**get_patent_foreign_priority_data** (Type: USPTOOpenDataPortalTool)"
-msgstr "**get_patent_foreign_priority_data**（类型：USPTOOpenDataPortalTool）"
+msgstr "**get_patent_foreign_priority_data**\\ （类型：USPTOOpenDataPortalTool）"
 
 #: ../../tools/uspto_tools.rst:109 5adbef29e3354a65b3a02a6fbe18b685
 msgid ""
@@ -184,11 +184,11 @@ msgstr "**名称**: ``get_patent_foreign_priority_data``"
 msgid ""
 "**Description**: Accesses information about any foreign priority claims "
 "associated with an application."
-msgstr "**描述**：访问与申请相关的任何外国优先权声明信息。"
+msgstr "**描述**\\ ：访问与申请相关的任何外国优先权声明信息。"
 
 #: ../../tools/uspto_tools.rst:138 648564296f3d443da2bd20072ebb89eb
 msgid "**get_patent_overview_by_text_query** (Type: USPTOOpenDataPortalTool)"
-msgstr "**get_patent_overview_by_text_query**（类型：USPTOOpenDataPortalTool）"
+msgstr "**get_patent_overview_by_text_query**\\ （类型：USPTOOpenDataPortalTool）"
 
 #: ../../tools/uspto_tools.rst:140 f166d167184a4cee9c458759290a2532
 msgid ""
@@ -202,7 +202,7 @@ msgstr "get_patent_overview_by_text_query 工具规格说明"
 
 #: ../../tools/uspto_tools.rst:146 6e7dbd822ff340eeb3b9d1f89ba8a304
 msgid "**Name**: ``get_patent_overview_by_text_query``"
-msgstr "**名称**：``get_patent_overview_by_text_query``"
+msgstr "**名称**\\ ：``get_patent_overview_by_text_query``"
 
 #: ../../tools/uspto_tools.rst:148 18683ae33af6491188fba38bca020a30
 msgid ""
@@ -217,7 +217,7 @@ msgid ""
 "number, filing date, grant date, invention title, and CPC "
 "classifications."
 msgstr ""
-"**描述**：使用格式为 `applicationMetaData.inventionTitle:your_search_term` "
+"**描述**\\ ：使用格式为 `applicationMetaData.inventionTitle:your_search_term` "
 "的查询字符串搜索专利申请概览，其中 your_search_term 是您要搜索的大小写不敏感的关键词或短语。如果 "
 "your_search_term "
 "是多词短语，必须使用转义的双引号括起来以实现精确匹配。该工具支持结果的排序、偏移和筛选。返回每个申请的重要元数据字段列表，包括申请号、申请日期、授权日期、发明名称及"
@@ -228,13 +228,13 @@ msgstr ""
 msgid ""
 "``query`` (string) (required) Keyword or keyphrase to search for in the "
 "patent application title. This field is required."
-msgstr "``query``（字符串）（可选）用于在专利申请标题中搜索的关键词或关键短语。此字段为必填项。"
+msgstr "``query``\\ （字符串）（可选）用于在专利申请标题中搜索的关键词或关键短语。此字段为必填项。"
 
 #: ../../tools/uspto_tools.rst:155 632f4b2439234c41a7a57e617bc36cdc
 msgid ""
 "``exact_match`` (boolean) (optional) If true, the search will only return"
 " results that exactly match the provided query. Default is false."
-msgstr "``exact_match``（布尔值）（可选）如果为 true，搜索将仅返回与提供的查询完全匹配的结果。默认值为 false。"
+msgstr "``exact_match``\\ （布尔值）（可选）如果为 true，搜索将仅返回与提供的查询完全匹配的结果。默认值为 false。"
 
 #: ../../tools/uspto_tools.rst:158 f90ec475b974421a8aa53397fb211319
 msgid ""
@@ -243,20 +243,20 @@ msgid ""
 "'asc' or 'desc' for ascending or descending by date, respectively. For "
 "example: 'filingDate desc'"
 msgstr ""
-"``sort``（字符串）（可选） 按以下字段之一对结果进行排序：filingDate 或 "
+"``sort``\\ （字符串）（可选） 按以下字段之一对结果进行排序：filingDate 或 "
 "grantDate。字段名称后跟一个空格及“asc”或“desc”，分别表示按日期升序或降序。例如：'filingDate desc'"
 
 #: ../../tools/uspto_tools.rst:161 601065f185ed46788bc826c3f2810b4c
 msgid ""
 "``offset`` (integer) (optional) The starting position (zero-indexed) of "
 "the result set. Default is 0."
-msgstr "``offset``（整数）（可选）结果集的起始位置（从零开始计数）。默认值为0。"
+msgstr "``offset``\\ （整数）（可选）结果集的起始位置（从零开始计数）。默认值为0。"
 
 #: ../../tools/uspto_tools.rst:164 24f330960a104dde9e26c83bbe565095
 msgid ""
 "``limit`` (integer) (optional) The maximum number of results to return. "
 "Default is 25."
-msgstr "``limit``（整数）（可选） 返回的最大结果数量。默认值为25。"
+msgstr "``limit``\\ （整数）（可选） 返回的最大结果数量。默认值为25。"
 
 #: ../../tools/uspto_tools.rst:167 cd3f01fe7d4848e3b4fb62d0f6c3ed6e
 msgid ""
@@ -266,13 +266,13 @@ msgid ""
 "value in YYYY-MM-DD format. For example: 'grantDate "
 "2010-01-01:2011-01-01'"
 msgstr ""
-"``rangeFilters``（字符串）（可选）限制结果在以下字段之一指定的日期范围内：filingDate 或 "
+"``rangeFilters``\\ （字符串）（可选）限制结果在以下字段之一指定的日期范围内：filingDate 或 "
 "grantDate。请提供字段名称、一个空格，以及用冒号分隔的起始和结束日期，格式为 YYYY-MM-DD。例如：'grantDate "
 "2010-01-01:2011-01-01'"
 
 #: ../../tools/uspto_tools.rst:184 ef98720ab4e84b3ba15b989bffd7b272
 msgid "**get_patent_term_adjustment_data** (Type: USPTOOpenDataPortalTool)"
-msgstr "**get_patent_term_adjustment_data**（类型：USPTOOpenDataPortalTool）"
+msgstr "**get_patent_term_adjustment_data**\\ （类型：USPTOOpenDataPortalTool）"
 
 #: ../../tools/uspto_tools.rst:186 10e288a4427744508c2f5a17cc4785c1
 msgid "Obtains the patent term adjustment details for a given application number."
@@ -284,13 +284,13 @@ msgstr "get_patent_term_adjustment_data 工具规范"
 
 #: ../../tools/uspto_tools.rst:192 041a58a012b4464885e184cf40619834
 msgid "**Name**: ``get_patent_term_adjustment_data``"
-msgstr "**名称**：``get_patent_term_adjustment_data``"
+msgstr "**名称**\\ ：``get_patent_term_adjustment_data``"
 
 #: ../../tools/uspto_tools.rst:194 37f25a12934f45e8af07536fc002aaee
 msgid ""
 "**Description**: Obtains the patent term adjustment details for a given "
 "application number."
-msgstr "**描述**：获取指定申请号的专利期限调整详情。"
+msgstr "**描述**\\ ：获取指定申请号的专利期限调整详情。"
 
 #: ../../tools/uspto_tools.rst:215 a6e247ba41a94044b93bb8ed886af588
 msgid "Navigation"

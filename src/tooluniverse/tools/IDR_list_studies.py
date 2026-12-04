@@ -9,13 +9,13 @@ from ._shared_client import get_shared_client
 
 
 def IDR_list_studies(
-    limit: Optional[int] = None,
-    offset: Optional[int] = None,
+    limit: Optional[int] = 25,
+    offset: Optional[int] = 0,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
     List imaging studies (projects) from the Image Data Resource (IDR), the public repository for ref...
 
@@ -34,7 +34,7 @@ def IDR_list_studies(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

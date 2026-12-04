@@ -48,13 +48,6 @@ def _err(message: str, **extra: Any) -> Dict[str, Any]:
     return out
 
 
-def _as_int(value: Any, default: int) -> int:
-    try:
-        return int(value)
-    except (TypeError, ValueError):
-        return default
-
-
 def _detail_snippet(resp: requests.Response) -> str:
     """Extract the API's JSON ``detail`` message if present, else raw text."""
     try:
@@ -214,11 +207,13 @@ def _get(path: str, params: Dict[str, Any] | None = None):
                     ),
                 },
                 "page_size": {
-                    "type": ["integer", "string"],
+                    "type": "integer",
+                    "minimum": 1,
                     "description": "Results per page (default 20).",
                 },
                 "page": {
-                    "type": ["integer", "string"],
+                    "type": "integer",
+                    "minimum": 0,
                     "description": "Zero-based page index (default 0).",
                 },
             },
@@ -248,6 +243,9 @@ def _get(path: str, params: Dict[str, Any] | None = None):
                                 "total_page": {"type": ["integer", "null"]},
                                 "total_item": {"type": ["integer", "null"]},
                                 "returned_count": {"type": ["integer", "null"]},
+                                "has_more": {"type": ["boolean", "null"]},
+                                "next_page": {"type": ["integer", "null"]},
+                                "result_set_complete": {"type": ["boolean", "null"]},
                                 "filters": {"type": "object"},
                             },
                         },
@@ -308,7 +306,10 @@ class AMPSphereSearchAmpsTool(BaseTool):
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         arguments = arguments or {}
 
-        if arguments.get("list_options"):
+        list_options = arguments.get("list_options", False)
+        if not isinstance(list_options, bool):
+            return _err("list_options must be a boolean")
+        if list_options:
             payload, error = _get("/all_available_options")
             if error is not None:
                 return error
@@ -330,15 +331,21 @@ class AMPSphereSearchAmpsTool(BaseTool):
         filters: Dict[str, Any] = {}
         for arg_key, api_key in self._PARAM_MAP.items():
             if _provided(arg_key):
-                params[api_key] = str(arguments[arg_key]).strip()
+                if not isinstance(arguments[arg_key], str):
+                    return _err(f"{arg_key} must be a string")
+                params[api_key] = arguments[arg_key].strip()
                 filters[arg_key] = params[api_key]
 
-        page_size = _as_int(arguments.get("page_size", 20), 20)
-        page = _as_int(arguments.get("page", 0), 0)
-        if page_size <= 0:
-            page_size = 20
-        if page < 0:
-            page = 0
+        page_size = arguments.get("page_size", 20)
+        page = arguments.get("page", 0)
+        if (
+            isinstance(page_size, bool)
+            or not isinstance(page_size, int)
+            or page_size < 1
+        ):
+            return _err("page_size must be a positive integer")
+        if isinstance(page, bool) or not isinstance(page, int) or page < 0:
+            return _err("page must be a non-negative integer")
         params["page_size"] = page_size
         params["page"] = page
 
@@ -351,6 +358,14 @@ class AMPSphereSearchAmpsTool(BaseTool):
 
         info = payload.get("info") or {}
         records = payload.get("data") or []
+        current_page = info.get("currentPage")
+        total_pages = info.get("totalPage")
+        total_items = info.get("totalItem")
+        has_more = bool(
+            isinstance(current_page, int)
+            and isinstance(total_pages, int)
+            and current_page + 1 < total_pages
+        )
         return {
             "status": "success",
             "data": records,
@@ -358,11 +373,20 @@ class AMPSphereSearchAmpsTool(BaseTool):
                 "source": _SOURCE,
                 "url": f"{_BASE_URL}/amps",
                 "mode": "search",
-                "current_page": info.get("currentPage"),
+                "current_page": current_page,
                 "page_size": info.get("pageSize"),
-                "total_page": info.get("totalPage"),
-                "total_item": info.get("totalItem"),
+                "total_page": total_pages,
+                "total_item": total_items,
                 "returned_count": len(records),
+                "has_more": has_more,
+                "next_page": current_page + 1 if has_more else None,
+                "truncated": bool((current_page or 0) > 0 or has_more),
+                "result_set_complete": bool(
+                    current_page == 0
+                    and isinstance(total_items, int)
+                    and len(records) == total_items
+                ),
+                "pagination_stalled": bool(has_more and not records),
                 "filters": filters,
             },
         }
@@ -739,5 +763,392 @@ class AMPSphereGetAmpFeaturesTool(BaseTool):
                 "source": _SOURCE,
                 "url": url,
                 "accession": accession,
+            },
+        }
+
+
+@register_tool(
+    "AMPSphereStatisticsTool",
+    config={
+        "name": "AMPSphere_get_statistics",
+        "type": "AMPSphereStatisticsTool",
+        "description": (
+            "Get AMPSphere's catalogue-wide totals from /v1/statistics: how "
+            "many AMPs the resource holds (num_amps), how many predicted smORF "
+            "genes they were called from (num_genes), how many SPHERE families "
+            "they cluster into (num_families), and how many habitats, genomes "
+            "and metagenomes they were surveyed across. Use it to size the "
+            "resource before a filtered search, to report a denominator "
+            "alongside a hit count, or to check whether a cached figure is "
+            "still current -- the other AMPSphere tools quote 863,498 AMPs in "
+            "their descriptions and that number comes from here. Takes no "
+            "parameters. Keyless AMPSphere REST API."
+        ),
+        "parameter": {"type": "object", "properties": {}, "required": []},
+        "return_schema": {
+            "type": "object",
+            "properties": {
+                "status": {"type": "string", "description": '"success" or "error".'},
+                "data": {
+                    "type": "object",
+                    "properties": {
+                        "num_amps": {
+                            "type": "integer",
+                            "description": "Antimicrobial peptides in the catalogue.",
+                        },
+                        "num_genes": {
+                            "type": "integer",
+                            "description": "Predicted smORF genes the AMPs were called from.",
+                        },
+                        "num_families": {
+                            "type": "integer",
+                            "description": "SPHERE families the AMPs cluster into.",
+                        },
+                        "num_habitats": {
+                            "type": "integer",
+                            "description": "Distinct habitat labels represented.",
+                        },
+                        "num_genomes": {
+                            "type": "integer",
+                            "description": "Genomes contributing at least one AMP.",
+                        },
+                        "num_metagenomes": {
+                            "type": "integer",
+                            "description": "Metagenomes contributing at least one AMP.",
+                        },
+                    },
+                },
+                "metadata": {"type": "object"},
+                "error": {"type": "string"},
+            },
+        },
+        "test_examples": [{}],
+        "label": ["AMPSphere", "Statistics", "Catalogue", "AMP", "Peptide"],
+        "metadata": {
+            "tags": [
+                "antimicrobial peptide",
+                "AMP",
+                "AMPSphere",
+                "statistics",
+                "catalogue size",
+            ],
+            "estimated_execution_time": "1-3 seconds",
+        },
+    },
+)
+class AMPSphereStatisticsTool(BaseTool):
+    """Catalogue-wide totals, which no other AMPSphere tool exposed.
+
+    `/v1/statistics` is the only place the resource states its own size, and
+    three tool descriptions quote one of its numbers (863,498 AMPs) as a
+    literal. A caller that wants the denominator for a hit count, or that
+    wants to know whether the literal is still true, had no way to ask.
+    """
+
+    def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
+        url = f"{_BASE_URL}/statistics"
+        payload, error = _get("/statistics")
+        if error is not None:
+            return error
+
+        if not isinstance(payload, dict) or "num_amps" not in payload:
+            return _err("AMPSphere /v1/statistics returned no totals.", url=url)
+
+        return {
+            "status": "success",
+            "data": payload,
+            "metadata": {"source": _SOURCE, "url": url},
+        }
+
+
+@register_tool(
+    "AMPSphereCopredictionTool",
+    config={
+        "name": "AMPSphere_get_amp_coprediction",
+        "type": "AMPSphereCopredictionTool",
+        "description": (
+            "Get the per-predictor antimicrobial scores for one AMPSphere "
+            "peptide: how each of the seven independent AMP predictors scored "
+            "it (APIN, AI4AMP, AMPScanner2, AMPlify, ampir, Macrel, amPEPpy). "
+            "AMPSphere's own membership is a Macrel call, and the predictors "
+            "DISAGREE -- AMP10.000_000 reads 1.0 from APIN and 0.989 from "
+            "AI4AMP but 0.604 from Macrel and 0.601 from amPEPpy -- so this is "
+            "the evidence for the question the resource exists to answer, and "
+            "it was not reachable from any tool. Treat a peptide scored high "
+            "by one predictor and low by six as weakly supported. Keyless "
+            "AMPSphere REST API (/v1/amps/{accession}/coprediction)."
+        ),
+        "parameter": {
+            "type": "object",
+            "properties": {
+                "accession": {
+                    "type": "string",
+                    "description": "AMPSphere AMP accession. Example: 'AMP10.000_000'.",
+                }
+            },
+            "required": ["accession"],
+        },
+        "return_schema": {
+            "oneOf": [
+                {
+                    "type": "object",
+                    "properties": {
+                        "accession": {"type": "string"},
+                        "predictions": {
+                            "type": "array",
+                            "description": "One entry per predictor, as returned.",
+                            "items": {
+                                "type": "object",
+                                "properties": {
+                                    "predictor": {
+                                        "type": "string",
+                                        "description": "APIN, AI4AMP, AMPScanner2, AMPlify, ampir, Macrel or amPEPpy.",
+                                    },
+                                    "value": {
+                                        "type": ["number", "null"],
+                                        "description": "That predictor's score. The scales are NOT comparable between predictors: each is its own model's probability or score, so read the spread as agreement or disagreement, not as an average.",
+                                    },
+                                },
+                            },
+                        },
+                        "predictors_agreeing": {
+                            "type": "integer",
+                            "description": "How many predictors scored above 0.5. Reported beside the count of predictors so the denominator is never missing.",
+                        },
+                        "predictors_total": {"type": "integer"},
+                        "score_range": {
+                            "type": ["array", "null"],
+                            "description": "[lowest, highest] score, so disagreement is visible without reading every row.",
+                        },
+                    },
+                    "required": ["accession", "predictions"],
+                },
+                {
+                    "type": "object",
+                    "properties": {"error": {"type": "string"}},
+                    "required": ["error"],
+                },
+            ]
+        },
+        "test_examples": [
+            {"accession": "AMP10.000_000"},
+            {"accession": "AMP10.000_001"},
+        ],
+        "label": ["AMPSphere", "AMP", "Prediction", "Peptide", "Antimicrobial"],
+        "metadata": {
+            "tags": [
+                "antimicrobial peptide",
+                "AMP",
+                "AMPSphere",
+                "prediction",
+                "coprediction",
+                "Macrel",
+            ],
+            "estimated_execution_time": "1-3 seconds",
+        },
+    },
+)
+class AMPSphereCopredictionTool(BaseTool):
+    """Seven independent predictors' scores for one peptide.
+
+    /v1/amps/{accession}/coprediction is a real endpoint that no tool
+    reached. Whether a peptide IS antimicrobial is the question AMPSphere
+    exists to answer, the seven predictors disagree about it, and a caller
+    had no way to see the disagreement.
+    """
+
+    _THRESHOLD = 0.5
+
+    def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
+        accession, error = _require_accession(arguments, "AMP10.000_000")
+        if error is not None:
+            return error
+
+        url = f"{_BASE_URL}/amps/{accession}/coprediction"
+        payload, error = _get(f"/amps/{accession}/coprediction")
+        if error is not None:
+            return error
+
+        rows = payload if isinstance(payload, list) else []
+        if not rows:
+            return _err(
+                f"AMPSphere returned no co-prediction scores for {accession!r}",
+                url=url,
+            )
+
+        scores = [
+            row.get("value")
+            for row in rows
+            if isinstance(row, dict) and isinstance(row.get("value"), (int, float))
+        ]
+        return {
+            "status": "success",
+            "data": {
+                "accession": accession,
+                "predictions": rows,
+                "predictors_total": len(rows),
+                "predictors_agreeing": sum(1 for s in scores if s > self._THRESHOLD),
+                "score_range": [min(scores), max(scores)] if scores else None,
+            },
+            "metadata": {
+                "source": _SOURCE,
+                "url": url,
+                "accession": accession,
+                "agreement_threshold": self._THRESHOLD,
+                "note": (
+                    "The seven predictors are independent models on their own "
+                    "scales, so `predictors_agreeing` counts how many exceed "
+                    f"{self._THRESHOLD} and is not a consensus probability. Do "
+                    "not average the scores."
+                ),
+            },
+        }
+
+
+@register_tool(
+    "AMPSphereAmpMetadataTool",
+    config={
+        "name": "AMPSphere_get_amp_metadata",
+        "type": "AMPSphereAmpMetadataTool",
+        "description": (
+            "Page through the samples one AMPSphere peptide was observed in: "
+            "per sample, the GMSC gene accession and gene sequence, the sample "
+            "id, whether it is metagenomic, the geographic location with "
+            "latitude/longitude, the habitat (general_envo_name, "
+            "environment_material) and the microbial source resolved down the "
+            "taxonomy (domain to species). This is where a peptide's ecology "
+            "and host range live, and nothing reached it: AMP10.000_000 has "
+            "15,523 such rows and AMPSphere_get_amp embeds five. Returns one "
+            "page plus the totals, so a page is never mistaken for the set. "
+            "Keyless AMPSphere REST API (/v1/amps/{accession}/metadata)."
+        ),
+        "parameter": {
+            "type": "object",
+            "properties": {
+                "accession": {
+                    "type": "string",
+                    "description": "AMPSphere AMP accession. Example: 'AMP10.000_000'.",
+                },
+                "page": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "default": 0,
+                    "description": "Zero-based page number.",
+                },
+                "page_size": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100,
+                    "default": 20,
+                    "description": "Rows per page (upstream default 20).",
+                },
+            },
+            "required": ["accession"],
+        },
+        "return_schema": {
+            "oneOf": [
+                {
+                    "type": "object",
+                    "properties": {
+                        "accession": {"type": "string"},
+                        "samples": {
+                            "type": "array",
+                            "description": "One row per observation of this peptide in a sample.",
+                            "items": {"type": "object"},
+                        },
+                        "returned": {"type": "integer"},
+                        "total_samples": {
+                            "type": ["integer", "null"],
+                            "description": "How many rows there are in all, across every page.",
+                        },
+                        "total_pages": {"type": ["integer", "null"]},
+                        "page": {"type": ["integer", "null"]},
+                        "page_size": {"type": ["integer", "null"]},
+                        "has_more": {"type": "boolean"},
+                        "next_page": {"type": ["integer", "null"]},
+                    },
+                    "required": ["accession", "samples", "returned"],
+                },
+                {
+                    "type": "object",
+                    "properties": {"error": {"type": "string"}},
+                    "required": ["error"],
+                },
+            ]
+        },
+        "test_examples": [
+            {"accession": "AMP10.000_000", "page_size": 5},
+            {"accession": "AMP10.000_001"},
+        ],
+        "label": ["AMPSphere", "AMP", "Sample", "Habitat", "Taxonomy"],
+        "metadata": {
+            "tags": [
+                "antimicrobial peptide",
+                "AMP",
+                "AMPSphere",
+                "habitat",
+                "metagenome",
+                "taxonomy",
+            ],
+            "estimated_execution_time": "1-3 seconds",
+        },
+    },
+)
+class AMPSphereAmpMetadataTool(BaseTool):
+    """The samples a peptide was seen in, paged, with the totals beside them."""
+
+    def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
+        accession, error = _require_accession(arguments, "AMP10.000_000")
+        if error is not None:
+            return error
+
+        arguments = arguments or {}
+        try:
+            page = max(0, int(arguments.get("page") or 0))
+        except (TypeError, ValueError):
+            return _err("page must be a non-negative integer")
+        try:
+            page_size = int(arguments.get("page_size") or 20)
+        except (TypeError, ValueError):
+            return _err("page_size must be an integer")
+        page_size = max(1, min(page_size, 100))
+
+        url = f"{_BASE_URL}/amps/{accession}/metadata"
+        payload, error = _get(
+            f"/amps/{accession}/metadata",
+            {"page": page, "page_size": page_size},
+        )
+        if error is not None:
+            return error
+
+        if not isinstance(payload, dict):
+            return _err(f"No AMPSphere sample metadata for {accession!r}", url=url)
+
+        rows = payload.get("data") or []
+        info = payload.get("info") or {}
+        total = info.get("totalItem")
+        total_pages = info.get("totalPage")
+        has_more = bool(total is not None and (page + 1) * page_size < total) or bool(
+            total_pages is not None and page + 1 < total_pages
+        )
+
+        return {
+            "status": "success",
+            "data": {
+                "accession": accession,
+                "samples": rows,
+                "returned": len(rows),
+                "total_samples": total,
+                "total_pages": total_pages,
+                "page": info.get("currentPage", page),
+                "page_size": info.get("pageSize", page_size),
+                "has_more": has_more,
+                "next_page": page + 1 if has_more else None,
+            },
+            "metadata": {
+                "source": _SOURCE,
+                "url": url,
+                "accession": accession,
+                "count_semantics": "rows_on_this_page_not_total; total_samples is the total",
             },
         }

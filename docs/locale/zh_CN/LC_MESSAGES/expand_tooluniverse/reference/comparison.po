@@ -94,7 +94,7 @@ msgstr ""
 "|-----------|----------|---------------------------|  \n"
 "| **文件位置** | 项目中的任意位置 | ``src/tooluniverse/xxx_tool.py`` |  \n"
 "| **配置定义** | ``@register_tool('Type', config={...})`` | ``data/xxx_tools.json`` |  \n"
-"| **修改 __init__.py** | ❌ 不需要修改 | ✅ **必须修改 4 处** |  \n"
+"| **修改 __init__.py** | ❌ 不需要修改 | ✅ **\\ 必须修改 4 处** |  \n"
 "| **工具加载** | ``import`` 或 ``register_custom_tool()`` | 自动加载 |  \n"
 "| **测试** | 可选 | 必须（覆盖率 >90%） |  \n"
 "| **文档** | 可选 | 必须（包括文档字符串和示例） |  \n"
@@ -510,7 +510,7 @@ msgstr "我想要..."
 msgid ""
 "**🚀 Quickly test a tool idea** → Use :doc:`../quick_start` (Local tool with "
 "decorator)"
-msgstr "**🚀 快速测试工具创意** → 使用 :doc:`../quick_start`（带装饰器的本地工具）"
+msgstr "**🚀 快速测试工具创意** → 使用 :doc:`../quick_start`\\ （带装饰器的本地工具）"
 
 #: ../../expand_tooluniverse/reference/comparison.rst:235
 #: c14c943c298849e997b0be89ed19bfaf
@@ -542,20 +542,20 @@ msgstr "**🎁 向社区贡献工具** → 根据工具类型选择："
 msgid ""
 "**Local tools**: :doc:`../contributing/local_tools` (must modify "
 "``__init__.py``)"
-msgstr "**本地工具**: :doc:`../contributing/local_tools`（必须修改``__init__.py``）"
+msgstr "**本地工具**: :doc:`../contributing/local_tools`\\ （必须修改``__init__.py``\\ ）"
 
 #: ../../expand_tooluniverse/reference/comparison.rst:243
 #: e3664a635c1c4848be4337d3b3ad3c31
 msgid ""
 "**Remote tools**: :doc:`../contributing/remote_tools` (must deploy server)"
-msgstr "**远程工具**：:doc:`../contributing/remote_tools`（必须部署服务器）"
+msgstr "**远程工具**\\ ：:doc:`../contributing/remote_tools`\\ （必须部署服务器）"
 
 #: ../../expand_tooluniverse/reference/comparison.rst:245
 #: f87402278b4c4c7ebead11f109b6fbb3
 msgid ""
 "**🔍 Understand the architecture** → See :doc:`architecture` (system design "
 "and internals)"
-msgstr "**🔍 了解架构** → 请参阅 :doc:`architecture`（系统设计和内部结构）"
+msgstr "**🔍 了解架构** → 请参阅 :doc:`architecture`\\ （系统设计和内部结构）"
 
 #: ../../expand_tooluniverse/reference/comparison.rst:249
 #: 11033629ba4a46f298db0ff4a6d76af4
@@ -570,8 +570,8 @@ msgid ""
 "connection"
 msgstr ""
 "**自用：**  \n"
-"- **本地工具**：灵活加载，无需更改核心代码  \n"
-"- **远程工具**：需要运行服务器，配置文件指定连接"
+"- **本地工具**\\ ：灵活加载，无需更改核心代码  \n"
+"- **远程工具**\\ ：需要运行服务器，配置文件指定连接"
 
 #: ../../expand_tooluniverse/reference/comparison.rst:255
 #: 5888efd1ffc24015afe53ecbb22d29e0
@@ -581,8 +581,8 @@ msgid ""
 "deployment docs"
 msgstr ""
 "**贡献说明：**  \n"
-"- **本地工具**：必须在4个位置修改``__init__.py``（至关重要！）  \n"
-"- **远程工具**：必须提供公共服务器或部署文档"
+"- **本地工具**\\ ：必须在4个位置修改``__init__.py``\\ （至关重要！）  \n"
+"- **远程工具**\\ ：必须提供公共服务器或部署文档"
 
 #: ../../expand_tooluniverse/reference/comparison.rst:259
 #: edb33b0f74634590a8db3c27405618c8
@@ -593,9 +593,9 @@ msgid ""
 "``data/remote_tools/``)"
 msgstr ""
 "**常见错误：**  \n"
-"- 尝试贡献但未修改``__init__.py``（本地工具）  \n"
+"- 尝试贡献但未修改``__init__.py``\\ （本地工具）  \n"
 "- 忘记将服务器公开部署（远程工具）  \n"
-"- 将配置文件放置在错误的位置（``data/``与``data/remote_tools/``）"
+"- 将配置文件放置在错误的位置（``data/``\\ 与``data/remote_tools/``\\ ）"
 
 #: ../../expand_tooluniverse/reference/comparison.rst:264
 #: b2d5875e2e324ce0bcddeedf0da2b87e
@@ -606,7 +606,7 @@ msgid ""
 "``remote_tools/`` + public server"
 msgstr ""
 "**快速参考：**  \n"
-"- **本地自用**：装饰器 + 配置文件在同一文件中  \n"
-"- **本地贡献**：分离文件 + 修改``__init__.py``  \n"
-"- **远程自用**：配置文件 + 本地服务器  \n"
-"- **远程贡献**：配置文件位于``remote_tools/`` + 公共服务器"
+"- **本地自用**\\ ：装饰器 + 配置文件在同一文件中  \n"
+"- **本地贡献**\\ ：分离文件 + 修改``__init__.py``  \n"
+"- **远程自用**\\ ：配置文件 + 本地服务器  \n"
+"- **远程贡献**\\ ：配置文件位于``remote_tools/`` + 公共服务器"

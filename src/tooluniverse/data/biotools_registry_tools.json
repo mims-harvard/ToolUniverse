@@ -12,16 +12,22 @@
         },
         "page": {
           "type": "integer",
+          "minimum": 1,
           "default": 1,
           "description": "Page number for paginated results (1-based). Default: 1."
         },
         "size": {
           "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
           "default": 10,
-          "description": "Number of results per page (1-50). Default: 10."
+          "description": "Number of results per page (1-100). Mapped to bio.tools' real per_page parameter."
         },
         "format": {
           "type": "string",
+          "enum": [
+            "json"
+          ],
           "default": "json",
           "description": "Response format. Must be 'json'."
         }
@@ -35,6 +41,10 @@
       "return_format": "JSON",
       "params": {
         "sort": "score"
+      },
+      "pagination": "biotools_page",
+      "param_mapping": {
+        "size": "per_page"
       }
     },
     "return_schema": {
@@ -101,10 +111,118 @@
                       "string",
                       "null"
                     ]
+                  },
+                  "accessibility": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Whether the tool is open, e.g. 'Open access'."
+                  },
+                  "additionDate": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "When the entry was added, ISO 8601."
+                  },
+                  "cost": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "What it costs, e.g. 'Free of charge'."
+                  },
+                  "editPermission": {
+                    "description": "Who may edit the entry, as a type and a list of authors."
+                  },
+                  "elixir_badge": {
+                    "description": "Whether the tool carries an ELIXIR badge (0 or 1)."
+                  },
+                  "homepage_status": {
+                    "description": "bio.tools' last check of the homepage: 0 means it responded."
+                  },
+                  "lastUpdate": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "When it was last edited, ISO 8601. An entry last touched years ago may describe a dead tool."
+                  },
+                  "owner": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "The bio.tools account that maintains the entry, e.g. 'awhitwham'."
+                  },
+                  "publication": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    },
+                    "description": "Papers to cite, each with its doi, pmid and pmcid. A tool record without them cannot be cited."
+                  },
+                  "validated": {
+                    "description": "bio.tools' validation flag: 1 when the entry passed curation."
+                  },
+                  "biotoolsCURIE": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "The entry's CURIE, e.g. 'biotools:scikit-bio'. The citable form of biotoolsID."
+                  },
+                  "collectionID": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Curated collections the entry belongs to, e.g. ['Animal and Crop Genomics', 'EUCAIM']. How bio.tools groups related tools."
+                  },
+                  "credit": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    },
+                    "description": "Who to credit, each with a name, email, url and role. A tool entry with no credit cannot be attributed."
+                  },
+                  "documentation": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    },
+                    "description": "Documentation links, each with a url and a type such as 'General' or 'API documentation'."
+                  },
+                  "link": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    },
+                    "description": "Other links for the entry, each with a url and type - repository, issue tracker, mailing list."
+                  },
+                  "maturity": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "bio.tools' maturity rating, e.g. 'Mature', 'Emerging', 'Legacy'. 'Legacy' is a warning the search result otherwise does not carry."
+                  },
+                  "version": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Versions bio.tools records for the tool."
                   }
                 }
               }
             }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
         {
@@ -182,7 +300,10 @@
               "type": "string"
             },
             "version": {
-              "type": "array"
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
             },
             "toolType": {
               "type": "array",
@@ -191,10 +312,90 @@
               }
             },
             "topic": {
-              "type": "array"
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "term": {
+                    "type": "string"
+                  },
+                  "uri": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "term",
+                  "uri"
+                ]
+              }
             },
             "function": {
-              "type": "array"
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "input": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "object"
+                        },
+                        "format": {
+                          "type": "array"
+                        }
+                      },
+                      "required": [
+                        "data",
+                        "format"
+                      ]
+                    }
+                  },
+                  "note": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "operation": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "term": {
+                          "type": "string"
+                        },
+                        "uri": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "term",
+                        "uri"
+                      ]
+                    }
+                  },
+                  "output": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "object"
+                        },
+                        "format": {
+                          "type": "array"
+                        }
+                      },
+                      "required": [
+                        "data",
+                        "format"
+                      ]
+                    }
+                  }
+                }
+              }
             },
             "language": {
               "type": "array",
@@ -221,20 +422,200 @@
               ]
             },
             "link": {
-              "type": "array"
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "url": {
+                    "type": "string"
+                  }
+                }
+              }
             },
             "download": {
-              "type": "array"
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "note": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "type": {
+                    "type": "string"
+                  },
+                  "url": {
+                    "type": "string"
+                  },
+                  "version": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              }
             },
             "documentation": {
-              "type": "array"
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "note": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "type": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "url": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "note",
+                  "type",
+                  "url"
+                ]
+              }
             },
             "credit": {
-              "type": "array"
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "name": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "orcidid": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "typeEntity": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "typeRole": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "url": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "email",
+                  "name",
+                  "orcidid",
+                  "typeEntity",
+                  "typeRole",
+                  "url"
+                ]
+              }
             },
             "collectionID": {
-              "type": "array"
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "accessibility": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Whether the tool is open, e.g. 'Open access'."
+            },
+            "cost": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "What it costs, e.g. 'Free of charge'."
+            },
+            "publication": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              },
+              "description": "Papers to cite, each with its doi, pmid and pmcid. A tool record without them cannot be cited."
+            },
+            "relation": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              },
+              "description": "Related bio.tools entries, each with a biotoolsID and a relation type such as 'uses' or 'isNewVersionOf'."
+            },
+            "owner": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "The bio.tools account that maintains the entry, e.g. 'awhitwham'."
+            },
+            "additionDate": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "When the entry was added, ISO 8601."
+            },
+            "lastUpdate": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "When it was last edited, ISO 8601. An entry last touched years ago may describe a dead tool."
+            },
+            "validated": {
+              "description": "bio.tools' validation flag: 1 when the entry passed curation."
+            },
+            "elixir_badge": {
+              "description": "Whether the tool carries an ELIXIR badge (0 or 1)."
+            },
+            "homepage_status": {
+              "description": "bio.tools' last check of the homepage: 0 means it responded."
+            },
+            "editPermission": {
+              "description": "Who may edit the entry, as a type and a list of authors."
             }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
         {
@@ -274,16 +655,22 @@
         },
         "page": {
           "type": "integer",
+          "minimum": 1,
           "default": 1,
           "description": "Page number (1-based). Default: 1."
         },
         "size": {
           "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
           "default": 10,
-          "description": "Results per page (1-50). Default: 10."
+          "description": "Results per page (1-100). Mapped to per_page."
         },
         "format": {
           "type": "string",
+          "enum": [
+            "json"
+          ],
           "default": "json",
           "description": "Response format. Must be 'json'."
         }
@@ -294,7 +681,11 @@
     },
     "fields": {
       "endpoint": "https://bio.tools/api/t/",
-      "return_format": "JSON"
+      "return_format": "JSON",
+      "pagination": "biotools_page",
+      "param_mapping": {
+        "size": "per_page"
+      }
     },
     "return_schema": {
       "oneOf": [
@@ -339,10 +730,153 @@
                   },
                   "topic": {
                     "type": "array"
+                  },
+                  "accessibility": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Whether the tool is open, e.g. 'Open access'."
+                  },
+                  "additionDate": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "When the entry was added, ISO 8601."
+                  },
+                  "cost": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "What it costs, e.g. 'Free of charge'."
+                  },
+                  "editPermission": {
+                    "description": "Who may edit the entry, as a type and a list of authors."
+                  },
+                  "elixir_badge": {
+                    "description": "Whether the tool carries an ELIXIR badge (0 or 1)."
+                  },
+                  "homepage_status": {
+                    "description": "bio.tools' last check of the homepage: 0 means it responded."
+                  },
+                  "lastUpdate": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "When it was last edited, ISO 8601. An entry last touched years ago may describe a dead tool."
+                  },
+                  "owner": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "The bio.tools account that maintains the entry, e.g. 'awhitwham'."
+                  },
+                  "publication": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    },
+                    "description": "Papers to cite, each with its doi, pmid and pmcid. A tool record without them cannot be cited."
+                  },
+                  "validated": {
+                    "description": "bio.tools' validation flag: 1 when the entry passed curation."
+                  },
+                  "biotoolsCURIE": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "The entry's CURIE, e.g. 'biotools:scikit-bio'. The citable form of biotoolsID."
+                  },
+                  "collectionID": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Curated collections the entry belongs to, e.g. ['Animal and Crop Genomics', 'EUCAIM']. How bio.tools groups related tools."
+                  },
+                  "credit": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    },
+                    "description": "Who to credit, each with a name, email, url and role. A tool entry with no credit cannot be attributed."
+                  },
+                  "documentation": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    },
+                    "description": "Documentation links, each with a url and a type such as 'General' or 'API documentation'."
+                  },
+                  "elixirNode": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "ELIXIR nodes that maintain the entry, e.g. ['Spain']. Empty for entries no node claims."
+                  },
+                  "function": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    },
+                    "description": "What the tool does, as EDAM operations with their input and output data types. The field bio.tools' own operation search matches on."
+                  },
+                  "language": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Programming languages the tool is written in."
+                  },
+                  "license": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Licence, when bio.tools records one."
+                  },
+                  "link": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    },
+                    "description": "Other links for the entry, each with a url and type - repository, issue tracker, mailing list."
+                  },
+                  "maturity": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "bio.tools' maturity rating, e.g. 'Mature', 'Emerging', 'Legacy'. 'Legacy' is a warning the search result otherwise does not carry."
+                  },
+                  "operatingSystem": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Operating systems the tool runs on."
+                  },
+                  "version": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Versions bio.tools records for the tool."
                   }
                 }
               }
             }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
         {
@@ -387,16 +921,22 @@
         },
         "page": {
           "type": "integer",
+          "minimum": 1,
           "default": 1,
           "description": "Page number (1-based). Default: 1."
         },
         "size": {
           "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
           "default": 10,
-          "description": "Results per page (1-50). Default: 10."
+          "description": "Results per page (1-100). Mapped to per_page."
         },
         "format": {
           "type": "string",
+          "enum": [
+            "json"
+          ],
           "default": "json",
           "description": "Response format. Must be 'json'."
         }
@@ -406,7 +946,11 @@
     "fields": {
       "endpoint": "https://bio.tools/api/t/",
       "return_format": "JSON",
-      "operation": "Sequence alignment"
+      "operation": "Sequence alignment",
+      "pagination": "biotools_page",
+      "param_mapping": {
+        "size": "per_page"
+      }
     },
     "return_schema": {
       "oneOf": [
@@ -451,10 +995,188 @@
                   },
                   "function": {
                     "type": "array"
+                  },
+                  "accessibility": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Whether the tool is open, e.g. 'Open access'."
+                  },
+                  "additionDate": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "When the entry was added, ISO 8601."
+                  },
+                  "cost": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "What it costs, e.g. 'Free of charge'."
+                  },
+                  "editPermission": {
+                    "description": "Who may edit the entry, as a type and a list of authors."
+                  },
+                  "elixir_badge": {
+                    "description": "Whether the tool carries an ELIXIR badge (0 or 1)."
+                  },
+                  "homepage_status": {
+                    "description": "bio.tools' last check of the homepage: 0 means it responded."
+                  },
+                  "lastUpdate": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "When it was last edited, ISO 8601. An entry last touched years ago may describe a dead tool."
+                  },
+                  "owner": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "The bio.tools account that maintains the entry, e.g. 'awhitwham'."
+                  },
+                  "publication": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    },
+                    "description": "Papers to cite, each with its doi, pmid and pmcid. A tool record without them cannot be cited."
+                  },
+                  "relation": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    },
+                    "description": "Related bio.tools entries, each with a biotoolsID and a relation type such as 'uses' or 'isNewVersionOf'."
+                  },
+                  "validated": {
+                    "description": "bio.tools' validation flag: 1 when the entry passed curation."
+                  },
+                  "biotoolsCURIE": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "The entry's CURIE, e.g. 'biotools:scikit-bio'. The citable form of biotoolsID."
+                  },
+                  "collectionID": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Curated collections the entry belongs to, e.g. ['Animal and Crop Genomics', 'EUCAIM']. How bio.tools groups related tools."
+                  },
+                  "confidence_flag": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "bio.tools' confidence in the entry's automatic curation, when it has one. Null for hand-curated entries."
+                  },
+                  "credit": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    },
+                    "description": "Who to credit, each with a name, email, url and role. A tool entry with no credit cannot be attributed."
+                  },
+                  "documentation": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    },
+                    "description": "Documentation links, each with a url and a type such as 'General' or 'API documentation'."
+                  },
+                  "download": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    },
+                    "description": "Download links, each with a url and a type - source, binary, container image."
+                  },
+                  "elixirNode": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "ELIXIR nodes that maintain the entry, e.g. ['Spain']. Empty for entries no node claims."
+                  },
+                  "elixirPlatform": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "ELIXIR platforms the entry belongs to. Empty for most."
+                  },
+                  "language": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Programming languages the tool is written in."
+                  },
+                  "license": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Licence, when bio.tools records one."
+                  },
+                  "link": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    },
+                    "description": "Other links for the entry, each with a url and type - repository, issue tracker, mailing list."
+                  },
+                  "maturity": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "bio.tools' maturity rating, e.g. 'Mature', 'Emerging', 'Legacy'. 'Legacy' is a warning the search result otherwise does not carry."
+                  },
+                  "operatingSystem": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Operating systems the tool runs on."
+                  },
+                  "otherID": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    },
+                    "description": "Other identifiers for the tool, each with a value and type."
+                  },
+                  "topic": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    },
+                    "description": "EDAM topics for the tool, each with a term and uri."
+                  },
+                  "version": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Versions bio.tools records for the tool."
                   }
                 }
               }
             }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
         {
@@ -505,16 +1227,22 @@
         },
         "page": {
           "type": "integer",
+          "minimum": 1,
           "default": 1,
           "description": "Page number (1-based). Default: 1."
         },
         "size": {
           "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
           "default": 10,
-          "description": "Results per page (1-50). Default: 10."
+          "description": "Results per page (1-100). Mapped to per_page."
         },
         "format": {
           "type": "string",
+          "enum": [
+            "json"
+          ],
           "default": "json",
           "description": "Response format. Must be 'json'."
         }
@@ -528,6 +1256,10 @@
       "return_format": "JSON",
       "params": {
         "sort": "score"
+      },
+      "pagination": "biotools_page",
+      "param_mapping": {
+        "size": "per_page"
       }
     },
     "return_schema": {
@@ -570,10 +1302,160 @@
                   },
                   "toolType": {
                     "type": "array"
+                  },
+                  "accessibility": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Whether the tool is open, e.g. 'Open access'."
+                  },
+                  "additionDate": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "When the entry was added, ISO 8601."
+                  },
+                  "cost": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "What it costs, e.g. 'Free of charge'."
+                  },
+                  "editPermission": {
+                    "description": "Who may edit the entry, as a type and a list of authors."
+                  },
+                  "elixir_badge": {
+                    "description": "Whether the tool carries an ELIXIR badge (0 or 1)."
+                  },
+                  "homepage_status": {
+                    "description": "bio.tools' last check of the homepage: 0 means it responded."
+                  },
+                  "lastUpdate": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "When it was last edited, ISO 8601. An entry last touched years ago may describe a dead tool."
+                  },
+                  "owner": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "The bio.tools account that maintains the entry, e.g. 'awhitwham'."
+                  },
+                  "publication": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    },
+                    "description": "Papers to cite, each with its doi, pmid and pmcid. A tool record without them cannot be cited."
+                  },
+                  "validated": {
+                    "description": "bio.tools' validation flag: 1 when the entry passed curation."
+                  },
+                  "biotoolsCURIE": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "The entry's CURIE, e.g. 'biotools:scikit-bio'. The citable form of biotoolsID."
+                  },
+                  "collectionID": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Curated collections the entry belongs to, e.g. ['Animal and Crop Genomics', 'EUCAIM']. How bio.tools groups related tools."
+                  },
+                  "credit": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    },
+                    "description": "Who to credit, each with a name, email, url and role. A tool entry with no credit cannot be attributed."
+                  },
+                  "documentation": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    },
+                    "description": "Documentation links, each with a url and a type such as 'General' or 'API documentation'."
+                  },
+                  "elixirNode": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "ELIXIR nodes that maintain the entry, e.g. ['Spain']. Empty for entries no node claims."
+                  },
+                  "elixirPlatform": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "ELIXIR platforms the entry belongs to. Empty for most."
+                  },
+                  "function": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    },
+                    "description": "What the tool does, as EDAM operations with their input and output data types. The field bio.tools' own operation search matches on."
+                  },
+                  "language": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Programming languages the tool is written in."
+                  },
+                  "license": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Licence, when bio.tools records one."
+                  },
+                  "link": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    },
+                    "description": "Other links for the entry, each with a url and type - repository, issue tracker, mailing list."
+                  },
+                  "maturity": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "bio.tools' maturity rating, e.g. 'Mature', 'Emerging', 'Legacy'. 'Legacy' is a warning the search result otherwise does not carry."
+                  },
+                  "operatingSystem": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Operating systems the tool runs on."
+                  },
+                  "topic": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    },
+                    "description": "EDAM topics for the tool, each with a term and uri."
                   }
                 }
               }
             }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
         {

@@ -1,7 +1,7 @@
 [
   {
     "name": "ImmPort_search_studies",
-    "description": "Search the ImmPort immunology database for studies by keyword, disease condition, assay method, or research focus. ImmPort is a NIAID-funded repository with 900+ open studies covering vaccine trials, flow cytometry, ELISPOT, RNA-seq, and clinical immunology data. Assay methods include: Flow Cytometry, ELISPOT, ELISA, RNA sequencing, Transcription profiling by array, Hemagglutination Inhibition, Luminex xMAP, Q-PCR, CyTOF, and more. Research focuses include: Vaccine Response, Infection Response, Immune Response, Transplantation, Autoimmune, Allergy, Preterm Birth. The species filter is applied server-side; condition_or_disease, assay_method, and research_focus filters are applied client-side.",
+    "description": "Search ImmPort studies by keyword with optional species and client-side substring filters. Results use the official raw-hit fromRecord pagination: pass metadata.next_from_record as from_record while metadata.has_more is true. This is especially important with client-side filters, because a window may contain fewer filtered studies than limit.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -29,6 +29,12 @@
           "type": "integer",
           "description": "Maximum number of studies to return (1-100, default 10)",
           "default": 10
+        },
+        "from_record": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0,
+          "description": "Zero-based ImmPort raw search-hit offset (official fromRecord parameter)."
         }
       },
       "required": ["query"]
@@ -50,19 +56,91 @@
           "study_accession": {"type": ["string", "null"]},
           "title": {"type": ["string", "null"]},
           "brief_description": {"type": ["string", "null"]},
-          "condition_or_disease": {"type": ["array", "null"]},
-          "research_focus": {"type": ["array", "null"]},
-          "species": {"type": ["array", "null"]},
-          "assay_methods": {"type": ["array", "null"]},
-          "assay_method_counts": {"type": ["array", "null"]},
-          "biosample_types": {"type": ["array", "null"]},
+          "condition_or_disease": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "research_focus": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "species": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "assay_methods": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "assay_method_counts": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "biosample_types": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
           "actual_enrollment": {"type": ["integer", "null"]},
           "age_range": {"type": ["string", "null"]},
           "gender_included": {"type": ["string", "null"]},
-          "pubmed_ids": {"type": ["array", "null"]},
+          "pubmed_ids": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
           "doi": {"type": ["string", "null"]},
-          "program_name": {"type": ["array", "null"]},
-          "study_pi": {"type": ["array", "null"]},
+          "program_name": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "study_pi": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
           "clinical_trial": {"type": ["string", "null"]},
           "latest_data_release_date": {"type": ["string", "null"]}
         }

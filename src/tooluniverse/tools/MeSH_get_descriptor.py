@@ -1,7 +1,7 @@
 """
 MeSH_get_descriptor
 
-Get detailed information for a MeSH descriptor by its ID. Returns the descriptor's label, type, a...
+Get the complete source record for a MeSH descriptor by its ID. Returns convenient parsed fields ...
 """
 
 from typing import Any, Optional, Callable
@@ -14,9 +14,9 @@ def MeSH_get_descriptor(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
-    Get detailed information for a MeSH descriptor by its ID. Returns the descriptor's label, type, a...
+    Get the complete source record for a MeSH descriptor by its ID. Returns convenient parsed fields ...
 
     Parameters
     ----------
@@ -31,7 +31,7 @@ def MeSH_get_descriptor(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

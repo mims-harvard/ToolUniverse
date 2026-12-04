@@ -31,9 +31,9 @@ msgid ""
 "**Configuration File**: ``fda_drug_adverse_event_tools.json`` **Tool "
 "Type**: Local **Tools Count**: 15"
 msgstr ""
-"**配置文件**：``fda_drug_adverse_event_tools.json``  \n"
-"**工具类型**：本地  \n"
-"**工具数量**：15"
+"**配置文件**\\ ：``fda_drug_adverse_event_tools.json``  \n"
+"**工具类型**\\ ：本地  \n"
+"**工具数量**\\ ：15"
 
 #: ../../tools/fda_drug_adverse_event_tools.rst:8
 #: 8e084507ab2c46889bd6f43a2194e88b
@@ -52,7 +52,7 @@ msgstr "可用工具"
 msgid ""
 "**FAERS_count_additive_administration_routes** (Type: "
 "FDACountAdditiveReactionsTool)"
-msgstr "**FAERS_count_additive_administration_routes**（类型：FDACountAdditiveReactionsTool）"
+msgstr "**FAERS_count_additive_administration_routes**\\ （类型：FDACountAdditiveReactionsTool）"
 
 #: ../../tools/fda_drug_adverse_event_tools.rst:16
 #: 40d700daf6ae4b418c3d53c2196cb775
@@ -95,7 +95,7 @@ msgstr "**工具信息：**"
 #: ../../tools/fda_drug_adverse_event_tools.rst:22
 #: 3a6f434b32844652ac3f8ff2e8b81cbf
 msgid "**Name**: ``FAERS_count_additive_administration_routes``"
-msgstr "**名称**：``FAERS_count_additive_administration_routes``"
+msgstr "**名称**\\ ：``FAERS_count_additive_administration_routes``"
 
 #: ../../tools/fda_drug_adverse_event_tools.rst:23
 #: ../../tools/fda_drug_adverse_event_tools.rst:58
@@ -107,7 +107,7 @@ msgstr "**名称**：``FAERS_count_additive_administration_routes``"
 #: 7de085ad609349beb810e9a4dfe182df b14d2f23804a408dba5de38152a54716
 #: b5c91406a8b14bc28fd4eb4a5ed67de6 efe103022b8e41a4ada876ff790dbc17
 msgid "**Type**: ``FDACountAdditiveReactionsTool``"
-msgstr "**类型**：``FDACountAdditiveReactionsTool``"
+msgstr "**类型**\\ ：``FDACountAdditiveReactionsTool``"
 
 #: ../../tools/fda_drug_adverse_event_tools.rst:24
 #: 4b50d1959740416287e90fc4772b4182
@@ -116,7 +116,7 @@ msgid ""
 "administration routes for adverse events across specified medicinal "
 "products, using standardized route codes. Data source: FDA Adverse Event "
 "Reporting System (FAERS)."
-msgstr "**描述**：添加多药数据：列举并统计指定药品的不良事件给药途径，使用标准化的途径代码。数据来源：FDA不良事件报告系统（FAERS）。"
+msgstr "**描述**\\ ：添加多药数据：列举并统计指定药品的不良事件给药途径，使用标准化的途径代码。数据来源：FDA不良事件报告系统（FAERS）。"
 
 #: ../../tools/fda_drug_adverse_event_tools.rst:26
 #: ../../tools/fda_drug_adverse_event_tools.rst:61
@@ -154,7 +154,7 @@ msgstr "**参数：**"
 #: 43f9f28c830248c7a5024739f3d29f2d abc9c74bd59542ae9a5193b034ebdd27
 #: c8148be76f8149589d273d64c43c3deb e88707f1915c4d048f30f4820266ae41
 msgid "``medicinalproducts`` (array) (required) Array of medicinal product names."
-msgstr "``medicinalproducts``（数组）（必填）药品名称的数组。"
+msgstr "``medicinalproducts``\\ （数组）（必填）药品名称的数组。"
 
 #: ../../tools/fda_drug_adverse_event_tools.rst:31
 #: ../../tools/fda_drug_adverse_event_tools.rst:123
@@ -163,7 +163,7 @@ msgstr "``medicinalproducts``（数组）（必填）药品名称的数组。"
 #: f7919cce9783463eab2c191dde086e59
 #, fuzzy
 msgid "``serious`` (string) (required) Filter by seriousness."
-msgstr "``serious``（字符串）（可选）按严重性筛选。"
+msgstr "``serious``\\ （字符串）（可选）按严重性筛选。"
 
 #: ../../tools/fda_drug_adverse_event_tools.rst:34
 #: ../../tools/fda_drug_adverse_event_tools.rst:81
@@ -196,7 +196,7 @@ msgstr "**示例用法：**"
 msgid ""
 "**FAERS_count_additive_adverse_reactions** (Type: "
 "FDACountAdditiveReactionsTool)"
-msgstr "**FAERS_count_additive_adverse_reactions**（类型：FDACountAdditiveReactionsTool）"
+msgstr "**FAERS_count_additive_adverse_reactions**\\ （类型：FDACountAdditiveReactionsTool）"
 
 #: ../../tools/fda_drug_adverse_event_tools.rst:51
 #: 182e6ead7ea340e892ef8e970466ac48
@@ -222,19 +222,19 @@ msgid ""
 "counts across specified medicinal products, stratified by demographics, "
 "seriousness, and outcomes. Data source: FDA Adverse Event Reporting "
 "System (FAERS)."
-msgstr "**描述**：添加剂多药数据：汇总指定药品的不良反应计数，并按人口统计学特征、严重程度和结果进行分层。数据来源：FDA不良事件报告系统（FAERS）。"
+msgstr "**描述**\\ ：添加剂多药数据：汇总指定药品的不良反应计数，并按人口统计学特征、严重程度和结果进行分层。数据来源：FDA不良事件报告系统（FAERS）。"
 
 #: ../../tools/fda_drug_adverse_event_tools.rst:66
 #: c21e6a8888e24f3ab7efd8413030752a
 #, fuzzy
 msgid "``patientsex`` (string) (required) Filter by patient sex."
-msgstr "``patientsex``（字符串）（可选）按患者性别筛选。"
+msgstr "``patientsex``\\ （字符串）（可选）按患者性别筛选。"
 
 #: ../../tools/fda_drug_adverse_event_tools.rst:69
 #: acb37ab7f8af431297ea12ac13750aec
 #, fuzzy
 msgid "``patientagegroup`` (string) (required) Filter by patient age group."
-msgstr "``patientagegroup``（字符串）（可选）按患者年龄组进行筛选。"
+msgstr "``patientagegroup``\\ （字符串）（可选）按患者年龄组进行筛选。"
 
 #: ../../tools/fda_drug_adverse_event_tools.rst:72
 #: 8facd4cd7b0b435ba5aeb7789c9df617
@@ -242,26 +242,26 @@ msgstr "``patientagegroup``（字符串）（可选）按患者年龄组进行�
 msgid ""
 "``occurcountry`` (string) (required) Filter by ISO2 country code of "
 "occurrence."
-msgstr "``occurcountry``（字符串）（可选）根据发生地的 ISO2 国家代码进行筛选。"
+msgstr "``occurcountry``\\ （字符串）（可选）根据发生地的 ISO2 国家代码进行筛选。"
 
 #: ../../tools/fda_drug_adverse_event_tools.rst:75
 #: 5250fbcbb2af46f3b4c418dc997e206a
 #, fuzzy
 msgid "``serious`` (string) (required) Filter by seriousness classification."
-msgstr "``serious``（字符串）（可选）按严重性分类进行筛选。"
+msgstr "``serious``\\ （字符串）（可选）按严重性分类进行筛选。"
 
 #: ../../tools/fda_drug_adverse_event_tools.rst:78
 #: a501b8ff8ed44329bcbd68979bbe3455
 #, fuzzy
 msgid "``seriousnessdeath`` (string) (required) Filter for fatal outcomes."
-msgstr "``seriousnessdeath``（字符串）（可选）筛选致命结果。"
+msgstr "``seriousnessdeath``\\ （字符串）（可选）筛选致命结果。"
 
 #: ../../tools/fda_drug_adverse_event_tools.rst:100
 #: 8fab718489fe472296507b8c7f725209
 msgid ""
 "**FAERS_count_additive_event_reports_by_country** (Type: "
 "FDACountAdditiveReactionsTool)"
-msgstr "**FAERS_count_additive_event_reports_by_country**（类型：FDACountAdditiveReactionsTool）"
+msgstr "**FAERS_count_additive_event_reports_by_country**\\ （类型：FDACountAdditiveReactionsTool）"
 
 #: ../../tools/fda_drug_adverse_event_tools.rst:102
 #: 8558eb1bab8944c18e7c2db3eed8e32b
@@ -286,7 +286,7 @@ msgid ""
 "**Description**: Additive multi-drug data: Aggregate report counts by "
 "country of occurrence across specified medicinal products. Data source: "
 "FDA Adverse Event Reporting System (FAERS)."
-msgstr "**描述**：添加剂多药数据：按发生国家汇总指定药品的报告数量。数据来源：美国食品药品监督管理局不良事件报告系统（FAERS）。"
+msgstr "**描述**\\ ：添加剂多药数据：按发生国家汇总指定药品的报告数量。数据来源：美国食品药品监督管理局不良事件报告系统（FAERS）。"
 
 #: ../../tools/fda_drug_adverse_event_tools.rst:117
 #: ../../tools/fda_drug_adverse_event_tools.rst:203
@@ -295,7 +295,7 @@ msgstr "**描述**：添加剂多药数据：按发生国家汇总指定药品�
 #: cf680820551e4f728544acf0b8a71d56
 #, fuzzy
 msgid "``patientsex`` (string) (required) Filter by sex."
-msgstr "``patientsex``（字符串）（可选）按性别筛选。"
+msgstr "``patientsex``\\ （字符串）（可选）按性别筛选。"
 
 #: ../../tools/fda_drug_adverse_event_tools.rst:120
 #: ../../tools/fda_drug_adverse_event_tools.rst:206
@@ -304,14 +304,14 @@ msgstr "``patientsex``（字符串）（可选）按性别筛选。"
 #: 8d640c5b3ef243a0a280ca72d4e8cf39
 #, fuzzy
 msgid "``patientagegroup`` (string) (required) Filter by age group."
-msgstr "``patientagegroup``（字符串）（可选）按年龄组筛选。"
+msgstr "``patientagegroup``\\ （字符串）（可选）按年龄组筛选。"
 
 #: ../../tools/fda_drug_adverse_event_tools.rst:143
 #: c8befdaf2c3b4d0eaf2cb4d97632c324
 msgid ""
 "**FAERS_count_additive_reaction_outcomes** (Type: "
 "FDACountAdditiveReactionsTool)"
-msgstr "**FAERS_count_additive_reaction_outcomes**（类型：FDACountAdditiveReactionsTool）"
+msgstr "**FAERS_count_additive_reaction_outcomes**\\ （类型：FDACountAdditiveReactionsTool）"
 
 #: ../../tools/fda_drug_adverse_event_tools.rst:145
 #: f93bd2fb5f6e4f31b394cfdb7903ec61
@@ -328,7 +328,7 @@ msgstr "FAERS_count_additive_reaction_outcomes 工具规格说明"
 #: ../../tools/fda_drug_adverse_event_tools.rst:151
 #: 9c743041e8a24276ade976bac6dd943f
 msgid "**Name**: ``FAERS_count_additive_reaction_outcomes``"
-msgstr "**名称**：``FAERS_count_additive_reaction_outcomes``"
+msgstr "**名称**\\ ：``FAERS_count_additive_reaction_outcomes``"
 
 #: ../../tools/fda_drug_adverse_event_tools.rst:153
 #: d866d456d377427a9c21b44bfe5738ee
@@ -337,35 +337,35 @@ msgid ""
 "counts (e.g., recovered, resolving, fatal) across medicinal products "
 "using standardized outcome mappings. Data source: FDA Adverse Event "
 "Reporting System (FAERS)."
-msgstr "**描述**：多药物叠加数据：使用标准化的结果映射，确定各药品的反应结果计数（例如，恢复、缓解、致死）。数据来源：FDA不良事件报告系统（FAERS）。"
+msgstr "**描述**\\ ：多药物叠加数据：使用标准化的结果映射，确定各药品的反应结果计数（例如，恢复、缓解、致死）。数据来源：FDA不良事件报告系统（FAERS）。"
 
 #: ../../tools/fda_drug_adverse_event_tools.rst:160
 #: ../../tools/fda_drug_adverse_event_tools.rst:441
 #: 05a1c5ab5fe8439bb8670f77c92419da af33f6aee17b4b8eac69a2606722031a
 #, fuzzy
 msgid "``patientsex`` (string) (required) No description"
-msgstr "``patientsex``（字符串）（可选）无描述"
+msgstr "``patientsex``\\ （字符串）（可选）无描述"
 
 #: ../../tools/fda_drug_adverse_event_tools.rst:163
 #: ../../tools/fda_drug_adverse_event_tools.rst:444
 #: 7c492949aa9d4e9cac8052a293af0134 f2f17db863b7476a80e8ced330fcc94a
 #, fuzzy
 msgid "``patientagegroup`` (string) (required) No description"
-msgstr "``patientagegroup``（字符串）（可选） 无描述"
+msgstr "``patientagegroup``\\ （字符串）（可选） 无描述"
 
 #: ../../tools/fda_drug_adverse_event_tools.rst:166
 #: ../../tools/fda_drug_adverse_event_tools.rst:447
 #: 06a4a5f1d6bf473697341724cfe8bfc2 e98df46f3e1b49d08950a5d73a404992
 #, fuzzy
 msgid "``occurcountry`` (string) (required) No description"
-msgstr "``occurcountry``（字符串）（可选）无描述"
+msgstr "``occurcountry``\\ （字符串）（可选）无描述"
 
 #: ../../tools/fda_drug_adverse_event_tools.rst:186
 #: 216a72ebf6384183a58fb404214fe6bd
 msgid ""
 "**FAERS_count_additive_reports_by_reporter_country** (Type: "
 "FDACountAdditiveReactionsTool)"
-msgstr "**FAERS_count_additive_reports_by_reporter_country**（类型：FDACountAdditiveReactionsTool）"
+msgstr "**FAERS_count_additive_reports_by_reporter_country**\\ （类型：FDACountAdditiveReactionsTool）"
 
 #: ../../tools/fda_drug_adverse_event_tools.rst:188
 #: 94609a8eaf7f433dad6a81d2c1fbae53
@@ -382,7 +382,7 @@ msgstr "FAERS_count_additive_reports_by_reporter_country 工具规范"
 #: ../../tools/fda_drug_adverse_event_tools.rst:194
 #: 4ecae886022248d9a3d05938892cf980
 msgid "**Name**: ``FAERS_count_additive_reports_by_reporter_country``"
-msgstr "**名称**：``FAERS_count_additive_reports_by_reporter_country``"
+msgstr "**名称**\\ ：``FAERS_count_additive_reports_by_reporter_country``"
 
 #: ../../tools/fda_drug_adverse_event_tools.rst:196
 #: 9ed61a256e1141d0aaa8c80b047fdf66
@@ -390,14 +390,14 @@ msgid ""
 "**Description**: Additive multi-drug data: Aggregate adverse event "
 "reports by primary reporter country across medicinal products. Data "
 "source: FDA Adverse Event Reporting System (FAERS)."
-msgstr "**描述**：多药物加成数据：按主要报告者国家汇总各药品的不良事件报告。数据来源：FDA不良事件报告系统（FAERS）。"
+msgstr "**描述**\\ ：多药物加成数据：按主要报告者国家汇总各药品的不良事件报告。数据来源：FDA不良事件报告系统（FAERS）。"
 
 #: ../../tools/fda_drug_adverse_event_tools.rst:229
 #: b1b435b203444c2d985a72f7350f5c10
 msgid ""
 "**FAERS_count_additive_seriousness_classification** (Type: "
 "FDACountAdditiveReactionsTool)"
-msgstr "**FAERS_count_additive_seriousness_classification**（类型：FDACountAdditiveReactionsTool）"
+msgstr "**FAERS_count_additive_seriousness_classification**\\ （类型：FDACountAdditiveReactionsTool）"
 
 #: ../../tools/fda_drug_adverse_event_tools.rst:231
 #: 8c85dfa60c4845de8dbd5a7e643a22c2
@@ -414,7 +414,7 @@ msgstr "FAERS_count_additive_seriousness_classification 工具规格说明"
 #: ../../tools/fda_drug_adverse_event_tools.rst:237
 #: 73f3510ae23145119d0438635b3ec04f
 msgid "**Name**: ``FAERS_count_additive_seriousness_classification``"
-msgstr "**名称**：``FAERS_count_additive_seriousness_classification``"
+msgstr "**名称**\\ ：``FAERS_count_additive_seriousness_classification``"
 
 #: ../../tools/fda_drug_adverse_event_tools.rst:239
 #: 4570deef44784eaa8e64a35a253681c5
@@ -423,18 +423,18 @@ msgid ""
 "serious classifications across medicinal products, annotated per "
 "regulatory definitions. Data source: FDA Adverse Event Reporting System "
 "(FAERS)."
-msgstr "**描述**：多药物叠加数据：根据监管定义，对药品中严重与非严重分类进行量化。数据来源：FDA不良事件报告系统（FAERS）。"
+msgstr "**描述**\\ ：多药物叠加数据：根据监管定义，对药品中严重与非严重分类进行量化。数据来源：FDA不良事件报告系统（FAERS）。"
 
 #: ../../tools/fda_drug_adverse_event_tools.rst:252
 #: 37b2eb27d5954574bcedcfd5bfeb6823
 #, fuzzy
 msgid "``occurcountry`` (string) (required) ISO2 country code filter."
-msgstr "``occurcountry``（字符串）（可选）ISO2 国家代码过滤器。"
+msgstr "``occurcountry``\\ （字符串）（可选）ISO2 国家代码过滤器。"
 
 #: ../../tools/fda_drug_adverse_event_tools.rst:272
 #: acf6b23bc0284855bba71b9a5c567a7c
 msgid "**FAERS_count_country_by_drug_event** (Type: FDADrugAdverseEventTool)"
-msgstr "**FAERS_count_country_by_drug_event**（类型：FDADrugAdverseEventTool）"
+msgstr "**FAERS_count_country_by_drug_event**\\ （类型：FDADrugAdverseEventTool）"
 
 #: ../../tools/fda_drug_adverse_event_tools.rst:274
 #: b212f79e41b34640a49d3bd931e016b6
@@ -451,7 +451,7 @@ msgstr "FAERS_count_country_by_drug_event 工具规范"
 #: ../../tools/fda_drug_adverse_event_tools.rst:280
 #: 73baaa07bef34462a541679f4af9f615
 msgid "**Name**: ``FAERS_count_country_by_drug_event``"
-msgstr "**名称**：``FAERS_count_country_by_drug_event``"
+msgstr "**名称**\\ ：``FAERS_count_country_by_drug_event``"
 
 #: ../../tools/fda_drug_adverse_event_tools.rst:281
 #: ../../tools/fda_drug_adverse_event_tools.rst:324
@@ -468,7 +468,7 @@ msgstr "**名称**：``FAERS_count_country_by_drug_event``"
 #: eb8a98b8d7d4496e864162d7c2fdafec ee3430894cb24f3bb2d845517a63957f
 #: f900572b124f4ba7a8a778a4708bd7c0
 msgid "**Type**: ``FDADrugAdverseEventTool``"
-msgstr "**类型**：``FDADrugAdverseEventTool``"
+msgstr "**类型**\\ ：``FDADrugAdverseEventTool``"
 
 #: ../../tools/fda_drug_adverse_event_tools.rst:282
 #: 8b52a2a646e4410cb55c917f8e390679
@@ -476,7 +476,7 @@ msgid ""
 "**Description**: Count the number of adverse event reports per country of"
 " occurrence, filtered by drug, patient demographics, and seriousness. "
 "Data source: FDA Adverse Event Reporting System (FAERS)."
-msgstr "**描述**：按发生国家统计不良事件报告数量，可根据药物、患者人口统计信息及严重程度进行筛选。数据来源：FDA不良事件报告系统（FAERS）。"
+msgstr "**描述**\\ ：按发生国家统计不良事件报告数量，可根据药物、患者人口统计信息及严重程度进行筛选。数据来源：FDA不良事件报告系统（FAERS）。"
 
 #: ../../tools/fda_drug_adverse_event_tools.rst:286
 #: ../../tools/fda_drug_adverse_event_tools.rst:329
@@ -491,7 +491,7 @@ msgstr "**描述**：按发生国家统计不良事件报告数量，可根据�
 #: a88f538d179f41f2a9b66f4a945edfa2 b762d880e4dd4396ab4ffc71d95f1057
 #: d5c54965e5494d7eb1e64eb497fe7803 ee98332e488c40c599450d820be5dfd9
 msgid "``medicinalproduct`` (string) (required) Drug name."
-msgstr "``medicinalproduct``（字符串）（必填）药品名称。"
+msgstr "``medicinalproduct``\\ （字符串）（必填）药品名称。"
 
 #: ../../tools/fda_drug_adverse_event_tools.rst:289
 #: ../../tools/fda_drug_adverse_event_tools.rst:395
@@ -505,7 +505,7 @@ msgstr "``medicinalproduct``（字符串）（必填）药品名称。"
 msgid ""
 "``patientsex`` (string) (required) Patient sex, leave it blank if you "
 "don't want to apply a filter."
-msgstr "``patientsex``（字符串）（可选）患者性别，如不需筛选，请留空。"
+msgstr "``patientsex``\\ （字符串）（可选）患者性别，如不需筛选，请留空。"
 
 #: ../../tools/fda_drug_adverse_event_tools.rst:292
 #: ../../tools/fda_drug_adverse_event_tools.rst:398
@@ -517,7 +517,7 @@ msgstr "``patientsex``（字符串）（可选）患者性别，如不需筛选�
 #: ac0d45a8280843ec966b3d302bfce674
 #, fuzzy
 msgid "``patientagegroup`` (string) (required) Patient age group."
-msgstr "``patientagegroup``（字符串）（可选）患者年龄组。"
+msgstr "``patientagegroup``\\ （字符串）（可选）患者年龄组。"
 
 #: ../../tools/fda_drug_adverse_event_tools.rst:295
 #: ../../tools/fda_drug_adverse_event_tools.rst:404
@@ -527,12 +527,12 @@ msgstr "``patientagegroup``（字符串）（可选）患者年龄组。"
 #: dacb0f3b329042c4a5674f2195ec5839 e1758e802721442d8823d816e2d40898
 #, fuzzy
 msgid "``serious`` (string) (required) Whether the event was serious."
-msgstr "``serious``（字符串）（可选）事件是否严重。"
+msgstr "``serious``\\ （字符串）（可选）事件是否严重。"
 
 #: ../../tools/fda_drug_adverse_event_tools.rst:315
 #: 1c93c43718d442a7a3589e2485fafd76
 msgid "**FAERS_count_death_related_by_drug** (Type: FDADrugAdverseEventTool)"
-msgstr "**FAERS_count_death_related_by_drug**（类型：FDADrugAdverseEventTool）"
+msgstr "**FAERS_count_death_related_by_drug**\\ （类型：FDADrugAdverseEventTool）"
 
 #: ../../tools/fda_drug_adverse_event_tools.rst:317
 #: 0ae365e1259a4794aa4d46152e54b1c9
@@ -549,19 +549,19 @@ msgstr "FAERS_count_death_related_by_drug 工具规范"
 #: ../../tools/fda_drug_adverse_event_tools.rst:323
 #: 58fb1aa75a3547ec9965120a0cd364c1
 msgid "**Name**: ``FAERS_count_death_related_by_drug``"
-msgstr "**名称**：``FAERS_count_death_related_by_drug``"
+msgstr "**名称**\\ ：``FAERS_count_death_related_by_drug``"
 
 #: ../../tools/fda_drug_adverse_event_tools.rst:325
 #: e062ead1f0b946f79460be0ea2a8a9af
 msgid ""
 "**Description**: Count adverse events associated with patient death for a"
 " given drug. Data source: FDA Adverse Event Reporting System (FAERS)."
-msgstr "**描述**：统计与患者死亡相关的特定药物不良事件。数据来源：FDA不良事件报告系统（FAERS）。"
+msgstr "**描述**\\ ：统计与患者死亡相关的特定药物不良事件。数据来源：FDA不良事件报告系统（FAERS）。"
 
 #: ../../tools/fda_drug_adverse_event_tools.rst:346
 #: 36289ff3dec041d3a7bfc82ba92f27f1
 msgid "**FAERS_count_drug_routes_by_event** (Type: FDADrugAdverseEventTool)"
-msgstr "**FAERS_count_drug_routes_by_event**（类型：FDADrugAdverseEventTool）"
+msgstr "**FAERS_count_drug_routes_by_event**\\ （类型：FDADrugAdverseEventTool）"
 
 #: ../../tools/fda_drug_adverse_event_tools.rst:348
 #: 9a1923f8ffd741c3990958f37d44c733
@@ -578,7 +578,7 @@ msgstr "FAERS_count_drug_routes_by_event 工具规格说明"
 #: ../../tools/fda_drug_adverse_event_tools.rst:354
 #: 465e70f37dbf4bf4b2eefdb3a2bc5285
 msgid "**Name**: ``FAERS_count_drug_routes_by_event``"
-msgstr "**名称**：``FAERS_count_drug_routes_by_event``"
+msgstr "**名称**\\ ：``FAERS_count_drug_routes_by_event``"
 
 #: ../../tools/fda_drug_adverse_event_tools.rst:356
 #: 7dedca1f488140f0a83a8606721a9b48
@@ -586,18 +586,18 @@ msgid ""
 "**Description**: Count the most common routes of administration for drugs"
 " involved in adverse event reports. Data source: FDA Adverse Event "
 "Reporting System (FAERS)."
-msgstr "**描述**：统计不良事件报告中涉及药物的最常见给药途径。数据来源：FDA不良事件报告系统（FAERS）。"
+msgstr "**描述**\\ ：统计不良事件报告中涉及药物的最常见给药途径。数据来源：FDA不良事件报告系统（FAERS）。"
 
 #: ../../tools/fda_drug_adverse_event_tools.rst:363
 #: a8b5d38360bf4029a0e47d5ef19a92ad
 #, fuzzy
 msgid "``serious`` (string) (required) Seriousness of event."
-msgstr "``serious``（字符串）（可选）事件的严重程度。"
+msgstr "``serious``\\ （字符串）（可选）事件的严重程度。"
 
 #: ../../tools/fda_drug_adverse_event_tools.rst:381
 #: 37555dbc73014da0884a0a333e338611
 msgid "**FAERS_count_drugs_by_drug_event** (Type: FDADrugAdverseEventTool)"
-msgstr "**FAERS_count_drugs_by_drug_event**（类型：FDADrugAdverseEventTool）"
+msgstr "**FAERS_count_drugs_by_drug_event**\\ （类型：FDADrugAdverseEventTool）"
 
 #: ../../tools/fda_drug_adverse_event_tools.rst:383
 #: e060d947ec884263b34e038359f42ec2
@@ -614,7 +614,7 @@ msgstr "FAERS_count_drugs_by_drug_event 工具规范"
 #: ../../tools/fda_drug_adverse_event_tools.rst:389
 #: 11d843f69a194645945604f822775132
 msgid "**Name**: ``FAERS_count_drugs_by_drug_event``"
-msgstr "**名称**：``FAERS_count_drugs_by_drug_event``"
+msgstr "**名称**\\ ：``FAERS_count_drugs_by_drug_event``"
 
 #: ../../tools/fda_drug_adverse_event_tools.rst:391
 #: c741a6767c94458b975f53c34a189288
@@ -622,7 +622,7 @@ msgid ""
 "**Description**: Count the number of different drugs involved in FDA "
 "adverse event reports, filtered by patient details, country, and "
 "seriousness. Data source: FDA Adverse Event Reporting System (FAERS)."
-msgstr "**描述**：统计涉及FDA不良事件报告中不同药物的数量，筛选条件包括患者详情、国家及严重程度。数据来源：FDA不良事件报告系统（FAERS）。"
+msgstr "**描述**\\ ：统计涉及FDA不良事件报告中不同药物的数量，筛选条件包括患者详情、国家及严重程度。数据来源：FDA不良事件报告系统（FAERS）。"
 
 #: ../../tools/fda_drug_adverse_event_tools.rst:401
 #: ../../tools/fda_drug_adverse_event_tools.rst:521
@@ -631,12 +631,12 @@ msgstr "**描述**：统计涉及FDA不良事件报告中不同药物的数量�
 #: c974588174924d2597083981097cc878
 #, fuzzy
 msgid "``occurcountry`` (string) (required) Country where event occurred."
-msgstr "``occurcountry``（字符串）（可选）事件发生的国家。"
+msgstr "``occurcountry``\\ （字符串）（可选）事件发生的国家。"
 
 #: ../../tools/fda_drug_adverse_event_tools.rst:424
 #: 68d38a0aef574e52bb842d2ea5a85c7a
 msgid "**FAERS_count_outcomes_by_drug_event** (Type: FDADrugAdverseEventTool)"
-msgstr "**FAERS_count_outcomes_by_drug_event**（类型：FDADrugAdverseEventTool）"
+msgstr "**FAERS_count_outcomes_by_drug_event**\\ （类型：FDADrugAdverseEventTool）"
 
 #: ../../tools/fda_drug_adverse_event_tools.rst:426
 #: ccd77b8aa2544ae8af98e058ad153026
@@ -653,7 +653,7 @@ msgstr "FAERS_count_outcomes_by_drug_event 工具规范"
 #: ../../tools/fda_drug_adverse_event_tools.rst:432
 #: 8ebb2b059ccc493e819dab13cf399b9a
 msgid "**Name**: ``FAERS_count_outcomes_by_drug_event``"
-msgstr "**名称**：``FAERS_count_outcomes_by_drug_event``"
+msgstr "**名称**\\ ：``FAERS_count_outcomes_by_drug_event``"
 
 #: ../../tools/fda_drug_adverse_event_tools.rst:434
 #: 30ecb05f25c64bcdb1013a0f7cbafb4d
@@ -661,12 +661,12 @@ msgid ""
 "**Description**: Count the outcome of adverse reactions (recovered, "
 "recovering, fatal, unresolved) filtered by drug, seriousness, and "
 "demographics. Data source: FDA Adverse Event Reporting System (FAERS)."
-msgstr "**描述**：统计按药物、严重程度和人口统计学筛选的不良反应结果（已恢复、恢复中、致死、未解决）。数据来源：FDA不良事件报告系统（FAERS）。"
+msgstr "**描述**\\ ：统计按药物、严重程度和人口统计学筛选的不良反应结果（已恢复、恢复中、致死、未解决）。数据来源：FDA不良事件报告系统（FAERS）。"
 
 #: ../../tools/fda_drug_adverse_event_tools.rst:467
 #: fee6050d4c7d4ed4886c449564dcb910
 msgid "**FAERS_count_patient_age_distribution** (Type: FDADrugAdverseEventTool)"
-msgstr "**FAERS_患者年龄分布统计**（类型：FDADrugAdverseEventTool）"
+msgstr "**FAERS_患者年龄分布统计**\\ （类型：FDADrugAdverseEventTool）"
 
 #: ../../tools/fda_drug_adverse_event_tools.rst:469
 #: 3d236eaae67d4d23ac9e640baa3609aa
@@ -683,7 +683,7 @@ msgstr "FAERS_count_patient_age_distribution 工具规格说明"
 #: ../../tools/fda_drug_adverse_event_tools.rst:475
 #: bcfcb9e374e54964a1c0b52a41fed4a4
 msgid "**Name**: ``FAERS_count_patient_age_distribution``"
-msgstr "**名称**：``FAERS_count_patient_age_distribution``"
+msgstr "**名称**\\ ：``FAERS_count_patient_age_distribution``"
 
 #: ../../tools/fda_drug_adverse_event_tools.rst:477
 #: 7cd57309d1284959a0cb0c8865347c2b
@@ -693,12 +693,12 @@ msgid ""
 "days), Infant (29 days - 23 months), Child (2-11 years), Adolescent "
 "(12-17 years), Adult (18-64 years), Elderly (65+ years). Data source: FDA"
 " Adverse Event Reporting System (FAERS)."
-msgstr "**描述**：分析特定药物不良事件患者的年龄分布。年龄组划分为：新生儿（0-28天）、婴儿（29天-23个月）、儿童（2-11岁）、青少年（12-17岁）、成人（18-64岁）、老年人（65岁及以上）。数据来源：美国食品药品监督管理局不良事件报告系统（FAERS）。"
+msgstr "**描述**\\ ：分析特定药物不良事件患者的年龄分布。年龄组划分为：新生儿（0-28天）、婴儿（29天-23个月）、儿童（2-11岁）、青少年（12-17岁）、成人（18-64岁）、老年人（65岁及以上）。数据来源：美国食品药品监督管理局不良事件报告系统（FAERS）。"
 
 #: ../../tools/fda_drug_adverse_event_tools.rst:498
 #: 976fb684b6ed4ba79ec01a40737b1af3
 msgid "**FAERS_count_reactions_by_drug_event** (Type: FDADrugAdverseEventTool)"
-msgstr "**FAERS_count_reactions_by_drug_event**（类型：FDADrugAdverseEventTool）"
+msgstr "**FAERS_count_reactions_by_drug_event**\\ （类型：FDADrugAdverseEventTool）"
 
 #: ../../tools/fda_drug_adverse_event_tools.rst:500
 #: c26407b26d434b06b259f239e1b4d20d
@@ -715,7 +715,7 @@ msgstr "FAERS_count_reactions_by_drug_event 工具规格说明"
 #: ../../tools/fda_drug_adverse_event_tools.rst:506
 #: 134a252268984ed78378243eb9729365
 msgid "**Name**: ``FAERS_count_reactions_by_drug_event``"
-msgstr "**名称**：``FAERS_count_reactions_by_drug_event``"
+msgstr "**名称**\\ ：``FAERS_count_reactions_by_drug_event``"
 
 #: ../../tools/fda_drug_adverse_event_tools.rst:508
 #: 07f139e5a0ae44558d95d012bb0590a1
@@ -723,20 +723,20 @@ msgid ""
 "**Description**: Count the number of adverse reactions reported for a "
 "given drug, filtered by patient details, event seriousness, and reaction "
 "outcomes. Data source: FDA Adverse Event Reporting System (FAERS)."
-msgstr "**描述**：统计特定药物的不良反应报告数量，筛选条件包括患者信息、事件严重程度及反应结果。数据来源：美国食品药品监督管理局不良事件报告系统（FAERS）。"
+msgstr "**描述**\\ ：统计特定药物的不良反应报告数量，筛选条件包括患者信息、事件严重程度及反应结果。数据来源：美国食品药品监督管理局不良事件报告系统（FAERS）。"
 
 #: ../../tools/fda_drug_adverse_event_tools.rst:527
 #: 41a070add4d842b68bd50fc520bd5c72
 #, fuzzy
 msgid "``seriousnessdeath`` (string) (required) Was death reported?"
-msgstr "``seriousnessdeath``（字符串）（可选）是否报告了死亡？"
+msgstr "``seriousnessdeath``\\ （字符串）（可选）是否报告了死亡？"
 
 #: ../../tools/fda_drug_adverse_event_tools.rst:549
 #: d59ff72257024223a00f3b7dd4d267ba
 msgid ""
 "**FAERS_count_reportercountry_by_drug_event** (Type: "
 "FDADrugAdverseEventTool)"
-msgstr "**FAERS_按药物事件报告者国家统计**（类型：FDADrugAdverseEventTool）"
+msgstr "**FAERS_按药物事件报告者国家统计**\\ （类型：FDADrugAdverseEventTool）"
 
 #: ../../tools/fda_drug_adverse_event_tools.rst:551
 #: 4058db1440df47aa981946e19f1f4e32
@@ -753,7 +753,7 @@ msgstr "FAERS_按药物事件统计报告者国家工具规范"
 #: ../../tools/fda_drug_adverse_event_tools.rst:557
 #: f67e8e235c2b45f8b89f426c5c2f548e
 msgid "**Name**: ``FAERS_count_reportercountry_by_drug_event``"
-msgstr "**名称**：``FAERS_count_reportercountry_by_drug_event``"
+msgstr "**名称**\\ ：``FAERS_count_reportercountry_by_drug_event``"
 
 #: ../../tools/fda_drug_adverse_event_tools.rst:559
 #: ed9fbe9b1da440abbfc558f3f71e41cf
@@ -761,12 +761,12 @@ msgid ""
 "**Description**: Count the number of FDA adverse event reports grouped by"
 " the country of the primary reporter. Data source: FDA Adverse Event "
 "Reporting System (FAERS)."
-msgstr "**描述**：按主要报告者所在国家统计FDA不良事件报告的数量。数据来源：FDA不良事件报告系统（FAERS）。"
+msgstr "**描述**\\ ：按主要报告者所在国家统计FDA不良事件报告的数量。数据来源：FDA不良事件报告系统（FAERS）。"
 
 #: ../../tools/fda_drug_adverse_event_tools.rst:592
 #: be6448fdc2e44aa6be7f6328d3cee91f
 msgid "**FAERS_count_seriousness_by_drug_event** (Type: FDADrugAdverseEventTool)"
-msgstr "**FAERS_按药物事件严重性计数**（类型：FDADrugAdverseEventTool）"
+msgstr "**FAERS_按药物事件严重性计数**\\ （类型：FDADrugAdverseEventTool）"
 
 #: ../../tools/fda_drug_adverse_event_tools.rst:594
 #: 28584665bc464a66a4b30889a6c14b1c
@@ -783,7 +783,7 @@ msgstr "FAERS_按药物事件严重程度计数工具规格说明"
 #: ../../tools/fda_drug_adverse_event_tools.rst:600
 #: bfa3bbca5e7f4aa38659545afe323e72
 msgid "**Name**: ``FAERS_count_seriousness_by_drug_event``"
-msgstr "**名称**：``FAERS_count_seriousness_by_drug_event``"
+msgstr "**名称**\\ ：``FAERS_count_seriousness_by_drug_event``"
 
 #: ../../tools/fda_drug_adverse_event_tools.rst:602
 #: 8beda56fdf8c4ffe9fee9d5584c5f58e
@@ -795,7 +795,7 @@ msgid ""
 "or other serious condition', term Non-serious means 'The adverse event "
 "did not result in any of the above' Data source: FDA Adverse Event "
 "Reporting System (FAERS)."
-msgstr "**描述**：统计按药物和患者人口统计学特征筛选的严重或非严重不良事件报告数量。结果中，术语“严重”指：“不良事件导致死亡、危及生命的状况、住院、残疾、先天异常或其他严重状况”；术语“非严重”指“不良事件未导致上述任何情况”。数据来源：FDA不良事件报告系统（FAERS）。"
+msgstr "**描述**\\ ：统计按药物和患者人口统计学特征筛选的严重或非严重不良事件报告数量。结果中，术语“严重”指：“不良事件导致死亡、危及生命的状况、住院、残疾、先天异常或其他严重状况”；术语“非严重”指“不良事件未导致上述任何情况”。数据来源：FDA不良事件报告系统（FAERS）。"
 
 #: ../../tools/fda_drug_adverse_event_tools.rst:635
 #: 5231e8b891d44c948e8d50db2028e544

@@ -99,9 +99,7 @@ def _jittered_sleep(backoff_seconds: float, attempt: int) -> None:
 # and only 99 of the 551 tool modules mention a User-Agent at all, so the rest
 # were sending the blocked string. Naming ourselves is also the polite thing to
 # do: an upstream that wants to rate-limit or contact a heavy client can.
-DEFAULT_USER_AGENT = (
-    "ToolUniverse/1.0 (+https://github.com/mims-harvard/ToolUniverse)"
-)
+DEFAULT_USER_AGENT = "ToolUniverse/1.0 (+https://github.com/mims-harvard/ToolUniverse)"
 
 
 def with_user_agent(
@@ -155,6 +153,146 @@ def cloudflare_challenge(resp: Any) -> Optional[str]:
     )
 
 
+# Markers of an interstitial served in place of the data. Matched against the
+# head of the body, case-folded. Kept in several languages on purpose: GSA's
+# page was Chinese when it first appeared and is English now, and a marker
+# list in one language silently stops matching when a site translates its own
+# wall.
+_CHALLENGE_MARKERS = (
+    # Anubis proof-of-work, which dblp.org serves
+    "making sure you're not a bot",
+    "making sure you are not a bot",
+    ".within.website",
+    # Self-written "verifying your browser" interstitials, e.g. GSA's
+    "verifying your browser",
+    "securitycheck",
+    "\u6b63\u5728\u8fdb\u884c\u5b89\u5168\u68c0\u67e5",
+    "\u6b63\u5728\u9a8c\u8bc1\u60a8\u7684\u6d4f\u89c8\u5668",
+    # Cloudflare's, when the header is absent but the page is not
+    "just a moment",
+    "enable javascript and cookies to continue",
+    # Sucuri/GoDaddy's sgcaptcha, which conoserver.org serves: HTTP 202 and
+    # 204 bytes whose only content is a meta refresh to
+    # "/.well-known/sgcaptcha/?r=...&y=ipc:<client ip>:<token>". There is no
+    # sentence in it to match -- no title, no body text -- so the path is the
+    # marker. Measured 2026-11-28 on
+    # https://www.conoserver.org/download/conoserver_protein.xml.gz, which
+    # answered 202 + that HTML where the tool expected 857 KB of gzip, and the
+    # tool reported "Not a gzipped file (b'<h')".
+    "/.well-known/sgcaptcha",
+    "sgcaptcha",
+)
+
+
+def bot_challenge(resp: Any) -> Optional[str]:
+    """Describe an anti-bot interstitial, or None when the response is data.
+
+    Three shapes, each measured 2026-11-05 against the live service, each
+    served *in place of* the answer and each needing a browser to clear:
+
+    - Cloudflare's managed challenge: 403 with ``cf-mitigated: challenge``.
+      Delegated to :func:`cloudflare_challenge`, which already names it.
+    - Anubis proof-of-work, which dblp.org now runs: **HTTP 202** and 7.4 KB
+      of HTML reading "Making sure you're not a bot!", carrying
+      ``{"rules":{"algorithm":"fast","difficulty":16}}``. The status is the
+      trap -- a caller that branches on ``!= 200`` reports a bare
+      "API error 202" and never reaches the message written for this case.
+    - A site's own interstitial, which ngdc.cncb.ac.cn/gsa runs: **HTTP 200**
+      and ~1 KB titled "SecurityCheck" ("Verifying your browser, please
+      wait..."), whose script sets a cookie and reloads. 200 is the trap here:
+      the page parses fine and simply has none of the fields the tool wants,
+      so the tool concludes the record is missing.
+
+    Worth naming rather than passing the status or the parse failure through.
+    "HTTP 202", or "an HTML page -- the resource may not exist", sends the
+    caller to hunt for a wrong identifier or a bad parameter, when the record
+    is there and a wall this client does not climb is in front of it.
+
+    Returns a sentence for the tool's ``error`` field, or None.
+    """
+    if resp is None:
+        return None
+    cf = cloudflare_challenge(resp)
+    if cf:
+        return cf
+    try:
+        text = getattr(resp, "text", "") or ""
+        head = text[:4000].lower()
+    except Exception:  # noqa: BLE001 - never raise from an error path
+        return None
+    if not any(marker in head for marker in _CHALLENGE_MARKERS):
+        return None
+    status = getattr(resp, "status_code", None)
+    where = f"HTTP {status}" if status is not None else "its response"
+    return (
+        f"the site answered with a browser/bot check instead of the data "
+        f"({where}). Clearing it requires running the page's JavaScript, so "
+        "no User-Agent, header or retry gets through, and this tool does not "
+        "work around it. It does not mean the record is missing or the query "
+        "is wrong"
+    )
+
+
+# How long the caller actually waited, and how many times the wrapper tried.
+#
+# Measured on 2026-11-28 against MassBank, whose REST host accepts the
+# connection and never answers: `MassBank_search_by_formula` took 92.5 s to
+# return `MassBank_search_by_formula API error: ... Read timed out. (read
+# timeout=30)`. Three attempts of 30 s each, and the only number in the message
+# was 30. A caller reading it has no way to know the retry already happened, so
+# the reasonable next move -- try again -- spends another 92 s on a host that is
+# down, and the reported timeout is off by 3x for any budget built on it.
+#
+# requests' own exception text comes from `args[0]`, so the note is appended
+# there: the exception class, `.request`, `.response` and every `except
+# requests.exceptions.Timeout` in the tree keep working unchanged.
+def _attempt_note(attempts: int, elapsed: float) -> str:
+    tries = "attempt" if attempts == 1 else "attempts"
+    return f"{attempts} {tries} over {elapsed:.1f}s"
+
+
+def _disclose_attempts(
+    exc: BaseException, attempts: int, elapsed: float
+) -> BaseException:
+    note = _attempt_note(attempts, elapsed)
+    exc.tooluniverse_attempts = attempts
+    exc.tooluniverse_elapsed_seconds = round(elapsed, 1)
+    if attempts <= 1:
+        return exc
+    text = str(exc) or exc.__class__.__name__
+    if "attempts over" not in text:
+        exc.args = (f"{text} ({note})",) + tuple(exc.args[1:])
+    return exc
+
+
+def _record_attempts(resp: Any, attempts: int, elapsed: float) -> Any:
+    """Leave the count on the response so a caller can disclose it too.
+
+    A retried status is the other half of the same silence: a 429 or 503 that
+    was already retried three times reaches the caller as a bare status code,
+    and "retry later" is poor advice when the wrapper has just done it.
+    Response objects are plain, but a caller may hand in a stub, so a refused
+    assignment is not worth failing a successful request over.
+    """
+    try:
+        resp.tooluniverse_attempts = attempts
+        resp.tooluniverse_elapsed_seconds = round(elapsed, 1)
+    except (AttributeError, TypeError):
+        pass
+    return resp
+
+
+def attempts_note(obj: Any) -> str:
+    """ "after N attempts over Ts" for a response or exception, else ""."""
+    attempts = getattr(obj, "tooluniverse_attempts", None)
+    elapsed = getattr(obj, "tooluniverse_elapsed_seconds", None)
+    if not isinstance(attempts, int) or attempts <= 1:
+        return ""
+    if not isinstance(elapsed, (int, float)):
+        return ""
+    return f"after {_attempt_note(attempts, float(elapsed))}"
+
+
 def request_with_retry(
     session: Union[requests.Session, Any],
     method: str,
@@ -183,11 +321,18 @@ def request_with_retry(
 
     Does NOT call ``raise_for_status()``; callers decide how to handle non-2xx.
     Defaults: 3 attempts, 0.5 s initial backoff, Retry-After capped at 30 s.
+
+    When more than one attempt was made, how many and how long they took is
+    appended to the final exception's message and set on the returned response
+    as ``tooluniverse_attempts`` / ``tooluniverse_elapsed_seconds``, so a
+    refusal can say what the caller actually waited for. See
+    :func:`attempts_note`.
     """
     m = (method or "GET").upper()
     attempts = max(1, int(max_attempts))
     retry_status_set = set(retry_statuses)
     last_exc: Optional[BaseException] = None
+    started = time.monotonic()
 
     for attempt in range(attempts):
         try:
@@ -221,16 +366,16 @@ def request_with_retry(
                     _jittered_sleep(backoff_seconds, attempt)
                 continue
 
-            return resp
+            return _record_attempts(resp, attempt + 1, time.monotonic() - started)
 
         except requests.exceptions.RequestException as e:
             last_exc = e
             if attempt < attempts - 1:
                 _jittered_sleep(backoff_seconds, attempt)
                 continue
-            raise
+            raise _disclose_attempts(e, attempt + 1, time.monotonic() - started)
 
     # Should be unreachable, but keep a clear failure mode.
     if last_exc:
-        raise last_exc
+        raise _disclose_attempts(last_exc, attempts, time.monotonic() - started)
     raise RuntimeError("request_with_retry failed unexpectedly without an exception")

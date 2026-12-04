@@ -2,16 +2,27 @@
   {
     "name": "ProtVar_map_variant",
     "type": "ProtVarTool",
-    "description": "Map a human protein variant to genomic coordinates and get pathogenicity predictions (AlphaMissense, EVE, ESM, conservation). Accepts three input formats: (1) protein 'ACCESSION CHANGE' e.g. 'P04637 R175H'; (2) dbSNP rsID e.g. 'rs1799966'; (3) VCF-style genomic 'chr17 43057065 . T G'. Returns isoform mappings, consequence type, and variant effect scores.",
+    "description": "Map a human protein variant to genomic coordinates and retrieve computational variant-effect predictions. AlphaMissense/EVE/ESM/PopEVE/CADD outputs are explicitly labeled as model predictions, not clinical classifications, and AlphaMissense class thresholds are returned with each prediction.",
     "parameter": {
       "type": "object",
       "properties": {
         "variant": {
           "type": "string",
           "description": "Variant identifier in one of three formats: (1) 'UniProtAccession SingleLetterChange' e.g. 'P04637 R175H' (TP53 R175H); (2) dbSNP rsID e.g. 'rs1799966'; (3) VCF genomic 'chr17 43057065 . REF ALT'. Note: colon-separated 'chr:pos:ref:alt' is auto-converted to VCF format."
+        },
+        "assembly": {
+          "type": "string",
+          "enum": [
+            "GRCh38",
+            "GRCh37"
+          ],
+          "default": "GRCh38",
+          "description": "Genome assembly used for genomic input and output coordinates."
         }
       },
-      "required": ["variant"]
+      "required": [
+        "variant"
+      ]
     },
     "return_schema": {
       "type": "object",
@@ -23,10 +34,30 @@
         "genomic_coordinates": {
           "type": "object",
           "properties": {
-            "chr": {"type": ["string", "null"]},
-            "pos": {"type": ["integer", "null"]},
-            "ref": {"type": ["string", "null"]},
-            "alt": {"type": ["string", "null"]}
+            "chr": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "pos": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "ref": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "alt": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
           }
         },
         "isoform_mappings": {
@@ -34,51 +65,164 @@
           "items": {
             "type": "object",
             "properties": {
-              "accession": {"type": ["string", "null"]},
-              "canonical": {"type": ["boolean", "null"]},
-              "gene": {"type": ["string", "null"]},
-              "ensg": {"type": ["string", "null"]},
-              "consequence": {"type": ["string", "null"]},
-              "ref_aa": {"type": ["string", "null"]},
-              "alt_aa": {"type": ["string", "null"]},
-              "position": {"type": ["integer", "null"]},
-              "codon_change": {"type": ["string", "null"]},
-              "protein_name": {"type": ["string", "null"]},
+              "accession": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "canonical": {
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              },
+              "gene": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "ensg": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "consequence": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "ref_aa": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "alt_aa": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "position": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "codon_change": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "protein_name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
               "alphamissense": {
-                "type": ["object", "null"],
+                "type": [
+                  "object",
+                  "null"
+                ],
                 "properties": {
-                  "score": {"type": ["number", "null"]},
-                  "class": {"type": ["string", "null"]}
+                  "score": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "class": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "classification_scope": {
+                    "type": "string"
+                  },
+                  "is_clinical_classification": {
+                    "type": "boolean"
+                  },
+                  "class_thresholds": {
+                    "type": "object"
+                  }
                 }
               },
-              "eve": {
-                "type": ["object", "null"],
-                "properties": {
-                  "score": {"type": ["number", "null"]},
-                  "class": {"type": ["string", "null"]}
-                }
+              "cadd_score": {
+                "type": [
+                  "number",
+                  "null"
+                ]
               },
-              "esm_score": {"type": ["number", "null"]},
-              "conservation_score": {"type": ["number", "null"]}
+              "eve_score": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "esm1v_score": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "popeve_score": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
             }
           }
+        },
+        "prediction_context": {
+          "type": "object",
+          "description": "Provenance and non-clinical interpretation warning for computational scores."
+        },
+        "assembly": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Which genome assembly the coordinates were interpreted against, e.g. 'GRCh38'. The same position means a different base under GRCh37, so a mapping without this is not reproducible."
         }
       }
     },
     "test_examples": [
-      {"variant": "P04637 R175H"},
-      {"variant": "rs1799966"}
+      {
+        "variant": "P04637 R175H"
+      },
+      {
+        "variant": "rs1799966"
+      }
     ],
-    "label": ["ProtVar", "Variant", "Pathogenicity", "AlphaMissense", "EVE"],
+    "label": [
+      "ProtVar",
+      "Variant",
+      "Pathogenicity",
+      "AlphaMissense",
+      "EVE"
+    ],
     "metadata": {
-      "tags": ["variant", "pathogenicity", "missense", "protein"],
+      "tags": [
+        "variant",
+        "pathogenicity",
+        "missense",
+        "protein"
+      ],
       "estimated_execution_time": "3-5 seconds"
     }
   },
   {
     "name": "ProtVar_get_function",
     "type": "ProtVarFunctionTool",
-    "description": "Get functional annotations at a specific amino acid position from ProtVar. Returns annotated UniProt features overlapping that position (domains, active sites, binding sites, PTMs), the protein's function description, and structural context. Use to understand the biological importance of a variant site before interpreting pathogenicity scores. Example: P04637 position 175 returns DNA-binding domain overlap and TP53 tumor suppressor function.",
+    "description": "Get the functional, structural, interaction, and predictive annotations returned by ProtVar at a specific amino acid position. Includes UniProt features/comments, gene and database references, predicted pockets and protein interactions, conservation/ESM/EVE/PopEVE scores, FoldX predictions, and M3D predictions when available. Example: P04637 position 175 returns DNA-binding annotations and structural/predictive context.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -92,32 +236,266 @@
         },
         "variant_aa": {
           "type": "string",
-          "description": "Single-letter code for the variant amino acid (e.g. 'H' for histidine). Optional but recommended."
+          "pattern": "^[A-Za-z]$",
+          "description": "Single-letter code for the variant amino acid (e.g. 'H' for histidine). Supply this to retrieve mutation-specific ESM, EVE, PopEVE, FoldX, and M3D predictions; without it ProtVar returns only position-level context."
         }
       },
-      "required": ["accession", "position"]
+      "required": [
+        "accession",
+        "position"
+      ]
     },
     "return_schema": {
       "type": "object",
       "properties": {
-        "accession": {"type": ["string", "null"]},
-        "position": {"type": ["integer", "null"]},
-        "protein_name": {"type": ["string", "null"]},
+        "accession": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "position": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "variant_aa": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "protein_name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "gene_names": {
           "type": "array",
-          "items": {"type": "object"}
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "object"
+              },
+              "synonyms": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            },
+            "required": [
+              "name"
+            ]
+          }
         },
-        "protein_existence": {"type": ["string", "null"]},
+        "protein_existence": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "alternative_names": {
+          "type": "array",
+          "items": {}
+        },
+        "database_references": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "properties": {
+                "type": "object"
+              },
+              "type": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "properties",
+              "type"
+            ]
+          }
+        },
+        "pockets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "buriedness": {
+                "type": "number"
+              },
+              "energyPerVol": {
+                "type": "number"
+              },
+              "meanPlddt": {
+                "type": "number"
+              },
+              "pocketId": {
+                "type": "integer"
+              },
+              "radGyration": {
+                "type": "number"
+              },
+              "resid": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              },
+              "score": {
+                "type": "number"
+              },
+              "structId": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "buriedness",
+              "energyPerVol",
+              "meanPlddt",
+              "pocketId",
+              "radGyration",
+              "resid",
+              "score",
+              "structId"
+            ]
+          },
+          "description": "Predicted structural pockets involving the queried position."
+        },
+        "interactions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "a": {
+                "type": "string"
+              },
+              "aresidues": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              },
+              "b": {
+                "type": "string"
+              },
+              "bresidues": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              },
+              "pdbModel": {
+                "type": "string"
+              },
+              "pdockq": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "a",
+              "aresidues",
+              "b",
+              "bresidues",
+              "pdbModel",
+              "pdockq"
+            ]
+          },
+          "description": "Predicted protein-protein interaction models involving the queried position."
+        },
+        "conservation_score": {
+          "type": [
+            "object",
+            "number",
+            "null"
+          ]
+        },
+        "esm_score": {
+          "type": [
+            "object",
+            "number",
+            "null"
+          ]
+        },
+        "eve_score": {
+          "type": [
+            "object",
+            "number",
+            "null"
+          ]
+        },
+        "population_eve_score": {
+          "type": [
+            "object",
+            "number",
+            "null"
+          ]
+        },
+        "foldx_predictions": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "m3d_predictions": {
+          "type": [
+            "object",
+            "array",
+            "number",
+            "string",
+            "null"
+          ]
+        },
         "features": {
           "type": "array",
           "items": {
             "type": "object",
             "properties": {
-              "type": {"type": ["string", "null"]},
-              "category": {"type": ["string", "null"]},
-              "description": {"type": ["string", "null"]},
-              "begin": {"type": ["string", "integer", "null"]},
-              "end": {"type": ["string", "integer", "null"]}
+              "type": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "category": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "description": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "begin": {
+                "type": [
+                  "string",
+                  "integer",
+                  "null"
+                ]
+              },
+              "end": {
+                "type": [
+                  "string",
+                  "integer",
+                  "null"
+                ]
+              }
             }
           }
         },
@@ -126,20 +504,47 @@
           "items": {
             "type": "object",
             "properties": {
-              "type": {"type": ["string", "null"]},
-              "value": {"type": ["string", "null"]}
+              "type": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "value": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
             }
           }
         }
       }
     },
     "test_examples": [
-      {"accession": "P04637", "position": 175, "variant_aa": "H"},
-      {"accession": "P22304", "position": 149}
+      {
+        "accession": "P04637",
+        "position": 175,
+        "variant_aa": "H"
+      },
+      {
+        "accession": "P22304",
+        "position": 149
+      }
     ],
-    "label": ["ProtVar", "Function", "Annotation", "UniProt"],
+    "label": [
+      "ProtVar",
+      "Function",
+      "Annotation",
+      "UniProt"
+    ],
     "metadata": {
-      "tags": ["variant", "function", "annotation", "protein"],
+      "tags": [
+        "variant",
+        "function",
+        "annotation",
+        "protein"
+      ],
       "estimated_execution_time": "2-3 seconds"
     }
   },
@@ -163,44 +568,111 @@
           "description": "Optional genomic coordinate (GRCh38); ProtVar answers for the whole protein position without it."
         }
       },
-      "required": ["accession", "position"]
+      "required": [
+        "accession",
+        "position"
+      ]
     },
     "return_schema": {
       "type": "object",
       "properties": {
-        "accession": {"type": "string"},
-        "position": {"type": "integer"},
-        "genomic_location": {"type": ["integer", "null"]},
+        "accession": {
+          "type": "string"
+        },
+        "position": {
+          "type": "integer"
+        },
+        "genomic_location": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
         "colocated_variants": {
           "type": "array",
           "items": {
             "type": "object",
             "properties": {
-              "source": {"type": ["string", "null"]},
-              "wild_type": {"type": ["string", "null"]},
-              "alt_sequence": {"type": ["string", "null"]},
-              "consequence": {"type": ["string", "null"]},
-              "codon": {"type": ["string", "null"]},
-              "genomic_location": {"type": ["string", "null"]},
-              "genomic_locations": {"type": "array", "items": {"type": "string"}},
-              "cytogenetic_band": {"type": ["string", "null"]},
+              "source": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "wild_type": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "alt_sequence": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "consequence": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "codon": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "genomic_location": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "genomic_locations": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "cytogenetic_band": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
               "clinical_significance": {
                 "type": "array",
-                "items": {"type": "object"}
+                "items": {
+                  "type": "object"
+                }
               },
-              "diseases": {"type": "array", "items": {"type": "string"}},
-              "xref_count": {"type": "integer"},
+              "diseases": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "xref_count": {
+                "type": "integer"
+              },
               "frequencies": {
                 "type": "array",
-                "items": {"type": "object"}
+                "items": {
+                  "type": "object"
+                }
               },
               "predictions": {
                 "type": "array",
-                "items": {"type": "object"}
+                "items": {
+                  "type": "object"
+                }
               },
               "xrefs": {
                 "type": "array",
-                "items": {"type": "object"}
+                "items": {
+                  "type": "object"
+                }
               }
             }
           }
@@ -208,11 +680,26 @@
       }
     },
     "test_examples": [
-      {"accession": "P04637", "position": 175}
+      {
+        "accession": "P04637",
+        "position": 175
+      }
     ],
-    "label": ["ProtVar", "Population", "Frequency", "ClinVar", "SIFT", "PolyPhen"],
+    "label": [
+      "ProtVar",
+      "Population",
+      "Frequency",
+      "ClinVar",
+      "SIFT",
+      "PolyPhen"
+    ],
     "metadata": {
-      "tags": ["variant", "population", "frequency", "clinical"],
+      "tags": [
+        "variant",
+        "population",
+        "frequency",
+        "clinical"
+      ],
       "estimated_execution_time": "2-3 seconds"
     }
   }

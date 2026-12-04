@@ -242,25 +242,40 @@ class EnsemblComparaTool(BaseTool):
 
         # Ensembl's JSON genetree response never embeds a "newick" field
         # regardless of nh_format -- Newick text is only served as a
-        # separate plain-text response via the "text/x-nh" content type.
-        # Fetch it as a best-effort second call; a failure here shouldn't
-        # fail the whole tool.
+        # separate plain-text response. Fetch it as a best-effort second
+        # call; a failure here shouldn't fail the whole tool.
+        #
+        # It was asked for with a `Content-Type: text/x-nh` request header,
+        # which describes a request BODY and not the format wanted back, so
+        # Ensembl went on answering JSON and `newick` was null on every call
+        # this tool has ever made. `Accept` is the header that asks, and
+        # Ensembl also honours a `content-type` query parameter; both are
+        # sent, which is what the live check confirmed returns the tree:
+        # (((((((((((ENSSSCP00000014538:0.030995,...
         newick = None
         try:
             nh_resp = requests.get(
                 url,
-                params=params,
-                headers={**ENSEMBL_HEADERS, "Content-Type": "text/x-nh"},
+                params={**params, "content-type": "text/x-nh"},
+                headers={**ENSEMBL_HEADERS, "Accept": "text/x-nh"},
                 timeout=self.timeout,
             )
             if nh_resp.status_code == 200 and nh_resp.text.strip():
-                newick = nh_resp.text.strip()
+                text = nh_resp.text.strip()
+                # Guard against a JSON body arriving under a text Accept.
+                if not text.startswith("{"):
+                    newick = text
         except requests.exceptions.RequestException:
             pass
 
         # Count members in the tree
         members = []
         self._collect_members(tree_data, members)
+        limit = max(1, int(arguments.get("limit", 50)))
+        offset = max(0, int(arguments.get("offset", 0)))
+        page = members[offset : offset + limit]
+        next_offset = offset + len(page)
+        has_more = next_offset < len(members)
 
         return {
             "status": "success",
@@ -268,8 +283,12 @@ class EnsemblComparaTool(BaseTool):
                 "tree_id": tree_id,
                 "newick": newick,
                 "rooted": rooted,
-                "members": members[:50],
+                "members": page,
                 "total_members": len(members),
+                "returned": len(page),
+                "offset": offset,
+                "has_more": has_more,
+                "next_offset": next_offset if has_more else None,
             },
             "metadata": {
                 "source": "Ensembl Compara",
@@ -277,10 +296,8 @@ class EnsemblComparaTool(BaseTool):
             },
         }
 
-    def _collect_members(self, node, members, max_members=200):
+    def _collect_members(self, node, members):
         """Recursively collect leaf members from gene tree."""
-        if len(members) >= max_members:
-            return
         if isinstance(node, dict):
             # Leaf nodes carry a gene "id" and have no "children"; internal
             # (ancestral) nodes have "taxonomy" too but no "id". Confirmed
@@ -291,17 +308,39 @@ class EnsemblComparaTool(BaseTool):
                 if isinstance(gene_id, dict):
                     gene_id = gene_id.get("accession", "")
                 taxonomy = node.get("taxonomy", {})
+                if not isinstance(taxonomy, dict):
+                    taxonomy = {}
+                sequence = node.get("sequence")
+                if not isinstance(sequence, dict):
+                    sequence = {}
+                protein_ids = [
+                    entry.get("accession")
+                    for entry in (sequence.get("id") or [])
+                    if isinstance(entry, dict) and entry.get("accession")
+                ]
                 members.append(
                     {
                         "gene_id": str(gene_id),
                         "species": taxonomy.get("scientific_name", "")
-                        if isinstance(taxonomy, dict)
-                        else str(taxonomy),
+                        if taxonomy
+                        else str(node.get("taxonomy") or ""),
+                        # A gene tree without branch lengths is a list of
+                        # names. Every node in Ensembl's response carries
+                        # one and the flattening dropped them all.
+                        "branch_length": node.get("branch_length"),
+                        "common_name": taxonomy.get("common_name"),
+                        "taxon_id": taxonomy.get("id"),
+                        # The protein the tree was actually built from --
+                        # the Newick leaves are these accessions, not the
+                        # gene ids, so without them the two cannot be
+                        # matched up.
+                        "protein_ids": protein_ids,
+                        "location": sequence.get("location"),
                     }
                 )
             # Traverse children
             for child in node.get("children", []):
-                self._collect_members(child, members, max_members)
+                self._collect_members(child, members)
 
     def _get_cafe_tree(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Get the CAFE gene-family gain/loss tree for a gene family."""
@@ -335,6 +374,11 @@ class EnsemblComparaTool(BaseTool):
         # Recursively collect per-node gene-family size dynamics.
         nodes = []
         self._collect_cafe_nodes(tree, nodes)
+        limit = max(1, int(arguments.get("limit", 200)))
+        offset = max(0, int(arguments.get("offset", 0)))
+        page = nodes[offset : offset + limit]
+        next_offset = offset + len(page)
+        has_more = next_offset < len(nodes)
 
         # The root node carries the family-wide birth-death (lambda) rate.
         root_lambda = tree.get("lambda") if isinstance(tree, dict) else None
@@ -349,8 +393,12 @@ class EnsemblComparaTool(BaseTool):
                 "root_n_members": tree.get("n_members")
                 if isinstance(tree, dict)
                 else None,
-                "nodes": nodes[:200],
+                "nodes": page,
                 "total_nodes": len(nodes),
+                "returned": len(page),
+                "offset": offset,
+                "has_more": has_more,
+                "next_offset": next_offset if has_more else None,
             },
             "metadata": {
                 "source": "Ensembl Compara - CAFE",
@@ -358,9 +406,9 @@ class EnsemblComparaTool(BaseTool):
             },
         }
 
-    def _collect_cafe_nodes(self, node, nodes, max_nodes=400):
+    def _collect_cafe_nodes(self, node, nodes):
         """Recursively collect gene-family size dynamics at every CAFE node."""
-        if not isinstance(node, dict) or len(nodes) >= max_nodes:
+        if not isinstance(node, dict):
             return
         tax = node.get("tax") or {}
         nodes.append(
@@ -375,4 +423,4 @@ class EnsemblComparaTool(BaseTool):
             }
         )
         for child in node.get("children", []):
-            self._collect_cafe_nodes(child, nodes, max_nodes)
+            self._collect_cafe_nodes(child, nodes)

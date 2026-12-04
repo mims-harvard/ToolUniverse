@@ -133,7 +133,7 @@ msgstr ""
 "服务器启动后，访问 `http://localhost:3000` 查看文档。\n"
 "\n"
 "### 添加新语言\n"
-"1. 在 `languages/` 目录中创建新的语言文件夹，例如 `zh/`。\n"
+"1. 在 `languages/` 目录中创建新的语言文件夹，例如 `zh/`\\ 。\n"
 "2. 根据模板文件结构添加内容。\n"
 "3. 更新 `config.json` 文件以包含新语言。\n"
 "\n"
@@ -172,7 +172,7 @@ msgstr ""
 "在开始构建之前，请确保您的系统满足以下要求：\n"
 "\n"
 "1. 安装了最新版本的 [Node.js](https://nodejs.org/) 和 npm。\n"
-"2. 配置了正确的环境变量，例如 `PATH` 和 `NODE_ENV`。\n"
+"2. 配置了正确的环境变量，例如 `PATH` 和 `NODE_ENV`\\ 。\n"
 "3. 确保已安装必要的依赖工具，例如 Git 和 Python（某些模块可能需要）。\n"
 "\n"
 "## 构建步骤\n"
@@ -319,19 +319,19 @@ msgstr "文件统计 / 文件统计"
 
 #: ../../old_files/README.md:44 44e062b241bb4bbabc5674d52145fec4
 msgid "**Markdown 文档**: 8 个"
-msgstr "**Markdown 文档**：8 个"
+msgstr "**Markdown 文档**\\ ：8 个"
 
 #: ../../old_files/README.md:45 8548562783c64522a2992edef4c42aa3
 msgid "**Python 配置文件**: 6 个"
-msgstr "**Python 配置文件**：6 个"
+msgstr "**Python 配置文件**\\ ：6 个"
 
 #: ../../old_files/README.md:46 5027b70f1edd48efaf1c99839915fcf5
 msgid "**Shell 脚本**: 6 个"
-msgstr "**Shell 脚本**：6 个"
+msgstr "**Shell 脚本**\\ ：6 个"
 
 #: ../../old_files/README.md:47 2da369a4844346e3b4492b088eaef243
 msgid "**总计**: 21 个文件"
-msgstr "**总计**：21 个文件"
+msgstr "**总计**\\ ：21 个文件"
 
 #: ../../old_files/README.md:49 764a0d9d9f844d8c97fe155d4c331637
 msgid "当前使用 / Currently Using"
@@ -341,13 +341,13 @@ msgstr "当前使用 / 当前使用"
 msgid ""
 "项目现在使用 **Shibuya 主题** 配置在 `conf.py` 中,通过 `quick_doc_build.sh` 进行双语文档构建。"
 msgstr ""
-"项目当前使用 **Shibuya 主题**，在 `conf.py` 中进行配置，并通过 `quick_doc_build.sh` 脚本构建双语文档。"
+"项目当前使用 **Shibuya 主题**\\ ，在 `conf.py` 中进行配置，并通过 `quick_doc_build.sh` 脚本构建双语文档。"
 
 #: ../../old_files/README.md:53 fd354a9502e04caf80cab4056a693f32
 msgid ""
 "The project now uses **Shibuya theme** configured in `conf.py`, with "
 "bilingual documentation built via `quick_doc_build.sh`."
-msgstr "该项目现使用在 `conf.py` 中配置的**Shibuya 主题**，通过 `quick_doc_build.sh` 构建双语文档。"
+msgstr "该项目现使用在 `conf.py` 中配置的**Shibuya 主题**\\ ，通过 `quick_doc_build.sh` 构建双语文档。"
 
 #: ../../old_files/README.md:55 54014e893f8c4da49c39866ee6104766
 msgid "注意 / Note"

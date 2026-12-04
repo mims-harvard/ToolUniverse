@@ -1,7 +1,7 @@
 [
   {
     "name": "ChEBI_get_compound",
-    "description": "Get detailed information about a chemical entity from ChEBI (Chemical Entities of Biological Interest) by its CHEBI ID. Returns the compound name, definition, synonyms, molecular formula, mass, InChIKey, SMILES, charge, and star rating (curation quality: 3=manually curated, 2=checked, 1=unchecked). ChEBI is maintained by EBI and is the standard reference for small molecules in biology. Example: CHEBI:15365 returns acetylsalicylic acid (aspirin). ChEBI merges obsolete/duplicate accessions into a single primary entry and serves that primary for every id merged into it, so a legacy accession answers about a different compound (CHEBI:1 returns CHEBI:18357, (R)-noradrenaline). When that happens the result carries 'requested_chebi_id', 'requested_chebi_accession', 'redirect_note' and the primary entry's 'secondary_ids'; those keys are absent on a direct hit.",
+    "description": "Get detailed information about a chemical entity from ChEBI (Chemical Entities of Biological Interest) by its CHEBI ID. Returns the compound name, definition, synonyms, molecular formula, mass, InChIKey, SMILES, charge, and star rating (curation quality: 3=manually curated, 2=checked, 1=unchecked). ChEBI is maintained by EBI and is the standard reference for small molecules in biology. Example: CHEBI:15365 returns acetylsalicylic acid (aspirin). Synonyms (including brand and systematic names) are paginated: use synonym_offset/synonym_limit and inspect synonyms_total, synonyms_truncated, and next_synonym_offset; common drugs can have dozens of names. ChEBI merges obsolete/duplicate accessions into a single primary entry and serves that primary for every id merged into it, so a legacy accession answers about a different compound (CHEBI:1 returns CHEBI:18357, (R)-noradrenaline). When that happens the result carries 'requested_chebi_id', 'requested_chebi_accession', 'redirect_note' and the primary entry's 'secondary_ids'; those keys are absent on a direct hit.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -11,6 +11,19 @@
             "string"
           ],
           "description": "ChEBI identifier as a bare integer (e.g. 15365) or the 'CHEBI:15365' CURIE form returned by ChEBI_search. Examples: 15365 (aspirin), 17234 (glucose)."
+        },
+        "synonym_offset": {
+          "type": "integer",
+          "description": "Zero-based offset in the deduplicated name list.",
+          "default": 0,
+          "minimum": 0
+        },
+        "synonym_limit": {
+          "type": "integer",
+          "description": "Names returned per page (default 20, maximum 500).",
+          "default": 20,
+          "minimum": 1,
+          "maximum": 500
         }
       },
       "required": [
@@ -112,7 +125,347 @@
                 "type": "string"
               },
               "description": "Only present on a redirect, and only where the endpoint reports it (the compound endpoint does; the ontology endpoints do not). The returned primary entry's full list of merged/secondary accessions - the evidence for 'redirect_note'."
+            },
+            "synonyms_total": {
+              "type": "integer"
+            },
+            "synonym_offset": {
+              "type": "integer"
+            },
+            "synonyms_returned": {
+              "type": "integer"
+            },
+            "synonyms_truncated": {
+              "type": "boolean"
+            },
+            "next_synonym_offset": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "inchi": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "The standard InChI. `inchikey` is a hash of this; only the hash was returned."
+            },
+            "wurcs": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "WURCS carbohydrate structure, for glycan entries"
+            },
+            "ascii_name": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "synonym_details": {
+              "type": "array",
+              "description": "The same page of names as `synonyms`, with the kind of name and its source. A BRAND NAME from ChEMBL and an IUPAC NAME are both in `synonyms` with nothing to tell them apart.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "type": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "SYNONYM, IUPAC NAME, BRAND NAME or INN"
+                  },
+                  "source": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "status": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "ChEBI name status, e.g. 'C' checked, 'S' submitted"
+                  },
+                  "language_code": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              }
+            },
+            "roles": {
+              "type": "array",
+              "description": "ChEBI's role classification for the compound, capped at 50. Aspirin is classified under 36, among them 'non-steroidal anti-inflammatory drug'.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "chebi_accession": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "definition": {
+                    "type": "string"
+                  },
+                  "is_application": {
+                    "type": [
+                      "boolean",
+                      "null"
+                    ],
+                    "description": "The role is what the compound is used for"
+                  },
+                  "is_chemical_role": {
+                    "type": [
+                      "boolean",
+                      "null"
+                    ]
+                  },
+                  "is_biological_role": {
+                    "type": [
+                      "boolean",
+                      "null"
+                    ]
+                  }
+                }
+              }
+            },
+            "role_count": {
+              "type": "integer"
+            },
+            "roles_truncated": {
+              "type": "boolean"
+            },
+            "cas_numbers": {
+              "type": "array",
+              "description": "CAS Registry Numbers. Aspirin's 50-78-2 was in the same response and never returned. Capped at 50.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "accession": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "source": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Who assigned or supplied the accession, e.g. KEGG COMPOUND, ChemIDplus"
+                  },
+                  "prefix": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Bioregistry prefix for the namespace, e.g. kegg.compound"
+                  },
+                  "url": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Resolvable link, where upstream gives one"
+                  }
+                }
+              }
+            },
+            "cas_numbers_total": {
+              "type": "integer",
+              "description": "How many cas numbers the entry holds"
+            },
+            "cas_numbers_truncated": {
+              "type": "boolean"
+            },
+            "registry_numbers": {
+              "type": "array",
+              "description": "Other registry numbers, e.g. Gmelin and Reaxys. Capped at 50.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "accession": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "source": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Who assigned or supplied the accession, e.g. KEGG COMPOUND, ChemIDplus"
+                  },
+                  "prefix": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Bioregistry prefix for the namespace, e.g. kegg.compound"
+                  },
+                  "url": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Resolvable link, where upstream gives one"
+                  }
+                }
+              }
+            },
+            "registry_numbers_total": {
+              "type": "integer",
+              "description": "How many registry numbers the entry holds"
+            },
+            "registry_numbers_truncated": {
+              "type": "boolean"
+            },
+            "citations": {
+              "type": "array",
+              "description": "Literature ChEBI cites for the entry; aspirin has 68. Capped at 50.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "accession": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "source": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Who assigned or supplied the accession, e.g. KEGG COMPOUND, ChemIDplus"
+                  },
+                  "prefix": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Bioregistry prefix for the namespace, e.g. kegg.compound"
+                  },
+                  "url": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Resolvable link, where upstream gives one"
+                  }
+                }
+              }
+            },
+            "citations_total": {
+              "type": "integer",
+              "description": "How many citations the entry holds"
+            },
+            "citations_truncated": {
+              "type": "boolean"
+            },
+            "cross_references": {
+              "type": "array",
+              "description": "Manually curated links to other resources. Capped at 50.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "accession": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "source": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Who assigned or supplied the accession, e.g. KEGG COMPOUND, ChemIDplus"
+                  },
+                  "prefix": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Bioregistry prefix for the namespace, e.g. kegg.compound"
+                  },
+                  "url": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Resolvable link, where upstream gives one"
+                  }
+                }
+              }
+            },
+            "cross_references_total": {
+              "type": "integer",
+              "description": "How many cross references the entry holds"
+            },
+            "cross_references_truncated": {
+              "type": "boolean"
+            },
+            "other_accession_counts": {
+              "type": "object",
+              "description": "Row counts for any database_accessions section ChEBI adds that is not one of the four above"
+            },
+            "compound_origins": {
+              "type": "array",
+              "description": "Species and tissue the compound was isolated from, as upstream sends them",
+              "items": {
+                "type": "object"
+              }
+            },
+            "relation_counts": {
+              "type": "object",
+              "description": "How many ontology relations the entry has; follow them with ChEBI_get_ontology_children and ChEBI_get_ontology_parents",
+              "properties": {
+                "incoming": {
+                  "type": "integer"
+                },
+                "outgoing": {
+                  "type": "integer"
+                }
+              }
+            },
+            "modified_on": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "is_released": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "created_by": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
             }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
         {
@@ -131,7 +484,7 @@
   },
   {
     "name": "ChEBI_search",
-    "description": "Search the ChEBI database for chemical entities by name, formula, or keyword. Uses Elasticsearch-powered full-text search across compound names, synonyms, definitions, and formulas. Returns matching compounds with IDs, names, formulas, and masses. Note: smiles and inchikey are not available from the search endpoint (use ChEBI_get_compound for structural data). Compound names are HTML-stripped. ChEBI contains 195,000+ chemical entities of biological interest. The underlying API paginates at 15 hits per page; this tool fetches as many pages as needed to satisfy 'limit' and reports the full size of the match set as 'total_matches'.",
+    "description": "Search the ChEBI database for chemical entities by name, formula, or keyword. Uses Elasticsearch-powered full-text search across compound names, synonyms, definitions, and formulas. Returns matching compounds with IDs, names, formulas, and masses. The underlying API paginates at 15 hits per page; this wrapper maps limit/offset onto those pages and reports total_matches plus next_offset so all results remain reachable. Note: use ChEBI_get_compound for structural data.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -145,6 +498,12 @@
             "null"
           ],
           "description": "Maximum number of compounds to return. Default: 10. Max: 100. Values above 15 are served by fetching additional API pages, so they cost extra requests."
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0,
+          "description": "Zero-based result offset. Continue with data.next_offset while has_more is true."
         }
       },
       "required": [
@@ -184,6 +543,24 @@
               ],
               "description": "Total number of compounds in ChEBI matching the query, which may be far larger than result_count. Null when the API does not report a count. Compare against result_count to tell '10 returned of 116 matching' from 'only 10 exist'."
             },
+            "offset": {
+              "type": "integer"
+            },
+            "limit": {
+              "type": "integer"
+            },
+            "has_more": {
+              "type": "boolean"
+            },
+            "truncated": {
+              "type": "boolean"
+            },
+            "next_offset": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
             "compounds": {
               "type": "array",
               "items": {
@@ -212,10 +589,62 @@
                       "integer",
                       "null"
                     ]
+                  },
+                  "ascii_name": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "definition": {
+                    "type": "string",
+                    "description": "The entry's definition, which the hit already carries"
+                  },
+                  "smiles": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "inchi": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "inchikey": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "monoisotopic_mass": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "charge": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "relevance_score": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "description": "The search engine's score for the hit, which is the order the list is in"
                   }
                 }
               }
             }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
         {
@@ -310,7 +739,16 @@
             "redirect_note": {
               "type": "string",
               "description": "Only present on a redirect. Human-readable explanation naming both accessions and the relationship between them (secondary/merged id of the returned primary entry, or an unexplained substitution when the requested accession is not among the primary entry's secondary_ids). Absent on a direct hit."
+            },
+            "name": {
+              "type": "string",
+              "description": "Name of the compound these relations belong to"
             }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
         {
@@ -399,7 +837,16 @@
             "redirect_note": {
               "type": "string",
               "description": "Only present on a redirect. Human-readable explanation naming both accessions and the relationship between them (secondary/merged id of the returned primary entry, or an unexplained substitution when the requested accession is not among the primary entry's secondary_ids). Absent on a direct hit."
+            },
+            "name": {
+              "type": "string",
+              "description": "Name of the compound these relations belong to"
             }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
         {

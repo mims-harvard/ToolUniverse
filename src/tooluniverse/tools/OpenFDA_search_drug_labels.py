@@ -10,12 +10,13 @@ from ._shared_client import get_shared_client
 
 def OpenFDA_search_drug_labels(
     search: str,
-    limit: Optional[int] = None,
+    limit: Optional[int] = 1,
+    skip: Optional[int] = 0,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
     Search the FDA drug label (SPL - Structured Product Labeling) database via openFDA. Contains appr...
 
@@ -25,6 +26,8 @@ def OpenFDA_search_drug_labels(
         Lucene query to search drug labels (e.g., 'openfda.brand_name:aspirin', 'open...
     limit : int
         Maximum number of results (default 1, max 100)
+    skip : int
+        Number of matching records to skip. Continue with metadata.next_skip.
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -34,13 +37,15 @@ def OpenFDA_search_drug_labels(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 
     # Strip None values so optional parameters don't trigger schema validation errors
     _args = {
-        k: v for k, v in {"search": search, "limit": limit}.items() if v is not None
+        k: v
+        for k, v in {"search": search, "limit": limit, "skip": skip}.items()
+        if v is not None
     }
     return get_shared_client().run_one_function(
         {

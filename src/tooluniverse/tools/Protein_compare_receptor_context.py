@@ -22,7 +22,7 @@ def Protein_compare_receptor_context(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
     Compare conditional sequence preferences with matched receptor deletion on fixed ligand backbones...
 
@@ -55,7 +55,7 @@ def Protein_compare_receptor_context(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

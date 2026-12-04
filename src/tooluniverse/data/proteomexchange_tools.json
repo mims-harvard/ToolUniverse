@@ -110,7 +110,7 @@
   },
   {
     "name": "ProteomeXchange_search_datasets",
-    "description": "Search ProteomeXchange proteomics datasets via the MassIVE PROXI interface. Returns dataset accessions, titles, and species. ProteomeXchange aggregates data from PRIDE, MassIVE, PeptideAtlas, jPOST, and iProX. Useful for finding proteomics studies related to specific organisms, diseases, or proteins.",
+    "description": "Search the complete ProteomeXchange/ProteomeCentral dataset catalog. The upstream CGI ignores its keyword parameter, so this tool retrieves the catalog and applies the query across accession, title, species, keywords, publication, contact, and repository fields locally. Results support exact offset pagination and include exact match-count and continuation metadata.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -119,14 +119,21 @@
             "string",
             "null"
           ],
-          "description": "Optional search filter (dataset accession or keyword). Examples: 'MSV000091816', 'PXD'. Leave empty to list recent datasets."
+          "description": "Optional case-insensitive search filter applied across accession, title, species, keywords, publication, contact, and repository fields. Examples: 'PXD000001', 'cancer', or 'Homo sapiens'. Leave empty to paginate the complete catalog in the order returned by ProteomeCentral."
         },
         "limit": {
           "type": [
             "integer",
             "null"
           ],
-          "description": "Maximum results to return (1-50, default 10)."
+          "description": "Maximum results to return (1-1000, default 10)."
+        },
+        "offset": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Zero-based offset into the complete locally filtered result set (default 0). Use metadata.next_offset to continue."
         }
       },
       "required": []
@@ -141,7 +148,8 @@
       },
       {
         "query": "PXD",
-        "limit": 5
+        "limit": 5,
+        "offset": 5
       }
     ],
     "return_schema": {
@@ -162,6 +170,48 @@
               },
               "contact": {
                 "type": "string"
+              },
+              "announce_date": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "When ProteomeCentral announced the dataset, YYYY-MM-DD. The only date in the row, and what a 'recent datasets' question needs."
+              },
+              "repository": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Which repository holds the data, e.g. 'PRIDE', 'MassIVE', 'jPOST'. It decides how the files are fetched, and the row searched on it without returning it."
+              },
+              "instrument": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Mass spectrometer the data was acquired on, e.g. 'Q Exactive HF'. For a proteomics dataset this is part of what the data IS."
+              },
+              "keywords": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "The dataset's keywords. ProteomeCentral sends them as one comma-separated string with inconsistent spacing; they are split and trimmed here."
+              },
+              "publication": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The publication field as ProteomeCentral sends it, with its HTML stripped - usually one or more DOIs separated by semicolons."
+              },
+              "publication_dois": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "The DOIs pulled out of that field, e.g. ['10.6019/PXD070403', '10.1016/J.JMCCPL.2026.100878']. The first is usually the dataset's own DOI and the rest the papers that used it."
               }
             }
           }

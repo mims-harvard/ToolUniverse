@@ -116,6 +116,90 @@
             },
             "reference_id": {
               "type": "string"
+            },
+            "model_bigg_id": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "BiGG's id for the model, e.g. 'iJO1366'."
+            },
+            "genome_name": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Genome the model is built on, e.g. 'NC_000913.3'."
+            },
+            "genome_ref_string": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "That genome as a resolvable reference, e.g. 'ncbi_accession:NC_000913.3'."
+            },
+            "published_filename": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Filename of the model as published, e.g. 'iJO1366.xml'."
+            },
+            "last_updated": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "When BiGG last revised the model, e.g. 'Oct 31, 2019'. A model untouched for years may not match current annotation."
+            },
+            "escher_maps": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              },
+              "description": "Escher pathway maps available for the model, each with a map_name such as 'iJO1366.Nucleotide metabolism'. These are what make the model viewable rather than only solvable."
+            },
+            "xml_size": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Uncompressed SBML size, e.g. '10.4 MB'."
+            },
+            "xml_gz_size": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Compressed SBML size, e.g. '531.6 kB'."
+            },
+            "json_size": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Uncompressed JSON size, e.g. '2.8 MB'."
+            },
+            "json_gz_size": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Compressed JSON size, e.g. '431.6 kB'."
+            },
+            "mat_size": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Uncompressed MATLAB size, e.g. '37.0 MB'."
+            },
+            "mat_gz_size": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Compressed MATLAB size. The four size pairs are what tell a caller which format to fetch before fetching it."
             }
           }
         },
@@ -180,6 +264,13 @@
               },
               "organism": {
                 "type": "string"
+              },
+              "model_bigg_id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "BiGG's id for the model, e.g. 'iJO1366'."
               }
             }
           }
@@ -257,6 +348,55 @@
             },
             "models_containing_reaction": {
               "type": "array"
+            },
+            "escher_maps": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              },
+              "description": "Escher pathway maps available for the model, each with a map_name such as 'iJO1366.Nucleotide metabolism'. These are what make the model viewable rather than only solvable."
+            },
+            "model_bigg_id": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "BiGG's id for the model, e.g. 'iJO1366'."
+            },
+            "count": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "How many models contain the reaction."
+            },
+            "old_identifiers": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Identifiers this reaction used to have, e.g. ['GAPD']. Needed to match against older models and papers."
+            },
+            "other_models_with_reaction": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              },
+              "description": "Other BiGG models containing the reaction, each with its bigg_id - 103 of them for GAPD. How to tell a universal reaction from a model-specific one."
+            },
+            "pseudoreaction": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "True for exchange, sink and biomass reactions, which are modelling devices and not chemistry. Treating one as a real reaction is a mistake this flag prevents."
+            },
+            "results": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              },
+              "description": "Per model, this reaction's bounds, subsystem and gene-reaction rule. The same reaction is constrained differently in different models, and only this field says how."
             }
           }
         },
@@ -334,6 +474,23 @@
             },
             "compartments_in_models": {
               "type": "array"
+            },
+            "charges": {
+              "description": "Formal charges recorded, one per formula. The charge decides the protonation state the model assumes."
+            },
+            "formulae": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Chemical formulae recorded for the metabolite, e.g. ['C3H5O6P']. More than one when models disagree."
+            },
+            "old_identifiers": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Identifiers the metabolite used to have, e.g. ['g3p']."
             }
           }
         },
@@ -607,6 +764,272 @@
     ],
     "fields": {
       "operation": "download_model"
+    }
+  },
+  {
+    "name": "BiGG_list_model_genes",
+    "type": "BiGGModelsTool",
+    "description": "List every gene in a BiGG metabolic model, with its BiGG id, name and the organism the model describes. Use it to find the gene_id that BiGG_get_gene takes, or to size a model's gene set. iRC1080 returns 1086 genes, iJO1366 1367. Example: model_id='iJO1366'.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "type": "string",
+          "enum": [
+            "get_model_genes"
+          ],
+          "description": "Operation type",
+          "default": "get_model_genes"
+        },
+        "model_id": {
+          "type": "string",
+          "description": "Required: BiGG model ID (e.g., 'iJO1366', 'iMM904', 'iRC1080')"
+        }
+      },
+      "required": [
+        "model_id"
+      ]
+    },
+    "return_schema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "genes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "bigg_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "organism": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "model_bigg_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
+        },
+        "model_id": {
+          "type": "string"
+        },
+        "error": {
+          "type": "string"
+        },
+        "count": {
+          "type": "integer",
+          "description": "Number of genes in the model."
+        }
+      }
+    },
+    "test_examples": [
+      {
+        "operation": "get_model_genes",
+        "model_id": "iJO1366"
+      }
+    ],
+    "fields": {
+      "operation": "get_model_genes"
+    }
+  },
+  {
+    "name": "BiGG_get_gene",
+    "type": "BiGGModelsTool",
+    "description": "Get the full gene record for one gene in a BiGG metabolic model: its protein and DNA sequences, genomic position (leftpos, rightpos, strand), the chromosome NCBI accession and genome name, the reactions the gene participates in with their gene-reaction rules, cross-references to other databases, and any older identifiers the gene has carried. Gene ids come from BiGG_list_model_genes or from the gene_reaction_rule of a reaction. Sequence and position fields are null for models BiGG could not map to GenBank (mapped_to_genbank false), which is the case for many non-model organisms. Example: model_id='iJO1366', gene_id='b0008'.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "type": "string",
+          "enum": [
+            "get_gene"
+          ],
+          "description": "Operation type",
+          "default": "get_gene"
+        },
+        "model_id": {
+          "type": "string",
+          "description": "Required: BiGG model ID (e.g., 'iJO1366', 'iMM904', 'iRC1080')"
+        },
+        "gene_id": {
+          "type": "string",
+          "description": "Required: BiGG gene ID within that model (e.g., 'b0008')"
+        }
+      },
+      "required": [
+        "model_id",
+        "gene_id"
+      ]
+    },
+    "return_schema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "gene": {
+          "type": "object",
+          "properties": {
+            "bigg_id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "name": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "protein_sequence": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Amino-acid sequence; null when the model is not mapped to GenBank."
+            },
+            "dna_sequence": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Nucleotide sequence; null when the model is not mapped to GenBank."
+            },
+            "leftpos": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Start coordinate on the chromosome."
+            },
+            "rightpos": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "End coordinate on the chromosome."
+            },
+            "strand": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "'+' or '-'."
+            },
+            "chromosome_ncbi_accession": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "genome_name": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "genome_ref_string": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "mapped_to_genbank": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "False when BiGG has no genome mapping, in which case the sequence and position fields are null."
+            },
+            "model_bigg_id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "old_identifiers": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "database_links": {
+              "type": "object",
+              "description": "Cross-references keyed by database name."
+            },
+            "reactions": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "bigg_id": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "name": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "gene_reaction_rule": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Boolean rule over gene ids for this reaction."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "gene_id": {
+          "type": "string"
+        },
+        "model_id": {
+          "type": "string"
+        },
+        "error": {
+          "type": "string"
+        }
+      }
+    },
+    "test_examples": [
+      {
+        "operation": "get_gene",
+        "model_id": "iJO1366",
+        "gene_id": "b0008"
+      },
+      {
+        "operation": "get_gene",
+        "model_id": "iRC1080",
+        "gene_id": "CRv4_Au5_s10_g101_t1"
+      }
+    ],
+    "fields": {
+      "operation": "get_gene"
     }
   }
 ]

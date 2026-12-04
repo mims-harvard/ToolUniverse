@@ -1,7 +1,7 @@
 """
 NeuroMorpho_get_field_values
 
-Get available values for a neuron metadata field in NeuroMorpho.Org. Useful for discovering what ...
+Get available values for a NeuroMorpho neuron metadata field with explicit zero-based page pagina...
 """
 
 from typing import Any, Optional, Callable
@@ -16,9 +16,9 @@ def NeuroMorpho_get_field_values(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> list[Any] | dict[str, Any]:
     """
-    Get available values for a neuron metadata field in NeuroMorpho.Org. Useful for discovering what ...
+    Get available values for a NeuroMorpho neuron metadata field with explicit zero-based page pagina...
 
     Parameters
     ----------
@@ -37,7 +37,7 @@ def NeuroMorpho_get_field_values(
 
     Returns
     -------
-    Any
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

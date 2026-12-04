@@ -1,7 +1,7 @@
 [
   {
     "name": "OrthoDB_search_groups",
-    "description": "Search for orthologous groups by gene/protein name in OrthoDB v12. OrthoDB catalogs orthologous groups at different taxonomic levels (vertebrates, metazoa, eukaryotes, etc.), enabling evolutionary analysis of gene conservation. Returns group IDs that can be queried for details. Complements OMA and Ensembl Compara with group-level orthology at deep evolutionary scales. Example: searching 'BRCA1' with species=9606 returns orthologous groups containing BRCA1 at various taxonomic levels.",
+    "description": "Search for orthologous groups by gene/protein name in OrthoDB v12 with server-backed offset pagination. OrthoDB catalogs orthologous groups at different taxonomic levels. metadata/data total_groups uses OrthoDB's authoritative count (not the API's fixed 100-record window); continue with next_offset while has_more is true. Every bare search ID is enriched through /tab; each record exposes enrichment_status, and metadata.group_enrichment reports any per-group failure instead of silently presenting a bare ID as complete.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -25,7 +25,14 @@
         },
         "limit": {
           "type": "integer",
-          "description": "Maximum number of groups to return (1-50). Default: 10."
+          "minimum": 1,
+          "maximum": 50,
+          "description": "Page size (1-50). Default: 10."
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Zero-based result offset. Default 0; continue with data.next_offset."
         }
       },
       "required": [
@@ -71,7 +78,7 @@
                       "string",
                       "null"
                     ],
-                    "description": "Group name (for first result)"
+                    "description": "Group name, from the /search response's own bigdata record"
                   },
                   "level_taxid": {
                     "type": [
@@ -79,6 +86,58 @@
                       "null"
                     ],
                     "description": "Taxonomic level ID"
+                  },
+                  "enrichment_status": {
+                    "type": "string",
+                    "enum": [
+                      "complete",
+                      "unavailable"
+                    ],
+                    "description": "Whether the group's attributes were resolved. complete when the /search bigdata record or the per-group /tab lookup supplied them."
+                  },
+                  "enrichment_error": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Explicit reason enrichment was unavailable; absent on complete records"
+                  },
+                  "public_id": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "OrthoDB's public id for the group"
+                  },
+                  "level_name": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "The taxonomic level the group is defined at, e.g. 'Bacteria', 'Vertebrata'. The same gene family yields different groups at different levels, so this is what tells two hits apart."
+                  },
+                  "gene_count": {
+                    "type": [
+                      "integer",
+                      "string",
+                      "null"
+                    ],
+                    "description": "Genes in the group at this level"
+                  },
+                  "species_count": {
+                    "type": [
+                      "integer",
+                      "string",
+                      "null"
+                    ],
+                    "description": "Species the group is present in at this level (OrthoDB's present_in)"
+                  },
+                  "search_relevance": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "description": "OrthoDB's own relevance score for this hit against the query, which is the order the groups come back in"
                   }
                 }
               },
@@ -87,7 +146,54 @@
             "total_groups": {
               "type": "integer",
               "description": "Total groups found"
+            },
+            "has_more": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "True when further groups remain, e.g. true."
+            },
+            "limit": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Page size applied, e.g. 5."
+            },
+            "next_offset": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Offset to pass for the next page, e.g. 5."
+            },
+            "offset": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Offset this page started at, e.g. 0."
+            },
+            "result_set_complete": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "False when the reply is only part of the matching set, e.g. false. Read this before treating the returned groups as the whole answer."
+            },
+            "returned": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "How many groups this reply contains, e.g. 5."
             }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
         {
@@ -106,7 +212,7 @@
   },
   {
     "name": "OrthoDB_get_group_details",
-    "description": "Get detailed information about an OrthoDB orthologous group including functional annotations. Returns KEGG pathway associations, GO terms, and InterPro domain annotations for the group. Useful for understanding the evolutionary conservation and function of gene families. Example: group '727649at7742' shows olfactory receptor group at Vertebrata level with associated KEGG pathways for signal transduction.",
+    "description": "Get detailed information about an OrthoDB v12 orthologous group using the current group schema. Returns all GO annotations across biological-process, cellular-component, molecular-function, and unclassified buckets; all InterPro domains and legacy KEGG annotations; plus EC numbers, functional categories, phyletic profile, evolutionary rate, and gene architecture. metadata.annotation_counts makes completeness explicit.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -128,7 +234,9 @@
         "group_id": "727649at7742"
       },
       {
-        "group_id": "59506at9443"
+        "group_id": "59506at9443",
+        "species": "9606",
+        "limit": 5
       }
     ],
     "return_schema": {
@@ -259,7 +367,40 @@
                 }
               },
               "description": "InterPro domain annotations"
+            },
+            "evolutionary_rate": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "OrthoDB's evolutionary rate for the group, e.g. 1.0383 -- relative to the average rate across groups at the same level, so 1 is typical and higher means faster-evolving."
+            },
+            "functional_categories": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "description": "COG functional categories assigned to the group, each {id, type, description}, e.g. {'id': 'T', 'description': 'T: Signal transduction mechanisms'}. A group can carry several."
+            },
+            "gene_architecture": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "description": "Structural statistics for the group's genes: {exon_median_counts, exon_stdev_counts, protein_median_length, protein_stdev_length}. A large stdev means the group mixes genes of very different structure."
+            },
+            "phyletic_profile": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "description": "How the group is distributed across the clade: {gene_count, species_count, present_in, single_copy, multi_copy}. single_copy against multi_copy is what says whether the group is safe to treat as a one-to-one orthologue set."
             }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
         {
@@ -278,7 +419,7 @@
   },
   {
     "name": "OrthoDB_get_orthologs",
-    "description": "Get orthologous genes from an OrthoDB group, optionally filtered by species. Returns gene IDs, organism names, and descriptions for all members of an orthologous group. Useful for finding orthologs across species, evolutionary conservation analysis, and functional annotation transfer. Example: group '727649at7742' with species=9606 returns human genes in that orthologous group.",
+    "description": "Get orthologous genes from an OrthoDB group, optionally filtered by species, with local offset pagination over the API's first 5,000 records. Continue with next_offset while has_more is true. metadata.total_is_lower_bound explicitly warns when the upstream 5,000-record window is exhausted.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -292,6 +433,19 @@
             "null"
           ],
           "description": "Comma-separated NCBI taxonomy IDs to filter. Examples: '9606' (human only), '9606,10090' (human+mouse). Null for all species."
+        },
+        "limit": {
+          "type": "integer",
+          "default": 100,
+          "minimum": 1,
+          "maximum": 1000,
+          "description": "Maximum ortholog records per page (default 100, max 1000)."
+        },
+        "offset": {
+          "type": "integer",
+          "default": 0,
+          "minimum": 0,
+          "description": "Zero-based offset in the fetched ortholog list. Continue with next_offset while has_more is true."
         }
       },
       "required": [
@@ -376,16 +530,53 @@
                   }
                 }
               },
-              "description": "Orthologous genes (max 100)"
+              "description": "Orthologous genes in the requested page"
             },
             "total_orthologs": {
               "type": "integer",
-              "description": "Total orthologs returned"
+              "description": "Total orthologs in the fetched upstream window"
+            },
+            "returned": {
+              "type": "integer"
+            },
+            "offset": {
+              "type": "integer"
+            },
+            "limit": {
+              "type": "integer"
+            },
+            "has_more": {
+              "type": "boolean"
+            },
+            "next_offset": {
+              "type": [
+                "integer",
+                "null"
+              ]
             },
             "organisms_summary": {
               "type": "object",
               "description": "Count of genes per organism"
+            },
+            "result_set_complete": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "False when the reply is only part of the matching set, e.g. false. The positive form of `truncated`; both were returned undeclared."
+            },
+            "truncated": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "True when the ortholog list was cut, e.g. true. An ortholog set used for a phylogeny or a conservation claim must be complete, so this flag changes the conclusion, not just the display."
             }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
         {
@@ -404,7 +595,7 @@
   },
   {
     "name": "OrthoDB_get_group_fasta",
-    "description": "Retrieve member protein sequences (FASTA) for an OrthoDB orthologous group, optionally restricted to a species. Other OrthoDB tools return group metadata, GO/KEGG/InterPro annotations, and a gene-ID/organism list, but never the actual amino-acid sequences. This returns one record per member protein, parsing the rich JSON metadata OrthoDB embeds in each FASTA header (pub_gene_id, og_name, organism_name, organism_taxid, description) plus the full sequence -- the input needed to run MSA / phylogenetics on an orthogroup. Restrict to a species with the 'species' NCBI taxon ID. Example: group_id='794361at2759' (BRCA2 orthogroup), species='9606' returns the human BRCA2 protein records (pub_gene_id 'BRCA2', organism 'Homo sapiens') with their sequences.",
+    "description": "Retrieve a resumable structured page of member protein sequences for an OrthoDB orthologous group, optionally restricted to a species. data.total_sequences is the exact number parsed from the downloaded FASTA; continue with next_offset while has_more is true. The legacy data.fasta field remains the complete raw FASTA and metadata.fasta_contains_all_sequences makes that scope explicit.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -424,7 +615,17 @@
             "integer",
             "null"
           ],
-          "description": "Maximum number of FASTA records to parse into structured form (default: 50, max: 500). The full raw FASTA is always returned in the 'fasta' field."
+          "minimum": 1,
+          "maximum": 500,
+          "description": "Structured page size (default: 50, max: 500). The full raw FASTA is always returned in the 'fasta' field."
+        },
+        "offset": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "description": "Zero-based structured sequence offset. Continue with data.next_offset."
         }
       },
       "required": [
@@ -518,6 +719,34 @@
             },
             "fasta": {
               "type": "string"
+            },
+            "has_more": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "True when further sequences remain, e.g. false. A FASTA used for alignment must be complete, so check this before aligning."
+            },
+            "limit": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Page size applied to the sequence list, e.g. 50."
+            },
+            "offset": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Offset this page started at, e.g. 0."
+            },
+            "returned": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "How many sequences this reply contains, e.g. 2."
             }
           },
           "required": [

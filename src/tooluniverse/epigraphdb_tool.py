@@ -20,6 +20,13 @@ from .http_utils import upstream_reason_suffix
 
 EPIGRAPHDB_BASE = "https://api.epigraphdb.org"
 
+# A BMI query answers 43,410 risk-factor rows across a few hundred drugs, so
+# each drug reports its most significant evidence rows and says how many it
+# has. The caps are disclosed per drug (`evidence_truncated`, `gene_count`,
+# `outcome_trait_count`) rather than left for the caller to infer.
+EVIDENCE_ROWS_PER_DRUG = 5
+GENES_PER_DRUG = 10
+
 
 @register_tool("EpiGraphDBTool")
 class EpiGraphDBTool(BaseRESTTool):
@@ -124,7 +131,15 @@ class EpiGraphDBTool(BaseRESTTool):
             }
 
         pval_threshold = float(arguments.get("pval_threshold", 1e-8))
-        params = {"trait": trait, "pval_threshold": pval_threshold}
+        limit = max(1, min(int(arguments.get("limit", 100)), 1000))
+        offset = max(0, int(arguments.get("offset", 0)))
+        params = {
+            "trait": trait,
+            "pval_threshold": pval_threshold,
+            "limit": limit,
+            # The upstream API calls its zero-based offset parameter ``skip``.
+            "skip": offset,
+        }
         resp = requests.get(
             f"{EPIGRAPHDB_BASE}/literature/gwas",
             params=params,
@@ -135,12 +150,13 @@ class EpiGraphDBTool(BaseRESTTool):
         results = resp.json().get("results", [])
 
         rows = []
-        for r in results[:100]:
+        for r in results:
             triple = r.get("triple", {})
             gwas = r.get("gwas", {})
             lit = r.get("lit", {})
             predicate = triple.get("predicate")
             subject, obj = self._split_triple(triple.get("name", ""), predicate)
+            gs = r.get("gs", {})
             rows.append(
                 {
                     "triple_subject": subject,
@@ -148,6 +164,16 @@ class EpiGraphDBTool(BaseRESTTool):
                     "triple_object": obj,
                     "pubmed_id": lit.get("id"),
                     "gwas_trait": gwas.get("trait"),
+                    # The study the triple was linked through, and the
+                    # association p-value -- which this tool takes
+                    # `pval_threshold` to filter on and then did not report,
+                    # so every row looked equally significant up to the cut.
+                    "gwas_id": gwas.get("id"),
+                    "pval": gs.get("pval"),
+                    "local_count": gs.get("localCount"),
+                    # SemMedDB's own id for the triple, which is how the same
+                    # assertion is recognised across traits.
+                    "triple_id": (r.get("triple") or {}).get("id"),
                 }
             )
 
@@ -171,11 +197,24 @@ class EpiGraphDBTool(BaseRESTTool):
                 "broader trait name or a less stringent pval_threshold."
             )
 
+        # This endpoint does not return an exact match count.  A full page may
+        # have a following page (including an empty sentinel page when the
+        # total is an exact multiple of the limit), so preserve that
+        # uncertainty instead of presenting the page length as a total.
+        has_more = len(results) == limit
+        total_count = None if has_more else offset + len(results)
+
         return {
             "status": "success",
             "data": {
                 "literature_triples": rows,
-                "total_count": len(results),
+                "returned_count": len(rows),
+                "total_count": total_count,
+                "offset": offset,
+                "limit": limit,
+                "has_more": has_more,
+                "next_offset": offset + len(results) if has_more else None,
+                "result_set_complete": offset == 0 and not has_more,
             },
             "metadata": metadata,
         }
@@ -197,12 +236,11 @@ class EpiGraphDBTool(BaseRESTTool):
 
     def _query_mr(self, exposure: str, outcome: str, pval_threshold: float) -> list:
         """Call the EpiGraphDB /mr endpoint for one exposure/outcome label pair."""
-        params = {
-            "exposure_trait": exposure,
-            "outcome_trait": outcome,
-            "pval_threshold": pval_threshold,
-            "mode": "table",
-        }
+        params = {"pval_threshold": pval_threshold}
+        if exposure:
+            params["exposure_trait"] = exposure
+        if outcome:
+            params["outcome_trait"] = outcome
         resp = requests.get(
             f"{EPIGRAPHDB_BASE}/mr", params=params, timeout=self.timeout
         )
@@ -211,12 +249,12 @@ class EpiGraphDBTool(BaseRESTTool):
 
     def _get_mr(self, arguments: dict) -> dict:
         """Get Mendelian Randomization results between exposure and outcome traits."""
-        exposure_trait = arguments.get("exposure_trait", "").strip()
-        outcome_trait = arguments.get("outcome_trait", "").strip()
-        if not exposure_trait or not outcome_trait:
+        exposure_trait = (arguments.get("exposure_trait") or "").strip()
+        outcome_trait = (arguments.get("outcome_trait") or "").strip()
+        if not exposure_trait and not outcome_trait:
             return {
                 "status": "error",
-                "error": "Both exposure_trait and outcome_trait are required",
+                "error": "At least one of exposure_trait or outcome_trait is required",
             }
 
         pval_threshold = float(arguments.get("pval_threshold", 1e-5))
@@ -227,8 +265,14 @@ class EpiGraphDBTool(BaseRESTTool):
         # Fallback: EpiGraphDB trait labels are case-sensitive, so retry with
         # sentence-case variants when the exact labels return nothing.
         if not results:
-            for ex in self._casing_variants(exposure_trait):
-                for out in self._casing_variants(outcome_trait):
+            exposure_variants = (
+                self._casing_variants(exposure_trait) if exposure_trait else [""]
+            )
+            outcome_variants = (
+                self._casing_variants(outcome_trait) if outcome_trait else [""]
+            )
+            for ex in exposure_variants:
+                for out in outcome_variants:
                     if (ex, out) == (exposure_trait, outcome_trait):
                         continue  # already tried the exact labels above
                     retry = self._query_mr(ex, out, pval_threshold)
@@ -238,8 +282,11 @@ class EpiGraphDBTool(BaseRESTTool):
                 if results:
                     break
 
+        limit = max(1, min(int(arguments.get("limit", 50)), 1000))
+        offset = max(0, int(arguments.get("offset", 0)))
+        page_results = results[offset : offset + limit]
         mr_results = []
-        for r in results[:50]:
+        for r in page_results:
             exposure = r.get("exposure", {})
             outcome = r.get("outcome", {})
             mr = r.get("mr", {})
@@ -271,8 +318,8 @@ class EpiGraphDBTool(BaseRESTTool):
         if not results:
             # Don't let an exact-label miss read as 'no causal evidence'.
             metadata["note"] = (
-                f"No MR results for exposure '{exposure_trait}' -> outcome "
-                f"'{outcome_trait}'. EpiGraphDB matches exact, case-sensitive GWAS "
+                f"No MR results for exposure '{exposure_trait or '(any)'}' -> outcome "
+                f"'{outcome_trait or '(any)'}'. EpiGraphDB matches exact, case-sensitive GWAS "
                 "trait labels. Use EpiGraphDB_search_opengwas to find the exact "
                 "trait label, then retry with that label."
             )
@@ -282,11 +329,18 @@ class EpiGraphDBTool(BaseRESTTool):
                 f" -> '{used_outcome}' after case normalization."
             )
 
+        has_more = offset + len(page_results) < len(results)
         return {
             "status": "success",
             "data": {
                 "mr_results": mr_results,
                 "total_count": len(results),
+                "returned_count": len(mr_results),
+                "offset": offset,
+                "limit": limit,
+                "has_more": has_more,
+                "next_offset": offset + len(page_results) if has_more else None,
+                "result_set_complete": offset == 0 and not has_more,
             },
             "metadata": metadata,
         }
@@ -315,8 +369,11 @@ class EpiGraphDBTool(BaseRESTTool):
                     results, used_trait = retry, variant
                     break
 
+        limit = max(1, min(int(arguments.get("limit", 50)), 500))
+        offset = max(0, int(arguments.get("offset", 0)))
+        page_results = results[offset : offset + limit]
         cor_results = []
-        for r in results[:50]:
+        for r in page_results:
             # /genetic-cor now answers {trait, assoc_trait, gc: {rg, rg_SE, p, h2,
             # ...}}; the older shape was {trait1, trait2, cor: {rg_se, rg_pval, ...}}.
             # Reading only the old keys returned every field as null.
@@ -341,6 +398,19 @@ class EpiGraphDBTool(BaseRESTTool):
                     "rg_pval": pick("p", "rg_pval"),
                     "h2": pick("h2"),
                     "h2_intercept": pick("h2_intercept"),
+                    # rg arrived with its standard error and h2 without one,
+                    # and the two LDSC intercepts arrived with neither. The
+                    # intercepts are how a genetic correlation is judged:
+                    # rg_intercept away from 0 is sample overlap, h2_intercept
+                    # away from 1 is population stratification or unmodelled
+                    # confounding, and an rg of 0.95 means a different thing
+                    # under each. Z is the test statistic the p-value came
+                    # from, which survives a p of 1e-309 reaching the floor.
+                    "z": pick("Z", "z"),
+                    "rg_intercept": pick("rg_intercept"),
+                    "rg_intercept_se": pick("rg_intercept_SE", "rg_intercept_se"),
+                    "h2_se": pick("h2_SE", "h2_se"),
+                    "h2_intercept_se": pick("h2_intercept_SE", "h2_intercept_se"),
                 }
             )
 
@@ -369,11 +439,17 @@ class EpiGraphDBTool(BaseRESTTool):
                 f"Matched on '{used_trait}' after case normalization of '{trait}'."
             )
 
+        has_more = offset + len(page_results) < len(results)
         return {
             "status": "success",
             "data": {
                 "correlations": cor_results,
                 "total_count": len(results),
+                "offset": offset,
+                "limit": limit,
+                "returned": len(cor_results),
+                "has_more": has_more,
+                "next_offset": offset + len(page_results) if has_more else None,
             },
             "metadata": metadata,
         }
@@ -410,32 +486,103 @@ class EpiGraphDBTool(BaseRESTTool):
 
         results = data.get("results", [])
 
-        # Deduplicate by drug label
+        # Deduplicate by drug label. The grouping is the useful part; what
+        # it used to throw away was everything the group was made of. Each of
+        # the 43,410 rows a BMI query answers carries the Mendelian
+        # randomisation estimate the repurposing claim rests on -- beta, its
+        # standard error, the p-value, the method and the MOE score -- plus
+        # the outcome trait the exposure was tested against. The wrapper kept
+        # the first row's gene and variant, counted the rest, and dropped all
+        # of it, so "ATORVASTATIN, APOE, rs7412, 7" was the whole answer for a
+        # drug whose evidence includes b=-0.84 (se 0.020, FE IVW, moescore
+        # 1.0) against self-reported heart attack.
         seen_drugs: dict[str, Any] = {}
         for r in results:
             drug = r.get("drug", {})
             drug_label = drug.get("label", "")
-            gene = r.get("gene", {})
-            variant = r.get("variant", {})
-
-            if drug_label not in seen_drugs:
-                seen_drugs[drug_label] = {
+            gene = (r.get("gene") or {}).get("name")
+            variant = (r.get("variant") or {}).get("name")
+            assoc = r.get("assoc_trait") or {}
+            mr = r.get("mr") or {}
+            row = {
+                "gene": gene,
+                "variant": variant,
+                "outcome_trait": assoc.get("trait"),
+                "outcome_trait_id": assoc.get("id"),
+                "beta": mr.get("b"),
+                "se": mr.get("se"),
+                "pval": mr.get("pval"),
+                "method": mr.get("method"),
+                "selection": mr.get("selection"),
+                "moescore": mr.get("moescore"),
+            }
+            entry = seen_drugs.get(drug_label)
+            if entry is None:
+                entry = seen_drugs[drug_label] = {
                     "drug": drug_label,
-                    "gene": gene.get("name"),
-                    "variant": variant.get("name"),
-                    "evidence_count": 1,
+                    "gene": gene,
+                    "variant": variant,
+                    "evidence_count": 0,
+                    "genes": [],
+                    "variants": [],
+                    "outcome_traits": [],
+                    "evidence": [],
                 }
-            else:
-                seen_drugs[drug_label]["evidence_count"] += 1
+            entry["evidence_count"] += 1
+            for key, value in (("genes", gene), ("variants", variant)):
+                if value and value not in entry[key]:
+                    entry[key].append(value)
+            label = assoc.get("trait")
+            if label and label not in entry["outcome_traits"]:
+                entry["outcome_traits"].append(label)
+            entry["evidence"].append(row)
 
-        drug_list = sorted(seen_drugs.values(), key=lambda x: -x["evidence_count"])[:30]
+        for entry in seen_drugs.values():
+            # Most significant first, so a capped list is the strongest
+            # evidence rather than whichever rows the graph happened to
+            # return first. Rows with no p-value sort last instead of
+            # ranking as if p were 0.
+            entry["evidence"].sort(
+                key=lambda row: (row["pval"] is None, row["pval"] or 0.0)
+            )
+            kept = entry["evidence"][:EVIDENCE_ROWS_PER_DRUG]
+            entry["evidence_truncated"] = len(entry["evidence"]) > len(kept)
+            entry["evidence"] = kept
+            entry["gene_count"] = len(entry["genes"])
+            entry["outcome_trait_count"] = len(entry["outcome_traits"])
+            entry["genes"] = entry["genes"][:GENES_PER_DRUG]
+            entry["outcome_traits"] = entry["outcome_traits"][:GENES_PER_DRUG]
+            entry["variants"] = entry["variants"][:GENES_PER_DRUG]
+
+        all_drugs = sorted(seen_drugs.values(), key=lambda x: -x["evidence_count"])
+        limit = max(1, min(int(arguments.get("limit", 30)), 500))
+        offset = max(0, int(arguments.get("offset", 0)))
+        drug_list = all_drugs[offset : offset + limit]
+        has_more = offset + len(drug_list) < len(all_drugs)
 
         return {
             "status": "success",
             "data": {
+                # Which GWAS the exposure was actually taken from. The tool
+                # echoed back the label the caller typed and not the IEU
+                # OpenGWAS id behind it, so "Body mass index" gave no way to
+                # tell which of the several BMI studies the estimates came
+                # from. Read from the rows rather than resolved separately.
+                "exposure_trait": (
+                    (results[0].get("trait") or {}).get("trait") if results else None
+                ),
+                "exposure_trait_id": (
+                    (results[0].get("trait") or {}).get("id") if results else None
+                ),
                 "drugs": drug_list,
                 "total_evidence_count": len(results),
                 "unique_drug_count": len(seen_drugs),
+                "evidence_rows_per_drug": EVIDENCE_ROWS_PER_DRUG,
+                "offset": offset,
+                "limit": limit,
+                "returned": len(drug_list),
+                "has_more": has_more,
+                "next_offset": offset + len(drug_list) if has_more else None,
             },
             "metadata": {
                 "trait": trait,
@@ -443,7 +590,15 @@ class EpiGraphDBTool(BaseRESTTool):
                 "source": "EpiGraphDB",
                 "description": (
                     "Drugs whose target genes are associated with the trait via GWAS. "
-                    "Useful for drug repurposing and prioritization."
+                    "Useful for drug repurposing and prioritization. Each drug "
+                    f"carries its {EVIDENCE_ROWS_PER_DRUG} most significant "
+                    "Mendelian randomisation rows (lowest p-value first) out of "
+                    "evidence_count, with the outcome trait each estimate was "
+                    "measured against; evidence_truncated says when there are more. "
+                    "Each estimate belongs to the exposure->outcome trait pair "
+                    "rather than to the gene: the gene and variant are the "
+                    "instrument linking the drug to that pair, so several rows "
+                    "of one drug can share a beta while naming different genes."
                 ),
             },
         }
@@ -557,7 +712,8 @@ class EpiGraphDBTool(BaseRESTTool):
                 "error": "Either gene_name or gene_id (Ensembl ID) is required",
             }
 
-        params: dict[str, Any] = {"limit": min(int(arguments.get("limit", 10)), 50)}
+        limit = max(1, min(int(arguments.get("limit", 10)), 200))
+        params: dict[str, Any] = {"limit": limit}
         if gene_name:
             params["name"] = gene_name
         elif gene_id:
@@ -587,17 +743,37 @@ class EpiGraphDBTool(BaseRESTTool):
                 }
             )
 
+        # The fuzzy-search endpoint exposes a limit (maximum 200) but no
+        # offset or exact count.  A full name-search page is therefore known
+        # to be potentially incomplete and must not be labelled as a total.
+        truncated = bool(gene_name and len(genes) == limit)
         return {
             "status": "success",
             "data": {
                 "genes": genes,
-                "total_found": len(genes),
+                "returned_count": len(genes),
+                "total_found": None if truncated else len(genes),
+                "limit": limit,
+                "truncated": truncated,
+                "result_set_complete": not truncated,
             },
             "metadata": {
                 "query_name": gene_name,
                 "query_id": gene_id,
                 "source": "EpiGraphDB",
                 "description": "Gene info including druggability tiers from EpiGraphDB",
+                **(
+                    {
+                        "note": (
+                            "The EpiGraphDB fuzzy gene-search endpoint returned its "
+                            f"maximum page of {limit} rows but provides no offset. "
+                            "Additional matches may exist; narrow gene_name or query "
+                            "an exact Ensembl gene_id."
+                        )
+                    }
+                    if truncated
+                    else {}
+                ),
             },
         }
 
@@ -637,6 +813,16 @@ class EpiGraphDBTool(BaseRESTTool):
                     "cpic_level": rel.get("cpic_level"),
                     "pgx_on_fda_label": rel.get("pgx_on_fda_label"),
                     "guideline": rel.get("guideline"),
+                    # /gene/drugs answers two row shapes, one per source, and
+                    # only the CPIC one was read. All 43 rows of an EGFR query
+                    # come from OPENTARGETS_DRUG_TO_TARGET and carry
+                    # `action_type` and `phase` instead -- so the gene and the
+                    # drug label came back beside four nulls, with neither the
+                    # direction of the drug's effect nor how far it got in the
+                    # clinic. DPYD returns three CPIC rows and one OpenTargets
+                    # row, so a single query can hold both shapes.
+                    "action_type": rel.get("action_type"),
+                    "clinical_phase": rel.get("phase"),
                 }
             )
 

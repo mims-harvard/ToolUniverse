@@ -1,7 +1,7 @@
 [
   {
     "name": "ComplexPortal_search_complexes",
-    "description": "Search for curated protein complexes by gene/protein name from the EBI Complex Portal (includes CORUM mammalian complexes). Returns complex names, subunit compositions, and cross-references. Use to find which protein complexes a target participates in.",
+    "description": "Search for curated protein complexes by gene/protein name from the EBI Complex Portal (includes CORUM mammalian complexes). Returns complete complex descriptions, description_length, subunit compositions, and explicit offset pagination. When has_more is true, pass next_first as first in the next call to retrieve the following page.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -16,10 +16,16 @@
         },
         "number": {
           "type": "integer",
-          "description": "Maximum complexes to return (default: 25)",
+          "description": "Complexes requested for this page (default 25, reliable upstream maximum 500). Values above 500 trigger anomalous upstream over-returning and are rejected rather than silently changed.",
           "default": 25,
           "minimum": 1,
-          "maximum": 100
+          "maximum": 500
+        },
+        "first": {
+          "type": "integer",
+          "description": "Zero-based result offset. Omit for the first page; use next_first from the preceding response for later pages.",
+          "default": 0,
+          "minimum": 0
         }
       },
       "required": [
@@ -67,7 +73,15 @@
                     "type": "string"
                   },
                   "description": {
-                    "type": "string"
+                    "type": [
+                      "null",
+                      "string"
+                    ],
+                    "description": "Complete upstream complex description without wrapper-side truncation"
+                  },
+                  "description_length": {
+                    "type": "integer",
+                    "description": "Exact character count of description"
                   },
                   "predicted": {
                     "type": "boolean"
@@ -114,6 +128,21 @@
               "type": [
                 "integer",
                 "number"
+              ]
+            },
+            "first": {
+              "type": "integer"
+            },
+            "number": {
+              "type": "integer"
+            },
+            "has_more": {
+              "type": "boolean"
+            },
+            "next_first": {
+              "type": [
+                "integer",
+                "null"
               ]
             }
           },
@@ -181,7 +210,10 @@
     "return_schema": {
       "oneOf": [
         {
-          "type": "object",
+          "type": [
+            "object",
+            "null"
+          ],
           "properties": {
             "complex_id": {
               "type": [
@@ -274,6 +306,70 @@
                   },
                   "interactor_type": {
                     "type": "string"
+                  },
+                  "interactor_ac": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "IntAct accession for the participant"
+                  },
+                  "bio_role": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "What the subunit does in the complex (enzyme, enzyme target, inhibitor, 'unspecified role'), as opposed to what it is"
+                  },
+                  "bio_role_id": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "MI id for bio_role"
+                  },
+                  "linked_features": {
+                    "type": "array",
+                    "description": "The subunit's binding regions and which other participant each contacts -- the assembly, not just the parts list",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "feature_ac": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "name": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "e.g. 'smad2 binding region'"
+                        },
+                        "feature_type": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "e.g. 'binding region'"
+                        },
+                        "feature_type_id": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "MI id for feature_type"
+                        },
+                        "linked_participant": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "The participant identifier this feature binds"
+                        }
+                      }
+                    }
                   }
                 }
               }
@@ -294,15 +390,135 @@
                       "null",
                       "string"
                     ]
+                  },
+                  "qualifier": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "What the cross-reference asserts. On a GO entry this is the aspect -- 'cellular component', 'biological process', 'molecular function' -- so go_annotations without it do not say which ontology a term came from."
+                  },
+                  "qualifier_id": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "MI id for qualifier"
+                  },
+                  "database_id": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "MI id for the source database"
+                  },
+                  "search_url": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Resolvable URL for the cross-referenced record"
                   }
                 }
               }
             },
             "diseases": {
-              "type": "array"
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "database": {
+                    "type": "string"
+                  },
+                  "identifier": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": [
+                      "null",
+                      "string"
+                    ]
+                  },
+                  "qualifier": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "What the cross-reference asserts. On a GO entry this is the aspect -- 'cellular component', 'biological process', 'molecular function' -- so go_annotations without it do not say which ontology a term came from."
+                  },
+                  "qualifier_id": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "MI id for qualifier"
+                  },
+                  "database_id": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "MI id for the source database"
+                  },
+                  "search_url": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Resolvable URL for the cross-referenced record"
+                  }
+                }
+              },
+              "description": "Disease cross-references (EFO, Orphanet, MONDO), split out of the cross-reference list"
             },
             "go_annotations": {
-              "type": "array"
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "database": {
+                    "type": "string"
+                  },
+                  "identifier": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": [
+                      "null",
+                      "string"
+                    ]
+                  },
+                  "qualifier": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "What the cross-reference asserts. On a GO entry this is the aspect -- 'cellular component', 'biological process', 'molecular function' -- so go_annotations without it do not say which ontology a term came from."
+                  },
+                  "qualifier_id": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "MI id for qualifier"
+                  },
+                  "database_id": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "MI id for the source database"
+                  },
+                  "search_url": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Resolvable URL for the cross-referenced record"
+                  }
+                }
+              },
+              "description": "GO cross-references, split out of the cross-reference list. `qualifier` names the aspect."
             },
             "synonyms": {
               "type": "array",
@@ -319,7 +535,8 @@
           },
           "required": [
             "complex_id"
-          ]
+          ],
+          "description": "null when the record does not exist. The query was well-formed and the upstream answered 'no such record', which this tool reports as a successful empty result rather than an error; the reason is in `message`."
         },
         {
           "type": "object",

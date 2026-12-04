@@ -1,13 +1,26 @@
 [
   {
     "name": "SGD_get_gene",
-    "description": "Get yeast gene/locus overview from SGD (Saccharomyces Genome Database) by SGD identifier. Returns gene name, systematic name, description, UniProt ID, aliases, and functional annotations. S. cerevisiae is the primary model organism for eukaryotic cell biology. Example: S000000259 returns GAL4, the galactose metabolism transcription factor.",
+    "description": "Get a yeast gene/locus overview from SGD. Returns gene identifiers, descriptions, qualities, and explicitly pageable aliases with the true alias total and next offset; broad cross-resource alias lists are not silently stopped at 10.",
     "parameter": {
       "type": "object",
       "properties": {
         "sgd_id": {
           "type": "string",
           "description": "SGD locus identifier. Examples: 'S000000259' (GAL4), 'S000003219' (RMR1), 'S000005564' (ACT1)."
+        },
+        "alias_limit": {
+          "type": "integer",
+          "default": 10,
+          "minimum": 1,
+          "maximum": 1000,
+          "description": "Maximum aliases to return on this page."
+        },
+        "alias_offset": {
+          "type": "integer",
+          "default": 0,
+          "minimum": 0,
+          "description": "Zero-based offset into all locus aliases."
         }
       },
       "required": [
@@ -62,7 +75,212 @@
               "items": {
                 "type": "string"
               }
+            },
+            "qualifier": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "name_description": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "alias_details": {
+              "type": "array"
+            },
+            "qualities": {
+              "type": "object"
+            },
+            "resource_links": {
+              "type": "array"
+            },
+            "paralogs": {
+              "type": "array"
+            },
+            "alleles": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "references_count": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "go_slim": {
+              "type": "array",
+              "description": "The gene's GO Slim terms. Both fields of this row used to carry the wrong thing: `go_id` held SGD's internal numeric id and `term` held the name of the slim SET ('Yeast GO-Slim'), so every row read the same. The term is the annotation and the GO accession comes out of the link.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "term": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "The GO term, e.g. 'U4/U6 x U5 tri-snRNP complex'"
+                  },
+                  "go_id": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "The GO accession, e.g. GO:0046540"
+                  },
+                  "slim_set": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Which slim set the term belongs to, e.g. 'Yeast GO-Slim'"
+                  },
+                  "sgd_internal_id": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "link": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              }
+            },
+            "phenotype_experiment_categories": {
+              "type": "array"
+            },
+            "protein_overview": {
+              "type": "object"
+            },
+            "feature_type": {
+              "type": "object"
+            },
+            "id": {
+              "type": "object"
+            },
+            "citation": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "pubmed_id": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "link": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "year": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "journal": {
+              "type": "object"
+            },
+            "authors": {
+              "type": "array"
+            },
+            "urls": {
+              "type": "array"
+            },
+            "category": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "name": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "allele_records": {
+              "type": "array",
+              "description": "The same alleles as `alleles`, with the SGD id out of the link so one can be looked up",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "sgd_id": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "link": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              }
+            },
+            "phenotype_summary": {
+              "type": "object",
+              "description": "The phenotypes themselves. `phenotype_experiment_categories` counts assay kinds; 'toxin resistance: increased' is the phenotype, and SGD buckets the large-scale ones by mutant type (null, repressible, reduction of function, conditional), which says whether a phenotype follows from losing the gene or from over-expressing it.",
+              "properties": {
+                "paragraph": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "classical_phenotypes": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                },
+                "classical_phenotype_count": {
+                  "type": "integer"
+                },
+                "classical_phenotypes_truncated": {
+                  "type": "boolean"
+                },
+                "large_scale_phenotypes": {
+                  "type": "object",
+                  "description": "Keyed by mutant type; each holds up to 25 phenotypes, the full count and whether it was cut"
+                },
+                "strains": {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "array",
+                      "object"
+                    ],
+                    "description": "Measured 2026-11-28 against the tool's own test_examples: the first element was the header row ['Strain', 'Annotations']: SGD returns this table as a list of rows, not of objects (SGD_get_gene examples 1 and 2)."
+                  }
+                }
+              }
             }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
         {
@@ -81,13 +299,26 @@
   },
   {
     "name": "SGD_get_phenotypes",
-    "description": "Get curated phenotype annotations for a yeast gene from SGD. Returns observable phenotypes (growth, morphology, fitness), mutant types, experimental methods, strain backgrounds, and chemical conditions. Yeast phenotypes are a key resource for functional genomics. Example: S000003219 (RMR1) has 29 phenotype annotations including competitive fitness, respiratory growth defects.",
+    "description": "Get and page through curated phenotype annotations for a yeast gene from SGD. Returns the true total, returned count, and next offset plus observable phenotype, mutant, experiment, strain, allele, chemical, and reference fields.",
     "parameter": {
       "type": "object",
       "properties": {
         "sgd_id": {
           "type": "string",
           "description": "SGD locus identifier. Examples: 'S000003219' (RMR1), 'S000000259' (GAL4), 'S000005564' (ACT1)."
+        },
+        "limit": {
+          "type": "integer",
+          "default": 50,
+          "minimum": 1,
+          "maximum": 1000,
+          "description": "Maximum phenotype annotations to return."
+        },
+        "offset": {
+          "type": "integer",
+          "default": 0,
+          "minimum": 0,
+          "description": "Zero-based phenotype annotation offset."
         }
       },
       "required": [
@@ -153,6 +384,94 @@
                   "string",
                   "null"
                 ]
+              },
+              "qualifier": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "experiment_category": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "reference_pubmed_id": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "experiment_properties": {
+                "type": "array",
+                "description": "The experiment's own properties (condition, reporter, allele and chemical details) as SGD records them.",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "class_type": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "What kind of property this is, e.g. BIOITEM, CHEMICAL, CONDITION."
+                    },
+                    "role": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "The part it played in the experiment, e.g. Allele, Chemical pending, Media, Temperature."
+                    },
+                    "name": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Name of the allele, chemical or condition."
+                    },
+                    "value": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Its value where the property is quantified."
+                    },
+                    "unit": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Unit of value."
+                    }
+                  }
+                }
+              },
+              "details": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "reference_citation": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "note": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The curator's note on this annotation: the measurement or observation behind the qualitative call, e.g. 'Relative growth score: 0.0044' under haploproficient or 'large budded cells with nuclei situated at the mother-bud neck'."
+              },
+              "experiment_note": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The note attached to the experiment rather than to the annotation, where SGD records one."
               }
             }
           }
@@ -173,13 +492,26 @@
   },
   {
     "name": "SGD_get_go_annotations",
-    "description": "Get Gene Ontology annotations for a yeast gene from SGD. Returns GO terms (biological process, molecular function, cellular component), evidence codes, qualifiers, and references. SGD GO annotations are among the most thoroughly curated in any model organism. Example: S000003219 (RMR1) has annotations for meiotic recombination and cytoplasm localization.",
+    "description": "Get and page through Gene Ontology annotations for a yeast gene from SGD. Returns the true total and next offset plus GO aspect, evidence code, qualifier, annotation type, source, and reference.",
     "parameter": {
       "type": "object",
       "properties": {
         "sgd_id": {
           "type": "string",
           "description": "SGD locus identifier. Examples: 'S000003219' (RMR1), 'S000005564' (ACT1), 'S000000259' (GAL4)."
+        },
+        "limit": {
+          "type": "integer",
+          "default": 50,
+          "minimum": 1,
+          "maximum": 1000,
+          "description": "Maximum GO annotations to return."
+        },
+        "offset": {
+          "type": "integer",
+          "default": 0,
+          "minimum": 0,
+          "description": "Zero-based GO annotation offset."
         }
       },
       "required": [
@@ -245,6 +577,18 @@
                   "string",
                   "null"
                 ]
+              },
+              "source": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "reference_pubmed_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
               }
             }
           }
@@ -265,13 +609,26 @@
   },
   {
     "name": "SGD_get_interactions",
-    "description": "Get genetic and physical interactions for a yeast gene from SGD. Returns interaction type (Physical/Genetic), experiment type (Two-hybrid, Affinity Capture-MS, Synthetic Lethality, etc.), interacting gene names, and references. Yeast interaction data is the most comprehensive of any organism. Example: S000003219 (RMR1) has 178 interactions.",
+    "description": "Get and page through genetic and physical interactions for a yeast gene from SGD. Returns true total/continuation metadata plus interaction and experiment types, partner identifiers, annotation source, and reference; large networks do not silently stop at 50.",
     "parameter": {
       "type": "object",
       "properties": {
         "sgd_id": {
           "type": "string",
           "description": "SGD locus identifier. Examples: 'S000003219' (RMR1), 'S000005564' (ACT1), 'S000000259' (GAL4)."
+        },
+        "limit": {
+          "type": "integer",
+          "default": 50,
+          "minimum": 1,
+          "maximum": 1000,
+          "description": "Maximum interactions to return."
+        },
+        "offset": {
+          "type": "integer",
+          "default": 0,
+          "minimum": 0,
+          "description": "Zero-based interaction offset."
         }
       },
       "required": [
@@ -332,6 +689,81 @@
                   "string",
                   "null"
                 ]
+              },
+              "bait_hit": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "bait_sgdid": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "hit_sgdid": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "bait_systematic_name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "hit_systematic_name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "phenotype": {
+                "type": [
+                  "null",
+                  "object"
+                ]
+              },
+              "mutant_type": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "modification": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "note": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "source": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "reference_pubmed_id": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "reference_sgdid": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "alleles": {
+                "type": "array"
               }
             }
           }
@@ -352,7 +784,7 @@
   },
   {
     "name": "SGD_search",
-    "description": "Search SGD across all data types (genes, GO terms, phenotypes, references, alleles, diseases, complexes, pathways). Returns matching entries with categories, descriptions, and links. Supports category filtering. Example: searching 'GAL4' finds the transcription factor gene, related references, alleles, and GO terms.",
+    "description": "Search SGD across genes, GO terms, phenotypes, references, alleles, diseases, complexes, pathways, and other indexed categories. The query is applied through SGD's q parameter. Returns complete descriptions with description_length and explicit offset pagination; while has_more is true, use next_offset in the next call.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -366,11 +798,16 @@
         },
         "limit": {
           "type": "integer",
-          "description": "Maximum results to return (default 10, max 50)."
+          "description": "Number of results per page (default 10, max 50).",
+          "default": 10,
+          "minimum": 1,
+          "maximum": 50
         },
         "offset": {
           "type": "integer",
-          "description": "Pagination offset (default 0)."
+          "description": "Zero-based pagination offset; use next_offset for the following page.",
+          "default": 0,
+          "minimum": 0
         }
       },
       "required": [
@@ -407,7 +844,11 @@
                 "type": "string"
               },
               "description": {
-                "type": "string"
+                "type": "string",
+                "description": "Complete upstream description without wrapper truncation"
+              },
+              "description_length": {
+                "type": "integer"
               },
               "href": {
                 "type": "string"
@@ -415,6 +856,18 @@
               "aliases": {
                 "type": [
                   "array",
+                  "null"
+                ]
+              },
+              "status": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "bioentity_id": {
+                "type": [
+                  "integer",
                   "null"
                 ]
               }
@@ -437,13 +890,26 @@
   },
   {
     "name": "SGD_get_regulation",
-    "description": "Get the transcriptional regulation network for a yeast gene from SGD: curated regulator->target relationships with evidence, direction, and references. Returns pairs where the queried gene is regulator or target. Example: S000000364 (CDC28) is regulated by IXR1 (S000001515) with 'DNA to cDNA expression microarray evidence', regulation_of=transcription.",
+    "description": "Get and page through the transcriptional regulation network for a yeast gene from SGD. Returns true total/continuation metadata plus regulator-target identifiers, evidence, direction, biological context, and references; dense networks do not silently stop at 100.",
     "parameter": {
       "type": "object",
       "properties": {
         "sgd_id": {
           "type": "string",
           "description": "SGD locus identifier. Examples: 'S000000364' (CDC28), 'S000000259' (GAL4)."
+        },
+        "limit": {
+          "type": "integer",
+          "default": 100,
+          "minimum": 1,
+          "maximum": 1000,
+          "description": "Maximum regulation records to return."
+        },
+        "offset": {
+          "type": "integer",
+          "default": 0,
+          "minimum": 0,
+          "description": "Zero-based regulation-record offset."
         }
       },
       "required": [
@@ -595,65 +1061,256 @@
               "type": "string"
             },
             "genomic_dna": {
-              "type": "object",
+              "type": [
+                "object",
+                "null"
+              ],
+              "description": "The genomic DNA sequence with its strain and contig",
               "properties": {
+                "contig": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Contig the sequence came from"
+                },
+                "contig_systematic_name": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Systematic name of that contig"
+                },
+                "strain": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Strain the sequence is from"
+                },
+                "is_reference_strain": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ],
+                  "description": "Whether that strain is the S288C reference. A sequence from another strain is not interchangeable with the reference"
+                },
+                "residues": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "The sequence itself. A tool called get_sequence that does not declare this declares everything about the sequence except the sequence"
+                },
+                "length": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "Length in residues or bases"
+                },
+                "strains_available": {
+                  "type": [
+                    "array",
+                    "integer",
+                    "null"
+                  ],
+                  "description": "Other strains this sequence can be fetched for",
+                  "items": {
+                    "type": [
+                      "string",
+                      "object"
+                    ],
+                    "additionalProperties": {
+                      "type": [
+                        "string",
+                        "number",
+                        "boolean",
+                        "array",
+                        "object",
+                        "null"
+                      ]
+                    }
+                  }
+                },
                 "start": {
                   "type": [
                     "integer",
                     "null"
-                  ]
+                  ],
+                  "description": "Start coordinate on the contig"
                 },
                 "end": {
                   "type": [
                     "integer",
                     "null"
-                  ]
+                  ],
+                  "description": "End coordinate on the contig"
                 },
                 "strand": {
                   "type": [
                     "string",
                     "null"
-                  ]
-                },
-                "length": {
-                  "type": "integer"
-                },
-                "residues": {
-                  "type": [
-                    "string",
-                    "null"
-                  ]
+                  ],
+                  "description": "Strand the feature is on"
                 }
               }
             },
             "coding_dna": {
-              "type": "object",
+              "type": [
+                "object",
+                "null"
+              ],
+              "description": "The coding DNA sequence with the strain and contig it came from",
               "properties": {
-                "length": {
-                  "type": "integer"
+                "contig": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Contig the sequence came from"
+                },
+                "contig_systematic_name": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Systematic name of that contig"
+                },
+                "strain": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Strain the sequence is from"
+                },
+                "is_reference_strain": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ],
+                  "description": "Whether that strain is the S288C reference. A sequence from another strain is not interchangeable with the reference"
                 },
                 "residues": {
                   "type": [
                     "string",
                     "null"
-                  ]
+                  ],
+                  "description": "The sequence itself. A tool called get_sequence that does not declare this declares everything about the sequence except the sequence"
+                },
+                "length": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "Length in residues or bases"
+                },
+                "strains_available": {
+                  "type": [
+                    "array",
+                    "integer",
+                    "null"
+                  ],
+                  "description": "Other strains this sequence can be fetched for",
+                  "items": {
+                    "type": [
+                      "string",
+                      "object"
+                    ],
+                    "additionalProperties": {
+                      "type": [
+                        "string",
+                        "number",
+                        "boolean",
+                        "array",
+                        "object",
+                        "null"
+                      ]
+                    }
+                  }
                 }
               }
             },
             "protein": {
-              "type": "object",
+              "type": [
+                "object",
+                "null"
+              ],
+              "description": "The protein sequence with its strain and contig",
               "properties": {
-                "length": {
-                  "type": "integer"
+                "contig": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Contig the sequence came from"
+                },
+                "contig_systematic_name": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Systematic name of that contig"
+                },
+                "strain": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Strain the sequence is from"
+                },
+                "is_reference_strain": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ],
+                  "description": "Whether that strain is the S288C reference. A sequence from another strain is not interchangeable with the reference"
                 },
                 "residues": {
                   "type": [
                     "string",
                     "null"
-                  ]
+                  ],
+                  "description": "The sequence itself. A tool called get_sequence that does not declare this declares everything about the sequence except the sequence"
+                },
+                "length": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "Length in residues or bases"
+                },
+                "strains_available": {
+                  "type": [
+                    "array",
+                    "integer",
+                    "null"
+                  ],
+                  "description": "Other strains this sequence can be fetched for",
+                  "items": {
+                    "type": [
+                      "string",
+                      "object"
+                    ],
+                    "additionalProperties": {
+                      "type": [
+                        "string",
+                        "number",
+                        "boolean",
+                        "array",
+                        "object",
+                        "null"
+                      ]
+                    }
+                  }
                 }
               }
             }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
         {
@@ -672,13 +1329,26 @@
   },
   {
     "name": "SGD_get_disease_annotations",
-    "description": "Get curated gene-disease (Disease Ontology / DOID) associations for a yeast gene from SGD, inferred by orthology to human genes. Returns disease name, DOID, annotation type, evidence, and references. Example: S000000364 (CDC28) is associated with 'cancer' (DOID:162), manually curated.",
+    "description": "Get and page through curated gene-disease (Disease Ontology / DOID) associations for a yeast gene from SGD. Returns true total/continuation metadata plus disease, qualifier, annotation source, and reference fields.",
     "parameter": {
       "type": "object",
       "properties": {
         "sgd_id": {
           "type": "string",
           "description": "SGD locus identifier. Examples: 'S000000364' (CDC28), 'S000000259' (GAL4)."
+        },
+        "limit": {
+          "type": "integer",
+          "default": 50,
+          "minimum": 1,
+          "maximum": 1000,
+          "description": "Maximum disease annotations to return."
+        },
+        "offset": {
+          "type": "integer",
+          "default": 0,
+          "minimum": 0,
+          "description": "Zero-based disease annotation offset."
         }
       },
       "required": [
@@ -757,6 +1427,21 @@
                   "integer",
                   "null"
                 ]
+              },
+              "evidence_code": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "experiment_type": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "experiment_properties": {
+                "type": "array"
               }
             }
           }

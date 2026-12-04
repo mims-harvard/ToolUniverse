@@ -2,7 +2,7 @@
   {
     "type": "GEOSearchDatasets",
     "name": "geo_search_datasets",
-    "description": "Search GEO datasets by query terms, organism, study type, or platform. Returns dataset IDs and basic information.",
+    "description": "Search GEO datasets by query, organism, study type, or platform with exact NCBI ESearch offset pagination. The response metadata reports total_results, returned, has_more, and next_offset; continue with offset=next_offset until has_more is false instead of treating the first ID page as the complete GEO result set.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -25,12 +25,28 @@
           "description": "Platform used (e.g., 'GPL570', 'GPL96')",
           "default": ""
         },
+        "record_type": {
+          "type": "string",
+          "enum": [
+            "series",
+            "curated_dataset",
+            "both"
+          ],
+          "description": "GEO dataset record type. 'series' restricts to GSE records, 'curated_dataset' to curated GDS records, and 'both' returns their union. GSM samples and GPL platforms are always excluded upstream so total_results and pagination describe actual datasets.",
+          "default": "both"
+        },
         "limit": {
           "type": "integer",
-          "description": "Maximum number of results to return",
+          "description": "Page size (1-500). Values outside this range are rejected rather than silently clamped.",
           "default": 50,
           "minimum": 1,
           "maximum": 500
+        },
+        "offset": {
+          "type": "integer",
+          "description": "Zero-based NCBI ESearch result offset. Continue with metadata.next_offset.",
+          "default": 0,
+          "minimum": 0
         }
       },
       "required": []
@@ -41,27 +57,141 @@
     },
     "return_schema": {
       "type": "object",
-      "description": "GEO dataset search results",
+      "description": "Tool response envelope containing the raw GEO ESearch page and explicit pagination metadata.",
       "properties": {
-        "esearchresult": {
+        "status": {
+          "type": "string"
+        },
+        "data": {
           "type": "object",
           "properties": {
-            "count": {
-              "type": "string",
-              "description": "Number of datasets found"
+            "esearchresult": {
+              "type": "object",
+              "properties": {
+                "count": {
+                  "type": "string",
+                  "description": "Exact number of datasets found."
+                },
+                "retmax": {
+                  "type": "string"
+                },
+                "retstart": {
+                  "type": "string"
+                },
+                "idlist": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "GEO dataset UIDs on this page."
+                },
+                "querytranslation": {
+                  "type": "string",
+                  "description": "Translated search query."
+                },
+                "translationset": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "description": "How NCBI expanded the query terms",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number",
+                      "boolean",
+                      "array",
+                      "object",
+                      "null"
+                    ]
+                  }
+                },
+                "translationstack": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "description": "The parsed query stack NCBI actually ran, which is what explains an unexpected result count",
+                  "items": {
+                    "type": [
+                      "null",
+                      "object",
+                      "string"
+                    ]
+                  }
+                }
+              }
             },
-            "idlist": {
-              "type": "array",
-              "items": {
-                "type": "string"
-              },
-              "description": "List of GEO dataset IDs"
-            },
-            "querytranslation": {
-              "type": "string",
-              "description": "Translated search query"
+            "header": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "description": "The eUtils response header",
+              "additionalProperties": {
+                "type": [
+                  "string",
+                  "number",
+                  "boolean",
+                  "array",
+                  "object",
+                  "null"
+                ],
+                "additionalProperties": {
+                  "type": [
+                    "string",
+                    "number",
+                    "boolean",
+                    "array",
+                    "object",
+                    "null"
+                  ]
+                }
+              }
             }
           }
+        },
+        "metadata": {
+          "type": "object",
+          "properties": {
+            "total_results": {
+              "type": "integer"
+            },
+            "returned": {
+              "type": "integer"
+            },
+            "offset": {
+              "type": "integer"
+            },
+            "limit": {
+              "type": "integer"
+            },
+            "record_type": {
+              "type": "string"
+            },
+            "has_more": {
+              "type": "boolean"
+            },
+            "next_offset": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "truncated": {
+              "type": "boolean"
+            }
+          }
+        },
+        "url": {
+          "type": "string"
+        },
+        "content_type": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Media type NCBI returned"
         }
       }
     },
@@ -69,12 +199,14 @@
       {
         "query": "cancer",
         "organism": "Homo sapiens",
+        "record_type": "series",
         "limit": 10
       },
       {
         "query": "diabetes",
         "study_type": "Expression profiling by array",
-        "limit": 5
+        "limit": 5,
+        "offset": 5
       }
     ],
     "label": [
@@ -143,8 +275,25 @@
             "samples": {
               "type": "string",
               "description": "Number of samples"
+            },
+            "uids": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": "string"
+              },
+              "description": "The UIDs this response carries, e.g. ['200002606']. The keys of the `result` object, which is keyed by UID."
             }
+          },
+          "additionalProperties": {
+            "type": "object",
+            "description": "One GEO record, keyed by its UID."
           }
+        },
+        "header": {
+          "description": "NCBI's envelope header: the esummary type and version."
         }
       }
     },
@@ -196,8 +345,11 @@
       "description": "GEO sample information",
       "properties": {
         "result": {
-          "type": "object",
-          "description": "Sample information from GEO",
+          "type": [
+            "object",
+            "null"
+          ],
+          "description": "The sample records, keyed by GEO UID, plus a `uids` key listing which keys are records. The record fields are declared below; the UID keys are data, so the declared-fields audit reports them and that is expected rather than a gap - removing these properties would satisfy the audit by declaring less",
           "properties": {
             "uid": {
               "type": "string",
@@ -214,6 +366,61 @@
             "summary": {
               "type": "string",
               "description": "Dataset summary text"
+            }
+          },
+          "additionalProperties": {
+            "type": [
+              "string",
+              "number",
+              "boolean",
+              "array",
+              "object",
+              "null"
+            ],
+            "additionalProperties": {
+              "type": [
+                "array",
+                "null",
+                "number",
+                "string"
+              ],
+              "additionalProperties": {
+                "type": [
+                  "string",
+                  "number",
+                  "boolean",
+                  "array",
+                  "object",
+                  "null"
+                ]
+              }
+            }
+          }
+        },
+        "header": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "description": "The NCBI eUtils response header",
+          "additionalProperties": {
+            "type": [
+              "string",
+              "number",
+              "boolean",
+              "array",
+              "object",
+              "null"
+            ],
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "array",
+                "object",
+                "null"
+              ]
             }
           }
         }
@@ -317,6 +524,11 @@
             "file_count": {
               "type": "integer"
             }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
         {

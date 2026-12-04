@@ -52,6 +52,10 @@
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" or \"error\"."
+        },
         "data": {
           "type": "object",
           "properties": {
@@ -98,6 +102,53 @@
             },
             "linearization": {
               "type": "string"
+            }
+          }
+        },
+        "error_details": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "description": "Structured detail for the failure, present alongside 'error' whenever ToolUniverse itself refused the call: 'type' (e.g. 'ToolUnavailableError'), 'message', 'retriable' (false for a missing API key -- retrying will not help), 'next_steps' (what the caller can actually do) and 'details'. The error string alone does not say whether a retry is worth attempting.",
+          "properties": {
+            "type": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "The error class, e.g. 'ToolUnavailableError'."
+            },
+            "message": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "The same text as 'error'."
+            },
+            "retriable": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "False when retrying cannot succeed, as for a missing credential."
+            },
+            "next_steps": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": "string"
+              },
+              "description": "Concrete actions that would make the call work."
+            },
+            "details": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "description": "Any extra machine-readable context; frequently empty."
             }
           }
         }
@@ -191,6 +242,10 @@
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" or \"error\"."
+        },
         "data": {
           "type": "object",
           "properties": {
@@ -229,6 +284,53 @@
             },
             "codingNote": {
               "type": "object"
+            }
+          }
+        },
+        "error_details": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "description": "Structured detail for the failure, present alongside 'error' whenever ToolUniverse itself refused the call: 'type' (e.g. 'ToolUnavailableError'), 'message', 'retriable' (false for a missing API key -- retrying will not help), 'next_steps' (what the caller can actually do) and 'details'. The error string alone does not say whether a retry is worth attempting.",
+          "properties": {
+            "type": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "The error class, e.g. 'ToolUnavailableError'."
+            },
+            "message": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "The same text as 'error'."
+            },
+            "retriable": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "False when retrying cannot succeed, as for a missing credential."
+            },
+            "next_steps": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": "string"
+              },
+              "description": "Concrete actions that would make the call work."
+            },
+            "details": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "description": "Any extra machine-readable context; frequently empty."
             }
           }
         }
@@ -294,6 +396,10 @@
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" or \"error\"."
+        },
         "data": {
           "type": "object",
           "properties": {
@@ -309,6 +415,53 @@
             },
             "code": {
               "type": "string"
+            }
+          }
+        },
+        "error_details": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "description": "Structured detail for the failure, present alongside 'error' whenever ToolUniverse itself refused the call: 'type' (e.g. 'ToolUnavailableError'), 'message', 'retriable' (false for a missing API key -- retrying will not help), 'next_steps' (what the caller can actually do) and 'details'. The error string alone does not say whether a retry is worth attempting.",
+          "properties": {
+            "type": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "The error class, e.g. 'ToolUnavailableError'."
+            },
+            "message": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "The same text as 'error'."
+            },
+            "retriable": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "False when retrying cannot succeed, as for a missing credential."
+            },
+            "next_steps": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": "string"
+              },
+              "description": "Concrete actions that would make the call work."
+            },
+            "details": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "description": "Any extra machine-readable context; frequently empty."
             }
           }
         }
@@ -328,7 +481,7 @@
   },
   {
     "name": "ICD10_search_codes",
-    "description": "Search ICD-10-CM (Clinical Modification) codes by disease name or code. ICD-10-CM is the US clinical modification of ICD-10, the current standard for diagnosis coding in US healthcare (effective through 2025). Returns matching codes with full descriptions. Uses NLM Clinical Tables API (no API key required). This provides 2026 ICD-10-CM codes for backward compatibility while ICD-11 adoption is ongoing.",
+    "description": "Search 2026 ICD-10-CM codes by disease name or code using official NLM count+offset pagination. Returns codes and full descriptions. Response metadata exposes total_results, accessible_results, has_more, and next_offset; NLM caps retrieval at 7,500 matches.",
     "type": "ICD10Tool",
     "parameter": {
       "type": "object",
@@ -339,8 +492,17 @@
         },
         "limit": {
           "type": "integer",
-          "description": "Maximum number of results to return (default: 20, max: 100)",
-          "default": 20
+          "description": "Page size (default 20, range 1-500).",
+          "default": 20,
+          "minimum": 1,
+          "maximum": 500
+        },
+        "offset": {
+          "type": "integer",
+          "description": "Zero-based first match. Continue with metadata.next_offset; offset + limit cannot exceed 7,500.",
+          "default": 0,
+          "minimum": 0,
+          "maximum": 7499
         }
       },
       "required": [
@@ -355,40 +517,28 @@
     "return_schema": {
       "type": "object",
       "properties": {
-        "data": {
-          "type": "object",
-          "properties": {
-            "total": {
-              "type": "integer"
-            },
-            "results": {
-              "type": "array",
-              "items": {
-                "type": "object",
-                "properties": {
-                  "code": {
-                    "type": "string"
-                  },
-                  "name": {
-                    "type": "string"
-                  }
-                }
+        "total": {
+          "type": "integer"
+        },
+        "results": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
               }
             }
           }
-        },
-        "metadata": {
-          "type": "object",
-          "properties": {
-            "source": {
-              "type": "string"
-            },
-            "version": {
-              "type": "string"
-            }
-          }
         }
-      }
+      },
+      "required": [
+        "total",
+        "results"
+      ]
     },
     "test_examples": [
       {
@@ -397,7 +547,8 @@
       },
       {
         "query": "essential hypertension",
-        "limit": 10
+        "limit": 10,
+        "offset": 10
       },
       {
         "query": "E11",
@@ -418,7 +569,7 @@
       "properties": {
         "code": {
           "type": "string",
-          "description": "ICD-10-CM code (e.g., 'E11.9', 'I10', 'J44.0')"
+          "description": "ICD-10-CM code (e.g., 'E11.9', 'I10', 'J44.0'). The dotless form used in claims files, e.g. 'E119', is accepted."
         }
       },
       "required": [
@@ -433,29 +584,28 @@
     "return_schema": {
       "type": "object",
       "properties": {
-        "data": {
-          "type": "object",
-          "properties": {
-            "total": {
-              "type": "integer"
-            },
-            "results": {
-              "type": "array",
-              "items": {
-                "type": "object",
-                "properties": {
-                  "code": {
-                    "type": "string"
-                  },
-                  "name": {
-                    "type": "string"
-                  }
-                }
+        "total": {
+          "type": "integer"
+        },
+        "results": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
               }
             }
           }
         }
-      }
+      },
+      "required": [
+        "total",
+        "results"
+      ]
     },
     "test_examples": [
       {

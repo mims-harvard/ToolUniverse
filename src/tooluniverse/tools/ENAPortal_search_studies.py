@@ -16,7 +16,7 @@ def ENAPortal_search_studies(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> list[Any] | dict[str, Any]:
     """
     Search the European Nucleotide Archive (ENA) for sequencing studies using text queries or taxonom...
 
@@ -25,7 +25,7 @@ def ENAPortal_search_studies(
     query : str
         ENA search query. IMPORTANT: Plain text keywords (e.g., 'cancer') will cause ...
     limit : int
-        Maximum results to return (1-100, default 10).
+        Maximum results to return (default 10). Use 0 to request every matching recor...
     fields : str
         Comma-separated fields to return. Default: 'study_accession,study_title,cente...
     stream_callback : Callable, optional
@@ -37,7 +37,7 @@ def ENAPortal_search_studies(
 
     Returns
     -------
-    Any
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

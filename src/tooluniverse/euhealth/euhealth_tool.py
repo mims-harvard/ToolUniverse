@@ -48,6 +48,7 @@ class EuHealthTopicSearchTool(BaseTool):
         fields.topic = "euhealthinfo_search_cancer"   (for example)
 
     Supported arguments:
+
       - limit: int
       - method: "keyword" | "embedding" | "hybrid"
       - alpha: float
@@ -107,10 +108,12 @@ class EuHealthDeepDiveTool(BaseTool):
     Wrapper for the EU Health deep dive function.
 
     You can dive:
+
       - explicit UUIds: uuids=[...]
       - or a topic: topic="euhealthinfo_search_cancer"
 
     Supported arguments:
+
       - uuids: Optional[List[str]]
       - topic: Optional[str]
       - limit: int

@@ -1,7 +1,7 @@
 """
 civic_search_evidence_items
 
-Search for evidence items in CIViC database. Evidence items are curated statements linking varian...
+Search CIViC evidence items with exact totalCount and cursor pagination. Each row carries the evi...
 """
 
 from typing import Any, Optional, Callable
@@ -18,18 +18,20 @@ def civic_search_evidence_items(
     molecular_profile: Optional[str] = None,
     evidence_type: Optional[str] = None,
     significance: Optional[str] = None,
+    after: Optional[str] = None,
+    evidence_direction: Optional[str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Search for evidence items in CIViC database. Evidence items are curated statements linking varian...
+    Search CIViC evidence items with exact totalCount and cursor pagination. Each row carries the evi...
 
     Parameters
     ----------
     limit : int
-        Maximum number of evidence items to return (default: 20, recommended max: 100)
+        Maximum evidence items to return across server pages (default: 20, max: 1000).
     status : str
         Filter by curation status. Default: ACCEPTED (peer-reviewed). Options: ACCEPT...
     therapy : str
@@ -37,15 +39,19 @@ def civic_search_evidence_items(
     therapy_name : str
         Alias for therapy. Filter by therapy/drug name.
     disease : str
-        Filter by disease name (e.g., 'leukemia', 'melanoma', 'lung cancer'). Alias: ...
+        Filter by disease NAME (e.g. 'leukemia', 'melanoma', 'lung cancer'). Alias: d...
     disease_name : str
-        Alias for disease. Filter by disease name.
+        Filter by disease NAME (e.g. 'leukemia', 'melanoma', 'lung cancer'). Alias: d...
     molecular_profile : str
         Filter by molecular profile name (e.g., 'BRAF V600E', 'EGFR T790M', 'KRAS G12...
     evidence_type : str
         Filter by evidence type. Values: PREDICTIVE (drug response), DIAGNOSTIC (dise...
     significance : str
         Filter by clinical significance. Values depend on evidence_type, e.g. SENSITI...
+    after : str
+        Opaque CIViC continuation cursor from a previous pageInfo.endCursor.
+    evidence_direction : str
+        Filter by evidence direction.
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -72,6 +78,8 @@ def civic_search_evidence_items(
             "molecular_profile": molecular_profile,
             "evidence_type": evidence_type,
             "significance": significance,
+            "after": after,
+            "evidence_direction": evidence_direction,
         }.items()
         if v is not None
     }

@@ -16,7 +16,7 @@ def BioImageArchive_list_study_files(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> list[Any] | dict[str, Any]:
     """
     List the file/image manifest of a BioImage Archive study, giving per-file download paths and per-...
 
@@ -25,9 +25,9 @@ def BioImageArchive_list_study_files(
     accession : str
         BioImage Archive study accession. Format S-BIAD#### / S-BSST#### (e.g. 'S-BIA...
     limit : int
-        Maximum number of files to return (default 25, max 500).
+        Maximum number of files to return (default 25, max 500). Values outside this ...
     offset : int
-        Number of files to skip for pagination (default 0).
+        Number of files to skip for pagination (default 0). Continue with metadata.ne...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -37,7 +37,7 @@ def BioImageArchive_list_study_files(
 
     Returns
     -------
-    Any
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

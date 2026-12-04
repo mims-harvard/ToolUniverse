@@ -20,6 +20,11 @@ from .tool_registry import register_tool
 
 CBIOPORTAL_BASE = "https://www.cbioportal.org/api"
 
+# A study description is a paragraph with HTML links in it. The cut stays,
+# because a search answers up to 100 of them, but it is disclosed per row
+# rather than applied in silence at 200 characters.
+DESCRIPTION_CHARACTERS = 1000
+
 # Map TCGA abbreviations to cBioPortal study IDs (Firehose Legacy)
 TCGA_STUDY_MAP = {
     "ACC": "acc_tcga",
@@ -245,6 +250,23 @@ class CancerPrognosisTool(BaseTool):
                 time.sleep(2**attempt)
         return None
 
+    def _api_get_all_pages(self, path, params=None, page_size=10000, timeout=60):
+        # type: (str, Optional[Dict], int, int) -> Optional[Tuple[List[Any], int]]
+        """Fetch every page from a cBioPortal list endpoint."""
+        records = []  # type: List[Any]
+        page_number = 0
+        while True:
+            page_params = dict(params or {})
+            page_params.update({"pageSize": page_size, "pageNumber": page_number})
+            page = self._api_get(path, params=page_params, timeout=timeout)
+            if page is None:
+                return None
+            records.extend(page)
+            page_number += 1
+            if len(page) < page_size:
+                break
+        return records, page_number
+
     def _get_expression_units(self, profile_id, profile_name=None):
         # type: (str, Optional[str]) -> str
         """Feature-49A-M1: Infer expression data type/units from the cBioPortal profile.
@@ -289,7 +311,18 @@ class CancerPrognosisTool(BaseTool):
                     and pid.endswith(suffix)
                     and not pid.endswith("_Zscores")
                 ):
-                    return (pid, p.get("name", ""))
+                    # The profile record states its own datatype -- Z-SCORE,
+                    # CONTINUOUS, DISCRETE -- and the alteration type. The
+                    # units were being inferred from substrings of the
+                    # profile id, which the code's own comment says is
+                    # unreliable; the response says it outright.
+                    return (
+                        pid,
+                        p.get("name", ""),
+                        p.get("datatype"),
+                        p.get("molecularAlterationType"),
+                        p.get("description"),
+                    )
         return None
 
     def _get_gene_entrez_id(self, symbol):
@@ -318,6 +351,7 @@ class CancerPrognosisTool(BaseTool):
             "study_id",
             "limit",
             "max_patients",
+            "patient_offset",
             "operation",
         }
         _unknown_survival = [k for k in arguments if k not in _known_survival_params]
@@ -359,20 +393,16 @@ class CancerPrognosisTool(BaseTool):
                 arguments = dict(arguments)
                 arguments["max_patients"] = arguments["limit"]
 
-        # Feature-47B-01: cBioPortal clinical-data endpoint does not paginate automatically.
-        # Large studies (e.g., BRCA with 50,926 clinical records) may have OS data for only a
-        # fraction of the pageSize=10000 chunk. We set pageSize conservatively; callers
-        # should be aware that n_patients_with_os_data may undercount the full cohort.
-        data = self._api_get(
+        page_result = self._api_get_all_pages(
             "/studies/{}/clinical-data".format(study_id),
             params={
                 "clinicalDataType": "PATIENT",
                 "projection": "SUMMARY",
-                "pageSize": _page_size,
             },
+            page_size=_page_size,
             timeout=60,
         )
-        if data is None:
+        if page_result is None:
             tcga_types = sorted(TCGA_STUDY_MAP.keys())
             return {
                 "status": "error",
@@ -383,6 +413,7 @@ class CancerPrognosisTool(BaseTool):
                     " available studies and confirm they include survival data."
                 ).format(cancer, study_id, ", ".join(tcga_types), cancer.lower()),
             }
+        data, clinical_pages_fetched = page_result
 
         # Extract survival-related fields
         os_months = {}  # type: Dict[str, float]
@@ -421,9 +452,11 @@ class CancerPrognosisTool(BaseTool):
         dfs_patients = sorted(set(dfs_months.keys()) & set(dfs_status.keys()))
 
         # Create OS patient-level list (up to 500 for reasonable response size)
-        max_patients = min(int(arguments.get("max_patients", 500)), 2000)
+        max_patients = min(max(int(arguments.get("max_patients", 500)), 1), 2000)
+        patient_offset = max(int(arguments.get("patient_offset", 0)), 0)
+        os_page = os_patients[patient_offset : patient_offset + max_patients]
         os_records = []
-        for pid in os_patients[:max_patients]:
+        for pid in os_page:
             rec = {
                 "patient_id": pid,
                 "os_months": os_months[pid],
@@ -440,8 +473,9 @@ class CancerPrognosisTool(BaseTool):
             os_records.append(rec)
 
         # Create DFS patient-level list
+        dfs_page = dfs_patients[patient_offset : patient_offset + max_patients]
         dfs_records = []
-        for pid in dfs_patients[:max_patients]:
+        for pid in dfs_page:
             rec = {
                 "patient_id": pid,
                 "dfs_months": dfs_months[pid],
@@ -478,16 +512,8 @@ class CancerPrognosisTool(BaseTool):
                     " or query the cBioPortal API directly for this study."
                 ).format(len(data), ", ".join(found))
 
-        # Feature-47B-01: detect possible truncation — clinical data API returns a single page.
-        # If we retrieved exactly 10,000 records total, there may be more data in the study.
-        truncation_warning = (
-            " WARNING: This study may have more clinical data than retrieved. "
-            "The cBioPortal API returns a single page of up to 10,000 clinical records; "
-            "for large cohorts (e.g., BRCA), this may cover fewer than 50% of patients. "
-            "OS patient count may undercount the full cohort."
-            if len(data) >= 10000
-            else ""
-        )
+        os_has_more = patient_offset + len(os_records) < len(os_patients)
+        dfs_has_more = patient_offset + len(dfs_records) < len(dfs_patients)
         result = {
             "status": "success",
             "data": {
@@ -496,20 +522,30 @@ class CancerPrognosisTool(BaseTool):
                 if cancer.upper() in TCGA_STUDY_MAP
                 else cancer,
                 "total_patients": len(all_patients),
+                "clinical_records_fetched": len(data),
+                "clinical_pages_fetched": clinical_pages_fetched,
+                "patient_offset": patient_offset,
                 "overall_survival": {
                     "total_patients_with_os_data": len(os_patients),
                     "n_patients": len(os_records),
                     "n_events": sum(1 for r in os_records if r["event"] == 1),
                     "patients": os_records,
+                    "has_more": os_has_more,
+                    "next_patient_offset": patient_offset + len(os_records)
+                    if os_has_more
+                    else None,
                 },
                 "disease_free_survival": {
                     "total_patients_with_dfs_data": len(dfs_patients),
                     "n_patients": len(dfs_records),
                     "n_events": sum(1 for r in dfs_records if r["event"] == 1),
                     "patients": dfs_records,
+                    "has_more": dfs_has_more,
+                    "next_patient_offset": patient_offset + len(dfs_records)
+                    if dfs_has_more
+                    else None,
                 },
                 "note": "Use Survival_kaplan_meier or Survival_log_rank_test tools for analysis of this data."
-                + truncation_warning
                 + nonstandard_warning,
             },
         }
@@ -558,7 +594,7 @@ class CancerPrognosisTool(BaseTool):
             cancer == study_id_arg and study_id_arg and "_" in str(study_id_arg)
         )
         study_id = self._resolve_study(cancer)
-        # Feature-54A-002: _get_mrna_profile now returns (profile_id, profile_name) tuple
+        # _get_mrna_profile returns (profile_id, name, datatype, type, description)
         profile_result = self._get_mrna_profile(study_id)
         if not profile_result:
             # Feature-58B-007: distinguish "not a TCGA type" from "study exists but no expression data".
@@ -573,7 +609,9 @@ class CancerPrognosisTool(BaseTool):
                     " available studies and confirm they include an mRNA expression profile."
                 ).format(cancer, study_id, ", ".join(tcga_types), cancer.lower()),
             }
-        profile_id, profile_name = profile_result
+        profile_id, profile_name, profile_datatype, profile_type, profile_description = (
+            profile_result
+        )
 
         entrez_id = self._get_gene_entrez_id(gene)
         if not entrez_id:
@@ -719,6 +757,12 @@ class CancerPrognosisTool(BaseTool):
             "entrez_gene_id": entrez_id,
             "profile_id": profile_id,
             "expression_units": expression_units,
+            # What cBioPortal says the values ARE, beside the units inferred
+            # from the profile name. A Z-SCORE and a CONTINUOUS value cannot
+            # be compared and the answer did not distinguish them.
+            "profile_datatype": profile_datatype,
+            "profile_type": profile_type,
+            "profile_description": profile_description,
             "n_samples_with_expression_data": len(values),
             "n_samples_returned": len(values[:max_samples]),
             "expression_summary": {
@@ -747,6 +791,54 @@ class CancerPrognosisTool(BaseTool):
                 )
             )
         return response
+
+    @staticmethod
+    def _study_counts(record):
+        # type: (Dict[str, Any]) -> Dict[str, Any]
+        """Per-modality sample counts, which `max()` of three of them hid.
+
+        A study with 1,108 samples of which 982 are sequenced and 316 have
+        HM27 methylation is three different studies depending on what is
+        being asked, and `sample_count` was the largest of three numbers with
+        no way to tell which modality it came from. cBioPortal's DETAILED
+        projection names twelve of them.
+        """
+        keys = (
+            ("all", "allSampleCount"),
+            ("sequenced", "sequencedSampleCount"),
+            ("cna", "cnaSampleCount"),
+            ("mrna_rna_seq", "mrnaRnaSeqSampleCount"),
+            ("mrna_rna_seq_v2", "mrnaRnaSeqV2SampleCount"),
+            ("mrna_microarray", "mrnaMicroarraySampleCount"),
+            ("mirna", "miRnaSampleCount"),
+            ("methylation_hm27", "methylationHm27SampleCount"),
+            ("rppa", "rppaSampleCount"),
+            ("mass_spectrometry", "massSpectrometrySampleCount"),
+            ("complete", "completeSampleCount"),
+        )
+        return {name: record.get(key) for name, key in keys if key in record}
+
+    @classmethod
+    def _study_fields(cls, record):
+        # type: (Dict[str, Any]) -> Dict[str, Any]
+        """The study attributes that decide whether a study can answer a question."""
+        cancer_type = record.get("cancerType") or {}
+        return {
+            # What the cancer IS. `cancer_type_id` is "brca"; the name is
+            # "Invasive Breast Carcinoma", and the record carries it.
+            "cancer_type_name": cancer_type.get("name"),
+            "cancer_type_short_name": cancer_type.get("shortName"),
+            "cancer_type_parent": cancer_type.get("parent"),
+            # Which assembly the study's coordinates are in. hg19 and hg38
+            # are not interchangeable and nothing said which this was.
+            "reference_genome": record.get("referenceGenome"),
+            "import_date": record.get("importDate"),
+            "public_study": record.get("publicStudy"),
+            "groups": record.get("groups"),
+            "treatment_count": record.get("treatmentCount"),
+            "structural_variant_count": record.get("structuralVariantCount"),
+            "sample_counts": cls._study_counts(record),
+        }
 
     def _search_studies(self, arguments):
         # type: (Dict[str, Any]) -> Dict[str, Any]
@@ -787,21 +879,26 @@ class CancerPrognosisTool(BaseTool):
                 or keyword_lower in study_id.lower()
                 or keyword_lower in cancer_type_id.lower()
             ):
-                studies.append(
-                    {
-                        "study_id": study_id,
-                        "name": name,
-                        "description": description[:200],
-                        "cancer_type_id": cancer_type_id,
-                        "sample_count": max(
-                            s.get("allSampleCount") or 0,
-                            s.get("sequencedSampleCount") or 0,
-                            s.get("cnaSampleCount") or 0,
-                        )
-                        or None,
-                        "reference_pmid": s.get("pmid"),
-                    }
-                )
+                row = {
+                    "study_id": study_id,
+                    "name": name,
+                    "description": description[:DESCRIPTION_CHARACTERS],
+                    # The cut used to be silent at 200 characters, in the
+                    # middle of a sentence.
+                    "description_truncated": len(description)
+                    > DESCRIPTION_CHARACTERS,
+                    "description_length": len(description),
+                    "cancer_type_id": cancer_type_id,
+                    "sample_count": max(
+                        s.get("allSampleCount") or 0,
+                        s.get("sequencedSampleCount") or 0,
+                        s.get("cnaSampleCount") or 0,
+                    )
+                    or None,
+                    "reference_pmid": s.get("pmid"),
+                }
+                row.update(self._study_fields(s))
+                studies.append(row)
             if len(studies) >= limit:
                 break
 
@@ -851,6 +948,16 @@ class CancerPrognosisTool(BaseTool):
                     "profile_id": p.get("molecularProfileId"),
                     "name": p.get("name"),
                     "type": p.get("molecularAlterationType"),
+                    # MRNA_EXPRESSION says what is measured; `datatype` says
+                    # how it is expressed -- Z-SCORE, CONTINUOUS, DISCRETE --
+                    # which decides whether a value can be compared across
+                    # studies at all.
+                    "datatype": p.get("datatype"),
+                    "description": p.get("description"),
+                    "show_profile_in_analysis_tab": p.get(
+                        "showProfileInAnalysisTab"
+                    ),
+                    "patient_level": p.get("patientLevel"),
                 }
             )
 
@@ -878,6 +985,10 @@ class CancerPrognosisTool(BaseTool):
                 "study_id": study_id,
                 "name": study_info.get("name"),
                 "description": (study_info.get("description", "") or "")[:500],
+                "description_truncated": len(
+                    study_info.get("description", "") or ""
+                )
+                > 500,
                 "cancer_type_id": study_info.get("cancerTypeId"),
                 "sample_count": max(
                     study_info.get("allSampleCount") or 0,
@@ -887,6 +998,7 @@ class CancerPrognosisTool(BaseTool):
                 or None,
                 "pmid": study_info.get("pmid"),
                 "molecular_profiles": profile_summary,
+                **self._study_fields(study_info),
                 "survival_attributes": [
                     {"id": a.get("clinicalAttributeId"), "name": a.get("displayName")}
                     for a in survival_attrs

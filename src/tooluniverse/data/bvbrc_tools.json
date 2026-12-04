@@ -1,18 +1,37 @@
 [
   {
     "name": "BVBRC_get_genome",
-    "description": "Get detailed genome information from BV-BRC (Bacterial and Viral Bioinformatics Resource Center, formerly PATRIC). Returns genome metadata including organism name, taxonomy, genome size, GC content, assembly status, host, disease, and isolation information. BV-BRC is the primary NIAID-funded resource for bacterial and viral pathogen genomics. Example: '83332.12' returns Mycobacterium tuberculosis H37Rv.",
+    "description": "Get the complete genome record exposed by BV-BRC, including all assembly, quality, CheckM, accession, sequencing, host, disease, and isolation fields. Set include_related=true to additionally retrieve the first explicitly paginated page of AMR phenotypes and specialty genes for the exact genome under related_records; metadata then reports independent totals and next offsets. Example: '83332.12' returns Mycobacterium tuberculosis H37Rv.",
     "parameter": {
       "type": "object",
       "properties": {
         "genome_id": {
           "type": "string",
           "description": "BV-BRC genome identifier (taxon_id.version format). Examples: '83332.12' (M. tuberculosis H37Rv), '511145.12' (E. coli K-12 MG1655), '93061.5' (S. aureus NCTC 8325)."
+        },
+        "include_related": {
+          "type": "boolean",
+          "default": false,
+          "description": "Also retrieve paginated AMR phenotype and specialty-gene records for this exact genome. Default: false, because each related collection costs an extra request; metadata.related_data names the dedicated tools to call instead."
+        },
+        "related_limit": {
+          "type": "integer",
+          "default": 25,
+          "minimum": 1,
+          "maximum": 100,
+          "description": "Maximum AMR and specialty-gene records returned per related collection."
+        },
+        "related_offset": {
+          "type": "integer",
+          "default": 0,
+          "minimum": 0,
+          "description": "Zero-based offset for both related collections. Their independent next offsets are reported in metadata.related_pagination."
         }
       },
       "required": [
         "genome_id"
-      ]
+      ],
+      "additionalProperties": false
     },
     "fields": {
       "data_type": "genome",
@@ -97,7 +116,523 @@
                 "string",
                 "null"
               ]
+            },
+            "assembly_accession": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "INSDC assembly accession for this genome, e.g. 'GCA_000195955.2'. The '.2' is the assembly version, so two BV-BRC genomes of the same strain can differ here."
+            },
+            "bioproject_accession": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "NCBI BioProject the genome was submitted under, e.g. 'PRJNA224'."
+            },
+            "biosample_accession": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "NCBI BioSample for the physical sample sequenced, e.g. 'SAMEA3138326'. This is what links the genome to the isolate's own metadata."
+            },
+            "genbank_accessions": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "GenBank accession(s) for the sequence records, comma-separated in ONE string, e.g. 'AL123456'. A multi-replicon genome puts every accession in this single field."
+            },
+            "refseq_accessions": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "RefSeq accession(s), comma-separated in one string, e.g. 'NC_000962'."
+            },
+            "ncbi_project_id": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "NCBI project id as a string, e.g. '224'."
+            },
+            "refseq_project_id": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "RefSeq project id as a string, e.g. '57777'."
+            },
+            "p2_genome_id": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Internal PATRIC-2 numeric id, e.g. 87468. Legacy; use genome_id for anything citable."
+            },
+            "cgmlst_id": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "cgMLST genome identifier, e.g. '83332.12'."
+            },
+            "mlst": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "MLST scheme and sequence type, e.g. 'MLST.mycobacteria_2.874' -- scheme name, scheme version, then ST."
+            },
+            "publication": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "PubMed IDs for the genome's publications, comma-separated in ONE string, e.g. '9634230,12368430'. Not a list; split on ','."
+            },
+            "checkm_completeness": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "CheckM completeness as a percentage, e.g. 100. Below ~90 the gene counts in this record understate the real genome."
+            },
+            "checkm_contamination": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "CheckM contamination as a percentage, e.g. 0. Above ~5 the assembly probably mixes more than one organism."
+            },
+            "coarse_consistency": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Coarse functional consistency score from RASTtk annotation, e.g. 99.9 -- how well the called roles agree with closely related genomes."
+            },
+            "fine_consistency": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Fine functional consistency score, e.g. 99.9. Lower than coarse_consistency when individual roles disagree even though the broad set is right."
+            },
+            "genome_quality": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "BV-BRC's own overall verdict, e.g. 'Good'. Derived from the CheckM and consistency scores in this same record."
+            },
+            "chromosomes": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Number of chromosome replicons, e.g. 1."
+            },
+            "plasmids": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Number of plasmid replicons, e.g. 0."
+            },
+            "contig_n50": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Contig N50 in bases, e.g. 4411532 -- half the assembly sits in contigs at least this long. For this complete genome it equals the chromosome length."
+            },
+            "contig_l50": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Contig L50: how many contigs it takes to reach half the assembly, e.g. 1."
+            },
+            "cds": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Protein-coding genes called, e.g. 4367."
+            },
+            "cds_ratio": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Coding density: the fraction of the genome inside CDS features, e.g. 0.99."
+            },
+            "patric_cds": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "CDS called by BV-BRC's own (PATRIC/RASTtk) annotation, e.g. 4367."
+            },
+            "refseq_cds": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "CDS in the RefSeq annotation of the same genome, e.g. 3989. It differs from patric_cds because the two pipelines call genes differently; comparing them is the point of carrying both."
+            },
+            "hypothetical_cds": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "CDS annotated only as 'hypothetical protein', e.g. 1021."
+            },
+            "hypothetical_cds_ratio": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Hypothetical CDS as a fraction of all CDS, e.g. 0.23 -- how much of the gene content is uncharacterised."
+            },
+            "partial_cds": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "CDS running off the end of a contig, e.g. 0. A high count means the assembly is fragmented."
+            },
+            "partial_cds_ratio": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Partial CDS as a fraction of all CDS, e.g. 0."
+            },
+            "plfam_cds": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "CDS assigned to a PATRIC local protein family (PLfam), e.g. 4364."
+            },
+            "plfam_cds_ratio": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Fraction of CDS with a PLfam assignment, e.g. 1."
+            },
+            "rrna": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "rRNA genes called, e.g. 2."
+            },
+            "trna": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "tRNA genes called, e.g. 45."
+            },
+            "superkingdom": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Superkingdom/domain, e.g. 'Bacteria'."
+            },
+            "kingdom": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Kingdom, e.g. 'Bacillati'."
+            },
+            "phylum": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Phylum, e.g. 'Actinomycetota'."
+            },
+            "class": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Class, e.g. 'Actinomycetes'."
+            },
+            "order": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Order, e.g. 'Mycobacteriales'."
+            },
+            "family": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Family, e.g. 'Mycobacteriaceae'."
+            },
+            "genus": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Genus, e.g. 'Mycobacterium'."
+            },
+            "species": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Species binomial, e.g. 'Mycobacterium tuberculosis'."
+            },
+            "strain": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Strain designation, e.g. 'H37Rv'."
+            },
+            "common_name": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "BV-BRC's underscored display name, e.g. 'Mycobacterium_tuberculosis_H37Rv'."
+            },
+            "taxon_lineage_ids": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "description": "NCBI taxon ids from root to this genome, 11 entries on the measured record, starting '131567' (cellular organisms). Positionally parallel to taxon_lineage_names."
+            },
+            "taxon_lineage_names": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "description": "The same lineage as names, 11 entries starting 'cellular organisms'. Parallel to taxon_lineage_ids, so zip the two."
+            },
+            "cgmlst_hc0": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "cgMLST hierarchical cluster at 0 allele differences, e.g. '27109' -- effectively identical genomes. HC0 through HC100 are a nested outbreak-clustering ladder: two genomes sharing an HC code differ by at most that many cgMLST alleles."
+            },
+            "cgmlst_hc2": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "cgMLST cluster at up to 2 allele differences, e.g. '27109'. See cgmlst_hc0 for how the ladder works."
+            },
+            "cgmlst_hc5": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "cgMLST cluster at up to 5 allele differences, e.g. '27109'."
+            },
+            "cgmlst_hc10": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "cgMLST cluster at up to 10 allele differences, e.g. '27109'."
+            },
+            "cgmlst_hc20": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "cgMLST cluster at up to 20 allele differences, e.g. '27028'."
+            },
+            "cgmlst_hc50": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "cgMLST cluster at up to 50 allele differences, e.g. '26882'."
+            },
+            "cgmlst_hc100": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "cgMLST cluster at up to 100 allele differences, e.g. '26882' -- the loosest rung, roughly a lineage rather than an outbreak."
+            },
+            "cell_shape": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Cell morphology, e.g. 'Rod'."
+            },
+            "gram_stain": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Gram reaction as a sign, e.g. '+'."
+            },
+            "motility": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Whether the organism is motile, e.g. 'No'."
+            },
+            "sporulation": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Whether the organism forms spores, e.g. 'No'."
+            },
+            "oxygen_requirement": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Oxygen requirement, e.g. 'Aerobic'."
+            },
+            "optimal_temperature": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Optimal growth temperature in Celsius, as a STRING, e.g. '37'."
+            },
+            "temperature_range": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Growth temperature class, e.g. 'Mesophilic'."
+            },
+            "habitat": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Habitat class, e.g. 'Host-associated'."
+            },
+            "host_common_name": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Host in common terms, e.g. 'Human'."
+            },
+            "host_scientific_name": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Host binomial, e.g. 'Homo sapiens'."
+            },
+            "host_group": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Broad host grouping, e.g. 'Human'."
+            },
+            "isolation_source": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Where the isolate came from, e.g. 'derived from the original human-lung H37 isolate'."
+            },
+            "isolation_comments": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Free-text isolation history; on H37Rv it records the 1934 derivation from the original human-lung H37 isolate and the passaging since. This is the field that says whether a 'reference' strain is lab-adapted."
+            },
+            "comments": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "description": "Free-text submitter comments, one string per entry. On H37Rv the single entry is the strain-history note."
+            },
+            "sequencing_centers": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Centre that produced the sequence, e.g. 'Wellcome Trust Sanger Institute'."
+            },
+            "sequencing_status": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Sequencing completeness, e.g. 'Complete'."
+            },
+            "reference_genome": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Whether BV-BRC treats this as a reference or representative genome, e.g. 'Reference'. Empty on ordinary genomes."
+            },
+            "owner": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Owning group of the record, e.g. 'PATRIC'."
+            },
+            "public": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "Whether the genome is public, e.g. true. A private genome is visible only to its owner."
+            },
+            "date_inserted": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "When BV-BRC first loaded the record, ISO-8601 UTC, e.g. '2014-12-08T22:12:10.274Z'."
+            },
+            "date_modified": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "When the record was last changed, e.g. '2015-03-16T03:17:09.594Z'. Older than date_inserted is impossible; a recent value means the annotation moved."
+            },
+            "_version_": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Solr's internal optimistic-concurrency stamp, e.g. 1865149608110325800. Not a genome version and not comparable between records -- use date_modified to tell which copy is newer."
             }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
         {
@@ -116,7 +651,7 @@
   },
   {
     "name": "BVBRC_search_genomes",
-    "description": "Search for pathogen genomes in BV-BRC by organism name or keyword. Returns a list of matching genomes with metadata. Useful for finding bacterial or viral genome assemblies. Example: 'Staphylococcus aureus' returns all S. aureus genome assemblies.",
+    "description": "Search for pathogen genomes in BV-BRC by organism name or keyword, with explicit pagination and optional genome status, quality, CheckM, and collection-date filters. The response metadata reports the true total from BV-BRC's Content-Range header, whether the page is truncated, and the next offset. Example: 'Staphylococcus aureus' returns S. aureus genome assemblies.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -129,12 +664,66 @@
             "integer",
             "null"
           ],
-          "description": "Maximum number of results to return. Default: 10. Max: 100."
+          "description": "Maximum number of results to return per page. Default: 10. Max: 100."
+        },
+        "offset": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "description": "Zero-based result offset. Use metadata.next_offset to retrieve the next page. Default: 0."
+        },
+        "genome_status": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Exact BV-BRC genome status filter, such as 'Complete' or 'WGS'."
+        },
+        "genome_quality": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Exact BV-BRC genome quality classification filter, such as 'Good'."
+        },
+        "min_checkm_completeness": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 100,
+          "description": "Minimum CheckM completeness percentage."
+        },
+        "max_checkm_contamination": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "description": "Maximum CheckM contamination percentage."
+        },
+        "collection_date_start": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Inclusive lower bound for collection_date, in the date format accepted by BV-BRC."
+        },
+        "collection_date_end": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Inclusive upper bound for collection_date, in the date format accepted by BV-BRC."
         }
       },
       "required": [
         "keyword"
-      ]
+      ],
+      "additionalProperties": false
     },
     "fields": {
       "data_type": "genome",
@@ -182,6 +771,42 @@
                   "null"
                 ]
               },
+              "genome_quality": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "checkm_completeness": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "checkm_contamination": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "reference_genome": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "assembly_accession": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "collection_date": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
               "host_name": {
                 "type": [
                   "string",
@@ -193,6 +818,20 @@
                   "array",
                   "null"
                 ]
+              },
+              "gc_content": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "GC content as a PERCENTAGE, e.g. 65.4 -- not a fraction."
+              },
+              "isolation_country": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Country the isolate came from, e.g. 'Peru'. Present on only 1 of the 5 hits measured, so it cannot be used to filter a search result without losing most of it."
               }
             }
           }
@@ -213,7 +852,7 @@
   },
   {
     "name": "BVBRC_search_amr",
-    "description": "Search for ANTIBACTERIAL resistance (AMR) phenotype data in BV-BRC -- bacteria tested against antibiotics (e.g. 'methicillin', 'ciprofloxacin'), NOT antiviral drug-resistance mutations (for influenza/viral antiviral resistance, use Pathoplexus_get_mutations or literature search instead). Returns resistance/susceptibility data for pathogens against specific antibiotics, including MIC values, testing methods, and evidence. Essential for bacterial AMR surveillance research. Filter by 'antibiotic' (e.g. 'methicillin'), 'resistant_phenotype', and/or a specific BV-BRC 'genome_id'. There is no organism/species parameter: to scope results to one organism, first obtain its genome_id(s) (e.g. via BVBRC_search_genome_features / BVBRC_search_specialty_genes with taxon_id) and pass genome_id here.",
+    "description": "Search for ANTIBACTERIAL resistance (AMR) phenotype data in BV-BRC -- bacteria tested against antibiotics (e.g. 'methicillin', 'ciprofloxacin'), NOT antiviral drug-resistance mutations (for influenza/viral antiviral resistance, use Pathoplexus_get_mutations or literature search instead). Returns resistance/susceptibility data for pathogens against specific antibiotics, including MIC values, testing methods, and evidence. Results are explicitly paginated; metadata reports the true total, truncation state, and next offset. Filter by 'antibiotic', 'resistant_phenotype', and/or a specific BV-BRC 'genome_id'. There is no organism/species parameter: to scope results to one organism, first obtain its genome_id(s) and pass genome_id here.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -243,7 +882,15 @@
             "integer",
             "null"
           ],
-          "description": "Maximum number of results. Default: 25. Max: 100."
+          "description": "Maximum number of results per page. Default: 25. Max: 100."
+        },
+        "offset": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "description": "Zero-based result offset. Use metadata.next_offset to retrieve the next page. Default: 0."
         }
       },
       "required": [],
@@ -326,6 +973,16 @@
                   "string",
                   "null"
                 ]
+              },
+              "taxon_id": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "items": {
+                  "type": "integer"
+                },
+                "description": "NCBI taxonomy ids for the structure's source organisms, e.g. [2697049] (SARS-CoV-2). A list, since a complex can span organisms."
               }
             }
           }
@@ -346,7 +1003,7 @@
   },
   {
     "name": "BVBRC_search_genome_features",
-    "description": "Search for genome features (genes, proteins, CDS) in BV-BRC pathogen genomes. Find specific genes like antimicrobial resistance genes (mecA, blaTEM), virulence factors, or any annotated feature across thousands of pathogen genomes. Example: search for 'mecA' gene (methicillin resistance) across all genomes.",
+    "description": "Search for genome features (genes, proteins, CDS) in BV-BRC pathogen genomes with explicit pagination. Metadata reports the true Content-Range total, truncation state, and next offset.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -384,6 +1041,14 @@
             "null"
           ],
           "description": "Alias for product: gene product keyword to search (e.g., 'spike protein', 'beta-lactamase')."
+        },
+        "offset": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "description": "Zero-based result offset. Use metadata.next_offset to continue."
         }
       },
       "required": []
@@ -467,6 +1132,13 @@
                   "string",
                   "null"
                 ]
+              },
+              "genome_id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "BV-BRC genome the feature belongs to, e.g. '208199.11'. A feature search spans genomes, so this is what says which one each row came from."
               }
             }
           }
@@ -487,7 +1159,7 @@
   },
   {
     "name": "BVBRC_search_epitopes",
-    "description": "Search for pathogen epitopes (B-cell and T-cell) in BV-BRC. Returns epitope sequences, types, protein associations, and assay results for vaccine and immunology research. Covers epitopes from IEDB for bacteria and viruses including SARS-CoV-2, influenza, tuberculosis, and other pathogens. Example: search taxon_id 2697049 for SARS-CoV-2 spike glycoprotein epitopes.",
+    "description": "Search for pathogen epitopes (B-cell and T-cell) in BV-BRC with explicit pagination. Metadata reports the true total and next offset.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -525,6 +1197,14 @@
             "null"
           ],
           "description": "Maximum number of results. Default: 25. Max: 100."
+        },
+        "offset": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "description": "Zero-based result offset. Use metadata.next_offset to continue."
         }
       },
       "required": []
@@ -602,6 +1282,16 @@
                   "string",
                   "null"
                 ]
+              },
+              "taxon_id": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "items": {
+                  "type": "integer"
+                },
+                "description": "NCBI taxonomy ids for the structure's source organisms, e.g. [2697049] (SARS-CoV-2). A list, since a complex can span organisms."
               }
             }
           }
@@ -622,7 +1312,7 @@
   },
   {
     "name": "BVBRC_search_surveillance",
-    "description": "Search influenza and pathogen surveillance data in BV-BRC. Returns surveillance samples with host species, geographic location, subtype, and collection metadata. Essential for epidemiological tracking of influenza subtypes (H5N1, H1N1, H3N2) and other monitored pathogens across global regions. Example: search for H5N1 cases in North America.",
+    "description": "Search influenza and pathogen surveillance data in BV-BRC with explicit pagination and true Content-Range totals.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -660,6 +1350,14 @@
             "null"
           ],
           "description": "Maximum number of results. Default: 25. Max: 100."
+        },
+        "offset": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "description": "Zero-based result offset. Use metadata.next_offset to continue."
         }
       },
       "required": []
@@ -770,7 +1468,7 @@
   },
   {
     "name": "BVBRC_search_specialty_genes",
-    "description": "Search for specialty genes in BV-BRC including virulence factors, antibiotic resistance genes, drug targets, and human homologs across pathogen genomes. Data sourced from CARD, NDARO, VFDB, PATRIC_VF, and other curated databases. Essential for identifying key pathogenicity and resistance determinants. Example: search for 'mecA' (methicillin resistance gene in Staphylococcus).",
+    "description": "Search for specialty genes in BV-BRC including virulence factors, antibiotic resistance genes, drug targets, and human homologs. Filter by exact genome_id, taxon, gene, property, or source. Results are explicitly paginated and metadata reports the true total and next offset.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -802,15 +1500,31 @@
           ],
           "description": "NCBI Taxonomy ID. Examples: '1280' (S. aureus), '1773' (M. tuberculosis), '562' (E. coli)."
         },
+        "genome_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Exact BV-BRC genome ID, such as '83332.12'. Use this to retrieve specialty genes for one assembly rather than every genome in a taxon."
+        },
         "limit": {
           "type": [
             "integer",
             "null"
           ],
-          "description": "Maximum number of results. Default: 25. Max: 100."
+          "description": "Maximum number of results per page. Default: 25. Max: 100."
+        },
+        "offset": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "description": "Zero-based result offset. Use metadata.next_offset to continue."
         }
       },
-      "required": []
+      "required": [],
+      "additionalProperties": false
     },
     "fields": {
       "data_type": "sp_gene",
@@ -972,37 +1686,55 @@
               "type": [
                 "array",
                 "null"
-              ]
+              ],
+              "items": {
+                "type": "string"
+              }
             },
             "gene": {
               "type": [
                 "array",
                 "null"
-              ]
+              ],
+              "items": {
+                "type": "string"
+              }
             },
             "organism_name": {
               "type": [
                 "array",
                 "null"
-              ]
+              ],
+              "items": {
+                "type": "string"
+              }
             },
             "product": {
               "type": [
                 "array",
                 "null"
-              ]
+              ],
+              "items": {
+                "type": "string"
+              }
             },
             "uniprotkb_accession": {
               "type": [
                 "array",
                 "null"
-              ]
+              ],
+              "items": {
+                "type": "string"
+              }
             },
             "pmid": {
               "type": [
                 "array",
                 "null"
-              ]
+              ],
+              "items": {
+                "type": "string"
+              }
             },
             "release_date": {
               "type": [
@@ -1014,9 +1746,108 @@
               "type": [
                 "array",
                 "null"
-              ]
+              ],
+              "items": {
+                "type": "integer"
+              }
+            },
+            "feature_id": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "BV-BRC feature id for this record, e.g. \"RefSeq.83332.12.NC_000962.CDS.2448160.2449962.fwd\"."
+            },
+            "_version_": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Solr's internal concurrency stamp. Not a version of the structure and not comparable between records."
+            },
+            "alignments": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "description": "How the PDB chains map onto the protein sequence, one string per chain, e.g. 'A:1-1208,P0DTC2:1-1208' -- chain range, then the sequence range it aligns to. This is what says which part of the protein the structure actually resolves."
+            },
+            "authors": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "description": "Authors of the structure, 'Surname, I.' per entry, e.g. 'Wang, N.'."
+            },
+            "date_inserted": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "When BV-BRC loaded the record, e.g. '2021-12-21T11:58:37.044Z'."
+            },
+            "date_modified": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "When the record last changed, e.g. '2021-12-21T11:58:37.044Z'."
+            },
+            "file_path": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Path of the coordinate file inside BV-BRC's store, e.g. 'pdb/6VSB.pdb'. A path, not a URL."
+            },
+            "genome_id": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "BV-BRC genome the protein belongs to, e.g. '2697049.107626'."
+            },
+            "patric_id": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "BV-BRC feature id of the protein the structure covers, e.g. 'fig|2697049.107626.CDS.3'."
+            },
+            "sequence": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "description": "The full amino-acid sequence(s) of the modelled protein, one string per distinct chain sequence."
+            },
+            "sequence_md5": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "description": "MD5 of each entry in `sequence`, positionally parallel to it, e.g. '4c35f09aac2f7be4f3cffd30c6aecac8'. BV-BRC's own cross-reference key for an identical sequence elsewhere."
+            },
+            "taxon_lineage_ids": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "description": "NCBI taxon ids from root to the source organism, 13 entries starting '10239' (Viruses). Parallel to taxon_lineage_names."
+            },
+            "taxon_lineage_names": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "description": "The same lineage as names, starting 'Viruses'. Parallel to taxon_lineage_ids."
             }
-          }
+          },
+          "required": [
+            "feature_id",
+            "pdb_id"
+          ],
+          "description": "Required so this branch stops matching the error envelope. oneOf needs exactly one branch to match, and with nothing required here a correct {status, error} result satisfied both branches and failed validation. Measured present in all 13 successful payloads. Two identity fields rather than all 22 always-present keys, so one optional field going missing upstream does not start failing correct results."
         },
         {
           "type": "object",
@@ -1034,7 +1865,7 @@
   },
   {
     "name": "BVBRC_search_protein_structures",
-    "description": "Search for pathogen protein structures in BV-BRC by organism (taxon_id), gene name, or experimental method. Returns PDB entries with titles, resolution, methods, and references. Covers viral and bacterial protein structures linked to BV-BRC genome annotations. Example: search for all SARS-CoV-2 protein structures with taxon_id 2697049.",
+    "description": "Search for pathogen protein structures in BV-BRC by organism, gene, or method, with explicit pagination and true totals.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -1065,6 +1896,14 @@
             "null"
           ],
           "description": "Maximum number of results. Default: 10. Max: 100."
+        },
+        "offset": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "description": "Zero-based result offset. Use metadata.next_offset to continue."
         }
       },
       "required": []
@@ -1136,6 +1975,16 @@
                   "array",
                   "null"
                 ]
+              },
+              "taxon_id": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "integer"
+                },
+                "description": "NCBI taxonomy ids for the structure's source organisms, e.g. [2697049] (SARS-CoV-2). A list, since a complex can span organisms."
               }
             }
           }
@@ -1225,7 +2074,54 @@
                 "array",
                 "null"
               ]
+            },
+            "_version_": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Solr's internal concurrency stamp; not a taxonomy version."
+            },
+            "division": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "GenBank division of the taxon, e.g. 'Viruses'."
+            },
+            "genetic_code": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "NCBI translation table number for this taxon, e.g. 1 (the standard code). Translating a CDS with the wrong table silently produces the wrong protein."
+            },
+            "lineage": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "The full lineage as ONE comma-separated string, e.g. 'Viruses,Riboviria,Orthornavirae,...'. Not a list; split on ','."
+            },
+            "lineage_ranks": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "description": "The rank name for each step of the lineage, 13 entries starting 'acellular root'. Positionally parallel to the comma-split `lineage`, which is the only way to tell which element is the species."
+            },
+            "parent_id": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "NCBI taxon id of the parent node, e.g. 3418604. Walk this to climb the tree one rank at a time."
             }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
         {
@@ -1244,7 +2140,7 @@
   },
   {
     "name": "BVBRC_search_taxonomy",
-    "description": "Search for pathogen taxonomy entries in BV-BRC by keyword. Returns matching taxa with names, ranks, genome counts, and lineage information. Useful for discovering pathogen taxon IDs for use with other BV-BRC tools. Example: 'Mycobacterium' returns the Mycobacterium genus and all its species.",
+    "description": "Search for pathogen taxonomy entries in BV-BRC by keyword, with explicit pagination and true Content-Range totals.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -1258,6 +2154,14 @@
             "null"
           ],
           "description": "Maximum number of results. Default: 10. Max: 100."
+        },
+        "offset": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "description": "Zero-based result offset. Use metadata.next_offset to continue."
         }
       },
       "required": [
@@ -1338,7 +2242,7 @@
   },
   {
     "name": "BVBRC_search_pathways",
-    "description": "Search for metabolic pathways in pathogen genomes from BV-BRC. Returns KEGG pathway assignments with EC numbers, enzyme descriptions, and genome associations. Useful for understanding pathogen metabolism and identifying potential drug targets. Example: search for pathways in M. tuberculosis (taxon_id 1773).",
+    "description": "Search for metabolic pathways in BV-BRC with explicit pagination. Metadata reports the true row total and next offset; distinct gene/annotation rows remain distinguishable.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -1376,6 +2280,14 @@
             "null"
           ],
           "description": "Maximum number of results. Default: 25. Max: 100."
+        },
+        "offset": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "description": "Zero-based result offset. Use metadata.next_offset to continue."
         }
       },
       "required": []
@@ -1498,7 +2410,7 @@
   },
   {
     "name": "BVBRC_search_subsystems",
-    "description": "Search for functional subsystems (curated groups of functionally related proteins) in BV-BRC pathogen genomes. Returns subsystem classifications including superclass, class, subclass, and specific functional roles. Useful for understanding pathogen functional organization and comparing metabolic capabilities. Example: search for virulence-related subsystems in M. tuberculosis.",
+    "description": "Search for functional subsystems in BV-BRC with explicit pagination and true Content-Range totals.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -1543,6 +2455,14 @@
             "null"
           ],
           "description": "Maximum number of results. Default: 25. Max: 100."
+        },
+        "offset": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "description": "Zero-based result offset. Use metadata.next_offset to continue."
         }
       },
       "required": []

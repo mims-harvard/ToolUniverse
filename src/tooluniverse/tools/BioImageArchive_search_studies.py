@@ -1,7 +1,7 @@
 """
 BioImageArchive_search_studies
 
-Search the BioImage Archive (EBI BioStudies) for biological imaging datasets. The BioImage Archiv...
+Search the BioImage Archive (EBI BioStudies) for biological imaging datasets with explicit page n...
 """
 
 from typing import Any, Optional, Callable
@@ -16,9 +16,9 @@ def BioImageArchive_search_studies(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> list[Any] | dict[str, Any]:
     """
-    Search the BioImage Archive (EBI BioStudies) for biological imaging datasets. The BioImage Archiv...
+    Search the BioImage Archive (EBI BioStudies) for biological imaging datasets with explicit page n...
 
     Parameters
     ----------
@@ -27,7 +27,7 @@ def BioImageArchive_search_studies(
     page_size : int
         Number of results per page. Default: 10. Max: 100.
     page : int
-        Page number (1-indexed). Default: 1.
+        Page number (1-indexed). Default: 1. Continue with metadata.next_page.
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -37,7 +37,7 @@ def BioImageArchive_search_studies(
 
     Returns
     -------
-    Any
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

@@ -30,7 +30,10 @@
     "return_schema": {
       "oneOf": [
         {
-          "type": "object",
+          "type": [
+            "object",
+            "null"
+          ],
           "properties": {
             "mgi_id": {
               "type": "string"
@@ -57,16 +60,38 @@
               "type": "string"
             },
             "phenotype_status": {
-              "type": "null"
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "IMPC phenotyping state, e.g. 'Phenotyping data available'. Set on 140 of 300 genes measured in the 'gene' core, null for the rest."
             },
             "production_status": {
-              "type": "null"
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Mouse production state, e.g. 'Mice Produced', falling back to the assignment state. Set on 208 of 300 genes measured."
             },
             "phenotyping_centre": {
-              "type": "null"
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": "string"
+              },
+              "description": "Centres that phenotyped the line; IMPC returns a list. Set on 140 of 300 genes measured."
             },
             "production_centre": {
-              "type": "null"
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": "string"
+              },
+              "description": "Centres that produced the line; IMPC returns a list. Set on 140 of 300 genes measured."
             },
             "has_phenotype_data": {
               "type": "boolean"
@@ -85,11 +110,37 @@
             },
             "disease_associations": {
               "type": "array"
+            },
+            "allele_names": {
+              "type": "array",
+              "description": "The alleles IMPC phenotyped -- 147 on one response. A summary that reports a phenotype status and not which allele produced it cannot be ordered from.",
+              "items": {
+                "type": "string"
+              }
+            },
+            "es_cell_status": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "mouse_status": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "assignment_status": {
+              "type": [
+                "string",
+                "null"
+              ]
             }
           },
           "required": [
             "mgi_id"
-          ]
+          ],
+          "description": "null when the record does not exist. The query was well-formed and the upstream answered 'no such record', which this tool reports as a successful empty result rather than an error; the reason is in `message`."
         },
         {
           "type": "object",
@@ -124,7 +175,7 @@
   },
   {
     "name": "IMPC_get_phenotypes_by_gene",
-    "description": "Get all phenotype annotations for a mouse gene from IMPC knockout screens. Returns MP ontology terms grouped by physiological system (e.g., nervous, cardiovascular, immune). Essential for understanding gene function and predicting drug side effects.",
+    "description": "Get IMPC phenotype calls for a mouse gene with exact Solr offset pagination. total_phenotype_calls counts all raw calls; phenotypes are unique MP terms on the current page only. Continue with next_offset while has_more is true.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -142,8 +193,15 @@
           "default": 100,
           "minimum": 1,
           "maximum": 500
+        },
+        "offset": {
+          "type": "integer",
+          "description": "Zero-based raw phenotype-call offset. Continue with data.next_offset.",
+          "default": 0,
+          "minimum": 0
         }
-      }
+      },
+      "additionalProperties": false
     },
     "fields": {
       "operation": "get_phenotypes_by_gene"
@@ -173,8 +231,9 @@
             "total_phenotype_calls": {
               "type": [
                 "integer",
-                "number"
-              ]
+                "null"
+              ],
+              "description": "Total calls IMPC holds for the gene"
             },
             "unique_phenotypes": {
               "type": [
@@ -188,40 +247,70 @@
                 "type": "object",
                 "properties": {
                   "mp_term_id": {
-                    "type": "string"
+                    "type": [
+                      "string",
+                      "null"
+                    ]
                   },
                   "mp_term_name": {
-                    "type": "string"
+                    "type": [
+                      "string",
+                      "null"
+                    ]
                   },
                   "top_level_mp_term_id": {
-                    "type": "array",
+                    "type": [
+                      "array",
+                      "null"
+                    ],
                     "items": {
                       "type": "string"
                     }
                   },
                   "top_level_mp_term_name": {
-                    "type": "array",
+                    "type": [
+                      "array",
+                      "null"
+                    ],
                     "items": {
                       "type": "string"
                     }
                   },
                   "zygosity": {
-                    "type": "string"
+                    "type": [
+                      "string",
+                      "null"
+                    ]
                   },
                   "sex": {
-                    "type": "string"
+                    "type": [
+                      "string",
+                      "null"
+                    ]
                   },
                   "life_stage": {
-                    "type": "string"
+                    "type": [
+                      "string",
+                      "null"
+                    ]
                   },
                   "procedure": {
-                    "type": "string"
+                    "type": [
+                      "string",
+                      "null"
+                    ]
                   },
                   "parameter": {
-                    "type": "string"
+                    "type": [
+                      "string",
+                      "null"
+                    ]
                   },
                   "p_value": {
-                    "type": "number"
+                    "type": [
+                      "number",
+                      "null"
+                    ]
                   },
                   "effect_size": {
                     "type": [
@@ -230,10 +319,50 @@
                     ]
                   },
                   "phenotyping_center": {
-                    "type": "string"
+                    "type": [
+                      "string",
+                      "null"
+                    ]
                   },
                   "allele_symbol": {
-                    "type": "string"
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "statistical_method": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Which test produced the p-value. A phenotype hit is a statistical result and the query asked for this already."
+                  },
+                  "pipeline_name": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Which IMPC pipeline ran it"
+                  },
+                  "resource_name": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Which IMPC data release the call comes from"
+                  },
+                  "allele_accession_id": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "The allele's own accession; a symbol is not a key"
+                  },
+                  "marker_accession_id": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
                   }
                 }
               }
@@ -266,6 +395,69 @@
                   }
                 }
               }
+            },
+            "has_more": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "Whether more phenotype calls remain beyond this page"
+            },
+            "limit": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Page size applied"
+            },
+            "offset": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Offset of this page"
+            },
+            "next_offset": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Offset for the next page, or null at the end"
+            },
+            "phenotype_calls_returned": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Phenotype calls on this page"
+            },
+            "total_results_is_exact": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "Whether the total is exact or a lower bound"
+            },
+            "result_set_complete": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "Whether the page is the whole result set"
+            },
+            "truncated": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "Whether the list was cut"
+            },
+            "unique_phenotypes_scope": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "What the unique-phenotype list covers - this page or the whole result set, which changes how the count may be used"
             }
           },
           "required": [
@@ -303,7 +495,7 @@
   },
   {
     "name": "IMPC_search_genes",
-    "description": "Search IMPC for mouse genes by symbol, name, synonym, or MGI ID. Returns matching genes with their phenotyping and production status. Use to find the correct MGI ID for a gene before querying phenotypes.",
+    "description": "Search IMPC mouse genes by symbol, name, synonym, or MGI ID with exact Solr offset pagination. Continue with next_offset while has_more is true.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -317,11 +509,18 @@
           "default": 20,
           "minimum": 1,
           "maximum": 100
+        },
+        "offset": {
+          "type": "integer",
+          "description": "Zero-based result offset. Continue with data.next_offset.",
+          "default": 0,
+          "minimum": 0
         }
       },
       "required": [
         "query"
-      ]
+      ],
+      "additionalProperties": false
     },
     "fields": {
       "operation": "search_genes"
@@ -350,31 +549,72 @@
                 "type": "object",
                 "properties": {
                   "mgi_id": {
-                    "type": "string"
+                    "type": [
+                      "string",
+                      "null"
+                    ]
                   },
                   "symbol": {
-                    "type": "string"
+                    "type": [
+                      "string",
+                      "null"
+                    ]
                   },
                   "name": {
-                    "type": "string"
+                    "type": [
+                      "string",
+                      "null"
+                    ]
                   },
                   "synonyms": {
-                    "type": "array",
+                    "type": [
+                      "array",
+                      "null"
+                    ],
                     "items": {
                       "type": "string"
                     }
                   },
                   "human_ortholog": {
-                    "type": "array",
+                    "type": [
+                      "array",
+                      "null"
+                    ],
                     "items": {
                       "type": "string"
                     }
                   },
                   "phenotype_status": {
-                    "type": "null"
+                    "type": [
+                      "string",
+                      "null"
+                    ]
                   },
                   "production_status": {
-                    "type": "null"
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "assignment_status": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "`production_status` falls back from mouse_production_status to this, so neither was visible on its own: a gene with an assignment but no mouse yet read the same as one in production"
+                  },
+                  "mouse_production_status": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "marker_type": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Protein-coding against pseudogene"
                   }
                 }
               }
@@ -390,6 +630,55 @@
                 "integer",
                 "number"
               ]
+            },
+            "has_more": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "Whether more phenotype calls remain beyond this page"
+            },
+            "limit": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Page size applied"
+            },
+            "offset": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Offset of this page"
+            },
+            "next_offset": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Offset for the next page, or null at the end"
+            },
+            "total_results_is_exact": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "Whether the total is exact or a lower bound"
+            },
+            "result_set_complete": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "Whether the page is the whole result set"
+            },
+            "truncated": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "Whether the list was cut"
             }
           },
           "required": [
@@ -425,7 +714,7 @@
   },
   {
     "name": "IMPC_get_gene_phenotype_hits",
-    "description": "Get detailed statistical results from IMPC phenotyping for a gene. Returns p-values, effect sizes, and classification tags for each phenotyping parameter. Filter by significant results only. Useful for quantifying phenotype severity.",
+    "description": "Get detailed IMPC statistical phenotype results for a gene with exact Solr offset pagination. Filter by significance and continue with next_offset while has_more is true.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -448,8 +737,15 @@
           "default": 100,
           "minimum": 1,
           "maximum": 500
+        },
+        "offset": {
+          "type": "integer",
+          "description": "Zero-based statistical-result offset. Continue with data.next_offset.",
+          "default": 0,
+          "minimum": 0
         }
-      }
+      },
+      "additionalProperties": false
     },
     "fields": {
       "operation": "get_gene_phenotype_hits"
@@ -494,43 +790,79 @@
                 "type": "object",
                 "properties": {
                   "parameter": {
-                    "type": "string"
+                    "type": [
+                      "string",
+                      "null"
+                    ]
                   },
                   "procedure": {
-                    "type": "string"
+                    "type": [
+                      "string",
+                      "null"
+                    ]
                   },
                   "mp_term_id": {
-                    "type": "string"
+                    "type": [
+                      "string",
+                      "null"
+                    ]
                   },
                   "mp_term_name": {
-                    "type": "string"
+                    "type": [
+                      "string",
+                      "null"
+                    ]
                   },
                   "top_level_mp_term": {
-                    "type": "array",
+                    "type": [
+                      "array",
+                      "null"
+                    ],
                     "items": {
                       "type": "string"
                     }
                   },
                   "p_value": {
-                    "type": "number"
+                    "type": [
+                      "number",
+                      "null"
+                    ]
                   },
                   "effect_size": {
-                    "type": "number"
+                    "type": [
+                      "number",
+                      "null"
+                    ]
                   },
                   "significant": {
-                    "type": "boolean"
+                    "type": [
+                      "boolean",
+                      "null"
+                    ]
                   },
                   "zygosity": {
-                    "type": "string"
+                    "type": [
+                      "string",
+                      "null"
+                    ]
                   },
                   "sex": {
-                    "type": "string"
+                    "type": [
+                      "string",
+                      "null"
+                    ]
                   },
                   "life_stage": {
-                    "type": "string"
+                    "type": [
+                      "string",
+                      "null"
+                    ]
                   },
                   "statistical_method": {
-                    "type": "string"
+                    "type": [
+                      "string",
+                      "null"
+                    ]
                   },
                   "classification_tag": {
                     "type": [
@@ -551,13 +883,96 @@
                     ]
                   },
                   "phenotyping_center": {
-                    "type": "string"
+                    "type": [
+                      "string",
+                      "null"
+                    ]
                   },
                   "allele_symbol": {
-                    "type": "string"
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "pipeline_name": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Which IMPC pipeline ran it"
+                  },
+                  "resource_name": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Which IMPC data release the call comes from"
+                  },
+                  "allele_accession_id": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "The allele's own accession; a symbol is not a key"
+                  },
+                  "marker_accession_id": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "top_level_mp_term_id": {
+                    "type": [
+                      "string",
+                      "array",
+                      "null"
+                    ],
+                    "description": "The MP term's top-level id beside its name, which is what groups hits across genes"
                   }
                 }
               }
+            },
+            "has_more": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "True when more records match than this response carries. The field that says the answer is a page and not the whole set."
+            },
+            "limit": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Page size applied to this call."
+            },
+            "offset": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Records skipped before this page."
+            },
+            "result_set_complete": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "True when this response holds every matching record, so no further call is needed."
+            },
+            "total_results_is_exact": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "True when the total is a count and not an estimate. An estimated total must not be used as a denominator."
+            },
+            "truncated": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "True when the result was cut by a cap rather than reaching the end of the data."
             }
           },
           "required": [

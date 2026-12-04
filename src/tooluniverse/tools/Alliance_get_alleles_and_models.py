@@ -11,11 +11,12 @@ from ._shared_client import get_shared_client
 def Alliance_get_alleles_and_models(
     gene_id: str,
     limit: Optional[int] = None,
+    page: Optional[int] = 1,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
     Get alleles/variants and affected genomic models (mutant strains) for a gene via the Alliance of ...
 
@@ -25,6 +26,8 @@ def Alliance_get_alleles_and_models(
         Alliance gene ID with member prefix, e.g. 'MGI:97490' (Pax6), 'HGNC:8620'.
     limit : int
         Max results per category (default 20, max 100).
+    page : int
+        One-based page number shared by the allele and model queries. Continue with m...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -34,13 +37,15 @@ def Alliance_get_alleles_and_models(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 
     # Strip None values so optional parameters don't trigger schema validation errors
     _args = {
-        k: v for k, v in {"gene_id": gene_id, "limit": limit}.items() if v is not None
+        k: v
+        for k, v in {"gene_id": gene_id, "limit": limit, "page": page}.items()
+        if v is not None
     }
     return get_shared_client().run_one_function(
         {

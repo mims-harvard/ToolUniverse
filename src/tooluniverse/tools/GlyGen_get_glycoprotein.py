@@ -1,7 +1,7 @@
 """
 GlyGen_get_glycoprotein
 
-Get detailed glycoprotein information from GlyGen by UniProt accession. Returns protein name, gly...
+Get detailed glycoprotein information from GlyGen by UniProt accession. Returns all gene names wi...
 """
 
 from typing import Any, Optional, Callable
@@ -14,9 +14,9 @@ def GlyGen_get_glycoprotein(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
-    Get detailed glycoprotein information from GlyGen by UniProt accession. Returns protein name, gly...
+    Get detailed glycoprotein information from GlyGen by UniProt accession. Returns all gene names wi...
 
     Parameters
     ----------
@@ -31,7 +31,7 @@ def GlyGen_get_glycoprotein(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

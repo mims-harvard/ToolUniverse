@@ -15,12 +15,13 @@ def iPTMnet_search(
     ptm_type: Optional[str] = None,
     term_type: Optional[str] = "All",
     max_results: Optional[int] = 25,
+    offset: Optional[int] = 0,
     query: Optional[str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> list[Any]:
+) -> list[Any] | dict[str, Any]:
     """
     NOTE (checked 2026-10-08): iPTMnet's REST API (research.bioinformatics.udel.edu/iptmnet/api) has ...
 
@@ -38,6 +39,8 @@ def iPTMnet_search(
         Type of search term. Default: All (searches across all fields)
     max_results : int
         Maximum results to return (default: 25)
+    offset : int
+        Zero-based offset in the complete filtered search response.
     query : str
         Gene name, protein name, or keyword to search (alias for search_term)
     stream_callback : Callable, optional
@@ -49,7 +52,7 @@ def iPTMnet_search(
 
     Returns
     -------
-    list[Any]
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 
@@ -63,6 +66,7 @@ def iPTMnet_search(
             "ptm_type": ptm_type,
             "term_type": term_type,
             "max_results": max_results,
+            "offset": offset,
             "query": query,
         }.items()
         if v is not None

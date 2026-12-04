@@ -32,6 +32,11 @@
     "return_schema": {
       "oneOf": [
         {
+          "not": {
+            "required": [
+              "error"
+            ]
+          },
           "type": "object",
           "description": "GraphQL response with datasets list and pagination info",
           "properties": {
@@ -53,16 +58,42 @@
                                 "type": "string"
                               },
                               "name": {
-                                "type": ["string", "null"]
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
                               },
                               "public": {
-                                "type": ["boolean", "null"]
+                                "type": [
+                                  "boolean",
+                                  "null"
+                                ]
                               },
                               "analytics": {
-                                "type": ["object", "null"]
+                                "type": [
+                                  "object",
+                                  "null"
+                                ]
                               },
                               "latestSnapshot": {
-                                "type": ["object", "null"]
+                                "type": [
+                                  "object",
+                                  "null"
+                                ]
+                              },
+                              "created": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "When the dataset was created on OpenNeuro, e.g. '2016-10-12T23:40:22.670Z'."
+                              },
+                              "publishDate": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "When it was made public. Equal to created for a dataset published at upload; a later date means it was held private first."
                               }
                             }
                           }
@@ -70,14 +101,20 @@
                       }
                     },
                     "pageInfo": {
-                      "type": ["object", "null"]
+                      "type": [
+                        "object",
+                        "null"
+                      ]
                     }
                   }
                 }
               }
             },
             "extensions": {
-              "type": ["object", "null"]
+              "type": [
+                "object",
+                "null"
+              ]
             }
           }
         },
@@ -89,7 +126,9 @@
               "description": "Error message if the request failed"
             }
           },
-          "required": ["error"]
+          "required": [
+            "error"
+          ]
         }
       ]
     }
@@ -120,6 +159,11 @@
     "return_schema": {
       "oneOf": [
         {
+          "not": {
+            "required": [
+              "error"
+            ]
+          },
           "type": "object",
           "description": "GraphQL response with dataset details",
           "properties": {
@@ -133,37 +177,109 @@
                       "type": "string"
                     },
                     "name": {
-                      "type": ["string", "null"]
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "public": {
-                      "type": ["boolean", "null"]
+                      "type": [
+                        "boolean",
+                        "null"
+                      ]
                     },
                     "publishDate": {
-                      "type": ["string", "null"]
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "analytics": {
-                      "type": ["object", "null"]
+                      "type": [
+                        "object",
+                        "null"
+                      ]
                     },
                     "latestSnapshot": {
-                      "type": ["object", "null"],
+                      "type": [
+                        "object",
+                        "null"
+                      ],
                       "properties": {
                         "summary": {
-                          "type": ["object", "null"]
+                          "type": [
+                            "object",
+                            "null"
+                          ]
                         },
                         "description": {
-                          "type": ["object", "null"]
+                          "type": [
+                            "object",
+                            "null"
+                          ]
                         },
                         "readme": {
-                          "type": ["string", "null"]
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "created": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "When the latest snapshot was created, e.g. '2022-08-24T21:35:18.000Z'. Datasets keep changing, so this is the age of the version that would actually be downloaded."
+                        },
+                        "id": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "Full id of the latest snapshot, e.g. 'ds000114:1.0.2' - the accession and tag joined. The form that pins a citation to one version."
+                        },
+                        "size": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "description": "Total size of the latest snapshot in bytes, e.g. 4665210986 - about 4.7 GB. What says whether a download is feasible before it is started."
+                        },
+                        "tag": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "Version tag of the latest snapshot, e.g. '1.0.2'."
                         }
                       }
+                    },
+                    "created": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "When the dataset was first created on OpenNeuro, e.g. '2017-06-19T20:20:46.695Z'."
+                    },
+                    "stars": {
+                      "type": [
+                        "array",
+                        "null"
+                      ],
+                      "items": {
+                        "type": "object"
+                      },
+                      "description": "The users who have starred the dataset, each as {'userId': ...}; 11 on the measured record. The only popularity signal in the reply."
                     }
                   }
                 }
               }
             },
             "extensions": {
-              "type": ["object", "null"]
+              "type": [
+                "object",
+                "null"
+              ]
             }
           }
         },
@@ -175,7 +291,9 @@
               "description": "Error message if the request failed"
             }
           },
-          "required": ["error"]
+          "required": [
+            "error"
+          ]
         }
       ]
     }
@@ -206,6 +324,11 @@
     "return_schema": {
       "oneOf": [
         {
+          "not": {
+            "required": [
+              "error"
+            ]
+          },
           "type": "object",
           "description": "GraphQL response with dataset snapshots",
           "properties": {
@@ -219,10 +342,16 @@
                       "type": "string"
                     },
                     "name": {
-                      "type": ["string", "null"]
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "snapshots": {
-                      "type": ["array", "null"],
+                      "type": [
+                        "array",
+                        "null"
+                      ],
                       "items": {
                         "type": "object",
                         "properties": {
@@ -233,7 +362,10 @@
                             "type": "string"
                           },
                           "created": {
-                            "type": ["string", "null"]
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           }
                         }
                       }
@@ -243,7 +375,10 @@
               }
             },
             "extensions": {
-              "type": ["object", "null"]
+              "type": [
+                "object",
+                "null"
+              ]
             }
           }
         },
@@ -255,14 +390,16 @@
               "description": "Error message if the request failed"
             }
           },
-          "required": ["error"]
+          "required": [
+            "error"
+          ]
         }
       ]
     }
   },
   {
     "name": "OpenNeuro_search_by_modality",
-    "description": "Search OpenNeuro neuroimaging datasets filtered by imaging modality. Supported modalities include: 'MRI' (structural and functional MRI), 'EEG' (electroencephalography), 'iEEG' (intracranial EEG), 'MEG' (magnetoencephalography), 'PET' (positron emission tomography). Returns dataset IDs, names, creation dates, and total count of matching datasets. OpenNeuro hosts 1600+ BIDS-formatted brain imaging datasets.",
+    "description": "Search OpenNeuro neuroimaging datasets filtered by imaging modality. Returns the exact matching count and cursor pagination metadata. When metadata.has_more is true, pass metadata.next_cursor as after with the same modality.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -275,14 +412,25 @@
             "integer",
             "null"
           ],
+          "minimum": 1,
+          "maximum": 25,
+          "default": 10,
           "description": "Number of datasets to return (default 10, max 25)"
+        },
+        "after": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Opaque continuation cursor from metadata.next_cursor."
         }
       },
       "required": [
         "modality"
-      ]
+      ],
+      "additionalProperties": false
     },
-    "query_schema": "query SearchByModality($first: Int, $modality: String) {\n  datasets(first: $first, modality: $modality, orderBy: {created: descending}) {\n    edges {\n      node {\n        id\n        created\n        name\n        public\n      }\n    }\n    pageInfo { count }\n  }\n}",
+    "query_schema": "query SearchByModality($first: Int, $after: String, $modality: String) {\n  datasets(first: $first, after: $after, modality: $modality, orderBy: {created: descending}) {\n    edges {\n      node {\n        id\n        created\n        name\n        public\n      }\n    }\n    pageInfo { count hasNextPage endCursor }\n  }\n}",
     "fields": {},
     "type": "OpenNeuroTool",
     "test_examples": [
@@ -298,6 +446,11 @@
     "return_schema": {
       "oneOf": [
         {
+          "not": {
+            "required": [
+              "error"
+            ]
+          },
           "type": "object",
           "description": "GraphQL response with filtered datasets",
           "properties": {
@@ -319,13 +472,22 @@
                                 "type": "string"
                               },
                               "name": {
-                                "type": ["string", "null"]
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
                               },
                               "created": {
-                                "type": ["string", "null"]
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
                               },
                               "public": {
-                                "type": ["boolean", "null"]
+                                "type": [
+                                  "boolean",
+                                  "null"
+                                ]
                               }
                             }
                           }
@@ -333,11 +495,26 @@
                       }
                     },
                     "pageInfo": {
-                      "type": ["object", "null"],
+                      "type": [
+                        "object",
+                        "null"
+                      ],
                       "properties": {
                         "count": {
-                          "type": ["integer", "null"],
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
                           "description": "Total matching datasets"
+                        },
+                        "hasNextPage": {
+                          "type": "boolean"
+                        },
+                        "endCursor": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         }
                       }
                     }
@@ -346,7 +523,10 @@
               }
             },
             "extensions": {
-              "type": ["object", "null"]
+              "type": [
+                "object",
+                "null"
+              ]
             }
           }
         },
@@ -358,7 +538,9 @@
               "description": "Error message if the request failed"
             }
           },
-          "required": ["error"]
+          "required": [
+            "error"
+          ]
         }
       ]
     }
@@ -395,6 +577,11 @@
     "return_schema": {
       "oneOf": [
         {
+          "not": {
+            "required": [
+              "error"
+            ]
+          },
           "type": "object",
           "description": "GraphQL response with the snapshot file manifest",
           "properties": {
@@ -402,7 +589,10 @@
               "type": "object",
               "properties": {
                 "snapshot": {
-                  "type": ["object", "null"],
+                  "type": [
+                    "object",
+                    "null"
+                  ],
                   "properties": {
                     "id": {
                       "type": "string"
@@ -411,7 +601,10 @@
                       "type": "string"
                     },
                     "files": {
-                      "type": ["array", "null"],
+                      "type": [
+                        "array",
+                        "null"
+                      ],
                       "items": {
                         "type": "object",
                         "properties": {
@@ -419,13 +612,22 @@
                             "type": "string"
                           },
                           "size": {
-                            "type": ["integer", "null"]
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
                           },
                           "directory": {
-                            "type": ["boolean", "null"]
+                            "type": [
+                              "boolean",
+                              "null"
+                            ]
                           },
                           "urls": {
-                            "type": ["array", "null"],
+                            "type": [
+                              "array",
+                              "null"
+                            ],
                             "items": {
                               "type": "string"
                             },
@@ -439,7 +641,10 @@
               }
             },
             "extensions": {
-              "type": ["object", "null"]
+              "type": [
+                "object",
+                "null"
+              ]
             }
           }
         },
@@ -451,7 +656,9 @@
               "description": "Error message if the request failed"
             }
           },
-          "required": ["error"]
+          "required": [
+            "error"
+          ]
         }
       ]
     }
@@ -488,6 +695,11 @@
     "return_schema": {
       "oneOf": [
         {
+          "not": {
+            "required": [
+              "error"
+            ]
+          },
           "type": "object",
           "description": "GraphQL response with BIDS validation status",
           "properties": {
@@ -495,7 +707,10 @@
               "type": "object",
               "properties": {
                 "snapshot": {
-                  "type": ["object", "null"],
+                  "type": [
+                    "object",
+                    "null"
+                  ],
                   "properties": {
                     "id": {
                       "type": "string"
@@ -504,24 +719,42 @@
                       "type": "string"
                     },
                     "issuesStatus": {
-                      "type": ["object", "null"],
+                      "type": [
+                        "object",
+                        "null"
+                      ],
                       "properties": {
                         "errors": {
-                          "type": ["integer", "null"]
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
                         },
                         "warnings": {
-                          "type": ["integer", "null"]
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
                         }
                       }
                     },
                     "validation": {
-                      "type": ["object", "null"],
+                      "type": [
+                        "object",
+                        "null"
+                      ],
                       "properties": {
                         "errors": {
-                          "type": ["integer", "null"]
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
                         },
                         "warnings": {
-                          "type": ["integer", "null"]
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
                         }
                       }
                     }
@@ -530,7 +763,10 @@
               }
             },
             "extensions": {
-              "type": ["object", "null"]
+              "type": [
+                "object",
+                "null"
+              ]
             }
           }
         },
@@ -542,93 +778,154 @@
               "description": "Error message if the request failed"
             }
           },
-          "required": ["error"]
+          "required": [
+            "error"
+          ]
         }
       ]
     }
   },
   {
     "name": "OpenNeuro_advanced_search",
-    "description": "Faceted search across all OpenNeuro datasets plus the archive-wide total participant count. Returns participantCount (total number of subjects across the whole OpenNeuro archive) and advancedSearch with pageInfo.count (number of datasets matching the facet filters) and a best-effort list of matching dataset IDs. Pass any combination of flat facet arguments (species, sex, diagnosis, modality, tasks, keywords, scannerManufacturers, tracerNames, studyDomains, ageRange, subjectCountRange, authors, bodyParts, bidsDatasetType, tracerRadionuclides); omit all to count the whole archive. Note: some matched datasets are not anonymously readable, so a few edges may be omitted, but the counts remain accurate.",
+    "description": "Faceted search across all OpenNeuro datasets plus the archive-wide total participant count. Each readable match carries the same record OpenNeuro_list_datasets returns -- name, created and publish dates, download and view counts, and the latest snapshot's modalities, subjects, file count, size and BIDS description -- so a search result does not have to be re-fetched one dataset at a time. Returns the exact matching dataset count and cursor pagination metadata. Continue with metadata.next_cursor while metadata.has_more is true. Some matched datasets are not anonymously readable, so metadata reports both returned_readable and permission_omitted_on_page; a short readable page is not necessarily the final page.",
     "parameter": {
       "type": "object",
       "properties": {
         "species": {
-          "type": ["string", "null"],
+          "type": [
+            "string",
+            "null"
+          ],
           "description": "Species facet (e.g., 'human')"
         },
         "sex": {
-          "type": ["string", "null"],
+          "type": [
+            "string",
+            "null"
+          ],
           "description": "Participant sex facet (e.g., 'Male', 'Female')"
         },
         "diagnosis": {
-          "type": ["string", "null"],
+          "type": [
+            "string",
+            "null"
+          ],
           "description": "Clinical diagnosis facet"
         },
         "modality": {
-          "type": ["string", "null"],
+          "type": [
+            "string",
+            "null"
+          ],
           "description": "Imaging modality facet (e.g., 'MRI', 'EEG', 'PET')"
         },
         "tasks": {
-          "type": ["string", "null"],
+          "type": [
+            "string",
+            "null"
+          ],
           "description": "Task name facet"
         },
         "keywords": {
-          "type": ["array", "null"],
+          "type": [
+            "array",
+            "null"
+          ],
           "items": {
             "type": "string"
           },
           "description": "Keyword facets (list of strings)"
         },
         "scannerManufacturers": {
-          "type": ["string", "null"],
+          "type": [
+            "string",
+            "null"
+          ],
           "description": "Scanner manufacturer facet (e.g., 'Siemens')"
         },
         "tracerNames": {
-          "type": ["string", "null"],
+          "type": [
+            "string",
+            "null"
+          ],
           "description": "PET tracer name facet"
         },
         "tracerRadionuclides": {
-          "type": ["string", "null"],
+          "type": [
+            "string",
+            "null"
+          ],
           "description": "PET tracer radionuclide facet"
         },
         "studyDomains": {
-          "type": ["string", "null"],
+          "type": [
+            "string",
+            "null"
+          ],
           "description": "Study domain facet"
         },
         "bodyParts": {
-          "type": ["string", "null"],
+          "type": [
+            "string",
+            "null"
+          ],
           "description": "Body part facet"
         },
         "authors": {
-          "type": ["string", "null"],
+          "type": [
+            "string",
+            "null"
+          ],
           "description": "Author name facet"
         },
         "bidsDatasetType": {
-          "type": ["string", "null"],
+          "type": [
+            "string",
+            "null"
+          ],
           "description": "BIDS dataset type facet (e.g., 'raw', 'derivative')"
         },
         "ageRange": {
-          "type": ["array", "null"],
+          "type": [
+            "array",
+            "null"
+          ],
           "items": {
             "type": "integer"
           },
           "description": "Participant age range as [min, max]"
         },
         "subjectCountRange": {
-          "type": ["array", "null"],
+          "type": [
+            "array",
+            "null"
+          ],
           "items": {
             "type": "integer"
           },
           "description": "Subject-count range as [min, max]"
         },
         "first": {
-          "type": ["integer", "null"],
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "maximum": 25,
+          "default": 10,
           "description": "Number of matching datasets to return (default 10, max 25)"
+        },
+        "after": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Opaque continuation cursor from metadata.next_cursor."
         }
-      }
+      },
+      "additionalProperties": false
     },
-    "query_schema": "query AdvancedSearch($query: DatasetSearchInput!, $first: Int) {\n  participantCount\n  advancedSearch(query: $query, first: $first) {\n    pageInfo {\n      count\n    }\n    edges {\n      node {\n        id\n      }\n    }\n  }\n}",
+    "query_schema": "query AdvancedSearch($query: DatasetSearchInput!, $first: Int, $after: String) {\n  participantCount\n  advancedSearch(query: $query, first: $first, after: $after) {\n    pageInfo {\n      count\n      hasNextPage\n      endCursor\n    }\n    edges {\n      node {\n        id\n        created\n        name\n        public\n        publishDate\n        analytics { downloads views }\n        latestSnapshot {\n          id\n          tag\n          summary { modalities subjects totalFiles size primaryModality }\n          description { Name BIDSVersion License Authors DatasetDOI }\n        }\n      }\n    }\n  }\n}",
     "fields": {},
     "type": "OpenNeuroTool",
     "test_examples": [
@@ -641,6 +938,11 @@
     "return_schema": {
       "oneOf": [
         {
+          "not": {
+            "required": [
+              "error"
+            ]
+          },
           "type": "object",
           "description": "GraphQL response with participant count and faceted dataset search",
           "properties": {
@@ -648,31 +950,217 @@
               "type": "object",
               "properties": {
                 "participantCount": {
-                  "type": ["integer", "null"],
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
                   "description": "Total subject count across the whole OpenNeuro archive"
                 },
                 "advancedSearch": {
-                  "type": ["object", "null"],
+                  "type": [
+                    "object",
+                    "null"
+                  ],
                   "properties": {
                     "pageInfo": {
-                      "type": ["object", "null"],
+                      "type": [
+                        "object",
+                        "null"
+                      ],
                       "properties": {
                         "count": {
-                          "type": ["integer", "null"],
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
                           "description": "Number of datasets matching the facet filters"
+                        },
+                        "hasNextPage": {
+                          "type": "boolean"
+                        },
+                        "endCursor": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         }
                       }
                     },
                     "edges": {
-                      "type": ["array", "null"],
+                      "type": [
+                        "array",
+                        "null"
+                      ],
                       "items": {
-                        "type": ["object", "null"],
+                        "type": [
+                          "object",
+                          "null"
+                        ],
                         "properties": {
                           "node": {
-                            "type": ["object", "null"],
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "description": "Null when the matched dataset is not anonymously readable or has been deleted; metadata.permission_omitted_on_page counts those.",
                             "properties": {
                               "id": {
-                                "type": "string"
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "OpenNeuro accession, e.g. ds009055."
+                              },
+                              "created": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "name": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "public": {
+                                "type": [
+                                  "boolean",
+                                  "null"
+                                ]
+                              },
+                              "publishDate": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "analytics": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "downloads": {
+                                    "type": [
+                                      "integer",
+                                      "null"
+                                    ]
+                                  },
+                                  "views": {
+                                    "type": [
+                                      "integer",
+                                      "null"
+                                    ]
+                                  }
+                                }
+                              },
+                              "latestSnapshot": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "id": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "tag": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ],
+                                    "description": "Snapshot version, e.g. 1.0.0."
+                                  },
+                                  "summary": {
+                                    "type": [
+                                      "object",
+                                      "null"
+                                    ],
+                                    "properties": {
+                                      "modalities": {
+                                        "type": [
+                                          "array",
+                                          "null"
+                                        ],
+                                        "items": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "subjects": {
+                                        "type": [
+                                          "array",
+                                          "null"
+                                        ],
+                                        "items": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "totalFiles": {
+                                        "type": [
+                                          "integer",
+                                          "null"
+                                        ]
+                                      },
+                                      "size": {
+                                        "type": [
+                                          "integer",
+                                          "null"
+                                        ],
+                                        "description": "Bytes."
+                                      },
+                                      "primaryModality": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  "description": {
+                                    "type": [
+                                      "object",
+                                      "null"
+                                    ],
+                                    "properties": {
+                                      "Name": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "BIDSVersion": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "License": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "Authors": {
+                                        "type": [
+                                          "array",
+                                          "null"
+                                        ],
+                                        "items": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "DatasetDOI": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      }
+                                    }
+                                  }
+                                }
                               }
                             }
                           }
@@ -684,7 +1172,10 @@
               }
             },
             "metadata": {
-              "type": ["object", "null"]
+              "type": [
+                "object",
+                "null"
+              ]
             }
           }
         },
@@ -696,7 +1187,9 @@
               "description": "Error message if the request failed"
             }
           },
-          "required": ["error"]
+          "required": [
+            "error"
+          ]
         }
       ]
     }

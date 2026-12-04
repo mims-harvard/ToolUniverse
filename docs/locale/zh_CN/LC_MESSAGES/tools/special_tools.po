@@ -29,9 +29,9 @@ msgid ""
 "**Configuration File**: ``special_tools.json`` **Tool Type**: Local "
 "**Tools Count**: 2"
 msgstr ""
-"**配置文件**：``special_tools.json``  \n"
-"**工具类型**：本地  \n"
-"**工具数量**：2"
+"**配置文件**\\ ：``special_tools.json``  \n"
+"**工具类型**\\ ：本地  \n"
+"**工具数量**\\ ：2"
 
 #: ../../tools/special_tools.rst:8 c5d15fddab9a479bb79e9e3319208714
 msgid ""
@@ -45,7 +45,7 @@ msgstr "可用工具"
 
 #: ../../tools/special_tools.rst:14 3a316b6f44e4440ea7348e5416d993b1
 msgid "**CallAgent** (Type: SpecialTool)"
-msgstr "**CallAgent**（类型：SpecialTool）"
+msgstr "**CallAgent**\\ （类型：SpecialTool）"
 
 #: ../../tools/special_tools.rst:16 a8d310e6e51a4263b8f17112157f2477
 msgid ""
@@ -64,12 +64,12 @@ msgstr "**工具信息：**"
 
 #: ../../tools/special_tools.rst:22 c46d30c9db5c491db75e963afaf8f0d4
 msgid "**Name**: ``CallAgent``"
-msgstr "**名称**：``CallAgent``"
+msgstr "**名称**\\ ：``CallAgent``"
 
 #: ../../tools/special_tools.rst:23 ../../tools/special_tools.rst:54
 #: 0d9e81640b7c4e43a393a2ba48a3ac58 d5cdac9f192349eda54f452093d9901d
 msgid "**Type**: ``SpecialTool``"
-msgstr "**类型**：``SpecialTool``"
+msgstr "**类型**\\ ：``SpecialTool``"
 
 #: ../../tools/special_tools.rst:24 05cde51b56864fe78e309218a399e998
 msgid ""
@@ -80,7 +80,7 @@ msgid ""
 "question, for example, genes, phenotypes, diseases, or drugs, etc. The "
 "CallAgent will achieve the task based on the plan, so only give the plan "
 "instead of unverified information."
-msgstr "**描述**：提供一个解决方案计划给智能体，让其解决问题。解决方案计划应体现出一种独特的方法、途径或观点来解决所提出的问题。多次调用这些函数，每个解决方案计划应从问题的不同方面开始，例如基因、表型、疾病或药物等。CallAgent将根据计划完成任务，因此只需提供计划，而不要提供未经验证的信息。"
+msgstr "**描述**\\ ：提供一个解决方案计划给智能体，让其解决问题。解决方案计划应体现出一种独特的方法、途径或观点来解决所提出的问题。多次调用这些函数，每个解决方案计划应从问题的不同方面开始，例如基因、表型、疾病或药物等。CallAgent将根据计划完成任务，因此只需提供计划，而不要提供未经验证的信息。"
 
 #: ../../tools/special_tools.rst:26 ../../tools/special_tools.rst:57
 #: 9a7c98e0a41d42cc80c742e018671b44 fbc0f3a3ba4a438988d88d5652b0ce72
@@ -92,7 +92,7 @@ msgstr "**参数：**"
 msgid ""
 "``solution`` (string) (required) A feasible and concise solution plan "
 "that address the question."
-msgstr "``solution``（字符串）（可选）一个可行且简洁的解决方案，用于解决该问题。"
+msgstr "``solution``\\ （字符串）（可选）一个可行且简洁的解决方案，用于解决该问题。"
 
 #: ../../tools/special_tools.rst:31 ../../tools/special_tools.rst:61
 #: 7c50d7a938cf4de09b2682175b35ca9f f8752c3abf284ce0aa6c6201d2fa9f12
@@ -101,7 +101,7 @@ msgstr "**示例用法：**"
 
 #: ../../tools/special_tools.rst:45 5a0d8049794f4399b6689be48546eae3
 msgid "**Finish** (Type: SpecialTool)"
-msgstr "**完成**（类型：SpecialTool）"
+msgstr "**完成**\\ （类型：SpecialTool）"
 
 #: ../../tools/special_tools.rst:47 5bd2b90a50994a568c44126140bb2139
 msgid "Indicate the end of multi-step reasoning."
@@ -117,7 +117,7 @@ msgstr "**名称**: ``完成``"
 
 #: ../../tools/special_tools.rst:55 b631d2ae4a0e42e88225cdd77534bf76
 msgid "**Description**: Indicate the end of multi-step reasoning."
-msgstr "**描述**：指示多步骤推理的结束。"
+msgstr "**描述**\\ ：指示多步骤推理的结束。"
 
 #: ../../tools/special_tools.rst:59 a1a16051ee3c4836903cfd4a783c1b3d
 msgid "No parameters required."

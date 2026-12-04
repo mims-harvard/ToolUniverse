@@ -1,7 +1,7 @@
 """
 ReactomeContent_get_enhanced_pathway
 
-Get enhanced pathway details from Reactome including description, literature references, GO biolo...
+Get enhanced pathway details from Reactome including the complete curated description and complet...
 """
 
 from typing import Any, Optional, Callable
@@ -14,9 +14,9 @@ def ReactomeContent_get_enhanced_pathway(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
-    Get enhanced pathway details from Reactome including description, literature references, GO biolo...
+    Get enhanced pathway details from Reactome including the complete curated description and complet...
 
     Parameters
     ----------
@@ -31,7 +31,7 @@ def ReactomeContent_get_enhanced_pathway(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

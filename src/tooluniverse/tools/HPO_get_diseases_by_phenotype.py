@@ -10,13 +10,13 @@ from ._shared_client import get_shared_client
 
 def HPO_get_diseases_by_phenotype(
     term_id: str,
-    limit: Optional[int] = None,
-    offset: Optional[int] = None,
+    limit: Optional[int] = 50,
+    offset: Optional[int] = 0,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
     Get the diseases that present with an HPO phenotype term, from the JAX HPO network annotations. R...
 
@@ -37,7 +37,7 @@ def HPO_get_diseases_by_phenotype(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

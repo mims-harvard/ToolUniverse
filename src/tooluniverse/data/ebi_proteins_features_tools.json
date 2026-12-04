@@ -1,13 +1,26 @@
 [
   {
     "name": "EBIProteins_get_domains_sites",
-    "description": "Get domain and site features for a protein from the EBI Proteins API. Returns binding sites, DNA-binding regions, active sites, motifs, regions of interest, and zinc finger domains annotated in UniProtKB. Complements InterPro domain annotations by providing more granular functional site information. Example: P04637 (TP53) returns 31 features including DNA-binding domain (residues 102-292), interaction regions with MDM2/CCAR2/HRMT1L2, zinc binding sites, and p53 transactivation motifs.",
+    "description": "Get and page through domain/site features for a protein from the EBI Proteins API. Returns true counts and continuation metadata and preserves every evidence record (plus its original payload), rather than silently limiting each feature to three evidence links.",
     "parameter": {
       "type": "object",
       "properties": {
         "accession": {
           "type": "string",
           "description": "UniProt accession. Examples: 'P04637' (TP53/p53), 'P00533' (EGFR), 'P01308' (Insulin), 'P31749' (AKT1)."
+        },
+        "limit": {
+          "type": "integer",
+          "default": 100,
+          "minimum": 1,
+          "maximum": 1000,
+          "description": "Maximum features to return on this page."
+        },
+        "offset": {
+          "type": "integer",
+          "default": 0,
+          "minimum": 0,
+          "description": "Zero-based offset into category features."
         }
       },
       "required": [
@@ -83,11 +96,143 @@
                     "description": "Feature description (interaction partner, binding specificity, etc.)"
                   },
                   "evidences": {
-                    "type": "array",
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "description": "Evidence for the feature, each an ECO code with its source",
                     "items": {
-                      "type": "object"
-                    },
-                    "description": "Literature evidence"
+                      "type": "object",
+                      "description": "One piece of evidence for the feature",
+                      "properties": {
+                        "code": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "Evidence Code Ontology term, e.g. ECO:0000269 for experimental evidence"
+                        },
+                        "source": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "Where the evidence comes from, e.g. PubMed"
+                        },
+                        "id": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "Identifier in that source"
+                        }
+                      }
+                    }
+                  },
+                  "category": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "The feature category, as upstream labels it"
+                  },
+                  "feature_id": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "UniProt feature id, e.g. PRO_0000015819 for the insulin B chain; how a processed chain is cited"
+                  },
+                  "molecule": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Isoform the feature applies to; empty on the canonical sequence"
+                  },
+                  "ligand": {
+                    "type": "object",
+                    "description": "What binds at this site. EGFR 718-726 binds ATP (CHEBI:30616) and the whole of that was dropped from a category whose own description is 'binding sites'.",
+                    "properties": {
+                      "name": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "part": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "label": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "note": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "database": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "Usually ChEBI"
+                      },
+                      "database_id": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    }
+                  },
+                  "ligand_part": {
+                    "type": "object",
+                    "description": "The part of the ligand that binds, where UniProt distinguishes it",
+                    "properties": {
+                      "name": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "database": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "database_id": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    }
+                  },
+                  "raw_evidences": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "description": "The same evidence as UniProt sends it, with the source object intact",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": [
+                          "null",
+                          "object",
+                          "string"
+                        ]
+                      }
+                    }
                   }
                 }
               },
@@ -98,9 +243,73 @@
               "description": "Total feature count"
             },
             "feature_type_counts": {
-              "type": "object",
-              "description": "Count of each feature type (DNA_BIND, BINDING, REGION, MOTIF, SITE)"
+              "type": [
+                "object",
+                "null"
+              ],
+              "description": "How many features of each type the entry has, keyed by UniProt feature type such as DNA_BIND, REGION or MOTIF",
+              "additionalProperties": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "Count for that feature type"
+              }
+            },
+            "taxid": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "NCBI taxon id of the organism, which the response carries"
+            },
+            "sequence_checksum": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "CRC64 of the sequence the positions are against"
+            },
+            "has_more": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "Whether more features remain beyond this page"
+            },
+            "limit": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Page size applied"
+            },
+            "offset": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Offset of this page"
+            },
+            "returned": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Features on this page"
+            },
+            "truncated": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "Whether the feature list was cut. Declared because a caller reading the schema otherwise has no way to know the result is paged at all"
             }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
         {
@@ -119,13 +328,26 @@
   },
   {
     "name": "EBIProteins_get_molecule_processing",
-    "description": "Get molecule processing features for a protein from the EBI Proteins API. Returns signal peptides, transit peptides, mature protein chains, propeptides, and initiator methionine annotations. Essential for understanding how a protein precursor is processed into its functional form. Example: P01308 (Insulin) returns signal peptide (1-24), B chain (25-54), C peptide (57-87), and A chain (90-110) showing the complete insulin processing pathway.",
+    "description": "Get and page through molecule-processing features for a protein from the EBI Proteins API. Returns true counts, continuation metadata, and every evidence record for signal peptides, chains, propeptides, transit peptides, and related processing annotations.",
     "parameter": {
       "type": "object",
       "properties": {
         "accession": {
           "type": "string",
           "description": "UniProt accession. Examples: 'P01308' (Insulin - classic example), 'P01375' (TNF-alpha), 'P01189' (POMC - multiple peptides), 'P06213' (Insulin receptor)."
+        },
+        "limit": {
+          "type": "integer",
+          "default": 100,
+          "minimum": 1,
+          "maximum": 1000,
+          "description": "Maximum features to return on this page."
+        },
+        "offset": {
+          "type": "integer",
+          "default": 0,
+          "minimum": 0,
+          "description": "Zero-based offset into category features."
         }
       },
       "required": [
@@ -206,6 +428,104 @@
                       "type": "object"
                     },
                     "description": "Evidence references"
+                  },
+                  "category": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "The feature category, as upstream labels it"
+                  },
+                  "feature_id": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "UniProt feature id, e.g. PRO_0000015819 for the insulin B chain; how a processed chain is cited"
+                  },
+                  "molecule": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Isoform the feature applies to; empty on the canonical sequence"
+                  },
+                  "ligand": {
+                    "type": "object",
+                    "description": "What binds at this site. EGFR 718-726 binds ATP (CHEBI:30616) and the whole of that was dropped from a category whose own description is 'binding sites'.",
+                    "properties": {
+                      "name": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "part": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "label": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "note": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "database": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "Usually ChEBI"
+                      },
+                      "database_id": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    }
+                  },
+                  "ligand_part": {
+                    "type": "object",
+                    "description": "The part of the ligand that binds, where UniProt distinguishes it",
+                    "properties": {
+                      "name": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "database": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "database_id": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    }
+                  },
+                  "raw_evidences": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "items": {
+                      "type": "object"
+                    },
+                    "description": "Evidence for the processing feature, each with an ECO code and its source."
                   }
                 }
               },
@@ -218,7 +538,61 @@
             "feature_type_counts": {
               "type": "object",
               "description": "Count of each processing type (SIGNAL, CHAIN, PEPTIDE, PROPEP, etc.)"
+            },
+            "taxid": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "NCBI taxon id of the organism, which the response carries"
+            },
+            "sequence_checksum": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "CRC64 of the sequence the positions are against"
+            },
+            "has_more": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "True when more records match than this response carries. The field that says the answer is a page and not the whole set."
+            },
+            "limit": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Page size applied to this call."
+            },
+            "offset": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Records skipped before this page."
+            },
+            "returned": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "How many records are in this response."
+            },
+            "truncated": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "True when the result was cut by a cap rather than reaching the end of the data."
             }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
         {
@@ -237,13 +611,26 @@
   },
   {
     "name": "EBIProteins_get_structural_features",
-    "description": "Get secondary structure annotations for a protein from the EBI Proteins API. Returns helix, beta strand, and turn assignments mapped to the UniProt protein sequence. These are derived from experimental 3D structures and mapped to the canonical sequence, providing a comprehensive secondary structure profile. Example: P04637 (TP53) returns 40 structural features including helices (residues 19-29, 165-172, etc.), strands (residues 112-114, 141-143, etc.), and turns.",
+    "description": "Get and page through secondary-structure annotations for a protein from the EBI Proteins API. Returns true counts and continuation metadata plus complete evidence for helices, beta strands, and turns; feature-rich proteins do not silently stop at 100.",
     "parameter": {
       "type": "object",
       "properties": {
         "accession": {
           "type": "string",
           "description": "UniProt accession. Examples: 'P04637' (TP53/p53), 'P69905' (Hemoglobin alpha), 'P00533' (EGFR), 'P38398' (BRCA1)."
+        },
+        "limit": {
+          "type": "integer",
+          "default": 100,
+          "minimum": 1,
+          "maximum": 1000,
+          "description": "Maximum features to return on this page."
+        },
+        "offset": {
+          "type": "integer",
+          "default": 0,
+          "minimum": 0,
+          "description": "Zero-based offset into category features."
         }
       },
       "required": [
@@ -317,6 +704,114 @@
                       "null"
                     ],
                     "description": "Additional description"
+                  },
+                  "category": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "The feature category, as upstream labels it"
+                  },
+                  "feature_id": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "UniProt feature id, e.g. PRO_0000015819 for the insulin B chain; how a processed chain is cited"
+                  },
+                  "molecule": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Isoform the feature applies to; empty on the canonical sequence"
+                  },
+                  "ligand": {
+                    "type": "object",
+                    "description": "What binds at this site. EGFR 718-726 binds ATP (CHEBI:30616) and the whole of that was dropped from a category whose own description is 'binding sites'.",
+                    "properties": {
+                      "name": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "part": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "label": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "note": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "database": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "Usually ChEBI"
+                      },
+                      "database_id": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    }
+                  },
+                  "ligand_part": {
+                    "type": "object",
+                    "description": "The part of the ligand that binds, where UniProt distinguishes it",
+                    "properties": {
+                      "name": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "database": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "database_id": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    }
+                  },
+                  "evidences": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "items": {
+                      "type": "object"
+                    },
+                    "description": "Evidence for the feature, each with an ECO code and source, e.g. ECO:0007829 from PDB. A feature with experimental evidence and one predicted by similarity are not the same claim."
+                  },
+                  "raw_evidences": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "items": {
+                      "type": "object"
+                    },
+                    "description": "The same evidence before normalisation, with the source's own name and id."
                   }
                 }
               },
@@ -329,7 +824,61 @@
             "feature_type_counts": {
               "type": "object",
               "description": "Count of each type (HELIX, STRAND, TURN)"
+            },
+            "taxid": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "NCBI taxon id of the organism, which the response carries"
+            },
+            "sequence_checksum": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "CRC64 of the sequence the positions are against"
+            },
+            "has_more": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "True when more records match than this response carries. The field that says the answer is a page and not the whole set."
+            },
+            "limit": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Page size applied to this call."
+            },
+            "offset": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Records skipped before this page."
+            },
+            "returned": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "How many records are in this response."
+            },
+            "truncated": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "True when the result was cut by a cap rather than reaching the end of the data."
             }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
         {

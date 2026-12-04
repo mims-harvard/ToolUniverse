@@ -1,7 +1,7 @@
 """
 EuropePMC_get_references
 
-Get references (bibliography) for an article from Europe PMC. References are articles cited by th...
+Get one page of references (bibliography) for an article from Europe PMC. Returns exact hitCount-...
 """
 
 from typing import Any, Optional, Callable
@@ -17,9 +17,9 @@ def EuropePMC_get_references(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
-    Get references (bibliography) for an article from Europe PMC. References are articles cited by th...
+    Get one page of references (bibliography) for an article from Europe PMC. Returns exact hitCount-...
 
     Parameters
     ----------
@@ -40,7 +40,7 @@ def EuropePMC_get_references(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

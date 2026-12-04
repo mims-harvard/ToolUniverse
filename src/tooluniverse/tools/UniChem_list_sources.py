@@ -1,7 +1,7 @@
 """
 UniChem_list_sources
 
-List all chemical database sources registered in UniChem. Returns the complete catalog of 40+ dat...
+List the complete current UniChem source catalog and verify returned length against totalSources....
 """
 
 from typing import Any, Optional, Callable
@@ -13,9 +13,9 @@ def UniChem_list_sources(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
-    List all chemical database sources registered in UniChem. Returns the complete catalog of 40+ dat...
+    List the complete current UniChem source catalog and verify returned length against totalSources....
 
     Parameters
     ----------
@@ -29,7 +29,7 @@ def UniChem_list_sources(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

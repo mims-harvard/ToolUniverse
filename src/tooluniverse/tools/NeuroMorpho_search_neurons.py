@@ -1,7 +1,7 @@
 """
 NeuroMorpho_search_neurons
 
-Search for neurons in NeuroMorpho.Org by species, brain region, cell type, or other attributes. S...
+Search NeuroMorpho neurons by species, brain region, cell type or other attributes. Results use z...
 """
 
 from typing import Any, Optional, Callable
@@ -19,9 +19,9 @@ def NeuroMorpho_search_neurons(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> list[Any] | dict[str, Any]:
     """
-    Search for neurons in NeuroMorpho.Org by species, brain region, cell type, or other attributes. S...
+    Search NeuroMorpho neurons by species, brain region, cell type or other attributes. Results use z...
 
     Parameters
     ----------
@@ -46,7 +46,7 @@ def NeuroMorpho_search_neurons(
 
     Returns
     -------
-    Any
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

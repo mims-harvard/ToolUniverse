@@ -26,6 +26,49 @@ from .tool_registry import register_tool
 GSRS_BASE = "https://gsrs.ncats.nih.gov/api/v1"
 
 
+# Citations resolved onto a single name or code. Aspirin's 64 names carry 1
+# to 15 references each, so a cap keeps one heavily-cited name from dwarfing
+# the record.
+CITATIONS_PER_ENTRY = 10
+
+
+def _reference_index(record: dict) -> dict:
+    """{uuid: citation record} from the substance's own ``references`` array.
+
+    A name's or code's ``references`` field is a list of uuids, which is
+    useless on its own and resolvable only against this array -- where the
+    citation lives: "EP 10.5" with docType "EP". Aspirin's record carries 78
+    of them and this tool returned none, although the module docstring above
+    promises "regulatory references from the ?view=full record".
+    """
+    index = {}
+    for reference in record.get("references") or []:
+        if not isinstance(reference, dict) or not reference.get("uuid"):
+            continue
+        index[reference["uuid"]] = {
+            "citation": reference.get("citation"),
+            "doc_type": reference.get("docType"),
+            "tags": [t for t in (reference.get("tags") or []) if t],
+            "public_domain": reference.get("publicDomain"),
+            "uuid": reference["uuid"],
+        }
+    return index
+
+
+def _citations(entry: dict, index: dict) -> list:
+    """Resolve one entry's reference uuids to their citations."""
+    out = []
+    for uuid in (entry.get("references") or [])[:CITATIONS_PER_ENTRY]:
+        resolved = index.get(uuid)
+        if resolved:
+            out.append(resolved)
+        elif uuid:
+            # The uuid is reported rather than dropped when the record does
+            # not inline the reference it points at.
+            out.append({"uuid": uuid, "citation": None, "doc_type": None})
+    return out
+
+
 @register_tool("FDAGSRSTool")
 class FDAGSRSTool(BaseTool):
     """
@@ -87,6 +130,8 @@ class FDAGSRSTool(BaseTool):
             if r.get("structure")
             else "",
             "synonyms": synonyms[:10],
+            "synonyms_total": len(synonyms),
+            "synonyms_truncated": len(synonyms) > 10,
             "xrefs": xrefs,
         }
 
@@ -129,7 +174,26 @@ class FDAGSRSTool(BaseTool):
             or arguments.get("drug_name")
         )
         substance_class = arguments.get("substance_class", "")
-        limit = min(int(arguments.get("limit", 10)), 50)
+        limit = arguments.get("limit", 10)
+        offset = arguments.get("offset", 0)
+        if limit is None:
+            limit = 10
+        if offset is None:
+            offset = 0
+        if (
+            isinstance(limit, bool)
+            or not isinstance(limit, int)
+            or not 1 <= limit <= 50
+        ):
+            return {
+                "status": "error",
+                "error": "limit must be an integer from 1 to 50",
+            }
+        if isinstance(offset, bool) or not isinstance(offset, int) or offset < 0:
+            return {
+                "status": "error",
+                "error": "offset must be a non-negative integer",
+            }
 
         if not query:
             return {
@@ -140,9 +204,26 @@ class FDAGSRSTool(BaseTool):
         # ``view=full`` inlines each result's codes/names arrays; without it the
         # search records carry only link stubs, so xrefs and synonyms come back
         # empty for every hit.
-        params: Dict[str, Any] = {"q": query.strip(), "top": limit, "view": "full"}
+        params: Dict[str, Any] = {
+            "q": query.strip(),
+            "top": limit + (1 if offset else 0),
+            "skip": offset,
+            "view": "full",
+        }
         if substance_class:
             params["fdim"] = f"substanceClass:{substance_class}"
+
+        # GSRS pins an exact-name hit to every nonzero skip page. Probe the
+        # first hit so that repeated pins can be removed without dropping one
+        # ranked result from every later page.
+        pinned_uuid = None
+        if offset:
+            probe_params = dict(params, top=1, skip=0)
+            probe = self._api_get(f"{GSRS_BASE}/substances/search", probe_params)
+            if probe["ok"]:
+                probe_content = probe["data"].get("content", [])
+                if probe_content:
+                    pinned_uuid = probe_content[0].get("uuid")
 
         result = self._api_get(f"{GSRS_BASE}/substances/search", params)
         if not result["ok"]:
@@ -151,8 +232,17 @@ class FDAGSRSTool(BaseTool):
 
         content = result["data"].get("content", [])
         total = result["data"].get("total", len(content))
+        repeated_pin_removed = bool(
+            offset and pinned_uuid and content and content[0].get("uuid") == pinned_uuid
+        )
+        if repeated_pin_removed:
+            content = content[1:]
+        content = content[:limit]
 
         substances = [self._clean_substance(r) for r in content]
+        next_offset = offset + len(substances)
+        stalled = not substances and offset < total
+        has_more = not stalled and next_offset < total
 
         return {
             "status": "success",
@@ -161,6 +251,20 @@ class FDAGSRSTool(BaseTool):
                 "query": query,
                 "total": total,
                 "returned": len(substances),
+                "offset": offset,
+                "limit": limit,
+                "has_more": has_more,
+                "next_offset": next_offset if has_more else None,
+                "total_is_exact": True,
+                "truncated": offset > 0 or has_more,
+                "result_set_complete": offset == 0 and len(substances) == total,
+                "pagination_stalled": stalled,
+                "warning": (
+                    "GSRS reported additional substances but returned an empty page at this offset."
+                    if stalled
+                    else None
+                ),
+                "repeated_exact_match_removed": repeated_pin_removed,
                 "substance_class_filter": substance_class or None,
             },
         }
@@ -197,12 +301,19 @@ class FDAGSRSTool(BaseTool):
             }
 
         # Full record - include all codes and names
+        reference_index = _reference_index(r)
         codes = r.get("codes", [])
         all_codes = [
             {
                 "codeSystem": c.get("codeSystem", ""),
                 "code": c.get("code", ""),
                 "type": c.get("type", ""),
+                # For WHO-ATC this holds the classification path the code
+                # means: "ATC|CARDIOVASCULAR SYSTEM|BETA BLOCKING AGENTS|...".
+                "comments": c.get("comments") or None,
+                "url": c.get("url") or None,
+                "citations": _citations(c, reference_index),
+                "deprecated": bool(c.get("deprecated")),
             }
             for c in codes
             if c.get("codeSystem") and c.get("code")
@@ -214,6 +325,15 @@ class FDAGSRSTool(BaseTool):
                 "name": n.get("name", ""),
                 "type": n.get("type", ""),
                 "preferred": n.get("preferred", False),
+                "display_name": n.get("displayName"),
+                "standardized_name": n.get("stdName"),
+                "languages": [lang for lang in (n.get("languages") or []) if lang],
+                "jurisdictions": [
+                    j for j in (n.get("nameJurisdiction") or []) if j
+                ],
+                # Which pharmacopoeia or document establishes the name.
+                "citations": _citations(n, reference_index),
+                "deprecated": bool(n.get("deprecated")),
             }
             for n in names
             if n.get("name")
@@ -240,10 +360,21 @@ class FDAGSRSTool(BaseTool):
                     "charge": structure.get("charge", ""),
                     "mwt": structure.get("mwt", ""),
                 },
-                "names": all_names[:20],
+                "names": all_names,
                 "codes": all_codes,
+                "references": list(reference_index.values()),
             },
-            "metadata": {"unii": unii},
+            "metadata": {
+                "unii": unii,
+                "total_names": len(all_names),
+                "total_codes": len(all_codes),
+                "total_references": len(reference_index),
+                "citations_per_entry": CITATIONS_PER_ENTRY,
+                "references_note": "A name's or code's citations are resolved "
+                "from the record's own references array; an entry with more "
+                "than citations_per_entry of them is cut there and the whole "
+                "array is under data.references.",
+            },
         }
 
     # ------------------------------------------------------------------

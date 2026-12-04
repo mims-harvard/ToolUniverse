@@ -532,9 +532,26 @@ def _render_info(d: dict) -> str:
                 )
 
     # Full-detail sections: shown when get_tool_info returns the complete tool config
-    pkgs = d.get("required_packages") or d.get("required_api_keys")
-    if pkgs and isinstance(pkgs, list):
-        lines.append(f"\n  Required: {', '.join(str(p) for p in pkgs)}")
+    # `or` between these showed only the first: a tool needing both a package
+    # and a credential reported only the package. And required_binaries -- the
+    # system programs mmseqs/foldseek that pip cannot install -- was not shown
+    # at all, so `tu info` could not tell a caller what to install.
+    requirements = []
+    for key in ("required_packages", "required_api_keys", "required_binaries"):
+        value = d.get(key)
+        if not isinstance(value, list):
+            continue
+        for item in value:
+            if isinstance(item, dict):
+                name = item.get("name")
+                variable = item.get("env_var")
+                if not name:
+                    continue
+                requirements.append(f"{name} (or ${variable})" if variable else name)
+            elif item:
+                requirements.append(str(item))
+    if requirements:
+        lines.append(f"\n  Required: {', '.join(requirements)}")
 
     examples = d.get("test_examples")
     if examples and isinstance(examples, list):
@@ -1430,6 +1447,161 @@ def cmd_status(args: argparse.Namespace) -> None:
     _print_result(status, args, _render_status)
 
 
+def _render_report(report: dict) -> str:
+    """The human rendering: the verdict first, because it is usually "do not file"."""
+    lines = []
+    verdict = report.get("verdict", "unknown")
+    subject = report.get("subject") or report.get("tool", "")
+    label = "Skill:" if report.get("subject_type") == "skill" else "Tool: "
+    lines.append(f"{label}       {subject}")
+    lines.append(f"Verdict:     {verdict} - {report.get('why', '')}")
+    lines.append(f"Next step:   {report.get('next_step', '')}")
+    if report.get("redactions"):
+        lines.append(
+            f"Redacted:    {report['redactions']} value(s) "
+            "(credentials, addresses, home paths)"
+        )
+    lines.append(f"Fingerprint: {report.get('fingerprint', '')}")
+    if report.get("worth_reporting"):
+        lines.append("")
+        is_suggestion = (report.get("why") or "").startswith("a suggestion")
+        _LEAD_BY_VERDICT = {
+            "upstream": (
+                "This is the service, not ToolUniverse's own code, but it is "
+                "worth telling the maintainers so they can delist the tool or "
+                "add a fallback."
+            ),
+            "caller": (
+                "The call was rejected. If you followed the tool's description "
+                "and it still refused you, that description is ambiguous -- "
+                "worth reporting."
+            ),
+        }
+        if is_suggestion:
+            lead = "This is a suggestion for ToolUniverse."
+        else:
+            lead = _LEAD_BY_VERDICT.get(
+                verdict, "This looks like a defect in ToolUniverse."
+            )
+        lines.append(
+            f"{lead} Here is the whole report. "
+            "Nothing has been sent, and reading it here sends nothing:"
+        )
+        lines.append("")
+        lines.append("--- issue body ---")
+        lines.append(report.get("report_body") or "")
+        lines.append("--- end ---")
+        lines.append("")
+        lines.append("Paste it into the blank issue form:")
+        lines.append("")
+        lines.append(f"  {report.get('report_url', '')}")
+        if report.get("prefilled_report_url"):
+            lines.append("")
+            lines.append(
+                "Prefilled form, as you asked. Opening this link sends the "
+                "report above to GitHub before you press Submit, and forwarding "
+                "the link forwards the report with it:"
+            )
+            lines.append("")
+            lines.append(f"  {report['prefilled_report_url']}")
+    else:
+        lines.append("")
+        lines.append("No issue is needed for this. Nothing has been sent.")
+    return "\n".join(lines)
+
+
+def cmd_report(args: argparse.Namespace) -> None:
+    """Classify a tool problem and, when it is ours, prefill an issue for review.
+
+    Reproduces the call by default: a report whose failure was pasted from
+    memory is the kind a maintainer cannot act on. ``--no-run`` is for a tool
+    that cannot safely be called again, or when the caller already holds the
+    exact payload.
+    """
+    import json as _json
+
+    tool_name = args.tool
+    skill_name = getattr(args, "skill", None)
+    if not tool_name and not skill_name:
+        raise SystemExit(
+            "name a subject: a tool as the positional argument, or a skill with --skill"
+        )
+    arguments = {}
+    if args.arguments:
+        try:
+            arguments = _json.loads(args.arguments)
+        except ValueError as exc:
+            raise SystemExit(f"--arguments is not valid JSON: {exc}")
+    if not isinstance(arguments, dict):
+        raise SystemExit("--arguments must be a JSON object")
+
+    failure = None
+    if args.failure:
+        try:
+            failure = _json.loads(args.failure)
+        except ValueError as exc:
+            raise SystemExit(f"--failure is not valid JSON: {exc}")
+
+    with _status_to_stderr():
+        tu = _get_tu()
+        known = False
+        if tool_name:
+            tu.load_tools(include_tools=[tool_name])
+            known = tool_name in (tu.all_tool_dict or {})
+        # Only borrow the tool's own example when the call is about to be made.
+        # Filling it in under --no-run would put a call into the report that
+        # nobody ever ran, which is worse than an empty field.
+        if known and not arguments and not args.no_run and failure is None:
+            config = (tu.all_tool_dict or {}).get(tool_name) or {}
+            examples = config.get("test_examples") or []
+            # `tu test` treats each entry as a FLAT dict of arguments and says
+            # so in its own error message. A few configs use the nested
+            # {"arguments": {...}} shape instead, so accept that too rather
+            # than reproducing a call with no arguments and reporting the
+            # validation error that follows as if it were the tool's defect.
+            for example in examples:
+                if not isinstance(example, dict):
+                    continue
+                nested = example.get("arguments")
+                candidate = nested if isinstance(nested, dict) else example
+                if candidate:
+                    arguments = candidate
+                    break
+        if known and failure is None and not args.no_run:
+            failure = tu.run({"name": tool_name, "arguments": arguments})
+
+        tu.load_tools(include_tools=["ToolUniverse_report_problem"])
+        result = tu.run(
+            {
+                "name": "ToolUniverse_report_problem",
+                "arguments": {
+                    "tool_name": tool_name or "",
+                    "skill_name": skill_name or "",
+                    "failure": failure if isinstance(failure, dict) else None,
+                    "arguments": arguments,
+                    "what_went_wrong": args.note or "",
+                    "expected": args.expected or "",
+                    "kind": args.kind,
+                    "prefill_url": bool(args.prefill_url),
+                },
+            }
+        )
+
+    if not isinstance(result, dict) or result.get("status") != "success":
+        raise SystemExit(_tool_error_message(result) or "could not assemble a report")
+    payload = dict(result.get("data") or {})
+    payload["subject"] = skill_name or tool_name
+    payload["subject_type"] = "skill" if skill_name else "tool"
+    payload["tool"] = tool_name or ""
+    if tool_name and not known:
+        payload["next_step"] = (
+            f"No tool named {tool_name!r} is registered in this installation. "
+            "Check the spelling with `tu grep`, or report the name you expected "
+            "to find if a document told you it exists."
+        )
+    _print_result(payload, args, _render_report)
+
+
 def _tool_error_message(result: Any) -> str | None:
     """The error text when ``run()`` returned an error payload, else ``None``.
 
@@ -1662,7 +1834,16 @@ def cmd_test(args: argparse.Namespace) -> None:
         # itself (top-level {"type": "array"}, e.g. CORE_search_papers), so the
         # whole result is the payload there. Reaching here with a list also
         # means it is non-empty and not an error payload.
-        if not failures and (is_success_envelope or isinstance(result, list)):
+        # Any result that reaches here with no failures is a healthy one: None,
+        # an empty dict or list, and an error payload each added a failure above.
+        # The condition used to be `is_success_envelope or isinstance(result,
+        # list)`, which skipped validation for every shape that is neither the
+        # {"status", "data"} envelope nor a bare list -- so the 61 AgenticTool and
+        # ComposeTool declarations were never checked by this command. Those tools
+        # answer with the model's text or with {"success", "result", "metadata"},
+        # which carries `success`, not `status`. Their schemas are detailed, with
+        # oneOf branches and $defs per tool; none of it was ever validated.
+        if not failures:
             return_schema = (
                 tool_def.get("return_schema") if isinstance(tool_def, dict) else None
             )
@@ -2054,7 +2235,9 @@ def _connection_key_for_share(service: str, *, no_browser: bool = False) -> str:
                 # The variable wins over a stored sign-in, so logging in again would not help.
                 raise RuntimeError(
                     f"the key in TOOLUNIVERSE_SERVICE_KEY is no longer accepted ({exc}). "
-                    "Remove it from this shell and from " + str(_global_env_path()) + ", or replace it "
+                    "Remove it from this shell and from "
+                    + str(_global_env_path())
+                    + ", or replace it "
                     "with a current key, then run this command again."
                 ) from exc
             raise RuntimeError(
@@ -2308,9 +2491,7 @@ def cmd_remote_login(args: argparse.Namespace) -> None:
     import getpass
 
     if getattr(args, "detach", False):
-        _run_detached(
-            "login", ("Code:", "Remote login verified"), wait_seconds=60
-        )
+        _run_detached("login", ("Code:", "Remote login verified"), wait_seconds=60)
         return
 
     try:
@@ -2611,9 +2792,7 @@ def cmd_serve(args: argparse.Namespace) -> None:
         )
         return
     try:
-        chosen = [
-            label for name, label in SERVE_INPUTS if getattr(args, name, None)
-        ]
+        chosen = [label for name, label in SERVE_INPUTS if getattr(args, name, None)]
         if len(chosen) > 1:
             raise ValueError(
                 f"choose one thing to share, not {len(chosen)}: {', '.join(chosen)}"
@@ -2903,9 +3082,7 @@ def cmd_remote_room(args):
                 {
                     "capacity_gib": None if cap is None else round(cap, 2),
                     "capacity_source": cap_source,
-                    "declared_held_gb": round(
-                        sum(x for x in held.values() if x is not None), 2
-                    ),
+                    "held_gb": round(sum(x for x in held.values() if x is not None), 2),
                     "held": held,
                     "mem_free_gib": round(mem["MemFree"], 1),
                     "mem_available_gib": round(mem["MemAvailable"], 1),
@@ -2918,16 +3095,22 @@ def cmd_remote_room(args):
         )
         return
 
-    declared = sum(x for x in held.values() if x is not None)
+    held_total = sum(x for x in held.values() if x is not None)
     gate = "MemFree" if tenants else "MemAvailable"
     print(
         f"pool {'unknown' if cap is None else f'{cap:.1f} GiB'} ({cap_source}); "
-        f"{declared:.2f} GiB declared held by {len(held)} worker(s); "
+        f"{held_total:.2f} GiB held by {len(held)} worker(s); "
         f"{gate} {mem[gate]:.1f} GiB; {tenants} process(es) on the card; "
         f"{args.reserve} GiB reserved for the host"
     )
     if held:
-        print("  holding: " + ", ".join(f"{k}={v}" for k, v in sorted(held.items())))
+        print(
+            "  holding: "
+            + ", ".join(
+                f"{k}={'?' if v is None else format(v, '.2f')}"
+                for k, v in sorted(held.items())
+            )
+        )
     print()
     for row in rows:
         mark = "fits" if row["fits"] else "NO"
@@ -3174,9 +3357,7 @@ def default_server_name(suffix: str = "") -> str:
     return f"{host}{suffix}"
 
 
-def unset_pass_env_warning(
-    names: Sequence[str], environment: Mapping[str, str]
-) -> str:
+def unset_pass_env_warning(names: Sequence[str], environment: Mapping[str, str]) -> str:
     """Warn about --pass-env names that are not set, or return "" when all of them are.
 
     --pass-env names a variable to hand through to a model, and a name that is not set hands
@@ -3212,7 +3393,11 @@ def background_command_for_pool(args: argparse.Namespace, server_name: str) -> s
     Only non-default options are included: a line carrying every flag at its default value is
     harder to read and no more faithful.
     """
-    quoted = server_name if server_name.replace("-", "").replace("_", "").isalnum() else f'"{server_name}"'
+    quoted = (
+        server_name
+        if server_name.replace("-", "").replace("_", "").isalnum()
+        else f'"{server_name}"'
+    )
     parts = [
         "tuplatform-service install",
         f"--allow {args.allow}",
@@ -3329,7 +3514,11 @@ def cmd_remote_pool(args: argparse.Namespace) -> None:
     try:
         pool = ProviderPool(
             allow=tuple(usable),
-            python=resolve_python(args.python, REMOTE_BY_SLUG[usable[0]]),
+            # None, so the pool starts each provider under its own interpreter, the way
+            # the environment check above resolved each one. An explicit --python is one
+            # interpreter for all of them, resolved here so a path that does not exist is
+            # refused before anything starts.
+            python=resolve_python(args.python) if args.python else None,
             log_dir=args.log_dir,
             schemas=SchemaStore(args.schema_dir),
             extra_env=tuple(passed_env),
@@ -3347,9 +3536,7 @@ def cmd_remote_pool(args: argparse.Namespace) -> None:
     # would be invisible to callers even though the pool can route to it. Sharing without
     # a manifest publishes an online server with zero tools, so fill the gaps first.
     if args.warm or (args.share and pool.missing_snapshots()):
-        pending = (
-            pool.deployments if args.warm else pool.missing_snapshots()
-        )
+        pending = pool.deployments if args.warm else pool.missing_snapshots()
         print(f"Warming {len(pending)} provider(s) to snapshot their tool schemas.")
         if args.warm:
             for deployment in pending:
@@ -3376,14 +3563,39 @@ def cmd_remote_pool(args: argparse.Namespace) -> None:
         )
 
     tools = pool.known_tools()
+    # "0 resident at a time" is the opposite of what --max-active 0 asks for, and this
+    # line is the only place an operator sees the ceiling they chose.
+    resident = (
+        "as many resident as memory allows"
+        if args.max_active == 0
+        else f"{args.max_active} resident at a time"
+    )
     print(
         f"Pool ready: {len(usable)} provider(s), {len(tools)} tool(s) advertised, "
-        f"{args.max_active} resident at a time, idle stop after {args.idle_ttl:.0f}s."
+        f"{resident}, idle stop after {args.idle_ttl:.0f}s."
     )
     if not tools:
         print(
             "  Note: no tool schemas are cached yet. Run with --warm so callers can "
             "discover what this host shares."
+        )
+
+    # What the memory ceiling will decide on, before a caller discovers it through a
+    # refusal. A provider's budget was measured on the machine that verified it, so a
+    # smaller host is where that shows up -- and it should show up here.
+    plan = pool.memory_plan()
+    sized = {slug: mib for slug, mib in plan["expected_mib"].items() if mib}
+    if plan["capacity_mib"] is not None and sized:
+        print(
+            f"  Memory: this machine's pool is {plan['capacity_mib'] / 1024:.1f} GiB; "
+            f"{len(sized)} model(s) sized "
+            f"{min(sized.values()) / 1024:.1f}-{max(sized.values()) / 1024:.1f} GiB "
+            f"(each one's manifest budget, or more if this host measured more)."
+        )
+    for slug in plan["too_large"]:
+        print(
+            f"  {slug} needs {sized[slug] / 1024:.1f} GiB and will be refused on this "
+            f"machine rather than started."
         )
 
     try:
@@ -3411,7 +3623,9 @@ def cmd_remote_pool(args: argparse.Namespace) -> None:
                     f"  Either stop that one, or give this one a free port:  --port {spare}"
                 )
             else:
-                lines.append("  Stop that one, or pass --port with a port nothing is using.")
+                lines.append(
+                    "  Stop that one, or pass --port with a port nothing is using."
+                )
             print("\n".join(lines), file=sys.stderr)
             raise SystemExit(2) from exc
         raise
@@ -3442,7 +3656,10 @@ def cmd_remote_pool(args: argparse.Namespace) -> None:
             )
         try:
             server_name = args.name or default_server_name("-models")
-            if "background_command" in inspect.signature(RelayAgent.__init__).parameters:
+            if (
+                "background_command"
+                in inspect.signature(RelayAgent.__init__).parameters
+            ):
                 # Older tuplatform-connect simply does not print the hint.
                 relay_kwargs["background_command"] = background_command_for_pool(
                     args, server_name
@@ -3606,8 +3823,10 @@ def _borrower_api_key(
     the identical error, because that key is stored in a file this never read -- and could not
     have used, since it is the computer-only kind.
     """
-    in_shell = {name: bool(os.getenv(name, "").strip())
-                for name in (BORROWER_KEY_ENV, "TOOLUNIVERSE_SERVICE_KEY")}
+    in_shell = {
+        name: bool(os.getenv(name, "").strip())
+        for name in (BORROWER_KEY_ENV, "TOOLUNIVERSE_SERVICE_KEY")
+    }
     # Workspace file, then the global one, neither overriding the shell -- the precedence
     # ToolUniverse itself uses. Loaded directly rather than through _load_global_dotenv,
     # which skips the global file when it is the same path as the workspace one on the
@@ -3640,7 +3859,7 @@ def _borrower_api_key(
             "join another one."
         )
     # The page's own button reads "Create a connection key"; naming it is how someone finds it.
-    lines.append(f"  Create one at {page} (click \"Create a connection key\").")
+    lines.append(f'  Create one at {page} (click "Create a connection key").')
     if not sys.stdin.isatty():
         lines.append(
             f"  Then save it once so every terminal has it: add the line "
@@ -3761,7 +3980,9 @@ def cmd_connect(args: argparse.Namespace) -> None:
         for name in listed[:10]:
             print(f"  {name}")
         if len(listed) > 10:
-            print(f"  ... and {len(listed) - 10} more: tu grep {connection.get('prefix', '')}")
+            print(
+                f"  ... and {len(listed) - 10} more: tu grep {connection.get('prefix', '')}"
+            )
     if connection.get("kind") == "platform":
         # Connecting to a published tool needs no key -- its description is public -- but
         # calling it does. Without this the connect succeeded silently and the key was first
@@ -3816,7 +4037,10 @@ def _after_connect_lines(connection: dict, listed: list[str]) -> list[str]:
         lines += ["Try it here:", f"  tu info {listed[0]}"]
     else:
         prefix = connection.get("prefix", "")
-        lines += [f"Its tools are named {prefix}...; list them with:", f"  tu grep {prefix}"]
+        lines += [
+            f"Its tools are named {prefix}...; list them with:",
+            f"  tu grep {prefix}",
+        ]
     lines += [
         "",
         "Use it from an AI assistant: restart any assistant that already runs ToolUniverse",
@@ -3840,7 +4064,9 @@ def cmd_connections(args: argparse.Namespace) -> None:
         print("No remote tool connections saved.")
         # Most people arrive holding a share code or a marketplace link, not an MCP URL.
         print("Add one with any of:")
-        print("  tu connect TU-SHARE-...      a code someone sent you to use their machine")
+        print(
+            "  tu connect TU-SHARE-...      a code someone sent you to use their machine"
+        )
         print("  tu connect <tool page link>  a tool from the marketplace")
         print("  tu connect <MCP-URL>         your own or another MCP server")
         return
@@ -4191,6 +4417,91 @@ def build_parser() -> argparse.ArgumentParser:
 
     # ── build ─────────────────────────────────────────────────────────────────
     p = sub.add_parser(
+        "report",
+        help=(
+            "Work out whether a misbehaving tool is a ToolUniverse defect, and "
+            "if it is, print the issue report for you to review and send "
+            "(sends nothing)"
+        ),
+        parents=[_out],
+    )
+    p.add_argument(
+        "tool",
+        nargs="?",
+        default=None,
+        help="The tool that misbehaved (omit and pass --skill for a skill)",
+    )
+    p.add_argument(
+        "--skill",
+        metavar="NAME",
+        default=None,
+        help=(
+            "Report a skill instead of a tool, e.g. "
+            "'tooluniverse:literature-sweep'. The call is not reproduced for a "
+            "skill; use --note (and --kind suggestion for an improvement idea)."
+        ),
+    )
+    p.add_argument(
+        "--arguments",
+        metavar="JSON",
+        default=None,
+        help=(
+            "Arguments to reproduce the failure with, as JSON. Defaults to the "
+            "tool's own first test example."
+        ),
+    )
+    p.add_argument(
+        "--failure",
+        metavar="JSON",
+        default=None,
+        help="The result you already have, as JSON. Skips reproducing the call.",
+    )
+    p.add_argument(
+        "--note",
+        metavar="TEXT",
+        default=None,
+        help=(
+            "What went wrong, in your own words. Needed in practice for a wrong "
+            "answer that came back as a success, which nothing can detect."
+        ),
+    )
+    p.add_argument(
+        "--expected",
+        metavar="TEXT",
+        default=None,
+        help="What the tool's own description led you to expect instead",
+    )
+    p.add_argument(
+        "--kind",
+        default="tool_failure",
+        choices=[
+            "tool_failure",
+            "wrong_result",
+            "declaration_mismatch",
+            "documentation",
+            "suggestion",
+            "other",
+        ],
+        help="What kind of problem it is (default: tool_failure)",
+    )
+    p.add_argument(
+        "--no-run",
+        action="store_true",
+        help="Do not call the tool again; classify only what was supplied",
+    )
+    p.add_argument(
+        "--prefill-url",
+        action="store_true",
+        help=(
+            "Also print a GitHub link with the report already filled in. Off by "
+            "default: a prefilled form carries its fields in the URL, so "
+            "opening that link sends the report to GitHub before you press "
+            "Submit. The report body is printed either way."
+        ),
+    )
+    p.set_defaults(func=cmd_report)
+
+    p = sub.add_parser(
         "build",
         help=(
             "Rebuild the static tool registry and regenerate coding-API "
@@ -4415,11 +4726,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p.add_argument(
         "--max-active",
-        type=_bounded_int(1, 16),
+        type=_bounded_int(0, 16),
         default=1,
         help=(
             "providers kept resident at once; the rest are stopped least-recently-used "
-            "first (default: 1, because one large model usually fills a GPU)"
+            "first (default: 1, because one large model usually fills a GPU). 0 sets no "
+            "count limit and lets free memory decide"
         ),
     )
     p.add_argument(
@@ -4445,10 +4757,11 @@ def build_parser() -> argparse.ArgumentParser:
         default=1024,
         metavar="MIB",
         help=(
-            "GPU memory left spare when admitting a measured provider, for fragmentation "
-            "and the CUDA context (default: 1024 MiB). Memory-based admission only "
-            "applies once a provider has been loaded here at least once; nothing "
-            "declares a provider's footprint, so the pool measures it"
+            "memory left spare when admitting a provider, for fragmentation and the "
+            "CUDA context (default: 1024 MiB). A provider's cost is the larger of its "
+            "manifest's measured budget and what this host measured; a provider with "
+            "neither has no memory ceiling to be judged by, so it is admitted on the "
+            "count, one at a time under --max-active 0"
         ),
     )
     p.add_argument(
@@ -4597,9 +4910,13 @@ def build_parser() -> argparse.ArgumentParser:
     )
     pool_group.add_argument(
         "--max-active",
-        type=_bounded_int(1, 16),
+        type=_bounded_int(0, 16),
         default=1,
-        help="models kept loaded at once (default: 1, because one large model fills a GPU)",
+        help=(
+            "models kept loaded at once (default: 1, because one large model fills a "
+            "GPU). 0 sets no count limit and lets free memory decide, which is the "
+            "better ceiling on a machine with room for several of them"
+        ),
     )
     pool_group.add_argument(
         "--idle-ttl",
@@ -4612,7 +4929,10 @@ def build_parser() -> argparse.ArgumentParser:
         type=_bounded_int(0, 65536),
         default=1024,
         metavar="MIB",
-        help="GPU memory left spare when admitting a measured model (default: 1024)",
+        help=(
+            "memory left spare when admitting a model, on top of what its manifest "
+            "or this host measured it to cost (default: 1024)"
+        ),
     )
     pool_group.add_argument(
         "--pass-env",

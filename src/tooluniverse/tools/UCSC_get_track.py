@@ -1,7 +1,7 @@
 """
 UCSC_get_track
 
-Get annotation track data from the UCSC Genome Browser for a specified genomic region. Retrieves ...
+Get annotation track data for a genomic region. If UCSC reports maxItemsLimit=true, the response ...
 """
 
 from typing import Any, Optional, Callable
@@ -19,9 +19,9 @@ def UCSC_get_track(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
-    Get annotation track data from the UCSC Genome Browser for a specified genomic region. Retrieves ...
+    Get annotation track data for a genomic region. If UCSC reports maxItemsLimit=true, the response ...
 
     Parameters
     ----------
@@ -46,7 +46,7 @@ def UCSC_get_track(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

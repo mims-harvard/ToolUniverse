@@ -22,8 +22,63 @@ EUROPEPMC_ANNOTATIONS_URL = "https://www.ebi.ac.uk/europepmc/annotations_api"
 # are capped here to keep them usable.
 DEFAULT_ANNOTATION_CAP = 100
 
-# Single-article responses are not caller-capped; this bounds them instead.
+# Default page size for single-article responses; callers page with
+# limit/offset.
 ARTICLE_ANNOTATION_CAP = 200
+
+
+def _paginate(items, limit: int, offset: Any):
+    """Slice one article's annotations and report what was left out."""
+    try:
+        offset = max(int(offset or 0), 0)
+    except (TypeError, ValueError):
+        offset = 0
+    page = items[offset : offset + limit]
+    next_offset = offset + len(page)
+    has_more = next_offset < len(items)
+    return page, {
+        "returned": len(page),
+        "limit": limit,
+        "offset": offset,
+        "has_more": has_more,
+        "truncated": has_more,
+        "next_offset": next_offset if has_more else None,
+    }
+
+
+def _annotation_row(ann: dict) -> dict:
+    """One annotation with the provenance that says how much it is worth.
+
+    Europe PMC answers `section`, `provider`, `frequency`, `fileName` and a
+    resolvable `id` for every annotation, and knowing them changes what the
+    annotation means: "polysaccharides" on MED:24295277 was found 4 times by
+    Biostudies in `1476-069X-12-103-S1.doc`, a supplementary Word document,
+    not in the article text. Two handlers read this block and each dropped a
+    different part of it -- the per-article one kept section and provider and
+    lost the id, the batch one kept neither -- so both now use this reader.
+    """
+    tags = []
+    for tag in ann.get("tags") or []:
+        if isinstance(tag, dict):
+            tags.append({"name": tag.get("name", ""), "uri": tag.get("uri", "")})
+    return {
+        "exact": ann.get("exact", ""),
+        "prefix": ann.get("prefix"),
+        "postfix": ann.get("postfix"),
+        "type": ann.get("type", ""),
+        # Which part of the article the term was found in, as an IAO term:
+        # Title, Abstract, Introduction, Methods, Results, Table, Figure or
+        # "Supplementary material".
+        "section": ann.get("section"),
+        "provider": ann.get("provider"),
+        # How many times the term occurs in that section.
+        "frequency": ann.get("frequency"),
+        # Set only for an annotation found in a supplementary file.
+        "file_name": ann.get("fileName"),
+        # Resolves to the annotated passage in the article.
+        "id": ann.get("id"),
+        "tags": tags,
+    }
 
 
 @register_tool("EuroPMCAnnotationsTool")
@@ -117,7 +172,7 @@ class EuroPMCAnnotationsTool(BaseTool):
         return response.json()
 
     @staticmethod
-    def _annotation_cap(page_size: Any) -> int:
+    def _annotation_cap(page_size: Any, default: int = DEFAULT_ANNOTATION_CAP) -> int:
         """Resolve the per-article annotation cap, defaulting to 100.
 
         A non-positive cap would return an empty list beside a non-zero
@@ -126,12 +181,12 @@ class EuroPMCAnnotationsTool(BaseTool):
         default rather than silently emptying the response.
         """
         if page_size is None:
-            return DEFAULT_ANNOTATION_CAP
+            return default
         try:
             cap = int(page_size)
         except (TypeError, ValueError):
-            return DEFAULT_ANNOTATION_CAP
-        return cap if cap > 0 else DEFAULT_ANNOTATION_CAP
+            return default
+        return cap if cap > 0 else default
 
     @staticmethod
     def _unmatched_ids(requested, raw):
@@ -223,27 +278,12 @@ class EuroPMCAnnotationsTool(BaseTool):
         article = raw[0]
         annotations_raw = article.get("annotations", [])
 
-        annotations = []
-        for ann in annotations_raw:
-            tags = []
-            for tag in ann.get("tags", []):
-                tags.append(
-                    {
-                        "name": tag.get("name", ""),
-                        "uri": tag.get("uri", ""),
-                    }
-                )
-            annotations.append(
-                {
-                    "exact": ann.get("exact", ""),
-                    "prefix": ann.get("prefix"),
-                    "postfix": ann.get("postfix"),
-                    "type": ann.get("type", ""),
-                    "section": ann.get("section"),
-                    "provider": ann.get("provider"),
-                    "tags": tags,
-                }
-            )
+        page, paging = _paginate(
+            annotations_raw,
+            self._annotation_cap(arguments.get("limit"), ARTICLE_ANNOTATION_CAP),
+            arguments.get("offset"),
+        )
+        annotations = [_annotation_row(ann) for ann in page]
 
         return {
             "status": "success",
@@ -251,9 +291,10 @@ class EuroPMCAnnotationsTool(BaseTool):
                 "article_id": article_id,
                 "pmcid": article.get("pmcid"),
                 "source": article.get("source"),
-                "annotation_count": len(annotations[:ARTICLE_ANNOTATION_CAP]),
-                "total_annotations": len(annotations),
-                "annotations": annotations[:ARTICLE_ANNOTATION_CAP],
+                "annotation_count": len(annotations),
+                "total_annotations": len(annotations_raw),
+                "annotations": annotations,
+                **paging,
             },
             "metadata": {
                 "source": "Europe PMC Annotations API",
@@ -265,7 +306,12 @@ class EuroPMCAnnotationsTool(BaseTool):
         """Get annotations of a specific type from multiple articles."""
         raw_ids = arguments.get("article_ids", "")
         annotation_type = arguments.get("annotation_type", "")
-        page_size = self._annotation_cap(arguments.get("page_size"))
+        # limit is accepted as an alias for page_size, the per-article cap.
+        page_size = self._annotation_cap(
+            arguments.get("page_size")
+            if arguments.get("page_size") is not None
+            else arguments.get("limit")
+        )
 
         if not str(raw_ids).strip():
             return {
@@ -305,17 +351,11 @@ class EuroPMCAnnotationsTool(BaseTool):
             annotations_raw = article.get("annotations", [])
             total_annotations += len(annotations_raw)
 
-            annotations = []
-            for ann in annotations_raw:
-                annotations.append(
-                    {
-                        "exact": ann.get("exact", ""),
-                        "type": ann.get("type", ""),
-                        "tags": ann.get("tags", []),
-                    }
-                )
+            page, paging = _paginate(
+                annotations_raw, page_size, arguments.get("offset")
+            )
+            annotations = [_annotation_row(ann) for ann in page]
 
-            returned = annotations[:page_size]
             articles.append(
                 {
                     "article_id": f"{article.get('source', '')}:{article.get('extId', '')}",
@@ -324,9 +364,10 @@ class EuroPMCAnnotationsTool(BaseTool):
                     # total_annotations what exists, so a capped article says
                     # so itself instead of leaving the shortfall to be inferred
                     # from a batch-wide sum.
-                    "annotation_count": len(returned),
-                    "total_annotations": len(annotations),
-                    "annotations": returned,
+                    "annotation_count": len(annotations),
+                    "total_annotations": len(annotations_raw),
+                    "annotations": annotations,
+                    **paging,
                 }
             )
 
@@ -334,6 +375,7 @@ class EuroPMCAnnotationsTool(BaseTool):
             "status": "success",
             "data": {
                 "article_count": len(articles),
+                "articles_requested": len(requested),
                 "annotation_type": annotation_type,
                 "total_annotations": total_annotations,
                 # Europe PMC omits unknown identifiers rather than reporting
@@ -382,8 +424,13 @@ class EuroPMCAnnotationsTool(BaseTool):
         article = raw[0]
         annotations_raw = article.get("annotations", [])
 
+        page, paging = _paginate(
+            annotations_raw,
+            self._annotation_cap(arguments.get("limit"), ARTICLE_ANNOTATION_CAP),
+            arguments.get("offset"),
+        )
         chemicals = []
-        for ann in annotations_raw:
+        for ann in page:
             tags = ann.get("tags", [])
             chebi_uri = None
             chebi_name = None
@@ -411,9 +458,10 @@ class EuroPMCAnnotationsTool(BaseTool):
             "status": "success",
             "data": {
                 "article_id": article_id,
-                "chemical_count": len(chemicals[:ARTICLE_ANNOTATION_CAP]),
-                "total_chemicals": len(chemicals),
-                "chemicals": chemicals[:ARTICLE_ANNOTATION_CAP],
+                "chemical_count": len(chemicals),
+                "total_chemicals": len(annotations_raw),
+                "chemicals": chemicals,
+                **paging,
             },
             "metadata": {
                 "source": "Europe PMC Annotations API",

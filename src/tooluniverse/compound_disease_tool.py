@@ -86,8 +86,12 @@ class CompoundDiseaseProfileTool(BaseTool):
                     )
                 return r
             except Exception as e:
-                sources_failed.append(f"{source_name}: {_truncate_msg(str(e))}")
-                return {"status": "error"}
+                # The reason used to go only into `sources_failed`, and the
+                # value handed back for this section was a bare
+                # {"status": "error"} -- a failure with no message at all.
+                reason = _truncate_msg(str(e))
+                sources_failed.append(f"{source_name}: {reason}")
+                return {"status": "error", "error": f"{source_name}: {reason}"}
 
         # 1. Orphanet
         r = _try_tool(
@@ -222,7 +226,8 @@ class CompoundDiseaseProfileTool(BaseTool):
                     "efo_id": obj.get("id", entry.get("id", "")),
                     "name": obj.get("name", entry.get("name", "")),
                     "description": str(obj.get("description", ""))[:300],
-                    "dbXRefs": obj.get("dbXRefs", [])[:10],
+                    "dbXRefs": obj.get("dbXRefs", []),
+                    "dbXRef_count": len(obj.get("dbXRefs", [])),
                 }
         if isinstance(data, dict):
             return {

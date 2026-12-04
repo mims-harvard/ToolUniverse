@@ -1,7 +1,7 @@
 """
 DiseaseOntology_get_term
 
-Get detailed information about a disease from the Disease Ontology (DO) by its DOID identifier. R...
+Get a complete semantic Disease Ontology term by DOID. The returned ID is verified and the wrappe...
 """
 
 from typing import Any, Optional, Callable
@@ -14,9 +14,9 @@ def DiseaseOntology_get_term(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
-    Get detailed information about a disease from the Disease Ontology (DO) by its DOID identifier. R...
+    Get a complete semantic Disease Ontology term by DOID. The returned ID is verified and the wrappe...
 
     Parameters
     ----------
@@ -31,7 +31,7 @@ def DiseaseOntology_get_term(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

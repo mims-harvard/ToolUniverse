@@ -1,7 +1,7 @@
 """
 KEGG_get_compound
 
-Get KEGG compound/metabolite details including names, formula, molecular weight, associated pathw...
+Get complete KEGG compound/metabolite details. In addition to names, formula, mass, pathways, enz...
 """
 
 from typing import Any, Optional, Callable
@@ -14,9 +14,9 @@ def KEGG_get_compound(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
-    Get KEGG compound/metabolite details including names, formula, molecular weight, associated pathw...
+    Get complete KEGG compound/metabolite details. In addition to names, formula, mass, pathways, enz...
 
     Parameters
     ----------
@@ -31,7 +31,7 @@ def KEGG_get_compound(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

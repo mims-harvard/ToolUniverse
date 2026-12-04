@@ -1,13 +1,27 @@
 [
   {
     "name": "InterPro_get_entries_for_protein",
-    "description": "Get all InterPro domain and family entries annotated on a specific protein. Performs a reverse lookup from a UniProt protein accession to all InterPro entries (domains, families, homologous superfamilies, conserved sites) that have been detected on that protein. Example: P04637 (TP53) has 9 InterPro entries including IPR002117 (p53 family), IPR011615 (p53 DNA-binding domain), IPR010991 (p53 tetramerisation domain), IPR013872 (p53 transactivation domain).",
+    "description": "Get InterPro domain and family entries annotated on a protein. Results are cursor-paginated when needed: pass next_cursor as cursor while has_more is true.",
     "parameter": {
       "type": "object",
       "properties": {
         "accession": {
           "type": "string",
           "description": "UniProt protein accession. Examples: 'P04637' (TP53, 9 entries), 'P00533' (EGFR), 'P01308' (Insulin), 'P38398' (BRCA1)."
+        },
+        "page_size": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200,
+          "default": 100,
+          "description": "Maximum entries to return per page (default 100, max 200)."
+        },
+        "cursor": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Opaque InterPro cursor returned as next_cursor by a previous call."
         }
       },
       "required": [
@@ -40,6 +54,18 @@
                 "number"
               ]
             },
+            "returned": {
+              "type": "integer"
+            },
+            "has_more": {
+              "type": "boolean"
+            },
+            "next_cursor": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
             "entries": {
               "type": "array",
               "items": {
@@ -56,9 +82,175 @@
                   },
                   "source_database": {
                     "type": "string"
+                  },
+                  "integrated_interpro": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "InterPro accession this member-database signature is integrated into, null when it stands alone"
+                  },
+                  "member_databases": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "description": "Member-database signatures behind this InterPro entry, keyed by database then accession"
+                  },
+                  "go_terms": {
+                    "type": "array",
+                    "description": "GO terms the entry is annotated to",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "identifier": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "GO id"
+                        },
+                        "name": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "Term name"
+                        },
+                        "category": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "GO domain, from the term's category name"
+                        }
+                      }
+                    }
+                  },
+                  "match_locations": {
+                    "type": "array",
+                    "description": "Where on this protein the entry matches - the part of a domain hit that says which residues it covers",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "start": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "description": "First residue of the match"
+                        },
+                        "end": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "description": "Last residue of the match"
+                        },
+                        "fragments": {
+                          "type": "array",
+                          "description": "Discontinuous pieces of the match",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "start": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ],
+                                "description": "First residue of the fragment"
+                              },
+                              "end": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ],
+                                "description": "Last residue of the fragment"
+                              },
+                              "status": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "InterPro's continuity code for the fragment, e.g. S for a single continuous piece"
+                              }
+                            }
+                          }
+                        },
+                        "model": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "Signature model the match came from"
+                        },
+                        "score": {
+                          "type": [
+                            "number",
+                            "integer",
+                            "null"
+                          ],
+                          "description": "Match score or e-value as InterPro reports it"
+                        },
+                        "representative": {
+                          "type": [
+                            "boolean",
+                            "null"
+                          ],
+                          "description": "Whether InterPro treats this as the representative match"
+                        }
+                      }
+                    }
+                  },
+                  "match_count": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "description": "Number of match locations on this protein"
+                  },
+                  "protein_length": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "description": "Length of the queried protein in residues"
+                  },
+                  "protein_source_database": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Database the protein record came from, reviewed or unreviewed"
+                  },
+                  "in_alphafold": {
+                    "type": [
+                      "boolean",
+                      "null"
+                    ],
+                    "description": "Whether AlphaFold DB holds a model for the protein"
                   }
                 }
               }
+            },
+            "page_size": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Entries requested per page"
+            },
+            "truncated": {
+              "type": "boolean",
+              "description": "True when entries is not the whole set"
+            },
+            "result_set_complete": {
+              "type": "boolean",
+              "description": "True only when every entry was returned"
+            },
+            "pagination_stalled": {
+              "type": "boolean",
+              "description": "True when the cursor stopped advancing"
             }
           },
           "required": [
@@ -81,7 +273,7 @@
   },
   {
     "name": "InterPro_search_entries",
-    "description": "Search InterPro entries (domains, families, sites) by keyword. Returns matching InterPro entries with accession, name, type, and statistics (protein count, structure count, taxa count). Useful for discovering protein domains and families by name or function. Example: searching 'zinc finger' returns 466 entries including IPR000058 (AN1-type), IPR000306 (FYVE zinc finger), IPR000315 (B-box-type). Searching 'kinase' returns domain and family entries for protein kinases.",
+    "description": "Search InterPro entries (domains, families, sites) by keyword. Results are cursor-paginated: when has_more is true, pass next_cursor as cursor with the same query and filters.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -91,12 +283,31 @@
         },
         "entry_type": {
           "type": "string",
+          "enum": [
+            "domain",
+            "family",
+            "homologous_superfamily",
+            "repeat",
+            "conserved_site",
+            "active_site",
+            "binding_site",
+            "ptm"
+          ],
           "description": "Filter by entry type. Options: 'domain', 'family', 'homologous_superfamily', 'repeat', 'conserved_site', 'active_site', 'binding_site', 'ptm'."
         },
         "page_size": {
           "type": "integer",
+          "minimum": 1,
+          "maximum": 50,
           "description": "Number of results to return (1-50, default 20).",
           "default": 20
+        },
+        "cursor": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Opaque InterPro cursor returned as next_cursor by a previous call."
         }
       },
       "required": [
@@ -137,6 +348,15 @@
                 "number"
               ]
             },
+            "has_more": {
+              "type": "boolean"
+            },
+            "next_cursor": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
             "entries": {
               "type": "array",
               "items": {
@@ -152,16 +372,38 @@
                     "type": "string"
                   },
                   "protein_count": {
-                    "type": "null"
+                    "type": "integer",
+                    "description": "UniProt proteins matched by the entry. The listing fills this only when it asks the API for extra_fields=counts; measured as an integer for all 450 entries returned by 10 queries."
                   },
                   "structure_count": {
-                    "type": "null"
+                    "type": "integer",
+                    "description": "PDB structures containing the entry. Integer for all 450 entries measured."
                   },
                   "taxa_count": {
-                    "type": "null"
+                    "type": "integer",
+                    "description": "Distinct taxa the entry is seen in. Integer for all 450 entries measured."
                   }
                 }
               }
+            },
+            "page_size": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Entries requested per page"
+            },
+            "pagination_stalled": {
+              "type": "boolean",
+              "description": "True when the cursor stopped advancing"
+            },
+            "result_set_complete": {
+              "type": "boolean",
+              "description": "True only when every entry was returned"
+            },
+            "truncated": {
+              "type": "boolean",
+              "description": "True when entries is not the whole set"
             }
           },
           "required": [

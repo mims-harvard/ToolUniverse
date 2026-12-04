@@ -1,7 +1,7 @@
 [
   {
     "name": "EPMC_get_text_mined_annotations",
-    "description": "Get all text-mined annotations from a biomedical article via Europe PMC. Returns gene/protein mentions, diseases, chemicals, organisms, and GO terms automatically extracted from the full text. Useful for quickly identifying which genes, drugs, or diseases are discussed in a paper. Example: pmid='33332779' (COVID-19 tocilizumab trial) returns IL-6 receptor, tocilizumab, SARS-CoV-2, etc.",
+    "description": "Get all unique text-mined annotations from a biomedical article via Europe PMC. Returns the complete deduplicated gene/protein, disease, chemical, organism, GO, and EFO entity sets with mention counts; annotation_counts reports each full group size. Example: PMC5500808 returns more than 70 unique gene/protein entities without silent capping.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -40,8 +40,29 @@
           "properties": {
             "article_id": {"type": "string"},
             "pmcid": {"type": ["string", "null"]},
-            "annotations": {"type": ["object", "array"]},
-            "annotation_counts": {"type": "object"}
+            "annotations": {"type": ["object", "array"], "description": "Deduplicated entities keyed by annotation type; a bare array when annotation_type narrowed the request.", "additionalProperties": {"type": "array", "items": {
+                "type": "object",
+                "properties": {
+                  "text": {"type": "string", "description": "The mined text as it appears in the article"},
+                  "tag_name": {"type": "string", "description": "Name of the first grounded concept; see tags for all of them"},
+                  "uri": {"type": "string", "description": "URI of the first grounded concept"},
+                  "tags": {"type": "array", "description": "Every grounded concept for this text. A relationship annotation carries both ends, e.g. the gene and the disease of a Gene Disease Relationship.", "items": {"type": "object", "properties": {"name": {"type": ["string", "null"]}, "uri": {"type": ["string", "null"]}}}},
+                  "tag_count": {"type": "integer", "description": "How many grounded concepts this text was mapped to"},
+                  "count": {"type": "integer", "description": "Number of mentions of this text in the article"},
+                  "sections": {"type": "array", "items": {"type": "string"}, "description": "Article sections the mentions appear in (Title, Abstract, Methods, Results, Discussion, Article)"},
+                  "providers": {"type": "array", "items": {"type": "string"}, "description": "Text-mining providers that produced the mentions, e.g. Europe PMC, Open Targets Platform"},
+                  "sub_types": {"type": "array", "items": {"type": "string"}, "description": "Annotation subType values, where upstream sends one"},
+                  "mentions": {"type": "array", "description": "Up to 5 occurrences, each with the sentence around it, its section and its provider", "items": {"type": "object", "properties": {"prefix": {"type": ["string", "null"]}, "exact": {"type": ["string", "null"]}, "postfix": {"type": ["string", "null"]}, "section": {"type": ["string", "null"]}, "provider": {"type": ["string", "null"]}, "annotation_id": {"type": ["string", "null"]}}}},
+                  "mentions_truncated": {"type": "boolean", "description": "True when the entity has more mentions than mentions carries"}
+                }
+              }}},
+            "annotation_counts": {"type": "object", "description": "Number of distinct entities per annotation type"},
+            "article_source": {"type": ["string", "null"], "description": "Which Europe PMC source the article came from (MED, PMC, PPR)"},
+            "ext_id": {"type": ["string", "null"], "description": "The article id in that source"},
+            "full_text_ids": {"type": "array", "items": {"type": "string"}, "description": "PMC ids whose full text was mined; empty when only the abstract was"},
+            "total_annotations": {"type": "integer", "description": "Annotations upstream returned before deduplication by mined text"},
+            "sections": {"type": "array", "items": {"type": "string"}, "description": "Every article section an annotation came from"},
+            "providers": {"type": "array", "items": {"type": "string"}, "description": "Every text-mining provider that contributed"}
           },
           "required": ["article_id", "annotations"]
         },
@@ -57,7 +78,7 @@
   },
   {
     "name": "EPMC_get_article_genes",
-    "description": "Get genes and proteins mentioned in a biomedical article, identified by text mining from Europe PMC. Returns gene/protein names with UniProt links and mention frequency. Useful for identifying which genes a paper discusses. Example: pmid='33332779' returns interleukin-6 receptor and other proteins.",
+    "description": "Get the complete deduplicated set of genes and proteins mentioned in a biomedical article, identified by Europe PMC text mining. Returns names, links, mention frequency, total_entities, and returned_entities without a hidden top-30 cap.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -88,10 +109,32 @@
           "properties": {
             "article_id": {"type": "string"},
             "pmcid": {"type": ["string", "null"]},
-            "annotations": {"type": "array"},
-            "annotation_counts": {"type": "object"},
+            "annotations": {"type": "array", "description": "Deduplicated entities of the requested type", "items": {
+                "type": "object",
+                "properties": {
+                  "text": {"type": "string", "description": "The mined text as it appears in the article"},
+                  "tag_name": {"type": "string", "description": "Name of the first grounded concept; see tags for all of them"},
+                  "uri": {"type": "string", "description": "URI of the first grounded concept"},
+                  "tags": {"type": "array", "description": "Every grounded concept for this text. A relationship annotation carries both ends, e.g. the gene and the disease of a Gene Disease Relationship.", "items": {"type": "object", "properties": {"name": {"type": ["string", "null"]}, "uri": {"type": ["string", "null"]}}}},
+                  "tag_count": {"type": "integer", "description": "How many grounded concepts this text was mapped to"},
+                  "count": {"type": "integer", "description": "Number of mentions of this text in the article"},
+                  "sections": {"type": "array", "items": {"type": "string"}, "description": "Article sections the mentions appear in (Title, Abstract, Methods, Results, Discussion, Article)"},
+                  "providers": {"type": "array", "items": {"type": "string"}, "description": "Text-mining providers that produced the mentions, e.g. Europe PMC, Open Targets Platform"},
+                  "sub_types": {"type": "array", "items": {"type": "string"}, "description": "Annotation subType values, where upstream sends one"},
+                  "mentions": {"type": "array", "description": "Up to 5 occurrences, each with the sentence around it, its section and its provider", "items": {"type": "object", "properties": {"prefix": {"type": ["string", "null"]}, "exact": {"type": ["string", "null"]}, "postfix": {"type": ["string", "null"]}, "section": {"type": ["string", "null"]}, "provider": {"type": ["string", "null"]}, "annotation_id": {"type": ["string", "null"]}}}},
+                  "mentions_truncated": {"type": "boolean", "description": "True when the entity has more mentions than mentions carries"}
+                }
+              }},
+            "annotation_counts": {"type": "object", "description": "Number of distinct entities per annotation type"},
             "total_entities": {"type": "integer"},
-            "entity_type": {"type": "string"}
+            "returned_entities": {"type": "integer", "description": "Entities in annotations; equal to total_entities, which this tool does not cap"},
+            "entity_type": {"type": "string"},
+            "article_source": {"type": ["string", "null"], "description": "Which Europe PMC source the article came from (MED, PMC, PPR)"},
+            "ext_id": {"type": ["string", "null"], "description": "The article id in that source"},
+            "full_text_ids": {"type": "array", "items": {"type": "string"}, "description": "PMC ids whose full text was mined; empty when only the abstract was"},
+            "total_annotations": {"type": "integer", "description": "Annotations upstream returned before deduplication by mined text"},
+            "sections": {"type": "array", "items": {"type": "string"}, "description": "Every article section an annotation came from"},
+            "providers": {"type": "array", "items": {"type": "string"}, "description": "Every text-mining provider that contributed"}
           },
           "required": ["article_id", "annotations"]
         },
@@ -107,7 +150,7 @@
   },
   {
     "name": "EPMC_get_article_diseases",
-    "description": "Get diseases mentioned in a biomedical article, identified by text mining from Europe PMC. Returns disease names with ontology links (EFO, HPO) and mention frequency. Example: pmid='33332779' returns COVID-19, pneumonia, etc.",
+    "description": "Get the complete deduplicated set of diseases mentioned in a biomedical article, identified by Europe PMC text mining. Returns disease names, ontology links, mention frequency, and accurate total/returned counts without a hidden top-30 cap.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -138,10 +181,32 @@
           "properties": {
             "article_id": {"type": "string"},
             "pmcid": {"type": ["string", "null"]},
-            "annotations": {"type": "array"},
-            "annotation_counts": {"type": "object"},
+            "annotations": {"type": "array", "description": "Deduplicated entities of the requested type", "items": {
+                "type": "object",
+                "properties": {
+                  "text": {"type": "string", "description": "The mined text as it appears in the article"},
+                  "tag_name": {"type": "string", "description": "Name of the first grounded concept; see tags for all of them"},
+                  "uri": {"type": "string", "description": "URI of the first grounded concept"},
+                  "tags": {"type": "array", "description": "Every grounded concept for this text. A relationship annotation carries both ends, e.g. the gene and the disease of a Gene Disease Relationship.", "items": {"type": "object", "properties": {"name": {"type": ["string", "null"]}, "uri": {"type": ["string", "null"]}}}},
+                  "tag_count": {"type": "integer", "description": "How many grounded concepts this text was mapped to"},
+                  "count": {"type": "integer", "description": "Number of mentions of this text in the article"},
+                  "sections": {"type": "array", "items": {"type": "string"}, "description": "Article sections the mentions appear in (Title, Abstract, Methods, Results, Discussion, Article)"},
+                  "providers": {"type": "array", "items": {"type": "string"}, "description": "Text-mining providers that produced the mentions, e.g. Europe PMC, Open Targets Platform"},
+                  "sub_types": {"type": "array", "items": {"type": "string"}, "description": "Annotation subType values, where upstream sends one"},
+                  "mentions": {"type": "array", "description": "Up to 5 occurrences, each with the sentence around it, its section and its provider", "items": {"type": "object", "properties": {"prefix": {"type": ["string", "null"]}, "exact": {"type": ["string", "null"]}, "postfix": {"type": ["string", "null"]}, "section": {"type": ["string", "null"]}, "provider": {"type": ["string", "null"]}, "annotation_id": {"type": ["string", "null"]}}}},
+                  "mentions_truncated": {"type": "boolean", "description": "True when the entity has more mentions than mentions carries"}
+                }
+              }},
+            "annotation_counts": {"type": "object", "description": "Number of distinct entities per annotation type"},
             "total_entities": {"type": "integer"},
-            "entity_type": {"type": "string"}
+            "returned_entities": {"type": "integer", "description": "Entities in annotations; equal to total_entities, which this tool does not cap"},
+            "entity_type": {"type": "string"},
+            "article_source": {"type": ["string", "null"], "description": "Which Europe PMC source the article came from (MED, PMC, PPR)"},
+            "ext_id": {"type": ["string", "null"], "description": "The article id in that source"},
+            "full_text_ids": {"type": "array", "items": {"type": "string"}, "description": "PMC ids whose full text was mined; empty when only the abstract was"},
+            "total_annotations": {"type": "integer", "description": "Annotations upstream returned before deduplication by mined text"},
+            "sections": {"type": "array", "items": {"type": "string"}, "description": "Every article section an annotation came from"},
+            "providers": {"type": "array", "items": {"type": "string"}, "description": "Every text-mining provider that contributed"}
           },
           "required": ["article_id", "annotations"]
         },
@@ -188,10 +253,32 @@
           "properties": {
             "article_id": {"type": "string"},
             "pmcid": {"type": ["string", "null"]},
-            "annotations": {"type": "array"},
-            "annotation_counts": {"type": "object"},
+            "annotations": {"type": "array", "description": "Deduplicated entities of the requested type", "items": {
+                "type": "object",
+                "properties": {
+                  "text": {"type": "string", "description": "The mined text as it appears in the article"},
+                  "tag_name": {"type": "string", "description": "Name of the first grounded concept; see tags for all of them"},
+                  "uri": {"type": "string", "description": "URI of the first grounded concept"},
+                  "tags": {"type": "array", "description": "Every grounded concept for this text. A relationship annotation carries both ends, e.g. the gene and the disease of a Gene Disease Relationship.", "items": {"type": "object", "properties": {"name": {"type": ["string", "null"]}, "uri": {"type": ["string", "null"]}}}},
+                  "tag_count": {"type": "integer", "description": "How many grounded concepts this text was mapped to"},
+                  "count": {"type": "integer", "description": "Number of mentions of this text in the article"},
+                  "sections": {"type": "array", "items": {"type": "string"}, "description": "Article sections the mentions appear in (Title, Abstract, Methods, Results, Discussion, Article)"},
+                  "providers": {"type": "array", "items": {"type": "string"}, "description": "Text-mining providers that produced the mentions, e.g. Europe PMC, Open Targets Platform"},
+                  "sub_types": {"type": "array", "items": {"type": "string"}, "description": "Annotation subType values, where upstream sends one"},
+                  "mentions": {"type": "array", "description": "Up to 5 occurrences, each with the sentence around it, its section and its provider", "items": {"type": "object", "properties": {"prefix": {"type": ["string", "null"]}, "exact": {"type": ["string", "null"]}, "postfix": {"type": ["string", "null"]}, "section": {"type": ["string", "null"]}, "provider": {"type": ["string", "null"]}, "annotation_id": {"type": ["string", "null"]}}}},
+                  "mentions_truncated": {"type": "boolean", "description": "True when the entity has more mentions than mentions carries"}
+                }
+              }},
+            "annotation_counts": {"type": "object", "description": "Number of distinct entities per annotation type"},
             "total_entities": {"type": "integer"},
-            "entity_type": {"type": "string"}
+            "returned_entities": {"type": "integer", "description": "Entities in annotations; equal to total_entities, which this tool does not cap"},
+            "entity_type": {"type": "string"},
+            "article_source": {"type": ["string", "null"], "description": "Which Europe PMC source the article came from (MED, PMC, PPR)"},
+            "ext_id": {"type": ["string", "null"], "description": "The article id in that source"},
+            "full_text_ids": {"type": "array", "items": {"type": "string"}, "description": "PMC ids whose full text was mined; empty when only the abstract was"},
+            "total_annotations": {"type": "integer", "description": "Annotations upstream returned before deduplication by mined text"},
+            "sections": {"type": "array", "items": {"type": "string"}, "description": "Every article section an annotation came from"},
+            "providers": {"type": "array", "items": {"type": "string"}, "description": "Every text-mining provider that contributed"}
           },
           "required": ["article_id", "annotations"]
         },
@@ -238,10 +325,32 @@
           "properties": {
             "article_id": {"type": "string"},
             "pmcid": {"type": ["string", "null"]},
-            "annotations": {"type": "array"},
-            "annotation_counts": {"type": "object"},
+            "annotations": {"type": "array", "description": "Deduplicated entities of the requested type", "items": {
+                "type": "object",
+                "properties": {
+                  "text": {"type": "string", "description": "The mined text as it appears in the article"},
+                  "tag_name": {"type": "string", "description": "Name of the first grounded concept; see tags for all of them"},
+                  "uri": {"type": "string", "description": "URI of the first grounded concept"},
+                  "tags": {"type": "array", "description": "Every grounded concept for this text. A relationship annotation carries both ends, e.g. the gene and the disease of a Gene Disease Relationship.", "items": {"type": "object", "properties": {"name": {"type": ["string", "null"]}, "uri": {"type": ["string", "null"]}}}},
+                  "tag_count": {"type": "integer", "description": "How many grounded concepts this text was mapped to"},
+                  "count": {"type": "integer", "description": "Number of mentions of this text in the article"},
+                  "sections": {"type": "array", "items": {"type": "string"}, "description": "Article sections the mentions appear in (Title, Abstract, Methods, Results, Discussion, Article)"},
+                  "providers": {"type": "array", "items": {"type": "string"}, "description": "Text-mining providers that produced the mentions, e.g. Europe PMC, Open Targets Platform"},
+                  "sub_types": {"type": "array", "items": {"type": "string"}, "description": "Annotation subType values, where upstream sends one"},
+                  "mentions": {"type": "array", "description": "Up to 5 occurrences, each with the sentence around it, its section and its provider", "items": {"type": "object", "properties": {"prefix": {"type": ["string", "null"]}, "exact": {"type": ["string", "null"]}, "postfix": {"type": ["string", "null"]}, "section": {"type": ["string", "null"]}, "provider": {"type": ["string", "null"]}, "annotation_id": {"type": ["string", "null"]}}}},
+                  "mentions_truncated": {"type": "boolean", "description": "True when the entity has more mentions than mentions carries"}
+                }
+              }},
+            "annotation_counts": {"type": "object", "description": "Number of distinct entities per annotation type"},
             "total_entities": {"type": "integer"},
-            "entity_type": {"type": "string"}
+            "returned_entities": {"type": "integer", "description": "Entities in annotations; equal to total_entities, which this tool does not cap"},
+            "entity_type": {"type": "string"},
+            "article_source": {"type": ["string", "null"], "description": "Which Europe PMC source the article came from (MED, PMC, PPR)"},
+            "ext_id": {"type": ["string", "null"], "description": "The article id in that source"},
+            "full_text_ids": {"type": "array", "items": {"type": "string"}, "description": "PMC ids whose full text was mined; empty when only the abstract was"},
+            "total_annotations": {"type": "integer", "description": "Annotations upstream returned before deduplication by mined text"},
+            "sections": {"type": "array", "items": {"type": "string"}, "description": "Every article section an annotation came from"},
+            "providers": {"type": "array", "items": {"type": "string"}, "description": "Every text-mining provider that contributed"}
           },
           "required": ["article_id", "annotations"]
         },

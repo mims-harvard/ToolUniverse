@@ -332,3 +332,131 @@ jobs:
             echo "- sha256: \`$LOCAL\`"
             echo "- started and completed an MCP handshake on Linux and Windows before upload"
           } >> "$GITHUB_STEP_SUMMARY"
+
+  # The release body used to be hand-written, and that is how it came to
+  # advertise 1.4.1 and a SHA256 of a bundle three months gone while the asset
+  # under it was 1.5.12. A stale version string is cosmetic; a stale checksum is
+  # not. Anyone who verified the download the way the body told them to got a
+  # mismatch and the only correct reading of a mismatch is "these bytes are not
+  # the bytes the project published" -- so the people doing the careful thing
+  # were the ones handed a false tamper signal, and the people who skipped the
+  # check saw nothing wrong.
+  #
+  # So nothing here is written by hand. This job reads the asset that is
+  # actually being served, derives the version and the digest from those bytes,
+  # publishes the digest as a file next to them, and rewrites the body from
+  # what it measured.
+  #
+  # It runs on every push, not only when the bundle was rebuilt: the failure
+  # was the body drifting from an asset nobody touched, so a job that only runs
+  # on a rebuild cannot correct it. `always()` covers the skipped-publish case,
+  # and the gate is `check` having succeeded -- if the repository's own version
+  # could not be read, this has nothing to compare against.
+  describe:
+    name: Say what is published, from the bytes
+    needs: [check, publish]
+    if: always() && needs.check.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # the release body and the checksum asset
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Describe the published bundle
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+
+          URL="https://github.com/$REPO/releases/download/mcpb/tooluniverse.mcpb"
+          # The CDN can serve the previous bytes for a short window after a
+          # --clobber, and describing those would reintroduce exactly the drift
+          # this job exists to remove. The publish job has already verified the
+          # round trip when it ran, so a retry here is about freshness, not
+          # about trusting the upload.
+          for attempt in 1 2 3 4 5; do
+            if curl -fsSL --retry 2 -o /tmp/published.mcpb "$URL"; then break; fi
+            echo "download failed (attempt $attempt)"
+            sleep $((attempt * 10))
+            if [ "$attempt" = 5 ]; then
+              echo "::error::could not download the published bundle"
+              exit 1
+            fi
+          done
+
+          SHA=$(sha256sum /tmp/published.mcpb | cut -d' ' -f1)
+          SIZE=$(stat -c%s /tmp/published.mcpb)
+          read -r VERSION LOCKED <<<"$(python3 -c "
+          import json, re, zipfile
+          z = zipfile.ZipFile('/tmp/published.mcpb')
+          version = json.loads(z.read('manifest.json'))['version']
+          try:
+              lock = z.read('uv.lock').decode()
+              locked = re.search(r'name = \"tooluniverse\"\nversion = \"([^\"]+)\"', lock).group(1)
+          except Exception:
+              locked = '?'
+          print(version, locked)
+          ")"
+          echo "published: $VERSION (installs $LOCKED), $SIZE bytes, sha256 $SHA"
+
+          # Publishing the digest as a file is the part that cannot go stale:
+          # it is written from the same bytes in the same step, and
+          # `sha256sum -c` consumes it directly, so nobody has to compare two
+          # strings by eye.
+          printf '%s  tooluniverse.mcpb\n' "$SHA" > /tmp/tooluniverse.mcpb.sha256
+          gh release upload mcpb /tmp/tooluniverse.mcpb.sha256 --repo "$REPO" --clobber
+
+          # The body is a rendering of the measurements above. The only prose
+          # that survives from release to release is the part that is true of
+          # every release -- how to install it and what the first launch does.
+          cat > /tmp/body.md <<EOF
+          ToolUniverse Desktop extension (MCPB) — **$VERSION**
+
+          This release tag always carries the current bundle. The asset, this text
+          and the checksum below are rewritten together from the published file on
+          every release, so they cannot disagree.
+
+          | | |
+          |---|---|
+          | version | \`$VERSION\` |
+          | installs \`tooluniverse\` | \`$LOCKED\` |
+          | size | $SIZE bytes |
+          | sha256 | \`$SHA\` |
+
+          Verify the download:
+
+          \`\`\`
+          curl -LO $URL
+          curl -LO $URL.sha256
+          sha256sum -c tooluniverse.mcpb.sha256
+          \`\`\`
+
+          Install it by opening \`tooluniverse.mcpb\` with Claude Desktop, then
+          enable ToolUniverse under **+ → Connectors** in your chat.
+
+          - The bundle runs on Python 3.12, chosen for both install and launch. A
+            different system Python can stay installed.
+          - The first install downloads dependencies and can take a while on a slow
+            connection. Later launches reuse the prepared environment.
+          - Requires a Claude Desktop client with MCPB UV runtime support.
+
+          Every bundle is started and completed an MCP handshake on Linux and
+          Windows before it was uploaded. Release notes for the Python package are
+          under [\`v$VERSION\`](https://github.com/$REPO/releases/tag/v$VERSION).
+          EOF
+          # The heredoc above is indented for readability; strip it.
+          sed -i 's/^          //' /tmp/body.md
+
+          gh release edit mcpb --repo "$REPO" \
+            --title "ToolUniverse MCPB $VERSION" \
+            --notes-file /tmp/body.md
+
+          {
+            echo "## MCPB release body synced"
+            echo
+            echo "- version: \`$VERSION\` (installs \`$LOCKED\`)"
+            echo "- sha256: \`$SHA\`"
+            echo "- checksum published as \`tooluniverse.mcpb.sha256\`"
+          } >> "$GITHUB_STEP_SUMMARY"

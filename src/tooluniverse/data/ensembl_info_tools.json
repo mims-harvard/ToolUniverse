@@ -1,7 +1,7 @@
 [
   {
     "name": "Ensembl_get_assembly_info",
-    "description": "Get genome assembly metadata for a species from the Ensembl REST API. Returns assembly name, accession, version history, chromosome karyotype with sizes, genebuild date, golden path length, and available coordinate system versions. Essential for interpreting genomic coordinates and understanding assembly composition. Example: 'homo_sapiens' returns GRCh38.p14, assembly date 2013-12, genebuild May 2025, 194 top-level regions, karyotype chromosomes 1-22 plus X and Y.",
+    "description": "Get genome assembly metadata for a species from the Ensembl REST API. Returns assembly name, accession, version history, the complete chromosome karyotype with sizes, genebuild date, golden path length, and available coordinate system versions. Chromosomes are recognized from both Ensembl's coord_system and karyotype fields, including assemblies whose regions are labeled primary_assembly. Essential for interpreting genomic coordinates and understanding assembly composition.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -95,6 +95,10 @@
               "type": "integer",
               "description": "Total number of top-level regions"
             },
+            "total_chromosomes": {
+              "type": "integer",
+              "description": "Number of chromosome records returned without truncation"
+            },
             "chromosomes": {
               "type": "array",
               "items": {
@@ -107,11 +111,74 @@
                   "length": {
                     "type": "integer",
                     "description": "Chromosome length in bp"
+                  },
+                  "coord_system": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Ensembl's coordinate system for the region. The chromosome filter reads this, and a region admitted through the karyotype branch instead can carry something else"
                   }
                 }
               },
-              "description": "Chromosomes with lengths (max 30)"
+              "description": "Complete chromosome list with lengths"
+            },
+            "other_regions": {
+              "type": "array",
+              "description": "Scaffolds and other non-chromosomal top-level regions, longest first. GRCh38's 194 regions are 25 chromosomes and 169 scaffolds, and no tool in this family returned the 169",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Region name, e.g. KI270728.1"
+                  },
+                  "length": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "description": "Length in bases"
+                  },
+                  "coord_system": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "e.g. scaffold"
+                  }
+                }
+              }
+            },
+            "other_regions_returned": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "How many are in other_regions"
+            },
+            "total_other_regions": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "How many the assembly has"
+            },
+            "other_regions_truncated": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "True when OTHER_REGIONS_PER_ASSEMBLY applied"
             }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
         {
@@ -130,13 +197,26 @@
   },
   {
     "name": "Ensembl_get_species_info",
-    "description": "Search and list species available in the Ensembl database with their genome assembly information. Returns species name, common name, taxonomy ID, current assembly version, and Ensembl division. Supports filtering by species name, common name, or taxonomy ID. Useful for discovering which genomes are available and their assembly versions before querying other Ensembl endpoints. Example: searching 'mouse' returns Mus musculus (taxon 10090, assembly GRCm39) plus related species.",
+    "description": "Search and page through species available in the Ensembl database with their genome assembly information. Returns true total and filtered-match counts plus explicit pagination metadata, so broad queries do not silently stop at the first 50 species. Supports filtering by species name, common name, or taxonomy ID.",
     "parameter": {
       "type": "object",
       "properties": {
         "search": {
           "type": "string",
           "description": "Search term to filter species. Can be a species name ('mus_musculus'), common name ('mouse'), display name ('Mouse'), or taxonomy ID ('10090'). Leave empty to list all 348+ species."
+        },
+        "limit": {
+          "type": "integer",
+          "default": 50,
+          "minimum": 1,
+          "maximum": 500,
+          "description": "Maximum matched species to return on this page."
+        },
+        "offset": {
+          "type": "integer",
+          "default": 0,
+          "minimum": 0,
+          "description": "Zero-based offset into the filtered species list."
         }
       },
       "required": []
@@ -164,7 +244,11 @@
             },
             "matched_species": {
               "type": "integer",
-              "description": "Number of species matching search"
+              "description": "True number of species matching the search before pagination"
+            },
+            "returned_species": {
+              "type": "integer",
+              "description": "Number of species returned on this page"
             },
             "search_term": {
               "type": [
@@ -240,11 +324,48 @@
                       "null"
                     ],
                     "description": "Strain collection name"
+                  },
+                  "groups": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Which Ensembl data sets exist for the species -- core, variation, funcgen, rnaseq, compara. The row said only which division the species is in, so 'can I get variation data for this species' had to be answered by trying it."
+                  },
+                  "release": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "description": "The Ensembl release the entry is from, so an assembly can be pinned to a version"
                   }
                 }
               },
-              "description": "Matched species (max 50)"
+              "description": "Matched species on the requested page"
+            },
+            "limit": {
+              "type": "integer"
+            },
+            "offset": {
+              "type": "integer"
+            },
+            "has_more": {
+              "type": "boolean"
+            },
+            "truncated": {
+              "type": "boolean"
+            },
+            "next_offset": {
+              "type": [
+                "integer",
+                "null"
+              ]
             }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
         {

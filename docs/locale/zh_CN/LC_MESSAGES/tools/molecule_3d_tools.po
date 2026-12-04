@@ -28,13 +28,13 @@ msgstr "分子3D工具"
 msgid ""
 "**Configuration File**: ``molecule_3d_tools.json`` **Tool Type**: Local "
 "**Tools Count**: 1"
-msgstr "**配置文件**: ``molecule_3d_tools.json`` **工具类型**: 本地 **工具数量**: 1"
+msgstr "**配置文件**: ``molecule_3d_tools.json`` **\\ 工具类型**: 本地 **\\ 工具数量**: 1"
 
 #: ../../tools/molecule_3d_tools.rst:8 2a75254b06db48dc943bc85b68fd6685
 msgid ""
 "This page contains all tools defined in the ``molecule_3d_tools.json`` "
 "configuration file."
-msgstr "此页面包含在``molecule_3d_tools.json``配置文件中定义的所有工具。"
+msgstr "此页面包含在``molecule_3d_tools.json``\\ 配置文件中定义的所有工具。"
 
 #: ../../tools/molecule_3d_tools.rst:11 d46b9492299247f38d074d9a443a5107
 msgid "Available Tools"
@@ -42,7 +42,7 @@ msgstr "可用工具"
 
 #: ../../tools/molecule_3d_tools.rst:14 4f292234a9924871a9af08515368f780
 msgid "**visualize_molecule_3d** (Type: Molecule3DTool)"
-msgstr "**visualize_molecule_3d**（类型：Molecule3DTool）"
+msgstr "**visualize_molecule_3d**\\ （类型：Molecule3DTool）"
 
 #: ../../tools/molecule_3d_tools.rst:16 5ed4b26f06544ebab67efbf95331ef34
 msgid ""
@@ -72,7 +72,7 @@ msgid ""
 "Supports SMILES, MOL files, SDF content, and various visualization styles "
 "with interactive 3D viewing capabilities."
 msgstr ""
-"**描述**：使用RDKit和py3Dmol可视化3D分子结构。支持SMILES、MOL文件、SDF内容以及多种可视化样式，并提供交互式3D查看功能。"
+"**描述**\\ ：使用RDKit和py3Dmol可视化3D分子结构。支持SMILES、MOL文件、SDF内容以及多种可视化样式，并提供交互式3D查看功能。"
 
 #: ../../tools/molecule_3d_tools.rst:26 84f0121d3f124be69f5c5c477284e991
 msgid "**Parameters:**"
@@ -81,51 +81,51 @@ msgstr "**参数：**"
 #: ../../tools/molecule_3d_tools.rst:28 a97835b56ac548c4af96a9ac706f467b
 msgid ""
 "``smiles`` (string) (required) SMILES string representation of the molecule"
-msgstr "``smiles``（字符串）（必需）分子结构的SMILES字符串表示形式"
+msgstr "``smiles``\\ （字符串）（必需）分子结构的SMILES字符串表示形式"
 
 #: ../../tools/molecule_3d_tools.rst:31 3006a60f5bf846ed8345c80a9dbea954
 msgid "``mol_content`` (string) (required) MOL file content as string"
-msgstr "``mol_content``（字符串）（必填）作为字符串的MOL文件内容"
+msgstr "``mol_content``\\ （字符串）（必填）作为字符串的MOL文件内容"
 
 #: ../../tools/molecule_3d_tools.rst:34 151271f418184224a25ea54d34588f59
 msgid "``sdf_content`` (string) (required) SDF file content as string"
-msgstr "``sdf_content``（字符串）（必需）作为字符串的SDF文件内容"
+msgstr "``sdf_content``\\ （字符串）（必需）作为字符串的SDF文件内容"
 
 #: ../../tools/molecule_3d_tools.rst:37 4ab647b4e552435db301024cf6ac438d
 msgid "``style`` (string) (optional) Visualization style"
-msgstr "``style``（字符串）（可选）可视化样式"
+msgstr "``style``\\ （字符串）（可选）可视化样式"
 
 #: ../../tools/molecule_3d_tools.rst:40 692ffc0377de426d9e01be722e1455c0
 msgid "``color_scheme`` (string) (optional) Color scheme for the molecule"
-msgstr "``color_scheme``（字符串）（可选）分子颜色方案"
+msgstr "``color_scheme``\\ （字符串）（可选）分子颜色方案"
 
 #: ../../tools/molecule_3d_tools.rst:43 61a79f743d524aa4b676bd700e69b83d
 msgid "``width`` (integer) (optional) Width of the visualization in pixels"
-msgstr "``width``（整数）（可选）可视化的宽度（单位：像素）"
+msgstr "``width``\\ （整数）（可选）可视化的宽度（单位：像素）"
 
 #: ../../tools/molecule_3d_tools.rst:46 8d3fc30382b846258d9333afde2d1650
 msgid "``height`` (integer) (optional) Height of the visualization in pixels"
-msgstr "``height``（整数）（可选）可视化的高度，单位为像素"
+msgstr "``height``\\ （整数）（可选）可视化的高度，单位为像素"
 
 #: ../../tools/molecule_3d_tools.rst:49 059fac1e6df440aa8b3f553e5713e381
 msgid "``show_hydrogens`` (boolean) (optional) Whether to show hydrogen atoms"
-msgstr "``show_hydrogens``（布尔值）（可选）是否显示氢原子"
+msgstr "``show_hydrogens``\\ （布尔值）（可选）是否显示氢原子"
 
 #: ../../tools/molecule_3d_tools.rst:52 aed34032331844e09f4b9d81d4d2e4bb
 msgid ""
 "``show_surface`` (boolean) (optional) Whether to show molecular surface"
-msgstr "``show_surface``（布尔值）（可选）是否显示分子表面"
+msgstr "``show_surface``\\ （布尔值）（可选）是否显示分子表面"
 
 #: ../../tools/molecule_3d_tools.rst:55 958cb177a39446738d5638e43b2033f4
 msgid ""
 "``generate_conformers`` (boolean) (optional) Whether to generate multiple "
 "conformers"
-msgstr "``generate_conformers``（布尔值）（可选）是否生成多个构象"
+msgstr "``generate_conformers``\\ （布尔值）（可选）是否生成多个构象"
 
 #: ../../tools/molecule_3d_tools.rst:58 6f53a439b5f34873adb4e32c44efcb39
 msgid ""
 "``conformer_count`` (integer) (optional) Number of conformers to generate"
-msgstr "``conformer_count``（整数）（可选）生成构象体的数量"
+msgstr "``conformer_count``\\ （整数）（可选）生成构象体的数量"
 
 #: ../../tools/molecule_3d_tools.rst:61 940e9712efea4f9a9d0855293112208b
 msgid "**Example Usage:**"

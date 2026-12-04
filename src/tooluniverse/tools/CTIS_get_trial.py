@@ -1,7 +1,7 @@
 """
 CTIS_get_trial
 
-Retrieve a single EU CTIS clinical trial by its CT number (format like '2022-503001-38-01'). Retu...
+Retrieve complete top-level public CTIS trial metadata by CT number, including human-readable and...
 """
 
 from typing import Any, Optional, Callable
@@ -14,9 +14,9 @@ def CTIS_get_trial(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
-    Retrieve a single EU CTIS clinical trial by its CT number (format like '2022-503001-38-01'). Retu...
+    Retrieve complete top-level public CTIS trial metadata by CT number, including human-readable and...
 
     Parameters
     ----------
@@ -31,7 +31,7 @@ def CTIS_get_trial(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

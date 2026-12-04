@@ -1,7 +1,7 @@
 """
 HGNC_search_genes
 
-Search for human genes in HGNC by symbol, name, or alias. Supports wildcards (e.g., 'BRCA*' finds...
+Search HGNC by symbol, name, alias, previous symbol, external ID, or location. Wildcards are supp...
 """
 
 from typing import Any, Optional, Callable
@@ -15,9 +15,9 @@ def HGNC_search_genes(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> list[Any] | dict[str, Any]:
     """
-    Search for human genes in HGNC by symbol, name, or alias. Supports wildcards (e.g., 'BRCA*' finds...
+    Search HGNC by symbol, name, alias, previous symbol, external ID, or location. Wildcards are supp...
 
     Parameters
     ----------
@@ -34,7 +34,7 @@ def HGNC_search_genes(
 
     Returns
     -------
-    Any
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

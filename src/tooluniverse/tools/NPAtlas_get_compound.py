@@ -1,7 +1,7 @@
 """
 NPAtlas_get_compound
 
-Get the full NPAtlas record for a microbial natural product by its NPAID (e.g. 'NPA000001'): name...
+Get a lossless NPAtlas compound record by NPAID. data includes a convenient normalized projection...
 """
 
 from typing import Any, Optional, Callable
@@ -14,9 +14,9 @@ def NPAtlas_get_compound(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
-    Get the full NPAtlas record for a microbial natural product by its NPAID (e.g. 'NPA000001'): name...
+    Get a lossless NPAtlas compound record by NPAID. data includes a convenient normalized projection...
 
     Parameters
     ----------
@@ -31,7 +31,7 @@ def NPAtlas_get_compound(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

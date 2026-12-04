@@ -26,7 +26,7 @@ import requests
 from lxml import etree
 
 from .base_tool import BaseTool
-from .http_utils import request_with_retry
+from .http_utils import bot_challenge, request_with_retry
 from .tool_registry import register_tool
 
 _URL = "https://www.conoserver.org/download/conoserver_protein.xml.gz"
@@ -160,6 +160,15 @@ def _load_entries() -> List[Dict[str, Any]]:
         _RetryableGet, "GET", _URL, timeout=_TIMEOUT, max_attempts=3
     )
     resp.raise_for_status()
+    # A browser check is served in place of the export with a 2xx status, so
+    # raise_for_status() lets it through and gzip.decompress is the first
+    # thing to notice -- as "Not a gzipped file (b'<h')", which reads like a
+    # corrupt download. Measured 2026-11-28: conoserver.org answers this URL
+    # with HTTP 202 and 204 bytes of Sucuri sgcaptcha HTML. Naming the wall is
+    # the difference between waiting for the site and hunting for a bug here.
+    wall = bot_challenge(resp)
+    if wall:
+        raise ValueError(f"ConoServer is unreachable: {wall}.")
     xml_text = gzip.decompress(resp.content).decode("utf-8", "replace")
     parser = etree.XMLParser(recover=True, huge_tree=True, resolve_entities=False)
     root = etree.fromstring(_sanitize_xml(xml_text).encode("utf-8"), parser=parser)
@@ -305,11 +314,15 @@ class ConoServerSearchConopeptidesTool(BaseTool):
             )
 
         limit = arguments.get("limit", 25)
+        offset = arguments.get("offset", 0)
         try:
             limit = int(limit)
+            offset = int(offset)
         except (TypeError, ValueError):
             limit = 25
+            offset = 0
         limit = max(1, min(200, limit))
+        offset = max(0, offset)
 
         try:
             entries = _load_entries()
@@ -325,12 +338,18 @@ class ConoServerSearchConopeptidesTool(BaseTool):
             )
         ]
 
+        page = matched[offset : offset + limit]
+        has_more = offset + len(page) < len(matched)
         return {
             "status": "success",
             "data": {
                 "count": len(matched),
-                "returned": min(len(matched), limit),
-                "results": matched[:limit],
+                "returned": len(page),
+                "offset": offset,
+                "has_more": has_more,
+                "truncated": has_more,
+                "next_offset": offset + len(page) if has_more else None,
+                "results": page,
             },
             "metadata": {
                 "source": "ConoServer",
@@ -340,5 +359,9 @@ class ConoServerSearchConopeptidesTool(BaseTool):
                 },
                 "total_matched": len(matched),
                 "limit": limit,
+                "offset": offset,
+                "has_more": has_more,
+                "truncated": has_more,
+                "next_offset": offset + len(page) if has_more else None,
             },
         }

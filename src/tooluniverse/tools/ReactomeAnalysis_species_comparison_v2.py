@@ -11,12 +11,13 @@ from ._shared_client import get_shared_client
 def ReactomeAnalysis_species_comparison_v2(
     species: int,
     source_species: Optional[str] = None,
-    page_size: Optional[int] = None,
+    page_size: Optional[int] = 20,
+    page: Optional[int] = 1,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
     True cross-species pathway comparison (analysis type=SPECIES_COMPARISON). Compares one species' p...
 
@@ -28,6 +29,8 @@ def ReactomeAnalysis_species_comparison_v2(
         Source species name in Reactome lowerCamelCase form (default 'homoSapiens'). ...
     page_size : int
         Number of pathways to return (default 20, max 50).
+    page : int
+        One-based pathway result page.
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -37,7 +40,7 @@ def ReactomeAnalysis_species_comparison_v2(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 
@@ -48,6 +51,7 @@ def ReactomeAnalysis_species_comparison_v2(
             "species": species,
             "source_species": source_species,
             "page_size": page_size,
+            "page": page,
         }.items()
         if v is not None
     }

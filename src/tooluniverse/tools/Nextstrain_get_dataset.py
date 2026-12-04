@@ -1,7 +1,7 @@
 """
 Nextstrain_get_dataset
 
-Get metadata and phylogenetic summary for a Nextstrain pathogen dataset. Returns title, last upda...
+Get metadata and phylogenetic summary for a Nextstrain pathogen dataset. Returns title, update da...
 """
 
 from typing import Any, Optional, Callable
@@ -14,9 +14,9 @@ def Nextstrain_get_dataset(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
-    Get metadata and phylogenetic summary for a Nextstrain pathogen dataset. Returns title, last upda...
+    Get metadata and phylogenetic summary for a Nextstrain pathogen dataset. Returns title, update da...
 
     Parameters
     ----------
@@ -31,7 +31,7 @@ def Nextstrain_get_dataset(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

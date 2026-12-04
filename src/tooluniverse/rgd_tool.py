@@ -19,6 +19,22 @@ from .tool_registry import register_tool
 RGD_BASE = "https://rest.rgd.mcw.edu/rgdws"
 
 
+def _paginate(items, arguments: Dict[str, Any], default_limit: int):
+    limit = int(arguments.get("limit", default_limit))
+    offset = int(arguments.get("offset", 0))
+    page = items[offset : offset + limit]
+    next_offset = offset + len(page)
+    has_more = next_offset < len(items)
+    return page, {
+        "limit": limit,
+        "offset": offset,
+        "returned": len(page),
+        "has_more": has_more,
+        "truncated": has_more,
+        "next_offset": next_offset if has_more else None,
+    }
+
+
 @register_tool("RGDTool")
 class RGDTool(BaseTool):
     """
@@ -146,7 +162,27 @@ class RGDTool(BaseTool):
                     "symbol": r.get("symbol"),
                     "name": r.get("name"),
                     "species": r.get("species"),
-                    "synonyms": r.get("synonyms", [])[:5],
+                    "synonyms": r.get("synonyms", []) or [],
+                    "synonym_count": len(r.get("synonyms", []) or []),
+                    # The diseases the hit is associated with -- 113 across one
+                    # page of results -- which is most of why a caller
+                    # searches for a gene in RGD, and the descriptions that
+                    # say what it does.
+                    "diseases": r.get("diseases") or [],
+                    "disease_count": len(r.get("diseases") or []),
+                    "description": r.get("geneDescription"),
+                    "automated_description": r.get("automatedGeneDescription"),
+                    "so_term_name": r.get("soTermName"),
+                    # The gene in other databases. The search answers 528
+                    # gene cross-references and 236 record ones, and a result
+                    # without them cannot be followed anywhere.
+                    "cross_references": r.get("crossReferences") or [],
+                    "gene_cross_references": r.get("geneCrossReferences") or [],
+                    # What else RGD holds for this gene, which is how a caller
+                    # knows whether to ask for annotations or orthologs next.
+                    "related_data": r.get("relatedData") or [],
+                    "search_score": r.get("score"),
+                    "category": r.get("category"),
                 }
             )
             if len(genes) >= int(limit):
@@ -191,8 +227,9 @@ class RGDTool(BaseTool):
 
         aspect_counts = Counter(d.get("aspect", "?") for d in data)
 
+        page, paging = _paginate(data, arguments, 50)
         annotations = []
-        for ann in data[:50]:
+        for ann in page:
             annotations.append(
                 {
                     "term": ann.get("term"),
@@ -201,7 +238,26 @@ class RGDTool(BaseTool):
                     "aspect": ann.get("aspect"),
                     "evidence": ann.get("evidence"),
                     "data_src": ann.get("dataSrc"),
-                    "notes": (ann.get("notes") or "")[:200],
+                    "notes": ann.get("notes") or "",
+                    # WHAT the annotation is on, and WHAT SUPPORTS it. The row
+                    # carried the term and the evidence code and neither the
+                    # object nor the reference, so an annotation could not be
+                    # attributed or cited -- 1,114 of them on one gene.
+                    "object_symbol": ann.get("objectSymbol"),
+                    "object_name": ann.get("objectName"),
+                    "annotated_object_rgd_id": ann.get("annotatedObjectRgdId"),
+                    "reference_rgd_id": ann.get("refRgdId"),
+                    "with_from": ann.get("withInfo") or ann.get("associatedWith"),
+                    "qualifier2": ann.get("qualifier2"),
+                    # An annotation made against an allele or a specific
+                    # molecular entity is not the same claim as one against
+                    # the gene.
+                    "alteration": ann.get("alteration"),
+                    "alteration_location": ann.get("alterationLocation"),
+                    "molecular_entity": ann.get("molecularEntity"),
+                    "annotation_extension": ann.get("annotationExtension"),
+                    "created_date": ann.get("createdDate"),
+                    "last_modified_date": ann.get("lastModifiedDate"),
                 }
             )
 
@@ -219,8 +275,8 @@ class RGDTool(BaseTool):
             "data": annotations,
             "metadata": {
                 "rgd_id": rgd_id,
-                "total_annotations": len(data) if not aspect else len(annotations),
-                "returned": len(annotations),
+                "total_annotations": len(data),
+                **paging,
                 "aspect_counts": {
                     aspect_labels.get(k, k): v for k, v in aspect_counts.items()
                 },
@@ -267,6 +323,21 @@ class RGDTool(BaseTool):
                     "species": species_map.get(
                         o.get("speciesTypeKey"), str(o.get("speciesTypeKey"))
                     ),
+                    # What the ortholog IS, and how well it is annotated.
+                    # `type` separates a protein-coding ortholog from a
+                    # pseudogene, `refSeqStatus` says whether the RefSeq
+                    # record is VALIDATED or only PREDICTED, and `soAccId` is
+                    # the Sequence Ontology class.
+                    "type": o.get("type"),
+                    "so_acc_id": o.get("soAccId"),
+                    "refseq_status": o.get("refSeqStatus"),
+                    "ncbi_annotation_status": o.get("ncbiAnnotStatus"),
+                    "description": o.get("description") or o.get("mergedDescription"),
+                    "agr_description": o.get("agrDescription"),
+                    "ensembl_gene_symbol": o.get("ensemblGeneSymbol"),
+                    "ensembl_gene_type": o.get("ensemblGeneType"),
+                    "nomenclature_source": o.get("nomenSource"),
+                    "notes": o.get("notes"),
                 }
             )
 
@@ -323,8 +394,9 @@ class RGDTool(BaseTool):
         if not isinstance(data, list):
             data = [data] if data else []
 
+        page, paging = _paginate(data, arguments, 100)
         qtls = []
-        for q in data[:100]:
+        for q in page:
             qtls.append(
                 {
                     "rgd_id": q.get("rgdId"),
@@ -335,6 +407,22 @@ class RGDTool(BaseTool):
                     "p_value": q.get("pvalue"),
                     "variance": q.get("variance"),
                     "inheritance_type": q.get("inheritanceType"),
+                    # WHERE the QTL is. A QTL is defined by its flanking
+                    # markers and its peak, and the row gave a chromosome: the
+                    # flank and peak marker ids (and their rs ids) are what
+                    # place it on the genome and let two studies' QTLs be
+                    # compared.
+                    "flank1_rgd_id": q.get("flank1RgdId"),
+                    "flank2_rgd_id": q.get("flank2RgdId"),
+                    "peak_rgd_id": q.get("peakRgdId"),
+                    "flank1_rs_id": q.get("flank1RsId"),
+                    "flank2_rs_id": q.get("flank2RsId"),
+                    "peak_rs_id": q.get("peakRsId"),
+                    "peak_offset": q.get("peakOffset"),
+                    "p_value_mlog": q.get("pValueMlog"),
+                    "most_significant_cmo_term": q.get("mostSignificantCmoTerm"),
+                    "notes": q.get("notes"),
+                    "source_url": q.get("sourceUrl"),
                 }
             )
 
@@ -348,7 +436,7 @@ class RGDTool(BaseTool):
                 "map_key": int(map_key),
                 "assembly": self._SPECIES_BY_MAP_KEY.get(int(map_key), str(map_key)),
                 "total_qtls": len(data),
-                "returned": len(qtls),
+                **paging,
                 "source": "RGD",
             },
         }
@@ -411,8 +499,9 @@ class RGDTool(BaseTool):
             if not isinstance(data, list):
                 data = [data] if data else []
 
+            page, paging = _paginate(data, arguments, 100)
             genes = []
-            for entry in data[:100]:
+            for entry in page:
                 gene = entry.get("gene") or {}
                 genes.append(
                     {
@@ -437,7 +526,7 @@ class RGDTool(BaseTool):
                     "stop": int(stop),
                     "map_key": int(map_key),
                     "total_genes": len(data),
-                    "returned": len(genes),
+                    **paging,
                     "source": "RGD",
                 },
             }

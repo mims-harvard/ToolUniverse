@@ -12,11 +12,12 @@ def Alliance_get_gene_orthologs(
     gene_id: str,
     stringency: Optional[str] = None,
     limit: Optional[int] = None,
+    page: Optional[int] = 1,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
     Get orthologs and paralogs of a gene across model organisms via the Alliance of Genome Resources ...
 
@@ -28,6 +29,8 @@ def Alliance_get_gene_orthologs(
         Ortholog stringency filter: 'stringent' (default), 'moderate', or 'all'.
     limit : int
         Max results per category (default 20, max 100).
+    page : int
+        One-based page number shared by the ortholog and paralog queries. Continue wi...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -37,7 +40,7 @@ def Alliance_get_gene_orthologs(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 
@@ -48,6 +51,7 @@ def Alliance_get_gene_orthologs(
             "gene_id": gene_id,
             "stringency": stringency,
             "limit": limit,
+            "page": page,
         }.items()
         if v is not None
     }

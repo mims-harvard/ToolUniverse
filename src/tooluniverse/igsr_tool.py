@@ -21,6 +21,54 @@ from .tool_registry import register_tool
 IGSR_BASE_URL = "https://www.internationalgenome.org/api/beta"
 
 
+def _pagination_arguments(
+    arguments: Dict[str, Any], *, default_limit: int
+) -> tuple[int | None, int | None, str | None]:
+    """Validate IGSR's real 500-record page boundary without clamping."""
+    raw_limit = arguments.get("limit", default_limit)
+    raw_offset = arguments.get("offset", 0)
+    try:
+        if isinstance(raw_limit, bool) or isinstance(raw_offset, bool):
+            raise ValueError
+        limit = int(raw_limit)
+        offset = int(raw_offset)
+        if isinstance(raw_limit, float) and not raw_limit.is_integer():
+            raise ValueError
+        if isinstance(raw_offset, float) and not raw_offset.is_integer():
+            raise ValueError
+        if not 1 <= limit <= 500 or offset < 0:
+            raise ValueError
+    except (TypeError, ValueError):
+        return None, None, "limit must be 1-500 and offset must be non-negative"
+    return limit, offset, None
+
+
+def _data_collections(record: dict) -> list:
+    """The data collections a population or sample belongs to.
+
+    `dataTypes` says whether alignments, variants or sequence exist;
+    `alignment` and `variants` name the sequencing behind each; and
+    `dataReusePolicy` is the document that governs using them. The population
+    search returned none of it, while the sample search beside it read the
+    same block for its titles alone.
+    """
+    out = []
+    for collection in record.get("dataCollections") or []:
+        if not isinstance(collection, dict):
+            continue
+        out.append(
+            {
+                "title": collection.get("title"),
+                "data_types": [t for t in (collection.get("dataTypes") or []) if t],
+                "alignment": [a for a in (collection.get("alignment") or []) if a],
+                "variants": [v for v in (collection.get("variants") or []) if v],
+                "sequence": [q for q in (collection.get("sequence") or []) if q],
+                "data_reuse_policy": collection.get("dataReusePolicy"),
+            }
+        )
+    return out
+
+
 @register_tool("IGSRTool")
 class IGSRTool(BaseTool):
     """
@@ -102,12 +150,19 @@ class IGSRTool(BaseTool):
         """Search 1000 Genomes populations by superpopulation or name."""
         superpopulation = arguments.get("superpopulation")
         query_text = arguments.get("query")
-        limit = min(int(arguments.get("limit", 25)), 100)
+        limit, offset, pagination_error = _pagination_arguments(
+            arguments, default_limit=25
+        )
+        if pagination_error:
+            return {"status": "error", "error": pagination_error}
+        assert limit is not None and offset is not None
 
         # Fetch all populations (212 total) when superpopulation filter is needed,
         # since the superpopulation.code field is not keyword-indexed in Elasticsearch.
-        fetch_limit = 300 if superpopulation else limit
+        fetch_limit = 500 if superpopulation else limit
         body: Dict[str, Any] = {"size": fetch_limit}
+        if not superpopulation:
+            body["from"] = offset
 
         filters = []
         if query_text:
@@ -149,19 +204,47 @@ class IGSRTool(BaseTool):
                     "superpopulation_name": superpop.get("name", ""),
                     "latitude": src.get("latitude"),
                     "longitude": src.get("longitude"),
+                    # WHAT DATA EXISTS for the population, which is what
+                    # decides whether it can be used. Each collection names
+                    # its data types ("alignment", "variants"), the sequencing
+                    # it came from ("PCR-free high coverage") and the reuse
+                    # policy that governs it. The sibling sample search
+                    # already read this block, for its titles only.
+                    # Named `_details` because `data_collections` already
+                    # means "the titles" in the sample handler below, and its
+                    # schema declares an array of strings. One name, one
+                    # meaning, rather than the same key holding two shapes in
+                    # one module.
+                    "data_collection_details": _data_collections(src),
+                    "data_collections": [
+                        dc.get("title")
+                        for dc in (src.get("dataCollections") or [])
+                        if isinstance(dc, dict) and dc.get("title")
+                    ],
+                    "overlapping_populations": [
+                        {"code": p.get("code"), "name": p.get("name")}
+                        for p in (src.get("overlappingPopulations") or [])
+                        if isinstance(p, dict)
+                    ],
                 }
             )
         # `total` is the size of the matching result set, not of the page. When the
         # superpopulation filter is applied client-side the Elasticsearch hit count
         # ignores it, so the post-filter length is the authoritative total there.
         total = len(populations) if superpopulation else self._total_hits(raw)
-        populations = populations[:limit]
+        if superpopulation:
+            populations = populations[offset : offset + limit]
+        next_offset = offset + len(populations)
+        has_more = next_offset < total
 
         return {
             "status": "success",
             "data": {
                 "total": total,
                 "returned": len(populations),
+                "offset": offset,
+                "has_more": has_more,
+                "next_offset": next_offset if has_more else None,
                 "populations": populations,
             },
             "metadata": {
@@ -176,9 +259,14 @@ class IGSRTool(BaseTool):
         population = arguments.get("population")
         data_collection = arguments.get("data_collection")
         sample_name = arguments.get("sample_name")
-        limit = min(int(arguments.get("limit", 25)), 100)
+        limit, offset, pagination_error = _pagination_arguments(
+            arguments, default_limit=25
+        )
+        if pagination_error:
+            return {"status": "error", "error": pagination_error}
+        assert limit is not None and offset is not None
 
-        body: Dict[str, Any] = {"size": limit}
+        body: Dict[str, Any] = {"size": limit, "from": offset}
 
         filters = []
         if population:
@@ -213,14 +301,24 @@ class IGSRTool(BaseTool):
                     "biosample_id": src.get("biosampleId", ""),
                     "populations": pop_info,
                     "data_collections": dc_titles,
+                    # The same block the population handler returns: the
+                    # titles alone could not say whether a sample has
+                    # alignments or variants.
+                    "data_collection_details": _data_collections(src),
                 }
             )
 
+        total = self._total_hits(raw)
+        next_offset = offset + len(samples)
+        has_more = next_offset < total
         return {
             "status": "success",
             "data": {
-                "total": self._total_hits(raw),
+                "total": total,
                 "returned": len(samples),
+                "offset": offset,
+                "has_more": has_more,
+                "next_offset": next_offset if has_more else None,
                 "samples": samples,
             },
             "metadata": {
@@ -232,9 +330,14 @@ class IGSRTool(BaseTool):
 
     def _list_data_collections(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """List available 1000 Genomes data collections and studies."""
-        limit = min(int(arguments.get("limit", 50)), 100)
+        limit, offset, pagination_error = _pagination_arguments(
+            arguments, default_limit=50
+        )
+        if pagination_error:
+            return {"status": "error", "error": pagination_error}
+        assert limit is not None and offset is not None
 
-        body: Dict[str, Any] = {"size": limit}
+        body: Dict[str, Any] = {"size": limit, "from": offset}
         raw = self._es_search("data-collection", body)
 
         collections = []
@@ -252,11 +355,17 @@ class IGSRTool(BaseTool):
                 }
             )
 
+        total = self._total_hits(raw)
+        next_offset = offset + len(collections)
+        has_more = next_offset < total
         return {
             "status": "success",
             "data": {
-                "total": self._total_hits(raw),
+                "total": total,
                 "returned": len(collections),
+                "offset": offset,
+                "has_more": has_more,
+                "next_offset": next_offset if has_more else None,
                 "collections": collections,
             },
             "metadata": {

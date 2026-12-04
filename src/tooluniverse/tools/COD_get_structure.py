@@ -1,7 +1,7 @@
 """
 COD_get_structure
 
-Get detailed crystal structure information from the Crystallography Open Database (COD) by COD en...
+Get the complete source record for one seven-digit Crystallography Open Database entry ID. Valida...
 """
 
 from typing import Any, Optional, Callable
@@ -15,9 +15,9 @@ def COD_get_structure(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> list[Any] | dict[str, Any]:
     """
-    Get detailed crystal structure information from the Crystallography Open Database (COD) by COD en...
+    Get the complete source record for one seven-digit Crystallography Open Database entry ID. Valida...
 
     Parameters
     ----------
@@ -34,7 +34,7 @@ def COD_get_structure(
 
     Returns
     -------
-    Any
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

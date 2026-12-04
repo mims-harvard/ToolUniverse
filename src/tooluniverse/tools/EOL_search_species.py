@@ -1,7 +1,7 @@
 """
 EOL_search_species
 
-Search the Encyclopedia of Life (EOL) for species and taxa by name. Returns matching EOL page IDs...
+Search the Encyclopedia of Life (EOL) for species and taxa by name using verified TLS. Returns ma...
 """
 
 from typing import Any, Optional, Callable
@@ -16,9 +16,9 @@ def EOL_search_species(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> list[Any] | dict[str, Any]:
     """
-    Search the Encyclopedia of Life (EOL) for species and taxa by name. Returns matching EOL page IDs...
+    Search the Encyclopedia of Life (EOL) for species and taxa by name using verified TLS. Returns ma...
 
     Parameters
     ----------
@@ -27,7 +27,7 @@ def EOL_search_species(
     page : int
         Page number for paginated results (1-based).
     exact : bool
-        If true, only return exact name matches.
+        Pass EOL's upstream exact=true search flag. This is not strict string equalit...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -37,7 +37,7 @@ def EOL_search_species(
 
     Returns
     -------
-    Any
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

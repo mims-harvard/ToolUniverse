@@ -47,10 +47,10 @@ msgid ""
 "in authentication and error handling"
 msgstr ""
 "MCP是一种用于工具通信的标准化协议，具有以下特点：  \n"
-"- **标准化接口**：实现一致的工具发现和执行  \n"
-"- **与语言无关**：服务器可使用任何语言编写  \n"
-"- **可扩展性**：支持在一个服务器上运行多个工具  \n"
-"- **安全性**：内置认证和错误处理"
+"- **标准化接口**\\ ：实现一致的工具发现和执行  \n"
+"- **与语言无关**\\ ：服务器可使用任何语言编写  \n"
+"- **可扩展性**\\ ：支持在一个服务器上运行多个工具  \n"
+"- **安全性**\\ ：内置认证和错误处理"
 
 #: ../../expand_tooluniverse/remote_tools/mcp_server.rst:16
 #: c595449d9d934b60856b0d663d537fa2
@@ -424,7 +424,7 @@ msgid ""
 "🚀 **Contributing**: :doc:`../contributing/remote_tools` - Submit your MCP "
 "server to ToolUniverse"
 msgstr ""
-"🚀 **贡献**：:doc:`../contributing/remote_tools` - 将您的MCP服务器提交至ToolUniverse"
+"🚀 **贡献**\\ ：:doc:`../contributing/remote_tools` - 将您的MCP服务器提交至ToolUniverse"
 
 #: ../../expand_tooluniverse/remote_tools/mcp_server.rst:593
 #: 8e0ddfba8284463b9516892d26c139ce
@@ -443,4 +443,4 @@ msgstr "🔍 **架构**: :doc:`../reference/architecture` - 了解 ToolUniverse 
 msgid ""
 "**Development tip**: Start with simple servers and gradually add complexity."
 " Test thoroughly and document everything!"
-msgstr "**开发提示**：从简单的服务器开始，逐步增加复杂性。进行充分测试并记录所有内容！"
+msgstr "**开发提示**\\ ：从简单的服务器开始，逐步增加复杂性。进行充分测试并记录所有内容！"

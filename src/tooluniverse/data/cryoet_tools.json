@@ -5,7 +5,7 @@
     "required_packages": [
       "requests"
     ],
-    "description": "Search and list cryo-electron tomography (cryo-ET) datasets from the CZ BioHub CryoET Data Portal (cryoetdataportal.czscience.com). Returns dataset metadata including title, description, organism, tissue/cell type, sample type, and S3/HTTPS data access paths. Supports filtering by organism name or tissue name. Use for: discovering available cryo-ET datasets, finding datasets by organism (e.g. 'Homo sapiens', 'Saccharomyces cerevisiae'), filtering by tissue or cell type. Returns up to `limit` datasets per call; use `offset` for pagination.",
+    "description": "Search and list cryo-electron tomography (cryo-ET) datasets from the CZ BioHub CryoET Data Portal (cryoetdataportal.czscience.com). Returns dataset metadata including title, description, organism, tissue/cell type, sample type, the parent depositionId, and S3/HTTPS data access paths. Supports filtering by organism name, tissue name, or deposition_id (every dataset of one submission). Use for: discovering available cryo-ET datasets, finding datasets by organism (e.g. 'Homo sapiens', 'Saccharomyces cerevisiae'), filtering by tissue or cell type. Returns up to `limit` datasets per call; use `offset` for pagination.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -31,13 +31,23 @@
           ],
           "description": "Filter by tissue or cell type name (case-insensitive substring match). Examples: 'kidney', 'endothelial', 'prokaryotic cell'."
         },
+        "deposition_id": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Return only the datasets belonging to this deposition (e.g. 10000). A deposition is the portal's top-level submission unit; CryoET_list_depositions names the first few of its datasets and this is how to reach the rest."
+        },
         "limit": {
           "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
           "description": "Maximum number of datasets to return (default: 10, max recommended: 50).",
           "default": 10
         },
         "offset": {
           "type": "integer",
+          "minimum": 0,
           "description": "Number of datasets to skip for pagination (default: 0).",
           "default": 0
         }
@@ -102,6 +112,13 @@
                       "string"
                     ]
                   },
+                  "depositionId": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "description": "The deposition this dataset belongs to. The join key back to CryoET_list_depositions, and the value to pass as deposition_id to list this deposition's other datasets."
+                  },
                   "s3Prefix": {
                     "type": "string"
                   },
@@ -137,7 +154,8 @@
       }
     ],
     "fields": {
-      "operation": "list_datasets"
+      "operation": "list_datasets",
+      "pagination": "cryoet_limit_offset_lookahead"
     }
   },
   {
@@ -214,14 +232,24 @@
                 "sampleType": {
                   "type": "string"
                 },
+                "depositionId": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "The deposition this dataset belongs to. The join key back to CryoET_list_depositions, and the value to pass as deposition_id to CryoET_list_datasets for this submission's other datasets."
+                },
                 "samplePreparation": {
-                  "type": "string"
+                  "type": ["string", "null"],
+                  "description": "Sample preparation description. Null for datasets without one; measured over 24."
                 },
                 "gridPreparation": {
-                  "type": "null"
+                  "type": ["string", "null"],
+                  "description": "Grid preparation description, e.g. 'model: Quantifoil R2/1, material: COPPER, mesh: 200, ...'. Measured on dataset 10000. Null for datasets that do not record it."
                 },
                 "otherSetup": {
-                  "type": "null"
+                  "type": ["string", "null"],
+                  "description": "Free-text setup notes. Set for some datasets, null for others; measured over 24."
                 },
                 "depositionDate": {
                   "type": "string"
@@ -233,10 +261,12 @@
                   "type": "string"
                 },
                 "datasetPublications": {
-                  "type": "string"
+                  "type": ["string", "null"],
+                  "description": "Publication references for the dataset. Null for datasets with none; measured over 24."
                 },
                 "relatedDatabaseEntries": {
-                  "type": "string"
+                  "type": ["string", "null"],
+                  "description": "Cross-references to other databases. Null for datasets with none; measured over 24."
                 },
                 "keyPhotoUrl": {
                   "type": "string"
@@ -274,6 +304,26 @@
       {
         "operation": "get_dataset",
         "dataset_id": 10053
+      },
+      {
+        "operation": "get_dataset",
+        "dataset_id": 10000
+      },
+      {
+        "operation": "get_dataset",
+        "dataset_id": 10437
+      },
+      {
+        "operation": "get_dataset",
+        "dataset_id": 10295
+      },
+      {
+        "operation": "get_dataset",
+        "dataset_id": 10463
+      },
+      {
+        "operation": "get_dataset",
+        "dataset_id": 10515
       }
     ],
     "fields": {
@@ -304,11 +354,14 @@
         },
         "limit": {
           "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
           "description": "Maximum number of runs to return (default: 20).",
           "default": 20
         },
         "offset": {
           "type": "integer",
+          "minimum": 0,
           "description": "Number of runs to skip for pagination (default: 0).",
           "default": 0
         }
@@ -389,7 +442,8 @@
       }
     ],
     "fields": {
-      "operation": "list_runs"
+      "operation": "list_runs",
+      "pagination": "cryoet_limit_offset_lookahead"
     }
   },
   {
@@ -416,11 +470,14 @@
         },
         "limit": {
           "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
           "description": "Maximum number of tomograms to return (default: 10).",
           "default": 10
         },
         "offset": {
           "type": "integer",
+          "minimum": 0,
           "description": "Number of tomograms to skip for pagination (default: 0).",
           "default": 0
         }
@@ -494,7 +551,8 @@
                     "type": "string"
                   },
                   "processingSoftware": {
-                    "type": "null"
+                    "type": ["string", "null"],
+                    "description": "Software used to process the tomogram, e.g. 'tomo3D'. Measured on run 5000. Null for tomograms that do not record it."
                   },
                   "reconstructionSoftware": {
                     "type": "string"
@@ -551,10 +609,15 @@
       {
         "operation": "list_tomograms",
         "run_id": 3430
+      },
+      {
+        "operation": "list_tomograms",
+        "run_id": 5000
       }
     ],
     "fields": {
-      "operation": "list_tomograms"
+      "operation": "list_tomograms",
+      "pagination": "cryoet_limit_offset_lookahead"
     }
   },
   {
@@ -586,11 +649,14 @@
         },
         "limit": {
           "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
           "description": "Maximum number of annotations to return (default: 20).",
           "default": 20
         },
         "offset": {
           "type": "integer",
+          "minimum": 0,
           "description": "Number of annotations to skip for pagination (default: 0).",
           "default": 0
         }
@@ -640,7 +706,8 @@
                     ]
                   },
                   "objectState": {
-                    "type": "null"
+                    "type": ["string", "null"],
+                    "description": "State of the annotated object. Set for some annotations, null for others; measured over 24 runs."
                   },
                   "objectCount": {
                     "type": [
@@ -670,7 +737,8 @@
                     "type": "string"
                   },
                   "annotationPublication": {
-                    "type": "string"
+                    "type": ["string", "null"],
+                    "description": "Publication the annotation came from. Null for unpublished annotations; measured over 24 runs."
                   },
                   "s3MetadataPath": {
                     "type": "string"
@@ -703,10 +771,19 @@
       {
         "operation": "list_annotations",
         "run_id": 3430
+      },
+      {
+        "operation": "list_annotations",
+        "run_id": 36153
+      },
+      {
+        "operation": "list_annotations",
+        "run_id": 16126
       }
     ],
     "fields": {
-      "operation": "list_annotations"
+      "operation": "list_annotations",
+      "pagination": "cryoet_limit_offset_lookahead"
     }
   },
   {
@@ -736,11 +813,14 @@
         },
         "limit": {
           "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
           "description": "Maximum number of tilt-series to return (default: 10).",
           "default": 10
         },
         "offset": {
           "type": "integer",
+          "minimum": 0,
           "description": "Number of tilt-series to skip for pagination (default: 0).",
           "default": 0
         }
@@ -924,7 +1004,8 @@
       }
     ],
     "fields": {
-      "operation": "list_tiltseries"
+      "operation": "list_tiltseries",
+      "pagination": "cryoet_limit_offset_lookahead"
     }
   },
   {
@@ -933,7 +1014,7 @@
     "required_packages": [
       "requests"
     ],
-    "description": "Browse depositions from the CZ BioHub CryoET Data Portal. A deposition is the top-level submission unit that bundles a set of datasets, runs, tomograms, and annotations under one author submission, and carries cross-database links (e.g. EMDB entries) in relatedDatabaseEntries. The portal UI is organized by deposition, so this is the natural entry point for browsing what has been submitted. Returns, per deposition: id, title, description, deposition/release/lastModified dates, relatedDatabaseEntries (comma-separated EMDB/other IDs), publications, and a key photo URL. Optionally filter by deposition_id. Example: id 10014 'Dolichospermum flos-aquae ... by Przemek Dutka', relatedDatabaseEntries 'EMD-29922,EMD-29923,EMD-29924,EMD-29925'; id 10019 Bacillus subtilis.",
+    "description": "Browse depositions from the CZ BioHub CryoET Data Portal. A deposition is the top-level submission unit that bundles a set of datasets, runs, tomograms, and annotations under one author submission, and carries cross-database links (e.g. EMDB entries) in relatedDatabaseEntries. The portal UI is organized by deposition, so this is the natural entry point for browsing what has been submitted. Returns, per deposition: id, title, description, tag, deposition/release/lastModified dates, relatedDatabaseEntries (comma-separated EMDB/other IDs), publications, key photo URLs, the submitting authors in list order, the depositionTypes it contributes ('dataset', 'annotation', 'tomogram'), a `contents` count of everything it bundles (datasets, annotations, tomograms, tiltseries, frames, alignments), and up to 20 of its datasets by id and title -- call CryoET_list_datasets with deposition_id for all of them. Optionally filter by deposition_id. Example: id 10014 'Dolichospermum flos-aquae ... by Przemek Dutka', relatedDatabaseEntries 'EMD-29922,EMD-29923,EMD-29924,EMD-29925'; id 10019 Bacillus subtilis.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -954,11 +1035,14 @@
         },
         "limit": {
           "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
           "description": "Maximum number of depositions to return (default: 10).",
           "default": 10
         },
         "offset": {
           "type": "integer",
+          "minimum": 0,
           "description": "Number of depositions to skip for pagination (default: 0).",
           "default": 0
         }
@@ -1034,6 +1118,96 @@
                       "string",
                       "null"
                     ]
+                  },
+                  "keyPhotoThumbnailUrl": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "tag": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "depositionTypes": {
+                    "type": "array",
+                    "description": "What this submission contributes: 'dataset', 'annotation', 'tomogram'. A deposition tagged only 'annotation' adds annotations to someone else's datasets.",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "authors": {
+                    "type": "array",
+                    "description": "The submitting authors in list order, each with name, orcid, affiliationName and the primaryAuthorStatus / correspondingAuthorStatus flags.",
+                    "items": {
+                      "type": "object"
+                    }
+                  },
+                  "contents": {
+                    "type": "object",
+                    "description": "How much this deposition holds, counted upstream: datasets, annotations, tomograms, tiltseries, frames, alignments. A deposition is defined by what it bundles, so these counts are the row's point.",
+                    "properties": {
+                      "datasets": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ]
+                      },
+                      "annotations": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ]
+                      },
+                      "tomograms": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ]
+                      },
+                      "tiltseries": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ]
+                      },
+                      "frames": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ]
+                      },
+                      "alignments": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ]
+                      }
+                    }
+                  },
+                  "datasets": {
+                    "type": "array",
+                    "description": "Up to 20 of the deposition's datasets, each with id, title, organismName and sampleType. Pass the id to CryoET_get_dataset, or the deposition's id to CryoET_list_datasets as deposition_id for all of them.",
+                    "items": {
+                      "type": "object"
+                    }
+                  },
+                  "datasets_returned": {
+                    "type": "integer",
+                    "description": "How many datasets are named in `datasets`."
+                  },
+                  "datasets_total": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "description": "How many the deposition has. When this exceeds datasets_returned the list is a sample, and `datasets_note` says so."
+                  },
+                  "datasets_note": {
+                    "type": "string",
+                    "description": "Present only when `datasets` is truncated."
                   }
                 }
               }
@@ -1067,7 +1241,8 @@
       }
     ],
     "fields": {
-      "operation": "list_depositions"
+      "operation": "list_depositions",
+      "pagination": "cryoet_limit_offset_lookahead"
     }
   }
 ]

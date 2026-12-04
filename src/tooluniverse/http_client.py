@@ -8,6 +8,7 @@ Uses __getattr__ magic to intercept method calls and forward them to the HTTP se
 NO MANUAL UPDATES NEEDED - when ToolUniverse methods change, client automatically works!
 
 Dependencies:
+
     - requests>=2.32.0
     - pydantic>=2.11.0
 
@@ -43,6 +44,7 @@ class ToolUniverseClient:
     with the method name and arguments.
 
     Benefits:
+
     - No need to update client when ToolUniverse changes
     - Standalone (only needs 'requests', no ToolUniverse package)
     - Automatic method discovery
@@ -103,6 +105,7 @@ class ToolUniverseClient:
         Magic method that intercepts attribute access.
 
         When you call client.some_method(**kwargs), Python:
+
         1. Looks for 'some_method' attribute - doesn't find it
         2. Calls this __getattr__("some_method")
         3. We return a function that makes HTTP call
@@ -213,6 +216,7 @@ class ToolUniverseClient:
 
         Returns:
             List of method information dicts with:
+
             - name: Method name
             - parameters: List of parameter info
             - docstring: Method documentation

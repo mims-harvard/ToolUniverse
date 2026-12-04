@@ -269,6 +269,7 @@ class NCBIDatasetsTool(BaseTool):
                 "synonyms": gene_data.get("synonyms", []),
                 "nomenclature_authority": gene_data.get("nomenclature_authority"),
                 "genomic_locations": self._extract_locations(gene_data),
+                **self._gene_extras(gene_data),
             },
             "metadata": {
                 "total_results": len(reports),
@@ -376,6 +377,13 @@ class NCBIDatasetsTool(BaseTool):
                     "swiss_prot_accessions": gene_data.get("swiss_prot_accessions", []),
                     "ensembl_gene_ids": gene_data.get("ensembl_gene_ids", []),
                     "synonyms": gene_data.get("synonyms", []),
+                    "omim_ids": gene_data.get("omim_ids", []),
+                    "orientation": gene_data.get("orientation"),
+                    "nomenclature_authority": gene_data.get(
+                        "nomenclature_authority"
+                    ),
+                    "genomic_locations": self._extract_locations(gene_data),
+                    **self._gene_extras(gene_data),
                 }
             )
 
@@ -398,8 +406,28 @@ class NCBIDatasetsTool(BaseTool):
             return {"status": "error", "error": "gene_id parameter is required"}
 
         page_size = arguments.get("page_size", 20)
+        if page_size is None:
+            page_size = 20
+        if (
+            isinstance(page_size, bool)
+            or not isinstance(page_size, int)
+            or not 1 <= page_size <= 1000
+        ):
+            return {
+                "status": "error",
+                "error": "page_size must be an integer between 1 and 1000",
+            }
+        offset = arguments.get("offset", 0)
+        if isinstance(offset, bool) or not isinstance(offset, int) or offset < 0:
+            return {
+                "status": "error",
+                "error": "offset must be a non-negative integer",
+            }
         url = f"{NCBI_DATASETS_BASE}/gene/id/{self._path_segment(gene_id)}/orthologs"
-        params = {"page_size": max(1, min(int(page_size), 100))}
+        # This endpoint currently ignores page_size and returns its complete
+        # ortholog set. Request the documented maximum, then paginate that
+        # complete response locally so records after the first page are reachable.
+        params = {"page_size": 1000}
 
         response = self._get(
             url,
@@ -413,10 +441,8 @@ class NCBIDatasetsTool(BaseTool):
         total_available = result.get("total_count")
         if total_available is None:
             total_available = len(reports)
-        # The live ortholog endpoint currently ignores page_size and returns the
-        # complete set. Enforce the public ToolUniverse contract locally so a
-        # small request cannot unexpectedly produce hundreds of records.
-        reports = reports[: params["page_size"]]
+        upstream_returned = len(reports)
+        reports = reports[offset : offset + page_size]
         orthologs = []
         for report in reports:
             gene_data = report.get("gene", {})
@@ -430,6 +456,26 @@ class NCBIDatasetsTool(BaseTool):
                     "common_name": gene_data.get("common_name"),
                     "type": gene_data.get("type"),
                     "chromosomes": gene_data.get("chromosomes", []),
+                    # An orthologs page answers the same full gene records as
+                    # the single-gene tool -- 2,622 GO terms across one page
+                    # of them -- so the counts are reported here and the terms
+                    # are not. NCBIDatasets_get_gene has them per gene.
+                    "gene_ontology_counts": {
+                        key: len((gene_data.get("gene_ontology") or {}).get(key) or [])
+                        for key in (
+                            "biological_processes",
+                            "molecular_functions",
+                            "cellular_components",
+                        )
+                    },
+                    "transcript_count": gene_data.get("transcript_count"),
+                    "protein_count": gene_data.get("protein_count"),
+                    "swiss_prot_accessions": gene_data.get(
+                        "swiss_prot_accessions", []
+                    ),
+                    "ensembl_gene_ids": gene_data.get("ensembl_gene_ids", []),
+                    "orientation": gene_data.get("orientation"),
+                    "genomic_locations": self._extract_locations(gene_data),
                 }
             )
 
@@ -437,9 +483,20 @@ class NCBIDatasetsTool(BaseTool):
             "status": "success",
             "data": orthologs,
             "metadata": {
-                "total_results": len(orthologs),
+                "total_results": total_available,
                 "total_available": total_available,
                 "returned": len(orthologs),
+                "page_size": page_size,
+                "offset": offset,
+                "has_more": offset + len(orthologs) < total_available,
+                "truncated": len(orthologs) < total_available,
+                "next_offset": (
+                    offset + len(orthologs)
+                    if offset + len(orthologs) < total_available
+                    else None
+                ),
+                "upstream_returned": upstream_returned,
+                "pagination_mode": "local_complete_response",
                 "query_gene_id": str(gene_id),
                 "source": "NCBI Datasets API v2",
             },
@@ -487,6 +544,22 @@ class NCBIDatasetsTool(BaseTool):
                 "lineage_names": self._resolve_lineage_names(lineage_ids),
                 "children": tax_data.get("children", []),
                 "counts": tax_data.get("counts", []),
+                # Which translation tables apply. A taxonomy record used for
+                # sequence work needs them: 1/Standard for the nuclear genome
+                # and 2/Vertebrate Mitochondrial for the mitochondrion, and
+                # reading a mitochondrial ORF with the standard code gives
+                # the wrong protein.
+                "genetic_code": tax_data.get("genetic_code"),
+                "genomic_moltype": tax_data.get("genomic_moltype"),
+                # The authority that published the name, which is part of the
+                # name in taxonomy.
+                "scientific_name_authority": scientific_name.get("authority"),
+                "scientific_name_is_formal": tax_data.get(
+                    "current_scientific_name_is_formal"
+                ),
+                "classification": tax_data.get("classification"),
+                "group_name": tax_data.get("group_name"),
+                "curator_common_name": tax_data.get("curator_common_name"),
             },
             "metadata": {
                 "total_results": len(reports),
@@ -638,17 +711,35 @@ class NCBIDatasetsTool(BaseTool):
         taxon = str(arguments.get("taxon") or "").strip()
         if not taxon:
             return {"status": "error", "error": "taxon parameter is required"}
-        try:
-            page_size = int(arguments.get("limit") or 20)
-        except (TypeError, ValueError):
+        page_size = arguments.get("limit", 20)
+        if page_size is None:
             page_size = 20
-        page_size = max(1, min(page_size, 100))
+        if (
+            isinstance(page_size, bool)
+            or not isinstance(page_size, int)
+            or not 1 <= page_size <= 1000
+        ):
+            return {
+                "status": "error",
+                "error": "limit must be an integer between 1 and 1000",
+            }
+        page_token = arguments.get("page_token")
+        if page_token is not None and (
+            not isinstance(page_token, str) or not page_token.strip()
+        ):
+            return {
+                "status": "error",
+                "error": "page_token must be a non-empty string when provided",
+            }
+        page_token = page_token.strip() if page_token else ""
 
         url = (
             f"{NCBI_DATASETS_BASE}/genome/taxon/"
             f"{self._path_segment(taxon)}/dataset_report"
         )
         params = {"page_size": page_size}
+        if page_token:
+            params["page_token"] = page_token
         ref_only = arguments.get("reference_only")
         if ref_only:
             params["filters.reference_only"] = "true"
@@ -660,14 +751,21 @@ class NCBIDatasetsTool(BaseTool):
         )
         result = self._response_json(response)
         reports = result.get("reports", []) or []
+        next_page_token = result.get("next_page_token") or None
+        total_available = result.get("total_count")
+        has_more = bool(next_page_token)
         return {
             "status": "success",
             "data": [self._summarize_assembly(r) for r in reports],
             "metadata": {
-                "total_available": result.get("total_count"),
+                "total_available": total_available,
                 "returned": len(reports),
                 "query_taxon": taxon,
                 "page_size": page_size,
+                "page_token_used": page_token or None,
+                "next_page_token": next_page_token,
+                "has_more": has_more,
+                "truncated": has_more,
                 "source": "NCBI Datasets API v2",
             },
         }
@@ -724,6 +822,79 @@ class NCBIDatasetsTool(BaseTool):
                 "page_size": page_size,
                 "source": "NCBI Datasets API v2",
             },
+        }
+
+    @staticmethod
+    def _gene_ontology(gene_data: Dict[str, Any]) -> Dict[str, Any]:
+        """The GO annotations on an NCBI gene record, which were dropped whole.
+
+        TP53's record carries 122 biological processes, each with the GO id,
+        the evidence code, the qualifier (`acts_upstream_of_or_within` is not
+        `involved_in`) and the PMIDs it was asserted from. An orthologs query
+        answers 2,622 of them. None reached the caller, from a tool whose
+        record is the gene.
+        """
+        ontology = gene_data.get("gene_ontology") or {}
+
+        def terms(key):
+            return [
+                {
+                    "go_id": term.get("go_id"),
+                    "name": term.get("name"),
+                    "evidence_code": term.get("evidence_code"),
+                    "qualifier": term.get("qualifier"),
+                    "pmids": ((term.get("reference") or {}).get("pmids")) or [],
+                }
+                for term in (ontology.get(key) or [])
+                if isinstance(term, dict)
+            ]
+
+        return {
+            "assigned_by": ontology.get("assigned_by"),
+            "biological_processes": terms("biological_processes"),
+            "molecular_functions": terms("molecular_functions"),
+            "cellular_components": terms("cellular_components"),
+        }
+
+    @classmethod
+    def _gene_extras(cls, gene_data: Dict[str, Any]) -> Dict[str, Any]:
+        """Fields every one of the three gene handlers left behind."""
+        summary = gene_data.get("summary") or []
+        return {
+            "gene_ontology": cls._gene_ontology(gene_data),
+            # RefSeq's own summary of what the gene does. `description` is
+            # "tumor protein p53"; this is the paragraph.
+            "summary": [
+                {
+                    "description": item.get("description"),
+                    "source": item.get("source"),
+                    "source_url": item.get("source_url"),
+                }
+                for item in summary
+                if isinstance(item, dict)
+            ],
+            "transcript_count": gene_data.get("transcript_count"),
+            "protein_count": gene_data.get("protein_count"),
+            "transcript_type_counts": gene_data.get("transcript_type_counts"),
+            # Which annotation release the coordinates come from. The
+            # locations carry an assembly name; this carries the accession and
+            # the release date, which is what makes a coordinate reproducible.
+            "annotation_releases": [
+                {
+                    "assembly_accession": ann.get("assembly_accession"),
+                    "assembly_name": ann.get("assembly_name"),
+                    "annotation_name": ann.get("annotation_name"),
+                    "annotation_release_date": ann.get("annotation_release_date"),
+                }
+                for ann in (gene_data.get("annotations") or [])
+                if isinstance(ann, dict)
+            ],
+            # The RefSeqGene record, which is the stable coordinate system
+            # clinical variant nomenclature is written against.
+            "reference_standards": gene_data.get("reference_standards") or [],
+            "gene_groups": gene_data.get("gene_groups") or [],
+            "alternate_names": gene_data.get("alternate_names") or [],
+            "map_locations": gene_data.get("map_locations") or [],
         }
 
     def _extract_locations(self, gene_data: Dict[str, Any]) -> list:

@@ -6,6 +6,7 @@ import xml.etree.ElementTree as ET
 from typing import Dict, Any, List, NamedTuple, Optional, Tuple
 from .base_tool import BaseTool
 from .tool_registry import register_tool
+from .utils import error_payload, hoist_error
 
 HPA_SEARCH_API = "https://www.proteinatlas.org/api/search_download.php"
 HPA_BASE = "https://www.proteinatlas.org"
@@ -940,45 +941,28 @@ class HPAGetRnaExpressionBySourceTool(HPASearchApiTool):
         )
 
         if not gene_name:
-            return {
-                "status": "error",
-                "data": {"error": "Parameter 'gene_name' is required"},
-            }
+            return error_payload("Parameter 'gene_name' is required")
         if not source_type:
-            return {
-                "status": "error",
-                "data": {"error": "Parameter 'source_type' is required"},
-            }
+            return error_payload("Parameter 'source_type' is required")
         if not source_name:
-            return {
-                "status": "error",
-                "data": {"error": "Parameter 'source_name' is required"},
-            }
+            return error_payload("Parameter 'source_name' is required")
 
         # Validate source type
         if source_type not in self.source_column_mappings:
             available_types = ", ".join(self.source_column_mappings.keys())
-            return {
-                "status": "error",
-                "data": {
-                    "error": f"Invalid source_type '{source_type}'. Available types: {available_types}"
-                },
-            }
+            return error_payload(
+                f"Invalid source_type '{source_type}'. Available types: {available_types}"
+            )
 
         # Names HPA does not publish an RNA column for at all: say so
         # explicitly instead of returning a permanent, unexplained "N/A".
         unavailable = self.unavailable_sources.get(source_type, {})
         if source_name in unavailable:
-            return {
-                "status": "error",
-                "data": {
-                    "error": (
-                        f"HPA has no RNA expression column for source_name "
-                        f"'{source_name}' (source_type '{source_type}'). "
-                        + unavailable[source_name]
-                    )
-                },
-            }
+            return error_payload(
+                f"HPA has no RNA expression column for source_name "
+                f"'{source_name}' (source_type '{source_type}'). "
+                + unavailable[source_name]
+            )
 
         # Enhanced validation with intelligent recommendations
         if source_name not in self.source_name_mappings[source_type]:
@@ -1032,7 +1016,7 @@ class HPAGetRnaExpressionBySourceTool(HPASearchApiTool):
             )
             if len(canonical) > len(shown):
                 error_msg += f" ... and {len(canonical) - len(shown)} more"
-            return {"status": "error", "data": {"error": error_msg}}
+            return error_payload(error_msg)
 
         try:
             # Prefer HPA's dedicated per-source column -- it carries a value
@@ -1093,7 +1077,7 @@ class HPAGetRnaExpressionBySourceTool(HPASearchApiTool):
             response_data = self._make_api_request(gene_name, columns)
 
             if "error" in response_data:
-                return {"status": "error", "data": response_data}
+                return hoist_error(response_data)
 
             if not response_data or len(response_data) == 0:
                 result = {
@@ -1161,11 +1145,9 @@ class HPAGetRnaExpressionBySourceTool(HPASearchApiTool):
                 "expression_level": expression_level,
                 "expression_unit": unit,
                 "column_queried": api_column,
-                "available_sources": (
-                    available_sources[:10]
-                    if len(available_sources) > 10
-                    else available_sources
-                ),
+                # Do not hide valid HPA sources in the aggregate-column
+                # fallback.  The old [:10] slice made the tail unreachable.
+                "available_sources": available_sources,
                 "total_available_sources": len(available_sources),
                 "status": (
                     "success"
@@ -1186,15 +1168,12 @@ class HPAGetRnaExpressionBySourceTool(HPASearchApiTool):
             return {"status": "success", "data": result}
 
         except Exception as e:
-            return {
-                "status": "error",
-                "data": {
-                    "error": f"Failed to retrieve RNA expression data: {str(e)}",
-                    "gene_name": gene_name,
-                    "source_type": source_type,
-                    "source_name": source_name,
-                },
-            }
+            return error_payload(
+                f"Failed to retrieve RNA expression data: {str(e)}",
+                gene_name=gene_name,
+                source_type=source_type,
+                source_name=source_name,
+            )
 
 
 @register_tool("HPAGetSubcellularLocationTool")
@@ -1335,8 +1314,21 @@ class HPASearchGenesTool(HPASearchApiTool):
             key=lambda g: (g.get("gene_name") or "").upper() != query_upper
         )
         total_matches = len(formatted_results)
-        max_results = arguments.get("max_results") or 50
-        truncated_results = formatted_results[:max_results]
+        max_results = arguments.get("max_results", 50)
+        offset = arguments.get("offset", 0)
+        if (
+            isinstance(max_results, bool)
+            or not isinstance(max_results, int)
+            or max_results < 1
+        ):
+            return {
+                "status": "error",
+                "error": "max_results must be a positive integer",
+            }
+        if isinstance(offset, bool) or not isinstance(offset, int) or offset < 0:
+            return {"status": "error", "error": "offset must be a non-negative integer"}
+        truncated_results = formatted_results[offset : offset + max_results]
+        has_more = offset + len(truncated_results) < total_matches
 
         return {
             "status": "success",
@@ -1344,7 +1336,13 @@ class HPASearchGenesTool(HPASearchApiTool):
                 "search_query": search_query,
                 "match_count": len(truncated_results),
                 "total_matches": total_matches,
-                "truncated": total_matches > len(truncated_results),
+                "offset": offset,
+                "limit": max_results,
+                "has_more": has_more,
+                "next_offset": offset + len(truncated_results) if has_more else None,
+                "truncated": offset > 0 or has_more,
+                "result_set_complete": offset == 0
+                and len(truncated_results) == total_matches,
                 "genes": truncated_results,
             },
         }
@@ -2253,9 +2251,8 @@ class HPAGetContextualBiologicalProcessTool(BaseTool):
                 "expression_in_context": f"{expression_value} nTPM",
                 "expression_level": expression_level,
                 "total_biological_processes": len(processes_list),
-                "biological_processes": (
-                    processes_list[:10] if len(processes_list) > 10 else processes_list
-                ),
+                "returned_biological_processes": len(processes_list),
+                "biological_processes": processes_list,
                 "contextual_conclusion": conclusion,
                 "functional_relevance": relevance,
             }
@@ -2629,7 +2626,19 @@ class HPAGetGeneJSONTool(HPAJsonApiTool):
         if "error" in data:
             return data
 
-        # Convert to response similar to original JSON format for compatibility
+        # The six keys below are the shape this tool has always returned and
+        # they are unchanged, so nothing reading them breaks. What follows
+        # them was being fetched and thrown away: `_make_api_request` pulls
+        # HPA's whole record -- the comment above it says "comprehensive
+        # information" -- and the compatibility shim kept six keys of it.
+        #
+        # For TP53 that discarded Disease involvement ["Cancer-related
+        # genes", "Disease variant", "Li-Fraumeni syndrome", "Tumor
+        # suppressor"], a Protein class listing "Potential drug targets",
+        # the subcellular localisation, the chromosome and position, and the
+        # antibodies HPA validated the staining with. A tool for "basic gene
+        # information" that cannot say where the protein is or what disease
+        # it is involved in is narrower than basic.
         return {
             "Ensembl": ensembl_id,
             "Gene": data.get("Gene", ""),
@@ -2637,6 +2646,18 @@ class HPAGetGeneJSONTool(HPAJsonApiTool):
             "Uniprot": data.get("Uniprot", ""),
             "Biological process": data.get("Biological process", ""),
             "RNA tissue specific nTPM": data.get("RNA tissue specific nTPM", ""),
+            "Gene description": data.get("Gene description"),
+            "Chromosome": data.get("Chromosome"),
+            "Position": data.get("Position"),
+            "Protein class": data.get("Protein class"),
+            "Disease involvement": data.get("Disease involvement"),
+            "Molecular function": data.get("Molecular function"),
+            "Subcellular location": data.get("Subcellular location"),
+            "Subcellular main location": data.get("Subcellular main location"),
+            "Secretome location": data.get("Secretome location"),
+            "Evidence": data.get("Evidence"),
+            "Antibody": data.get("Antibody"),
+            "Antibody RRID": data.get("Antibody RRID"),
         }
 
 

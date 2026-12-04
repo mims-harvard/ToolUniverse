@@ -1,7 +1,7 @@
 """
 PlantReactome_search_pathways
 
-Search for plant biological pathways in Plant Reactome (Gramene). Plant Reactome is a curated res...
+Search Plant Reactome pathways by keyword and optional species. The official endpoint can report ...
 """
 
 from typing import Any, Optional, Callable
@@ -15,9 +15,9 @@ def PlantReactome_search_pathways(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> list[Any] | dict[str, Any]:
     """
-    Search for plant biological pathways in Plant Reactome (Gramene). Plant Reactome is a curated res...
+    Search Plant Reactome pathways by keyword and optional species. The official endpoint can report ...
 
     Parameters
     ----------
@@ -34,7 +34,7 @@ def PlantReactome_search_pathways(
 
     Returns
     -------
-    Any
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

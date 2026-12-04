@@ -1,7 +1,7 @@
 [
   {
     "name": "HuBMAP_search_datasets",
-    "description": "Search HuBMAP (Human BioMolecular Atlas Program) published datasets by organ, assay type, or free text. HuBMAP provides spatial biology and single-cell atlas datasets across 43 human organs with data types including scRNA-Seq, CODEX, MALDI, LC-MS, snATAC-Seq, and more. Organ codes: LK=Left Kidney, RK=Right Kidney, LI=Large Intestine, SI=Small Intestine, HT=Heart, LV=Liver, LU=Lung, SP=Spleen, TH=Thymus, LY=Lymph Node, BL=Bladder, PA=Pancreas, SK=Skin, BR=Brain, BM=Bone Marrow, MU=Muscle.",
+    "description": "Search HuBMAP published datasets by organ, assay type, or free text. Supports Elasticsearch-style offset pagination: while has_more is true, pass next_offset as offset to retrieve the next page. Reports total, returned, offset, limit, and next_offset. Organ codes include LK=Left Kidney, RK=Right Kidney, HT=Heart, LV=Liver, LU=Lung, BR=Brain, and others from HuBMAP_list_organs.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -25,7 +25,15 @@
         "limit": {
           "type": "integer",
           "description": "Maximum number of results (1-50, default 10)",
-          "default": 10
+          "default": 10,
+          "minimum": 1,
+          "maximum": 50
+        },
+        "offset": {
+          "type": "integer",
+          "description": "Zero-based result offset. Omit for the first page; use next_offset for subsequent pages.",
+          "default": 0,
+          "minimum": 0
         }
       },
       "required": []
@@ -62,6 +70,21 @@
                 },
                 "returned": {
                   "type": "integer"
+                },
+                "offset": {
+                  "type": "integer"
+                },
+                "limit": {
+                  "type": "integer"
+                },
+                "has_more": {
+                  "type": "boolean"
+                },
+                "next_offset": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
                 },
                 "datasets": {
                   "type": "array",
@@ -143,6 +166,11 @@
             "metadata": {
               "type": "object"
             }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
         {
@@ -194,7 +222,8 @@
                         "type": [
                           "string",
                           "null"
-                        ]
+                        ],
+                        "description": "The two-letter RUI code, which is what this field has always held (not the ontology `code`; see ontology_code)"
                       },
                       "term": {
                         "type": [
@@ -219,6 +248,48 @@
                           "boolean",
                           "null"
                         ]
+                      },
+                      "rui_code": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "Same value as `code`, under the name the API uses"
+                      },
+                      "ontology_code": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "The HuBMAP ontology code, e.g. C030055 -- the field the API calls `code`"
+                      },
+                      "laterality": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "'Left' or 'Right' for a paired organ, null otherwise. 'Eye (Left)' and 'Eye (Right)' are separate entries whose side was legible only inside the term string."
+                      },
+                      "category_term": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "The parent organ a lateralised entry belongs to, e.g. Eye"
+                      },
+                      "category_organ_uberon": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "UBERON id of that parent organ"
+                      },
+                      "sab": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "Source vocabulary asserting the entry, e.g. HUBMAP"
                       }
                     }
                   }
@@ -228,6 +299,11 @@
             "metadata": {
               "type": "object"
             }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
         {
@@ -246,7 +322,7 @@
   },
   {
     "name": "HuBMAP_get_dataset",
-    "description": "Get detailed metadata for a specific HuBMAP dataset by its HuBMAP ID. Returns comprehensive information including title, description, data type, organ, group, contacts, contributors, DOI, and data access level. Use HuBMAP_search_datasets first to find HuBMAP IDs.",
+    "description": "Get detailed metadata for a HuBMAP dataset by ID. Returns complete contacts and contributors without the former 5/10-person caps, maps the live display_name field correctly, and preserves email, affiliation, ORCID, and contact/operator/principal-investigator roles. contacts_count and contributors_count quantify completeness.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -363,14 +439,71 @@
                 "contacts": {
                   "type": "array"
                 },
+                "contacts_count": {
+                  "type": "integer"
+                },
                 "contributors": {
                   "type": "array"
+                },
+                "contributors_count": {
+                  "type": "integer"
+                },
+                "direct_ancestors": {
+                  "type": "array",
+                  "description": "The samples this dataset was derived from, with the spatial registration that says where in the organ the tissue came from",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "entity_type": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "hubmap_id": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "uuid": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "sample_category": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "protocol_url": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "spatial_annotations": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "UBERON IRIs from rui_location.ccf_annotations"
+                      }
+                    }
+                  }
                 }
               }
             },
             "metadata": {
               "type": "object"
             }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
         {
@@ -471,6 +604,96 @@
                       "string",
                       "null"
                     ]
+                  },
+                  "description": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "protocol_url": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "created_timestamp": {
+                    "type": [
+                      "integer",
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "data_access_level": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "donor_attributes": {
+                    "type": "array",
+                    "description": "What the Donor was, from metadata.organ_donor_data: Age 66 years, Race, Sex, each with the vocabulary and code that defines it. Empty for non-Donor entities. Capped at 25.",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "attribute": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "value": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "units": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "data_type": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "code": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "concept_id": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "vocabulary": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  "spatial_annotations": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "UBERON IRIs the sample's spatial registration overlaps, from rui_location.ccf_annotations -- where in the organ the tissue came from"
+                  },
+                  "contributor_count": {
+                    "type": "integer",
+                    "description": "How many contributors the ancestor entity credits; call HuBMAP_get_dataset with its hubmap_id for the records"
+                  },
+                  "contact_count": {
+                    "type": "integer"
                   }
                 }
               }

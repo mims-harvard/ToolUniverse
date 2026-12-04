@@ -12,6 +12,7 @@ No authentication required. Free public access.
 
 import requests
 from typing import Dict, Any
+from urllib.parse import parse_qs, urlparse
 from .base_tool import BaseTool
 
 
@@ -34,6 +35,41 @@ def _json_or_none(response):
     if not body or not body.strip():
         return None
     return response.json()
+
+
+def _match_locations(protein_rows: list) -> list:
+    """Where on a protein an InterPro entry matches.
+
+    `entry_protein_locations` is what "this protein contains this domain"
+    actually means: the residue ranges, each possibly in several fragments,
+    with the signature model and score behind the call. The twin endpoint in
+    the sibling module builds the same shape and the two must agree -- a
+    caller joining a domain's proteins to a protein's domains reads both.
+    """
+    locations = []
+    for row in protein_rows or []:
+        if not isinstance(row, dict):
+            continue
+        for location in row.get("entry_protein_locations") or []:
+            if not isinstance(location, dict):
+                continue
+            locations.append(
+                {
+                    "fragments": [
+                        {
+                            "start": fragment.get("start"),
+                            "end": fragment.get("end"),
+                            "status": fragment.get("dc-status"),
+                        }
+                        for fragment in (location.get("fragments") or [])
+                        if isinstance(fragment, dict)
+                    ],
+                    "model": location.get("model"),
+                    "score": location.get("score"),
+                    "representative": location.get("representative"),
+                }
+            )
+    return locations
 
 
 class InterProEntryTool(BaseTool):
@@ -87,6 +123,42 @@ class InterProEntryTool(BaseTool):
         else:
             return {"status": "error", "error": f"Unknown endpoint: {self.endpoint}"}
 
+    @staticmethod
+    def _next_cursor(data: Dict[str, Any]):
+        next_url = data.get("next")
+        if not next_url:
+            return None
+        values = parse_qs(urlparse(next_url).query).get("cursor", [])
+        return values[0] if values else None
+
+    @staticmethod
+    def _add_cursor(params: Dict[str, Any], arguments: Dict[str, Any]) -> None:
+        cursor = arguments.get("cursor")
+        if cursor:
+            params["cursor"] = cursor
+
+    @staticmethod
+    def _page_controls(arguments: Dict[str, Any], default: int, maximum: int):
+        page_size = arguments.get("page_size", default)
+        if page_size is None:
+            page_size = default
+        if (
+            isinstance(page_size, bool)
+            or not isinstance(page_size, int)
+            or not 1 <= page_size <= maximum
+        ):
+            return {
+                "status": "error",
+                "error": f"page_size must be an integer from 1 to {maximum}",
+            }
+        cursor = arguments.get("cursor")
+        if cursor is not None and (not isinstance(cursor, str) or not cursor.strip()):
+            return {
+                "status": "error",
+                "error": "cursor must be a non-empty string when supplied",
+            }
+        return page_size, cursor
+
     def _get_entries_for_protein(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Get all InterPro domain/family entries annotated on a protein."""
         accession = arguments.get("accession", "")
@@ -97,7 +169,12 @@ class InterProEntryTool(BaseTool):
             }
 
         url = f"{INTERPRO_BASE_URL}/entry/interpro/protein/uniprot/{accession}"
-        params = {"page_size": 200}
+        controls = self._page_controls(arguments, 100, 200)
+        if isinstance(controls, dict):
+            return controls
+        page_size, cursor = controls
+        params = {"page_size": page_size}
+        self._add_cursor(params, arguments)
         response = requests.get(
             url,
             params=params,
@@ -121,20 +198,58 @@ class InterProEntryTool(BaseTool):
                 else (str(name_obj) if name_obj else "")
             )
 
+            # Where on the protein the entry matches, which is the point of
+            # asking what entries a protein has: the CDD cd08367 match on P53
+            # runs 109-288, and the row said only that the entry exists. The
+            # response carries the fragments, the model and the score, plus
+            # the entry's GO terms, its member databases and whether the
+            # protein is in AlphaFold.
+            protein_rows = [
+                pr for pr in (r.get("proteins") or []) if isinstance(pr, dict)
+            ]
+            locations = _match_locations(protein_rows)
+            first_protein = protein_rows[0] if protein_rows else {}
             entries.append(
                 {
                     "accession": meta.get("accession"),
                     "name": name,
                     "type": meta.get("type"),
                     "source_database": meta.get("source_database"),
+                    "integrated_interpro": meta.get("integrated"),
+                    "member_databases": meta.get("member_databases") or {},
+                    "go_terms": [
+                        {
+                            "identifier": g.get("identifier"),
+                            "name": g.get("name"),
+                            "category": (g.get("category") or {}).get("name"),
+                        }
+                        for g in (meta.get("go_terms") or [])
+                        if isinstance(g, dict)
+                    ],
+                    "match_locations": locations,
+                    "match_count": len(locations),
+                    "protein_length": first_protein.get("protein_length"),
+                    "protein_source_database": first_protein.get("source_database"),
+                    "in_alphafold": first_protein.get("in_alphafold"),
                 }
             )
 
+        next_cursor = self._next_cursor(data)
+        total = data.get("count", len(entries))
         return {
             "status": "success",
             "data": {
                 "protein_accession": accession,
-                "total_entries": data.get("count", len(entries)),
+                "total_entries": total,
+                "returned": len(entries),
+                "page_size": page_size,
+                "has_more": next_cursor is not None,
+                "next_cursor": next_cursor,
+                "truncated": cursor is not None or next_cursor is not None,
+                "result_set_complete": bool(
+                    cursor is None and next_cursor is None and len(entries) == total
+                ),
+                "pagination_stalled": bool(next_cursor and not entries),
                 "entries": entries,
             },
             "metadata": {
@@ -153,13 +268,39 @@ class InterProEntryTool(BaseTool):
             }
 
         entry_type = arguments.get("entry_type", None)
-        page_size = arguments.get("page_size", 20)
+        valid_entry_types = {
+            "domain",
+            "family",
+            "homologous_superfamily",
+            "repeat",
+            "conserved_site",
+            "active_site",
+            "binding_site",
+            "ptm",
+        }
+        if entry_type is not None and entry_type not in valid_entry_types:
+            return {
+                "status": "error",
+                "error": "entry_type must be one of: "
+                + ", ".join(sorted(valid_entry_types)),
+            }
+        controls = self._page_controls(arguments, 20, 50)
+        if isinstance(controls, dict):
+            return controls
+        page_size, cursor = controls
 
         url = f"{INTERPRO_BASE_URL}/entry/interpro"
         params = {
             "search": query,
-            "page_size": min(page_size, 50),
+            "page_size": page_size,
+            # Without this the listing omits the counts entirely and
+            # protein_count / structure_count / taxa_count below are always
+            # null. The API spells the field "counts" (not "counters", which
+            # it rejects with a 404 listing the valid names) and delivers it
+            # per result under "extra_fields", not inside "metadata".
+            "extra_fields": "counts",
         }
+        self._add_cursor(params, arguments)
         if entry_type:
             params["type"] = entry_type
 
@@ -186,7 +327,11 @@ class InterProEntryTool(BaseTool):
                 else (str(name_obj) if name_obj else "")
             )
 
-            counters = meta.get("counters", {})
+            counters = (
+                (r.get("extra_fields") or {}).get("counts")
+                or meta.get("counters")
+                or {}
+            )
             entries.append(
                 {
                     "accession": meta.get("accession"),
@@ -198,12 +343,22 @@ class InterProEntryTool(BaseTool):
                 }
             )
 
+        next_cursor = self._next_cursor(data)
+        total = data.get("count", len(entries))
         return {
             "status": "success",
             "data": {
                 "query": query,
-                "total_results": data.get("count", len(entries)),
+                "total_results": total,
                 "returned": len(entries),
+                "page_size": page_size,
+                "has_more": next_cursor is not None,
+                "next_cursor": next_cursor,
+                "truncated": cursor is not None or next_cursor is not None,
+                "result_set_complete": bool(
+                    cursor is None and next_cursor is None and len(entries) == total
+                ),
+                "pagination_stalled": bool(next_cursor and not entries),
                 "entries": entries,
             },
             "metadata": {

@@ -169,10 +169,12 @@ def evaluate_function_call(tool_definition, function_call):
         return True, "Function call is valid."
 
     # Check if all required parameters are present
-    required_params = [
+    schema_required = tool_definition["parameter"].get("required")
+    required_params = list(schema_required) if isinstance(schema_required, list) else []
+    required_params += [
         key
         for key, value in tool_definition["parameter"]["properties"].items()
-        if value.get("required", False)
+        if value.get("required", False) and key not in required_params
     ]
     missing_params = [
         param for param in required_params if param not in function_call["arguments"]
@@ -442,6 +444,81 @@ def format_error_response(
         "details": context or {},
         "tool_name": tool_name,
         "timestamp": time.time(),
+    }
+
+
+def error_payload(message: str, /, **context: Any) -> Dict[str, Any]:
+    """The documented failure shape: ``status`` and ``error`` at the top level.
+
+    ``docs/guide/coding_api.rst`` states that "a failure carries ``status`` and
+    ``error``", and its worked example reads ``result["error"]`` directly. Nine
+    tool modules built their failures as ``{"status": "error", "data":
+    {"error": ...}}`` instead -- 114 sites, measured on 2026-11-28 -- putting
+    the message exactly where the contract says it is not, so
+    ``result["error"]`` raised ``KeyError`` for every one of them and a caller
+    checking ``result.get("error")`` saw a failure with no reason.
+
+    BiGG's whole catalogue was in that state: ``bigg.ucsd.edu``'s TLS
+    certificate has expired, every one of its tools fails, and the reason sat
+    inside ``data`` where nothing documented looks.
+
+    The nested copy stays. It is the shape some thirty tests already pin, and
+    it is what ``cli.py`` learned to read as a workaround, so removing it would
+    be a second break made to fix the first. What changes is that the
+    documented key is there as well.
+
+    Args:
+        message: The reason, as the caller should read it.
+        **context: Extra fields the tool already reported beside the error
+            (``detail``, ``query``, ``url``, ``operation`` ...); they stay
+            inside ``data`` where they were.
+
+    Returns:
+        Dict[str, Any]: ``{"status": "error", "error": message, "data": {...}}``
+    """
+    return {
+        "status": "error",
+        "error": message,
+        "data": {"error": message, **context},
+    }
+
+
+def hoist_error(data: Any, /, **top: Any) -> Dict[str, Any]:
+    """The same contract for a failure whose payload was already built.
+
+    26 further sites wrapped an error object they had just assembled --
+    ``_format_error_response``, ``create_error_response``, a dbfetch message
+    string -- as ``{"status": "error", "data": <that>}``, so the reason was one
+    level down from where ``docs/guide/coding_api.rst`` says to read it. See
+    :func:`error_payload`; this one does not rebuild the payload, it only
+    copies the reason up to the documented key.
+
+    Args:
+        data: The payload as the tool built it; it is returned unchanged under
+            ``data``. A dict's ``error``, ``message`` or ``detail`` is taken as
+            the reason, as is a plain string.
+        **top: Fields the tool already reported beside ``data`` (``url`` ...).
+
+    Returns:
+        Dict[str, Any]: ``{"status": "error", "error": ..., "data": data, ...}``
+    """
+    message = ""
+    if isinstance(data, dict):
+        for key in ("error", "message", "detail"):
+            value = data.get(key)
+            if isinstance(value, str) and value.strip():
+                message = value
+                break
+    elif isinstance(data, str):
+        message = data
+    # Better an explicit admission than a silent empty string: a caller that
+    # reads `error` must never be told a failure has no reason when the real
+    # answer is that the tool never gave one.
+    return {
+        "status": "error",
+        "error": message.strip() or "the tool reported a failure with no message",
+        "data": data,
+        **top,
     }
 
 

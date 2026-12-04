@@ -80,6 +80,11 @@
               },
               "description": "Alternative/obsolete GO IDs"
             }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
         {
@@ -98,7 +103,7 @@
   },
   {
     "name": "GOAPI_get_gene_functions",
-    "description": "Get Gene Ontology (GO) annotations for a specific gene, showing its known biological processes, molecular functions, and cellular components. Returns GO terms with evidence types (IDA=direct assay, IMP=mutant phenotype, ISS=sequence similarity, etc.) and literature references. Input is a gene CURIE identifier. Example: HGNC:11998 (TP53) returns annotations like 'apoptotic process', 'DNA binding', 'nucleus'.",
+    "description": "Get Gene Ontology annotations for a specific gene with explicit start/rows pagination. The GO API omits a total count, so ToolUniverse uses one-record look-ahead to report exact has_more and next_start; total_results is populated only on the final page and total_results_exact states whether it is known.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -108,7 +113,15 @@
         },
         "rows": {
           "type": "integer",
-          "description": "Maximum number of annotations to return (default: 20, max: 100)."
+          "minimum": 1,
+          "maximum": 1000,
+          "description": "Annotations per page (default 20, verified upstream through 1000). ToolUniverse requests one extra association internally to determine has_more."
+        },
+        "start": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0,
+          "description": "Zero-based association offset. Continue with metadata.next_start while has_more is true."
         },
         "aspect": {
           "type": "string",
@@ -165,14 +178,14 @@
                   "string",
                   "null"
                 ],
-                "description": "Evidence code (IDA, IMP, ISS, IEA, etc.)"
+                "description": "ECO evidence code of the annotation, from the API's 'evidence' field"
               },
               "evidence_label": {
                 "type": [
                   "string",
                   "null"
                 ],
-                "description": "Full evidence description"
+                "description": "What that evidence code means"
               },
               "provided_by": {
                 "type": "array",
@@ -186,7 +199,32 @@
                 "items": {
                   "type": "string"
                 },
-                "description": "Literature references (PMID, UniProtKB)"
+                "description": "Literature references (PMID, UniProtKB), from the API's 'publications' field"
+              },
+              "evidence_codes": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Every ECO code the annotation carries"
+              },
+              "evidence_labels": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Those codes' labels"
+              },
+              "categories": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "GO domains the term belongs to, nulls dropped"
+              },
+              "negated": {
+                "type": "boolean",
+                "description": "True for a NOT annotation: the gene is curated as not having this term"
               }
             }
           }
@@ -207,7 +245,7 @@
   },
   {
     "name": "GOAPI_get_genes_by_function",
-    "description": "Get genes annotated with a specific Gene Ontology (GO) term. Find all genes/proteins that have been experimentally or computationally associated with a biological process, molecular function, or cellular component. Optionally filter by taxon. Example: GO:0006915 (apoptotic process) returns genes like TP53, BAX, BCL2 that function in apoptosis.",
+    "description": "Get unique genes annotated with a GO term. The upstream /genes route actually returns repeated association rows, so ToolUniverse deduplicates by gene ID, preserves the encountered GO/evidence/provider rows under each gene, and applies offset after deduplication. Metadata reports unique-gene navigation and scan completeness; each gene's associations_complete flag states whether its nested association list is proven complete.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -217,7 +255,21 @@
         },
         "rows": {
           "type": "integer",
-          "description": "Maximum number of gene annotations to return (default: 20, max: 100)."
+          "minimum": 1,
+          "maximum": 1000,
+          "description": "Unique genes per locally deduplicated page (default 20, max 1000)."
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0,
+          "description": "Zero-based offset after deduplication by gene ID. Continue with metadata.next_offset while has_more is true."
+        },
+        "max_associations_scanned": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200000,
+          "description": "Optional upstream association-row scan budget. Increase and rerun the same offset if metadata.scan_limit_reached is true or complete nested associations are required."
         },
         "taxon": {
           "type": "string",
@@ -278,19 +330,160 @@
                 ],
                 "description": "Species name"
               },
-              "evidence_type": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "description": "Evidence code"
+              "associations_returned": {
+                "type": "integer",
+                "description": "Number of association rows preserved for this unique gene in the scanned upstream window"
               },
-              "references": {
+              "associations_complete": {
+                "type": "boolean",
+                "description": "True only when the upstream association result was exhausted, proving no later row can mention this gene"
+              },
+              "associations": {
                 "type": "array",
+                "description": "Positive association rows encountered for this gene",
                 "items": {
-                  "type": "string"
-                },
-                "description": "Literature references"
+                  "type": "object",
+                  "properties": {
+                    "go_id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "GO term the gene is annotated to"
+                    },
+                    "go_label": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "That term's name"
+                    },
+                    "category": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "GO domains of the term, nulls dropped"
+                    },
+                    "evidence_type": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "ECO evidence code of the annotation, from the API's 'evidence' field"
+                    },
+                    "evidence_label": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "What that evidence code means"
+                    },
+                    "evidence_codes": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Every ECO code the annotation carries"
+                    },
+                    "evidence_labels": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Those codes' labels"
+                    },
+                    "provided_by": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Annotation providers"
+                    },
+                    "references": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Literature references (PMID, UniProtKB), from the API's 'publications' field"
+                    }
+                  }
+                }
+              },
+              "negated_associations": {
+                "type": "array",
+                "description": "NOT annotations seen for this gene: it is curated as not having those terms. They never put a gene in this list, so a gene annotated only negatively is absent from it.",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "go_id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "GO term the gene is annotated to"
+                    },
+                    "go_label": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "That term's name"
+                    },
+                    "category": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "GO domains of the term, nulls dropped"
+                    },
+                    "evidence_type": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "ECO evidence code of the annotation, from the API's 'evidence' field"
+                    },
+                    "evidence_label": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "What that evidence code means"
+                    },
+                    "evidence_codes": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Every ECO code the annotation carries"
+                    },
+                    "evidence_labels": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Those codes' labels"
+                    },
+                    "provided_by": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Annotation providers"
+                    },
+                    "references": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Literature references (PMID, UniProtKB), from the API's 'publications' field"
+                    },
+                    "negated": {
+                      "type": "boolean"
+                    }
+                  }
+                }
               }
             }
           }

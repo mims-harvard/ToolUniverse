@@ -1,7 +1,7 @@
 """
 Alliance_get_disease_genes
 
-Get genes associated with a disease across all model organisms from the Alliance of Genome Resour...
+Get genes associated with a Disease Ontology term across model organisms. Results are recoverably...
 """
 
 from typing import Any, Optional, Callable
@@ -16,9 +16,9 @@ def Alliance_get_disease_genes(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> list[Any] | dict[str, Any]:
     """
-    Get genes associated with a disease across all model organisms from the Alliance of Genome Resour...
+    Get genes associated with a Disease Ontology term across model organisms. Results are recoverably...
 
     Parameters
     ----------
@@ -37,7 +37,7 @@ def Alliance_get_disease_genes(
 
     Returns
     -------
-    Any
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

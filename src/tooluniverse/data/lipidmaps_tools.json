@@ -1,16 +1,46 @@
 [
   {
     "name": "LipidMaps_get_compound_by_id",
-    "description": "Get lipid structure and classification by LIPID MAPS ID (LMID). Returns full lipid record including name, formula, exact mass, SMILES, InChI, cross-references to KEGG/HMDB/ChEBI/PubChem. Example: 'LMFA08040013' returns Palmitoyl-EA.",
+    "description": "Get lipid structure and classification by exact LIPID MAPS ID (LMID). The wrapper validates output fields before network access, requires JSON, verifies the returned LMID, and reports result-set and field-scope completeness. Example: LMFA08040013 returns Palmitoyl-EA with structure and external cross-references.",
     "parameter": {
       "type": "object",
       "properties": {
         "input_value": {
           "type": "string",
+          "minLength": 1,
           "description": "LIPID MAPS ID (LMID), e.g., 'LMFA08040013'. Format: LM + 2-letter category + 8-digit number."
         },
         "output_item": {
           "type": "string",
+          "enum": [
+            "all",
+            "classification",
+            "regno",
+            "lm_id",
+            "name",
+            "sys_name",
+            "synonyms",
+            "abbrev",
+            "abbrev_chains",
+            "core",
+            "main_class",
+            "sub_class",
+            "class_level4",
+            "exactmass",
+            "formula",
+            "inchi",
+            "inchi_key",
+            "kegg_id",
+            "hmdb_id",
+            "chebi_id",
+            "lipidbank_id",
+            "pubchem_cid",
+            "smiles",
+            "molfile",
+            "structure",
+            "physchem",
+            "png"
+          ],
           "description": "Type of output. Options: 'all' (complete record), 'name', 'formula', 'exactmass', 'smiles', 'classification', 'molfile'.",
           "default": "all"
         }
@@ -37,71 +67,173 @@
       "type": "object",
       "properties": {
         "lm_id": {
-          "type": ["string", "null"]
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "name": {
-          "type": ["string", "null"]
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "sys_name": {
-          "type": ["string", "null"]
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "formula": {
-          "type": ["string", "null"]
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "exactmass": {
-          "type": ["string", "null"]
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "smiles": {
-          "type": ["string", "null"]
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "inchi_key": {
-          "type": ["string", "null"]
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "core": {
-          "type": ["string", "null"]
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "main_class": {
-          "type": ["string", "null"]
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "sub_class": {
-          "type": ["string", "null"]
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "kegg_id": {
-          "type": ["string", "null"]
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "hmdb_id": {
-          "type": ["string", "null"]
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "chebi_id": {
-          "type": ["string", "null"]
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "pubchem_cid": {
-          "type": ["string", "null"]
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "input": {
-          "type": ["string", "null"]
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "regno": {
-          "type": ["string", "null"]
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "abbrev": {
-          "type": ["string", "null"]
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "inchi": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Full InChI for the structure."
+        },
+        "lipidbank_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "LipidBank id, e.g. 'DFA0224'."
+        },
+        "synonyms": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Other names as a single '; '-delimited STRING, e.g. 'Cervonic acid; Docosahexaenoic acid; C22:6n-3,6,9,12,15,18'. Not a list; the shorthand notation is in here too."
         }
       }
     }
   },
   {
     "name": "LipidMaps_search_by_name",
-    "description": "Search for lipids by exact abbreviation in LIPID MAPS Structure Database. IMPORTANT: Only exact lipidomics abbreviations work (e.g., 'DHA', 'EPA', 'PC 34:1' sum-composition, 'PC 16:0/18:1' acyl-chain-specific -- automatically retried against LIPID MAPS' abbrev_chains field if the sum-composition lookup finds nothing, 'SM 34:1;O2' -- sphingolipids require the ';O2' hydroxyl-count suffix, plain 'SM 34:1' does not match). Class names like 'ceramide' or 'sphingomyelin' will NOT match — use LipidMaps_search_by_formula for class-level searches. Returns matching lipid records with structures and classification.",
+    "description": "Search exact lipidomics abbreviations in LIPID MAPS. Sum compositions use abbrev (e.g. PC 34:1); an acyl-chain slash form such as PC 16:0/18:1 is normalized before the first request to abbrev_chains=PC 16:0_18:1, avoiding the upstream router's 404. Sphingolipid sums require the ;O2-style suffix. Returns the complete unpaginated match set with explicit field-scope metadata; class names are not abbreviation searches.",
     "parameter": {
       "type": "object",
       "properties": {
         "input_value": {
           "type": "string",
+          "minLength": 1,
           "description": "Exact lipid abbreviation used in lipidomics (e.g., 'DHA', 'EPA', 'PC 34:1', 'PC 16:0/18:1', 'SM 34:1;O2'). Class names like 'ceramide' will not match — use exact abbreviations only. Sphingolipid sum-composition abbreviations must include the ';O2'-style hydroxyl-count suffix."
         },
         "output_item": {
           "type": "string",
+          "enum": [
+            "all",
+            "classification",
+            "regno",
+            "lm_id",
+            "name",
+            "sys_name",
+            "synonyms",
+            "abbrev",
+            "abbrev_chains",
+            "core",
+            "main_class",
+            "sub_class",
+            "class_level4",
+            "exactmass",
+            "formula",
+            "inchi",
+            "inchi_key",
+            "kegg_id",
+            "hmdb_id",
+            "chebi_id",
+            "lipidbank_id",
+            "pubchem_cid",
+            "smiles",
+            "molfile",
+            "structure",
+            "physchem",
+            "png"
+          ],
           "description": "Type of output. Options: 'all', 'name', 'formula', 'exactmass', 'smiles', 'classification'.",
           "default": "all"
         }
@@ -135,13 +267,139 @@
         {
           "type": "object",
           "properties": {
-            "lm_id": {"type": ["string", "null"]},
-            "name": {"type": ["string", "null"]},
-            "formula": {"type": ["string", "null"]},
-            "exactmass": {"type": ["string", "null"]},
-            "smiles": {"type": ["string", "null"]},
-            "core": {"type": ["string", "null"]},
-            "abbrev": {"type": ["string", "null"]}
+            "lm_id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "name": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "formula": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "exactmass": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "smiles": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "core": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "abbrev": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "chebi_id": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "ChEBI id without the prefix, e.g. '28125' - so 'CHEBI:' must be prepended to use it."
+            },
+            "hmdb_id": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "HMDB accession, e.g. 'HMDB0002183'."
+            },
+            "inchi": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Full InChI for the structure."
+            },
+            "inchi_key": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "InChIKey, e.g. 'MBMBGCFOFBJSGT-KUBAVDMBSA-N'."
+            },
+            "input": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "The query echoed back, e.g. 'DHA'. An abbreviation can resolve to more than one lipid, so this says what was matched."
+            },
+            "kegg_id": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "KEGG COMPOUND id, e.g. 'C06429'."
+            },
+            "lipidbank_id": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "LipidBank id, e.g. 'DFA0224'."
+            },
+            "main_class": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "LIPID MAPS main class with its code, e.g. 'Fatty Acids and Conjugates [FA01]'."
+            },
+            "pubchem_cid": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "PubChem CID as a string, e.g. '445580'."
+            },
+            "regno": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "LIPID MAPS internal registry number, e.g. '1164'."
+            },
+            "sub_class": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "LIPID MAPS sub class with its code, e.g. 'Unsaturated fatty acids [FA0103]'. The level at which lipids are usually compared."
+            },
+            "synonyms": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Other names as a single '; '-delimited STRING, e.g. 'Cervonic acid; Docosahexaenoic acid; C22:6n-3,6,9,12,15,18'. Not a list; the shorthand notation is in here too."
+            },
+            "sys_name": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Systematic name with full stereochemistry, e.g. '4Z,7Z,10Z,13Z,16Z,19Z-docosahexaenoic acid'. The double-bond geometry that the common name omits."
+            }
           }
         },
         {
@@ -149,10 +407,30 @@
           "items": {
             "type": "object",
             "properties": {
-              "lm_id": {"type": ["string", "null"]},
-              "name": {"type": ["string", "null"]},
-              "formula": {"type": ["string", "null"]},
-              "abbrev": {"type": ["string", "null"]}
+              "lm_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "formula": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "abbrev": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
             }
           }
         }
@@ -161,16 +439,46 @@
   },
   {
     "name": "LipidMaps_search_by_formula",
-    "description": "Search lipids by molecular formula in LIPID MAPS Structure Database. Returns all lipids matching the given formula. Example: 'C22H32O2' finds DHA and related C22:6 fatty acids.",
+    "description": "Search the LIPID MAPS Structure Database by exact molecular formula. Returns the complete unpaginated set and rejects malformed or non-JSON responses instead of silently dropping rows. Live C22H32O2 currently returns seven lipid records.",
     "parameter": {
       "type": "object",
       "properties": {
         "input_value": {
           "type": "string",
+          "minLength": 1,
           "description": "Molecular formula (e.g., 'C22H32O2', 'C16H32O2'). Standard chemical formula format."
         },
         "output_item": {
           "type": "string",
+          "enum": [
+            "all",
+            "classification",
+            "regno",
+            "lm_id",
+            "name",
+            "sys_name",
+            "synonyms",
+            "abbrev",
+            "abbrev_chains",
+            "core",
+            "main_class",
+            "sub_class",
+            "class_level4",
+            "exactmass",
+            "formula",
+            "inchi",
+            "inchi_key",
+            "kegg_id",
+            "hmdb_id",
+            "chebi_id",
+            "lipidbank_id",
+            "pubchem_cid",
+            "smiles",
+            "molfile",
+            "structure",
+            "physchem",
+            "png"
+          ],
           "description": "Type of output. Options: 'all', 'name', 'smiles', 'classification'.",
           "default": "all"
         }
@@ -290,6 +598,41 @@
               "string",
               "null"
             ]
+          },
+          "hmdb_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "HMDB accession, e.g. 'HMDB0002183'."
+          },
+          "kegg_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "KEGG COMPOUND id, e.g. 'C06429'."
+          },
+          "lipidbank_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "LipidBank id, e.g. 'DFA0224'."
+          },
+          "synonyms": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Other names as a single '; '-delimited STRING, e.g. 'Cervonic acid; Docosahexaenoic acid; C22:6n-3,6,9,12,15,18'. Not a list; the shorthand notation is in here too."
+          },
+          "abbrev_chains": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The lipid's shorthand with its individual acyl chains spelled out, e.g. 'WE 8:0/8:0'. Measured on only 1 of 34 hits. The plain `abbrev` gives the total chain composition; this gives the per-chain breakdown, which is what distinguishes two isomers with the same total."
           }
         }
       }
@@ -297,27 +640,66 @@
   },
   {
     "name": "LipidMaps_get_compound_by_xref",
-    "description": "Look up a LIPID MAPS Structure Database (LMSD) record from an external cross-reference identifier, resolving any common metabolite/lipid ID to its LIPID MAPS lm_id plus all of its cross-references. Set xref_type to the namespace of input_value: 'kegg_id', 'hmdb_id', 'chebi_id', 'pubchem_cid', 'inchi_key', or 'abbrev_chains' (a structure-resolved lipid abbreviation such as 'PC(16:0/18:1)'). Examples: kegg_id 'C00157' -> lm_id LMGP01010000 (PC), hmdb_id HMDB00564, chebi_id 57643; hmdb_id 'HMDB0000564' -> lm_id LMGP01010564 (PC 16:0/16:0); abbrev_chains 'PC(16:0/18:1)' -> lm_id LMGP01010005. Sends a browser User-Agent so the JSON route passes Cloudflare.",
+    "description": "Resolve a KEGG, HMDB, ChEBI, PubChem, InChIKey, or chain-resolved abbreviation to every matching LIPID MAPS structure record. Namespace aliases cannot conflict, all path segments are encoded, output fields are validated, and the complete unpaginated match set is explicit. Slash chain forms are normalized to the API's underscore representation before request.",
     "parameter": {
       "type": "object",
       "properties": {
         "input_value": {
           "type": "string",
+          "minLength": 1,
           "description": "The cross-reference identifier value to resolve, e.g. 'C00157' (KEGG), 'HMDB0000564' (HMDB), '57643' (ChEBI), or 'PC(16:0/18:1)' (abbrev_chains)."
         },
         "xref_type": {
           "type": "string",
           "description": "Namespace of input_value. One of: 'kegg_id', 'hmdb_id', 'chebi_id', 'pubchem_cid', 'inchi_key', 'abbrev_chains'.",
-          "enum": ["kegg_id", "hmdb_id", "chebi_id", "pubchem_cid", "inchi_key", "abbrev_chains"],
+          "enum": [
+            "kegg_id",
+            "hmdb_id",
+            "chebi_id",
+            "pubchem_cid",
+            "inchi_key",
+            "abbrev_chains"
+          ],
           "default": "kegg_id"
         },
         "output_item": {
           "type": "string",
+          "enum": [
+            "all",
+            "classification",
+            "regno",
+            "lm_id",
+            "name",
+            "sys_name",
+            "synonyms",
+            "abbrev",
+            "abbrev_chains",
+            "core",
+            "main_class",
+            "sub_class",
+            "class_level4",
+            "exactmass",
+            "formula",
+            "inchi",
+            "inchi_key",
+            "kegg_id",
+            "hmdb_id",
+            "chebi_id",
+            "lipidbank_id",
+            "pubchem_cid",
+            "smiles",
+            "molfile",
+            "structure",
+            "physchem",
+            "png"
+          ],
           "description": "Type of output. Options: 'all' (complete record with all cross-refs), 'name', 'formula', 'exactmass', 'smiles', 'classification'.",
           "default": "all"
         }
       },
-      "required": ["input_value"]
+      "required": [
+        "input_value"
+      ]
     },
     "fields": {
       "context": "compound",
@@ -341,11 +723,104 @@
     "return_schema": {
       "oneOf": [
         {
+          "not": {
+            "required": [
+              "error"
+            ],
+            "type": "object"
+          },
           "type": [
             "object",
             "array"
           ],
-          "description": "LMSD record (single object) or list of records with lm_id, name, formula, exactmass, and cross-references (kegg_id, hmdb_id, chebi_id, pubchem_cid)."
+          "description": "LMSD record (single object) or list of records with lm_id, name, formula, exactmass, and cross-references (kegg_id, hmdb_id, chebi_id, pubchem_cid). `not` pins `type: object` so this branch still admits the non-object shapes its own `type` names: a bare `{\"required\": [...]}` is vacuously true for an array, a null or a scalar, so `not` made every one of those invalid. Measured 2026-11-28.",
+          "properties": {
+            "lm_id": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "LIPID MAPS identifier."
+            },
+            "name": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Common name."
+            },
+            "sys_name": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Systematic name."
+            },
+            "core": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Core lipid category."
+            },
+            "main_class": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Main class."
+            },
+            "sub_class": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Subclass."
+            },
+            "input": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "The identifier that was looked up, echoed back."
+            },
+            "regno": {
+              "type": [
+                "integer",
+                "string",
+                "null"
+              ],
+              "description": "LIPID MAPS registry number."
+            },
+            "synonyms": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Other names as a single '; '-delimited STRING, not a list."
+            },
+            "chebi_id": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "ChEBI cross-reference."
+            },
+            "hmdb_id": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "HMDB cross-reference."
+            },
+            "kegg_id": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "KEGG COMPOUND cross-reference."
+            }
+          }
         },
         {
           "type": "object",

@@ -1,7 +1,7 @@
 [
   {
     "name": "UCSC_search",
-    "description": "Search the UCSC Genome Browser for genes, transcripts, or genomic features by name. Returns position matches across tracks (MANE, RefSeq, GENCODE, HGNC, etc.) for a given genome assembly. Supports searching for gene symbols, transcript IDs, SNP rsIDs, or chromosomal bands. Example: searching 'TP53' in hg38 returns chr17:7668421-7687490 from MANE Select and other tracks.",
+    "description": "Search the UCSC Genome Browser for genes, transcripts, or genomic features by name. Returns the true match count across all returned tracks with explicit local offset pagination; continue with next_offset while has_more is true. Supports gene symbols, transcript IDs, SNP rsIDs, and chromosomal bands.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -12,6 +12,19 @@
         "genome": {
           "type": "string",
           "description": "UCSC genome assembly identifier. Default: 'hg38'. Others: 'hg19', 'mm10', 'mm39', 'dm6', 'ce11', 'danRer11', 'sacCer3'."
+        },
+        "limit": {
+          "type": "integer",
+          "default": 50,
+          "minimum": 1,
+          "maximum": 1000,
+          "description": "Maximum position matches per page (default 50, max 1000)."
+        },
+        "offset": {
+          "type": "integer",
+          "default": 0,
+          "minimum": 0,
+          "description": "Zero-based match offset. Continue with next_offset while has_more is true."
         }
       },
       "required": [
@@ -46,6 +59,27 @@
             "match_count": {
               "type": "integer"
             },
+            "total_matches": {
+              "type": "integer"
+            },
+            "returned_count": {
+              "type": "integer"
+            },
+            "offset": {
+              "type": "integer"
+            },
+            "limit": {
+              "type": "integer"
+            },
+            "has_more": {
+              "type": "boolean"
+            },
+            "next_offset": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
             "matches": {
               "type": "array",
               "items": {
@@ -74,10 +108,29 @@
                       "string",
                       "null"
                     ]
+                  },
+                  "description": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "What the match IS, e.g. 'cellular tumor antigen p53 isoform a'. Distinct from 'track_description', which describes the TRACK the hit came from ('MANE Select') - the row carried that one and not this, so a caller had a field called description that never said what the hit was."
+                  },
+                  "canonical": {
+                    "type": [
+                      "boolean",
+                      "null"
+                    ],
+                    "description": "Whether this is the canonical transcript for the gene, which is how to pick one of several hits."
                   }
                 }
               }
             }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
         {
@@ -96,7 +149,7 @@
   },
   {
     "name": "UCSC_list_tracks",
-    "description": "Discover available UCSC Genome Browser annotation tracks for a genome assembly, and inspect a track's column schema. With only 'genome' set, returns the list of leaf tracks (each with track name, type, shortLabel, longLabel, parent) so you can find valid track names to pass to UCSC_get_track (there are tens of thousands, e.g. dbSnp155, dbSnp155ClinVar, dbSnp155Common, knownGene, ncbiRefSeq, encodeCcreCombined). Use 'name_filter' to narrow the list by substring (matched against track name, shortLabel, longLabel). When 'track' is also provided, returns that track's column schema instead (column name, sqlType, jsonType, description) from the list/schema endpoint. Example: genome 'hg38' returns 23000+ tracks; genome 'hg38' + track 'knownGene' returns its 27 columns (chrom, chromStart, ...).",
+    "description": "Discover UCSC Genome Browser tracks with exact track_count and recoverable local offset pagination. Continue with next_offset while has_more is true. When track is provided, returns that track's column schema instead of the list.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -124,6 +177,12 @@
             "null"
           ],
           "description": "Maximum number of tracks to return when listing (default 500). The total matched count is always reported in track_count."
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0,
+          "description": "Zero-based offset in the filtered track list. Continue with next_offset."
         }
       },
       "required": [
@@ -161,6 +220,21 @@
             },
             "track_count": {
               "type": "integer"
+            },
+            "offset": {
+              "type": "integer"
+            },
+            "limit": {
+              "type": "integer"
+            },
+            "has_more": {
+              "type": "boolean"
+            },
+            "next_offset": {
+              "type": [
+                "integer",
+                "null"
+              ]
             },
             "returned_count": {
               "type": "integer"
@@ -238,6 +312,11 @@
                 }
               }
             }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
         {
@@ -339,7 +418,33 @@
             },
             "dna": {
               "type": "string"
+            },
+            "region_1based": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "The same region in 1-based inclusive notation, e.g. 'chr14:89000000-89000100'. The two conventions differ by one and mixing them is the commonest coordinate error; both are stated so neither has to be guessed."
+            },
+            "requested_length": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Length of the requested region, e.g. 101. Compare with the returned sequence to see whether it was clipped."
+            },
+            "start_0based": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Start as UCSC's own 0-based half-open coordinate, e.g. 88999999."
             }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
         {
@@ -358,7 +463,7 @@
   },
   {
     "name": "UCSC_get_track",
-    "description": "Get annotation track data from the UCSC Genome Browser for a specified genomic region. Retrieves features like genes, regulatory elements, conservation scores, variants, or repeats from any of UCSC's 370+ tracks. Use UCSC_search first to find the genomic coordinates of your gene of interest. Example: track 'knownGene' on hg38 chr17:7668421-7687490 returns GENCODE gene annotations for the TP53 region.",
+    "description": "Get annotation track data for a genomic region. If UCSC reports maxItemsLimit=true, the response sets truncated and includes a remediation note; UCSC supplies no continuation cursor, so increase maxItemsOutput or split the interval before treating results as complete.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -450,11 +555,59 @@
               "type": "integer"
             },
             "items": {
-              "type": "array",
+              "type": [
+                "array",
+                "null"
+              ],
               "items": {
-                "type": "object"
-              }
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "description": "One feature",
+                "additionalProperties": {
+                  "type": [
+                    "null",
+                    "number",
+                    "string"
+                  ]
+                }
+              },
+              "description": "The track's features for the requested region"
+            },
+            "items_returned": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Features on this page"
+            },
+            "truncated": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "Whether the feature list was cut"
+            },
+            "max_items_limit_reached": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "Whether the cut was the wrapper's own cap rather than the end of the data. A region that hit the cap has more features than were returned, and the two cases are not the same answer"
+            },
+            "truncation_note": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "What the truncation means in UCSC's terms: it reports maxItemsLimit and offers no continuation cursor, so the only way to see the rest is a smaller region or a higher limit. Without this a caller cannot tell a complete answer from a capped one"
             }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
         {

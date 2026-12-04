@@ -1,7 +1,7 @@
 """
 ToolUniverse Tools
 
-Type-safe Python interface to 2887 scientific tools.
+Type-safe Python interface to 2906 scientific tools.
 Each tool is in its own module for minimal import overhead.
 
 Usage:
@@ -51,9 +51,12 @@ from .AHA_ACC_get_guideline import AHA_ACC_get_guideline
 from .AHA_ACC_search_guidelines import AHA_ACC_search_guidelines
 from .AHA_list_guidelines import AHA_list_guidelines
 from .AMPSphere_get_amp import AMPSphere_get_amp
+from .AMPSphere_get_amp_coprediction import AMPSphere_get_amp_coprediction
 from .AMPSphere_get_amp_distributions import AMPSphere_get_amp_distributions
 from .AMPSphere_get_amp_features import AMPSphere_get_amp_features
+from .AMPSphere_get_amp_metadata import AMPSphere_get_amp_metadata
 from .AMPSphere_get_family import AMPSphere_get_family
+from .AMPSphere_get_statistics import AMPSphere_get_statistics
 from .AMPSphere_search_amps import AMPSphere_search_amps
 from .AMPSphere_sequence_match import AMPSphere_sequence_match
 from .AOPWiki_get_aop import AOPWiki_get_aop
@@ -149,10 +152,12 @@ from .Bgee_list_species import Bgee_list_species
 from .Bgee_search_genes import Bgee_search_genes
 from .BiGG_download_model import BiGG_download_model
 from .BiGG_get_database_version import BiGG_get_database_version
+from .BiGG_get_gene import BiGG_get_gene
 from .BiGG_get_metabolite import BiGG_get_metabolite
 from .BiGG_get_model import BiGG_get_model
 from .BiGG_get_model_reactions import BiGG_get_model_reactions
 from .BiGG_get_reaction import BiGG_get_reaction
+from .BiGG_list_model_genes import BiGG_list_model_genes
 from .BiGG_list_models import BiGG_list_models
 from .BiGG_search import BiGG_search
 from .BindingDB_get_ligands_by_pdb import BindingDB_get_ligands_by_pdb
@@ -1307,6 +1312,9 @@ from .Harmonizome_get_gene_set_members import Harmonizome_get_gene_set_members
 from .Harmonizome_list_datasets import Harmonizome_list_datasets
 from .Harmonizome_search import Harmonizome_search
 from .Harmonizome_search_genes import Harmonizome_search_genes
+from .HealthCanadaDPD_get_product import HealthCanadaDPD_get_product
+from .HealthCanadaDPD_search_by_ingredient import HealthCanadaDPD_search_by_ingredient
+from .HealthCanadaDPD_search_products import HealthCanadaDPD_search_products
 from .HealthConditions_search import HealthConditions_search
 from .Hemolytik2_search_peptides import Hemolytik2_search_peptides
 from .HuBMAP_get_dataset import HuBMAP_get_dataset
@@ -1740,6 +1748,7 @@ from .NvidiaNIM_msa_search import NvidiaNIM_msa_search
 from .NvidiaNIM_openfold2 import NvidiaNIM_openfold2
 from .NvidiaNIM_openfold3 import NvidiaNIM_openfold3
 from .NvidiaNIM_proteinmpnn import NvidiaNIM_proteinmpnn
+from .NvidiaNIM_rfd4_proteina import NvidiaNIM_rfd4_proteina
 from .NvidiaNIM_rfdiffusion import NvidiaNIM_rfdiffusion
 from .NvidiaNIM_vista3d import NvidiaNIM_vista3d
 from .OBIS_search_occurrences import OBIS_search_occurrences
@@ -2138,6 +2147,7 @@ from .PGSCatalog_get_performance_metrics import PGSCatalog_get_performance_metri
 from .PGSCatalog_get_score import PGSCatalog_get_score
 from .PGSCatalog_get_scores_by_trait import PGSCatalog_get_scores_by_trait
 from .PGSCatalog_search_traits import PGSCatalog_search_traits
+from .PKAI_predict_sidechain_pka import PKAI_predict_sidechain_pka
 from .PMC_search_papers import PMC_search_papers
 from .POWO_get_taxon import POWO_get_taxon
 from .POWO_search_plants import POWO_search_plants
@@ -2312,6 +2322,10 @@ from .PubChem_search_compounds_by_similarity import (
 from .PubChem_search_compounds_by_substructure import (
     PubChem_search_compounds_by_substructure,
 )
+from .PubMLST_get_profile import PubMLST_get_profile
+from .PubMLST_list_databases import PubMLST_list_databases
+from .PubMLST_list_schemes import PubMLST_list_schemes
+from .PubMLST_type_sequence import PubMLST_type_sequence
 from .PubMed_Guidelines_Search import PubMed_Guidelines_Search
 from .PubMed_convert_article_ids import PubMed_convert_article_ids
 from .PubMed_get_article import PubMed_get_article
@@ -2354,6 +2368,10 @@ from .RGD_get_strain_annotations import RGD_get_strain_annotations
 from .RGD_resolve_symbol_or_region import RGD_resolve_symbol_or_region
 from .RGD_search_genes import RGD_search_genes
 from .RGD_search_strains import RGD_search_strains
+from .RNA3DHub_get_motif import RNA3DHub_get_motif
+from .RNA3DHub_get_representative_set import RNA3DHub_get_representative_set
+from .RNA3DHub_get_structure_loops import RNA3DHub_get_structure_loops
+from .RNA3DHub_list_motifs import RNA3DHub_list_motifs
 from .RNAcentral_get_by_accession import RNAcentral_get_by_accession
 from .RNAcentral_get_genome_locations import RNAcentral_get_genome_locations
 from .RNAcentral_get_region_ncRNAs import RNAcentral_get_region_ncRNAs
@@ -2627,6 +2645,7 @@ from .ToolOutputSummarizer import ToolOutputSummarizer
 from .ToolQualityEvaluator import ToolQualityEvaluator
 from .ToolRelationshipDetector import ToolRelationshipDetector
 from .ToolUniverse_get_usage_tips import ToolUniverse_get_usage_tips
+from .ToolUniverse_report_problem import ToolUniverse_report_problem
 from .Tool_Finder import Tool_Finder
 from .Tool_Finder_Keyword import Tool_Finder_Keyword
 from .Tool_Finder_LLM import Tool_Finder_LLM
@@ -3476,9 +3495,12 @@ __all__ = [
     "AHA_ACC_search_guidelines",
     "AHA_list_guidelines",
     "AMPSphere_get_amp",
+    "AMPSphere_get_amp_coprediction",
     "AMPSphere_get_amp_distributions",
     "AMPSphere_get_amp_features",
+    "AMPSphere_get_amp_metadata",
     "AMPSphere_get_family",
+    "AMPSphere_get_statistics",
     "AMPSphere_search_amps",
     "AMPSphere_sequence_match",
     "AOPWiki_get_aop",
@@ -3568,10 +3590,12 @@ __all__ = [
     "Bgee_search_genes",
     "BiGG_download_model",
     "BiGG_get_database_version",
+    "BiGG_get_gene",
     "BiGG_get_metabolite",
     "BiGG_get_model",
     "BiGG_get_model_reactions",
     "BiGG_get_reaction",
+    "BiGG_list_model_genes",
     "BiGG_list_models",
     "BiGG_search",
     "BindingDB_get_ligands_by_pdb",
@@ -4490,6 +4514,9 @@ __all__ = [
     "Harmonizome_list_datasets",
     "Harmonizome_search",
     "Harmonizome_search_genes",
+    "HealthCanadaDPD_get_product",
+    "HealthCanadaDPD_search_by_ingredient",
+    "HealthCanadaDPD_search_products",
     "HealthConditions_search",
     "Hemolytik2_search_peptides",
     "HuBMAP_get_dataset",
@@ -4905,6 +4932,7 @@ __all__ = [
     "NvidiaNIM_openfold2",
     "NvidiaNIM_openfold3",
     "NvidiaNIM_proteinmpnn",
+    "NvidiaNIM_rfd4_proteina",
     "NvidiaNIM_rfdiffusion",
     "NvidiaNIM_vista3d",
     "OBIS_search_occurrences",
@@ -5167,6 +5195,7 @@ __all__ = [
     "PGSCatalog_get_score",
     "PGSCatalog_get_scores_by_trait",
     "PGSCatalog_search_traits",
+    "PKAI_predict_sidechain_pka",
     "PMC_search_papers",
     "POWO_get_taxon",
     "POWO_search_plants",
@@ -5315,6 +5344,10 @@ __all__ = [
     "PubChem_search_assays_by_type",
     "PubChem_search_compounds_by_similarity",
     "PubChem_search_compounds_by_substructure",
+    "PubMLST_get_profile",
+    "PubMLST_list_databases",
+    "PubMLST_list_schemes",
+    "PubMLST_type_sequence",
     "PubMed_Guidelines_Search",
     "PubMed_convert_article_ids",
     "PubMed_get_article",
@@ -5357,6 +5390,10 @@ __all__ = [
     "RGD_resolve_symbol_or_region",
     "RGD_search_genes",
     "RGD_search_strains",
+    "RNA3DHub_get_motif",
+    "RNA3DHub_get_representative_set",
+    "RNA3DHub_get_structure_loops",
+    "RNA3DHub_list_motifs",
     "RNAcentral_get_by_accession",
     "RNAcentral_get_genome_locations",
     "RNAcentral_get_region_ncRNAs",
@@ -5614,6 +5651,7 @@ __all__ = [
     "ToolQualityEvaluator",
     "ToolRelationshipDetector",
     "ToolUniverse_get_usage_tips",
+    "ToolUniverse_report_problem",
     "Tool_Finder",
     "Tool_Finder_Keyword",
     "Tool_Finder_LLM",

@@ -2,7 +2,7 @@
   {
     "type": "RGDStrainTool",
     "name": "RGD_search_strains",
-    "description": "Search the Rat Genome Database (RGD) rat strain catalog by keyword and/or strain type. Rat inbred/congenic/transgenic strains are RGD's flagship rat-specific resource (not in Alliance of Genome Resources or MGI). Provide 'query' (a keyword matched against symbol, name, full strain name, genetics, and description) and/or 'strain_type' (one of: inbred, congenic, mutant, transgenic, recombinant_inbred, outbred, consomic, coisogenic, segregating_inbred, hybrid, wild, conplastic, advanced_intercross_line, transchromosomal). At least one of the two must be supplied. Returns matching strains with their RGD ID, symbol, name, type, genetics, and origin.",
+    "description": "Search the Rat Genome Database (RGD) rat strain catalog by keyword and/or strain type. Results are recoverably paginated: start with offset=0 and continue with metadata.next_offset while metadata.has_more is true. Provide query and/or strain_type. Returns matching strains with their RGD ID, symbol, name, type, genetics, and origin.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -26,6 +26,15 @@
             "null"
           ],
           "description": "Maximum number of strains to return (default 25, max 200)."
+        },
+        "offset": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "default": 0,
+          "minimum": 0,
+          "description": "Zero-based matching-strain offset. Continue with metadata.next_offset while metadata.has_more is true."
         }
       },
       "required": []
@@ -107,6 +116,25 @@
                 ]
               },
               "description": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "last_status": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Whether the strain still exists -- live, cryopreserved, or no longer available. RGD records it on all 4,749 and a strain search that cannot say which is answering about animals a caller may not be able to obtain."
+              },
+              "availability": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "nomenclature_source": {
                 "type": [
                   "string",
                   "null"
@@ -238,7 +266,19 @@
                 "string",
                 "null"
               ]
+            },
+            "last_status": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "RGD's status for the strain, e.g. 'Unknown', 'Live', 'Cryopreserved', 'Extinct'. Whether the strain can still be obtained."
             }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
         {
@@ -346,6 +386,54 @@
                   "integer",
                   "null"
                 ]
+              },
+              "object_symbol": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Which strain the annotation is on, by name"
+              },
+              "object_name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "annotated_object_rgd_id": {
+                "type": [
+                  "integer",
+                  "string",
+                  "null"
+                ]
+              },
+              "notes": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "with_from": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "created_date": {
+                "type": [
+                  "string",
+                  "integer",
+                  "null"
+                ],
+                "description": "RGD answers these as epoch milliseconds, not a date string"
+              },
+              "last_modified_date": {
+                "type": [
+                  "string",
+                  "integer",
+                  "null"
+                ],
+                "description": "RGD answers these as epoch milliseconds, not a date string"
               }
             }
           }

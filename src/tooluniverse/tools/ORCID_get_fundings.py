@@ -1,7 +1,7 @@
 """
 ORCID_get_fundings
 
-Get the funding/grant records attached to an ORCID researcher's profile. Returns each grant's tit...
+Get every public funding-summary assertion in every ORCID funding group, including group/summary ...
 """
 
 from typing import Any, Optional, Callable
@@ -15,9 +15,9 @@ def ORCID_get_fundings(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> list[Any] | dict[str, Any]:
     """
-    Get the funding/grant records attached to an ORCID researcher's profile. Returns each grant's tit...
+    Get every public funding-summary assertion in every ORCID funding group, including group/summary ...
 
     Parameters
     ----------
@@ -34,7 +34,7 @@ def ORCID_get_fundings(
 
     Returns
     -------
-    Any
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

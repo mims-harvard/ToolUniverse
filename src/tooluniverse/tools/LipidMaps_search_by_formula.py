@@ -1,7 +1,7 @@
 """
 LipidMaps_search_by_formula
 
-Search lipids by molecular formula in LIPID MAPS Structure Database. Returns all lipids matching ...
+Search the LIPID MAPS Structure Database by exact molecular formula. Returns the complete unpagin...
 """
 
 from typing import Any, Optional, Callable
@@ -15,9 +15,9 @@ def LipidMaps_search_by_formula(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> list[Any]:
+) -> list[Any] | dict[str, Any]:
     """
-    Search lipids by molecular formula in LIPID MAPS Structure Database. Returns all lipids matching ...
+    Search the LIPID MAPS Structure Database by exact molecular formula. Returns the complete unpagin...
 
     Parameters
     ----------
@@ -34,7 +34,7 @@ def LipidMaps_search_by_formula(
 
     Returns
     -------
-    list[Any]
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

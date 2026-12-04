@@ -10,13 +10,13 @@ from ._shared_client import get_shared_client
 
 def IDR_get_study_datasets(
     project_id: int,
-    limit: Optional[int] = None,
-    offset: Optional[int] = None,
+    limit: Optional[int] = 25,
+    offset: Optional[int] = 0,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
     Get datasets (image collections) within a specific IDR imaging study. Each dataset within an IDR ...
 
@@ -37,7 +37,7 @@ def IDR_get_study_datasets(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

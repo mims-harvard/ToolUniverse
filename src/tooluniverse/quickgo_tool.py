@@ -74,6 +74,24 @@ class QuickGOTool(BaseTool):
         else:
             return {"status": "error", "error": f"Unknown endpoint: {self.endpoint}"}
 
+    @staticmethod
+    def _pagination_metadata(
+        data: Dict[str, Any], requested_page: int, returned: int
+    ) -> Dict[str, Any]:
+        """Expose QuickGO's pageInfo instead of silently hiding later pages."""
+        page_info = data.get("pageInfo") or {}
+        current_page = int(page_info.get("current") or requested_page)
+        total_pages = int(page_info.get("total") or 0)
+        results_per_page = int(page_info.get("resultsPerPage") or returned)
+        has_more = current_page < total_pages
+        return {
+            "page": current_page,
+            "results_per_page": results_per_page,
+            "total_pages": total_pages,
+            "has_more": has_more,
+            "next_page": current_page + 1 if has_more else None,
+        }
+
     def _annotation_by_gene(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Search GO annotations for a specific gene product."""
         gene_product_id = arguments.get("gene_product_id", "")
@@ -95,9 +113,12 @@ class QuickGOTool(BaseTool):
             }
 
         url = f"{QUICKGO_BASE_URL}/annotation/search"
+        page = max(1, int(arguments.get("page") or 1))
+        limit = min(max(1, int(arguments.get("limit") or 25)), 100)
         params = {
             "geneProductId": gene_product_id,
-            "limit": arguments.get("limit", 25),
+            "limit": limit,
+            "page": page,
         }
 
         # Optional filters
@@ -111,7 +132,7 @@ class QuickGOTool(BaseTool):
 
         evidence_code = arguments.get("evidence_code")
         if evidence_code:
-            params["goUsage"] = "exact"
+            params["evidenceCode"] = evidence_code
 
         headers = {"Accept": "application/json"}
         response = requests.get(
@@ -131,8 +152,15 @@ class QuickGOTool(BaseTool):
                     "symbol": r.get("symbol"),
                     "qualifier": r.get("qualifier"),
                     "go_evidence": r.get("goEvidence"),
+                    "evidence_code": r.get("evidenceCode"),
                     "assigned_by": r.get("assignedBy"),
                     "reference": r.get("reference"),
+                    "annotation_id": r.get("id"),
+                    "date": r.get("date"),
+                    "with_from": r.get("withFrom") or [],
+                    "taxon_id": r.get("taxonId"),
+                    "gene_product_type": r.get("geneProductType"),
+                    "target_sets": r.get("targetSets") or [],
                 }
             )
 
@@ -150,14 +178,32 @@ class QuickGOTool(BaseTool):
                     timeout=self.timeout,
                 )
                 if term_resp.ok:
-                    id_to_name = {
-                        t["id"]: t.get("name")
+                    # The backfill fetches the whole term record to recover a
+                    # name. What it also holds -- the definition, the aspect,
+                    # whether the term is obsolete -- was discarded, so an
+                    # annotation to GO:0005515 came back as "protein binding"
+                    # with no statement of what that means. The record is
+                    # already paid for.
+                    id_to_term = {
+                        t["id"]: t
                         for t in term_resp.json().get("results", [])
-                        if "id" in t
+                        if isinstance(t, dict) and "id" in t
                     }
                     for a in annotations:
-                        if a["go_name"] is None and a["go_id"] in id_to_name:
-                            a["go_name"] = id_to_name[a["go_id"]]
+                        term = id_to_term.get(a["go_id"]) or {}
+                        if a["go_name"] is None and term.get("name"):
+                            a["go_name"] = term["name"]
+                        if term:
+                            definition = term.get("definition")
+                            a["go_definition"] = (
+                                definition.get("text")
+                                if isinstance(definition, dict)
+                                else definition
+                            )
+                            a["go_is_obsolete"] = term.get("isObsolete", False)
+                            a["go_aspect"] = a.get("go_aspect") or term.get("aspect")
+                            a["go_child_count"] = len(term.get("children") or [])
+                            a["go_synonym_count"] = len(term.get("synonyms") or [])
             except Exception:
                 pass  # Best-effort; don't fail if name resolution fails
 
@@ -169,6 +215,7 @@ class QuickGOTool(BaseTool):
                 "query": gene_product_id,
                 "total_annotations": data.get("numberOfHits", len(annotations)),
                 "page_size": len(annotations),
+                **self._pagination_metadata(data, page, len(annotations)),
             },
         }
 
@@ -179,15 +226,22 @@ class QuickGOTool(BaseTool):
             return {"status": "error", "error": "go_id parameter is required"}
 
         url = f"{QUICKGO_BASE_URL}/annotation/search"
+        page = max(1, int(arguments.get("page") or 1))
+        limit = min(max(1, int(arguments.get("limit") or 25)), 100)
         params = {
             "goId": go_id,
-            "limit": arguments.get("limit", 25),
+            "limit": limit,
+            "page": page,
         }
 
         # Optional filters
         taxon_id = arguments.get("taxon_id")
         if taxon_id:
             params["taxonId"] = taxon_id
+
+        evidence_code = arguments.get("evidence_code")
+        if evidence_code:
+            params["evidenceCode"] = evidence_code
 
         headers = {"Accept": "application/json"}
         response = requests.get(
@@ -207,8 +261,21 @@ class QuickGOTool(BaseTool):
                     "go_aspect": r.get("goAspect"),
                     "qualifier": r.get("qualifier"),
                     "go_evidence": r.get("goEvidence"),
+                    "evidence_code": r.get("evidenceCode"),
                     "taxon_id": r.get("taxonId"),
                     "assigned_by": r.get("assignedBy"),
+                    # The paper. `assigned_by` is the database that made the
+                    # annotation; `reference` is what it cites, and the
+                    # by-gene direction of this same tool already reports it.
+                    "reference": r.get("reference"),
+                    "annotation_id": r.get("id"),
+                    "date": r.get("date"),
+                    # What an IEA or an IC was inferred FROM, which is the
+                    # difference between a computed annotation a reader can
+                    # check and one they cannot.
+                    "with_from": r.get("withFrom") or [],
+                    "interacting_taxon_id": r.get("interactingTaxonId"),
+                    "gene_product_type": r.get("geneProductType"),
                 }
             )
 
@@ -220,6 +287,7 @@ class QuickGOTool(BaseTool):
                 "query_go_id": go_id,
                 "total_annotations": data.get("numberOfHits", len(annotations)),
                 "page_size": len(annotations),
+                **self._pagination_metadata(data, page, len(annotations)),
             },
         }
 
@@ -287,6 +355,23 @@ class QuickGOTool(BaseTool):
             "xrefs": xrefs,
             "usage": term.get("usage"),
             "num_children": len(term.get("children", [])),
+            # The children themselves, with the relation to each. A term
+            # detail that reports only how many children there are cannot be
+            # walked, and `is_a` against `part_of` is the whole meaning of
+            # the edge.
+            "children": [
+                {
+                    "id": child.get("id"),
+                    "name": child.get("name"),
+                    "relation": child.get("relation"),
+                }
+                for child in (term.get("children") or [])
+                if isinstance(child, dict)
+            ],
+            "comment": term.get("comment"),
+            "subsets": term.get("subsets") or [],
+            "replaced_by": term.get("replacedBy"),
+            "considers": term.get("considers") or [],
         }
 
         return {

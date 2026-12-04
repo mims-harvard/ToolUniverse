@@ -1,7 +1,7 @@
 [
   {
     "name": "MedlinePlus_search_topics_by_keyword",
-    "description": "Search MedlinePlus health topics by keyword via NLM's wsearch Web Service. IMPORTANT: although the db parameter accepts seven historical database names, the live service only returns results for healthTopics (English) and healthTopicsSpanish (Spanish); drugs, drugsSpanish, genetics, medicalTests and medicalEncyclopedia are accepted but always answer with zero results. Use MedlinePlus_get_genetics_gene_by_name / MedlinePlus_get_genetics_condition_by_name for genetics, and MedlinePlus_connect_lookup_by_code for drug/test codes.",
+    "description": "Search MedlinePlus health topics by keyword via NLM's wsearch Web Service. IMPORTANT: although the db parameter accepts seven historical database names, the live service only returns results for healthTopics (English) and healthTopicsSpanish (Spanish); drugs, drugsSpanish, genetics, medicalTests and medicalEncyclopedia are accepted but always answer with zero results. Use MedlinePlus_get_genetics_gene_by_name / MedlinePlus_get_genetics_condition_by_name for genetics, and MedlinePlus_connect_lookup_by_code for drug/test codes. Exposes upstream retstart/retmax pagination and reports total_available, returned, has_more, and next_offset so agents can retrieve all matches instead of silently receiving only the first page. Topic summaries are returned in full with summary_length.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -31,6 +31,18 @@
           ],
           "description": "Result return format (default: topic). topic returns the full structured health-topic record (title, meta description, aliases, full summary, topic groups). brief returns the condensed search-result fields (title, alternate title, full summary, group names and a match snippet, which is surfaced as meta_desc); it carries no language attribute, so the language is derived from db. all returns the brief fields plus the same structured record as topic, and is parsed identically to topic. All three produce the same output keys.",
           "default": "topic"
+        },
+        "retstart": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Zero-based offset of the first result to return. Use next_offset from the preceding response to retrieve the next page.",
+          "default": 0
+        },
+        "retmax": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Maximum number of matching records requested from MedlinePlus for this page.",
+          "default": 10
         }
       },
       "required": [
@@ -39,9 +51,9 @@
       ]
     },
     "fields": {
-      "endpoint": "https://wsearch.nlm.nih.gov/ws/query?db={db}&term={term}&rettype={rettype}",
-      "input_description": "Input parameters:\n- term: keyword to search (URL encoded);\n- db: database name; only healthTopics and healthTopicsSpanish return results (the other enum values are accepted but always yield zero results);\n- rettype: return format, options: topic (default), brief, all.",
-      "output_description": "Returns {\"topics\": [...]} where each entry has title, meta_desc, url, language, rank, also_called, summary and groups, parsed from the wsearch XML. The same keys are produced for all three rettype values. On zero results the tool returns an error naming the cause, including an explicit note when the requested db is one that MedlinePlus wsearch does not serve."
+      "endpoint": "https://wsearch.nlm.nih.gov/ws/query?db={db}&term={term}&rettype={rettype}&retstart={retstart}&retmax={retmax}",
+      "input_description": "Input parameters:\n- term: keyword to search (URL encoded);\n- db: database name; only healthTopics and healthTopicsSpanish return results (the other enum values are accepted but always yield zero results);\n- rettype: return format, options: topic (default), brief, all;\n- retstart: zero-based result offset;\n- retmax: requested page size.",
+      "output_description": "Returns {\"topics\": [...]} where each entry has title, meta_desc, url, language, rank, also_called, summary (complete, with summary_length) and groups, parsed from the wsearch XML, plus pagination metadata: total_available, returned, offset, limit, has_more, and next_offset. The same keys are produced for all three rettype values. On zero results the tool returns an error naming the cause, including an explicit note when the requested db is one that MedlinePlus wsearch does not serve."
     },
     "type": "MedlinePlusRESTTool",
     "test_examples": [
@@ -86,7 +98,12 @@
                 }
               },
               "summary": {
-                "type": "string"
+                "type": "string",
+                "description": "Complete upstream topic summary without wrapper-side truncation"
+              },
+              "summary_length": {
+                "type": "integer",
+                "description": "Exact number of characters in summary"
               },
               "groups": {
                 "type": "array",
@@ -96,13 +113,40 @@
               }
             }
           }
+        },
+        "total_available": {
+          "type": "integer",
+          "description": "Total number of upstream matches for the query"
+        },
+        "returned": {
+          "type": "integer",
+          "description": "Number of topics returned in this page"
+        },
+        "offset": {
+          "type": "integer",
+          "description": "Zero-based offset of this page"
+        },
+        "limit": {
+          "type": "integer",
+          "description": "Page size reported by MedlinePlus"
+        },
+        "has_more": {
+          "type": "boolean",
+          "description": "Whether more matches remain after this page"
+        },
+        "next_offset": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Offset to request for the next page, or null when complete"
         }
       }
     }
   },
   {
     "name": "MedlinePlus_connect_lookup_by_code",
-    "description": "Look up corresponding MedlinePlus page information through MedlinePlus Connect Web Service using clinical/drug/test codes (such as ICD-10 CM, RXCUI, LOINC, etc.), supports JSON or XML format return.",
+    "description": "Look up MedlinePlus pages through MedlinePlus Connect using clinical, drug, or test codes such as ICD-10-CM, RXCUI, and LOINC. Returns each complete upstream summary with summary_length; long evidence text is not limited to the former 500-character prefix. Supports JSON or XML upstream formats.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -174,9 +218,45 @@
                 "type": "string",
                 "description": "Summary text of the matched page"
               },
+              "summary_length": {
+                "type": "integer",
+                "description": "Exact number of characters in the complete upstream summary"
+              },
               "url": {
                 "type": "string",
                 "description": "URL of the matched MedlinePlus page"
+              },
+              "links": {
+                "type": "array",
+                "description": "Every link on the entry, where `url` is the first. An entry can carry patient and provider pages and other languages.",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "url": {
+                      "type": "string"
+                    },
+                    "rel": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "updated": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "When MedlinePlus last updated the page"
+              },
+              "entry_id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The entry's own tag URI"
               }
             }
           }
@@ -184,6 +264,49 @@
         "error": {
           "type": "string",
           "description": "Error message if no match found"
+        },
+        "returned": {
+          "type": "integer",
+          "description": "Number of matched pages"
+        },
+        "resolved_query": {
+          "type": "object",
+          "description": "How MedlinePlus read the request. The tool takes a code-system OID, and this is the only confirmation that the OID meant what was intended: code_system is the name it resolved to, e.g. 'ICD10CM'.",
+          "properties": {
+            "code": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "code_system": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "The code system MedlinePlus resolved the OID to"
+            },
+            "display_name": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "information_recipient": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "'PAT' for the patient page set, 'PROV' for the provider set"
+            }
+          }
+        },
+        "resolved_query_description": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The feed's own sentence describing what it searched, e.g. 'MedlinePlus Connect results for ICD-10-CM E11.9'"
         }
       }
     }
@@ -263,6 +386,73 @@
         "error": {
           "type": "string",
           "description": "Error message if condition not found"
+        },
+        "gene_records": {
+          "type": "array",
+          "description": "The same related genes as `genes`, with the symbol and the page as separate fields instead of one formatted string",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "Gene symbol"
+              },
+              "url": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "inheritance_patterns": {
+          "type": "array",
+          "description": "Inheritance patterns with MedlinePlus's own code beside the wording",
+          "items": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "description": "e.g. 'ad' for autosomal dominant, 'u' for unknown"
+              },
+              "pattern": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "cross_references": {
+          "type": "array",
+          "description": "Codes MedlinePlus lists for the condition: GTR concept ids, ICD-10-CM, MeSH, OMIM and SNOMED CT. Alzheimer disease carries 19.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "database": {
+                "type": "string"
+              },
+              "key": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "reviewed": {
+          "type": "string",
+          "description": "Month MedlinePlus last reviewed the page (YYYY-MM)"
+        },
+        "published": {
+          "type": "string",
+          "description": "Date the current version was published"
+        },
+        "resolved_name": {
+          "type": "object",
+          "description": "Present when the requested name was not the page's own name; `query` is what was asked for and `page` is the page that answered",
+          "properties": {
+            "query": {
+              "type": "string"
+            },
+            "page": {
+              "type": "string"
+            }
+          }
         }
       }
     }
@@ -308,7 +498,7 @@
       "properties": {
         "name": {
           "type": "string",
-          "description": "Gene name"
+          "description": "The protein name MedlinePlus titles the page with, e.g. 'apolipoprotein E' for APOE; see gene_symbol for the symbol"
         },
         "function": {
           "type": "string",
@@ -335,32 +525,14 @@
         "error": {
           "type": "string",
           "description": "Error message if gene not found"
-        }
-      }
-    }
-  },
-  {
-    "name": "MedlinePlus_get_genetics_index",
-    "description": "Download index file (XML) of all genetics entries in MedlinePlus, get complete list in one call.",
-    "parameter": {
-      "type": "object",
-      "properties": {},
-      "required": []
-    },
-    "fields": {
-      "endpoint": "https://medlineplus.gov/download/TopicIndex.xml",
-      "input_description": "No input parameters needed, directly call to get complete genetics index.",
-      "output_description": "Returns XML index containing all genetics entries, data will be parsed into Python dictionary or OrderedDict, can be used for offline caching or batch processing."
-    },
-    "type": "MedlinePlusRESTTool",
-    "test_examples": [
-      {}
-    ],
-    "return_schema": {
-      "type": "object",
-      "properties": {
-        "topics": {
+        },
+        "gene_symbol": {
+          "type": "string",
+          "description": "The gene symbol, which `name` is not"
+        },
+        "health_condition_records": {
           "type": "array",
+          "description": "The same conditions as `health_conditions`, with the name and the page as separate fields instead of one formatted string",
           "items": {
             "type": "object",
             "properties": {
@@ -372,8 +544,133 @@
               }
             }
           }
+        },
+        "cross_references": {
+          "type": "array",
+          "description": "Codes MedlinePlus lists for the gene, e.g. NCBI Gene and OMIM",
+          "items": {
+            "type": "object",
+            "properties": {
+              "database": {
+                "type": "string"
+              },
+              "key": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "reviewed": {
+          "type": "string",
+          "description": "Month MedlinePlus last reviewed the page (YYYY-MM)"
+        },
+        "published": {
+          "type": "string",
+          "description": "Date the current version was published"
+        },
+        "resolved_name": {
+          "type": "object",
+          "description": "Present when the requested name was not the page's own name",
+          "properties": {
+            "query": {
+              "type": "string"
+            },
+            "page": {
+              "type": "string"
+            }
+          }
         }
       }
+    }
+  },
+  {
+    "name": "MedlinePlus_get_genetics_index",
+    "description": "Index of every page in MedlinePlus Genetics (2,965 pages: Conditions, Genes, Chromosomes, Handbook), with each page's title, URL and section. Pass category to get one section instead of all of them.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "category": {
+          "type": "string",
+          "enum": [
+            "Conditions",
+            "Genes",
+            "Chromosomes",
+            "Handbook"
+          ],
+          "description": "Return only this index section (matched case-insensitively). Omit it for all 2,965 pages, which is about 400 KB of JSON."
+        }
+      },
+      "required": []
+    },
+    "fields": {
+      "endpoint": "https://medlineplus.gov/download/TopicIndex.xml",
+      "input_description": "Optional category to return one section of the index; omit it for the complete index.",
+      "output_description": "Returns one row per page with name, url and category, plus count. A filtered call also returns the category it applied and total, the size of the unfiltered index."
+    },
+    "type": "MedlinePlusRESTTool",
+    "test_examples": [
+      {},
+      {
+        "category": "Chromosomes"
+      }
+    ],
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "topics": {
+              "type": "array",
+              "description": "The pages returned, one row each.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "description": "Page title, e.g. 'Alport syndrome' or 'FBN1: fibrillin 1'."
+                  },
+                  "url": {
+                    "type": "string",
+                    "description": "MedlinePlus Genetics page URL."
+                  },
+                  "category": {
+                    "type": "string",
+                    "description": "Index section the page belongs to: Conditions, Genes, Chromosomes or Handbook."
+                  }
+                }
+              }
+            },
+            "count": {
+              "type": "integer",
+              "description": "Number of pages in topics."
+            },
+            "category": {
+              "type": "string",
+              "description": "Present only when the caller asked for one section: the section these pages come from."
+            },
+            "total": {
+              "type": "integer",
+              "description": "Present only when a category was applied: how many pages the whole index holds, so a filtered answer states what it left out."
+            }
+          },
+          "required": [
+            "topics",
+            "count"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "error": {
+              "type": "string",
+              "description": "Why no pages were returned: an empty index, or a category name the index does not have."
+            }
+          },
+          "required": [
+            "error"
+          ]
+        }
+      ]
     }
   }
 ]

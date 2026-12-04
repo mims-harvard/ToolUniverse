@@ -1,7 +1,7 @@
 [
   {
     "name": "EBIProteins_get_interactions",
-    "description": "Get protein-protein interaction partners for a protein from the EBI Proteins API (sourced from IntAct). Returns experimentally validated binary interactions with partner accessions, gene names, number of supporting experiments, and whether the interacting proteins are from different organisms. Example: P04637 (TP53) returns 198 interaction partners including ABL1 (2 experiments), AIMP2 (6 experiments), EP300 (8 experiments). Useful for building interaction networks and identifying key binding partners.",
+    "description": "Get experimentally supported protein interaction partners from the EBI Proteins API/IntAct, sorted by supporting experiment count. Use limit and offset to page through all partners; inspect total_interactions, interactions_truncated, and next_offset. TP53 currently has well over 100 distinct partners.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -11,8 +11,16 @@
         },
         "limit": {
           "type": "integer",
-          "description": "Maximum number of interaction partners to return (default: 50, sorted by experiment count descending).",
-          "default": 50
+          "description": "Interaction partners returned per page (default 50, maximum 500).",
+          "default": 50,
+          "minimum": 1,
+          "maximum": 500
+        },
+        "offset": {
+          "type": "integer",
+          "description": "Zero-based offset in the experiment-count-sorted interaction list.",
+          "default": 0,
+          "minimum": 0
         }
       },
       "required": [
@@ -78,7 +86,30 @@
                 }
               },
               "description": "Binary protein-protein interactions"
+            },
+            "total_interactions": {
+              "type": "integer"
+            },
+            "offset": {
+              "type": "integer"
+            },
+            "interactions_returned": {
+              "type": "integer"
+            },
+            "interactions_truncated": {
+              "type": "boolean"
+            },
+            "next_offset": {
+              "type": [
+                "integer",
+                "null"
+              ]
             }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
         {
@@ -97,13 +128,26 @@
   },
   {
     "name": "EBIProteins_get_interaction_details",
-    "description": "Get detailed protein information along with its interaction partners, disease associations, and subcellular localizations from the EBI Proteins API. Returns the full protein record including name, existence evidence, taxonomy, plus all binary interactions with partner details. Example: P04637 (TP53) returns 97 protein entries with interactions, diseases like Li-Fraumeni syndrome, and subcellular locations.",
+    "description": "Get protein metadata, disease associations, subcellular locations, and a paginated experiment-count-sorted interaction list from the EBI Proteins API. Use limit/offset and inspect total_interactions, interactions_truncated, and next_offset to retrieve every partner.",
     "parameter": {
       "type": "object",
       "properties": {
         "accession": {
           "type": "string",
           "description": "UniProt accession of the query protein. Examples: 'P04637' (TP53), 'P00533' (EGFR)."
+        },
+        "limit": {
+          "type": "integer",
+          "description": "Interaction partners returned per page (default 50, maximum 500).",
+          "default": 50,
+          "minimum": 1,
+          "maximum": 500
+        },
+        "offset": {
+          "type": "integer",
+          "description": "Zero-based offset in the experiment-count-sorted interaction list.",
+          "default": 0,
+          "minimum": 0
         }
       },
       "required": [
@@ -167,10 +211,42 @@
                   },
                   "organism_differ": {
                     "type": "boolean"
+                  },
+                  "intact_id_a": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "IntAct interactor id for the query protein, as the sibling tool returns"
+                  },
+                  "intact_id_b": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "IntAct interactor id for the partner"
                   }
                 }
               },
               "description": "Top interaction partners sorted by experiment count"
+            },
+            "total_interactions": {
+              "type": "integer"
+            },
+            "offset": {
+              "type": "integer"
+            },
+            "interactions_returned": {
+              "type": "integer"
+            },
+            "interactions_truncated": {
+              "type": "boolean"
+            },
+            "next_offset": {
+              "type": [
+                "integer",
+                "null"
+              ]
             },
             "diseases": {
               "type": "array",
@@ -185,7 +261,151 @@
                 "type": "string"
               },
               "description": "Subcellular location terms"
+            },
+            "disease_records": {
+              "type": "array",
+              "description": "The disease annotations behind `diseases`. `diseases` is the list of names of the records that have one; these carry the OMIM id, the definition and the evidence, and include the record that has no diseaseId at all -- TP53's free-text disease involvement paragraph, which the name list therefore dropped entirely.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "acronym": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "description": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "reference_database": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Usually MIM"
+                  },
+                  "reference_id": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "notes": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "evidences": {
+                    "type": "array",
+                    "description": "Who says so: the ECO code and the publication, capped at 10 per record",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "source": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "id": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "url": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "subcellular_location_records": {
+              "type": "array",
+              "description": "The same locations as `subcellular_locations`, with the membrane topology, the orientation and the publications behind each",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "location": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "topology": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "orientation": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "evidences": {
+                    "type": "array",
+                    "description": "Who says so: the ECO code and the publication, capped at 10 per record",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "source": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "id": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "url": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
             }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
         {

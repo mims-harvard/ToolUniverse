@@ -29,9 +29,9 @@ msgid ""
 "**Configuration File**: ``unpaywall_tools.json`` **Tool Type**: Local "
 "**Tools Count**: 1"
 msgstr ""
-"**配置文件**：``unpaywall_tools.json``  \n"
-"**工具类型**：本地  \n"
-"**工具数量**：1"
+"**配置文件**\\ ：``unpaywall_tools.json``  \n"
+"**工具类型**\\ ：本地  \n"
+"**工具数量**\\ ：1"
 
 #: ../../tools/unpaywall_tools.rst:8 a01c958348534239a553f0e899f41383
 msgid ""
@@ -45,7 +45,7 @@ msgstr "可用工具"
 
 #: ../../tools/unpaywall_tools.rst:14 d03e7140f9ca4312991fa2f52c40b89e
 msgid "**Unpaywall_check_oa_status** (Type: UnpaywallTool)"
-msgstr "**Unpaywall_check_oa_status**（类型：Unpaywall工具）"
+msgstr "**Unpaywall_check_oa_status**\\ （类型：Unpaywall工具）"
 
 #: ../../tools/unpaywall_tools.rst:16 fc7b58ac34d94cd2a0ad62d1a565d4c2
 msgid ""
@@ -63,17 +63,17 @@ msgstr "**工具信息：**"
 
 #: ../../tools/unpaywall_tools.rst:22 d476b6aa1634409396e4056564150cf2
 msgid "**Name**: ``Unpaywall_check_oa_status``"
-msgstr "**名称**：``Unpaywall_check_oa_status``"
+msgstr "**名称**\\ ：``Unpaywall_check_oa_status``"
 
 #: ../../tools/unpaywall_tools.rst:23 ee615ede8d9b4a88986b8b769a935d7a
 msgid "**Type**: ``UnpaywallTool``"
-msgstr "**类型**：``UnpaywallTool``"
+msgstr "**类型**\\ ：``UnpaywallTool``"
 
 #: ../../tools/unpaywall_tools.rst:24 7d04e653de4c407a9b07bae61559b8d4
 msgid ""
 "**Description**: Query Unpaywall by DOI to check open-access status and OA "
 "locations. Requires a contact email for API access."
-msgstr "**描述**：通过 DOI 查询 Unpaywall 以检查开放获取状态及开放获取位置。API 访问需提供联系邮箱。"
+msgstr "**描述**\\ ：通过 DOI 查询 Unpaywall 以检查开放获取状态及开放获取位置。API 访问需提供联系邮箱。"
 
 #: ../../tools/unpaywall_tools.rst:26 ea7df491a03f406c9469bd13f9150bb2
 msgid "**Parameters:**"
@@ -83,13 +83,13 @@ msgstr "**参数：**"
 msgid ""
 "``doi`` (string) (required) DOI (Digital Object Identifier) of the article "
 "to check for open access status."
-msgstr "``doi``（字符串）（必填）文章的 DOI（数字对象唯一标识符），用于检查开放获取状态。"
+msgstr "``doi``\\ （字符串）（必填）文章的 DOI（数字对象唯一标识符），用于检查开放获取状态。"
 
 #: ../../tools/unpaywall_tools.rst:31 9907da2858a04cb199b3c3e6f687d7c7
 msgid ""
 "``email`` (string) (required) Contact email address required by Unpaywall "
 "API for polite usage tracking."
-msgstr "``email``（字符串）（必填）Unpaywall API 要求提供的联系电子邮件地址，用于礼貌的使用跟踪。"
+msgstr "``email``\\ （字符串）（必填）Unpaywall API 要求提供的联系电子邮件地址，用于礼貌的使用跟踪。"
 
 #: ../../tools/unpaywall_tools.rst:34 77a467cb8b704eaca6f75fe7631e3bf3
 msgid "**Example Usage:**"

@@ -61,6 +61,13 @@
                 },
                 "source": {
                   "type": "string"
+                },
+                "truncation_note": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Plain-language statement of how much of the result set came back - 'Returned the top N of M documents matching this query. This is a ranked slice, not the full set.' The sentence that stops a ranked slice being read as the complete answer."
                 }
               },
               "required": [
@@ -162,6 +169,13 @@
                 },
                 "source": {
                   "type": "string"
+                },
+                "truncation_note": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Plain-language statement of how much of the result set came back, e.g. 'Returned the top 0 of 2 documents matching this query. This is a ranked slice, not the full set.' The sentence that stops a ranked slice being read as the complete answer."
                 }
               },
               "required": [
@@ -260,6 +274,13 @@
                 },
                 "source": {
                   "type": "string"
+                },
+                "truncation_note": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Plain-language statement of how much of the result set came back, e.g. 'Returned the top 1 of 39 documents matching this query. This is a ranked slice, not the full set.' The sentence that stops a ranked slice being read as the complete answer."
                 }
               },
               "required": [
@@ -363,6 +384,13 @@
                 },
                 "source": {
                   "type": "string"
+                },
+                "truncation_note": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Plain-language statement of how much of the result set came back, measured here as 'Returned the top 1 of 9780 documents matching this query. This is a ranked slice, not the full set.' The sentence that stops a ranked slice being read as the complete answer -- the measured call returned 1 of 9780."
                 }
               },
               "required": [
@@ -639,6 +667,13 @@
                 },
                 "source": {
                   "type": "string"
+                },
+                "truncation_note": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Plain-language statement of how much of the result set came back, measured here as 'Returned the top 2 of 110672 documents matching this query. This is a ranked slice, not the full set.' The sentence that stops a ranked slice being read as the complete answer -- the measured call returned 2 of 110672."
                 }
               },
               "required": [
@@ -755,6 +790,11 @@
               "type": "string",
               "description": "Type of content (full_guideline)"
             }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
         {
@@ -865,6 +905,11 @@
               "type": "string",
               "description": "Additional notes about content availability"
             }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
         {
@@ -908,53 +953,68 @@
       ]
     },
     "return_schema": {
-      "type": "array",
-      "description": "List of CMA Infobase clinical practice guidelines",
-      "items": {
-        "type": "object",
-        "properties": {
-          "title": {
-            "type": "string",
-            "description": "Title of the guideline"
-          },
-          "url": {
-            "type": "string",
-            "description": "URL to access the guideline"
-          },
-          "description": {
-            "type": "string",
-            "description": "Description or summary of the guideline"
-          },
-          "date": {
-            "type": "string",
-            "description": "Publication or update date"
-          },
-          "source": {
-            "type": "string",
-            "description": "Source organization (CMA)"
-          },
-          "organization": {
-            "type": "string",
-            "description": "Canadian healthcare organization that developed the guideline"
-          },
-          "is_guideline": {
-            "type": "boolean",
-            "description": "Indicates this is a clinical guideline"
-          },
-          "official": {
-            "type": "boolean",
-            "description": "Indicates this is an official publication"
-          },
-          "content": {
-            "type": "string",
-            "description": "Full content of the guideline"
-          },
-          "note": {
-            "type": "string",
-            "description": "Additional notes about content availability"
+      "oneOf": [
+        {
+          "type": "array",
+          "description": "List of CMA Infobase clinical practice guidelines",
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string",
+                "description": "Title of the guideline"
+              },
+              "url": {
+                "type": "string",
+                "description": "URL to access the guideline"
+              },
+              "description": {
+                "type": "string",
+                "description": "Description or summary of the guideline"
+              },
+              "date": {
+                "type": "string",
+                "description": "Publication or update date"
+              },
+              "source": {
+                "type": "string",
+                "description": "Source organization (CMA)"
+              },
+              "organization": {
+                "type": "string",
+                "description": "Canadian healthcare organization that developed the guideline"
+              },
+              "is_guideline": {
+                "type": "boolean",
+                "description": "Indicates this is a clinical guideline"
+              },
+              "official": {
+                "type": "boolean",
+                "description": "Indicates this is an official publication"
+              },
+              "content": {
+                "type": "string",
+                "description": "Full content of the guideline"
+              },
+              "note": {
+                "type": "string",
+                "description": "Additional notes about content availability"
+              }
+            }
           }
+        },
+        {
+          "type": "object",
+          "properties": {
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "error"
+          ]
         }
-      }
+      ]
     },
     "test_examples": [
       {
@@ -966,7 +1026,7 @@
   {
     "type": "SIGNSearchGuidelinesTool",
     "name": "SIGN_search_guidelines",
-    "description": "Search SIGN (Scottish Intercollegiate Guidelines Network) clinical guidelines by keyword. Fetches the complete SIGN guidelines table and filters by keyword match in title or clinical topic. Returns guideline number, title, topic, publication year, and URL.",
+    "description": "Search SIGN (Scottish Intercollegiate Guidelines Network) clinical guidelines by keyword. Fetches the complete SIGN guidelines table and filters by keyword match in title or clinical topic. Returns guideline number, title, topic, publication year, and URL. Each array item includes search_pagination with exact total_count, has_more, and next_offset; continue with offset while has_more is true.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -976,8 +1036,15 @@
         },
         "limit": {
           "type": "integer",
+          "minimum": 1,
           "description": "Maximum number of guidelines to return (default: 10)",
           "default": 10
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Zero-based offset after keyword filtering. Continue with each item's search_pagination.next_offset.",
+          "default": 0
         }
       },
       "required": [
@@ -1011,6 +1078,10 @@
               "url": {
                 "type": "string",
                 "description": "Full URL to the guideline on sign.ac.uk"
+              },
+              "search_pagination": {
+                "type": "object",
+                "description": "Exact page metadata shared by all records in this page"
               }
             },
             "required": [
@@ -1046,7 +1117,7 @@
   {
     "type": "SIGNListGuidelinesTool",
     "name": "SIGN_list_guidelines",
-    "description": "List all SIGN (Scottish Intercollegiate Guidelines Network) clinical guidelines, optionally filtered by clinical topic/specialty. Returns up to `limit` guidelines from the full SIGN table covering cardiovascular, oncology, mental health, and other specialties.",
+    "description": "List the current official SIGN guidelines, optionally filtered by topic. Each array item includes search_pagination with exact total_count, has_more, and next_offset; continue with offset while has_more is true.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -1056,8 +1127,15 @@
         },
         "limit": {
           "type": "integer",
+          "minimum": 1,
           "description": "Maximum number of guidelines to return (default: 20)",
           "default": 20
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Zero-based offset after topic filtering. Continue with each item's search_pagination.next_offset.",
+          "default": 0
         }
       },
       "required": []
@@ -1089,6 +1167,10 @@
               "url": {
                 "type": "string",
                 "description": "Full URL to the guideline on sign.ac.uk"
+              },
+              "search_pagination": {
+                "type": "object",
+                "description": "Exact page metadata shared by all records in this page"
               }
             },
             "required": [
@@ -1124,14 +1206,21 @@
   {
     "type": "CTFPHCListGuidelinesTool",
     "name": "CTFPHC_list_guidelines",
-    "description": "List all published guidelines from the Canadian Task Force on Preventive Health Care (CTFPHC). Fetches the official index of 27 published preventive health guidelines covering cancer screening, cardiovascular risk, diabetes, mental health, and other primary care topics.",
+    "description": "List the current official Canadian Task Force on Preventive Health Care published-guideline index. Each array item includes search_pagination with exact total_count, has_more, and next_offset; continue with offset while has_more is true.",
     "parameter": {
       "type": "object",
       "properties": {
         "limit": {
           "type": "integer",
+          "minimum": 1,
           "description": "Maximum number of guidelines to return (default: 30)",
           "default": 30
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Zero-based offset in the official guideline index. Continue with each item's search_pagination.next_offset.",
+          "default": 0
         }
       },
       "required": []
@@ -1158,6 +1247,10 @@
                   "null"
                 ],
                 "description": "Publication year extracted from the title (e.g., '2024'), or null if not present"
+              },
+              "search_pagination": {
+                "type": "object",
+                "description": "Exact page metadata shared by all records in this page"
               }
             },
             "required": [
@@ -1190,7 +1283,7 @@
   {
     "type": "CTFPHCSearchGuidelinesTool",
     "name": "CTFPHC_search_guidelines",
-    "description": "Search published guidelines from the Canadian Task Force on Preventive Health Care (CTFPHC) by keyword. Covers preventive health topics including breast cancer, colorectal cancer, diabetes, depression, cognitive impairment, thyroid dysfunction, and more.",
+    "description": "Search the current Canadian Task Force on Preventive Health Care guideline index by title. Each array item includes search_pagination with exact total_count, has_more, and next_offset; continue with offset while has_more is true.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -1200,8 +1293,15 @@
         },
         "limit": {
           "type": "integer",
+          "minimum": 1,
           "description": "Maximum number of guidelines to return (default: 10)",
           "default": 10
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Zero-based offset after keyword filtering. Continue with each item's search_pagination.next_offset.",
+          "default": 0
         }
       },
       "required": [
@@ -1230,6 +1330,10 @@
                   "null"
                 ],
                 "description": "Publication year extracted from the title, or null if not present"
+              },
+              "search_pagination": {
+                "type": "object",
+                "description": "Exact page metadata shared by all records in this page"
               }
             },
             "required": [

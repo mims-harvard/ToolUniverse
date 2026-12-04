@@ -10,15 +10,15 @@ from ._shared_client import get_shared_client
 
 def DataONE_search_datasets(
     q: str,
-    fl: Optional[str] = None,
-    rows: Optional[int] = None,
-    start: Optional[int] = None,
+    fl: Optional[str] = "id,title,author,dateUploaded,keywords",
+    rows: Optional[int] = 10,
+    start: Optional[int] = 0,
     sort: Optional[str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
     Search DataONE (Data Observation Network for Earth) for open scientific datasets. DataONE indexes...
 
@@ -43,7 +43,7 @@ def DataONE_search_datasets(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

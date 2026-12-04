@@ -68,11 +68,15 @@ _MAX_PUBLISHED = 100
 
 
 def _published(
-    rows: List[Dict[str, Any]], narrow_hint: str, total_is_capped: bool = False
+    rows: List[Dict[str, Any]],
+    narrow_hint: str,
+    total_is_capped: bool = False,
+    limit: int = _MAX_PUBLISHED,
+    offset: int = 0,
 ) -> Dict[str, Any]:
-    """Publish a capped slice of `rows` and state the cap beside the total.
+    """Publish one `limit`/`offset` page of `rows` and state it beside the total.
 
-    Every listing in this module caps `data` for payload size while reporting
+    Every listing in this module pages `data` for payload size while reporting
     the full `total` next to it. Undisclosed, that reads as a total which
     disagrees with the rows printed beside it: ClinGen_get_gene_validity
     published `total: 3659` directly above exactly 100 rows, on a tool whose
@@ -83,26 +87,39 @@ def _published(
     _truncation_disclosure) so a caller reading truncation generically does not
     need a spelling unique to this module. `total_is_capped` marks the case
     where the upstream request itself filled `_EREPO_MATCH_LIMIT`, which makes
-    `total` a lower bound rather than a count.
+    `total` a lower bound rather than a count. `has_more` / `next_offset` say
+    how to fetch the rest.
     """
-    published = rows[:_MAX_PUBLISHED]
+    published = rows[offset : offset + limit]
+    next_offset = offset + len(published)
+    has_more = next_offset < len(rows)
     result: Dict[str, Any] = {
         "data": published,
         "total": len(rows),
         "returned": len(published),
+        "offset": offset,
+        "limit": limit,
+        "has_more": has_more,
+        "next_offset": next_offset if has_more else None,
     }
+    span = (
+        f"rows {offset + 1}-{next_offset}"
+        if published
+        else f"no rows at offset {offset}"
+    )
+    more = f" Pass offset={next_offset} for the next page." if has_more else ""
     if total_is_capped:
         result["truncated"] = True
         result["truncation_note"] = (
             f"The query filled the {_EREPO_MATCH_LIMIT}-row request cap, so "
             f"`total` is a lower bound rather than the true count, and `data` "
-            f"carries the first {len(published)} rows. {narrow_hint}"
+            f"carries {span} ({len(published)} rows).{more} {narrow_hint}"
         )
     elif len(published) < len(rows):
         result["truncated"] = True
         result["truncation_note"] = (
-            f"`total` is the full count for this query; `data` carries only the "
-            f"first {len(published)} of them. {narrow_hint}"
+            f"`total` is the full count for this query; `data` carries {span} "
+            f"({len(published)} rows).{more} {narrow_hint}"
         )
     else:
         result["truncated"] = False
@@ -131,6 +148,70 @@ def _variant_query_param(variant: Any) -> tuple:
     if value.isdigit():
         return "variationId", value
     return "hgvs", value
+
+
+def _not_a_gene_symbol(gene: str) -> Optional[Dict[str, Any]]:
+    """Refuse an identifier this file cannot be keyed by, instead of '[]'.
+
+    ClinGen's gene-validity and gene-dosage downloads are CSVs keyed by HGNC
+    symbol. There is no coordinate, Ensembl or HGVS index in them, so any
+    other kind of identifier filters to nothing -- and `{"status": "success",
+    "data": [], "total": 0}` is exactly what a curated gene with no
+    classifications would return. Measured 2026-11-12:
+
+        gene="BRCA1"                    -> 2 Definitive curations
+        gene="chr17:43044295-43125483"  -> success, [], 0
+
+    Same locus. An agent reading the second concludes the region is
+    uncurated. The capability gap is small; the silence is the defect.
+    """
+    value = gene.strip()
+    kind = None
+    # `chr`-prefixed only. A bare "X", "M" or "T" is a chromosome name AND a
+    # real gene symbol -- T was HGNC's symbol for brachyury before TBXT -- and
+    # refusing a real symbol would be the same defect pointed the other way.
+    # A bare number is caught below as a number, which no symbol is.
+    if re.fullmatch(r"chr[0-9]{1,2}|chr[XYM]|chrMT", value, re.IGNORECASE):
+        kind = "a chromosome name"
+    elif re.match(r"^(chr)?[0-9XYMT]{1,2}\s*[:\-]\s*[\d,]+", value, re.IGNORECASE):
+        kind = "a genomic coordinate or range"
+    elif re.fullmatch(r"ENS[A-Z]*[GTP]\d{6,}(\.\d+)?", value, re.IGNORECASE):
+        kind = "an Ensembl identifier"
+    elif re.match(r"^(NM|NR|NP|NC|NG|XM|XR|XP)_\d+", value, re.IGNORECASE):
+        kind = "a RefSeq accession"
+    elif re.search(r":[cgnpmr]\.", value, re.IGNORECASE):
+        kind = "an HGVS expression"
+    elif re.fullmatch(r"(MONDO|OMIM|DOID|HP|MEDGEN)[:_]?\d+", value, re.IGNORECASE):
+        kind = "a disease or phenotype identifier"
+    elif re.fullmatch(r"\d+", value):
+        kind = "a bare number"
+    if kind is None:
+        return None
+    return {
+        "status": "error",
+        "error": (
+            f"`gene` takes an HGNC gene symbol such as BRCA1; {value!r} is "
+            f"{kind}. ClinGen's curation files are keyed by symbol and carry "
+            "no coordinate, transcript or ontology index, so this cannot be "
+            "resolved here -- and an empty result would have been "
+            "indistinguishable from a gene that has no curations. Resolve it "
+            "to one or more symbols first (Ensembl_get_region_features for a "
+            "region, Ensembl_lookup_id or translate-id for an accession) and "
+            "call again per symbol."
+        ),
+        "error_details": {
+            "type": "UnsupportedIdentifier",
+            "submitted": value,
+            "submitted_looks_like": kind,
+            "parameter_accepts": "HGNC gene symbol",
+            "retriable": False,
+            "next_steps": [
+                "Ensembl_get_region_features with feature_types='gene' turns a "
+                "region into gene symbols",
+                "Call this tool once per symbol",
+            ],
+        },
+    }
 
 
 def _same_gene(label: Any, gene: str) -> bool:
@@ -187,6 +268,15 @@ class ClinGenTool(BaseTool):
         if not handler:
             return {"status": "error", "error": f"Unknown operation: {operation}"}
 
+        # Every ClinGen operation that takes `gene` means an HGNC symbol, and
+        # every one of them answers anything else with an empty success. One
+        # gate here, before any download, rather than six that can drift.
+        gene = arguments.get("gene")
+        if gene:
+            refusal = _not_a_gene_symbol(str(gene))
+            if refusal is not None:
+                return refusal
+
         return handler(arguments)
 
     def _get_gene_validity(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
@@ -212,13 +302,36 @@ class ClinGenTool(BaseTool):
                     == gene_upper
                 ]
 
+            try:
+                limit = max(1, min(int(arguments.get("limit") or 100), 500))
+                offset = max(0, int(arguments.get("offset", 0)))
+            except (TypeError, ValueError):
+                return {
+                    "status": "error",
+                    "error": "Parameters 'limit' and 'offset' must be integers.",
+                }
+            page = _published(
+                curations,
+                "Pass `gene` to narrow to one gene's curations, or use "
+                "ClinGen_search_gene_validity, which returns every match.",
+                limit=limit,
+                offset=offset,
+            )
             return {
                 "status": "success",
-                **_published(
-                    curations,
-                    "Pass `gene` to narrow to one gene's curations, or use "
-                    "ClinGen_search_gene_validity, which returns every match.",
-                ),
+                **page,
+                "metadata": {
+                    key: page[key]
+                    for key in (
+                        "total",
+                        "returned",
+                        "offset",
+                        "limit",
+                        "has_more",
+                        "truncated",
+                        "next_offset",
+                    )
+                },
                 "source": "ClinGen Gene-Disease Validity",
             }
         except requests.exceptions.Timeout:
@@ -259,13 +372,35 @@ class ClinGenTool(BaseTool):
                 if c.get("GENE SYMBOL", c.get("Gene Symbol", "")).upper() == gene_upper
             ]
 
-            return {
+            result = {
                 "status": "success",
                 "data": matches,
                 "total": len(matches),
                 "gene_searched": gene,
+                "curated_genes_in_file": len(
+                    {
+                        (c.get("GENE SYMBOL") or c.get("Gene Symbol") or "").upper()
+                        for c in curations
+                    }
+                    - {""}
+                ),
                 "source": "ClinGen Gene-Disease Validity",
             }
+            # An empty result has two meanings and they are not the same
+            # answer: ClinGen has never curated this symbol, or the symbol is
+            # not a symbol. The second is refused above; the first is said
+            # here rather than left as a bare zero.
+            if not matches:
+                result["note"] = (
+                    f"{gene} does not appear in ClinGen's gene-validity file, "
+                    f"which covers {result['curated_genes_in_file']} genes. "
+                    "That is a statement about ClinGen's curation coverage, "
+                    "not about the gene: most human genes have no gene-disease "
+                    "validity curation. Check the symbol is the current HGNC "
+                    "one (an older alias will not match) before concluding "
+                    "anything from this."
+                )
+            return result
         except requests.exceptions.Timeout:
             return {"status": "error", "error": f"Timeout after {self.timeout}s"}
         except requests.exceptions.HTTPError as e:
@@ -308,11 +443,21 @@ class ClinGenTool(BaseTool):
                     == gene_upper
                 ]
 
+            try:
+                limit = max(1, min(int(arguments.get("limit") or 100), 500))
+                offset = max(0, int(arguments.get("offset", 0)))
+            except (TypeError, ValueError):
+                return {
+                    "status": "error",
+                    "error": "Parameters 'limit' and 'offset' must be integers.",
+                }
             return {
                 "status": "success",
                 **_published(
                     curations,
                     "Pass `gene` to narrow to one gene's dosage curations.",
+                    limit=limit,
+                    offset=offset,
                 ),
                 "include_regions": include_regions,
                 "source": "ClinGen Dosage Sensitivity",
@@ -441,11 +586,21 @@ class ClinGenTool(BaseTool):
                     or gene_upper in str(c.get("hgncId", "")).upper()
                 ]
 
+            try:
+                limit = max(1, min(int(arguments.get("limit") or 100), 500))
+                offset = max(0, int(arguments.get("offset", 0)))
+            except (TypeError, ValueError):
+                return {
+                    "status": "error",
+                    "error": "Parameters 'limit' and 'offset' must be integers.",
+                }
             return {
                 "status": "success",
                 **_published(
                     curations,
                     "Pass `gene` to narrow to one gene's actionability curations.",
+                    limit=limit,
+                    offset=offset,
                 ),
                 "context": context,
                 "source": f"ClinGen Clinical Actionability ({context})",
@@ -578,11 +733,62 @@ class ClinGenTool(BaseTool):
             "Mondo Id": condition.get("@id"),
             "Assertion": (first_guideline.get("outcome") or {}).get("label"),
             "Expert Panel": first_agent.get("affiliation"),
+            # WHICH specification was applied. A pathogenicity call under the
+            # ENIGMA BRCA1 panel's version 1.0.0 of the ACMG/AMP guidelines is
+            # a different claim from one under the generic rules, and the
+            # record names the specification, its version and its CSPEC id.
+            "Guidelines": [
+                {
+                    "label": guideline.get("label"),
+                    "version": guideline.get("version"),
+                    "outcome": (guideline.get("outcome") or {}).get("label"),
+                    "cspec_id": guideline.get("cspecId"),
+                    "id": guideline.get("@id"),
+                    "agents": [
+                        {
+                            "label": agent.get("label"),
+                            "affiliation": agent.get("affiliation"),
+                            "id": agent.get("@id"),
+                        }
+                        for agent in (guideline.get("agents") or [])
+                        if isinstance(agent, dict)
+                    ],
+                }
+                for guideline in guidelines
+                if isinstance(guideline, dict)
+            ],
+            # The curator's warnings on this interpretation, dropped whole.
+            # One of BRCA1's reads "Gene obtained from curated document aligns
+            # with the Allele Registry but not with ClinVar data" -- a stated
+            # disagreement with ClinVar about a pathogenicity classification,
+            # and the caller saw the classification without it.
+            "Warnings": [
+                {
+                    "id": (warning.get("warningId") or {}).get("value"),
+                    "message": (
+                        (
+                            (
+                                (warning.get("warningId") or {}).get("properties") or {}
+                            ).get("msg")
+                            or {}
+                        ).get("value")
+                    ),
+                }
+                for warning in (item.get("warnings") or [])
+                if isinstance(warning, dict)
+            ],
+            "Published Date": item.get("publishedDate"),
+            "UUID": item.get("uuid"),
+            "CAID": item.get("caid"),
+            "HGVS": hgvs,
+            "Evidence Links": item.get("evidenceLinks") or [],
         }
 
     @staticmethod
     def _flatten_summary_row(row: Dict[str, Any]) -> Dict[str, Any]:
-        """Map one `summary/classifications` row to the same 7 fields."""
+        """Map one `summary/classifications` row to the same 7 fields, plus the
+        criteria, evidence summary, dates and identifiers that flat record
+        carries and the compact projection omitted."""
         hgvs = row.get("hgvs") or []
         return {
             "Variation": hgvs[-1] if hgvs else row.get("preferredVarTitle"),
@@ -592,6 +798,16 @@ class ClinGenTool(BaseTool):
             "Mondo Id": row.get("mondoId"),
             "Assertion": row.get("classification"),
             "Expert Panel": row.get("ep"),
+            "CAID": row.get("caId"),
+            "Mode of Inheritance": row.get("moi"),
+            "Met Criteria": row.get("metCodes") or [],
+            "Unmet Criteria": row.get("unMetCodes") or [],
+            "Summary": row.get("summaryDesc"),
+            "Approved Date": row.get("approvedDate"),
+            "Published Date": row.get("publishedDate"),
+            "Document Version": row.get("docVersion"),
+            "UUID": row.get("uuid"),
+            "HGVS": hgvs,
         }
 
     def _summary_rows(self, key: str, value: str) -> List[Dict[str, Any]]:
@@ -729,6 +945,15 @@ class ClinGenTool(BaseTool):
                 ),
             }
         try:
+            try:
+                limit = max(1, min(int(arguments.get("limit", _MAX_PUBLISHED)), 500))
+            except (TypeError, ValueError):
+                limit = _MAX_PUBLISHED
+            try:
+                offset = max(0, int(arguments.get("offset", 0)))
+            except (TypeError, ValueError):
+                offset = 0
+
             variant_key = variant_value = None
             if variant:
                 variant_key, variant_value = _variant_query_param(variant)
@@ -781,6 +1006,8 @@ class ClinGenTool(BaseTool):
                     # can sweep the repository. Reachable, and `total` would be
                     # a floor rather than a count if it were reached.
                     total_is_capped=capped,
+                    limit=limit,
+                    offset=offset,
                 ),
                 "source": "ClinGen Evidence Repository",
             }
@@ -802,6 +1029,11 @@ class ClinGenTool(BaseTool):
                     "not all genes have an active VCEP. Try "
                     "ClinGen_get_gene_validity for gene-disease validity or "
                     "ClinVar_search_variants for ClinVar classifications."
+                )
+            elif not result["data"]:
+                result["note"] = (
+                    f"Requested offset {offset} is beyond the {len(data)} matching "
+                    "variant classifications."
                 )
             return result
         except requests.exceptions.Timeout:

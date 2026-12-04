@@ -571,12 +571,12 @@ msgstr "副作用："
 #: c72b2d517a0443bc9d6039a8d69571fd of
 #: tooluniverse.execute_function.ToolUniverse.load_tools:33
 msgid "Updates `self.all_tools` with loaded and deduplicated tools."
-msgstr "更新 `self.all_tools`，包含已加载且去重的工具。"
+msgstr "更新 `self.all_tools`\\ ，包含已加载且去重的工具。"
 
 #: 6f0b21d615bc43f78cac5a02956fa395 of
 #: tooluniverse.execute_function.ToolUniverse.load_tools:34
 msgid "Updates `self.tool_category_dicts` with loaded tools per category."
-msgstr "使用加载的工具按类别更新 `self.tool_category_dicts`。"
+msgstr "使用加载的工具按类别更新 `self.tool_category_dicts`\\ 。"
 
 #: 24c2415dbd944255bb4061c0aa88d6b6 of
 #: tooluniverse.execute_function.ToolUniverse.load_tools:35
@@ -1239,7 +1239,7 @@ msgstr "最大并行工作线程数；值 <=1 时将回退到顺序执行。"
 #: 7596396bbcad48a6a7433a8f511ce2b2 of
 #: tooluniverse.execute_function.ToolUniverse._execute_function_call_list:8
 msgid "List of results aligned with ``function_calls`` order."
-msgstr "与``function_calls``顺序一致的结果列表。"
+msgstr "与``function_calls``\\ 顺序一致的结果列表。"
 
 #: de7efa7af9794578a3c88a1abfa1768d of
 #: tooluniverse.execute_function.ToolUniverse.run:1

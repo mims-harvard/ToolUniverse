@@ -1,7 +1,7 @@
 """
 ORCID_search_researchers
 
-Search ORCID registry for researchers by keyword query. Returns each match's ORCID iD along with ...
+Search ORCID expanded-search with strict start/rows controls. Returns names, other names, institu...
 """
 
 from typing import Any, Optional, Callable
@@ -17,9 +17,9 @@ def ORCID_search_researchers(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> list[Any]:
+) -> list[Any] | dict[str, Any]:
     """
-    Search ORCID registry for researchers by keyword query. Returns each match's ORCID iD along with ...
+    Search ORCID expanded-search with strict start/rows controls. Returns names, other names, institu...
 
     Parameters
     ----------
@@ -40,7 +40,7 @@ def ORCID_search_researchers(
 
     Returns
     -------
-    list[Any]
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

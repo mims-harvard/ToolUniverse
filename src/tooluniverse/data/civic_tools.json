@@ -1,15 +1,24 @@
 [
   {
     "name": "civic_search_genes",
-    "description": "Search for genes in CIViC (Clinical Interpretation of Variants in Cancer) database. CIViC is a community knowledgebase for expert-curated interpretations of variants in cancer. Returns genes with their IDs, names, and descriptions. Use this to find genes of interest before querying variants or evidence.",
+    "description": "Search for genes in CIViC (Clinical Interpretation of Variants in Cancer) database. Returns exact totalCount and cursor pagination metadata. When metadata.has_more is true, pass metadata.next_cursor as after with the same gene filter.",
     "type": "CIViCTool",
     "parameter": {
       "type": "object",
       "properties": {
         "limit": {
           "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
           "description": "Maximum number of genes to return (default: 10, recommended max: 100)",
           "default": 10
+        },
+        "after": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Opaque continuation cursor from metadata.next_cursor."
         },
         "name": {
           "type": "string",
@@ -24,10 +33,11 @@
           "description": "Gene symbol to search for. Alias for 'name'."
         }
       },
-      "required": []
+      "required": [],
+      "additionalProperties": false
     },
     "fields": {
-      "query": "query GetGenes($limit: Int, $entrezSymbols: [String!]) { genes(first: $limit, entrezSymbols: $entrezSymbols) { totalCount pageInfo { hasNextPage } nodes { id name description entrezId } } }",
+      "query": "query GetGenes($limit: Int, $after: String, $entrezSymbols: [String!]) { genes(first: $limit, after: $after, entrezSymbols: $entrezSymbols) { totalCount pageInfo { hasNextPage endCursor } nodes { id name description entrezId } } }",
       "operation_name": "GetGenes",
       "array_wrap": {
         "name": "entrezSymbols",
@@ -38,6 +48,10 @@
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" or \"error\"."
+        },
         "data": {
           "type": "object",
           "properties": {
@@ -55,6 +69,12 @@
                     "hasNextPage": {
                       "type": "boolean",
                       "description": "True when more records match than were returned; the returned nodes are an incomplete sample of totalCount."
+                    },
+                    "endCursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   }
                 },
@@ -100,6 +120,48 @@
             },
             "format": {
               "type": "string"
+            },
+            "endpoint": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "The CIViC GraphQL endpoint the data came from, e.g. 'https://civicdb.org/api/graphql'."
+            },
+            "has_more": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "True when further pages exist, e.g. true."
+            },
+            "next_cursor": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Opaque cursor for the next page, e.g. 'NQ'. CIViC pages by cursor, not by offset, so this value must be passed through verbatim."
+            },
+            "returned": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "How many rows this reply contains, e.g. 5."
+            },
+            "total_results": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "How many genes match the query in total, e.g. 754 -- against the 5 rows returned. This is the field that says the reply is a page."
+            },
+            "total_results_is_exact": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "True when total_results is an exact count rather than a lower bound, e.g. true."
             }
           }
         }
@@ -117,7 +179,7 @@
   },
   {
     "name": "civic_get_variants_by_gene",
-    "description": "Get all variants associated with a specific gene in CIViC database. Returns variant information including names, coordinates, and associated evidence. Use gene_name or gene_symbol (e.g., 'EGFR', 'BRAF') for convenience, or gene_id if already known. Uses cursor-based pagination to return up to 500 variants per call.",
+    "description": "Get variants associated with a specific gene in CIViC. Returns variant IDs, names, the exact totalCount, and cursor pagination metadata. Use gene_name or gene_symbol (e.g., 'EGFR', 'BRAF') for convenience, or gene_id if already known. When metadata.has_more is true, pass metadata.next_cursor as after to retrieve the next page.",
     "type": "CIViCTool",
     "parameter": {
       "type": "object",
@@ -142,6 +204,13 @@
           "type": "integer",
           "description": "Maximum number of variants to return (default: 500, uses cursor pagination to bypass CIViC's 100/page server cap)",
           "default": 500
+        },
+        "after": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Opaque CIViC continuation cursor. Pass metadata.next_cursor from the preceding call with the same gene filter."
         }
       },
       "required": []
@@ -153,6 +222,10 @@
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" or \"error\"."
+        },
         "data": {
           "type": "object",
           "properties": {
@@ -179,6 +252,12 @@
                         "hasNextPage": {
                           "type": "boolean",
                           "description": "True when more records match than were returned; the returned nodes are an incomplete sample of totalCount."
+                        },
+                        "endCursor": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         }
                       }
                     },
@@ -226,6 +305,30 @@
             "format": {
               "type": "string"
             },
+            "returned": {
+              "type": "integer"
+            },
+            "total_results": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "limit": {
+              "type": "integer"
+            },
+            "has_more": {
+              "type": "boolean"
+            },
+            "next_cursor": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "result_set_complete": {
+              "type": "boolean"
+            },
             "note": {
               "type": "string",
               "description": "Optional note about duplicate variant names or other data quality observations"
@@ -247,7 +350,7 @@
   },
   {
     "name": "civic_get_variant",
-    "description": "Get detailed information about a specific variant in CIViC database by variant ID. Variants represent specific genetic alterations (SNVs, indels, structural variants, etc.) with clinical significance in cancer. Returns variant name, coordinates, gene association, and related information.",
+    "description": "Get one CIViC variant by id, including its MyVariant.info annotation. Returns the variant's name, aliases, types, feature, genomic coordinates (with reference build and coordinate type), ClinVar ids, HGVS descriptions, allele registry id, MANE Select transcript, OpenCRAVAT link, its molecular profiles -- and `deprecated`, `deprecationReason` and `flagged`, so a retired or flagged variant is distinguishable from a current one. `myVariantInfo` carries 62 annotation fields: gnomAD and ExAC allele frequencies, pathogenicity predictors with both score and call (SIFT, PolyPhen-2, PROVEAN, FATHMM, MutationTaster, MutationAssessor, MetaSVM, MetaLR, LRT, CADD, REVEL, fitCons), conservation (GERP, phyloP, phastCons, SiPhy), and dbSNP, COSMIC and ClinVar cross-references. No other tool in the catalogue exposes it.",
     "type": "CIViCTool",
     "parameter": {
       "type": "object",
@@ -255,19 +358,38 @@
         "variant_id": {
           "type": "integer",
           "description": "CIViC variant ID (e.g., 4170)"
+        },
+        "molecular_profile_limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 5,
+          "description": "Maximum associated molecular profiles to return on this page (default: 5, maximum: 100)"
+        },
+        "molecular_profile_after": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Opaque continuation cursor from metadata.next_molecular_profile_cursor."
         }
       },
       "required": [
         "variant_id"
-      ]
+      ],
+      "additionalProperties": false
     },
     "fields": {
-      "query": "query GetVariant($variant_id: Int!) { variant(id: $variant_id) { id name variantAliases variantTypes { id name soid } molecularProfiles(first: 5) { totalCount pageInfo { hasNextPage } nodes { id name molecularProfileScore } } ... on GeneVariant { clinvarIds hgvsDescriptions } } }",
+      "query": "query GetVariant($variant_id: Int!, $molecular_profile_limit: Int, $molecular_profile_after: String) { variant(id: $variant_id) { id name link deprecated deprecationReason flagged openRevisionCount singleVariantMolecularProfileId variantAliases variantTypes { id name soid } molecularProfiles(first: $molecular_profile_limit, after: $molecular_profile_after) { totalCount pageInfo { hasNextPage endCursor } nodes { id name molecularProfileScore } } ... on GeneVariant { clinvarIds hgvsDescriptions alleleRegistryId maneSelectTranscript openCravatUrl feature { id name } coordinates { referenceBuild ensemblVersion chromosome start stop representativeTranscript referenceBases variantBases coordinateType } myVariantInfo { myVariantInfoId caddConsequence caddDetail caddPhred caddScore clinvarClinicalSignificance clinvarHgvsCoding clinvarHgvsGenomic clinvarHgvsNonCoding clinvarHgvsProtein clinvarId clinvarOmim cosmicId dbnsfpInterproDomain dbsnpRsid eglClass eglHgvs eglProtein eglTranscript exacAlleleCount exacAlleleFrequency exacAlleleNumber fathmmMklPrediction fathmmMklScore fathmmPrediction fathmmScore fitconsScore gerp gnomadExomeAlleleCount gnomadExomeAlleleFrequency gnomadExomeAlleleNumber gnomadExomeFilter gnomadGenomeAlleleCount gnomadGenomeAlleleFrequency gnomadGenomeAlleleNumber gnomadGenomeFilter lrtPrediction lrtScore metalrPrediction metalrScore metasvmPrediction metasvmScore mutationassessorPrediction mutationassessorScore mutationtasterPrediction mutationtasterScore phastcons100way phastcons30way phyloP100way phyloP30way polyphen2HdivPrediction polyphen2HdivScore polyphen2HvarPrediction polyphen2HvarScore proveanPrediction proveanScore revelScore siftPrediction siftScore siphy snpeffSnpEffect snpeffSnpImpact } } } }",
       "operation_name": "GetVariant"
     },
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" or \"error\"."
+        },
         "data": {
           "type": "object",
           "properties": {
@@ -297,6 +419,12 @@
                         "hasNextPage": {
                           "type": "boolean",
                           "description": "True when more molecular profiles match than were returned; the returned nodes are an incomplete sample of totalCount."
+                        },
+                        "endCursor": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         }
                       }
                     },
@@ -310,9 +438,267 @@
                           },
                           "name": {
                             "type": "string"
+                          },
+                          "molecularProfileScore": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
                           }
                         }
                       }
+                    }
+                  }
+                },
+                "link": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "alleleRegistryId": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "ClinGen Allele Registry id (CA...)."
+                },
+                "maneSelectTranscript": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "MANE Select transcript HGVS."
+                },
+                "feature": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "name": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Gene symbol."
+                    }
+                  }
+                },
+                "coordinates": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "referenceBuild": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "e.g. GRCH37."
+                    },
+                    "ensemblVersion": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "chromosome": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "start": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "stop": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "representativeTranscript": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "referenceBases": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "variantBases": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "coordinateType": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                },
+                "clinvarIds": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "ClinVar variation ids for the variant, e.g. ['12624']. The join to clinical significance assertions outside CIViC."
+                },
+                "hgvsDescriptions": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "HGVS strings for the variant, e.g. ['NM_007313.2:c.1001C>T', ...] - 4 of them, across transcripts and at protein level. Which transcript each is on decides whether a caller's own HGVS matches."
+                },
+                "variantAliases": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Other names for the variant, e.g. ['THR334ILE', ...]. Non-HGVS forms that appear in papers, which is how a literature mention is matched."
+                },
+                "variantTypes": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "items": {
+                    "type": "object"
+                  },
+                  "description": "The variant's classes, each with id and name, e.g. 'Missense Variant'. A list, since one variant can be several things at once."
+                },
+                "deprecated": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ],
+                  "description": "True when CIViC has retired this variant. A deprecated variant used to come back looking exactly like a current one."
+                },
+                "deprecationReason": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Why it was deprecated, e.g. DUPLICATE or REVISED."
+                },
+                "flagged": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ],
+                  "description": "True when a curator has flagged this variant for review."
+                },
+                "openRevisionCount": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "How many revisions are open against this variant."
+                },
+                "singleVariantMolecularProfileId": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "The molecular profile of this variant alone, as opposed to the profiles that combine it with others."
+                },
+                "openCravatUrl": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "OpenCRAVAT annotation page for this variant."
+                },
+                "myVariantInfo": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "description": "The MyVariant.info annotation CIViC carries for this variant: 62 fields covering population frequency (gnomadExome/gnomadGenome/exac allele counts, numbers, frequencies and filters), pathogenicity predictors with both score and call (sift, polyphen2 Hdiv and Hvar, provean, fathmm, fathmmMkl, mutationtaster, mutationassessor, metasvm, metalr, lrt, cadd, revel, fitcons), conservation (gerp, phyloP 30/100-way, phastcons 30/100-way, siphy), and the cross-references dbsnpRsid, cosmicId, clinvarId, clinvarOmim, clinvarClinicalSignificance and the ClinVar HGVS lists. None of it was reachable before: no other tool in the catalogue exposes it. A predictor's score and its call are separate fields and both are returned, because a call without its score cannot be weighed.",
+                  "properties": {
+                    "myVariantInfoId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "The MyVariant.info key, e.g. 'chr7:g.140453136A>T'."
+                    },
+                    "dbsnpRsid": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "cosmicId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "clinvarId": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "clinvarClinicalSignificance": {
+                      "type": [
+                        "array",
+                        "null"
+                      ],
+                      "description": "Every significance ClinVar holds for this variant, which may disagree with itself."
+                    },
+                    "gnomadExomeAlleleFrequency": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "gnomadGenomeAlleleFrequency": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "revelScore": {
+                      "type": [
+                        "array",
+                        "null",
+                        "number"
+                      ]
+                    },
+                    "caddPhred": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     }
                   }
                 }
@@ -330,14 +716,16 @@
   },
   {
     "name": "civic_search_variants",
-    "description": "Search for variants in CIViC database. Returns a list of variants with their IDs and names. Use 'query' to search by variant name (e.g., 'V600E'), or 'gene'/'gene_name' to get all variants for a specific gene (e.g., 'EGFR'). To find a specific variant in a gene, combine gene_name + variant_name (e.g., gene_name='EGFR', variant_name='L858R'). Note: CIViC stores variants without gene prefix — do not combine gene and variant in a single string.",
+    "description": "Search for variants in CIViC database. The tool follows CIViC's 100-record GraphQL pages up to limit and returns exact totalCount plus pageInfo. If pageInfo.hasNextPage is true, pass pageInfo.endCursor as after to continue. Use query to search by variant name, or gene/gene_name to get variants for a gene.",
     "type": "CIViCTool",
     "parameter": {
       "type": "object",
       "properties": {
         "limit": {
           "type": "integer",
-          "description": "Maximum number of variants to return (default: 20, recommended max: 100)",
+          "minimum": 1,
+          "maximum": 1000,
+          "description": "Maximum number of variants to return across server pages (default: 20, max: 1000).",
           "default": 20
         },
         "query": {
@@ -355,17 +743,25 @@
         "variant_name": {
           "type": "string",
           "description": "Specific variant name to filter within a gene (e.g., 'L858R', 'V600E', 'T790M'). Use together with gene_name — CIViC stores variants without the gene prefix (use 'L858R' not 'EGFR L858R'). Gene-prefixed clinical spellings ('EGFRvIII', 'BRAFV600E') are still handled: the gene-stripped designation is queried as well and both result sets are merged, reported in normalization_note."
+        },
+        "after": {
+          "type": "string",
+          "description": "Opaque CIViC continuation cursor from a previous pageInfo.endCursor."
         }
       },
       "required": []
     },
     "fields": {
-      "query": "query SearchVariants($query: String, $limit: Int) { variants(name: $query, first: $limit) { totalCount pageInfo { hasNextPage } nodes { id name ... on GeneVariant { feature { id name } } } } }",
+      "query": "query SearchVariants($query: String, $limit: Int, $after: String) { variants(name: $query, first: $limit, after: $after) { totalCount pageInfo { hasNextPage endCursor } nodes { id name ... on GeneVariant { feature { id name } } } } }",
       "operation_name": "SearchVariants"
     },
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" or \"error\"."
+        },
         "data": {
           "type": "object",
           "properties": {
@@ -383,6 +779,13 @@
                     "hasNextPage": {
                       "type": "boolean",
                       "description": "True when more records match than were returned; the returned nodes are an incomplete sample of totalCount."
+                    },
+                    "endCursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Cursor for the next page of results. Required to page a GraphQL connection; a page count will not do it."
                     }
                   }
                 },
@@ -396,6 +799,19 @@
                       },
                       "name": {
                         "type": "string"
+                      },
+                      "feature": {
+                        "type": "object",
+                        "description": "Parent gene feature",
+                        "properties": {
+                          "id": {
+                            "type": "integer"
+                          },
+                          "name": {
+                            "type": "string",
+                            "description": "Gene name"
+                          }
+                        }
                       }
                     }
                   }
@@ -421,7 +837,7 @@
   },
   {
     "name": "civic_get_evidence_item",
-    "description": "Get detailed information about a specific evidence item in CIViC database by evidence ID. Evidence items link molecular profiles or variants to clinical outcomes, therapies, or disease states with curated literature support. Returns evidence description, level (A-E), type (PREDICTIVE, DIAGNOSTIC, PROGNOSTIC), significance, direction, status, disease, therapies, molecular profile, and citation.",
+    "description": "Get one CIViC evidence item by id, with THE ASSERTIONS THAT CITE IT. Returns the evidence level, type, direction, significance and curator rating, the disease (with DOID), therapies, phenotypes, molecular profile, the curator `flagged` flag, a fully resolvable source (citationId is the PMID for PUBMED sources, with retraction status and date), and `assertions` -- each assertion built on this item, with its status, type, direction, significance, AMP tier and FDA/regulatory flags.",
     "type": "CIViCTool",
     "parameter": {
       "type": "object",
@@ -436,31 +852,369 @@
       ]
     },
     "fields": {
-      "query": "query GetEvidenceItem($evidence_id: Int!) { evidenceItem(id: $evidence_id) { id description evidenceLevel evidenceType evidenceDirection significance status disease { name } therapies { name } molecularProfile { id name } source { citation } } }",
+      "query": "query GetEvidenceItem($evidence_id: Int!) { evidenceItem(id: $evidence_id) { id name description status link evidenceLevel evidenceType evidenceDirection significance evidenceRating variantOrigin flagged openRevisionCount therapyInteractionType disease { id name doid link } therapies { id name ncitId link } phenotypes { id name hpoId } molecularProfile { id name link } assertions { id name status link assertionType assertionDirection significance ampLevel fdaCompanionTest regulatoryApproval } source { id citation citationId sourceType title journal fullJournalTitle authorString publicationYear publicationDate pmcId sourceUrl link openAccess isPreprint retracted retractionDate retractionNature retractionReasons } } }",
       "operation_name": "GetEvidenceItem"
     },
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" or \"error\"."
+        },
         "data": {
           "type": "object",
           "properties": {
             "evidenceItem": {
-              "type": "object",
+              "type": [
+                "object",
+                "null"
+              ],
               "properties": {
                 "id": {
-                  "type": "integer"
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "name": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
                 },
                 "description": {
-                  "type": "string"
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "status": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "link": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
                 },
                 "evidenceLevel": {
-                  "type": "string",
-                  "description": "Evidence level (A, B, C, D, E)"
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "A (validated) through E (inferential)."
                 },
                 "evidenceType": {
-                  "type": "string",
-                  "description": "Evidence type (PREDICTIVE, DIAGNOSTIC, PROGNOSTIC, etc.)"
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "PREDICTIVE, DIAGNOSTIC, PROGNOSTIC, PREDISPOSING, ONCOGENIC or FUNCTIONAL."
+                },
+                "evidenceDirection": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "SUPPORTS or DOES_NOT_SUPPORT."
+                },
+                "significance": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "evidenceRating": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "Curator confidence, 1-5 stars."
+                },
+                "variantOrigin": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "therapyInteractionType": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "disease": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "name": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "doid": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Disease Ontology id."
+                    },
+                    "link": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                },
+                "therapies": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ]
+                      },
+                      "name": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "ncitId": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "NCI Thesaurus id."
+                      },
+                      "link": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    }
+                  }
+                },
+                "phenotypes": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ]
+                      },
+                      "name": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "hpoId": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "Human Phenotype Ontology id."
+                      }
+                    }
+                  }
+                },
+                "molecularProfile": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "name": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "link": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                },
+                "source": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "citation": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Human-readable citation, e.g. 'Vardiman et al., 2009'."
+                    },
+                    "citationId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Identifier within sourceType -- the PMID for PUBMED sources."
+                    },
+                    "sourceType": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "PUBMED, ASCO or ASH."
+                    },
+                    "title": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "journal": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "fullJournalTitle": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "authorString": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "publicationYear": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "publicationDate": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "pmcId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "sourceUrl": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "link": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "openAccess": {
+                      "type": [
+                        "boolean",
+                        "null"
+                      ]
+                    },
+                    "isPreprint": {
+                      "type": [
+                        "boolean",
+                        "null"
+                      ]
+                    },
+                    "retracted": {
+                      "type": [
+                        "boolean",
+                        "null"
+                      ],
+                      "description": "True when the source publication has been retracted. Check this before relying on the evidence."
+                    },
+                    "retractionDate": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "retractionNature": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "retractionReasons": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                },
+                "flagged": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ],
+                  "description": "True when a curator has flagged this evidence item for review."
+                },
+                "openRevisionCount": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "How many revisions are open against this evidence item."
+                },
+                "assertions": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "description": "THE ASSERTIONS THAT CITE THIS EVIDENCE ITEM, each with id, name, status, link, assertionType, assertionDirection, significance, ampLevel, fdaCompanionTest and regulatoryApproval. The reverse of civic_get_assertion's evidenceItems, and the join that used to be severed in this direction too. `status` matters: EID3758 is cited by AID7 (ACCEPTED) and AID12 (REJECTED).",
+                  "items": {
+                    "type": "object"
+                  }
                 }
               }
             }
@@ -476,14 +1230,16 @@
   },
   {
     "name": "civic_search_evidence_items",
-    "description": "Search for evidence items in CIViC database. Evidence items are curated statements linking variants or molecular profiles to clinical outcomes, therapies, or disease states. Returns evidence with disease, therapies, significance, direction, and citation. Filter by therapy name (e.g., 'imatinib'), disease name (e.g., 'leukemia'), or molecular profile name (e.g., 'BRAF V600E').",
+    "description": "Search CIViC evidence items with exact totalCount and cursor pagination. Each row carries the evidence level, type, direction, significance and curator rating, the disease (with DOID), therapies and molecular profile, and a resolvable source: citationId (the PMID for PUBMED sources), title, journal, year, URL, and whether the publication has been RETRACTED. When metadata.has_more is true, pass metadata.next_cursor as after with the same filters. The `disease` filter is a name substring that unions every matching CIViC disease; metadata.disease_filter names the ones present in the page returned.",
     "type": "CIViCTool",
     "parameter": {
       "type": "object",
       "properties": {
         "limit": {
           "type": "integer",
-          "description": "Maximum number of evidence items to return (default: 20, recommended max: 100)",
+          "minimum": 1,
+          "maximum": 1000,
+          "description": "Maximum evidence items to return across server pages (default: 20, max: 1000).",
           "default": 20
         },
         "status": {
@@ -503,11 +1259,11 @@
         },
         "disease": {
           "type": "string",
-          "description": "Filter by disease name (e.g., 'leukemia', 'melanoma', 'lung cancer'). Alias: disease_name. Note: CIViC uses specific disease names (e.g., 'Lung Non-small Cell Carcinoma', not 'NSCLC'); try partial names or multiple searches if results are empty."
+          "description": "Filter by disease NAME (e.g. 'leukemia', 'melanoma', 'lung cancer'). Alias: disease_name. This is a case-insensitive SUBSTRING MATCH that UNIONS every CIViC disease whose name contains it -- 'Melanoma' returns 235 evidence items drawn from seven diseases (Melanoma, Skin Melanoma, Uveal, Acral Lentiginous, Mucosal, Spitzoid, Malignant Anus Melanoma), which is neither Melanoma's own 304 nor any ontology subtree. It does not expand subtypes either: a related disease whose name does not contain the string is absent. metadata.disease_filter lists the diseases actually present in the page returned; call civic_search_diseases with the same string for the full match list with each disease's evidenceItemCount. CIViC uses specific names ('Lung Non-small Cell Carcinoma', not 'NSCLC')."
         },
         "disease_name": {
           "type": "string",
-          "description": "Alias for disease. Filter by disease name."
+          "description": "Filter by disease NAME (e.g. 'leukemia', 'melanoma', 'lung cancer'). Alias: disease_name. This is a case-insensitive SUBSTRING MATCH that UNIONS every CIViC disease whose name contains it -- 'Melanoma' returns 235 evidence items drawn from seven diseases (Melanoma, Skin Melanoma, Uveal, Acral Lentiginous, Mucosal, Spitzoid, Malignant Anus Melanoma), which is neither Melanoma's own 304 nor any ontology subtree. It does not expand subtypes either: a related disease whose name does not contain the string is absent. metadata.disease_filter lists the diseases actually present in the page returned; call civic_search_diseases with the same string for the full match list with each disease's evidenceItemCount. CIViC uses specific names ('Lung Non-small Cell Carcinoma', not 'NSCLC')."
         },
         "molecular_profile": {
           "type": "string",
@@ -526,12 +1282,29 @@
             "null"
           ],
           "description": "Filter by clinical significance. Values depend on evidence_type, e.g. SENSITIVITYRESPONSE, RESISTANCE (predictive); BETTER_OUTCOME, POOR_OUTCOME (prognostic); POSITIVE, NEGATIVE (diagnostic); ONCOGENIC, PROTECTIVE. Use to separate, e.g., resistance from sensitivity evidence for a variant."
+        },
+        "after": {
+          "type": "string",
+          "description": "Opaque CIViC continuation cursor from a previous pageInfo.endCursor."
+        },
+        "evidence_direction": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "SUPPORTS",
+            "DOES_NOT_SUPPORT",
+            "NA",
+            null
+          ],
+          "description": "Filter by evidence direction."
         }
       },
       "required": []
     },
     "fields": {
-      "query": "query SearchEvidenceItems($limit: Int, $status: EvidenceStatusFilter, $therapyName: String, $diseaseName: String, $molecularProfileName: String, $evidenceType: EvidenceType, $significance: EvidenceSignificance) { evidenceItems(first: $limit, status: $status, therapyName: $therapyName, diseaseName: $diseaseName, molecularProfileName: $molecularProfileName, evidenceType: $evidenceType, significance: $significance) { totalCount pageInfo { hasNextPage } nodes { id description evidenceLevel evidenceType evidenceDirection significance status disease { name } therapies { name } molecularProfile { id name } source { citation } } } }",
+      "query": "query SearchEvidenceItems($limit: Int, $after: String, $status: EvidenceStatusFilter, $therapyName: String, $diseaseName: String, $molecularProfileName: String, $evidenceType: EvidenceType, $significance: EvidenceSignificance, $evidenceDirection: EvidenceDirection) { evidenceItems(first: $limit, after: $after, status: $status, therapyName: $therapyName, diseaseName: $diseaseName, molecularProfileName: $molecularProfileName, evidenceType: $evidenceType, significance: $significance, evidenceDirection: $evidenceDirection) { totalCount pageInfo { hasNextPage endCursor } nodes { id name evidenceRating description evidenceLevel evidenceType evidenceDirection significance status disease { id name doid } therapies { id name ncitId } molecularProfile { id name } source { id citation citationId sourceType title journal publicationYear sourceUrl retracted } } } }",
       "operation_name": "SearchEvidenceItems",
       "param_map": {
         "therapy": "therapyName",
@@ -539,7 +1312,8 @@
         "disease": "diseaseName",
         "disease_name": "diseaseName",
         "molecular_profile": "molecularProfileName",
-        "evidence_type": "evidenceType"
+        "evidence_type": "evidenceType",
+        "evidence_direction": "evidenceDirection"
       },
       "variable_defaults": {
         "status": "ACCEPTED"
@@ -548,6 +1322,10 @@
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" or \"error\"."
+        },
         "data": {
           "type": "object",
           "properties": {
@@ -565,6 +1343,13 @@
                     "hasNextPage": {
                       "type": "boolean",
                       "description": "True when more records match than were returned; the returned nodes are an incomplete sample of totalCount."
+                    },
+                    "endCursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Cursor for the next page of results. Required to page a GraphQL connection; a page count will not do it."
                     }
                   }
                 },
@@ -574,16 +1359,200 @@
                     "type": "object",
                     "properties": {
                       "id": {
-                        "type": "integer"
+                        "type": [
+                          "integer",
+                          "null"
+                        ]
+                      },
+                      "name": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
                       },
                       "description": {
-                        "type": "string"
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "status": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
                       },
                       "evidenceLevel": {
-                        "type": "string"
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "A (validated) through E (inferential)."
                       },
                       "evidenceType": {
-                        "type": "string"
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "evidenceDirection": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "significance": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "evidenceRating": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ],
+                        "description": "Curator confidence, 1-5 stars."
+                      },
+                      "disease": {
+                        "type": [
+                          "object",
+                          "null"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "name": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "doid": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "Disease Ontology id."
+                          }
+                        }
+                      },
+                      "therapies": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            },
+                            "name": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "ncitId": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "description": "NCI Thesaurus id."
+                            }
+                          }
+                        }
+                      },
+                      "molecularProfile": {
+                        "type": [
+                          "object",
+                          "null"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "name": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        }
+                      },
+                      "source": {
+                        "type": [
+                          "object",
+                          "null"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "citation": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "Human-readable citation."
+                          },
+                          "citationId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "Identifier within sourceType -- the PMID for PUBMED sources."
+                          },
+                          "sourceType": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "PUBMED, ASCO or ASH."
+                          },
+                          "title": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "journal": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "publicationYear": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "sourceUrl": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "retracted": {
+                            "type": [
+                              "boolean",
+                              "null"
+                            ],
+                            "description": "True when the source publication has been retracted. Check before relying on the evidence."
+                          }
+                        }
                       }
                     }
                   }
@@ -591,6 +1560,20 @@
               }
             }
           }
+        },
+        "normalization_note": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "What the tool changed about the query before running it, e.g. \"Input auto-normalized: therapy 'imatinib' -> ...\". The search that ran is not the search that was asked for, and this is the only record of the difference."
+        },
+        "status_note": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Which evidence items were included, e.g. 'Showing 5 ACCEPTED (peer-reviewed) evidence items...'. CIViC also holds submitted and rejected items; a count read without this reads as the whole evidence base."
         }
       }
     },
@@ -604,7 +1587,7 @@
   },
   {
     "name": "civic_get_assertion",
-    "description": "Get detailed information about a specific assertion in CIViC database by assertion ID. Assertions are higher-level clinical interpretations that integrate multiple evidence items into formal statements about clinical actionability. Returns assertion description, evidence summary, and associated molecular profile or variant information.",
+    "description": "Get one CIViC assertion by id, with THE EVIDENCE IT IS MADE FROM. Returns the assertion's type, direction, significance, AMP/ASCO/CAP tier, variant origin, FDA companion-test and regulatory-approval flags with the dates they were last checked, NCCN guideline, ACMG and ClinGen codes, phenotypes, disease, therapies, molecular profile, the curator `flagged` flag -- and `evidenceItems`, every evidence item the assertion cites, each with its own level, type, direction, significance, rating, status, disease, therapies and source. Check each item's `status`: an assertion can cite an item that was later REJECTED.",
     "type": "CIViCTool",
     "parameter": {
       "type": "object",
@@ -619,27 +1602,329 @@
       ]
     },
     "fields": {
-      "query": "query GetAssertion($assertion_id: Int!) { assertion(id: $assertion_id) { id description status } }",
+      "query": "query GetAssertion($assertion_id: Int!) { assertion(id: $assertion_id) { id name description summary status link assertionType assertionDirection significance ampLevel variantOrigin fdaCompanionTest fdaCompanionTestLastUpdated regulatoryApproval regulatoryApprovalLastUpdated flagged openRevisionCount evidenceItemsCount nccnGuideline { id name } nccnGuidelineVersion therapyInteractionType acmgCodes { code description } clingenCodes { code description } phenotypes { id name hpoId } disease { id name doid link } therapies { id name ncitId link } molecularProfile { id name link } evidenceItems { id name status link evidenceType evidenceLevel evidenceDirection significance evidenceRating variantOrigin disease { id name doid } therapies { id name ncitId } source { id citation citationId sourceType publicationYear sourceUrl } } } }",
       "operation_name": "GetAssertion"
     },
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" or \"error\"."
+        },
         "data": {
           "type": "object",
           "properties": {
             "assertion": {
-              "type": "object",
+              "type": [
+                "object",
+                "null"
+              ],
               "properties": {
                 "id": {
-                  "type": "integer"
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "name": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
                 },
                 "description": {
-                  "type": "string"
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "summary": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
                 },
                 "status": {
-                  "type": "string",
-                  "description": "Assertion status (ACCEPTED, SUBMITTED, etc.)"
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "link": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "assertionType": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "PREDICTIVE, DIAGNOSTIC, PROGNOSTIC, PREDISPOSING, ONCOGENIC or FUNCTIONAL."
+                },
+                "assertionDirection": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "SUPPORTS or DOES_NOT_SUPPORT."
+                },
+                "significance": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "e.g. SENSITIVITYRESPONSE, RESISTANCE, POSITIVE, BETTER_OUTCOME."
+                },
+                "ampLevel": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "AMP/ASCO/CAP tier, e.g. TIER_I_LEVEL_A. Null when not tiered."
+                },
+                "variantOrigin": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "SOMATIC, GERMLINE, MIXED, NA or UNKNOWN."
+                },
+                "fdaCompanionTest": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ],
+                  "description": "An FDA companion diagnostic exists for this assertion."
+                },
+                "regulatoryApproval": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ],
+                  "description": "The therapy has regulatory approval in this context."
+                },
+                "evidenceItemsCount": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "How many evidence items the assertion integrates."
+                },
+                "nccnGuideline": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "name": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                },
+                "nccnGuidelineVersion": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "therapyInteractionType": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "COMBINATION, SEQUENTIAL or SUBSTITUTES when several therapies."
+                },
+                "acmgCodes": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "description": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    }
+                  }
+                },
+                "clingenCodes": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "description": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    }
+                  }
+                },
+                "disease": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "name": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "doid": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Disease Ontology id."
+                    },
+                    "link": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                },
+                "therapies": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ]
+                      },
+                      "name": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "ncitId": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "NCI Thesaurus id."
+                      },
+                      "link": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    }
+                  }
+                },
+                "molecularProfile": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "name": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "link": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                },
+                "flagged": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ],
+                  "description": "True when a curator has flagged this assertion for review. A flagged assertion reads exactly like an unflagged one without this field."
+                },
+                "openRevisionCount": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "How many revisions are open against this assertion."
+                },
+                "fdaCompanionTestLastUpdated": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "When fdaCompanionTest was last checked. The flag without its date cannot be aged."
+                },
+                "regulatoryApprovalLastUpdated": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "When regulatoryApproval was last checked."
+                },
+                "phenotypes": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "description": "HPO phenotypes attached to the assertion, each with id, name and hpoId.",
+                  "items": {
+                    "type": "object"
+                  }
+                },
+                "evidenceItems": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "description": "THE EVIDENCE THE ASSERTION IS MADE FROM, one entry per item: id, name, status, link, evidenceType, evidenceLevel, evidenceDirection, significance, evidenceRating, variantOrigin, its own disease and therapies, and its source. `evidenceItemsCount` used to be returned without these and no other tool could fetch them -- civic_search_evidence_items has no assertion filter -- so the count named evidence that could not be reached. Check each item's `status`: an assertion can cite an item that was later REJECTED.",
+                  "items": {
+                    "type": "object"
+                  }
                 }
               }
             }
@@ -655,15 +1940,24 @@
   },
   {
     "name": "civic_search_assertions",
-    "description": "Search for assertions in CIViC database. Assertions are higher-level clinical interpretations that integrate multiple evidence items into formal statements about clinical actionability. Returns a list of assertions with descriptions and associated molecular profiles or variants. Filter by therapy (e.g., 'ponatinib'), disease (e.g., 'leukemia'), or variant name.",
+    "description": "Search CIViC assertions with exact totalCount and cursor pagination. Each row carries the assertion's type, direction, significance, AMP/ASCO/CAP tier (ampLevel), variant origin, evidence count, disease (with DOID), therapies and molecular profile, so a result set can be triaged without a civic_get_assertion call per row. When metadata.has_more is true, pass metadata.next_cursor as after with the same filters.",
     "type": "CIViCTool",
     "parameter": {
       "type": "object",
       "properties": {
         "limit": {
           "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
           "description": "Maximum number of assertions to return (default: 20, recommended max: 100)",
           "default": 20
+        },
+        "after": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Opaque continuation cursor from metadata.next_cursor."
         },
         "therapy": {
           "type": "string",
@@ -686,10 +1980,11 @@
           "description": "Filter by variant name (e.g., 'V600E', 'T315I')."
         }
       },
-      "required": []
+      "required": [],
+      "additionalProperties": false
     },
     "fields": {
-      "query": "query SearchAssertions($limit: Int, $therapyName: String, $diseaseName: String, $variantName: String) { assertions(first: $limit, therapyName: $therapyName, diseaseName: $diseaseName, variantName: $variantName) { totalCount pageInfo { hasNextPage } nodes { id description status } } }",
+      "query": "query SearchAssertions($limit: Int, $after: String, $therapyName: String, $diseaseName: String, $variantName: String) { assertions(first: $limit, after: $after, therapyName: $therapyName, diseaseName: $diseaseName, variantName: $variantName) { totalCount pageInfo { hasNextPage endCursor } nodes { id name summary status assertionType assertionDirection significance ampLevel variantOrigin evidenceItemsCount disease { id name doid } therapies { id name } molecularProfile { id name } } } }",
       "operation_name": "SearchAssertions",
       "param_map": {
         "therapy": "therapyName",
@@ -702,6 +1997,10 @@
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" or \"error\"."
+        },
         "data": {
           "type": "object",
           "properties": {
@@ -719,6 +2018,12 @@
                     "hasNextPage": {
                       "type": "boolean",
                       "description": "True when more records match than were returned; the returned nodes are an incomplete sample of totalCount."
+                    },
+                    "endCursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   }
                 },
@@ -728,13 +2033,141 @@
                     "type": "object",
                     "properties": {
                       "id": {
-                        "type": "integer"
+                        "type": [
+                          "integer",
+                          "null"
+                        ]
                       },
-                      "description": {
-                        "type": "string"
+                      "name": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "summary": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
                       },
                       "status": {
-                        "type": "string"
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "assertionType": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "PREDICTIVE, DIAGNOSTIC, PROGNOSTIC, PREDISPOSING, ONCOGENIC or FUNCTIONAL."
+                      },
+                      "assertionDirection": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "SUPPORTS or DOES_NOT_SUPPORT."
+                      },
+                      "significance": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "ampLevel": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "AMP/ASCO/CAP tier, e.g. TIER_I_LEVEL_A. Null when not tiered."
+                      },
+                      "variantOrigin": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "evidenceItemsCount": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ]
+                      },
+                      "disease": {
+                        "type": [
+                          "object",
+                          "null"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "name": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "doid": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "Disease Ontology id."
+                          }
+                        }
+                      },
+                      "therapies": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            },
+                            "name": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "ncitId": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "description": "NCI Thesaurus id."
+                            }
+                          }
+                        }
+                      },
+                      "molecularProfile": {
+                        "type": [
+                          "object",
+                          "null"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "name": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        }
                       }
                     }
                   }
@@ -755,7 +2188,7 @@
   },
   {
     "name": "civic_get_molecular_profile",
-    "description": "Get detailed information about a specific molecular profile in CIViC database by molecular profile ID. Molecular profiles represent combinations of variants or features (e.g., 'BRAF V600E') that serve as biomarkers for clinical interpretation. Returns profile name, description, clinical significance score, and associated evidence items with diseases, therapies, and evidence levels.",
+    "description": "Get detailed information about a specific molecular profile in CIViC database by molecular profile ID. Molecular profiles represent combinations of variants or features (e.g., 'BRAF V600E') that serve as biomarkers for clinical interpretation. Associated evidence is cursor-paginated: when metadata.evidence_has_more is true, pass metadata.next_evidence_cursor as evidence_after to retrieve the next page.",
     "type": "CIViCTool",
     "parameter": {
       "type": "object",
@@ -766,21 +2199,35 @@
         },
         "evidence_limit": {
           "type": "integer",
-          "description": "Maximum number of evidence items to return (default: 10)",
+          "minimum": 1,
+          "maximum": 100,
+          "description": "Maximum number of evidence items to return on this page (default: 10, maximum: 100)",
           "default": 10
+        },
+        "evidence_after": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Opaque evidence cursor from metadata.next_evidence_cursor."
         }
       },
       "required": [
         "molecular_profile_id"
-      ]
+      ],
+      "additionalProperties": false
     },
     "fields": {
-      "query": "query GetMolecularProfile($molecular_profile_id: Int!, $evidence_limit: Int) { molecularProfile(id: $molecular_profile_id) { id name molecularProfileScore description evidenceItems(first: $evidence_limit) { totalCount pageInfo { hasNextPage } nodes { id name evidenceLevel evidenceDirection significance status disease { name } therapies { name } } } } }",
+      "query": "query GetMolecularProfile($molecular_profile_id: Int!, $evidence_limit: Int, $evidence_after: String) { molecularProfile(id: $molecular_profile_id) { id name molecularProfileScore description evidenceItems(first: $evidence_limit, after: $evidence_after) { totalCount pageInfo { hasNextPage endCursor } nodes { id name evidenceLevel evidenceDirection significance status disease { name } therapies { name } } } } }",
       "operation_name": "GetMolecularProfile"
     },
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" or \"error\"."
+        },
         "data": {
           "type": "object",
           "properties": {
@@ -815,6 +2262,12 @@
                         "hasNextPage": {
                           "type": "boolean",
                           "description": "True when more records match than were returned; the returned nodes are an incomplete sample of totalCount."
+                        },
+                        "endCursor": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         }
                       }
                     },
@@ -881,15 +2334,24 @@
   },
   {
     "name": "civic_search_molecular_profiles",
-    "description": "Search for molecular profiles in CIViC database. Molecular profiles represent combinations of variants or features (e.g., 'BRAF V600E', 'EGFR T790M') that serve as biomarkers for clinical interpretation. Returns a list of molecular profiles with IDs and names. Use the 'query' parameter to filter by profile name (alias: 'name').",
+    "description": "Search CIViC molecular profiles with exact totalCount and cursor pagination. When metadata.has_more is true, pass metadata.next_cursor as after.",
     "type": "CIViCTool",
     "parameter": {
       "type": "object",
       "properties": {
         "limit": {
           "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
           "description": "Maximum number of molecular profiles to return (default: 20, recommended max: 100)",
           "default": 20
+        },
+        "after": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Opaque continuation cursor from metadata.next_cursor."
         },
         "query": {
           "type": "string",
@@ -900,10 +2362,11 @@
           "description": "Alias for query. Filter by molecular profile name (e.g., 'PD-L1', 'KRAS G12C')."
         }
       },
-      "required": []
+      "required": [],
+      "additionalProperties": false
     },
     "fields": {
-      "query": "query SearchMolecularProfiles($limit: Int, $query: String) { molecularProfiles(first: $limit, name: $query) { totalCount pageInfo { hasNextPage } nodes { id name } } }",
+      "query": "query SearchMolecularProfiles($limit: Int, $after: String, $query: String) { molecularProfiles(first: $limit, after: $after, name: $query) { totalCount pageInfo { hasNextPage endCursor } nodes { id name } } }",
       "operation_name": "SearchMolecularProfiles",
       "param_map": {
         "name": "query"
@@ -912,6 +2375,10 @@
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" or \"error\"."
+        },
         "data": {
           "type": "object",
           "properties": {
@@ -929,6 +2396,12 @@
                     "hasNextPage": {
                       "type": "boolean",
                       "description": "True when more records match than were returned; the returned nodes are an incomplete sample of totalCount."
+                    },
+                    "endCursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   }
                 },
@@ -964,15 +2437,24 @@
   },
   {
     "name": "civic_search_diseases",
-    "description": "Search for diseases in CIViC database. Returns a list of cancer diseases and conditions (with IDs and names) that are associated with variants and evidence in CIViC. Use 'query' or 'name' to filter by disease name (e.g., 'leukemia', 'melanoma').",
+    "description": "Search CIViC's disease list by name substring. Each disease returns its id, name, display name, DOID, aliases, link, deprecation flag, and HOW MUCH IS ATTACHED TO IT: evidenceItemCount, assertionCount, variantCount and featureCount -- the numbers that make a result list usable, since 'Melanoma' matches nine CIViC diseases whose evidence ranges from 304 items to 1. The connection reports `filteredCount` (how many diseases match) beside `totalCount` (how many CIViC holds in all). The match is a case-insensitive substring of the name, not an ontology lookup: it does not walk the Disease Ontology, so a subtype whose name does not contain the string is not returned, and several unrelated diseases that happen to share a word are.",
     "type": "CIViCTool",
     "parameter": {
       "type": "object",
       "properties": {
         "limit": {
           "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
           "description": "Maximum number of diseases to return (default: 20, recommended max: 100)",
           "default": 20
+        },
+        "after": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Opaque continuation cursor from metadata.next_cursor."
         },
         "name": {
           "type": "string",
@@ -983,10 +2465,11 @@
           "description": "Alias for name. Filter by disease name."
         }
       },
-      "required": []
+      "required": [],
+      "additionalProperties": false
     },
     "fields": {
-      "query": "query SearchDiseases($limit: Int, $name: String) { browseDiseases(first: $limit, name: $name) { pageInfo { hasNextPage } nodes { id name } } }",
+      "query": "query SearchDiseases($limit: Int, $after: String, $name: String) { browseDiseases(first: $limit, after: $after, name: $name) { totalCount filteredCount pageCount pageInfo { hasNextPage endCursor } nodes { id name displayName doid diseaseAliases diseaseUrl link deprecated evidenceItemCount assertionCount variantCount featureCount } } }",
       "operation_name": "SearchDiseases",
       "param_map": {
         "query": "name"
@@ -995,6 +2478,10 @@
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" or \"error\"."
+        },
         "data": {
           "type": "object",
           "properties": {
@@ -1003,11 +2490,17 @@
               "properties": {
                 "pageInfo": {
                   "type": "object",
-                  "description": "Pagination state for this connection. This connection reports no filter-aware total, so hasNextPage is the only completeness signal available.",
+                  "description": "Pagination state for this connection. `filteredCount` beside it is the filter-aware total, so hasNextPage is no longer the only completeness signal.",
                   "properties": {
                     "hasNextPage": {
                       "type": "boolean",
-                      "description": "True when more records match than were returned. This connection publishes no filter-aware total, so this is the only completeness signal available."
+                      "description": "True when more records match than were returned. Read `filteredCount` for how many."
+                    },
+                    "endCursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   }
                 },
@@ -1021,9 +2514,98 @@
                       },
                       "name": {
                         "type": "string"
+                      },
+                      "displayName": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "doid": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "Disease Ontology id, e.g. '1909' for Melanoma. The identifier to join on; the name is not one."
+                      },
+                      "diseaseAliases": {
+                        "type": [
+                          "array",
+                          "string",
+                          "null"
+                        ],
+                        "description": "Other names for the disease. A search by name misses a disease whose name does not contain the string but whose alias does."
+                      },
+                      "diseaseUrl": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "link": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "deprecated": {
+                        "type": [
+                          "boolean",
+                          "null"
+                        ],
+                        "description": "True when CIViC has retired this disease term."
+                      },
+                      "evidenceItemCount": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ],
+                        "description": "HOW MUCH EVIDENCE THIS DISEASE HAS. The field that makes a list of nine melanomas usable: Melanoma 304, Skin Melanoma 68, Uveal 20, Acral Lentiginous 6, Mucosal 4, Spitzoid 2, and three with one each. Without it the tool returned nine ids and nine names and nothing to choose between them."
+                      },
+                      "assertionCount": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ],
+                        "description": "How many assertions are attached to this disease."
+                      },
+                      "variantCount": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ],
+                        "description": "How many variants have evidence in this disease."
+                      },
+                      "featureCount": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ],
+                        "description": "How many genes/features have evidence in this disease."
                       }
                     }
                   }
+                },
+                "totalCount": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "How many diseases CIViC holds in all (466 as measured 2026-11-13). NOT filter-aware: it is the same for every query, so it is not a denominator. `filteredCount` is."
+                },
+                "filteredCount": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "HOW MANY MATCH THE FILTER. The schema used to state that this connection 'reports no filter-aware total'; it does, and this is it. `name='Melanoma'` -> 9."
+                },
+                "pageCount": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "How many pages the filtered set spans at the requested page size."
                 }
               }
             }
@@ -1040,15 +2622,24 @@
   },
   {
     "name": "civic_search_therapies",
-    "description": "Search for therapies (drugs/treatments) in CIViC database. Returns a list of cancer therapies and drugs (with IDs and names) that are associated with variants and evidence in CIViC. Use 'query' or 'name' to filter by therapy name (e.g., 'imatinib', 'pembrolizumab').",
+    "description": "Search CIViC therapies with cursor pagination. CIViC publishes no filter-aware total for this browse table, so metadata.has_more is the completeness signal; continue with metadata.next_cursor as after while has_more is true.",
     "type": "CIViCTool",
     "parameter": {
       "type": "object",
       "properties": {
         "limit": {
           "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
           "description": "Maximum number of therapies to return (default: 20, recommended max: 100)",
           "default": 20
+        },
+        "after": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Opaque continuation cursor from metadata.next_cursor."
         },
         "name": {
           "type": "string",
@@ -1059,10 +2650,11 @@
           "description": "Alias for name. Filter by therapy/drug name."
         }
       },
-      "required": []
+      "required": [],
+      "additionalProperties": false
     },
     "fields": {
-      "query": "query SearchTherapies($limit: Int, $name: String) { browseTherapies(first: $limit, name: $name) { pageInfo { hasNextPage } nodes { id name } } }",
+      "query": "query SearchTherapies($limit: Int, $after: String, $name: String) { browseTherapies(first: $limit, after: $after, name: $name) { totalCount filteredCount pageCount pageInfo { hasNextPage endCursor } nodes { id name } } }",
       "operation_name": "SearchTherapies",
       "param_map": {
         "query": "name"
@@ -1071,6 +2663,10 @@
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" or \"error\"."
+        },
         "data": {
           "type": "object",
           "properties": {
@@ -1079,11 +2675,17 @@
               "properties": {
                 "pageInfo": {
                   "type": "object",
-                  "description": "Pagination state for this connection. This connection reports no filter-aware total, so hasNextPage is the only completeness signal available.",
+                  "description": "Pagination state for this connection. `filteredCount` beside it is the filter-aware total.",
                   "properties": {
                     "hasNextPage": {
                       "type": "boolean",
-                      "description": "True when more records match than were returned. This connection publishes no filter-aware total, so this is the only completeness signal available."
+                      "description": "True when more records match than were returned. Read `filteredCount` for how many."
+                    },
+                    "endCursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   }
                 },
@@ -1100,6 +2702,27 @@
                       }
                     }
                   }
+                },
+                "totalCount": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "How many therapies CIViC holds in all (674 as measured 2026-11-13). NOT filter-aware: it is the same for every query. Do not divide by it."
+                },
+                "filteredCount": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "HOW MANY MATCH THE FILTER -- 'imatinib' 2, 'zzzzznotatherapy' 0, no filter 674. This is the denominator; totalCount is not."
+                },
+                "pageCount": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "How many pages the filtered set spans at the requested page size."
                 }
               }
             }

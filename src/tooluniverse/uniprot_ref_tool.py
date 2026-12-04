@@ -15,8 +15,31 @@ import requests
 from typing import Dict, Any
 from .base_tool import BaseTool
 from .tool_registry import register_tool
+from .uniprot_pagination import pagination_metadata
 
 UNIPROT_BASE_URL = "https://rest.uniprot.org"
+
+
+# A proteome search row names this many of its components; a plant
+# proteome can list hundreds of scaffolds.
+COMPONENT_NAMES_PER_PROTEOME = 50
+
+
+def _validated_search_size(arguments: Dict[str, Any]) -> tuple[int | None, str | None]:
+    """Validate the shared UniProt REST search page size (official max 500)."""
+    raw_size = arguments.get("size")
+    raw_size = 10 if raw_size is None else raw_size
+    try:
+        if isinstance(raw_size, bool):
+            raise ValueError
+        size = int(raw_size)
+        if isinstance(raw_size, float) and not raw_size.is_integer():
+            raise ValueError
+        if not 1 <= size <= 500:
+            raise ValueError
+    except (TypeError, ValueError):
+        return None, "size must be an integer from 1 to 500"
+    return size, None
 
 
 @register_tool("UniProtRefTool")
@@ -86,9 +109,14 @@ class UniProtRefTool(BaseTool):
         if not query:
             return {"status": "error", "error": "query parameter is required"}
 
-        size = min(arguments.get("size") or 10, 25)
+        size, size_error = _validated_search_size(arguments)
+        if size_error:
+            return {"status": "error", "error": size_error}
+        assert size is not None
         url = f"{UNIPROT_BASE_URL}/diseases/search"
         params = {"query": query, "size": size, "format": "json"}
+        if arguments.get("cursor"):
+            params["cursor"] = arguments["cursor"]
 
         response = requests.get(url, params=params, timeout=self.timeout)
         response.raise_for_status()
@@ -102,6 +130,11 @@ class UniProtRefTool(BaseTool):
                     {
                         "database": xr.get("databaseType"),
                         "id": xr.get("id"),
+                        # MIM cross-references carry the property that says
+                        # which KIND of entry the id is -- "gene", "phenotype"
+                        # -- and an OMIM gene id used as a disease id is a
+                        # different claim.
+                        "properties": xr.get("properties") or [],
                     }
                 )
 
@@ -116,6 +149,10 @@ class UniProtRefTool(BaseTool):
                     "reviewed_protein_count": r.get("statistics", {}).get(
                         "reviewedProteinCount"
                     ),
+                    "unreviewed_protein_count": r.get("statistics", {}).get(
+                        "unreviewedProteinCount"
+                    ),
+                    "keywords": r.get("keywords") or [],
                 }
             )
 
@@ -125,7 +162,7 @@ class UniProtRefTool(BaseTool):
             "metadata": {
                 "source": "UniProt Controlled Disease Vocabulary",
                 "query": query,
-                "total_results": len(diseases),
+                **pagination_metadata(response, len(diseases)),
             },
         }
 
@@ -179,9 +216,14 @@ class UniProtRefTool(BaseTool):
         if not query:
             return {"status": "error", "error": "query parameter is required"}
 
-        size = min(arguments.get("size") or 10, 25)
+        size, size_error = _validated_search_size(arguments)
+        if size_error:
+            return {"status": "error", "error": size_error}
+        assert size is not None
         url = f"{UNIPROT_BASE_URL}/keywords/search"
         params = {"query": query, "size": size, "format": "json"}
+        if arguments.get("cursor"):
+            params["cursor"] = arguments["cursor"]
 
         response = requests.get(url, params=params, timeout=self.timeout)
         response.raise_for_status()
@@ -201,6 +243,42 @@ class UniProtRefTool(BaseTool):
                     "reviewed_protein_count": r.get("statistics", {}).get(
                         "reviewedProteinCount"
                     ),
+                    # The unreviewed count beside the reviewed one. A keyword
+                    # on 300 Swiss-Prot entries and 40,000 TrEMBL ones is a
+                    # different thing from one on 300 and 12, and only half
+                    # the pair was reported.
+                    "unreviewed_protein_count": r.get("statistics", {}).get(
+                        "unreviewedProteinCount"
+                    ),
+                    "category_id": r.get("category", {}).get("id")
+                    if isinstance(r.get("category"), dict)
+                    else None,
+                    # Where the keyword sits in the hierarchy, and the GO
+                    # terms it corresponds to -- which is how a keyword
+                    # search is carried into an enrichment analysis.
+                    "parents": [
+                        {
+                            "id": (parent.get("keyword") or {}).get("id"),
+                            "name": (parent.get("keyword") or {}).get("name"),
+                        }
+                        for parent in (r.get("parents") or [])
+                        if isinstance(parent, dict)
+                    ],
+                    "children": [
+                        {
+                            "id": (child.get("keyword") or {}).get("id"),
+                            "name": (child.get("keyword") or {}).get("name"),
+                        }
+                        for child in (r.get("children") or [])
+                        if isinstance(child, dict)
+                    ],
+                    "gene_ontologies": [
+                        {"go_id": go.get("goId"), "name": go.get("name")}
+                        for go in (r.get("geneOntologies") or [])
+                        if isinstance(go, dict)
+                    ],
+                    "synonyms": r.get("synonyms") or [],
+                    "links": r.get("links") or [],
                 }
             )
 
@@ -210,7 +288,7 @@ class UniProtRefTool(BaseTool):
             "metadata": {
                 "source": "UniProt Keyword Controlled Vocabulary",
                 "query": query,
-                "total_results": len(keywords),
+                **pagination_metadata(response, len(keywords)),
             },
         }
 
@@ -284,11 +362,16 @@ class UniProtRefTool(BaseTool):
         r = response.json()
 
         tax = r.get("taxonomy", {})
+        all_components = r.get("components", [])
+        total_proteins = sum((c.get("proteinCount") or 0) for c in all_components)
+        component_offset = max(arguments.get("component_offset") or 0, 0)
+        component_limit = min(max(arguments.get("component_limit") or 30, 1), 500)
+        component_page = all_components[
+            component_offset : component_offset + component_limit
+        ]
         components = []
-        total_proteins = 0
-        for c in r.get("components", [])[:30]:
+        for c in component_page:
             count = c.get("proteinCount", 0) or 0
-            total_proteins += count
             genome_acc = None
             for xr in c.get("proteomeCrossReferences", []):
                 if xr.get("database") == "GenomeAccession":
@@ -302,11 +385,14 @@ class UniProtRefTool(BaseTool):
                 }
             )
 
+        has_more = component_offset + len(components) < len(all_components)
+        description = r.get("description") or ""
         return {
             "status": "success",
             "data": {
                 "id": r.get("id"),
-                "description": (r.get("description") or "")[:500],
+                "description": description,
+                "description_length": len(description),
                 "organism": {
                     "scientific_name": tax.get("scientificName"),
                     "common_name": tax.get("commonName"),
@@ -315,9 +401,81 @@ class UniProtRefTool(BaseTool):
                 "proteome_type": r.get("proteomeType"),
                 "components": components,
                 "total_protein_count": total_proteins,
+                # The organism's place in the tree, which a taxon id alone
+                # does not give: 30 ranks of lineage are in the same record.
+                "taxon_lineage": [
+                    {
+                        "taxon_id": node.get("taxonId"),
+                        "scientific_name": node.get("scientificName"),
+                        "common_name": node.get("commonName"),
+                        "rank": node.get("rank"),
+                    }
+                    for node in (r.get("taxonLineage") or [])
+                    if isinstance(node, dict)
+                ],
+                "strain": tax.get("strain"),
+                "synonyms": tax.get("synonyms") or [],
+                # The papers describing the proteome, with the 2,840 author
+                # names and the cross-references that make them citable. The
+                # record carries them; the answer had none.
+                "citations": [
+                    {
+                        "id": (citation.get("citation") or citation).get("id"),
+                        "title": (citation.get("citation") or citation).get("title"),
+                        "journal": (citation.get("citation") or citation).get(
+                            "journal"
+                        ),
+                        "publication_date": (
+                            citation.get("citation") or citation
+                        ).get("publicationDate"),
+                        "authors": (citation.get("citation") or citation).get(
+                            "authors"
+                        )
+                        or [],
+                        "cross_references": (
+                            citation.get("citation") or citation
+                        ).get("citationCrossReferences")
+                        or [],
+                        "citation_type": (citation.get("citation") or citation).get(
+                            "citationType"
+                        ),
+                        "first_page": (citation.get("citation") or citation).get(
+                            "firstPage"
+                        ),
+                        "last_page": (citation.get("citation") or citation).get(
+                            "lastPage"
+                        ),
+                        "volume": (citation.get("citation") or citation).get("volume"),
+                        # A consortium paper has an authoring group and no
+                        # author list, so without this the citation reads as
+                        # having no authors at all.
+                        "authoring_group": (citation.get("citation") or citation).get(
+                            "authoringGroup"
+                        )
+                        or [],
+                    }
+                    for citation in (r.get("citations") or [])
+                    if isinstance(citation, dict)
+                ],
+                "genome_assembly": r.get("genomeAssembly"),
+                "genome_annotation": r.get("genomeAnnotation"),
+                "annotation_score": r.get("annotationScore"),
+                "busco": r.get("proteomeCompletenessReport", {}).get("buscoReport")
+                if isinstance(r.get("proteomeCompletenessReport"), dict)
+                else None,
+                "cpd": r.get("proteomeCompletenessReport", {}).get("cpdReport")
+                if isinstance(r.get("proteomeCompletenessReport"), dict)
+                else None,
             },
             "metadata": {
                 "source": "UniProt Proteomes",
+                "total_components": len(all_components),
+                "components_returned": len(components),
+                "component_offset": component_offset,
+                "components_truncated": has_more,
+                "next_component_offset": (
+                    component_offset + len(components) if has_more else None
+                ),
             },
         }
 
@@ -327,9 +485,14 @@ class UniProtRefTool(BaseTool):
         if not query:
             return {"status": "error", "error": "query parameter is required"}
 
-        size = min(arguments.get("size") or 10, 25)
+        size, size_error = _validated_search_size(arguments)
+        if size_error:
+            return {"status": "error", "error": size_error}
+        assert size is not None
         url = f"{UNIPROT_BASE_URL}/proteomes/search"
         params = {"query": query, "size": size, "format": "json"}
+        if arguments.get("cursor"):
+            params["cursor"] = arguments["cursor"]
 
         response = requests.get(url, params=params, timeout=self.timeout)
         response.raise_for_status()
@@ -349,6 +512,63 @@ class UniProtRefTool(BaseTool):
                     "taxon_id": tax.get("taxonId"),
                     "proteome_type": r.get("proteomeType"),
                     "protein_count": total_proteins,
+                    # A proteome search is scanned to choose one, and the row
+                    # gave four fields of a record that also says where the
+                    # organism sits in the tree, how complete the proteome is
+                    # and what describes it. The lineage and the citations are
+                    # summarised here, in full on UniProtRef_get_proteome.
+                    "taxon_lineage": [
+                        node.get("scientificName")
+                        for node in (r.get("taxonLineage") or [])
+                        if isinstance(node, dict) and node.get("scientificName")
+                    ],
+                    "taxon_rank": tax.get("rank"),
+                    "strain": tax.get("strain"),
+                    # `taxon_lineage` is names only, and the id is how a
+                    # lineage is followed rather than matched; the rank is
+                    # what makes "Mammalia" a class rather than a guess.
+                    "taxon_lineage_nodes": [
+                        {
+                            "scientific_name": node.get("scientificName"),
+                            "taxon_id": node.get("taxonId"),
+                            "rank": node.get("rank"),
+                        }
+                        for node in (r.get("taxonLineage") or [])
+                        if isinstance(node, dict)
+                    ],
+                    "component_count": len(r.get("components") or []),
+                    # What the components are -- "Chromosome 1", "Mitochondrion"
+                    # -- where the row gave only how many there were and which
+                    # databases they cross-reference.
+                    "component_names": [
+                        component.get("name")
+                        for component in (r.get("components") or [])
+                        if isinstance(component, dict) and component.get("name")
+                    ][:COMPONENT_NAMES_PER_PROTEOME],
+                    "citation_count": len(r.get("citations") or []),
+                    "annotation_score": r.get("annotationScore"),
+                    "genome_assembly_id": (r.get("genomeAssembly") or {}).get(
+                        "assemblyId"
+                    )
+                    if isinstance(r.get("genomeAssembly"), dict)
+                    else None,
+                    "busco_complete_percent": (
+                        (r.get("proteomeCompletenessReport") or {}).get("buscoReport")
+                        or {}
+                    ).get("complete")
+                    if isinstance(r.get("proteomeCompletenessReport"), dict)
+                    else None,
+                    "component_databases": sorted(
+                        {
+                            xref.get("database")
+                            for component in (r.get("components") or [])
+                            if isinstance(component, dict)
+                            for xref in (
+                                component.get("proteomeCrossReferences") or []
+                            )
+                            if isinstance(xref, dict) and xref.get("database")
+                        }
+                    ),
                 }
             )
 
@@ -358,6 +578,6 @@ class UniProtRefTool(BaseTool):
             "metadata": {
                 "source": "UniProt Proteomes",
                 "query": query,
-                "total_results": len(proteomes),
+                **pagination_metadata(response, len(proteomes)),
             },
         }

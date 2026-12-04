@@ -1,7 +1,7 @@
 """
 HGNC_search_by_location
 
-Search HGNC for genes at a specific chromosomal location. Returns all genes mapped to that cytoge...
+Search HGNC for every gene mapped to a cytogenetic band. The upstream endpoint is unpaginated; th...
 """
 
 from typing import Any, Optional, Callable
@@ -14,9 +14,9 @@ def HGNC_search_by_location(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> list[Any] | dict[str, Any]:
     """
-    Search HGNC for genes at a specific chromosomal location. Returns all genes mapped to that cytoge...
+    Search HGNC for every gene mapped to a cytogenetic band. The upstream endpoint is unpaginated; th...
 
     Parameters
     ----------
@@ -31,7 +31,7 @@ def HGNC_search_by_location(
 
     Returns
     -------
-    Any
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

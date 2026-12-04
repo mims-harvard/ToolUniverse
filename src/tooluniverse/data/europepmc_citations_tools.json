@@ -2,7 +2,7 @@
   {
     "name": "EPMC_get_citations",
     "type": "BaseRESTTool",
-    "description": "Get articles that cite a specific paper from Europe PMC. Given a PubMed ID (PMID), returns a list of citing articles with their titles, authors, journals, publication years, and citation counts. This enables citation network traversal: find what papers cite a given study to track research impact, identify follow-up studies, and discover related work. Essential for systematic reviews and literature mapping. Use PMID from EuropePMC search results.",
+    "description": "Get one page of articles that cite a specific paper from Europe PMC. Given a PubMed ID (PMID), returns citing articles plus exact hitCount-derived pagination metadata (total_results, total_pages, has_more, and next_page), so callers can retrieve the complete citation set. Use PMID from EuropePMC search results.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -13,11 +13,14 @@
         "page": {
           "type": "integer",
           "default": 1,
+          "minimum": 1,
           "description": "Page number for paginated results (1-based). Default: 1."
         },
         "pageSize": {
           "type": "integer",
           "default": 25,
+          "minimum": 1,
+          "maximum": 1000,
           "description": "Number of citing articles to return per page (1-1000). Default: 25."
         }
       },
@@ -26,7 +29,10 @@
       ]
     },
     "fields": {
-      "endpoint": "https://www.ebi.ac.uk/europepmc/webservices/rest/MED/{pmid}/citations?format=json&page={page}&pageSize={pageSize}"
+      "endpoint": "https://www.ebi.ac.uk/europepmc/webservices/rest/MED/{pmid}/citations?format=json&page={page}&pageSize={pageSize}",
+      "pagination": "epmc_page",
+      "record_container": "citationList",
+      "record_key": "citation"
     },
     "return_schema": {
       "oneOf": [
@@ -35,37 +41,184 @@
           "description": "Citation data showing articles that cite the queried paper",
           "properties": {
             "version": {
-              "type": ["string", "null"]
+              "type": [
+                "string",
+                "null"
+              ]
             },
             "hitCount": {
               "type": "integer",
               "description": "Total number of citing articles"
             },
             "request": {
-              "type": ["object", "null"]
+              "type": [
+                "object",
+                "null"
+              ],
+              "description": "The request Europe PMC echoes back",
+              "additionalProperties": {
+                "type": [
+                  "null",
+                  "number",
+                  "string"
+                ],
+                "additionalProperties": {
+                  "type": [
+                    "string",
+                    "number",
+                    "boolean",
+                    "array",
+                    "object",
+                    "null"
+                  ]
+                }
+              }
             },
             "citationList": {
-              "type": ["object", "null"],
+              "type": [
+                "object",
+                "null"
+              ],
               "properties": {
                 "citation": {
-                  "type": "array",
+                  "type": [
+                    "array",
+                    "null"
+                  ],
                   "items": {
                     "type": "object",
                     "properties": {
-                      "id": {"type": ["string", "null"]},
-                      "source": {"type": ["string", "null"]},
-                      "title": {"type": ["string", "null"]},
-                      "authorString": {"type": ["string", "null"]},
-                      "journalAbbreviation": {"type": ["string", "null"]},
-                      "pubYear": {"type": ["integer", "null"]},
-                      "citedByCount": {"type": ["integer", "null"]}
+                      "id": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "source": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "title": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "authorString": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "journalAbbreviation": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "pubYear": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ]
+                      },
+                      "citedByCount": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ]
+                      },
+                      "citationType": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "Kind of citing item, e.g. 'research-article; journal article'"
+                      },
+                      "citedOrder": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ],
+                        "description": "Position in the citing paper's reference list, which is what makes a citation list ordered rather than a set"
+                      },
+                      "issn": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "Print ISSN"
+                      },
+                      "essn": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "Electronic ISSN"
+                      },
+                      "volume": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "Volume"
+                      },
+                      "issue": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "Issue"
+                      },
+                      "pageInfo": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "Page range"
+                      },
+                      "externalLink": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "Link out to the citing work"
+                      },
+                      "doi": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "DOI of the citing work"
+                      },
+                      "match": {
+                        "type": [
+                          "boolean",
+                          "string",
+                          "null"
+                        ],
+                        "description": "Whether Europe PMC matched the citation to an indexed record"
+                      }
+                    },
+                    "additionalProperties": {
+                      "type": [
+                        "null",
+                        "number",
+                        "string"
+                      ]
                     }
-                  }
+                  },
+                  "description": "One citing work"
                 }
-              }
+              },
+              "description": "The citation list itself"
             }
           },
-          "required": ["hitCount"]
+          "required": [
+            "hitCount"
+          ]
         },
         {
           "type": "object",
@@ -96,7 +249,7 @@
   {
     "name": "EPMC_get_references",
     "type": "BaseRESTTool",
-    "description": "Get the reference list (bibliography) of a specific paper from Europe PMC. Given a PubMed ID (PMID), returns all articles cited BY that paper (its reference list). This is the reverse of citations: instead of finding who cites a paper, find what papers it cites. Essential for understanding a paper's intellectual foundations, finding seminal works, and tracing research lineage. Use PMID from EuropePMC search results.",
+    "description": "Get one page of the reference list (bibliography) of a specific paper from Europe PMC. Given a PubMed ID (PMID), returns cited articles plus exact hitCount-derived pagination metadata (total_results, total_pages, has_more, and next_page), so callers can retrieve the complete bibliography. Use PMID from EuropePMC search results.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -107,11 +260,14 @@
         "page": {
           "type": "integer",
           "default": 1,
+          "minimum": 1,
           "description": "Page number for paginated results (1-based). Default: 1."
         },
         "pageSize": {
           "type": "integer",
           "default": 25,
+          "minimum": 1,
+          "maximum": 1000,
           "description": "Number of references to return per page (1-1000). Default: 25."
         }
       },
@@ -120,7 +276,10 @@
       ]
     },
     "fields": {
-      "endpoint": "https://www.ebi.ac.uk/europepmc/webservices/rest/MED/{pmid}/references?format=json&page={page}&pageSize={pageSize}"
+      "endpoint": "https://www.ebi.ac.uk/europepmc/webservices/rest/MED/{pmid}/references?format=json&page={page}&pageSize={pageSize}",
+      "pagination": "epmc_page",
+      "record_container": "referenceList",
+      "record_key": "reference"
     },
     "return_schema": {
       "oneOf": [
@@ -129,37 +288,178 @@
           "description": "Reference list (bibliography) of the queried paper",
           "properties": {
             "version": {
-              "type": ["string", "null"]
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "API version that answered"
             },
             "hitCount": {
-              "type": "integer",
-              "description": "Total number of references in the paper"
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "How many references the paper has in total"
             },
             "request": {
-              "type": ["object", "null"]
+              "type": [
+                "object",
+                "null"
+              ],
+              "description": "The request Europe PMC echoes back",
+              "additionalProperties": {
+                "type": [
+                  "null",
+                  "number",
+                  "string"
+                ]
+              }
             },
             "referenceList": {
-              "type": ["object", "null"],
+              "type": [
+                "object",
+                "null"
+              ],
               "properties": {
                 "reference": {
-                  "type": "array",
+                  "type": [
+                    "array",
+                    "null"
+                  ],
                   "items": {
                     "type": "object",
                     "properties": {
-                      "id": {"type": ["string", "null"]},
-                      "source": {"type": ["string", "null"]},
-                      "title": {"type": ["string", "null"]},
-                      "authorString": {"type": ["string", "null"]},
-                      "journalAbbreviation": {"type": ["string", "null"]},
-                      "pubYear": {"type": ["integer", "null"]},
-                      "citedByCount": {"type": ["integer", "null"]}
+                      "id": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "source": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "title": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "authorString": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "journalAbbreviation": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "pubYear": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ]
+                      },
+                      "citedByCount": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ]
+                      },
+                      "citationType": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "Kind of cited item, e.g. journal article"
+                      },
+                      "citedOrder": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ],
+                        "description": "Position in the citing paper's reference list, which is what makes a reference list ordered rather than a set"
+                      },
+                      "issn": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "Print ISSN"
+                      },
+                      "essn": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "Electronic ISSN"
+                      },
+                      "volume": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "Volume"
+                      },
+                      "issue": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "Issue"
+                      },
+                      "pageInfo": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "Page range"
+                      },
+                      "externalLink": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "Link out to the cited work"
+                      },
+                      "doi": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "DOI of the cited work"
+                      },
+                      "match": {
+                        "type": [
+                          "boolean",
+                          "string",
+                          "null"
+                        ],
+                        "description": "Whether Europe PMC matched the citation to an indexed record"
+                      }
+                    },
+                    "additionalProperties": {
+                      "type": [
+                        "null",
+                        "number",
+                        "string"
+                      ]
                     }
-                  }
+                  },
+                  "description": "One cited work"
                 }
-              }
+              },
+              "description": "The reference list itself"
             }
           },
-          "required": ["hitCount"]
+          "required": [
+            "hitCount"
+          ]
         },
         {
           "type": "object",
@@ -272,6 +572,20 @@
                           "array",
                           "null"
                         ]
+                      },
+                      "CategoryLinkCount": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ],
+                        "description": "How many links the category holds."
+                      },
+                      "NameLong": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "The category's full name, e.g. 'BioProject'. The short name alone does not say which archive a link points into."
                       }
                     }
                   }

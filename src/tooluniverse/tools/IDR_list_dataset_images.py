@@ -10,13 +10,13 @@ from ._shared_client import get_shared_client
 
 def IDR_list_dataset_images(
     dataset_id: int,
-    limit: Optional[int] = None,
-    offset: Optional[int] = None,
+    limit: Optional[int] = 25,
+    offset: Optional[int] = 0,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
     List the individual images contained in a specific IDR (Image Data Resource) dataset, drilling do...
 
@@ -37,7 +37,7 @@ def IDR_list_dataset_images(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

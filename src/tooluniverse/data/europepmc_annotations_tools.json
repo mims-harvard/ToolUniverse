@@ -1,7 +1,7 @@
 [
   {
     "name": "EuroPMCAnnot_get_article_annotations",
-    "description": "Get text-mined annotations from a scientific article using the Europe PMC Annotations API. Returns entities extracted from the article text including chemicals, organisms, gene ontology terms, diseases, and gene/protein mentions, with their exact text, surrounding context, ontology URIs, and section locations. Powered by Europe PMC's SciLite text mining pipeline. Use this to extract structured biological entities from published literature without reading the full text. Example: PMC4353746 returns 19 chemical annotations and 12 GO annotations.",
+    "description": "Get text-mined annotations from a scientific article using the Europe PMC Annotations API. Returns entities extracted from the article text including chemicals, organisms, gene ontology terms, diseases, and gene/protein mentions, with their exact text, surrounding context, ontology URIs, and section locations. Powered by Europe PMC's SciLite text mining pipeline. Use this to extract structured biological entities from published literature without reading the full text. Example: PMC4353746 returns 19 chemical annotations and 12 GO annotations. Page through the annotations with limit/offset; data reports total_annotations, has_more and next_offset.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -29,6 +29,19 @@
             null
           ],
           "description": "Filter by annotation type. Note 'Gene_Proteins' is spelled with an underscore. Default: all types."
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000,
+          "default": 200,
+          "description": "Maximum number of annotations to return in this page."
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0,
+          "description": "Zero-based annotation offset. Use data.next_offset for the next page."
         }
       },
       "required": [
@@ -54,29 +67,118 @@
         {
           "type": "object",
           "properties": {
-            "article_id": {"type": "string"},
-            "pmcid": {"type": ["string", "null"]},
-            "source": {"type": ["string", "null"]},
-            "annotation_count": {"type": "integer", "description": "Annotations returned, capped at 200."},
-            "total_annotations": {"type": "integer", "description": "Annotations this article has in total."},
+            "article_id": {
+              "type": "string"
+            },
+            "pmcid": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "source": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "annotation_count": {
+              "type": "integer",
+              "description": "Annotations returned in this page (limit, default 200)."
+            },
+            "total_annotations": {
+              "type": "integer",
+              "description": "Annotations this article has in total."
+            },
+            "returned": {
+              "type": "integer",
+              "description": "Annotations in this page."
+            },
+            "limit": {
+              "type": "integer",
+              "description": "Page size applied."
+            },
+            "offset": {
+              "type": "integer",
+              "description": "Offset applied."
+            },
+            "has_more": {
+              "type": "boolean",
+              "description": "True when the article has more annotations than this page."
+            },
+            "truncated": {
+              "type": "boolean",
+              "description": "True when the page is a cut of a longer list."
+            },
             "annotations": {
               "type": "array",
               "items": {
                 "type": "object",
                 "properties": {
-                  "exact": {"type": "string"},
-                  "prefix": {"type": ["string", "null"]},
-                  "postfix": {"type": ["string", "null"]},
-                  "type": {"type": "string"},
-                  "section": {"type": ["string", "null"]},
-                  "provider": {"type": ["string", "null"]},
+                  "exact": {
+                    "type": "string"
+                  },
+                  "prefix": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "postfix": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "type": {
+                    "type": "string"
+                  },
+                  "section": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Which part of the article the term was found in, as an IAO term: Title, Abstract, Methods, Results, Table, Figure or \"Supplementary material\". An annotation from a supplementary file is not an annotation from the article's argument."
+                  },
+                  "provider": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Who produced the annotation, e.g. Europe PMC, Biostudies, OpenTargets."
+                  },
+                  "frequency": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "description": "How many times the term occurs in that section."
+                  },
+                  "file_name": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "The supplementary file the term came from, set only for an annotation found in one, e.g. 1476-069X-12-103-S1.doc."
+                  },
+                  "id": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Resolves to the annotated passage in the article."
+                  },
                   "tags": {
                     "type": "array",
                     "items": {
                       "type": "object",
                       "properties": {
-                        "name": {"type": "string"},
-                        "uri": {"type": "string"}
+                        "name": {
+                          "type": "string"
+                        },
+                        "uri": {
+                          "type": "string"
+                        }
                       }
                     }
                   }
@@ -84,21 +186,28 @@
               }
             }
           },
-          "required": ["article_id", "annotations"]
+          "required": [
+            "article_id",
+            "annotations"
+          ]
         },
         {
           "type": "object",
           "properties": {
-            "error": {"type": "string"}
+            "error": {
+              "type": "string"
+            }
           },
-          "required": ["error"]
+          "required": [
+            "error"
+          ]
         }
       ]
     }
   },
   {
     "name": "EuroPMCAnnot_get_annotations_by_type",
-    "description": "Get all annotations of a specific type from multiple articles using the Europe PMC Annotations API. Useful for batch extraction of entities from a set of articles - e.g., extract all chemicals mentioned across a set of related papers, or all organism mentions from a research group's publications. Supports up to 200 article IDs per request.",
+    "description": "Get all annotations of a specific type from multiple articles using the Europe PMC Annotations API. Useful for batch extraction of entities from a set of articles - e.g., extract all chemicals mentioned across a set of related papers, or all organism mentions from a research group's publications. Supports up to 200 article IDs per request. Each article's annotations are paged with page_size and offset, and carry their own total_annotations, has_more and next_offset.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -130,6 +239,21 @@
           ],
           "minimum": 1,
           "description": "Maximum annotations returned per article. Default: 100. The Europe PMC endpoint returns every annotation for the requested articles in one response, so this caps how many are included per article; each article's total_annotations still reports its full count."
+        },
+        "limit": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "maximum": 1000,
+          "description": "Alias for page_size, used when page_size is not given."
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0,
+          "description": "Zero-based annotation offset applied independently within each returned article. Use each article's next_offset for the next page."
         }
       },
       "required": [
@@ -156,45 +280,189 @@
         {
           "type": "object",
           "properties": {
-            "article_count": {"type": "integer"},
-            "annotation_type": {"type": "string"},
-            "total_annotations": {"type": "integer"},
-            "not_found": {"type": "array", "items": {"type": "string"}, "description": "Requested identifiers Europe PMC returned no article for."},
+            "article_count": {
+              "type": "integer"
+            },
+            "annotation_type": {
+              "type": "string"
+            },
+            "total_annotations": {
+              "type": "integer"
+            },
+            "not_found": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Requested identifiers Europe PMC returned no article for."
+            },
             "articles": {
               "type": "array",
               "items": {
                 "type": "object",
                 "properties": {
-                  "article_id": {"type": "string"},
-                  "pmcid": {"type": ["string", "null"]},
-                  "annotation_count": {"type": "integer", "description": "Annotations returned for this article, after the page_size cap."},
-                  "total_annotations": {"type": "integer", "description": "Annotations this article has in total, before the cap."},
-                  "annotations": {"type": "array"}
+                  "article_id": {
+                    "type": "string"
+                  },
+                  "pmcid": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "annotation_count": {
+                    "type": "integer",
+                    "description": "Annotations returned for this article, after the page_size cap."
+                  },
+                  "total_annotations": {
+                    "type": "integer",
+                    "description": "Annotations this article has in total, before the cap."
+                  },
+                  "annotations": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "exact": {
+                          "type": "string",
+                          "description": "The annotated text as it appears."
+                        },
+                        "prefix": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "postfix": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "type": {
+                          "type": "string",
+                          "description": "Annotation type, e.g. Chemicals."
+                        },
+                        "section": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "Which part of the article the term was found in, as an IAO term; \"Supplementary material\" means it was not in the article's argument."
+                        },
+                        "provider": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "Who produced the annotation, e.g. Europe PMC, Biostudies."
+                        },
+                        "frequency": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "description": "How many times the term occurs in that section."
+                        },
+                        "file_name": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "The supplementary file the term came from, where it came from one."
+                        },
+                        "id": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "Resolves to the annotated passage."
+                        },
+                        "tags": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "uri": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "returned": {
+                    "type": "integer",
+                    "description": "Annotations returned for this article."
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "description": "Per-article page size applied."
+                  },
+                  "offset": {
+                    "type": "integer",
+                    "description": "Per-article offset applied."
+                  },
+                  "has_more": {
+                    "type": "boolean",
+                    "description": "True when this article has more annotations than were returned."
+                  },
+                  "truncated": {
+                    "type": "boolean",
+                    "description": "True when the per-article list was cut."
+                  }
                 }
               }
+            },
+            "articles_requested": {
+              "type": "integer",
+              "description": "How many article ids the call asked about."
             }
           },
-          "required": ["articles"]
+          "required": [
+            "articles"
+          ]
         },
         {
           "type": "object",
           "properties": {
-            "error": {"type": "string"}
+            "error": {
+              "type": "string"
+            }
           },
-          "required": ["error"]
+          "required": [
+            "error"
+          ]
         }
       ]
     }
   },
   {
     "name": "EuroPMCAnnot_get_chemicals_from_article",
-    "description": "Extract chemical/compound mentions from a scientific article using Europe PMC text mining. Returns chemicals identified in the article with their ChEBI ontology URIs, exact text matches, and surrounding context. Specialized shortcut for the most common annotation use case in drug discovery and pharmacology research. Example: PMC4353746 (resistin study) returns 19 chemical annotations including peptide, resistin, and specific compounds.",
+    "description": "Extract chemical/compound mentions from a scientific article using Europe PMC text mining. Returns chemicals identified in the article with their ChEBI ontology URIs, exact text matches, and surrounding context. Specialized shortcut for the most common annotation use case in drug discovery and pharmacology research. Example: PMC4353746 (resistin study) returns 19 chemical annotations including peptide, resistin, and specific compounds. Page through the mentions with limit/offset; data reports total_chemicals, has_more and next_offset.",
     "parameter": {
       "type": "object",
       "properties": {
         "article_id": {
           "type": "string",
           "description": "PMC article identifier. Format: 'PMC:PMCXXXXXXX'. Examples: 'PMC:PMC4353746', 'PMC:PMC3531190'."
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000,
+          "default": 200,
+          "description": "Maximum number of chemical mentions to return in this page."
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0,
+          "description": "Zero-based chemical-mention offset. Use data.next_offset for the next page."
         }
       },
       "required": [
@@ -218,24 +486,92 @@
         {
           "type": "object",
           "properties": {
-            "article_id": {"type": "string"},
-            "chemical_count": {"type": "integer", "description": "Chemicals returned, capped at 200."},
-            "total_chemicals": {"type": "integer", "description": "Chemicals this article mentions in total."},
+            "article_id": {
+              "type": "string"
+            },
+            "chemical_count": {
+              "type": "integer",
+              "description": "Chemicals returned in this page (limit, default 200)."
+            },
+            "total_chemicals": {
+              "type": "integer",
+              "description": "Chemicals this article mentions in total."
+            },
             "chemicals": {
               "type": "array",
               "items": {
                 "type": "object",
                 "properties": {
-                  "name": {"type": "string"},
-                  "chebi_uri": {"type": ["string", "null"]},
-                  "chebi_name": {"type": ["string", "null"]},
-                  "context": {"type": ["string", "null"]},
-                  "section": {"type": ["string", "null"]}
+                  "name": {
+                    "type": "string"
+                  },
+                  "chebi_uri": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "chebi_name": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "context": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "section": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
                 }
               }
+            },
+            "has_more": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "True when more records match than this response carries. The field that says the answer is a page and not the whole set."
+            },
+            "limit": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Page size applied to this call."
+            },
+            "offset": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Records skipped before this page."
+            },
+            "returned": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "How many records are in this response."
+            },
+            "truncated": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "True when the result was cut by a cap rather than reaching the end of the data."
             }
           },
-          "required": ["article_id", "chemicals"]
+          "required": [
+            "article_id",
+            "chemicals"
+          ]
         },
         {
           "type": "object",

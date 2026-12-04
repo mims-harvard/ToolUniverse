@@ -12,7 +12,14 @@ import urllib.parse
 from typing import Any, Dict, List, Optional
 
 import requests
-from pydantic import BaseModel, Field, HttpUrl, ValidationError
+from pydantic import (
+    AliasChoices,
+    BaseModel,
+    Field,
+    HttpUrl,
+    ValidationError,
+    field_validator,
+)
 
 from .base_tool import BaseTool
 from .tool_registry import register_tool
@@ -81,6 +88,23 @@ def _expand_short_term_id(term_id: str) -> str:
     return term_id
 
 
+# EFO:0000270 carries 49 curatedFrom entries -- the text each data source
+# annotated with the term -- and this many are reported.
+CURATED_FROM_PER_TERM = 25
+
+
+def _as_string_list(value) -> Optional[List[str]]:
+    """OLS sends a string, a list of strings, or nothing, per field and version."""
+    if value is None:
+        return None
+    if isinstance(value, str):
+        return [value] if value.strip() else None
+    if isinstance(value, list):
+        items = [item for item in value if isinstance(item, str) and item.strip()]
+        return items or None
+    return None
+
+
 def _infer_ontology_from_term_id(term_id: str) -> str:
     """Infer OLS ontology identifier from a CURIE prefix (e.g. 'HP:0001234' → 'hp').
 
@@ -102,16 +126,45 @@ class OntologyInfo(BaseModel):
     id: str = Field(
         ..., description="Unique identifier for the ontology", alias="ontologyId"
     )
-    title: str = Field(..., description="Name of the ontology")
-    version: Optional[str] = Field(None, description="Version of the ontology")
+    # 16 of the 287 ontologies OLS lists carry no plain `title`, and a required
+    # str made get_ontology_info answer a validation error for each of them --
+    # and made search_ontologies drop all 16 while still reporting
+    # total_items: 287. Twelve name the title under a Dublin Core or rdfs key,
+    # sometimes as a list. medgen, oio and the two schemaorg entries have no
+    # title under any key in either API version, and now come back as null.
+    title: Optional[str] = Field(
+        None,
+        description="Name of the ontology",
+        validation_alias=AliasChoices(
+            "title",
+            "http://purl.org/dc/terms/title",
+            "http://purl.org/dc/elements/1.1/title",
+            "label",
+            "http://www.w3.org/2000/01/rdf-schema#label",
+        ),
+    )
+
+    # OLS v2 publishes the release as the OWL annotation property rather than
+    # under a short key; v1's flat `version` carried the identical string.
+    version: Optional[str] = Field(
+        None,
+        description="Version of the ontology",
+        validation_alias=AliasChoices(
+            "version", "http://www.w3.org/2002/07/owl#versionInfo"
+        ),
+    )
     description: Optional[str] = Field(None, description="Description of the ontology")
     domain: Optional[str] = Field(None, description="Domain of the ontology")
     homepage: Optional[HttpUrl] = Field(None, description="URL for the ontology")
     preferred_prefix: Optional[str] = Field(
         None, description="Preferred prefix for the ontology", alias="preferredPrefix"
     )
+    # v2 dropped `numberOfTerms`; the count it reported is v2's
+    # `numberOfClasses` (identical on go, hp, efo, mondo, chebi and uberon).
     number_of_terms: Optional[int] = Field(
-        None, description="Number of terms in the ontology"
+        None,
+        description="Number of terms in the ontology",
+        validation_alias=AliasChoices("numberOfTerms", "numberOfClasses"),
     )
     number_of_classes: Optional[int] = Field(
         None, description="Number of classes in the ontology", alias="numberOfClasses"
@@ -119,6 +172,109 @@ class OntologyInfo(BaseModel):
     repository: Optional[HttpUrl] = Field(
         None, description="Repository URL for the ontology"
     )
+    # EFO imports terms from 40 ontologies and 36 import from it. Which
+    # ontologies an ontology depends on, and which depend on it, is the
+    # question "ontology info" is asked for when choosing one to annotate
+    # against; none of these five reached the caller.
+    imports_from: Optional[List[str]] = Field(
+        None,
+        description="Ontologies this one imports terms from",
+        alias="importsFrom",
+    )
+    exports_to: Optional[List[str]] = Field(
+        None,
+        description="Ontologies that import terms from this one",
+        alias="exportsTo",
+    )
+    links_to: Optional[List[str]] = Field(
+        None,
+        description="Property and term IRIs from other ontologies that this one uses",
+        alias="linksTo",
+    )
+    creators: Optional[List[str]] = Field(
+        None,
+        description="Who authored the ontology, from dc:creator",
+        validation_alias=AliasChoices(
+            "creators",
+            "http://purl.org/dc/elements/1.1/creator",
+            "http://purl.org/dc/terms/creator",
+        ),
+    )
+    languages: Optional[List[str]] = Field(
+        None,
+        description=(
+            "Language codes the ontology carries labels in. EFO has eight, so "
+            "a label search can miss a term that is only labelled in one."
+        ),
+        validation_alias=AliasChoices("languages", "language"),
+    )
+    license: Optional[str] = Field(
+        None,
+        description="Licence the ontology is published under",
+        validation_alias=AliasChoices(
+            "license",
+            "http://purl.org/dc/terms/license",
+            "http://purl.org/dc/elements/1.1/license",
+        ),
+    )
+    loaded: Optional[str] = Field(
+        None, description="When OLS last loaded this ontology, so how current it is"
+    )
+    mailing_list: Optional[str] = Field(
+        None, description="Where to ask about the ontology", alias="mailingList"
+    )
+    number_of_properties: Optional[int] = Field(
+        None, description="Number of properties", alias="numberOfProperties"
+    )
+    number_of_individuals: Optional[int] = Field(
+        None, description="Number of individuals", alias="numberOfIndividuals"
+    )
+
+    @field_validator(
+        "imports_from",
+        "exports_to",
+        "links_to",
+        "creators",
+        "languages",
+        mode="before",
+    )
+    @classmethod
+    def _as_list_of_strings(cls, value):
+        """Each of these is a list on v2 and a bare string on some entries."""
+        if value is None:
+            return None
+        if isinstance(value, str):
+            return [value] if value.strip() else None
+        if isinstance(value, list):
+            items = [str(item) for item in value if item is not None]
+            return items or None
+        return None
+
+    @field_validator("license", "loaded", mode="before")
+    @classmethod
+    def _first_string(cls, value):
+        if isinstance(value, list):
+            value = value[0] if value else None
+        return str(value) if value is not None else None
+
+    @field_validator("title", "version", mode="before")
+    @classmethod
+    def _first_of_a_list(cls, value):
+        """Several of these keys hold a list. Measured across all 287
+        ontologies OLS lists: `label` is a list every one of the 199 times it
+        is present, rdfs#label 3 times out of 20, the two Dublin Core titles
+        once and twice, and owl#versionInfo for 8 ontologies -- foodon answers
+        ['2026-02-02', '2026-09-20'] and bmont ['2025-06-20', 'Version
+        Release: 0.5.8']. OLS gives no order for those, so the first is taken
+        and the rest dropped rather than joined into a version string that
+        upstream never published.
+
+        Without this, giving `version` the owl#versionInfo alias turned those 8
+        into validation errors, which is how the commit before this one broke
+        them."""
+        if isinstance(value, list):
+            return value[0] if value else None
+        return value
 
 
 class PagedResponse(BaseModel):
@@ -163,6 +319,32 @@ class TermInfo(BaseModel):
     is_obsolete: Optional[bool] = Field(
         False, description="Indicates if the term is obsolete", alias="isObsolete"
     )
+    # The search endpoint answers all five of these on every hit and the row
+    # carried a label and an id. A term search whose rows have no definition
+    # costs one get_term_info call per hit to decide which hit was meant --
+    # and `description` is where OLS records a merge, e.g. ZFA:0009046 says
+    # "CL:0000804 and CL:0000812 were merged ... into CL:0000084".
+    description: Optional[List[str]] = Field(
+        None, description="Definition of the term, as the search hit carries it"
+    )
+    synonyms: Optional[List[str]] = Field(
+        None, description="Exact synonyms of the term"
+    )
+    related_synonyms: Optional[List[str]] = Field(
+        None,
+        description=(
+            "Related synonyms, which OBO distinguishes from exact ones: a "
+            "related synonym cannot be substituted for the label."
+        ),
+    )
+    ontology_prefix: Optional[str] = Field(
+        None,
+        description="Ontology prefix as used in the CURIE, e.g. ZFA",
+        alias="ontologyPrefix",
+    )
+    type: Optional[str] = Field(
+        None, description="What kind of entity the hit is: class, property or individual"
+    )
 
 
 class TermSearchResponse(PagedResponse):
@@ -179,10 +361,29 @@ class TermSearchResponse(PagedResponse):
 class DetailedTermInfo(TermInfo):
     """Extended term details in OLS."""
 
-    description: Optional[List[str]] = Field(None, description="Definition of the term")
-    synonyms: Optional[List[str]] = Field(
-        None, description="List of synonyms for the term"
+    # `description` and `synonyms` are inherited from TermInfo, which now
+    # carries them because the search hits do too.
+    # An ontology merges terms, and the retired id becomes an alternative id
+    # on the surviving one. Without it, a caller holding an old EFO id cannot
+    # tell that the term they were given is the replacement -- and OLS answers
+    # it in the same record, under `annotation.has_alternative_id`.
+    alternative_ids: Optional[List[str]] = Field(
+        None,
+        description=(
+            "Other ids this term is known by, including ids merged into it. "
+            "From annotation.has_alternative_id."
+        ),
     )
+    synonym_scopes: Optional[List[Dict[str, Any]]] = Field(
+        None,
+        description=(
+            "Each synonym with the scope OBO assigns it -- hasExactSynonym "
+            "against hasRelatedSynonym -- which `synonyms` flattens away. An "
+            "exact synonym can be substituted for the label; a related one "
+            "cannot."
+        ),
+    )
+    lang: Optional[str] = Field(None, description="Language of the label")
 
 
 @register_tool("OLSTool")
@@ -255,12 +456,19 @@ class OLSTool(BaseTool):
                 "error": "`query` parameter is required for `search_terms`.",
             }
 
-        rows = int(
-            arguments.get("rows")
-            or arguments.get("limit")
-            or arguments.get("size")
-            or 10
+        rows = min(
+            max(
+                1,
+                int(
+                    arguments.get("rows")
+                    or arguments.get("limit")
+                    or arguments.get("size")
+                    or 10
+                ),
+            ),
+            100,
         )
+        start = max(0, int(arguments.get("start") or 0))
         ontology = arguments.get("ontology")
         exact_match = bool(arguments.get("exact_match", False))
         include_obsolete = bool(arguments.get("include_obsolete", False))
@@ -268,7 +476,7 @@ class OLSTool(BaseTool):
         params = {
             "q": query,
             "rows": rows,
-            "start": 0,
+            "start": start,
             "exact": exact_match,
             "obsoletes": include_obsolete,
         }
@@ -296,6 +504,13 @@ class OLSTool(BaseTool):
                 ],
                 "total_items": num_found,
                 "showing": len(term_models),
+                "start": start,
+                "has_more": start + len(term_models) < num_found,
+                "next_start": (
+                    start + len(term_models)
+                    if start + len(term_models) < num_found
+                    else None
+                ),
             }
         else:
             formatted = self._format_term_collection(data, rows)
@@ -332,7 +547,7 @@ class OLSTool(BaseTool):
     def _handle_search_ontologies(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         search = arguments.get("search")
         page = int(arguments.get("page", 0))
-        size = int(arguments.get("size", 20))
+        size = min(max(1, int(arguments.get("size", 20))), 1000)
 
         params: Dict[str, Any] = {"page": page, "size": size}
         if search:
@@ -345,6 +560,7 @@ class OLSTool(BaseTool):
         )
 
         validated: List[Dict[str, Any]] = []
+        dropped = 0
         for item in ontologies:
             try:
                 validated.append(
@@ -353,19 +569,43 @@ class OLSTool(BaseTool):
                     )
                 )
             except ValidationError:
-                continue
+                # Skipping the row is the right call -- one unreadable ontology
+                # should not fail the whole listing -- but it has to be
+                # counted. This handler used to drop silently and still report
+                # upstream's total_items, so when `title` was a required field
+                # it returned 263 of the 287 ontologies OLS lists and the
+                # pagination still said 287.
+                dropped += 1
 
-        return {
-            "status": "success",
-            "results": validated or ontologies,
+        total_pages = data.get("totalPages", 0)
+        total_items = data.get("totalElements", len(ontologies))
+        has_more = page + 1 < total_pages
+        payload = {
+            # No fallback to the raw upstream objects here. `validated or
+            # ontologies` meant that a page on which every row failed
+            # validation came back as raw OLS v2 payloads -- different keys,
+            # different shapes, under a schema describing the projected ones.
+            # Returning no rows and saying how many were unreadable is the
+            # honest answer.
+            "results": validated,
             "pagination": {
                 "page": page,
                 "size": size,
-                "total_pages": data.get("totalPages", 0),
-                "total_items": data.get("totalElements", len(ontologies)),
+                # `showing` is what this page actually carries, the same word
+                # the term handlers in this tool use; total_items stays
+                # upstream's count. They differ when rows were dropped.
+                "showing": len(validated),
+                "dropped": dropped,
+                "total_pages": total_pages,
+                "total_items": total_items,
+                "has_more": has_more,
+                "next_page": page + 1 if has_more else None,
             },
             "search": search,
         }
+        # Keep the legacy top-level fields while also supplying the standard
+        # ToolUniverse `data` envelope used by return-schema validation.
+        return {"status": "success", "data": payload, **payload}
 
     def _handle_get_term_info(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         # Feature-111A-003: term_iri alias for id (consistent with sibling OLS tools)
@@ -402,6 +642,21 @@ class OLSTool(BaseTool):
         term_data = terms[0]
         if "ontologyId" in term_data and "ontologyName" not in term_data:
             term_data["ontologyName"] = term_data["ontologyId"]
+        annotation = term_data.get("annotation")
+        if isinstance(annotation, dict) and annotation.get("has_alternative_id"):
+            term_data["alternative_ids"] = annotation["has_alternative_id"]
+        obo_synonyms = term_data.get("obo_synonym")
+        if isinstance(obo_synonyms, list) and obo_synonyms:
+            term_data["synonym_scopes"] = [
+                {
+                    "name": item.get("name"),
+                    "scope": item.get("scope"),
+                    "type": item.get("type"),
+                    "xrefs": item.get("xrefs") or [],
+                }
+                for item in obo_synonyms
+                if isinstance(item, dict)
+            ]
 
         term = DetailedTermInfo.model_validate(term_data)
         # Convert HttpUrl objects to strings for JSON compatibility
@@ -501,11 +756,12 @@ class OLSTool(BaseTool):
             }
 
         include_obsolete = bool(arguments.get("include_obsolete", False))
-        size = int(arguments.get("size", 20))
+        size = min(max(1, int(arguments.get("size", 20))), 1000)
+        page = max(0, int(arguments.get("page") or 0))
         encoded = url_encode_iri(term_iri)
 
         params = {
-            "page": 0,
+            "page": page,
             "size": size,
             "includeObsoleteEntities": include_obsolete,
         }
@@ -533,10 +789,11 @@ class OLSTool(BaseTool):
 
         include_obsolete = bool(arguments.get("include_obsolete", False))
         size = int(arguments.get("size", 20))
+        page = max(0, int(arguments.get("page") or 0))
         encoded = url_encode_iri(term_iri)
 
         params = {
-            "page": 0,
+            "page": page,
             "size": size,
             "includeObsoleteEntities": include_obsolete,
         }
@@ -609,15 +866,55 @@ class OLSTool(BaseTool):
         # Exclude the query term itself
         similar = [d for d in docs if d.get("iri") != term_iri][:size]
 
-        return {
-            "status": "success",
+        # The first call fetched the whole source record and only `label` was
+        # read from it. Among what was thrown away: whether the source term is
+        # obsolete -- EFO:0000270 is, since 3.38.0 -- which decides whether
+        # the similar terms are worth having at all.
+        source_term = {
+            "iri": term_iri,
+            "label": label,
+            "curie": term_data.get("curie") if isinstance(term_data, dict) else None,
+            "definition": _as_string_list(
+                (term_data or {}).get("definition")
+                if isinstance(term_data, dict)
+                else None
+            ),
+            "synonyms": _as_string_list(
+                (term_data or {}).get("synonym") if isinstance(term_data, dict) else None
+            ),
+            "is_obsolete": (term_data or {}).get("isObsolete")
+            if isinstance(term_data, dict)
+            else None,
+            "curated_from_sources": _as_string_list(
+                (term_data or {}).get("curatedFromSources")
+                if isinstance(term_data, dict)
+                else None
+            ),
+            "curated_from": [
+                {
+                    "text": entry.get("text"),
+                    "source": entry.get("source"),
+                    "subject_categories": entry.get("subjectCategories") or [],
+                }
+                for entry in (
+                    ((term_data or {}).get("curatedFrom") or [])
+                    if isinstance(term_data, dict)
+                    else []
+                )[:CURATED_FROM_PER_TERM]
+                if isinstance(entry, dict)
+            ],
+        }
+
+        payload = {
             "term_iri": term_iri,
             "source_label": label,
+            "source_term": source_term,
             "ontology": ontology,
             "similar_terms": similar,
             "total": len(similar),
             "note": "Results via text search (OLS v4 semantic similarity endpoint unavailable).",
         }
+        return {"status": "success", "data": payload, **payload}
 
     def _get_json(
         self, path: str, params: Optional[Dict[str, Any]] = None
@@ -682,13 +979,54 @@ class OLSTool(BaseTool):
                         if candidates:
                             elements = candidates[0]
 
+        page_info = data.get("page") if isinstance(data, dict) else None
+        if not isinstance(page_info, dict) and isinstance(data, dict):
+            # OLS4 v2 hierarchy endpoints currently return pagination fields at
+            # the top level (`page`, `numElements`, `totalPages`,
+            # `totalElements`), while some Spring-style OLS responses use a
+            # nested `page` object. Normalize both layouts.
+            if any(
+                key in data
+                for key in ("page", "numElements", "totalPages", "totalElements")
+            ):
+                page_info = {
+                    "number": data.get("page", 0),
+                    "size": data.get("numElements", size),
+                    "totalPages": data.get("totalPages", 0),
+                    "totalElements": data.get("totalElements", 0),
+                }
+
         if not elements:
             # Keep the success shape stable for empty result sets. Returning the
             # raw upstream envelope here meant a leaf term answered with
             # `totalElements`/`elements` while a non-leaf answered with
             # `total_items`/`terms`, so callers reading `data["terms"]` broke on
             # exactly the queries that legitimately have no children.
-            return {"terms": [], "total_items": 0, "showing": 0}
+            total = (
+                page_info.get("totalElements", 0)
+                if isinstance(page_info, dict)
+                else data.get("totalElements", 0)
+                if isinstance(data, dict)
+                else 0
+            )
+            result: Dict[str, Any] = {
+                "terms": [],
+                "total_items": total,
+                "showing": 0,
+            }
+            if isinstance(page_info, dict):
+                current = page_info.get("number", 0)
+                total_pages = page_info.get("totalPages", 0)
+                has_more = current + 1 < total_pages
+                result["pagination"] = {
+                    "page": current,
+                    "size": page_info.get("size", size),
+                    "total_pages": total_pages,
+                    "total_items": total,
+                    "has_more": has_more,
+                    "next_page": current + 1 if has_more else None,
+                }
+            return result
 
         limited = elements[:size]
         term_models = [self._build_term_model(item) for item in limited]
@@ -708,13 +1046,17 @@ class OLSTool(BaseTool):
             "showing": len(term_models),
         }
 
-        page_info = data.get("page") if isinstance(data, dict) else None
         if isinstance(page_info, dict):
+            current = page_info.get("number", 0)
+            total_pages = page_info.get("totalPages", 0)
+            has_more = current + 1 < total_pages
             result["pagination"] = {
-                "page": page_info.get("number", 0),
+                "page": current,
                 "size": page_info.get("size", len(limited)),
-                "total_pages": page_info.get("totalPages", 0),
+                "total_pages": total_pages,
                 "total_items": page_info.get("totalElements", total),
+                "has_more": has_more,
+                "next_page": current + 1 if has_more else None,
             }
 
         return result
@@ -750,6 +1092,18 @@ class OLSTool(BaseTool):
             or short_form
             or None,
             "isObsolete": item.get("isObsolete") or item.get("is_obsolete", False),
+            "description": _as_string_list(
+                item.get("description") or item.get("definition")
+            ),
+            "synonyms": _as_string_list(
+                item.get("exact_synonyms")
+                or item.get("synonyms")
+                or item.get("synonym")
+            ),
+            "related_synonyms": _as_string_list(item.get("related_synonyms")),
+            "ontologyPrefix": item.get("ontology_prefix")
+            or item.get("ontologyPrefix"),
+            "type": item.get("type") if isinstance(item.get("type"), str) else None,
         }
 
         if not payload["iri"]:

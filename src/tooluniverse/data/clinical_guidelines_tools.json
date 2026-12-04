@@ -1,236 +1,260 @@
 [
   {
     "name": "MAGICapp_list_guidelines",
-    "description": "List all publicly available clinical guidelines from MAGICapp (Making GRADE the Irresistible Choice). MAGICapp hosts GRADE-based living guidelines from organizations like WHO, Stroke Foundation, American Dental Association, and others. Returns guideline metadata including name, owner organization, publication date, recommendation count, and guideline IDs for detailed lookups. Use this tool to discover available evidence-based clinical guidelines, then use MAGICapp_get_guideline or MAGICapp_get_recommendations for details.",
+    "description": "Find clinical practice guidelines on MAGICapp (Making GRADE the Irresistible Choice), the platform for GRADE-based living guidelines of WHO (including maternal and perinatal health), BMJ Rapid Recommendations / MAGIC, the European Stroke Organisation, Cancer Council Australia, EAES and other societies: about 460 public guidelines, half in English. Give query words (a condition, intervention or organization, e.g. 'stroke thrombolysis', 'postpartum haemorrhage', 'WHO tuberculosis'); a guideline matches when its name, organization or description holds every word (word beginnings: 'pregnan' finds pregnancy), and when none holds them all the guidelines holding most of them are returned and metadata.matched_by says so. language filters by code ('en' also matches 'en-gb'). Without a query, lists guidelines newest first. Returns each guideline's publishedId, name, owner, language, publication date, number of published recommendations and link, with metadata.matching and next_offset for paging (limit at most 100). Pass publishedId (not guidelineId, the unpublished draft) as guideline_id to MAGICapp_get_recommendations for the GRADE-rated recommendation statements, or to MAGICapp_get_sections / MAGICapp_get_guideline.",
     "parameter": {
       "type": "object",
-      "properties": {},
+      "properties": {
+        "query": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Words to find in a guideline's name, organization or description, e.g. 'stroke thrombolysis' or 'WHO maternal'. Omit to list all."
+        },
+        "language": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Language code to keep, e.g. 'en' (also matches 'en-gb'), 'nl', 'dk'. Omit for all languages."
+        },
+        "limit": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Guidelines to return (default 20, at most 100)."
+        },
+        "offset": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Matching guidelines to skip, for paging (metadata.next_offset)."
+        }
+      },
       "required": []
     },
     "fields": {
       "endpoint": "https://api.magicapp.org/api/v1/guidelines"
     },
-    "type": "BaseRESTTool",
+    "type": "MAGICappGuidelineListTool",
     "test_examples": [
+      {
+        "query": "stroke",
+        "language": "en"
+      },
+      {
+        "query": "WHO maternal",
+        "limit": 5
+      },
       {}
     ],
     "return_schema": {
       "oneOf": [
         {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "name": {
-                "type": "string"
-              },
-              "byName": {
-                "type": "string"
-              },
-              "shortCode": {
-                "type": "string"
-              },
-              "owner": {
-                "type": "string"
-              },
-              "mainEditor": {
-                "type": "string"
-              },
-              "startDate": {
-                "type": "string"
-              },
-              "lastEdit": {
-                "type": "string"
-              },
-              "language": {
-                "type": "string"
-              },
-              "countryFlag": {
-                "type": "string"
-              },
-              "sponsors": {
-                "type": "string"
-              },
-              "disclaimer": {
-                "type": "string"
-              },
-              "description": {
-                "type": "string"
-              },
-              "contactName": {
-                "type": "string"
-              },
-              "contactAddress": {
-                "type": "string"
-              },
-              "contactEmail": {
-                "type": "string"
-              },
-              "contactTelephone": {
-                "type": "string"
-              },
-              "institutionId": {
-                "type": [
-                  "integer",
-                  "number"
-                ]
-              },
-              "institutionName": {
-                "type": "string"
-              },
-              "institutionUrl": {
-                "type": "string"
-              },
-              "institutionLogoUrl": {
-                "type": "string"
-              },
-              "institutionShortName": {
-                "type": "string"
-              },
-              "institutionGradeStrength": {
-                "type": "string"
-              },
-              "hasAltGrade": {
-                "type": "boolean"
-              },
-              "guidelineId": {
-                "type": [
-                  "integer",
-                  "number"
-                ]
-              },
-              "currentDraftId": {
-                "type": [
-                  "integer",
-                  "number"
-                ]
-              },
-              "publishedId": {
-                "type": [
-                  "integer",
-                  "number"
-                ]
-              },
-              "editDraft": {
-                "type": "boolean"
-              },
-              "editPublish": {
-                "type": "boolean"
-              },
-              "permissionDraft": {
-                "type": [
-                  "integer",
-                  "number"
-                ]
-              },
-              "permissionPublish": {
-                "type": [
-                  "integer",
-                  "number"
-                ]
-              },
-              "isLatestPublished": {
-                "type": "boolean"
-              },
-              "isDraftEditable": {
-                "type": "boolean"
-              },
-              "isPublic": {
-                "type": "boolean"
-              },
-              "versionMajor": {
-                "type": [
-                  "integer",
-                  "number"
-                ]
-              },
-              "versionMinor": {
-                "type": [
-                  "integer",
-                  "number"
-                ]
-              },
-              "versionLabel": {
-                "type": "string"
-              },
-              "draftPicoCount": {
-                "type": [
-                  "integer",
-                  "number"
-                ]
-              },
-              "draftRecommendationCount": {
-                "type": [
-                  "integer",
-                  "number"
-                ]
-              },
-              "publishedPicoCount": {
-                "type": [
-                  "integer",
-                  "number"
-                ]
-              },
-              "publishedRecommendationCount": {
-                "type": [
-                  "integer",
-                  "number"
-                ]
-              },
-              "pdfPublishedPath": {
-                "type": "string"
-              },
-              "jsonPath": {
-                "type": "string"
-              },
-              "contentAdmin": {
-                "type": "boolean"
-              },
-              "status": {
-                "type": "string"
-              },
-              "commentsInPublished": {
-                "type": "boolean"
-              },
-              "publishCreationTime": {
-                "type": "string"
-              },
-              "publishDate": {
-                "type": "string"
-              },
-              "publishLastSearchDate": {
-                "type": "string"
-              },
-              "trackChanges": {
-                "type": "boolean"
-              },
-              "sectionNumbers": {
-                "type": "boolean"
-              },
-              "showRecByline": {
-                "type": "boolean"
-              },
-              "showRecNumbers": {
-                "type": "string"
-              },
-              "showConflicts": {
-                "type": "boolean"
-              },
-              "showCertaintyStrengthLabels": {
-                "type": "boolean"
-              },
-              "showSectionPreview": {
-                "type": "boolean"
-              },
-              "subscriptions": {
-                "type": "boolean"
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string"
+            },
+            "data": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "publishedId": {
+                    "type": [
+                      "integer",
+                      "number",
+                      "null"
+                    ],
+                    "description": "Id of the published version: pass it as guideline_id to MAGICapp_get_recommendations, MAGICapp_get_sections or MAGICapp_get_guideline; check isLatestPublished before using it"
+                  },
+                  "guidelineId": {
+                    "type": [
+                      "integer",
+                      "number",
+                      "null"
+                    ],
+                    "description": "Id of the current draft (often not public)"
+                  },
+                  "name": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "byName": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "owner": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "language": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "publishDate": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Date of the guideline itself, which can be years before lastEdit"
+                  },
+                  "publishedRecommendationCount": {
+                    "type": [
+                      "integer",
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "shortCode": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "url": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "The guideline's own description, one of the fields the query is matched against, capped at metadata.description_characters"
+                  },
+                  "description_truncated": {
+                    "type": "boolean",
+                    "description": "True when description was cut at that cap"
+                  },
+                  "institutionName": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Institution that owns the guideline; a searched field"
+                  },
+                  "institutionShortName": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Institution's short name"
+                  },
+                  "institutionUrl": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Institution's website"
+                  },
+                  "mainEditor": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Editor or editorial team named by MAGICapp"
+                  },
+                  "countryFlag": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Country code MAGICapp shows as a flag"
+                  },
+                  "publishCreationTime": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "When this published version was created"
+                  },
+                  "publishLastSearchDate": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "When the evidence was last searched: the GRADE currency marker"
+                  },
+                  "startDate": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "When work on the guideline started"
+                  },
+                  "lastEdit": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "When the guideline was last edited, a living guideline's currency"
+                  },
+                  "versionLabel": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Version of the published guideline, e.g. '1.2'"
+                  },
+                  "isLatestPublished": {
+                    "type": [
+                      "boolean",
+                      "null"
+                    ],
+                    "description": "False when publishedId is a superseded published version"
+                  },
+                  "publishedPicoCount": {
+                    "type": [
+                      "number",
+                      "integer",
+                      "null"
+                    ],
+                    "description": "Number of published PICO questions"
+                  },
+                  "pdfPublishedPath": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Direct link to the published guideline as PDF"
+                  },
+                  "jsonPath": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Direct link to the published guideline as JSON"
+                  }
+                }
               }
+            },
+            "metadata": {
+              "type": "object"
             }
-          }
+          },
+          "required": [
+            "status",
+            "data"
+          ]
         },
         {
           "type": "object",
           "properties": {
+            "status": {
+              "type": "string"
+            },
             "error": {
               "type": "string"
             }
@@ -609,6 +633,13 @@
             },
             "keyInfoJudgementType": {
               "type": "string"
+            },
+            "enableDA": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "True when the guideline has decision aids enabled in MAGICapp, e.g. true."
             }
           },
           "required": [
@@ -1932,7 +1963,54 @@
                             "type": "string"
                           },
                           "attachedFiles": {
-                            "type": "array"
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "avStatus": {
+                                  "type": "string"
+                                },
+                                "displayName": {
+                                  "type": "string"
+                                },
+                                "fileExtension": {
+                                  "type": "string"
+                                },
+                                "fileId": {
+                                  "type": "integer"
+                                },
+                                "fileLocation": {
+                                  "type": "string"
+                                },
+                                "fileName": {
+                                  "type": "string"
+                                },
+                                "fullPath": {
+                                  "type": "string"
+                                },
+                                "referenceFileId": {
+                                  "type": "integer"
+                                },
+                                "referenceId": {
+                                  "type": "integer"
+                                },
+                                "uuid": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "avStatus",
+                                "displayName",
+                                "fileExtension",
+                                "fileId",
+                                "fileLocation",
+                                "fileName",
+                                "fullPath",
+                                "referenceFileId",
+                                "referenceId",
+                                "uuid"
+                              ]
+                            }
                           },
                           "abstractText": {
                             "type": "string"
@@ -1947,10 +2025,276 @@
                             "type": "null"
                           },
                           "referencePicos": {
-                            "type": "array"
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "comparator": {
+                                  "type": "string"
+                                },
+                                "intervention": {
+                                  "type": "string"
+                                },
+                                "picoId": {
+                                  "type": "integer"
+                                },
+                                "population": {
+                                  "type": "string"
+                                },
+                                "referenceId": {
+                                  "type": "integer"
+                                },
+                                "referencePicoOutcomeContinuous": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "absoluteDifference": {
+                                        "type": [
+                                          "number",
+                                          "null"
+                                        ]
+                                      },
+                                      "absoluteDifferenceDirection": {
+                                        "type": "string"
+                                      },
+                                      "absoluteDifferenceHigh": {
+                                        "type": [
+                                          "number",
+                                          "null"
+                                        ]
+                                      },
+                                      "absoluteDifferenceHighDirection": {
+                                        "type": "string"
+                                      },
+                                      "absoluteDifferenceLow": {
+                                        "type": [
+                                          "number",
+                                          "null"
+                                        ]
+                                      },
+                                      "absoluteDifferenceLowDirection": {
+                                        "type": "string"
+                                      },
+                                      "absoluteDifferenceType": {
+                                        "type": "string"
+                                      },
+                                      "outcome": {
+                                        "type": "string"
+                                      },
+                                      "outcomeId": {
+                                        "type": "integer"
+                                      },
+                                      "referencePicoId": {
+                                        "type": "integer"
+                                      },
+                                      "revManId": {
+                                        "type": "string"
+                                      },
+                                      "studyData": {
+                                        "type": "array"
+                                      }
+                                    },
+                                    "required": [
+                                      "absoluteDifference",
+                                      "absoluteDifferenceDirection",
+                                      "absoluteDifferenceHigh",
+                                      "absoluteDifferenceHighDirection",
+                                      "absoluteDifferenceLow",
+                                      "absoluteDifferenceLowDirection",
+                                      "absoluteDifferenceType",
+                                      "outcome",
+                                      "outcomeId",
+                                      "referencePicoId",
+                                      "revManId",
+                                      "studyData"
+                                    ]
+                                  }
+                                },
+                                "referencePicoOutcomeDichotomous": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "absoluteDifference": {
+                                        "type": [
+                                          "number",
+                                          "null"
+                                        ]
+                                      },
+                                      "absoluteDifferenceDirection": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "absoluteDifferenceHigh": {
+                                        "type": [
+                                          "number",
+                                          "null"
+                                        ]
+                                      },
+                                      "absoluteDifferenceHighDirection": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "absoluteDifferenceLow": {
+                                        "type": [
+                                          "number",
+                                          "null"
+                                        ]
+                                      },
+                                      "absoluteDifferenceLowDirection": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "comparatorEffect": {
+                                        "type": [
+                                          "number",
+                                          "null"
+                                        ]
+                                      },
+                                      "interventionEffect": {
+                                        "type": [
+                                          "number",
+                                          "null"
+                                        ]
+                                      },
+                                      "outcome": {
+                                        "type": "string"
+                                      },
+                                      "outcomeId": {
+                                        "type": "integer"
+                                      },
+                                      "referencePicoId": {
+                                        "type": "integer"
+                                      },
+                                      "relativeEffect": {
+                                        "type": [
+                                          "number",
+                                          "null"
+                                        ]
+                                      },
+                                      "relativeEffectConfidenceHigh": {
+                                        "type": [
+                                          "number",
+                                          "null"
+                                        ]
+                                      },
+                                      "relativeEffectConfidenceLow": {
+                                        "type": [
+                                          "number",
+                                          "null"
+                                        ]
+                                      },
+                                      "relativeEffectType": {
+                                        "type": "string"
+                                      },
+                                      "revManId": {
+                                        "type": "string"
+                                      },
+                                      "studyData": {
+                                        "type": "array"
+                                      }
+                                    },
+                                    "required": [
+                                      "absoluteDifference",
+                                      "absoluteDifferenceDirection",
+                                      "absoluteDifferenceHigh",
+                                      "absoluteDifferenceHighDirection",
+                                      "absoluteDifferenceLow",
+                                      "absoluteDifferenceLowDirection",
+                                      "comparatorEffect",
+                                      "interventionEffect",
+                                      "outcome",
+                                      "outcomeId",
+                                      "referencePicoId",
+                                      "relativeEffect",
+                                      "relativeEffectConfidenceHigh",
+                                      "relativeEffectConfidenceLow",
+                                      "relativeEffectType",
+                                      "revManId",
+                                      "studyData"
+                                    ]
+                                  }
+                                },
+                                "referencePicoOutcomeNarrative": {
+                                  "type": "array"
+                                },
+                                "revManId": {
+                                  "type": "string"
+                                },
+                                "setting": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "comparator",
+                                "intervention",
+                                "picoId",
+                                "population",
+                                "referenceId",
+                                "referencePicoOutcomeContinuous",
+                                "referencePicoOutcomeDichotomous",
+                                "referencePicoOutcomeNarrative",
+                                "revManId",
+                                "setting"
+                              ]
+                            }
                           },
                           "files": {
-                            "type": "array"
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "avStatus": {
+                                  "type": "string"
+                                },
+                                "displayName": {
+                                  "type": "string"
+                                },
+                                "fileExtension": {
+                                  "type": "string"
+                                },
+                                "fileId": {
+                                  "type": "integer"
+                                },
+                                "fileLocation": {
+                                  "type": "string"
+                                },
+                                "fileName": {
+                                  "type": "string"
+                                },
+                                "fullPath": {
+                                  "type": "string"
+                                },
+                                "referenceFileId": {
+                                  "type": "integer"
+                                },
+                                "referenceId": {
+                                  "type": "integer"
+                                },
+                                "uuid": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "avStatus",
+                                "displayName",
+                                "fileExtension",
+                                "fileId",
+                                "fileLocation",
+                                "fileName",
+                                "fullPath",
+                                "referenceFileId",
+                                "referenceId",
+                                "uuid"
+                              ]
+                            }
                           },
                           "results": {
                             "type": "string"
@@ -1959,7 +2303,47 @@
                       }
                     },
                     "picoCodes": {
-                      "type": "array"
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "code": {
+                            "type": "string"
+                          },
+                          "codeId": {
+                            "type": "integer"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "ontology": {
+                            "type": "string"
+                          },
+                          "picoId": {
+                            "type": "integer"
+                          },
+                          "sectionId": {
+                            "type": "integer"
+                          },
+                          "type": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "setting": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Clinical setting the PICO applies to. Measured null on all 3 PICOs -- absence means unstated, so the PICO should not be assumed to be setting-general."
+                    },
+                    "showPicots": {
+                      "type": [
+                        "boolean",
+                        "null"
+                      ],
+                      "description": "True when the PICO is displayed in full PICOT form (adding timing), e.g. false. A display flag, not a property of the evidence."
                     }
                   }
                 }
@@ -2059,7 +2443,54 @@
                       "type": "string"
                     },
                     "attachedFiles": {
-                      "type": "array"
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "avStatus": {
+                            "type": "string"
+                          },
+                          "displayName": {
+                            "type": "string"
+                          },
+                          "fileExtension": {
+                            "type": "string"
+                          },
+                          "fileId": {
+                            "type": "integer"
+                          },
+                          "fileLocation": {
+                            "type": "string"
+                          },
+                          "fileName": {
+                            "type": "string"
+                          },
+                          "fullPath": {
+                            "type": "string"
+                          },
+                          "referenceFileId": {
+                            "type": "integer"
+                          },
+                          "referenceId": {
+                            "type": "integer"
+                          },
+                          "uuid": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "avStatus",
+                          "displayName",
+                          "fileExtension",
+                          "fileId",
+                          "fileLocation",
+                          "fileName",
+                          "fullPath",
+                          "referenceFileId",
+                          "referenceId",
+                          "uuid"
+                        ]
+                      }
                     },
                     "abstractText": {
                       "type": "string"
@@ -2074,10 +2505,276 @@
                       "type": "null"
                     },
                     "referencePicos": {
-                      "type": "array"
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "comparator": {
+                            "type": "string"
+                          },
+                          "intervention": {
+                            "type": "string"
+                          },
+                          "picoId": {
+                            "type": "integer"
+                          },
+                          "population": {
+                            "type": "string"
+                          },
+                          "referenceId": {
+                            "type": "integer"
+                          },
+                          "referencePicoOutcomeContinuous": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "absoluteDifference": {
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                },
+                                "absoluteDifferenceDirection": {
+                                  "type": "string"
+                                },
+                                "absoluteDifferenceHigh": {
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                },
+                                "absoluteDifferenceHighDirection": {
+                                  "type": "string"
+                                },
+                                "absoluteDifferenceLow": {
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                },
+                                "absoluteDifferenceLowDirection": {
+                                  "type": "string"
+                                },
+                                "absoluteDifferenceType": {
+                                  "type": "string"
+                                },
+                                "outcome": {
+                                  "type": "string"
+                                },
+                                "outcomeId": {
+                                  "type": "integer"
+                                },
+                                "referencePicoId": {
+                                  "type": "integer"
+                                },
+                                "revManId": {
+                                  "type": "string"
+                                },
+                                "studyData": {
+                                  "type": "array"
+                                }
+                              },
+                              "required": [
+                                "absoluteDifference",
+                                "absoluteDifferenceDirection",
+                                "absoluteDifferenceHigh",
+                                "absoluteDifferenceHighDirection",
+                                "absoluteDifferenceLow",
+                                "absoluteDifferenceLowDirection",
+                                "absoluteDifferenceType",
+                                "outcome",
+                                "outcomeId",
+                                "referencePicoId",
+                                "revManId",
+                                "studyData"
+                              ]
+                            }
+                          },
+                          "referencePicoOutcomeDichotomous": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "absoluteDifference": {
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                },
+                                "absoluteDifferenceDirection": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "absoluteDifferenceHigh": {
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                },
+                                "absoluteDifferenceHighDirection": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "absoluteDifferenceLow": {
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                },
+                                "absoluteDifferenceLowDirection": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "comparatorEffect": {
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                },
+                                "interventionEffect": {
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                },
+                                "outcome": {
+                                  "type": "string"
+                                },
+                                "outcomeId": {
+                                  "type": "integer"
+                                },
+                                "referencePicoId": {
+                                  "type": "integer"
+                                },
+                                "relativeEffect": {
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                },
+                                "relativeEffectConfidenceHigh": {
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                },
+                                "relativeEffectConfidenceLow": {
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                },
+                                "relativeEffectType": {
+                                  "type": "string"
+                                },
+                                "revManId": {
+                                  "type": "string"
+                                },
+                                "studyData": {
+                                  "type": "array"
+                                }
+                              },
+                              "required": [
+                                "absoluteDifference",
+                                "absoluteDifferenceDirection",
+                                "absoluteDifferenceHigh",
+                                "absoluteDifferenceHighDirection",
+                                "absoluteDifferenceLow",
+                                "absoluteDifferenceLowDirection",
+                                "comparatorEffect",
+                                "interventionEffect",
+                                "outcome",
+                                "outcomeId",
+                                "referencePicoId",
+                                "relativeEffect",
+                                "relativeEffectConfidenceHigh",
+                                "relativeEffectConfidenceLow",
+                                "relativeEffectType",
+                                "revManId",
+                                "studyData"
+                              ]
+                            }
+                          },
+                          "referencePicoOutcomeNarrative": {
+                            "type": "array"
+                          },
+                          "revManId": {
+                            "type": "string"
+                          },
+                          "setting": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "comparator",
+                          "intervention",
+                          "picoId",
+                          "population",
+                          "referenceId",
+                          "referencePicoOutcomeContinuous",
+                          "referencePicoOutcomeDichotomous",
+                          "referencePicoOutcomeNarrative",
+                          "revManId",
+                          "setting"
+                        ]
+                      }
                     },
                     "files": {
-                      "type": "array"
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "avStatus": {
+                            "type": "string"
+                          },
+                          "displayName": {
+                            "type": "string"
+                          },
+                          "fileExtension": {
+                            "type": "string"
+                          },
+                          "fileId": {
+                            "type": "integer"
+                          },
+                          "fileLocation": {
+                            "type": "string"
+                          },
+                          "fileName": {
+                            "type": "string"
+                          },
+                          "fullPath": {
+                            "type": "string"
+                          },
+                          "referenceFileId": {
+                            "type": "integer"
+                          },
+                          "referenceId": {
+                            "type": "integer"
+                          },
+                          "uuid": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "avStatus",
+                          "displayName",
+                          "fileExtension",
+                          "fileId",
+                          "fileLocation",
+                          "fileName",
+                          "fullPath",
+                          "referenceFileId",
+                          "referenceId",
+                          "uuid"
+                        ]
+                      }
                     },
                     "results": {
                       "type": "string"
@@ -2086,10 +2783,93 @@
                 }
               },
               "files": {
-                "type": "array"
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "avStatus": {
+                      "type": "string"
+                    },
+                    "displayName": {
+                      "type": "string"
+                    },
+                    "fileExtension": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "fileId": {
+                      "type": "integer"
+                    },
+                    "fileLocation": {
+                      "type": "string"
+                    },
+                    "fileName": {
+                      "type": "string"
+                    },
+                    "fullPath": {
+                      "type": "string"
+                    },
+                    "referenceFileId": {
+                      "type": "integer"
+                    },
+                    "referenceId": {
+                      "type": "integer"
+                    },
+                    "uuid": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "avStatus",
+                    "displayName",
+                    "fileExtension",
+                    "fileId",
+                    "fileLocation",
+                    "fileName",
+                    "fullPath",
+                    "uuid"
+                  ]
+                }
               },
               "images": {
-                "type": "array"
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "caption": {
+                      "type": "string"
+                    },
+                    "fileName": {
+                      "type": "string"
+                    },
+                    "imageId": {
+                      "type": "integer"
+                    },
+                    "location": {
+                      "type": "string"
+                    },
+                    "sortOrder": {
+                      "type": "integer"
+                    },
+                    "srcSet": {
+                      "type": "object"
+                    },
+                    "uuid": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "caption",
+                    "fileName",
+                    "imageId",
+                    "location",
+                    "sortOrder",
+                    "srcSet",
+                    "uuid"
+                  ]
+                }
               },
               "referenceIds": {
                 "type": "array",
@@ -2099,6 +2879,27 @@
                     "number"
                   ]
                 }
+              },
+              "showAdaptation": {
+                "type": [
+                  "boolean",
+                  "null"
+                ],
+                "description": "True when the recommendation is displayed as an adaptation of another guideline, e.g. false."
+              },
+              "statusComment": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "What that status means in words, e.g. 'Evidence search updated through November 26, 2025'. This is the field that dates the EVIDENCE rather than the document -- a recommendation published in 2026 on a 2025 evidence search is current only up to that search."
+              },
+              "statusDate": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Date of the recommendation's current status, 'YYYY-MM-DD', e.g. '2026-03-02'. Present on 4 of the 6 recommendations measured."
               }
             }
           }
@@ -2352,7 +3153,7 @@
   },
   {
     "name": "NCI_expand_drugs_by_letter",
-    "description": "Browse the NCI Drug Dictionary by first letter. Returns all cancer drugs and drug aliases starting with the specified letter. Each result includes the drug name, preferred name, type (DrugTerm or DrugAlias), and a pretty URL name for detailed lookups. Useful for discovering cancer drugs alphabetically or finding all drugs starting with a specific letter. Use NCI_get_drug_by_name with the prettyUrlName to get full details.",
+    "description": "Browse one page of the NCI Drug Dictionary by first letter. The response includes an exact total and offset navigation metadata; continue with metadata.next_offset, passing it as from/from_ in the generated wrapper, while metadata.has_more is true. Use NCI_get_drug_by_name with prettyUrlName for full details.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -2362,12 +3163,15 @@
         },
         "size": {
           "type": "integer",
+          "minimum": 1,
+          "maximum": 10000,
           "description": "Number of results per page (default: 100, max: 10000)",
           "default": 100
         },
         "from": {
           "type": "integer",
-          "description": "Offset for pagination (default: 0)",
+          "minimum": 0,
+          "description": "Zero-based record offset (generated Python wrapper name: from_). Continue with metadata.next_offset.",
           "default": 0
         }
       },
@@ -2376,7 +3180,9 @@
       ]
     },
     "fields": {
-      "endpoint": "https://webapis.cancer.gov/drugdictionary/v1/Drugs/expand/{letter}"
+      "endpoint": "https://webapis.cancer.gov/drugdictionary/v1/Drugs/expand/{letter}",
+      "pagination": "nci_drugdict_offset",
+      "offset_parameter": "from"
     },
     "type": "BaseRESTTool",
     "test_examples": [
@@ -2471,7 +3277,7 @@
   },
   {
     "name": "DailyMed_search_drug_classes",
-    "description": "Search the DailyMed database for FDA Established Pharmacologic Classes (EPC). Returns drug class names and NDF-RT codes that categorize drugs by their mechanism of action or pharmacologic effect. Use this to find drug classes for a specific therapeutic area (e.g., 'antihypertensive', 'antibiotic', 'antineoplastic') or to look up specific pharmacologic class codes. The drug class codes can be used to search DailyMed_search_spls for all drugs in that class.",
+    "description": "Search the DailyMed database for FDA Established Pharmacologic Classes (EPC). Returns drug class names and NDF-RT codes that categorize drugs by their mechanism of action or pharmacologic effect. Use this to find drug classes for a specific therapeutic area (e.g., 'antihypertensive', 'antibiotic', 'antineoplastic') or to look up specific pharmacologic class codes. The drug class codes can be used to search DailyMed_search_spls for all drugs in that class. metadata.total_matches is the exact number of matching classes across the whole catalogue; request further pages with `page` while page * pagesize < total_matches.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -2481,12 +3287,15 @@
         },
         "pagesize": {
           "type": "integer",
-          "description": "Number of results per page (default: 100)",
+          "minimum": 1,
+          "maximum": 100,
+          "description": "Number of matching classes per page (1-100; default: 100).",
           "default": 100
         },
         "page": {
           "type": "integer",
-          "description": "Page number for pagination (default: 1)",
+          "minimum": 1,
+          "description": "One-based page number of the matches (default: 1).",
           "default": 1
         }
       },
@@ -2495,7 +3304,8 @@
       ]
     },
     "fields": {
-      "endpoint": "https://dailymed.nlm.nih.gov/dailymed/services/v2/drugclasses.json"
+      "endpoint": "https://dailymed.nlm.nih.gov/dailymed/services/v2/drugclasses.json",
+      "pagination": "dailymed_page"
     },
     "type": "DailyMedDrugClassesTool",
     "test_examples": [

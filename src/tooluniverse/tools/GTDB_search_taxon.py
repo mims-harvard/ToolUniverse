@@ -1,7 +1,7 @@
 """
 GTDB_search_taxon
 
-Search the Genome Taxonomy Database (GTDB) for prokaryotic taxa by partial name. GTDB provides a ...
+Search GTDB taxa by partial name, returning rank-prefixed names (d__, p__, c__, o__, f__, g__, s_...
 """
 
 from typing import Any, Optional, Callable
@@ -16,9 +16,9 @@ def GTDB_search_taxon(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
-    Search the Genome Taxonomy Database (GTDB) for prokaryotic taxa by partial name. GTDB provides a ...
+    Search GTDB taxa by partial name, returning rank-prefixed names (d__, p__, c__, o__, f__, g__, s_...
 
     Parameters
     ----------
@@ -37,7 +37,7 @@ def GTDB_search_taxon(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 
