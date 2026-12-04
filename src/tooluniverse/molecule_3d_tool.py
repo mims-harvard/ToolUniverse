@@ -10,6 +10,7 @@ import warnings
 from typing import Any, Dict
 from .visualization_tool import VisualizationTool
 from .tool_registry import register_tool
+from .utils import hoist_error
 
 
 @register_tool("Molecule3DTool")
@@ -196,12 +197,12 @@ class Molecule3DTool(VisualizationTool):
                 f"pip install {missing_package}",
                 "MissingDependency",
             )
-            return {"status": "error", "data": error_response}
+            return hoist_error(error_response)
         except Exception as e:
             error_response = self.create_error_response(
                 f"Failed to create molecule 3D visualization: {str(e)}"
             )
-            return {"status": "error", "data": error_response}
+            return hoist_error(error_response)
 
     def _calculate_molecular_properties(self, mol) -> Dict[str, Any]:
         """Calculate basic molecular properties."""

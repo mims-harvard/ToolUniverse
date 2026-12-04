@@ -5,6 +5,7 @@ Orphanet is the reference portal for rare diseases and orphan drugs.
 This tool uses the Orphadata API and RDcode API for programmatic access.
 
 API Documentation:
+
 - Orphadata: https://api.orphadata.com/
 - RDcode: https://api.orphacode.org/
 """
@@ -101,6 +102,7 @@ class OrphanetTool(BaseTool):
     Tool for querying Orphanet rare disease database.
 
     Orphanet provides:
+
     - Rare disease nomenclature and classification
     - Disease-gene associations
     - Epidemiology data (prevalence, inheritance)
@@ -163,6 +165,7 @@ class OrphanetTool(BaseTool):
 
         Args:
             arguments: Dict containing:
+
                 - query: Search query (disease name, keyword)
                 - limit: Maximum results to return (default: 20)
                 - lang: Language code (en, fr, de, etc.). Default: en
@@ -245,6 +248,7 @@ class OrphanetTool(BaseTool):
 
         Args:
             arguments: Dict containing:
+
                 - orpha_code: Orphanet disease code (e.g., 558, 166024)
                 - lang: Language code (default: en)
         """
@@ -400,6 +404,26 @@ class OrphanetTool(BaseTool):
                     "AssociationType": assoc.get("DisorderGeneAssociationType", ""),
                     "AssociationStatus": assoc.get("DisorderGeneAssociationStatus", ""),
                     "SourceOfValidation": assoc.get("SourceOfValidation", ""),
+                    # The gene's other names. A disease-to-gene answer is
+                    # looked up against other datasets by symbol, and a symbol
+                    # that has been renamed matches nothing -- Orphadata lists
+                    # the synonyms in the same record and the row dropped them.
+                    "Synonyms": [
+                        synonym
+                        for synonym in (gene_info.get("Synonym") or [])
+                        if isinstance(synonym, str) and synonym
+                    ],
+                    # Which external databases Orphadata cross-references the
+                    # gene to, so the symbol can be resolved rather than
+                    # matched.
+                    "ExternalReferences": [
+                        {
+                            "Source": ref.get("Source"),
+                            "Reference": ref.get("Reference"),
+                        }
+                        for ref in (gene_info.get("ExternalReference") or [])
+                        if isinstance(ref, dict)
+                    ],
                 }
             )
         return genes
@@ -481,6 +505,7 @@ class OrphanetTool(BaseTool):
         Get genes associated with a rare disease.
 
         Strategy:
+
         1. Try direct Orphadata orphacode lookup for gene associations
         2. If not found (parent codes often lack direct entries), search for
            subtype entries whose name matches the disease name
@@ -488,6 +513,7 @@ class OrphanetTool(BaseTool):
 
         Args:
             arguments: Dict containing:
+
                 - orpha_code: Orphanet disease code
         """
         orpha_code = arguments.get("orpha_code", "")
@@ -648,6 +674,7 @@ class OrphanetTool(BaseTool):
 
         Args:
             arguments: Dict containing:
+
                 - orpha_code: Orphanet disease code
                 - lang: Language code (default: en)
         """
@@ -728,6 +755,7 @@ class OrphanetTool(BaseTool):
 
         Args:
             arguments: Dict containing:
+
                 - name: Disease name to search
                 - exact: Whether to match exactly (default: False)
                 - lang: Language code (default: en)
@@ -828,6 +856,7 @@ class OrphanetTool(BaseTool):
 
         Args:
             arguments: Dict containing:
+
                 - orpha_code: Orphanet disease code (e.g., 558 for Marfan)
                 - orpha_id: Alias for orpha_code
         """
@@ -933,6 +962,7 @@ class OrphanetTool(BaseTool):
 
         Args:
             arguments: Dict containing:
+
                 - orpha_code: Orphanet disease code
         """
         orpha_code = arguments.get("orpha_code", "")
@@ -1017,6 +1047,7 @@ class OrphanetTool(BaseTool):
 
         Args:
             arguments: Dict containing:
+
                 - orpha_code: Orphanet disease code
         """
         orpha_code = arguments.get("orpha_code", "")
@@ -1123,6 +1154,7 @@ class OrphanetTool(BaseTool):
 
         Args:
             arguments: Dict containing:
+
                 - gene_name: Gene symbol or name keyword (e.g., 'FBN1', 'fibrillin')
         """
         # Feature-83B-006: accept gene_symbol as alias for gene_name
@@ -1232,6 +1264,7 @@ class OrphanetTool(BaseTool):
 
         Args:
             arguments: Dict containing:
+
                 - orpha_code: Orphanet disease code
                 - coding_system: Which coding system to retrieve (icd10, icd11, omim, snomed). Default: all
                 - lang: Language code (default: en)

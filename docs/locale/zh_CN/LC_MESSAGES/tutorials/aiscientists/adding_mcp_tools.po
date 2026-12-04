@@ -87,17 +87,17 @@ msgstr "1. MCP客户端工具"
 #: ../../tutorials/aiscientists/adding_mcp_tools.md:19
 #: 762951daa1a449f8962d15280b4359e2
 msgid "**用途**: 通用的 MCP 客户端，支持所有 MCP 操作"
-msgstr "**用途**：通用的 MCP 客户端，支持所有 MCP 操作"
+msgstr "**用途**\\ ：通用的 MCP 客户端，支持所有 MCP 操作"
 
 #: ../../tutorials/aiscientists/adding_mcp_tools.md:20
 #: e7c2eb431c494a979fd9dc81f8e1b1ce
 msgid "**特点**: 手动配置，精确控制"
-msgstr "**特点**：手动配置，精确控制"
+msgstr "**特点**\\ ：手动配置，精确控制"
 
 #: ../../tutorials/aiscientists/adding_mcp_tools.md:21
 #: c0019290e2b5416fb99cccc0018f77e4
 msgid "**适用场景**: 需要访问多种 MCP 功能（工具、资源、提示）"
-msgstr "**适用场景**：需要访问多种 MCP 功能（工具、资源、提示）"
+msgstr "**适用场景**\\ ：需要访问多种 MCP 功能（工具、资源、提示）"
 
 #: ../../tutorials/aiscientists/adding_mcp_tools.md:23
 #: aa238925b44147cbaeb3a8cf456936a0
@@ -107,17 +107,17 @@ msgstr "2. MCP自动加载工具"
 #: ../../tutorials/aiscientists/adding_mcp_tools.md:24
 #: 26ff4ef73fab44268811fe329a30f4f1
 msgid "**用途**: 自动发现并加载 MCP 服务器上的所有工具"
-msgstr "**用途**：自动发现并加载 MCP 服务器上的所有工具"
+msgstr "**用途**\\ ：自动发现并加载 MCP 服务器上的所有工具"
 
 #: ../../tutorials/aiscientists/adding_mcp_tools.md:25
 #: bafa265802444eefb33e9d34a6c878e8
 msgid "**特点**: 自动化配置，批量加载"
-msgstr "**特点**：自动化配置，批量加载"
+msgstr "**特点**\\ ：自动化配置，批量加载"
 
 #: ../../tutorials/aiscientists/adding_mcp_tools.md:26
 #: d8494b05736c4e84b62745e9253a8819
 msgid "**适用场景**: 快速集成整个 MCP 服务器的工具集"
-msgstr "**适用场景**：快速集成整个 MCP 服务器的工具集"
+msgstr "**适用场景**\\ ：快速集成整个 MCP 服务器的工具集"
 
 #: ../../tutorials/aiscientists/adding_mcp_tools.md:28
 #: f72e992ecb884d65a4dda9a38ad5e566
@@ -130,17 +130,17 @@ msgstr ""
 #: ../../tutorials/aiscientists/adding_mcp_tools.md:29
 #: 0d4359626bbc43e8835d0e9898bf7e18
 msgid "**用途**: 为特定的 MCP 工具创建直接智能体"
-msgstr "**用途**：为特定的 MCP 工具创建直接智能体"
+msgstr "**用途**\\ ：为特定的 MCP 工具创建直接智能体"
 
 #: ../../tutorials/aiscientists/adding_mcp_tools.md:30
 #: 94b335a5d7dd423486b47b612f110828
 msgid "**特点**: 一对一映射，透明转发"
-msgstr "**特点**：一对一映射，透明转发"
+msgstr "**特点**\\ ：一对一映射，透明转发"
 
 #: ../../tutorials/aiscientists/adding_mcp_tools.md:31
 #: ac1a48585df24e328cddfbca39a192e3
 msgid "**适用场景**: 将单个 MCP 工具集成为 ToolUniverse 工具"
-msgstr "**适用场景**：将单个 MCP 工具集成至 ToolUniverse 工具中"
+msgstr "**适用场景**\\ ：将单个 MCP 工具集成至 ToolUniverse 工具中"
 
 #: ../../tutorials/aiscientists/adding_mcp_tools.md:33
 #: c04696235ea14dec9c0312b3418f83ac
@@ -391,7 +391,7 @@ msgstr ""
 #: ../../tutorials/aiscientists/adding_mcp_tools.md:274
 #: 7f62cd737fce48a483c2d8315c67354d
 msgid "`expert_feedback_tools.json`:"
-msgstr "`expert_feedback_tools.json`："
+msgstr "`expert_feedback_tools.json`\\ ："
 
 #: ../../tutorials/aiscientists/adding_mcp_tools.md:315
 #: 603ba3c036b046ad86a73dcf3f4751d4

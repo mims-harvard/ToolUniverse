@@ -7,6 +7,7 @@ of missense variants. It provides pathogenicity classifications for ~71 million
 possible single amino acid substitutions in the human proteome.
 
 Classifications:
+
 - Pathogenic: score > 0.564
 - Ambiguous: 0.34 <= score <= 0.564
 - Benign: score < 0.34
@@ -39,6 +40,7 @@ class AlphaMissenseTool(BaseTool):
     the pathogenicity of all possible single amino acid substitutions in human proteins.
 
     Classification thresholds:
+
     - Pathogenic: score > 0.564
     - Ambiguous: 0.34 <= score <= 0.564
     - Benign: score < 0.34
@@ -152,6 +154,7 @@ class AlphaMissenseTool(BaseTool):
 
         The hegelab AlphaMissense API only supports per-residue queries — there
         is no whole-protein dump endpoint. This method abstracts that by:
+
           1. Looking up the protein length from UniProt FASTA
           2. Fetching all residues concurrently via a thread pool
           3. Returning the aggregated per-position records

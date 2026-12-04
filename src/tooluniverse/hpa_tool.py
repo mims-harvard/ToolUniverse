@@ -6,6 +6,7 @@ import xml.etree.ElementTree as ET
 from typing import Dict, Any, List, NamedTuple, Optional, Tuple
 from .base_tool import BaseTool
 from .tool_registry import register_tool
+from .utils import error_payload, hoist_error
 
 HPA_SEARCH_API = "https://www.proteinatlas.org/api/search_download.php"
 HPA_BASE = "https://www.proteinatlas.org"
@@ -940,45 +941,28 @@ class HPAGetRnaExpressionBySourceTool(HPASearchApiTool):
         )
 
         if not gene_name:
-            return {
-                "status": "error",
-                "data": {"error": "Parameter 'gene_name' is required"},
-            }
+            return error_payload("Parameter 'gene_name' is required")
         if not source_type:
-            return {
-                "status": "error",
-                "data": {"error": "Parameter 'source_type' is required"},
-            }
+            return error_payload("Parameter 'source_type' is required")
         if not source_name:
-            return {
-                "status": "error",
-                "data": {"error": "Parameter 'source_name' is required"},
-            }
+            return error_payload("Parameter 'source_name' is required")
 
         # Validate source type
         if source_type not in self.source_column_mappings:
             available_types = ", ".join(self.source_column_mappings.keys())
-            return {
-                "status": "error",
-                "data": {
-                    "error": f"Invalid source_type '{source_type}'. Available types: {available_types}"
-                },
-            }
+            return error_payload(
+                f"Invalid source_type '{source_type}'. Available types: {available_types}"
+            )
 
         # Names HPA does not publish an RNA column for at all: say so
         # explicitly instead of returning a permanent, unexplained "N/A".
         unavailable = self.unavailable_sources.get(source_type, {})
         if source_name in unavailable:
-            return {
-                "status": "error",
-                "data": {
-                    "error": (
-                        f"HPA has no RNA expression column for source_name "
-                        f"'{source_name}' (source_type '{source_type}'). "
-                        + unavailable[source_name]
-                    )
-                },
-            }
+            return error_payload(
+                f"HPA has no RNA expression column for source_name "
+                f"'{source_name}' (source_type '{source_type}'). "
+                + unavailable[source_name]
+            )
 
         # Enhanced validation with intelligent recommendations
         if source_name not in self.source_name_mappings[source_type]:
@@ -1032,7 +1016,7 @@ class HPAGetRnaExpressionBySourceTool(HPASearchApiTool):
             )
             if len(canonical) > len(shown):
                 error_msg += f" ... and {len(canonical) - len(shown)} more"
-            return {"status": "error", "data": {"error": error_msg}}
+            return error_payload(error_msg)
 
         try:
             # Prefer HPA's dedicated per-source column -- it carries a value
@@ -1093,7 +1077,7 @@ class HPAGetRnaExpressionBySourceTool(HPASearchApiTool):
             response_data = self._make_api_request(gene_name, columns)
 
             if "error" in response_data:
-                return {"status": "error", "data": response_data}
+                return hoist_error(response_data)
 
             if not response_data or len(response_data) == 0:
                 result = {
@@ -1184,15 +1168,12 @@ class HPAGetRnaExpressionBySourceTool(HPASearchApiTool):
             return {"status": "success", "data": result}
 
         except Exception as e:
-            return {
-                "status": "error",
-                "data": {
-                    "error": f"Failed to retrieve RNA expression data: {str(e)}",
-                    "gene_name": gene_name,
-                    "source_type": source_type,
-                    "source_name": source_name,
-                },
-            }
+            return error_payload(
+                f"Failed to retrieve RNA expression data: {str(e)}",
+                gene_name=gene_name,
+                source_type=source_type,
+                source_name=source_name,
+            )
 
 
 @register_tool("HPAGetSubcellularLocationTool")
@@ -2645,7 +2626,19 @@ class HPAGetGeneJSONTool(HPAJsonApiTool):
         if "error" in data:
             return data
 
-        # Convert to response similar to original JSON format for compatibility
+        # The six keys below are the shape this tool has always returned and
+        # they are unchanged, so nothing reading them breaks. What follows
+        # them was being fetched and thrown away: `_make_api_request` pulls
+        # HPA's whole record -- the comment above it says "comprehensive
+        # information" -- and the compatibility shim kept six keys of it.
+        #
+        # For TP53 that discarded Disease involvement ["Cancer-related
+        # genes", "Disease variant", "Li-Fraumeni syndrome", "Tumor
+        # suppressor"], a Protein class listing "Potential drug targets",
+        # the subcellular localisation, the chromosome and position, and the
+        # antibodies HPA validated the staining with. A tool for "basic gene
+        # information" that cannot say where the protein is or what disease
+        # it is involved in is narrower than basic.
         return {
             "Ensembl": ensembl_id,
             "Gene": data.get("Gene", ""),
@@ -2653,6 +2646,18 @@ class HPAGetGeneJSONTool(HPAJsonApiTool):
             "Uniprot": data.get("Uniprot", ""),
             "Biological process": data.get("Biological process", ""),
             "RNA tissue specific nTPM": data.get("RNA tissue specific nTPM", ""),
+            "Gene description": data.get("Gene description"),
+            "Chromosome": data.get("Chromosome"),
+            "Position": data.get("Position"),
+            "Protein class": data.get("Protein class"),
+            "Disease involvement": data.get("Disease involvement"),
+            "Molecular function": data.get("Molecular function"),
+            "Subcellular location": data.get("Subcellular location"),
+            "Subcellular main location": data.get("Subcellular main location"),
+            "Secretome location": data.get("Secretome location"),
+            "Evidence": data.get("Evidence"),
+            "Antibody": data.get("Antibody"),
+            "Antibody RRID": data.get("Antibody RRID"),
         }
 
 

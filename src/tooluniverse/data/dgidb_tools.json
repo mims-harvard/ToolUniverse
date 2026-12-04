@@ -63,6 +63,10 @@
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" or \"error\"."
+        },
         "data": {
           "type": "object",
           "properties": {
@@ -147,6 +151,10 @@
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" or \"error\"."
+        },
         "data": {
           "type": "object",
           "properties": {
@@ -163,6 +171,13 @@
                       },
                       "geneCategories": {
                         "type": "array"
+                      },
+                      "longName": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "The gene's full name, e.g. 'epidermal growth factor receptor'. The symbol alone is not enough to confirm the right gene was matched."
                       }
                     }
                   }
@@ -218,6 +233,10 @@
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" or \"error\"."
+        },
         "data": {
           "type": "object",
           "properties": {
@@ -295,6 +314,10 @@
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" or \"error\"."
+        },
         "data": {
           "type": "object",
           "properties": {

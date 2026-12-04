@@ -75,6 +75,11 @@
               "type": "object",
               "description": "One resumable annotation page per category, each with term, description, number_of_genes, and input_genes"
             }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
         {
@@ -190,10 +195,22 @@
                     "items": {
                       "type": "string"
                     }
+                  },
+                  "ncbiTaxonId": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "description": "Taxon the enrichment was computed in, e.g. 9606. STRING's background set is species-specific, so the same gene list enriches differently under a different taxon."
                   }
                 }
               }
             }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
         {

@@ -23,6 +23,7 @@ class PharmGKBTool(BaseTool):
     Tool for querying PharmGKB REST API.
 
     PharmGKB provides pharmacogenomics data:
+
     - Drug-gene-variant clinical annotations
     - CPIC dosing guidelines
     - Drug and gene details
@@ -285,6 +286,7 @@ class PharmGKBTool(BaseTool):
         """Get FDA/EMA/HCSC/PMDA drug-label PGx annotations.
 
         Two modes:
+
         - By ID: pass label_id (e.g., 'PA166114907') for a single full annotation.
         - By source: pass source (FDA/EMA/HCSC/PMDA, default FDA) to list
           available label annotations (id + name), capped by limit.
@@ -411,6 +413,7 @@ class PharmGKBTool(BaseTool):
         """Get variant-level literature annotations filtered by gene or chemical.
 
         Provide exactly one of:
+
         - gene_id: PharmGKB Gene Accession ID (e.g., 'PA126' for CYP2C9),
           queried via location.genes.accessionId.
         - chemical_id: PharmGKB Chemical ID (e.g., 'PA451906' for warfarin),

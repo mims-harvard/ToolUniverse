@@ -40,7 +40,7 @@ msgstr "该目录包含以下 MCP 服务器实现："
 
 #: ../../tools/remote/boltz.md:8 38b4f8439e3d4a8abc309fd0c80c21cf
 msgid "**boltz_MCP.py**: Provides molecular docking capabilities using Boltz2"
-msgstr "**boltz_MCP.py**：使用 Boltz2 提供分子对接功能"
+msgstr "**boltz_MCP.py**\\ ：使用 Boltz2 提供分子对接功能"
 
 #: ../../tools/remote/boltz.md:10 e272080603564693a17f271c0b106865
 msgid "Prerequisites"
@@ -52,7 +52,7 @@ msgstr "硬件要求"
 
 #: ../../tools/remote/boltz.md:13 9c89716c82b14d37af02195471d90ca8
 msgid "**GPU**: NVIDIA A100 or H100 GPU recommended"
-msgstr "**GPU**：推荐使用 NVIDIA A100 或 H100 GPU"
+msgstr "**GPU**\\ ：推荐使用 NVIDIA A100 或 H100 GPU"
 
 #: ../../tools/remote/boltz.md:15 bc9e97bb8fa5420fbeff462c80903d1e
 msgid "System Requirements"
@@ -99,14 +99,14 @@ msgid ""
 "Set the required environment variables on the **client machine** where "
 "you're calling the MCP tool from ToolUniverse (not on the GPU server where "
 "the tool is running):"
-msgstr "在调用 ToolUniverse 的 MCP 工具的**客户端机器**上设置所需的环境变量（不要在运行该工具的 GPU 服务器上设置）："
+msgstr "在调用 ToolUniverse 的 MCP 工具的**客户端机器**\\ 上设置所需的环境变量（不要在运行该工具的 GPU 服务器上设置）："
 
 #: ../../tools/remote/boltz.md:78 99cebc5f645745599ea07bb1b470fccf
 msgid ""
 "**Important**: Set this variable on the machine where you're executing your "
 "ToolUniverse code, even if the MCP server is running on a different GPU "
 "machine."
-msgstr "**重要说明**：即使 MCP 服务器运行在另一台 GPU 机器上，也请在执行 ToolUniverse 代码的机器上设置此变量。"
+msgstr "**重要说明**\\ ：即使 MCP 服务器运行在另一台 GPU 机器上，也请在执行 ToolUniverse 代码的机器上设置此变量。"
 
 #: ../../tools/remote/boltz.md:80 2f6fdaa403714c19883c743582ccf409
 msgid "**Finding your GPU hostname:**"
@@ -126,7 +126,7 @@ msgid ""
 "your GPU hostname (e.g., `http://your-gpu-hostname:8080`) and provide "
 "molecular docking capabilities."
 msgstr ""
-"服务器将启动于 `http://0.0.0.0:8080`，但可通过您的 GPU 主机名访问（例如：`http://your-gpu-"
+"服务器将启动于 `http://0.0.0.0:8080`\\ ，但可通过您的 GPU 主机名访问（例如：`http://your-gpu-"
 "hostname:8080`），并提供分子对接功能。"
 
 #: ../../tools/remote/boltz.md:102 8412176d32f04484b85d3cd1bf149c50

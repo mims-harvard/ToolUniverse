@@ -61,9 +61,7 @@ class TestSearchRecalls:
         assert len(rows) <= 3
 
     def test_unmatched_query(self, tu):
-        result = tu.tools.OpenFDADevice_search_recalls(
-            query="zzzznotarealdevice12345"
-        )
+        result = tu.tools.OpenFDADevice_search_recalls(query="zzzznotarealdevice12345")
         assert result["status"] == "error"
 
     def test_missing_query(self, tu):
@@ -107,9 +105,7 @@ class TestSearchUdi:
 class TestGetClassification:
     def test_pacemaker_spans_multiple_device_classes(self, tu):
         rows = data_of(
-            tu.tools.OpenFDADevice_get_classification(
-                device_name="pacemaker", limit=20
-            )
+            tu.tools.OpenFDADevice_get_classification(device_name="pacemaker", limit=20)
         )
         assert rows
         classes = {r["device_class"] for r in rows}
@@ -141,8 +137,12 @@ class TestSearch510k:
 
 class TestSearchPma:
     def test_finds_known_approval(self, tu):
+        # P030005 is still served; openFDA's relevance order for "pacemaker"
+        # moved it out of the first ten. Measured 2026-11-28: absent from the
+        # first 50, present in the first 100. The content assertion is the
+        # point of this test, so the page is widened rather than dropped.
         rows = data_of(
-            tu.tools.OpenFDADevice_search_pma(device_name="pacemaker", limit=10)
+            tu.tools.OpenFDADevice_search_pma(device_name="pacemaker", limit=100)
         )
         assert rows
         assert any(r["pma_number"] == "P030005" for r in rows)

@@ -66,7 +66,10 @@
                   "type": "null"
                 },
                 "tumorType": {
-                  "type": ["string", "null"],
+                  "type": [
+                    "string",
+                    "null"
+                  ],
                   "description": "The tumour type the annotation was scoped to, echoed back. Null when the call did not supply one."
                 },
                 "consequence": {
@@ -85,7 +88,10 @@
                   "type": "null"
                 },
                 "canonicalTranscript": {
-                  "type": ["string", "null"],
+                  "type": [
+                    "string",
+                    "null"
+                  ],
                   "description": "Ensembl transcript id OncoKB annotated against, e.g. 'ENST00000288602'. Null when OncoKB has no canonical transcript for the queried gene."
                 },
                 "germline": {
@@ -125,16 +131,32 @@
               }
             },
             "highestSensitiveLevel": {
-              "type": "string"
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Highest OncoKB therapeutic sensitivity level, e.g. 'LEVEL_1'. Null when the alteration has no therapeutic evidence for the queried tumour type."
             },
             "highestResistanceLevel": {
-              "type": "null"
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Highest OncoKB therapeutic resistance level, e.g. 'LEVEL_R2' for ROS1 G2032R in non-small cell lung cancer. Null when the alteration has no resistance evidence for the queried tumour type."
             },
             "highestDiagnosticImplicationLevel": {
-              "type": "string"
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Highest OncoKB diagnostic level, e.g. 'LEVEL_Dx2'. Null when the alteration has no diagnostic evidence for the queried tumour type."
             },
             "highestPrognosticImplicationLevel": {
-              "type": "null"
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Highest OncoKB prognostic level, e.g. 'LEVEL_Px1'. Null when the alteration has no prognostic evidence for the queried tumour type."
             },
             "geneSummary": {
               "type": "string"
@@ -424,7 +446,11 @@
               "type": "boolean"
             },
             "highestFdaLevel": {
-              "type": "string"
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Highest FDA level of evidence, e.g. 'LEVEL_Fda2'. Null when no FDA level applies."
             },
             "otherSignificantSensitiveLevels": {
               "type": "array"
@@ -463,6 +489,11 @@
       {
         "gene": "BRAF",
         "variant": "V600E"
+      },
+      {
+        "gene": "ROS1",
+        "variant": "G2032R",
+        "tumor_type": "Non-Small Cell Lung Cancer"
       }
     ]
   },
@@ -556,7 +587,10 @@
                   "type": "null"
                 },
                 "canonicalTranscript": {
-                  "type": ["string", "null"],
+                  "type": [
+                    "string",
+                    "null"
+                  ],
                   "description": "Ensembl transcript id OncoKB annotated against, e.g. 'ENST00000288602'. Null when OncoKB has no canonical transcript for the queried gene."
                 },
                 "germline": {
@@ -596,10 +630,18 @@
               }
             },
             "highestSensitiveLevel": {
-              "type": "string"
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Highest OncoKB therapeutic sensitivity level, e.g. 'LEVEL_1'. Null when the alteration has no therapeutic evidence for the queried tumour type."
             },
             "highestResistanceLevel": {
-              "type": "null"
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Highest OncoKB therapeutic resistance level, e.g. 'LEVEL_R2' for ROS1 G2032R in non-small cell lung cancer. Null when the alteration has no resistance evidence for the queried tumour type."
             },
             "highestDiagnosticImplicationLevel": {
               "type": [
@@ -608,7 +650,11 @@
               ]
             },
             "highestPrognosticImplicationLevel": {
-              "type": "null"
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Highest OncoKB prognostic level, e.g. 'LEVEL_Px1'. Null when the alteration has no prognostic evidence for the queried tumour type."
             },
             "geneSummary": {
               "type": "string"
@@ -898,7 +944,11 @@
               "type": "boolean"
             },
             "highestFdaLevel": {
-              "type": "string"
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Highest FDA level of evidence, e.g. 'LEVEL_Fda2'. Null when no FDA level applies."
             },
             "otherSignificantSensitiveLevels": {
               "type": "array"
@@ -939,6 +989,11 @@
         "gene": "BRAF",
         "variant": "V600E",
         "tumor_type": "MEL"
+      },
+      {
+        "gene": "ROS1",
+        "variant": "G2032R",
+        "tumor_type": "Non-Small Cell Lung Cancer"
       }
     ],
     "optional_api_keys": [
@@ -976,7 +1031,7 @@
         },
         "gene_symbol": {
           "type": "string",
-          "description": "Gene symbol alias \u2014 alternative to gene parameter"
+          "description": "Gene symbol alias — alternative to gene parameter"
         }
       },
       "required": []
@@ -1024,6 +1079,13 @@
             },
             "highestResistancLevel": {
               "type": "string"
+            },
+            "setting": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Whether the gene's annotations are for the 'Somatic' or germline setting. A somatic oncogene annotation says nothing about germline risk, and reading one as the other is a clinically significant error."
             }
           },
           "required": [
@@ -1317,7 +1379,12 @@
                   "type": "string"
                 },
                 "entrezGeneId": {
-                  "type": "null"
+                  "type": [
+                    "integer",
+                    "number",
+                    "null"
+                  ],
+                  "description": "Entrez gene id OncoKB resolved the symbol to, echoed back. Null when the gene is not in the OncoKB dataset in use."
                 },
                 "alteration": {
                   "type": "string"
@@ -1329,7 +1396,10 @@
                   "type": "null"
                 },
                 "tumorType": {
-                  "type": ["string", "null"],
+                  "type": [
+                    "string",
+                    "null"
+                  ],
                   "description": "The tumour type the annotation was scoped to, echoed back. Null when the call did not supply one."
                 },
                 "consequence": {
@@ -1387,16 +1457,32 @@
               }
             },
             "highestSensitiveLevel": {
-              "type": "null"
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Highest OncoKB therapeutic sensitivity level, e.g. 'LEVEL_2'. Null when the alteration has no therapeutic evidence. Same IndicatorQueryResp field as on the mutation endpoints."
             },
             "highestResistanceLevel": {
-              "type": "null"
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Highest OncoKB therapeutic resistance level, e.g. 'LEVEL_R2'. Null when the alteration has no resistance evidence. Same IndicatorQueryResp field as on the mutation endpoints."
             },
             "highestDiagnosticImplicationLevel": {
-              "type": "null"
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Highest OncoKB diagnostic level. Null when the alteration has no diagnostic evidence. Same IndicatorQueryResp field as on the mutation endpoints."
             },
             "highestPrognosticImplicationLevel": {
-              "type": "null"
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Highest OncoKB prognostic level, e.g. 'LEVEL_Px1'. Null when the alteration has no prognostic evidence. Same IndicatorQueryResp field as on the mutation endpoints."
             },
             "geneSummary": {
               "type": "string"
@@ -1438,7 +1524,11 @@
               "type": "boolean"
             },
             "highestFdaLevel": {
-              "type": "null"
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Highest FDA level of evidence, e.g. 'LEVEL_Fda2'. Null when no FDA level applies. Same IndicatorQueryResp field as on the mutation endpoints."
             },
             "otherSignificantSensitiveLevels": {
               "type": "array"
@@ -1477,6 +1567,11 @@
       {
         "gene": "ERBB2",
         "copy_number_type": "AMPLIFICATION"
+      },
+      {
+        "gene": "BRAF",
+        "copy_number_type": "AMPLIFICATION",
+        "tumor_type": "Melanoma"
       }
     ],
     "optional_api_keys": [

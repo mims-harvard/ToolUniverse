@@ -32,11 +32,6 @@
           "items": {"type": "string"},
           "description": "List of exact Python distribution package names, as accepted by pip, that the code depends on (for example, scikit-learn or onnxruntime-gpu). Distribution names are checked and optionally installed before execution; do not use import submodule names."
         },
-        "auto_install_dependencies": {
-          "type": "boolean",
-          "description": "Whether to automatically install missing dependencies without user confirmation",
-          "default": false
-        },
         "require_confirmation": {
           "type": "boolean",
           "description": "Whether to require user confirmation before installing packages",
@@ -187,11 +182,6 @@
           "type": "array",
           "items": {"type": "string"},
           "description": "List of exact Python distribution package names, as accepted by pip, that the script depends on (for example, scikit-learn or onnxruntime-gpu). Distribution names are checked and optionally installed before execution; do not use import submodule names."
-        },
-        "auto_install_dependencies": {
-          "type": "boolean",
-          "description": "Whether to automatically install missing dependencies without user confirmation",
-          "default": false
         },
         "require_confirmation": {
           "type": "boolean",

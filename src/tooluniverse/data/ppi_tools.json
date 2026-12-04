@@ -59,109 +59,136 @@
       "return_format": "TSV"
     },
     "return_schema": {
-      "type": "object",
-      "properties": {
-        "status": {
-          "type": "string",
-          "enum": [
-            "success",
-            "error"
-          ]
-        },
-        "data": {
-          "type": "array",
-          "description": "Current page of score-sorted interaction records parsed from the STRING TSV network response.",
-          "items": {
-            "type": "object",
-            "properties": {
-              "stringId_A": {
-                "type": "string"
-              },
-              "stringId_B": {
-                "type": "string"
-              },
-              "preferredName_A": {
-                "type": "string"
-              },
-              "preferredName_B": {
-                "type": "string"
-              },
-              "ncbiTaxonId": {
-                "type": "string"
-              },
-              "score": {
-                "type": "string"
-              },
-              "nscore": {
-                "type": "string"
-              },
-              "fscore": {
-                "type": "string"
-              },
-              "pscore": {
-                "type": "string"
-              },
-              "ascore": {
-                "type": "string"
-              },
-              "escore": {
-                "type": "string"
-              },
-              "dscore": {
-                "type": "string"
-              },
-              "tscore": {
-                "type": "string"
-              }
-            },
-            "additionalProperties": true
-          }
-        },
-        "metadata": {
+      "oneOf": [
+        {
           "type": "object",
           "properties": {
-            "columns": {
-              "type": "array",
-              "items": {
-                "type": "string"
-              }
-            },
-            "total_interactions": {
-              "type": "integer"
-            },
-            "interaction_offset": {
-              "type": "integer"
-            },
-            "page_size": {
-              "type": "integer"
-            },
-            "has_more": {
-              "type": "boolean"
-            },
-            "next_interaction_offset": {
-              "type": [
-                "integer",
-                "null"
+            "status": {
+              "type": "string",
+              "enum": [
+                "success",
+                "error"
               ]
             },
-            "result_set_complete": {
-              "type": "boolean"
+            "data": {
+              "type": "array",
+              "description": "Current page of score-sorted interaction records parsed from the STRING TSV network response.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "stringId_A": {
+                    "type": "string"
+                  },
+                  "stringId_B": {
+                    "type": "string"
+                  },
+                  "preferredName_A": {
+                    "type": "string"
+                  },
+                  "preferredName_B": {
+                    "type": "string"
+                  },
+                  "ncbiTaxonId": {
+                    "type": "string"
+                  },
+                  "score": {
+                    "type": "string"
+                  },
+                  "nscore": {
+                    "type": "string"
+                  },
+                  "fscore": {
+                    "type": "string"
+                  },
+                  "pscore": {
+                    "type": "string"
+                  },
+                  "ascore": {
+                    "type": "string"
+                  },
+                  "escore": {
+                    "type": "string"
+                  },
+                  "dscore": {
+                    "type": "string"
+                  },
+                  "tscore": {
+                    "type": "string"
+                  },
+                  "partner": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "The interaction partner's preferred name, e.g. 'TP73'. Present on 43 of the 50 interactions measured -- the rest carry only identifiers, so joining on this name alone silently drops them."
+                  }
+                },
+                "additionalProperties": true
+              }
             },
-            "truncated_to_limit": {
-              "type": "integer"
+            "metadata": {
+              "type": "object",
+              "properties": {
+                "columns": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "total_interactions": {
+                  "type": "integer"
+                },
+                "interaction_offset": {
+                  "type": "integer"
+                },
+                "page_size": {
+                  "type": "integer"
+                },
+                "has_more": {
+                  "type": "boolean"
+                },
+                "next_interaction_offset": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "result_set_complete": {
+                  "type": "boolean"
+                },
+                "truncated_to_limit": {
+                  "type": "integer"
+                },
+                "partner_note": {
+                  "type": "string"
+                }
+              }
             },
-            "partner_note": {
+            "error": {
               "type": "string"
             }
+          },
+          "required": [
+            "status",
+            "data"
+          ],
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
-        "error": {
-          "type": "string"
+        {
+          "type": "object",
+          "properties": {
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "error"
+          ]
         }
-      },
-      "required": [
-        "status",
-        "data"
       ]
     },
     "implementation": {
@@ -250,10 +277,18 @@
             "type": "integer"
           },
           "inputGenes": {
-            "type": ["string", "array", "null"]
+            "type": [
+              "string",
+              "array",
+              "null"
+            ]
           },
           "preferredNames": {
-            "type": ["string", "array", "null"]
+            "type": [
+              "string",
+              "array",
+              "null"
+            ]
           },
           "p_value": {
             "type": "number"
@@ -409,12 +444,31 @@
         {
           "type": "object",
           "properties": {
-            "number_of_nodes": {"type": "integer"},
-            "number_of_edges": {"type": "integer"},
-            "expected_number_of_edges": {"type": "number"},
-            "p_value": {"type": "number"},
-            "avg_node_degree": {"type": "number"},
-            "local_clustering_coefficient": {"type": "number"}
+            "number_of_nodes": {
+              "type": "integer"
+            },
+            "number_of_edges": {
+              "type": "integer"
+            },
+            "expected_number_of_edges": {
+              "type": "number"
+            },
+            "p_value": {
+              "type": "number"
+            },
+            "avg_node_degree": {
+              "type": "number"
+            },
+            "local_clustering_coefficient": {
+              "type": "number"
+            },
+            "average_node_degree": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Mean number of interactions per protein in the submitted network, e.g. 5.0. The observed side of STRING's enrichment test, which compares it with what a random set of the same size would give."
+            }
           }
         },
         {
@@ -422,12 +476,31 @@
           "items": {
             "type": "object",
             "properties": {
-              "number_of_nodes": {"type": "integer"},
-              "number_of_edges": {"type": "integer"},
-              "expected_number_of_edges": {"type": "number"},
-              "p_value": {"type": "number"},
-              "avg_node_degree": {"type": "number"},
-              "local_clustering_coefficient": {"type": "number"}
+              "number_of_nodes": {
+                "type": "integer"
+              },
+              "number_of_edges": {
+                "type": "integer"
+              },
+              "expected_number_of_edges": {
+                "type": "number"
+              },
+              "p_value": {
+                "type": "number"
+              },
+              "avg_node_degree": {
+                "type": "number"
+              },
+              "local_clustering_coefficient": {
+                "type": "number"
+              },
+              "average_node_degree": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Mean number of interactions per protein in the submitted network, e.g. 5.0. The observed side of STRING's enrichment test, which compares it with what a random set of the same size would give. Returned on the ARRAY form of this reply, which is the form the live call answers with."
+              }
             }
           }
         }

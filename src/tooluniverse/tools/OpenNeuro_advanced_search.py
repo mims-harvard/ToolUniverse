@@ -1,7 +1,7 @@
 """
 OpenNeuro_advanced_search
 
-Faceted search across all OpenNeuro datasets plus the archive-wide total participant count. Retur...
+Faceted search across all OpenNeuro datasets plus the archive-wide total participant count. Each ...
 """
 
 from typing import Any, Optional, Callable
@@ -30,9 +30,9 @@ def OpenNeuro_advanced_search(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
-    Faceted search across all OpenNeuro datasets plus the archive-wide total participant count. Retur...
+    Faceted search across all OpenNeuro datasets plus the archive-wide total participant count. Each ...
 
     Parameters
     ----------
@@ -79,7 +79,7 @@ def OpenNeuro_advanced_search(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

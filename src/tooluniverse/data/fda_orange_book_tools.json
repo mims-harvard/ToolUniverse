@@ -48,7 +48,115 @@
       "type": "object",
       "properties": {
         "drugs": {
-          "type": "array"
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "application_number": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "sponsor_name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "identifiers": {
+                "type": "object",
+                "description": "The codes a Drugs@FDA record is joined to the rest of the world by: NDC product and package codes, RxCUI, UNII, the SPL set id, the substance and manufacturer names. Without the NDCs an approval cannot be matched to a billing claim or a shortage notice; without the SPL set id, not to the label."
+              },
+              "products": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "product_number": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "brand_name": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "active_ingredients": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    },
+                    "dosage_form": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "route": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "marketing_status": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "te_code": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "reference_drug": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "reference_standard": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Whether this is the product generics are tested against, which is not the same as reference_drug"
+                    }
+                  }
+                }
+              },
+              "original_approval_date": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "When the ORIG submission was approved, as YYYYMMDD. Drugs@FDA sends the submission history with every search result, and the search rows carried none of it -- so 'a generic exists' could not be told from 'a generic was approved in 2015'."
+              },
+              "original_approval_status": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "'AP' for approved, 'TA' for tentative approval"
+              },
+              "submission_count": {
+                "type": "integer",
+                "description": "How many submissions the application has; see FDA_OrangeBook_get_approval_history for them"
+              },
+              "latest_submission_date": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
         },
         "count": {
           "type": "integer"
@@ -118,13 +226,153 @@
           "type": "string"
         },
         "original_approval_date": {
-          "type": "string"
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "When the ORIG submission was approved, as YYYYMMDD. Drugs@FDA sends the submission history with every search result, and the search rows carried none of it -- so 'a generic exists' could not be told from 'a generic was approved in 2015'."
         },
         "submissions": {
-          "type": "array"
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "submission_type": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "submission_number": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "submission_status": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "submission_status_date": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "review_priority": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "submission_class": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "submission_class_code": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The code behind the description, which the FDA's own datasets key on"
+              },
+              "documents": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                }
+              }
+            }
+          }
         },
         "submission_count": {
-          "type": "integer"
+          "type": "integer",
+          "description": "How many submissions the application has; see FDA_OrangeBook_get_approval_history for them"
+        },
+        "identifiers": {
+          "type": "object",
+          "description": "The codes a Drugs@FDA record is joined to the rest of the world by: NDC product and package codes, RxCUI, UNII, the SPL set id, the substance and manufacturer names. Without the NDCs an approval cannot be matched to a billing claim or a shortage notice; without the SPL set id, not to the label."
+        },
+        "products": {
+          "type": "array",
+          "description": "WHAT was approved. An approval history with no products is a list of dates.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "product_number": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "brand_name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "active_ingredients": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                }
+              },
+              "dosage_form": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "route": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "marketing_status": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "te_code": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "reference_drug": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "reference_standard": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Whether this is the product generics are tested against, which is not the same as reference_drug"
+              }
+            }
+          }
+        },
+        "original_approval_status": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "'AP' for approved, 'TA' for tentative approval"
+        },
+        "latest_submission_date": {
+          "type": [
+            "string",
+            "null"
+          ]
         }
       }
     },
@@ -140,6 +388,7 @@
   {
     "type": "FDAOrangeBookTool",
     "name": "FDA_OrangeBook_get_patent_info",
+    "requires_local_input": true,
     "description": "Get the patents FDA lists in the Orange Book for a drug product: patent number, expiration date, drug substance/drug product flags, every patent use code, delist request and submission date, per product. Reads FDA's monthly Orange Book data files from a local copy: download the zip from https://www.fda.gov/drugs/drug-approvals-and-databases/orange-book-data-files and set TOOLUNIVERSE_ORANGE_BOOK_DATA to the zip or its extracted folder; returns an error when it is not set. The file date is returned in source.files_dated. Search by application_number (e.g. 'NDA021695', 'N021695' or '021695') or exact brand_name. Covers NDA/ANDA drug products, not biologics. Use for patent expiry and generic entry questions. For product details and marketing status without local data files, use FDA_OrangeBook_search_drug; for therapeutic equivalence codes, use FDA_OrangeBook_get_te_code.",
     "parameter": {
       "type": "object",
@@ -271,6 +520,7 @@
   {
     "type": "FDAOrangeBookTool",
     "name": "FDA_OrangeBook_get_exclusivity",
+    "requires_local_input": true,
     "description": "Get the exclusivity codes and expiration dates FDA lists in the Orange Book for a drug product (e.g. NCE, ODE orphan, PED pediatric, I-nnn new indication), every listed date per code, per product. Reads FDA's monthly Orange Book data files from a local copy: download the zip from https://www.fda.gov/drugs/drug-approvals-and-databases/orange-book-data-files and set TOOLUNIVERSE_ORANGE_BOOK_DATA to the zip or its extracted folder; returns an error when it is not set. The file date is returned in source.files_dated. Search by application_number (e.g. 'NDA212306') or exact brand_name. Covers NDA/ANDA drug products, not biologics. Use for generic launch planning. For product details and marketing status without local data files, use FDA_OrangeBook_search_drug; for therapeutic equivalence codes, use FDA_OrangeBook_get_te_code.",
     "parameter": {
       "type": "object",
@@ -402,13 +652,125 @@
       "type": "object",
       "properties": {
         "reference_drugs": {
-          "type": "array"
+          "type": "array",
+          "description": "One row per application with a product flagged reference_drug='Yes'",
+          "items": {
+            "type": "object",
+            "properties": {
+              "application_number": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "brand_name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "sponsor": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "marketing_status": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "original_approval_date": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "When the ORIG submission was approved, as YYYYMMDD. Drugs@FDA sends the submission history with every search result, and the rows carried none of it -- so 'a generic exists' could not be told from 'a generic was approved in 2015'."
+              },
+              "original_approval_status": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "'AP' for approved, 'TA' for tentative approval"
+              },
+              "submission_count": {
+                "type": "integer"
+              },
+              "latest_submission_date": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
         },
         "reference_count": {
           "type": "integer"
         },
         "generic_drugs": {
-          "type": "array"
+          "type": "array",
+          "description": "One row per ANDA application",
+          "items": {
+            "type": "object",
+            "properties": {
+              "application_number": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "brand_name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "sponsor": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "marketing_status": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "te_code": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "original_approval_date": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "When the ORIG submission was approved, as YYYYMMDD. Drugs@FDA sends the submission history with every search result, and the rows carried none of it -- so 'a generic exists' could not be told from 'a generic was approved in 2015'."
+              },
+              "original_approval_status": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "'AP' for approved, 'TA' for tentative approval"
+              },
+              "submission_count": {
+                "type": "integer"
+              },
+              "latest_submission_date": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
         },
         "generic_count": {
           "type": "integer"
@@ -424,6 +786,10 @@
         },
         "classification_criteria": {
           "type": "object"
+        },
+        "submission_history_tool": {
+          "type": "string",
+          "description": "Names the sibling tool that returns every submission for one application_number"
         }
       }
     },
@@ -463,7 +829,113 @@
       "type": "object",
       "properties": {
         "te_codes": {
-          "type": "array"
+          "type": "array",
+          "description": "A TE code applies to a PRODUCT, not to a brand: \"AB\" for the 80 mg tablet says nothing about the oral solution of the same name. The row named the brand and the code and left out which product they belong to.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "brand_name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "te_code": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "application_number": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "interpretation": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "reference_drug": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "product_number": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "dosage_form": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "route": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "active_ingredients": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                }
+              },
+              "marketing_status": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "reference_standard": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "sponsor_name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "identifiers": {
+                "type": "object",
+                "description": "The codes a Drugs@FDA record is joined to the rest of the world by: NDC product and package codes, RxCUI, UNII, the SPL set id, the substance and manufacturer names. Without the NDCs an approval cannot be matched to a billing claim or a shortage notice; without the SPL set id, not to the label."
+              },
+              "original_approval_date": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "When the ORIG submission was approved, as YYYYMMDD. Drugs@FDA sends the submission history with every search result, and the search rows carried none of it -- so 'a generic exists' could not be told from 'a generic was approved in 2015'."
+              },
+              "original_approval_status": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "'AP' for approved, 'TA' for tentative approval"
+              },
+              "submission_count": {
+                "type": "integer",
+                "description": "How many submissions the application has; see FDA_OrangeBook_get_approval_history for them"
+              },
+              "latest_submission_date": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
         },
         "count": {
           "type": "integer"

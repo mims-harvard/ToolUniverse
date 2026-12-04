@@ -13,6 +13,7 @@ https://deepmind.google.com/science/alphagenome and set ``ALPHA_GENOME_API_KEY``
 
 Operations (selected via the ``operation`` field):
   Live model (``dna_client``, gRPC to DeepMind's servers, runs the model):
+
     * score_variant        -> recommended ref-vs-alt variant-effect scores per track
     * predict_variant      -> raw ref AND alt predicted tracks for one variant
     * predict_interval     -> a compact summary of predicted tracks for an interval
@@ -27,6 +28,7 @@ Operations (selected via the ``operation`` field):
 
   Atlas (``alphagenome.atlas``, precomputed lookup -- no live model run, much
   higher query rate; released Sep 2026, covers all ~9B possible human SNVs):
+
     * atlas_lookup_variant -> precomputed scores (incl. the unified AVI_SCORE)
                                for one single-nucleotide substitution
     * atlas_scan_interval  -> precomputed scores for every SNV in a region

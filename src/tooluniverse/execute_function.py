@@ -6,6 +6,7 @@ It supports loading tools from JSON configurations, organizing them by categorie
 and executing tools with proper error handling and caching.
 
 The module includes support for:
+
 - GraphQL tools (OpenTarget, OpenTarget Genetics)
 - RESTful API tools (Monarch, ChEMBL, PubChem, etc.)
 - FDA drug labeling and adverse event tools
@@ -811,6 +812,7 @@ class ToolUniverse:
         Resolve the effective workspace directory.
 
         Priority order:
+
         1. ``workspace`` parameter (if provided) — directory is created if absent
         2. ``TOOLUNIVERSE_HOME`` environment variable — directory is created if absent
         3. ``~/.tooluniverse`` when ``use_global=True``
@@ -1785,6 +1787,7 @@ class ToolUniverse:
         directory does not exist, an empty list pair is returned.
 
         Supports two layout conventions:
+
         - Flat: ``*.py`` / ``*.json`` directly in the workspace root
         - Organised: ``tools/*.py`` and ``data/`` or ``configs/*.json``
         """
@@ -2093,6 +2096,7 @@ class ToolUniverse:
         async operations properly with cleanup and error handling.
 
         Side Effects:
+
             - May add new tools to the tool registry
             - Logs debug information about the discovery process
             - Updates tool counts after MCP registration
@@ -2289,6 +2293,7 @@ class ToolUniverse:
 
         Returns:
             dict or list:
+
                 - For 'config' and 'type' modes: A dictionary containing tool statistics
                 - For 'list_name' mode: A list of all tool names
                 - For 'list_spec' mode: A list of all tool specifications
@@ -2303,6 +2308,7 @@ class ToolUniverse:
             >>> tool_names = tool_universe.list_built_in_tools(mode='list_name', scan_all=True)
 
         Note:
+
             - This method reads directly from tool files and works without calling load_tools()
             - Tools are deduplicated across categories, so the same tool won't be counted multiple times
             - The summary is automatically printed to console when this method is called (except for list_name and list_spec modes)
@@ -2742,6 +2748,7 @@ class ToolUniverse:
         Args:
             tool_list (list): List of tool configuration dictionaries.
             mode (str): Preparation mode. Options:
+
                 - 'prompt': Keep essential keys for prompting (name, description, parameter, required)
                 - 'example': Keep extended keys for examples (name, description, parameter, required, query_schema, fields, label, type)
                 - 'custom': Use custom valid_keys parameter
@@ -3535,6 +3542,7 @@ class ToolUniverse:
         Resolve tool name to its primary identifier.
 
         Uses the ToolNameMapper to handle:
+
         1. Aliases (e.g., old tool names) -> primary name
         2. Original names -> shortened names (if shortening enabled)
         3. Already primary names -> return as-is
@@ -4118,6 +4126,49 @@ class ToolUniverse:
 
         return result
 
+    def _supported_run_kwargs(
+        self, tool_instance, stream_callback, use_cache, validate
+    ):
+        """Which optional parameters this tool's run() declares. Pure inspection.
+
+        Nothing in here can execute the tool, which is the whole point. The
+        real call used to sit inside the same `try` as `inspect.signature`,
+        under `except (ValueError, TypeError)`: a handler written for a
+        callable with no introspectable signature, but unable to tell that
+        apart from the tool's own body raising. So a tool whose run() raised
+        ValueError or TypeError was executed a second time, with use_cache,
+        validate and stream_callback dropped for the retry (#905). ValueError
+        covers json.JSONDecodeError, so a REST wrapper that let a response
+        parse error escape sent its request twice.
+
+        The retry's other stated purpose -- "tool doesn't accept extra params"
+        -- cannot arise once the keyword arguments are built from the
+        callable's own declared signature, as they are here. Measured across
+        the tree: 838 `def run` definitions, one of them decorated, with
+        `@no_type_check`, which does not wrap the function or change its
+        signature. An externally registered tool whose signature does lie about
+        itself now raises TypeError, which reaches the caller as an error
+        result, instead of being retried with its parameters silently removed.
+        """
+        kwargs = {}
+        try:
+            params = inspect.signature(tool_instance.run).parameters
+        except (ValueError, TypeError) as e:
+            # No introspectable signature: C-implemented, or decorated in a way
+            # that defeats inspect. This is the case the old handler was for.
+            self.logger.debug(
+                f"run() has no introspectable signature, passing arguments alone: {e}"
+            )
+            return kwargs
+
+        if stream_callback is not None and "stream_callback" in params:
+            kwargs["stream_callback"] = stream_callback
+        if "use_cache" in params:
+            kwargs["use_cache"] = use_cache
+        if "validate" in params:
+            kwargs["validate"] = validate
+        return kwargs
+
     def _execute_tool_with_stream(
         self, tool_instance, arguments, stream_callback, use_cache=False, validate=True
     ):
@@ -4138,40 +4189,18 @@ class ToolUniverse:
             ):
                 tool_arguments[stream_flag_key] = True
 
-        # Try to pass all available parameters to the tool
-        try:
-            signature = inspect.signature(tool_instance.run)
-            params = signature.parameters
+        kwargs = self._supported_run_kwargs(
+            tool_instance, stream_callback, use_cache, validate
+        )
 
-            # Build kwargs based on what the tool accepts
-            kwargs = {}
+        # One call, outside any ValueError/TypeError handler. Whatever the tool
+        # raises belongs to run_one_function's error classifier, not to a retry.
+        result = tool_instance.run(tool_arguments, **kwargs)
+        if inspect.iscoroutine(result):
+            import asyncio
 
-            # Always include arguments as first positional argument
-            if stream_callback is not None and "stream_callback" in params:
-                kwargs["stream_callback"] = stream_callback
-            if "use_cache" in params:
-                kwargs["use_cache"] = use_cache
-            if "validate" in params:
-                kwargs["validate"] = validate
-
-            # Call with all supported parameters
-            result = tool_instance.run(tool_arguments, **kwargs)
-            if inspect.iscoroutine(result):
-                import asyncio
-
-                result = asyncio.run(result)
-            return result, tool_arguments
-
-        except (ValueError, TypeError) as e:
-            # If inspection fails or tool doesn't accept extra params,
-            # fall back to simple execution with just arguments
-            self.logger.debug(f"Falling back to simple run() call: {e}")
-            result = tool_instance.run(tool_arguments)
-            if inspect.iscoroutine(result):
-                import asyncio
-
-                result = asyncio.run(result)
-            return result, tool_arguments
+            result = asyncio.run(result)
+        return result, tool_arguments
 
     async def _invoke_tool_async(self, tool_instance, tool_arguments, **kwargs):
         """Invoke tool.run, using await for async tools or a thread pool for sync tools."""
@@ -4207,27 +4236,13 @@ class ToolUniverse:
             ):
                 tool_arguments[stream_flag_key] = True
 
-        try:
-            signature = inspect.signature(tool_instance.run)
-            params = signature.parameters
+        kwargs = self._supported_run_kwargs(
+            tool_instance, stream_callback, use_cache, validate
+        )
 
-            kwargs = {}
-            if stream_callback is not None and "stream_callback" in params:
-                kwargs["stream_callback"] = stream_callback
-            if "use_cache" in params:
-                kwargs["use_cache"] = use_cache
-            if "validate" in params:
-                kwargs["validate"] = validate
-
-            result = await self._invoke_tool_async(
-                tool_instance, tool_arguments, **kwargs
-            )
-            return result, tool_arguments
-
-        except (ValueError, TypeError) as e:
-            self.logger.debug(f"Falling back to simple run() call: {e}")
-            result = await self._invoke_tool_async(tool_instance, tool_arguments)
-            return result, tool_arguments
+        # One call, for the reason in the sync twin.
+        result = await self._invoke_tool_async(tool_instance, tool_arguments, **kwargs)
+        return result, tool_arguments
 
     def toggle_hooks(self, enabled: bool):
         """
@@ -4465,12 +4480,17 @@ class ToolUniverse:
         disk with no expiry, and a version upgrade does not clear them -- the
         cache version comes from the tool class. A cached error is treated as
         a miss, and the next good result overwrites it.
+
+        A non-success status that carries an error counts as well. The
+        HuggingFace inference tools answer a cold model's 503 with
+        ``{"status": "loading", "error": "... Retry shortly ..."}``; cached,
+        that retry never reached the model again.
         """
         if isinstance(result, dict):
             status = result.get("status")
             if status == "error":
                 return True
-            return status is None and bool(result.get("error"))
+            return status != "success" and bool(result.get("error"))
         # Same rule as _tool_error_message in cli.py: an openFDA count row has
         # "term" next to "error", a failure sentinel does not.
         return (
@@ -4874,6 +4894,7 @@ class ToolUniverse:
         Clear all loaded tools from the registry.
 
         This method resets the tool registry to its initial empty state, allowing you to:
+
         - Free memory after loading many tools
         - Reset state between different workflows
         - Load a fresh set of tools for a new context
@@ -4895,6 +4916,7 @@ class ToolUniverse:
             tu.load_tools(include_tools=["UniProt_get_entry_by_accession"])
 
         Note:
+
             - This clears process-level and credential-partitioned tool instances
             - Subsequent tool access will trigger on-demand loading
             - Use clear_cache=True if you also want to clear result cache
@@ -4982,6 +5004,7 @@ class ToolUniverse:
 
         Returns:
             tuple: A tuple of (is_valid, message) where:
+
                 - is_valid (bool): True if the function call is valid, False otherwise
                 - message (str): Error message if invalid, empty if valid
         """

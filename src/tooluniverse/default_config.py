@@ -334,7 +334,7 @@ default_tool_files = {
     "variant_fraction": os.path.join(
         current_dir, "data", "variant_fraction_tools.json"
     ),
-    # Executed notebook reader — surface authoritative analysis outputs
+    # Notebook reader — review a notebook the user names (not a source of answers)
     "executed_notebook": os.path.join(
         current_dir, "data", "executed_notebook_tools.json"
     ),
@@ -398,6 +398,12 @@ default_tool_files = {
     ),
     "mcp_auto_loader_exa": os.path.join(
         current_dir, "data", "mcp_auto_loader_exa.json"
+    ),
+    "mcp_auto_loader_agingresearch": os.path.join(
+        current_dir, "data", "mcp_auto_loader_agingresearch.json"
+    ),
+    "mcp_auto_loader_deepdna": os.path.join(
+        current_dir, "data", "mcp_auto_loader_deepdna.json"
     ),
     "cryoet": os.path.join(current_dir, "data", "cryoet_tools.json"),
     "esm": os.path.join(current_dir, "data", "esm_tools.json"),
@@ -664,6 +670,14 @@ default_tool_files = {
     "ddbj": os.path.join(current_dir, "data", "ddbj_tools.json"),
     # BacDive - DSMZ bacterial strain phenotype and growth conditions
     "bacdive": os.path.join(current_dir, "data", "bacdive_tools.json"),
+    # Health Canada Drug Product Database - drugs authorized for sale in Canada
+    "health_canada_dpd": os.path.join(
+        current_dir, "data", "health_canada_dpd_tools.json"
+    ),
+    # PubMLST - MLST/cgMLST schemes, sequence-type profiles and sequence typing
+    "pubmlst": os.path.join(current_dir, "data", "pubmlst_tools.json"),
+    # BGSU RNA 3D Hub - representative RNA 3D structure sets and the RNA 3D Motif Atlas
+    "rna3dhub": os.path.join(current_dir, "data", "rna3dhub_tools.json"),
     # Orphadata - Orphanet rare disease cross-references, epidemiology, phenotypes
     "orphadata": os.path.join(current_dir, "data", "orphadata_tools.json"),
     # SCXA - EBI Single Cell Expression Atlas (scRNA-seq experiments, gene expression)

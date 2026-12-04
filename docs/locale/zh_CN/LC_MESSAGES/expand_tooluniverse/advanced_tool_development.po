@@ -58,7 +58,7 @@ msgstr "BaseTool 类现在提供了多项标准功能，这些功能可以通过
 msgid ""
 "**Parameter Validation**: `validate_parameters()` - Validate input "
 "parameters against schemas"
-msgstr "**参数验证**：`validate_parameters()` - 根据模式验证输入参数"
+msgstr "**参数验证**\\ ：`validate_parameters()` - 根据模式验证输入参数"
 
 #: ../../expand_tooluniverse/advanced_tool_development.rst:15
 #: 8037f8066dd24aa888d3810b3a0cb96e
@@ -70,14 +70,14 @@ msgstr "**错误处理**: `handle_error()` - 将异常分类为结构化错误"
 #: ../../expand_tooluniverse/advanced_tool_development.rst:16
 #: 44119fa4c59b43aa854bb57060def0e0
 msgid "**Caching**: `get_cache_key()` - Generate cache keys for tool calls"
-msgstr "**缓存**：`get_cache_key()` - 为工具调用生成缓存键"
+msgstr "**缓存**\\ ：`get_cache_key()` - 为工具调用生成缓存键"
 
 #: ../../expand_tooluniverse/advanced_tool_development.rst:17
 #: 6662edaf43754418b38b3c7eb696bd71
 msgid ""
 "**Capability Queries**: `supports_streaming()`, `supports_caching()` - "
 "Declare tool capabilities"
-msgstr "**功能查询**：`supports_streaming()`，`supports_caching()` - 声明工具功能"
+msgstr "**功能查询**\\ ：`supports_streaming()`\\ ，`supports_caching()` - 声明工具功能"
 
 #: ../../expand_tooluniverse/advanced_tool_development.rst:18
 #: db3ce28c5cd940dc8149e7ce9b5d5995
@@ -163,21 +163,21 @@ msgstr "如果您已有现有工具，以下是将其迁移以使用新功能的
 msgid ""
 "**No Changes Required**: Existing tools will continue to work without "
 "modification. The new methods have sensible defaults."
-msgstr "**无需更改**：现有工具将继续正常运行，无需修改。新方法具有合理的默认设置。"
+msgstr "**无需更改**\\ ：现有工具将继续正常运行，无需修改。新方法具有合理的默认设置。"
 
 #: ../../expand_tooluniverse/advanced_tool_development.rst:208
 #: 0d76024611b745718d948f27c4a23784
 msgid ""
 "**Gradual Enhancement**: You can gradually add custom validation and "
 "error handling:"
-msgstr "**逐步增强**：您可以逐步添加自定义验证和错误处理："
+msgstr "**逐步增强**\\ ：您可以逐步添加自定义验证和错误处理："
 
 #: ../../expand_tooluniverse/advanced_tool_development.rst:230
 #: 5a3f678fa5f341da84e109c36e3b91db
 msgid ""
 "**Exception Handling**: If you're catching old exception classes, "
 "consider migrating to new ones:"
-msgstr "**异常处理**：如果您正在捕获旧的异常类，请考虑迁移到新的异常类："
+msgstr "**异常处理**\\ ：如果您正在捕获旧的异常类，请考虑迁移到新的异常类："
 
 #: ../../expand_tooluniverse/advanced_tool_development.rst:248
 #: 845d7a0859174f5b81bcf0e533b6933a
@@ -189,24 +189,24 @@ msgstr "最佳实践"
 msgid ""
 "**Always Call Super**: When overriding methods, call the parent "
 "implementation first:"
-msgstr "**始终调用父类方法**：在重写方法时，请先调用父类的实现："
+msgstr "**始终调用父类方法**\\ ：在重写方法时，请先调用父类的实现："
 
 #: ../../expand_tooluniverse/advanced_tool_development.rst:263
 #: 6026ac6514004e48aa0136566151035f
 msgid "**Provide Recovery Steps**: Include helpful next steps in error messages:"
-msgstr "**提供恢复步骤**：在错误消息中包含有用的后续步骤："
+msgstr "**提供恢复步骤**\\ ：在错误消息中包含有用的后续步骤："
 
 #: ../../expand_tooluniverse/advanced_tool_development.rst:276
 #: 324cbd08d2704a1594c926525f57495c
 msgid ""
 "**Use Structured Details**: Include structured information in error "
 "details:"
-msgstr "**使用结构化详细信息**：在错误详细信息中包含结构化信息："
+msgstr "**使用结构化详细信息**\\ ：在错误详细信息中包含结构化信息："
 
 #: ../../expand_tooluniverse/advanced_tool_development.rst:289
 #: 40cd3c62773d42d4bf8311894c0f87ef
 msgid "**Cache Appropriately**: Only cache results that are safe to cache:"
-msgstr "**适当缓存**：仅缓存安全的结果。"
+msgstr "**适当缓存**\\ ：仅缓存安全的结果。"
 
 #: ../../expand_tooluniverse/advanced_tool_development.rst:298
 #: ece30b0c7cf2409ebbd2f23fcc33055a

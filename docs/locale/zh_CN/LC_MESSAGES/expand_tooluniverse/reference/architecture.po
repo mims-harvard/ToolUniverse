@@ -58,11 +58,11 @@ msgid ""
 " **Error Isolation**: Tool failures don't crash the system"
 msgstr ""
 "**关键设计原则：**  \n"
-"- **模块化**：工具是独立的模块  \n"
-"- **可扩展性**：易于添加新工具类型  \n"
-"- **统一接口**：本地工具和远程工具使用相同的 API  \n"
-"- **延迟加载**：按需加载工具  \n"
-"- **错误隔离**：工具故障不会导致系统崩溃"
+"- **模块化**\\ ：工具是独立的模块  \n"
+"- **可扩展性**\\ ：易于添加新工具类型  \n"
+"- **统一接口**\\ ：本地工具和远程工具使用相同的 API  \n"
+"- **延迟加载**\\ ：按需加载工具  \n"
+"- **错误隔离**\\ ：工具故障不会导致系统崩溃"
 
 #: ../../expand_tooluniverse/reference/architecture.rst:38
 #: ad90bba256f64cf28664e5c9c830c553
@@ -98,9 +98,9 @@ msgid ""
 "tool configuration and metadata"
 msgstr ""
 "**关键类：**  \n"
-"- ``ToolRegistry``：管理工具注册和发现  \n"
-"- ``BaseTool``：所有本地工具的基类  \n"
-"- ``ToolMetadata``：存储工具配置和元数据"
+"- ``ToolRegistry``\\ ：管理工具注册和发现  \n"
+"- ``BaseTool``\\ ：所有本地工具的基类  \n"
+"- ``ToolMetadata``\\ ：存储工具配置和元数据"
 
 #: ../../expand_tooluniverse/reference/architecture.rst:53
 #: 28563121ff8e4d318d7aea32bdff3be1
@@ -131,9 +131,9 @@ msgid ""
 "Handles MCP protocol communication"
 msgstr ""
 "**关键类：**  \n"
-"- ``MCPToolRegistry``：管理MCP工具连接  \n"
-"- ``RemoteTool``：远程工具执行的包装器  \n"
-"- ``MCPClientTool``：处理MCP协议通信"
+"- ``MCPToolRegistry``\\ ：管理MCP工具连接  \n"
+"- ``RemoteTool``\\ ：远程工具执行的包装器  \n"
+"- ``MCPClientTool``\\ ：处理MCP协议通信"
 
 #: ../../expand_tooluniverse/reference/architecture.rst:67
 #: 001d5325cb0e4c08b16fc566f9301b97
@@ -150,12 +150,12 @@ msgid ""
 "Handling**: Handle and report errors"
 msgstr ""
 "**执行流程：**  \n"
-"1. **请求解析**：解析工具名称和参数  \n"
-"2. **工具发现**：在注册表中查找工具  \n"
-"3. **参数验证**：根据模式验证参数  \n"
-"4. **工具执行**：执行工具（本地或远程）  \n"
-"5. **结果处理**：格式化并返回结果  \n"
-"6. **错误处理**：处理并报告错误"
+"1. **请求解析**\\ ：解析工具名称和参数  \n"
+"2. **工具发现**\\ ：在注册表中查找工具  \n"
+"3. **参数验证**\\ ：根据模式验证参数  \n"
+"4. **工具执行**\\ ：执行工具（本地或远程）  \n"
+"5. **结果处理**\\ ：格式化并返回结果  \n"
+"6. **错误处理**\\ ：处理并报告错误"
 
 #: ../../expand_tooluniverse/reference/architecture.rst:77
 #: 967759095eae41b59c02357e64ca1951
@@ -165,10 +165,10 @@ msgid ""
 "Formats tool results - ``ErrorHandler``: Manages error reporting"
 msgstr ""
 "**关键组件：**  \n"
-"- ``ToolExecutor``：主要执行引擎  \n"
-"- ``ParameterValidator``：验证工具参数  \n"
-"- ``ResultProcessor``：格式化工具结果  \n"
-"- ``ErrorHandler``：管理错误报告"
+"- ``ToolExecutor``\\ ：主要执行引擎  \n"
+"- ``ParameterValidator``\\ ：验证工具参数  \n"
+"- ``ResultProcessor``\\ ：格式化工具结果  \n"
+"- ``ErrorHandler``\\ ：管理错误报告"
 
 #: ../../expand_tooluniverse/reference/architecture.rst:83
 #: d7c863ffe1ba4e66a8bf843d8db1e8d4
@@ -178,9 +178,9 @@ msgid ""
 "**Batch**: Execute multiple tools in sequence"
 msgstr ""
 "**执行模式：**  \n"
-"- **同步**：阻塞执行以获取即时结果  \n"
-"- **异步**：非阻塞执行以处理长时间运行的任务  \n"
-"- **批处理**：按顺序执行多个工具"
+"- **同步**\\ ：阻塞执行以获取即时结果  \n"
+"- **异步**\\ ：非阻塞执行以处理长时间运行的任务  \n"
+"- **批处理**\\ ：按顺序执行多个工具"
 
 #: ../../expand_tooluniverse/reference/architecture.rst:89
 #: 7095e45d11f04b49a1ee5ded4a6c3014
@@ -195,9 +195,9 @@ msgid ""
 "**Runtime Configuration**: Dynamic configuration updates"
 msgstr ""
 "**配置层次结构：**  \n"
-"1. **默认配置**：内置工具配置  \n"
-"2. **用户配置**：用户提供的配置  \n"
-"3. **运行时配置**：动态配置更新"
+"1. **默认配置**\\ ：内置工具配置  \n"
+"2. **用户配置**\\ ：用户提供的配置  \n"
+"3. **运行时配置**\\ ：动态配置更新"
 
 #: ../../expand_tooluniverse/reference/architecture.rst:96
 #: dafebdf53c74401f8ed428f5d0f1ad9b
@@ -231,9 +231,9 @@ msgid ""
 "``ConfigValidator``: Validates configuration schemas"
 msgstr ""
 "**关键类：**  \n"
-"- ``ConfigManager``：负责管理配置加载和验证  \n"
-"- ``ToolConfig``：表示单个工具的配置  \n"
-"- ``ConfigValidator``：用于验证配置模式"
+"- ``ConfigManager``\\ ：负责管理配置加载和验证  \n"
+"- ``ToolConfig``\\ ：表示单个工具的配置  \n"
+"- ``ConfigValidator``\\ ：用于验证配置模式"
 
 #: ../../expand_tooluniverse/reference/architecture.rst:114
 #: a3db06d0d61946e7a9b464af4c444570
@@ -255,9 +255,9 @@ msgid ""
 "Protocol**: Communication protocol between client and server"
 msgstr ""
 "**MCP组件：**  \n"
-"- **MCP服务器**：提供工具的外部服务  \n"
-"- **MCP客户端**：连接到服务器的ToolUniverse组件  \n"
-"- **MCP协议**：客户端与服务器之间的通信协议"
+"- **MCP服务器**\\ ：提供工具的外部服务  \n"
+"- **MCP客户端**\\ ：连接到服务器的ToolUniverse组件  \n"
+"- **MCP协议**\\ ：客户端与服务器之间的通信协议"
 
 #: ../../expand_tooluniverse/reference/architecture.rst:124
 #: 5122398b581b466aa94d2dc7f28407e5
@@ -268,10 +268,10 @@ msgid ""
 "communication protocols"
 msgstr ""
 "**MCP 功能：**  \n"
-"- **工具发现**：自动发现可用工具  \n"
-"- **参数验证**：服务器端参数验证  \n"
-"- **错误处理**：标准化错误报告  \n"
-"- **身份验证**：安全通信协议"
+"- **工具发现**\\ ：自动发现可用工具  \n"
+"- **参数验证**\\ ：服务器端参数验证  \n"
+"- **错误处理**\\ ：标准化错误报告  \n"
+"- **身份验证**\\ ：安全通信协议"
 
 #: ../../expand_tooluniverse/reference/architecture.rst:130
 #: 1bb6d60cb9d04d4b8fdf07fcef9f362c
@@ -281,9 +281,9 @@ msgid ""
 "based tools"
 msgstr ""
 "**关键类：**  \n"
-"- ``MCPClient``：处理 MCP 协议通信  \n"
-"- ``MCPServer``：MCP 服务器的基类  \n"
-"- ``MCPTool``：表示基于 MCP 的工具"
+"- ``MCPClient``\\ ：处理 MCP 协议通信  \n"
+"- ``MCPServer``\\ ：MCP 服务器的基类  \n"
+"- ``MCPTool``\\ ：表示基于 MCP 的工具"
 
 #: ../../expand_tooluniverse/reference/architecture.rst:135
 #: ffa328f135964b2d8d8f7b1ec71a9306
@@ -294,11 +294,11 @@ msgid ""
 " tools via MCP protocol 5. **Result Handling**: Process and return results"
 msgstr ""
 "**MCP通信流程：**  \n"
-"1. **连接**：建立与MCP服务器的连接  \n"
-"2. **发现**：查询可用工具和功能  \n"
-"3. **注册**：将工具注册到本地注册表  \n"
-"4. **执行**：通过MCP协议执行工具  \n"
-"5. **结果处理**：处理并返回结果"
+"1. **连接**\\ ：建立与MCP服务器的连接  \n"
+"2. **发现**\\ ：查询可用工具和功能  \n"
+"3. **注册**\\ ：将工具注册到本地注册表  \n"
+"4. **执行**\\ ：通过MCP协议执行工具  \n"
+"5. **结果处理**\\ ：处理并返回结果"
 
 #: ../../expand_tooluniverse/reference/architecture.rst:143
 #: 5ea70186fd6a43008a3c416a9f114541
@@ -313,10 +313,10 @@ msgid ""
 "tool connection failures - **System Errors**: Internal system failures"
 msgstr ""
 "**错误类型：**  \n"
-"- **验证错误**：参数验证失败  \n"
-"- **执行错误**：工具执行失败  \n"
-"- **网络错误**：远程工具连接失败  \n"
-"- **系统错误**：内部系统故障"
+"- **验证错误**\\ ：参数验证失败  \n"
+"- **执行错误**\\ ：工具执行失败  \n"
+"- **网络错误**\\ ：远程工具连接失败  \n"
+"- **系统错误**\\ ：内部系统故障"
 
 #: ../../expand_tooluniverse/reference/architecture.rst:151
 #: 0f1c9e31385640bc858fad88684841b3
@@ -327,10 +327,10 @@ msgid ""
 "reporting - **User-Friendly Messages**: Clear error messages for users"
 msgstr ""
 "**错误处理策略：**  \n"
-"- **优雅降级**：系统在部分故障情况下继续运行  \n"
-"- **错误隔离**：工具故障不会影响其他工具  \n"
-"- **详细日志记录**：全面的错误日志记录和报告  \n"
-"- **用户友好的消息**：为用户提供清晰的错误信息"
+"- **优雅降级**\\ ：系统在部分故障情况下继续运行  \n"
+"- **错误隔离**\\ ：工具故障不会影响其他工具  \n"
+"- **详细日志记录**\\ ：全面的错误日志记录和报告  \n"
+"- **用户友好的消息**\\ ：为用户提供清晰的错误信息"
 
 #: ../../expand_tooluniverse/reference/architecture.rst:157
 #: 48b2fe0839d54a79bb40fc1daa70fb9b
@@ -341,10 +341,10 @@ msgid ""
 "aggregation"
 msgstr ""
 "**日志系统：**  \n"
-"- **结构化日志记录**：JSON格式的日志条目  \n"
-"- **日志级别**：DEBUG、INFO、WARNING、ERROR、CRITICAL  \n"
-"- **日志轮换**：自动日志文件轮换  \n"
-"- **远程日志记录**：可选的远程日志聚合"
+"- **结构化日志记录**\\ ：JSON格式的日志条目  \n"
+"- **日志级别**\\ ：DEBUG、INFO、WARNING、ERROR、CRITICAL  \n"
+"- **日志轮换**\\ ：自动日志文件轮换  \n"
+"- **远程日志记录**\\ ：可选的远程日志聚合"
 
 #: ../../expand_tooluniverse/reference/architecture.rst:163
 #: a57e0a898ec64e629771aa0f3b74b416
@@ -354,9 +354,9 @@ msgid ""
 "notification"
 msgstr ""
 "**关键类：**  \n"
-"- ``ErrorHandler``：集中化错误处理  \n"
-"- ``Logger``：日志系统  \n"
-"- ``ErrorReporter``：错误报告与通知"
+"- ``ErrorHandler``\\ ：集中化错误处理  \n"
+"- ``Logger``\\ ：日志系统  \n"
+"- ``ErrorReporter``\\ ：错误报告与通知"
 
 #: ../../expand_tooluniverse/reference/architecture.rst:169
 #: d4846d0548a842e183ce36c530fb18fd
@@ -372,10 +372,10 @@ msgid ""
 "blocking tool execution"
 msgstr ""
 "**性能优化：**  \n"
-"- **延迟加载**：按需加载工具  \n"
-"- **缓存**：对耗时操作的结果进行缓存  \n"
-"- **连接池**：重复利用远程工具的连接  \n"
-"- **异步执行**：非阻塞式工具执行"
+"- **延迟加载**\\ ：按需加载工具  \n"
+"- **缓存**\\ ：对耗时操作的结果进行缓存  \n"
+"- **连接池**\\ ：重复利用远程工具的连接  \n"
+"- **异步执行**\\ ：非阻塞式工具执行"
 
 #: ../../expand_tooluniverse/reference/architecture.rst:177
 #: b6e912c58d1c436999d219eec6d0dfde
@@ -386,10 +386,10 @@ msgid ""
 "scaling**: Automatic scaling based on load"
 msgstr ""
 "**可扩展性功能：**  \n"
-"- **水平扩展**：支持多个 ToolUniverse 实例  \n"
-"- **负载均衡**：在实例之间分配负载  \n"
-"- **资源管理**：监控并限制资源使用  \n"
-"- **自动扩展**：根据负载自动调整扩展"
+"- **水平扩展**\\ ：支持多个 ToolUniverse 实例  \n"
+"- **负载均衡**\\ ：在实例之间分配负载  \n"
+"- **资源管理**\\ ：监控并限制资源使用  \n"
+"- **自动扩展**\\ ：根据负载自动调整扩展"
 
 #: ../../expand_tooluniverse/reference/architecture.rst:183
 #: 25f9fb2a2b22467aa451ae906913d643
@@ -400,10 +400,10 @@ msgid ""
 "dashboards"
 msgstr ""
 "**监控：**  \n"
-"- **性能指标**：执行时间、内存使用情况  \n"
-"- **健康检查**：系统和工具健康监控  \n"
-"- **警报**：故障自动警报  \n"
-"- **仪表板**：实时监控仪表板"
+"- **性能指标**\\ ：执行时间、内存使用情况  \n"
+"- **健康检查**\\ ：系统和工具健康监控  \n"
+"- **警报**\\ ：故障自动警报  \n"
+"- **仪表板**\\ ：实时监控仪表板"
 
 #: ../../expand_tooluniverse/reference/architecture.rst:189
 #: eb0d308f7f8d446883a7406a740b5584
@@ -413,9 +413,9 @@ msgid ""
 "system health"
 msgstr ""
 "**关键类：**  \n"
-"- ``PerformanceMonitor``：跟踪性能指标  \n"
-"- ``ResourceManager``：管理系统资源  \n"
-"- ``HealthChecker``：监控系统运行状况"
+"- ``PerformanceMonitor``\\ ：跟踪性能指标  \n"
+"- ``ResourceManager``\\ ：管理系统资源  \n"
+"- ``HealthChecker``\\ ：监控系统运行状况"
 
 #: ../../expand_tooluniverse/reference/architecture.rst:195
 #: 013183b7dd9e484c922994c1bd2ec897
@@ -431,10 +431,10 @@ msgid ""
 "communication for sensitive data"
 msgstr ""
 "**安全功能：**  \n"
-"- **输入验证**：严格的参数验证  \n"
-"- **身份验证**：远程工具的安全身份验证  \n"
-"- **授权**：基于角色的访问控制  \n"
-"- **加密**：敏感数据的加密通信"
+"- **输入验证**\\ ：严格的参数验证  \n"
+"- **身份验证**\\ ：远程工具的安全身份验证  \n"
+"- **授权**\\ ：基于角色的访问控制  \n"
+"- **加密**\\ ：敏感数据的加密通信"
 
 #: ../../expand_tooluniverse/reference/architecture.rst:203
 #: bfd8f3c7f2e346e1bf80d282ac655ab7
@@ -445,10 +445,10 @@ msgid ""
 "Regular security audits"
 msgstr ""
 "**安全最佳实践：**  \n"
-"- **最小权限原则**：仅授予最低必要权限  \n"
-"- **安全默认值**：默认采用安全配置  \n"
-"- **定期更新**：保持依赖项为最新版本  \n"
-"- **安全审计**：定期进行安全审计"
+"- **最小权限原则**\\ ：仅授予最低必要权限  \n"
+"- **安全默认值**\\ ：默认采用安全配置  \n"
+"- **定期更新**\\ ：保持依赖项为最新版本  \n"
+"- **安全审计**\\ ：定期进行安全审计"
 
 #: ../../expand_tooluniverse/reference/architecture.rst:209
 #: 9e05a282d24c433096493acf654fa42b
@@ -458,9 +458,9 @@ msgid ""
 "authorization"
 msgstr ""
 "**关键类：**  \n"
-"- ``SecurityManager``：管理安全策略  \n"
-"- ``Authenticator``：处理身份验证  \n"
-"- ``Authorizer``：管理授权"
+"- ``SecurityManager``\\ ：管理安全策略  \n"
+"- ``Authenticator``\\ ：处理身份验证  \n"
+"- ``Authorizer``\\ ：管理授权"
 
 #: ../../expand_tooluniverse/reference/architecture.rst:215
 #: f4d3de71e26e448f97736392a3de076a
@@ -475,10 +475,10 @@ msgid ""
 "Test complete workflows - **Performance Tests**: Test system performance"
 msgstr ""
 "**测试策略：**  \n"
-"- **单元测试**：测试单个组件  \n"
-"- **集成测试**：测试组件之间的交互  \n"
-"- **端到端测试**：测试完整的工作流程  \n"
-"- **性能测试**：测试系统性能"
+"- **单元测试**\\ ：测试单个组件  \n"
+"- **集成测试**\\ ：测试组件之间的交互  \n"
+"- **端到端测试**\\ ：测试完整的工作流程  \n"
+"- **性能测试**\\ ：测试系统性能"
 
 #: ../../expand_tooluniverse/reference/architecture.rst:223
 #: 34b2f3211f364f91a636f25db86b2e7d
@@ -488,10 +488,10 @@ msgid ""
 "**Coverage**: Code coverage reporting"
 msgstr ""
 "**测试工具：**  \n"
-"- **pytest**：主要测试框架  \n"
-"- **Mocking**：模拟外部依赖  \n"
-"- **Fixtures**：可重复使用的测试组件  \n"
-"- **Coverage**：代码覆盖率报告"
+"- **pytest**\\ ：主要测试框架  \n"
+"- **Mocking**\\ ：模拟外部依赖  \n"
+"- **Fixtures**\\ ：可重复使用的测试组件  \n"
+"- **Coverage**\\ ：代码覆盖率报告"
 
 #: ../../expand_tooluniverse/reference/architecture.rst:229
 #: b8b9c7b050b54a98b9813847528b1e15
@@ -500,9 +500,9 @@ msgid ""
 "Provides test data and setup - ``MockTool``: Mock tool for testing"
 msgstr ""
 "**关键类：**  \n"
-"- ``TestRunner``：执行测试套件  \n"
-"- ``TestFixtures``：提供测试数据和设置  \n"
-"- ``MockTool``：用于测试的模拟工具"
+"- ``TestRunner``\\ ：执行测试套件  \n"
+"- ``TestFixtures``\\ ：提供测试数据和设置  \n"
+"- ``MockTool``\\ ：用于测试的模拟工具"
 
 #: ../../expand_tooluniverse/reference/architecture.rst:235
 #: da20df6cc3564de08da093b7efa5dd0e
@@ -518,10 +518,10 @@ msgid ""
 "Management**: Centralized configuration"
 msgstr ""
 "**代码组织：**  \n"
-"- **模块化设计**：清晰的关注点分离  \n"
-"- **接口隔离**：小而专注的接口  \n"
-"- **依赖注入**：组件之间的低耦合  \n"
-"- **配置管理**：集中化配置"
+"- **模块化设计**\\ ：清晰的关注点分离  \n"
+"- **接口隔离**\\ ：小而专注的接口  \n"
+"- **依赖注入**\\ ：组件之间的低耦合  \n"
+"- **配置管理**\\ ：集中化配置"
 
 #: ../../expand_tooluniverse/reference/architecture.rst:243
 #: 5c965d8fdca940b7b4f59536cf277153
@@ -531,10 +531,10 @@ msgid ""
 "Consistent code style - **Linting**: Automated code quality checks"
 msgstr ""
 "**代码质量：**  \n"
-"- **类型提示**：完整的类型注解  \n"
-"- **文档**：全面的文档字符串  \n"
-"- **代码格式**：一致的代码风格  \n"
-"- **代码检查**：自动化的代码质量检查"
+"- **类型提示**\\ ：完整的类型注解  \n"
+"- **文档**\\ ：全面的文档字符串  \n"
+"- **代码格式**\\ ：一致的代码风格  \n"
+"- **代码检查**\\ ：自动化的代码质量检查"
 
 #: ../../expand_tooluniverse/reference/architecture.rst:249
 #: c4aa5acb9226481d9f3d6e35f52ab841
@@ -544,9 +544,9 @@ msgid ""
 "Generates documentation"
 msgstr ""
 "**关键类：**  \n"
-"- ``CodeFormatter``：确保代码风格一致性  \n"
-"- ``Linter``：执行代码质量检查  \n"
-"- ``DocumentationGenerator``：生成文档"
+"- ``CodeFormatter``\\ ：确保代码风格一致性  \n"
+"- ``Linter``\\ ：执行代码质量检查  \n"
+"- ``DocumentationGenerator``\\ ：生成文档"
 
 #: ../../expand_tooluniverse/reference/architecture.rst:255
 #: 51da0a6ec53e4f98811283ccd1a447de
@@ -561,10 +561,10 @@ msgid ""
 "flexible API queries - **Containerization**: Docker and Kubernetes support"
 msgstr ""
 "**计划改进：**  \n"
-"- **微服务**：拆分为更小的服务  \n"
-"- **事件驱动**：基于事件的通信  \n"
-"- **GraphQL**：更灵活的 API 查询  \n"
-"- **容器化**：支持 Docker 和 Kubernetes"
+"- **微服务**\\ ：拆分为更小的服务  \n"
+"- **事件驱动**\\ ：基于事件的通信  \n"
+"- **GraphQL**\\ ：更灵活的 API 查询  \n"
+"- **容器化**\\ ：支持 Docker 和 Kubernetes"
 
 #: ../../expand_tooluniverse/reference/architecture.rst:263
 #: 098865508be04d0cbe8a9ada1cb786f8
@@ -574,10 +574,10 @@ msgid ""
 "security features - **Usability**: Improved user experience"
 msgstr ""
 "**研究领域：**  \n"
-"- **AI集成**：更好的AI工具集成  \n"
-"- **性能**：进一步优化性能  \n"
-"- **安全性**：增强的安全功能  \n"
-"- **可用性**：改进的用户体验"
+"- **AI集成**\\ ：更好的AI工具集成  \n"
+"- **性能**\\ ：进一步优化性能  \n"
+"- **安全性**\\ ：增强的安全功能  \n"
+"- **可用性**\\ ：改进的用户体验"
 
 #: ../../expand_tooluniverse/reference/architecture.rst:269
 #: 5f10c3db441249b5bb383bf69b03b50e
@@ -587,9 +587,9 @@ msgid ""
 "Experimental features"
 msgstr ""
 "**关键类：**  \n"
-"- ``FutureArchitecture``：规划的架构变更  \n"
-"- ``ResearchManager``：管理研究项目  \n"
-"- ``InnovationLab``：实验性功能"
+"- ``FutureArchitecture``\\ ：规划的架构变更  \n"
+"- ``ResearchManager``\\ ：管理研究项目  \n"
+"- ``InnovationLab``\\ ：实验性功能"
 
 #: ../../expand_tooluniverse/reference/architecture.rst:275
 #: 7e3586eab1fe4c8191cd479cdc7ba2ea
@@ -599,24 +599,24 @@ msgstr "下一步"
 #: ../../expand_tooluniverse/reference/architecture.rst:277
 #: a4719877c4664feca62fbcfd5eb63c75
 msgid "📚 **Tutorials**: Learn how to use ToolUniverse"
-msgstr "📚 **教程**：学习如何使用 ToolUniverse"
+msgstr "📚 **教程**\\ ：学习如何使用 ToolUniverse"
 
 #: ../../expand_tooluniverse/reference/architecture.rst:278
 #: 5150015d5ef34f0d8c45a8fe8c30d3a1
 msgid "🔧 **Development**: Learn how to develop tools"
-msgstr "🔧 **开发**：了解如何开发工具"
+msgstr "🔧 **开发**\\ ：了解如何开发工具"
 
 #: ../../expand_tooluniverse/reference/architecture.rst:279
 #: 9b6c109f03594ca4842e6e74c443068d
 msgid "🎁 **Contributing**: Learn how to contribute to ToolUniverse"
-msgstr "🎁 **贡献**：了解如何为 ToolUniverse 做出贡献"
+msgstr "🎁 **贡献**\\ ：了解如何为 ToolUniverse 做出贡献"
 
 #: ../../expand_tooluniverse/reference/architecture.rst:280
 #: 7837ac1915374b6092f708048606eccf
 msgid ""
 "🔍 **Comparison**: Review the tool type comparison table in "
 ":doc:`../contributing/index`"
-msgstr "🔍 **比较**：请查看 :doc:`../contributing/index` 中的工具类型比较表"
+msgstr "🔍 **比较**\\ ：请查看 :doc:`../contributing/index` 中的工具类型比较表"
 
 #: ../../expand_tooluniverse/reference/architecture.rst:283
 #: 71b576a13bbf4266a1b0201f0ebc01ee
@@ -624,7 +624,7 @@ msgid ""
 "**Understanding the Architecture**: This document provides a high-level "
 "overview. For specific implementation details, refer to the source code and "
 "API documentation."
-msgstr "**理解架构**：本文档提供了一个高层次概述。有关具体的实现细节，请参考源代码和API文档。"
+msgstr "**理解架构**\\ ：本文档提供了一个高层次概述。有关具体的实现细节，请参考源代码和API文档。"
 
 #~ msgid "🔍 **Comparison**: Compare different tool types"
 #~ msgstr "🔍 **比较**：比较不同工具类型"

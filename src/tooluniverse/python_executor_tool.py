@@ -21,6 +21,7 @@ from typing import Any, Dict, List, Optional
 
 from .base_tool import BaseTool
 from .tool_registry import register_tool
+from .utils import hoist_error
 
 
 class BasePythonExecutor:
@@ -199,6 +200,27 @@ class BasePythonExecutor:
             "memoryview",
             "breakpoint",
             "currentframe",
+            # numpy filesystem / deserialization sinks. open()/os/pathlib are
+            # already blocked (the no-filesystem model); numpy re-opens the
+            # filesystem through these functions, and numpy.load(allow_pickle=
+            # True) unpickles arbitrary objects (arbitrary code execution). A
+            # name match fires on the attribute ACCESS itself (e.g. the
+            # ``np.load`` in ``f = np.load``), so it also blocks aliasing, which
+            # a call-site argument check cannot. ``save`` is deliberately NOT
+            # listed: it forces a ``.npy`` extension and writes a numpy-magic
+            # header, so it is not an arbitrary-path / arbitrary-content write
+            # primitive, and ``save`` collides with the common ``obj.save()``.
+            "load",
+            "loadtxt",
+            "fromfile",
+            "genfromtxt",
+            "fromregex",
+            "memmap",
+            "tofile",
+            "savetxt",
+            "savez",
+            "savez_compressed",
+            "dump",
         }
     )
 
@@ -221,6 +243,13 @@ class BasePythonExecutor:
         # Add custom allowed modules if specified
         if "allowed_imports" in tool_config:
             self.allowed_modules.update(tool_config["allowed_imports"])
+
+        # SECURITY: automatic pip installation runs attacker-reachable code at
+        # install time, so like allowed_imports it is a server-side trust
+        # decision configured here, never settable by a caller's run arguments.
+        self.auto_install_dependencies = bool(
+            tool_config.get("auto_install_dependencies", False)
+        )
 
     def _is_module_allowed(self, name: str) -> bool:
         """Return whether *name* is an allowed module or one of its submodules."""
@@ -677,7 +706,7 @@ class PythonCodeExecutor(BasePythonExecutor, BaseTool):
                     "ValueError",
                     execution_time=0,
                 )
-                return {"status": "error", "data": error_response}
+                return hoist_error(error_response)
 
             timeout = arguments.get("timeout", 30)
             timeout = min(max(timeout, 1), 300)  # Clamp between 1-300 seconds
@@ -698,7 +727,7 @@ class PythonCodeExecutor(BasePythonExecutor, BaseTool):
                     "SecurityError",
                     execution_time=0,
                 )
-                return {"status": "error", "data": error_response}
+                return hoist_error(error_response)
 
             # Check AST safety
             is_safe, ast_warnings = self._check_ast_safety(code)
@@ -710,11 +739,26 @@ class PythonCodeExecutor(BasePythonExecutor, BaseTool):
                     "SecurityError",
                     execution_time=0,
                 )
-                return {"status": "error", "data": error_response}
+                return hoist_error(error_response)
 
             # Check dependencies if provided
             dependencies = arguments.get("dependencies", [])
-            auto_install = arguments.get("auto_install_dependencies", False)
+            # SECURITY: auto-install triggers ``pip install``, i.e. arbitrary
+            # code execution at install time. It must not be caller-settable
+            # (mirrors allowed_imports), or any caller could install an
+            # attacker-controlled package. The value comes from tool_config.
+            if "auto_install_dependencies" in arguments:
+                error_response = self._format_error_response(
+                    ValueError(
+                        "auto_install_dependencies cannot be set per call; "
+                        "automatic installation must be enabled by the server "
+                        "administrator in the tool configuration"
+                    ),
+                    "SecurityError",
+                    execution_time=0,
+                )
+                return hoist_error(error_response)
+            auto_install = self.auto_install_dependencies
             require_confirmation = arguments.get("require_confirmation", True)
 
             if dependencies:
@@ -739,12 +783,15 @@ class PythonCodeExecutor(BasePythonExecutor, BaseTool):
                     else:
                         error_response = self._format_error_response(
                             RuntimeError(
-                                dep_result.get("error", dep_result["message"])
+                                dep_result.get("error")
+                                or dep_result.get(
+                                    "message", "dependency installation failed"
+                                )
                             ),
                             "DependencyError",
                             execution_time=0,
                         )
-                        return {"status": "error", "data": error_response}
+                        return hoist_error(error_response)
 
             # Create safe execution environment
             safe_globals = self._create_safe_globals(additional_vars)
@@ -785,13 +832,13 @@ class PythonCodeExecutor(BasePythonExecutor, BaseTool):
                     "TimeoutError",
                     execution_time=execution_time,
                 )
-                return {"status": "error", "data": error_response}
+                return hoist_error(error_response)
 
         except Exception as e:
             error_response = self._format_error_response(
                 e, type(e).__name__, execution_time=0
             )
-            return {"status": "error", "data": error_response}
+            return hoist_error(error_response)
 
 
 @register_tool("PythonScriptRunner")
@@ -813,7 +860,7 @@ class PythonScriptRunner(BasePythonExecutor, BaseTool):
                     "ValueError",
                     execution_time=0,
                 )
-                return {"status": "error", "data": error_response}
+                return hoist_error(error_response)
 
             if not os.path.exists(script_path):
                 error_response = self._format_error_response(
@@ -821,7 +868,7 @@ class PythonScriptRunner(BasePythonExecutor, BaseTool):
                     "FileNotFoundError",
                     execution_time=0,
                 )
-                return {"status": "error", "data": error_response}
+                return hoist_error(error_response)
 
             script_args = arguments.get("script_args", [])
             timeout = arguments.get("timeout", 60)
@@ -830,7 +877,22 @@ class PythonScriptRunner(BasePythonExecutor, BaseTool):
 
             # Check dependencies if provided
             dependencies = arguments.get("dependencies", [])
-            auto_install = arguments.get("auto_install_dependencies", False)
+            # SECURITY: auto-install triggers ``pip install``, i.e. arbitrary
+            # code execution at install time. It must not be caller-settable
+            # (mirrors allowed_imports), or any caller could install an
+            # attacker-controlled package. The value comes from tool_config.
+            if "auto_install_dependencies" in arguments:
+                error_response = self._format_error_response(
+                    ValueError(
+                        "auto_install_dependencies cannot be set per call; "
+                        "automatic installation must be enabled by the server "
+                        "administrator in the tool configuration"
+                    ),
+                    "SecurityError",
+                    execution_time=0,
+                )
+                return hoist_error(error_response)
+            auto_install = self.auto_install_dependencies
             require_confirmation = arguments.get("require_confirmation", True)
 
             if dependencies:
@@ -855,12 +917,15 @@ class PythonScriptRunner(BasePythonExecutor, BaseTool):
                     else:
                         error_response = self._format_error_response(
                             RuntimeError(
-                                dep_result.get("error", dep_result["message"])
+                                dep_result.get("error")
+                                or dep_result.get(
+                                    "message", "dependency installation failed"
+                                )
                             ),
                             "DependencyError",
                             execution_time=0,
                         )
-                        return {"status": "error", "data": error_response}
+                        return hoist_error(error_response)
 
             # Create restricted environment
             restricted_env = os.environ.copy()
@@ -909,7 +974,7 @@ class PythonScriptRunner(BasePythonExecutor, BaseTool):
                         stderr,
                         execution_time,
                     )
-                    return {"status": "error", "data": error_response}
+                    return hoist_error(error_response)
 
                 stdout = self._read_subprocess_output(stdout_file)
                 stderr = self._read_subprocess_output(stderr_file)
@@ -933,13 +998,13 @@ class PythonScriptRunner(BasePythonExecutor, BaseTool):
                     stderr,
                     execution_time,
                 )
-                return {"status": "error", "data": error_response}
+                return hoist_error(error_response)
 
         except Exception as e:
             error_response = self._format_error_response(
                 e, type(e).__name__, execution_time=0
             )
-            return {"status": "error", "data": error_response}
+            return hoist_error(error_response)
 
     @staticmethod
     def _read_subprocess_output(output_file) -> str:

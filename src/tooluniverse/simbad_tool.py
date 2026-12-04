@@ -10,6 +10,7 @@ import requests
 from typing import Dict, Any, List, Optional
 from .base_tool import BaseTool
 from .tool_registry import register_tool
+from .utils import error_payload
 
 
 @register_tool("SIMBADTool")
@@ -62,25 +63,16 @@ class SIMBADTool(BaseTool):
         """
         object_name = arguments.get("object_name")
         if not isinstance(object_name, str) or not object_name.strip():
-            return {
-                "status": "error",
-                "data": {
-                    "error": "object_name parameter is required for query_type='object_name'"
-                },
-            }
+            return error_payload(
+                "object_name parameter is required for query_type='object_name'"
+            )
         object_name = object_name.strip()
         if "\n" in object_name or "\r" in object_name:
-            return {
-                "status": "error",
-                "data": {"error": "object_name must not contain line breaks"},
-            }
+            return error_payload("object_name must not contain line breaks")
 
         output_format = arguments.get("output_format", "basic")
         if output_format not in ("basic", "detailed", "full"):
-            return {
-                "status": "error",
-                "data": {"error": "output_format must be basic, detailed, or full"},
-            }
+            return error_payload("output_format must be basic, detailed, or full")
 
         # Build SIMBAD script query
         script_lines = [
@@ -108,12 +100,9 @@ class SIMBADTool(BaseTool):
         radius = arguments.get("radius", 1.0)  # Default 1 arcmin
 
         if ra is None or dec is None:
-            return {
-                "status": "error",
-                "data": {
-                    "error": "Both 'ra' and 'dec' parameters are required for query_type='coordinates'"
-                },
-            }
+            return error_payload(
+                "Both 'ra' and 'dec' parameters are required for query_type='coordinates'"
+            )
 
         if (
             isinstance(ra, bool)
@@ -123,28 +112,19 @@ class SIMBADTool(BaseTool):
             or not isinstance(dec, (int, float))
             or not -90 <= dec <= 90
         ):
-            return {
-                "status": "error",
-                "data": {"error": "ra must be 0..360 and dec must be -90..90 degrees"},
-            }
+            return error_payload("ra must be 0..360 and dec must be -90..90 degrees")
         if (
             isinstance(radius, bool)
             or not isinstance(radius, (int, float))
             or not 0 < radius <= 120
         ):
-            return {
-                "status": "error",
-                "data": {
-                    "error": "radius must be a number from 0 (exclusive) to 120 arcmin"
-                },
-            }
+            return error_payload(
+                "radius must be a number from 0 (exclusive) to 120 arcmin"
+            )
 
         output_format = arguments.get("output_format", "basic")
         if output_format not in ("basic", "detailed", "full"):
-            return {
-                "status": "error",
-                "data": {"error": "output_format must be basic, detailed, or full"},
-            }
+            return error_payload("output_format must be basic, detailed, or full")
         max_results = arguments.get("max_results", 10)
         offset = arguments.get("offset", 0)
         paging_error = self._validate_paging(max_results, offset)
@@ -179,25 +159,16 @@ class SIMBADTool(BaseTool):
         """
         identifier = arguments.get("identifier")
         if not isinstance(identifier, str) or not identifier.strip():
-            return {
-                "status": "error",
-                "data": {
-                    "error": "identifier parameter is required for query_type='identifier'"
-                },
-            }
+            return error_payload(
+                "identifier parameter is required for query_type='identifier'"
+            )
         identifier = identifier.strip()
         if "\n" in identifier or "\r" in identifier:
-            return {
-                "status": "error",
-                "data": {"error": "identifier must not contain line breaks"},
-            }
+            return error_payload("identifier must not contain line breaks")
 
         output_format = arguments.get("output_format", "basic")
         if output_format not in ("basic", "detailed", "full"):
-            return {
-                "status": "error",
-                "data": {"error": "output_format must be basic, detailed, or full"},
-            }
+            return error_payload("output_format must be basic, detailed, or full")
         max_results = arguments.get("max_results", 10)
         offset = arguments.get("offset", 0)
         paging_error = self._validate_paging(max_results, offset)
@@ -222,15 +193,9 @@ class SIMBADTool(BaseTool):
             or not isinstance(max_results, int)
             or not 1 <= max_results <= 1000
         ):
-            return {
-                "status": "error",
-                "data": {"error": "max_results must be an integer from 1 to 1000"},
-            }
+            return error_payload("max_results must be an integer from 1 to 1000")
         if isinstance(offset, bool) or not isinstance(offset, int) or offset < 0:
-            return {
-                "status": "error",
-                "data": {"error": "offset must be a non-negative integer"},
-            }
+            return error_payload("offset must be a non-negative integer")
         return None
 
     def _get_format_string(self, output_format: str) -> str:
@@ -274,21 +239,11 @@ class SIMBADTool(BaseTool):
             response = requests.post(self.base_url, data={"script": script}, timeout=30)
             response.raise_for_status()
         except requests.Timeout:
-            return {
-                "status": "error",
-                "data": {
-                    "error": "Request to SIMBAD timed out",
-                    "query": query_description,
-                },
-            }
+            return error_payload("Request to SIMBAD timed out", query=query_description)
         except requests.RequestException as e:
-            return {
-                "status": "error",
-                "data": {
-                    "error": f"Network error querying SIMBAD: {str(e)}",
-                    "query": query_description,
-                },
-            }
+            return error_payload(
+                f"Network error querying SIMBAD: {str(e)}", query=query_description
+            )
 
         # Parse the response
         result_text = response.text.strip()
@@ -296,14 +251,11 @@ class SIMBADTool(BaseTool):
         error_marker = re.search(r"(?im)^::error[^\n]*\n(?P<body>[\s\S]*)", result_text)
         if error_marker:
             error_body = error_marker.group("body").strip()
-            return {
-                "status": "error",
-                "data": {
-                    "error": "SIMBAD script error",
-                    "query": query_description,
-                    "upstream_error": error_body[:1000],
-                },
-            }
+            return error_payload(
+                "SIMBAD script error",
+                query=query_description,
+                upstream_error=error_body[:1000],
+            )
 
         # Parse the results
         lines = result_text.strip().split("\n")
@@ -312,10 +264,7 @@ class SIMBADTool(BaseTool):
         data_lines = [line for line in lines if line and not line.startswith("::")]
 
         if not data_lines:
-            return {
-                "status": "error",
-                "data": {"error": "No results found", "query": query_description},
-            }
+            return error_payload("No results found", query=query_description)
 
         # Parse results
         results = []
@@ -403,10 +352,7 @@ class SIMBADAdvancedTool(BaseTool):
         """
         adql_query = arguments.get("adql_query")
         if not isinstance(adql_query, str) or not adql_query.strip():
-            return {
-                "status": "error",
-                "data": {"error": "adql_query parameter is required"},
-            }
+            return error_payload("adql_query parameter is required")
         adql_query = adql_query.strip()
 
         max_results = arguments.get("max_results", 100)
@@ -416,15 +362,9 @@ class SIMBADAdvancedTool(BaseTool):
             or not isinstance(max_results, int)
             or not 1 <= max_results <= 10000
         ):
-            return {
-                "status": "error",
-                "data": {"error": "max_results must be an integer from 1 to 10000"},
-            }
+            return error_payload("max_results must be an integer from 1 to 10000")
         if output_format not in ("json", "votable"):
-            return {
-                "status": "error",
-                "data": {"error": "format must be json or votable"},
-            }
+            return error_payload("format must be json or votable")
 
         try:
             params = {
@@ -444,13 +384,10 @@ class SIMBADAdvancedTool(BaseTool):
                     if not isinstance(payload, dict) or not isinstance(
                         payload.get("data"), list
                     ):
-                        return {
-                            "status": "error",
-                            "data": {
-                                "error": "SIMBAD TAP returned an unexpected JSON payload",
-                                "query": adql_query,
-                            },
-                        }
+                        return error_payload(
+                            "SIMBAD TAP returned an unexpected JSON payload",
+                            query=adql_query,
+                        )
                     rows = payload["data"]
                     has_more = len(rows) > max_results
                     payload = dict(payload)
@@ -472,13 +409,9 @@ class SIMBADAdvancedTool(BaseTool):
                         },
                     }
                 except ValueError:
-                    return {
-                        "status": "error",
-                        "data": {
-                            "error": "SIMBAD TAP returned invalid JSON",
-                            "query": adql_query,
-                        },
-                    }
+                    return error_payload(
+                        "SIMBAD TAP returned invalid JSON", query=adql_query
+                    )
             else:
                 has_more = bool(
                     re.search(
@@ -504,15 +437,8 @@ class SIMBADAdvancedTool(BaseTool):
                 }
 
         except requests.Timeout:
-            return {
-                "status": "error",
-                "data": {"error": "TAP query timed out", "query": adql_query},
-            }
+            return error_payload("TAP query timed out", query=adql_query)
         except requests.RequestException as e:
-            return {
-                "status": "error",
-                "data": {
-                    "error": f"Network error executing TAP query: {str(e)}",
-                    "query": adql_query,
-                },
-            }
+            return error_payload(
+                f"Network error executing TAP query: {str(e)}", query=adql_query
+            )

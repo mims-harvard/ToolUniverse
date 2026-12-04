@@ -28,13 +28,13 @@ msgstr "分子二维工具"
 msgid ""
 "**Configuration File**: ``molecule_2d_tools.json`` **Tool Type**: Local "
 "**Tools Count**: 1"
-msgstr "**配置文件**: ``molecule_2d_tools.json`` **工具类型**: 本地 **工具数量**: 1"
+msgstr "**配置文件**: ``molecule_2d_tools.json`` **\\ 工具类型**: 本地 **\\ 工具数量**: 1"
 
 #: ../../tools/molecule_2d_tools.rst:8 dc598282a1c84e8993c787c4ff70cbad
 msgid ""
 "This page contains all tools defined in the ``molecule_2d_tools.json`` "
 "configuration file."
-msgstr "此页面包含在``molecule_2d_tools.json``配置文件中定义的所有工具。"
+msgstr "此页面包含在``molecule_2d_tools.json``\\ 配置文件中定义的所有工具。"
 
 #: ../../tools/molecule_2d_tools.rst:11 cb5e88b2048f4ceb8a065c392484e4d4
 msgid "Available Tools"
@@ -42,7 +42,7 @@ msgstr "可用工具"
 
 #: ../../tools/molecule_2d_tools.rst:14 b80adf0cac5d46e1929b057453e7531b
 msgid "**visualize_molecule_2d** (Type: Molecule2DTool)"
-msgstr "**visualize_molecule_2d**（类型：Molecule2DTool）"
+msgstr "**visualize_molecule_2d**\\ （类型：Molecule2DTool）"
 
 #: ../../tools/molecule_2d_tools.rst:16 1ba12807f5de43d68f5fa3ec2b7ab9b1
 msgid ""
@@ -72,7 +72,7 @@ msgid ""
 "SMILES, InChI, molecule names, and various output formats including PNG, "
 "SVG, and interactive HTML."
 msgstr ""
-"**描述**：使用RDKit可视化二维分子结构。支持SMILES、InChI、分子名称以及多种输出格式，包括PNG、SVG和交互式HTML。"
+"**描述**\\ ：使用RDKit可视化二维分子结构。支持SMILES、InChI、分子名称以及多种输出格式，包括PNG、SVG和交互式HTML。"
 
 #: ../../tools/molecule_2d_tools.rst:26 4dbed12b334340e7b389662a0342a2d2
 msgid "**Parameters:**"
@@ -81,46 +81,46 @@ msgstr "**参数：**"
 #: ../../tools/molecule_2d_tools.rst:28 d8e1a9f738db4e7b991b55895f3e87c0
 msgid ""
 "``smiles`` (string) (required) SMILES string representation of the molecule"
-msgstr "``smiles``（字符串）（必需）分子结构的SMILES字符串表示形式"
+msgstr "``smiles``\\ （字符串）（必需）分子结构的SMILES字符串表示形式"
 
 #: ../../tools/molecule_2d_tools.rst:31 42379964cfd243fda42853bda7e49cb9
 msgid ""
 "``inchi`` (string) (required) InChI string representation of the molecule"
-msgstr "``inchi``（字符串）（必需）分子InChI字符串表示形式"
+msgstr "``inchi``\\ （字符串）（必需）分子InChI字符串表示形式"
 
 #: ../../tools/molecule_2d_tools.rst:34 b11d044a96584a5387a7d6c84b946353
 msgid ""
 "``molecule_name`` (string) (required) Common name of the molecule (will be "
 "resolved to SMILES via PubChem)"
-msgstr "``molecule_name``（字符串）（必填）分子通用名称（将通过PubChem解析为SMILES）"
+msgstr "``molecule_name``\\ （字符串）（必填）分子通用名称（将通过PubChem解析为SMILES）"
 
 #: ../../tools/molecule_2d_tools.rst:37 4e688a2c28024fc8bbb37e93dd68671a
 msgid "``width`` (integer) (optional) Width of the visualization in pixels"
-msgstr "``width``（整数）（可选）可视化的宽度，单位为像素"
+msgstr "``width``\\ （整数）（可选）可视化的宽度，单位为像素"
 
 #: ../../tools/molecule_2d_tools.rst:40 df157d55981840f7a277c6e7bfbe1458
 msgid "``height`` (integer) (optional) Height of the visualization in pixels"
-msgstr "``height``（整数）（可选）可视化的高度，单位为像素"
+msgstr "``height``\\ （整数）（可选）可视化的高度，单位为像素"
 
 #: ../../tools/molecule_2d_tools.rst:43 d9343f522ce449c4881d73ab22cb3d4a
 msgid "``output_format`` (string) (optional) Output format"
-msgstr "``output_format``（字符串）（可选）输出格式"
+msgstr "``output_format``\\ （字符串）（可选）输出格式"
 
 #: ../../tools/molecule_2d_tools.rst:46 c72766ab662a495cb2c3719649e90c7f
 msgid ""
 "``show_atom_numbers`` (boolean) (optional) Whether to show atom numbers"
-msgstr "``show_atom_numbers``（布尔值）（可选）是否显示原子编号"
+msgstr "``show_atom_numbers``\\ （布尔值）（可选）是否显示原子编号"
 
 #: ../../tools/molecule_2d_tools.rst:49 e6e7924082f24e569410febc58ee4fff
 msgid ""
 "``show_bond_numbers`` (boolean) (optional) Whether to show bond numbers"
-msgstr "``show_bond_numbers``（布尔值）（可选）是否显示键编号"
+msgstr "``show_bond_numbers``\\ （布尔值）（可选）是否显示键编号"
 
 #: ../../tools/molecule_2d_tools.rst:52 1f931c0d75434f2481183471672f4156
 msgid ""
 "``include_stereo`` (boolean) (optional) Whether to include stereochemistry "
 "information"
-msgstr "``include_stereo``（布尔值）（可选）是否包含立体化学信息"
+msgstr "``include_stereo``\\ （布尔值）（可选）是否包含立体化学信息"
 
 #: ../../tools/molecule_2d_tools.rst:55 2f820cab2c2f423a99ec190de6fdc1b6
 msgid "**Example Usage:**"

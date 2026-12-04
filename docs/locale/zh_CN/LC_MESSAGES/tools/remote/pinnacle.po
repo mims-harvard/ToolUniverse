@@ -159,17 +159,17 @@ msgstr "嵌入属性"
 msgid ""
 "**Dimensionality**: A 328-dimensional vector (200 structure-based protein"
 " representation + 128 contextaware/-free protein representation)"
-msgstr "**维度**：一个328维向量（200维基于结构的蛋白质表示 + 128维上下文感知/无上下文蛋白质表示）"
+msgstr "**维度**\\ ：一个328维向量（200维基于结构的蛋白质表示 + 128维上下文感知/无上下文蛋白质表示）"
 
 #: ../../tools/remote/pinnacle.md:72 73e1780f7857474e8f9fda6d6963d44e
 msgid ""
 "**Coverage**: 394,760 protein representations from 156 cell type contexts"
 " across 24 tissues"
-msgstr "**覆盖范围**：来自24种组织中156种细胞类型环境的394,760个蛋白质表示"
+msgstr "**覆盖范围**\\ ：来自24种组织中156种细胞类型环境的394,760个蛋白质表示"
 
 #: ../../tools/remote/pinnacle.md:73 398fca3c90114164875027f02a93db2b
 msgid "**Format**: Dense numerical vectors (list of floats)"
-msgstr "**格式**：密集数值向量（浮点数列表）"
+msgstr "**格式**\\ ：密集数值向量（浮点数列表）"
 
 #: ../../tools/remote/pinnacle.md:75 701f8c7e92894e1d9ab1c18f6954a0e2
 msgid "MCP Server Setup"
@@ -185,11 +185,11 @@ msgstr "配置"
 
 #: ../../tools/remote/pinnacle.md:88 dfbe5b2a0ce140d190a207f0b89d0fbf
 msgid "**Set up the environment**:"
-msgstr "**设置环境**："
+msgstr "**设置环境**\\ ："
 
 #: ../../tools/remote/pinnacle.md:94 9298e8563f3642c483c3bae63671ca7f
 msgid "**Verify embedding files exist**:"
-msgstr "**验证嵌入文件是否存在**："
+msgstr "**验证嵌入文件是否存在**\\ ："
 
 #: ../../tools/remote/pinnacle.md:100 87f012adb817450aa370893d693d1aee
 msgid "Running the MCP Server"
@@ -201,17 +201,17 @@ msgstr "服务器配置"
 
 #: ../../tools/remote/pinnacle.md:108 e6101945d480465eac03f929c4e652c1
 msgid "**Host**: `0.0.0.0` (accepts connections from any IP)"
-msgstr "**主机**：`0.0.0.0`（接受来自任何 IP 的连接）"
+msgstr "**主机**\\ ：`0.0.0.0`\\ （接受来自任何 IP 的连接）"
 
 #: ../../tools/remote/pinnacle.md:109 5d1394c59a3044e99aa9fbcb69b87153
 msgid "**Port**: `7001` (configured to avoid conflicts)"
-msgstr "**端口**：`7001`（已配置以避免冲突）"
+msgstr "**端口**\\ ：`7001`\\ （已配置以避免冲突）"
 
 #: ../../tools/remote/pinnacle.md:110 0dc4aefbc2ba4f088a45daaa11161a3a
 msgid "**Transport**: `streamable-http`"
-msgstr "**传输**：`streamable-http`"
+msgstr "**传输**\\ ：`streamable-http`"
 
 #: ../../tools/remote/pinnacle.md:111 88670af018a04b8bb44b6b68ac68f6e0
 msgid "**Mode**: Stateless HTTP for scalability"
-msgstr "**模式**：无状态 HTTP 以实现可扩展性"
+msgstr "**模式**\\ ：无状态 HTTP 以实现可扩展性"
 

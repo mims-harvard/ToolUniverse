@@ -266,51 +266,79 @@
       "oneOf": [
         {
           "type": "object",
-          "description": "Object keyed by member-database signature accession (e.g., 'PIRSR000617-2').",
+          "description": "Residue-level annotations keyed by signature accession. The schema declared no properties, so nothing said that this tool answers which residues of a protein are functional sites: for P00533 it reports BINDING: ATP at K745, the ATP-binding lysine of EGFR.",
           "additionalProperties": {
             "type": "object",
+            "description": "One signature's residue annotations for the protein. The key is the signature accession, e.g. PIRSR000605-51",
             "properties": {
               "accession": {
-                "type": "string"
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The signature accession, repeating the key"
               },
               "name": {
-                "type": "string"
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The signature's name"
               },
               "source_database": {
-                "type": "string"
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Which member database the signature comes from, e.g. pirsr or cdd"
               },
               "locations": {
-                "type": "array",
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "description": "The annotated sites, each with its residue positions",
                 "items": {
                   "type": "object",
+                  "description": "One annotated site, with what it is and where",
                   "properties": {
                     "description": {
                       "type": [
                         "string",
                         "null"
                       ],
-                      "description": "Site type and label, e.g. 'BINDING: ATP' or 'ACT_SITE: Proton acceptor.'"
+                      "description": "What the site is, in the source database's own words, e.g. 'BINDING: ATP.' or 'NP_BIND: ATP'"
                     },
                     "fragments": {
-                      "type": "array",
+                      "type": [
+                        "array",
+                        "null"
+                      ],
+                      "description": "The residue ranges this site covers",
                       "items": {
                         "type": "object",
+                        "description": "One stretch of residues the annotation covers",
                         "properties": {
+                          "residues": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "The residue letters, e.g. 'K' for a single lysine"
+                          },
                           "start": {
                             "type": [
                               "integer",
-                              "number"
-                            ]
+                              "null"
+                            ],
+                            "description": "Start position in the protein sequence, 1-based"
                           },
                           "end": {
                             "type": [
                               "integer",
-                              "number"
-                            ]
-                          },
-                          "residues": {
-                            "type": "string",
-                            "description": "Residue letter(s) at this position"
+                              "null"
+                            ],
+                            "description": "End position, 1-based and inclusive"
                           }
                         }
                       }
@@ -712,7 +740,11 @@
                   "type": "string"
                 },
                 "go_terms": {
-                  "type": "array",
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "description": "GO terms assigned to the entry, or null when the entry has none. Measured over 64 entries.",
                   "items": {
                     "type": "object",
                     "properties": {
@@ -871,12 +903,14 @@
                   }
                 },
                 "wikipedia": {
-                  "type": "null"
+                  "type": "null",
+                  "description": "Null for every integrated InterPro entry (measured on 258); /entry/interpro/ does not serve the article list."
                 },
                 "literature": {
                   "type": "object",
-                  "properties": {
-                    "PUB00001530": {
+                  "description": "Publication records keyed by InterPro citation id. Measured over 250 InterPro entries (1,423 publication records, 1,143 distinct ids): the key set is data, not a fixed list, and an entry carries between 0 and 46 of them.",
+                  "patternProperties": {
+                    "^PUB[0-9]+$": {
                       "type": "object",
                       "properties": {
                         "PMID": {
@@ -886,13 +920,20 @@
                           ]
                         },
                         "ISBN": {
-                          "type": "null"
+                          "type": "null",
+                          "description": "Measured over 250 InterPro entries (1,423 publication records, 1,143 distinct ids): null in every record. InterPro carries book citations under a different entry type."
                         },
                         "volume": {
-                          "type": "string"
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         },
                         "issue": {
-                          "type": "string"
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         },
                         "year": {
                           "type": [
@@ -904,16 +945,23 @@
                           "type": "string"
                         },
                         "URL": {
-                          "type": "null"
+                          "type": "null",
+                          "description": "Measured over 250 InterPro entries (1,423 publication records, 1,143 distinct ids): null in every record. The resolvable link is DOI_URL."
                         },
                         "raw_pages": {
-                          "type": "string"
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         },
                         "medline_journal": {
                           "type": "string"
                         },
                         "ISO_journal": {
-                          "type": "string"
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         },
                         "authors": {
                           "type": "array",
@@ -922,467 +970,25 @@
                           }
                         },
                         "DOI_URL": {
-                          "type": "string"
-                        }
-                      }
-                    },
-                    "PUB00003568": {
-                      "type": "object",
-                      "properties": {
-                        "PMID": {
                           "type": [
-                            "integer",
-                            "number"
+                            "string",
+                            "null"
                           ]
-                        },
-                        "ISBN": {
-                          "type": "null"
-                        },
-                        "volume": {
-                          "type": "string"
-                        },
-                        "issue": {
-                          "type": "null"
-                        },
-                        "year": {
-                          "type": [
-                            "integer",
-                            "number"
-                          ]
-                        },
-                        "title": {
-                          "type": "string"
-                        },
-                        "URL": {
-                          "type": "null"
-                        },
-                        "raw_pages": {
-                          "type": "string"
-                        },
-                        "medline_journal": {
-                          "type": "string"
-                        },
-                        "ISO_journal": {
-                          "type": "string"
-                        },
-                        "authors": {
-                          "type": "array",
-                          "items": {
-                            "type": "string"
-                          }
-                        },
-                        "DOI_URL": {
-                          "type": "string"
-                        }
-                      }
-                    },
-                    "PUB00003569": {
-                      "type": "object",
-                      "properties": {
-                        "PMID": {
-                          "type": [
-                            "integer",
-                            "number"
-                          ]
-                        },
-                        "ISBN": {
-                          "type": "null"
-                        },
-                        "volume": {
-                          "type": "string"
-                        },
-                        "issue": {
-                          "type": "null"
-                        },
-                        "year": {
-                          "type": [
-                            "integer",
-                            "number"
-                          ]
-                        },
-                        "title": {
-                          "type": "string"
-                        },
-                        "URL": {
-                          "type": "null"
-                        },
-                        "raw_pages": {
-                          "type": "string"
-                        },
-                        "medline_journal": {
-                          "type": "string"
-                        },
-                        "ISO_journal": {
-                          "type": "string"
-                        },
-                        "authors": {
-                          "type": "array",
-                          "items": {
-                            "type": "string"
-                          }
-                        },
-                        "DOI_URL": {
-                          "type": "string"
-                        }
-                      }
-                    },
-                    "PUB00005115": {
-                      "type": "object",
-                      "properties": {
-                        "PMID": {
-                          "type": [
-                            "integer",
-                            "number"
-                          ]
-                        },
-                        "ISBN": {
-                          "type": "null"
-                        },
-                        "volume": {
-                          "type": "string"
-                        },
-                        "issue": {
-                          "type": "string"
-                        },
-                        "year": {
-                          "type": [
-                            "integer",
-                            "number"
-                          ]
-                        },
-                        "title": {
-                          "type": "string"
-                        },
-                        "URL": {
-                          "type": "null"
-                        },
-                        "raw_pages": {
-                          "type": "string"
-                        },
-                        "medline_journal": {
-                          "type": "string"
-                        },
-                        "ISO_journal": {
-                          "type": "string"
-                        },
-                        "authors": {
-                          "type": "array",
-                          "items": {
-                            "type": "string"
-                          }
-                        },
-                        "DOI_URL": {
-                          "type": "string"
-                        }
-                      }
-                    },
-                    "PUB00005145": {
-                      "type": "object",
-                      "properties": {
-                        "PMID": {
-                          "type": [
-                            "integer",
-                            "number"
-                          ]
-                        },
-                        "ISBN": {
-                          "type": "null"
-                        },
-                        "volume": {
-                          "type": "string"
-                        },
-                        "issue": {
-                          "type": "string"
-                        },
-                        "year": {
-                          "type": [
-                            "integer",
-                            "number"
-                          ]
-                        },
-                        "title": {
-                          "type": "string"
-                        },
-                        "URL": {
-                          "type": "null"
-                        },
-                        "raw_pages": {
-                          "type": "string"
-                        },
-                        "medline_journal": {
-                          "type": "string"
-                        },
-                        "ISO_journal": {
-                          "type": "string"
-                        },
-                        "authors": {
-                          "type": "array",
-                          "items": {
-                            "type": "string"
-                          }
-                        },
-                        "DOI_URL": {
-                          "type": "string"
-                        }
-                      }
-                    },
-                    "PUB00015293": {
-                      "type": "object",
-                      "properties": {
-                        "PMID": {
-                          "type": [
-                            "integer",
-                            "number"
-                          ]
-                        },
-                        "ISBN": {
-                          "type": "null"
-                        },
-                        "volume": {
-                          "type": "string"
-                        },
-                        "issue": {
-                          "type": "string"
-                        },
-                        "year": {
-                          "type": [
-                            "integer",
-                            "number"
-                          ]
-                        },
-                        "title": {
-                          "type": "string"
-                        },
-                        "URL": {
-                          "type": "null"
-                        },
-                        "raw_pages": {
-                          "type": "string"
-                        },
-                        "medline_journal": {
-                          "type": "string"
-                        },
-                        "ISO_journal": {
-                          "type": "string"
-                        },
-                        "authors": {
-                          "type": "array",
-                          "items": {
-                            "type": "string"
-                          }
-                        },
-                        "DOI_URL": {
-                          "type": "string"
-                        }
-                      }
-                    },
-                    "PUB00020114": {
-                      "type": "object",
-                      "properties": {
-                        "PMID": {
-                          "type": [
-                            "integer",
-                            "number"
-                          ]
-                        },
-                        "ISBN": {
-                          "type": "null"
-                        },
-                        "volume": {
-                          "type": "string"
-                        },
-                        "issue": {
-                          "type": "string"
-                        },
-                        "year": {
-                          "type": [
-                            "integer",
-                            "number"
-                          ]
-                        },
-                        "title": {
-                          "type": "string"
-                        },
-                        "URL": {
-                          "type": "null"
-                        },
-                        "raw_pages": {
-                          "type": "string"
-                        },
-                        "medline_journal": {
-                          "type": "string"
-                        },
-                        "ISO_journal": {
-                          "type": "string"
-                        },
-                        "authors": {
-                          "type": "array",
-                          "items": {
-                            "type": "string"
-                          }
-                        },
-                        "DOI_URL": {
-                          "type": "string"
-                        }
-                      }
-                    },
-                    "PUB00015362": {
-                      "type": "object",
-                      "properties": {
-                        "PMID": {
-                          "type": [
-                            "integer",
-                            "number"
-                          ]
-                        },
-                        "ISBN": {
-                          "type": "null"
-                        },
-                        "volume": {
-                          "type": "string"
-                        },
-                        "issue": {
-                          "type": "string"
-                        },
-                        "year": {
-                          "type": [
-                            "integer",
-                            "number"
-                          ]
-                        },
-                        "title": {
-                          "type": "string"
-                        },
-                        "URL": {
-                          "type": "null"
-                        },
-                        "raw_pages": {
-                          "type": "string"
-                        },
-                        "medline_journal": {
-                          "type": "string"
-                        },
-                        "ISO_journal": {
-                          "type": "string"
-                        },
-                        "authors": {
-                          "type": "array",
-                          "items": {
-                            "type": "string"
-                          }
-                        },
-                        "DOI_URL": {
-                          "type": "string"
-                        }
-                      }
-                    },
-                    "PUB00034898": {
-                      "type": "object",
-                      "properties": {
-                        "PMID": {
-                          "type": [
-                            "integer",
-                            "number"
-                          ]
-                        },
-                        "ISBN": {
-                          "type": "null"
-                        },
-                        "volume": {
-                          "type": "string"
-                        },
-                        "issue": {
-                          "type": "string"
-                        },
-                        "year": {
-                          "type": [
-                            "integer",
-                            "number"
-                          ]
-                        },
-                        "title": {
-                          "type": "string"
-                        },
-                        "URL": {
-                          "type": "null"
-                        },
-                        "raw_pages": {
-                          "type": "string"
-                        },
-                        "medline_journal": {
-                          "type": "string"
-                        },
-                        "ISO_journal": {
-                          "type": "string"
-                        },
-                        "authors": {
-                          "type": "array",
-                          "items": {
-                            "type": "string"
-                          }
-                        },
-                        "DOI_URL": {
-                          "type": "string"
-                        }
-                      }
-                    },
-                    "PUB00034899": {
-                      "type": "object",
-                      "properties": {
-                        "PMID": {
-                          "type": [
-                            "integer",
-                            "number"
-                          ]
-                        },
-                        "ISBN": {
-                          "type": "null"
-                        },
-                        "volume": {
-                          "type": "string"
-                        },
-                        "issue": {
-                          "type": "string"
-                        },
-                        "year": {
-                          "type": [
-                            "integer",
-                            "number"
-                          ]
-                        },
-                        "title": {
-                          "type": "string"
-                        },
-                        "URL": {
-                          "type": "null"
-                        },
-                        "raw_pages": {
-                          "type": "string"
-                        },
-                        "medline_journal": {
-                          "type": "string"
-                        },
-                        "ISO_journal": {
-                          "type": "string"
-                        },
-                        "authors": {
-                          "type": "array",
-                          "items": {
-                            "type": "string"
-                          }
-                        },
-                        "DOI_URL": {
-                          "type": "string"
                         }
                       }
                     }
                   }
                 },
                 "set_info": {
-                  "type": "null"
+                  "type": "null",
+                  "description": "Null for every integrated InterPro entry (measured on 258). Clan/set membership is a member-database property; see InterPro_get_member_signature."
                 },
                 "overlaps_with": {
-                  "type": "array",
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "description": "Entries whose matches overlap this one, or null when there are none. Measured over 64 entries.",
                   "items": {
                     "type": "object",
                     "properties": {
@@ -1605,7 +1211,11 @@
                   "type": "boolean"
                 },
                 "representative_structure": {
-                  "type": "object",
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "description": "A representative PDB structure, or null when InterPro has not picked one. Measured over 64 entries.",
                   "properties": {
                     "accession": {
                       "type": "string"
@@ -1638,6 +1248,12 @@
     "test_examples": [
       {
         "accession": "IPR000719"
+      },
+      {
+        "accession": "IPR001841"
+      },
+      {
+        "accession": "IPR013783"
       }
     ]
   }

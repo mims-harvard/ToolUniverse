@@ -84,6 +84,17 @@ Setup & Configuration
 
       :bdg-info:`setup-atlasfold-remote-tool`
 
+   .. grid-item-card:: ⚙️ Setup: Bioemu2 Remote Tool
+      :link: https://github.com/mims-harvard/ToolUniverse/tree/main/skills/setup-bioemu2-remote-tool
+      :class-card: hover-lift
+      :shadow: md
+
+      Set up, launch, validate, and troubleshoot the BioEmu-2 ToolUniverse remote tool and optionally relay it through ToolUniverse Connect. Use when dep...
+
+      +++
+
+      :bdg-info:`setup-bioemu2-remote-tool`
+
    .. grid-item-card:: ⚙️ Setup: Boltz Remote Tool
       :link: https://github.com/mims-harvard/ToolUniverse/tree/main/skills/setup-boltz-remote-tool
       :class-card: hover-lift
@@ -546,6 +557,17 @@ Setup & Configuration
 
       :bdg-info:`setup-protenix_v1-remote-tool`
 
+   .. grid-item-card:: 🧬 Setup: Rfd4_Proteina Remote Tool
+      :link: https://github.com/mims-harvard/ToolUniverse/tree/main/skills/setup-rfd4_proteina-remote-tool
+      :class-card: hover-lift
+      :shadow: md
+
+      Set up, launch, validate, and troubleshoot the RFD4-Proteina ToolUniverse remote tool and optionally relay it through ToolUniverse Connect. Use whe...
+
+      +++
+
+      :bdg-info:`setup-rfd4_proteina-remote-tool`
+
    .. grid-item-card:: ⚙️ Setup: Rfdiffusion3 Remote Tool
       :link: https://github.com/mims-harvard/ToolUniverse/tree/main/skills/setup-rfdiffusion3-remote-tool
       :class-card: hover-lift
@@ -661,7 +683,7 @@ Setup & Configuration
       :class-card: hover-lift
       :shadow: md
 
-      Install and configure ToolUniverse for any use case — MCP server (chat-based), CLI (command line with 14 subcommands), or Python SDK (Coding API wi...
+      Install and configure ToolUniverse for any use case — MCP server (chat-based), CLI (command line with 15 subcommands), or Python SDK (Coding API wi...
 
       +++
 
@@ -701,7 +723,7 @@ General Purpose
       :class-card: hover-lift
       :shadow: md
 
-      "ToolUniverse plugin router. STEP 1 BEFORE ANY ANALYSIS: if the data folder contains `*_executed.ipynb`, run `tu run read_executed_notebook '{\"dat...
+      "ToolUniverse plugin router. Compute every answer from the data yourself; never take it from a pre-run notebook, cached result table or shipped scr...
 
       +++
 
@@ -917,7 +939,7 @@ Research Skills
       :class-card: hover-lift
       :shadow: md
 
-      Install the ToolUniverse Claude Code plugin in one step — provides MCP server with 1000+ scientific tools, 120+ research skills, slash commands, ho...
+      Install the ToolUniverse Claude Code plugin in one step — provides MCP server with 2,700+ scientific tools, 160+ research skills, slash commands, h...
 
       +++
 
@@ -1071,7 +1093,7 @@ Research Skills
       :class-card: hover-lift
       :shadow: md
 
-      Add custom local tools to ToolUniverse alongside the 1000+ built-in tools. Covers JSON-config tools (simplest, no code), Python class tools (REST/S...
+      Add custom local tools to ToolUniverse alongside the 2,700+ built-in tools. Covers JSON-config tools (simplest, no code), Python class tools (REST/...
 
       +++
 
@@ -2176,6 +2198,17 @@ Research Skills
       +++
 
       :bdg-info:`tooluniverse-rare-disease-genomics`
+
+   .. grid-item-card:: ✨ Reaction Engineering
+      :link: https://github.com/mims-harvard/ToolUniverse/tree/main/skills/tooluniverse-reaction-engineering
+      :class-card: hover-lift
+      :shadow: md
+
+      Chemical reaction engineering for reactor sizing and design — rate laws (zero/first/second order), CSTR/PFR/batch reactor sizing, conversion, resid...
+
+      +++
+
+      :bdg-info:`tooluniverse-reaction-engineering`
 
    .. grid-item-card:: ✨ Regulatory Genomics
       :link: https://github.com/mims-harvard/ToolUniverse/tree/main/skills/tooluniverse-regulatory-genomics

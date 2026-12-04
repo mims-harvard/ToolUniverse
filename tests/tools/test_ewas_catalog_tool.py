@@ -40,30 +40,22 @@ class TestRegistration:
 
 class TestSearchByCpg:
     def test_ahrr_smoking_cpg_surfaces_smoking(self, tu):
-        rows = data_of(
-            tu.tools.EWASCatalog_search_by_cpg(cpg_id=SMOKING_CPG, limit=20)
-        )
+        rows = data_of(tu.tools.EWASCatalog_search_by_cpg(cpg_id=SMOKING_CPG, limit=20))
         assert rows
         traits = {r["trait"].lower() for r in rows if r["trait"]}
         assert any("smoking" in t for t in traits)
 
     def test_sorted_by_significance_ascending(self, tu):
-        rows = data_of(
-            tu.tools.EWASCatalog_search_by_cpg(cpg_id=SMOKING_CPG, limit=20)
-        )
+        rows = data_of(tu.tools.EWASCatalog_search_by_cpg(cpg_id=SMOKING_CPG, limit=20))
         p_values = [r["p"] for r in rows if isinstance(r["p"], (int, float))]
         assert p_values == sorted(p_values)
 
     def test_numeric_fields_are_coerced(self, tu):
-        rows = data_of(
-            tu.tools.EWASCatalog_search_by_cpg(cpg_id=SMOKING_CPG, limit=5)
-        )
+        rows = data_of(tu.tools.EWASCatalog_search_by_cpg(cpg_id=SMOKING_CPG, limit=5))
         assert isinstance(rows[0]["p"], (int, float))
 
     def test_limit_is_respected(self, tu):
-        rows = data_of(
-            tu.tools.EWASCatalog_search_by_cpg(cpg_id=SMOKING_CPG, limit=3)
-        )
+        rows = data_of(tu.tools.EWASCatalog_search_by_cpg(cpg_id=SMOKING_CPG, limit=3))
         assert len(rows) <= 3
 
     def test_unknown_cpg(self, tu):
@@ -76,16 +68,20 @@ class TestSearchByCpg:
 
 class TestSearchByGene:
     def test_finds_associations_for_a_gene(self, tu):
+        # Not AHRR. The EWAS Catalog closes the connection partway through
+        # its largest gene payloads, and AHRR is one of them -- the tool
+        # refuses by design rather than return a truncated set, and says so.
+        # Asking for exactly that case tested the upstream's limit, not the
+        # tool. TP53 returns 20 rows (measured 2026-11-28); the per-CpG
+        # tests above still cover AHRR's cg05575921 itself.
         rows = data_of(
-            tu.tools.EWASCatalog_search_by_gene(gene_symbol="AHRR", limit=20)
+            tu.tools.EWASCatalog_search_by_gene(gene_symbol="TP53", limit=20)
         )
         assert rows
-        assert all(r["gene"] == "AHRR" for r in rows)
+        assert all(r["gene"] == "TP53" for r in rows)
 
     def test_limit_is_respected(self, tu):
-        rows = data_of(
-            tu.tools.EWASCatalog_search_by_gene(gene_symbol="TP53", limit=5)
-        )
+        rows = data_of(tu.tools.EWASCatalog_search_by_gene(gene_symbol="TP53", limit=5))
         assert len(rows) <= 5
 
     def test_missing_gene(self, tu):

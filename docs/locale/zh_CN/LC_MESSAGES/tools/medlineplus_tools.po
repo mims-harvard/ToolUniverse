@@ -29,9 +29,9 @@ msgid ""
 "**Configuration File**: ``medlineplus_tools.json`` **Tool Type**: Local "
 "**Tools Count**: 5"
 msgstr ""
-"**配置文件**：``medlineplus_tools.json``  \n"
-"**工具类型**：本地  \n"
-"**工具数量**：5"
+"**配置文件**\\ ：``medlineplus_tools.json``  \n"
+"**工具类型**\\ ：本地  \n"
+"**工具数量**\\ ：5"
 
 #: ../../tools/medlineplus_tools.rst:8 d57f51d5d67a445594e8f7aabe160945
 msgid ""
@@ -45,7 +45,7 @@ msgstr "可用工具"
 
 #: ../../tools/medlineplus_tools.rst:14 155769c14c2c42c3a53452b45c2a5d53
 msgid "**MedlinePlus_connect_lookup_by_code** (Type: MedlinePlusRESTTool)"
-msgstr "**MedlinePlus_connect_lookup_by_code**（类型：MedlinePlusRESTTool）"
+msgstr "**MedlinePlus_connect_lookup_by_code**\\ （类型：MedlinePlusRESTTool）"
 
 #: ../../tools/medlineplus_tools.rst:16 53c107097f1848e5ab107a1646f18f5e
 msgid ""
@@ -67,7 +67,7 @@ msgstr "**工具信息：**"
 
 #: ../../tools/medlineplus_tools.rst:22 5ebf1aba96bc4f07b6e7eb3818ec691e
 msgid "**Name**: ``MedlinePlus_connect_lookup_by_code``"
-msgstr "**名称**：``MedlinePlus_connect_lookup_by_code``"
+msgstr "**名称**\\ ：``MedlinePlus_connect_lookup_by_code``"
 
 #: ../../tools/medlineplus_tools.rst:23 ../../tools/medlineplus_tools.rst:70
 #: ../../tools/medlineplus_tools.rst:105 ../../tools/medlineplus_tools.rst:140
@@ -75,7 +75,7 @@ msgstr "**名称**：``MedlinePlus_connect_lookup_by_code``"
 #: 9e63755b000e4d549b48563374eb8cbc a1f8159b251b485da7ea69be1ff81bd0
 #: e146229eab4247c9a52cc441830a0cb0 ebf4df7cd970494a8bd72eefea3787e3
 msgid "**Type**: ``MedlinePlusRESTTool``"
-msgstr "**类型**：``MedlinePlusRESTTool``"
+msgstr "**类型**\\ ：``MedlinePlusRESTTool``"
 
 #: ../../tools/medlineplus_tools.rst:24 28563c1690f949afb637123f6d50b049
 msgid ""
@@ -84,7 +84,7 @@ msgid ""
 "(such as ICD-10 CM, RXCUI, LOINC, etc.), supports JSON or XML format "
 "return."
 msgstr ""
-"**描述**：通过 MedlinePlus Connect Web 服务使用临床/药物/测试代码（如 ICD-10 CM、RXCUI、LOINC "
+"**描述**\\ ：通过 MedlinePlus Connect Web 服务使用临床/药物/测试代码（如 ICD-10 CM、RXCUI、LOINC "
 "等）查询对应的 MedlinePlus 页面信息，支持 JSON 或 XML 格式返回。"
 
 #: ../../tools/medlineplus_tools.rst:26 ../../tools/medlineplus_tools.rst:73
@@ -101,14 +101,14 @@ msgid ""
 "CM=2.16.840.1.113883.6.90, RXCUI=2.16.840.1.113883.6.88, "
 "LOINC=2.16.840.1.113883.6.1, etc."
 msgstr ""
-"``cs``（字符串）（必填）代码系统OID，例如：ICD-10 "
+"``cs``\\ （字符串）（必填）代码系统OID，例如：ICD-10 "
 "CM=2.16.840.1.113883.6.90，RXCUI=2.16.840.1.113883.6.88，LOINC=2.16.840.1.113883.6.1，等等。"
 
 #: ../../tools/medlineplus_tools.rst:31 d067df4245294313b0b14c448d753f67
 msgid ""
 "``c`` (string) (required) Specific code value to query, e.g., \"E11.9\" "
 "(ICD-10 CM) or \"637188\" (RXCUI)."
-msgstr "``c``（字符串）（必填）要查询的特定代码值，例如“E11.9”（ICD-10 CM）或“637188”（RXCUI）。"
+msgstr "``c``\\ （字符串）（必填）要查询的特定代码值，例如“E11.9”（ICD-10 CM）或“637188”（RXCUI）。"
 
 #: ../../tools/medlineplus_tools.rst:34 8e56f58a90854d39a14b4a813c54026c
 #, fuzzy
@@ -116,14 +116,14 @@ msgid ""
 "``dn`` (string) (required) Optional, descriptive name (English) "
 "corresponding to the code, for drugs can fill in \"Chantix 0.5 MG Oral "
 "Tablet\", can improve matching accuracy."
-msgstr "`dn`（字符串）（可选）可选项，对应代码的描述性名称（英文）。对于药物，可以填写“Chantix 0.5 MG 口服片剂”，可提高匹配准确性。"
+msgstr "`dn`\\ （字符串）（可选）可选项，对应代码的描述性名称（英文）。对于药物，可以填写“Chantix 0.5 MG 口服片剂”，可提高匹配准确性。"
 
 #: ../../tools/medlineplus_tools.rst:37 ae7945b20d6744908b6326d1e7282e93
 #, fuzzy
 msgid ""
 "``language`` (string) (required) Return information language, \"en\" for "
 "English, \"es\" for Spanish, default \"en\"."
-msgstr "``language``（字符串）（可选）返回信息的语言，“en”表示英语，“es”表示西班牙语，默认值为“en”。"
+msgstr "``language``\\ （字符串）（可选）返回信息的语言，“en”表示英语，“es”表示西班牙语，默认值为“en”。"
 
 #: ../../tools/medlineplus_tools.rst:40 ../../tools/medlineplus_tools.rst:78
 #: ../../tools/medlineplus_tools.rst:113 6f3dea57a5bd4d4498b72f8939a2066d
@@ -132,7 +132,7 @@ msgstr "``language``（字符串）（可选）返回信息的语言，“en”�
 msgid ""
 "``format`` (string) (required) Return format, options \"json\" or "
 "\"xml\", default \"json\"."
-msgstr "``format``（字符串）（可选）返回格式，可选项为 \"json\" 或 \"xml\"，默认值为 \"json\"。"
+msgstr "``format``\\ （字符串）（可选）返回格式，可选项为 \"json\" 或 \"xml\"，默认值为 \"json\"。"
 
 #: ../../tools/medlineplus_tools.rst:43 ../../tools/medlineplus_tools.rst:81
 #: ../../tools/medlineplus_tools.rst:116 ../../tools/medlineplus_tools.rst:147
@@ -144,7 +144,7 @@ msgstr "**示例用法：**"
 
 #: ../../tools/medlineplus_tools.rst:61 772c2153e6f54a7891a03ec7775be6e5
 msgid "**MedlinePlus_get_genetics_condition_by_name** (Type: MedlinePlusRESTTool)"
-msgstr "**MedlinePlus_get_genetics_condition_by_name**（类型：MedlinePlusRESTTool）"
+msgstr "**MedlinePlus_get_genetics_condition_by_name**\\ （类型：MedlinePlusRESTTool）"
 
 #: ../../tools/medlineplus_tools.rst:63 6b6a5c18b52b47d78f1b5c4fd4dd7e9e
 msgid ""
@@ -165,19 +165,19 @@ msgid ""
 "**Description**: Get detailed information from MedlinePlus Genetics "
 "corresponding to genetic condition name, supports JSON or XML format "
 "return."
-msgstr "**描述**：从 MedlinePlus Genetics 获取与遗传疾病名称对应的详细信息，支持 JSON 或 XML 格式的返回。"
+msgstr "**描述**\\ ：从 MedlinePlus Genetics 获取与遗传疾病名称对应的详细信息，支持 JSON 或 XML 格式的返回。"
 
 #: ../../tools/medlineplus_tools.rst:75 47dd123dbc95499d816481c5ec9a72d2
 msgid ""
 "``condition`` (string) (required) URL slug of genetic condition, e.g., "
 "\"alzheimer-disease\", must match MedlinePlus page path."
 msgstr ""
-"``condition``（字符串）（必填项）遗传疾病的 URL 标识，例如 “alzheimer-disease”，必须与 "
+"``condition``\\ （字符串）（必填项）遗传疾病的 URL 标识，例如 “alzheimer-disease”，必须与 "
 "MedlinePlus 页面路径一致。"
 
 #: ../../tools/medlineplus_tools.rst:96 9b147c18295f470f980d181b781950e4
 msgid "**MedlinePlus_get_genetics_gene_by_name** (Type: MedlinePlusRESTTool)"
-msgstr "**MedlinePlus_get_genetics_gene_by_name**（类型：MedlinePlusRESTTool）"
+msgstr "**MedlinePlus_get_genetics_gene_by_name**\\ （类型：MedlinePlusRESTTool）"
 
 #: ../../tools/medlineplus_tools.rst:98 63b55d53fefa4988ad4fa2565ceaa396
 msgid ""
@@ -197,17 +197,17 @@ msgstr "**名称**: ``MedlinePlus_get_genetics_gene_by_name``"
 msgid ""
 "**Description**: Get detailed information from MedlinePlus Genetics "
 "corresponding to gene name, supports JSON or XML format return."
-msgstr "**描述**：获取与基因名称对应的 MedlinePlus Genetics 详细信息，支持 JSON 或 XML 格式返回。"
+msgstr "**描述**\\ ：获取与基因名称对应的 MedlinePlus Genetics 详细信息，支持 JSON 或 XML 格式返回。"
 
 #: ../../tools/medlineplus_tools.rst:110 b37d94aa05b449be94865acc98d659f3
 msgid ""
 "``gene`` (string) (required) URL slug of gene name, e.g., \"BRCA1\", must"
 " match MedlinePlus page path."
-msgstr "``gene``（字符串）（必填）基因名称的URL标识，例如 \"BRCA1\"，必须与MedlinePlus页面路径匹配。"
+msgstr "``gene``\\ （字符串）（必填）基因名称的URL标识，例如 \"BRCA1\"，必须与MedlinePlus页面路径匹配。"
 
 #: ../../tools/medlineplus_tools.rst:131 5fd350412fd84fc1b783120412a21fc3
 msgid "**MedlinePlus_get_genetics_index** (Type: MedlinePlusRESTTool)"
-msgstr "**MedlinePlus_get_genetics_index**（类型：MedlinePlusRESTTool）"
+msgstr "**MedlinePlus_get_genetics_index**\\ （类型：MedlinePlusRESTTool）"
 
 #: ../../tools/medlineplus_tools.rst:133 7a6bac9ddb0e4959986b95b7bedab54d
 msgid ""
@@ -221,13 +221,13 @@ msgstr "MedlinePlus_get_genetics_index 工具规格说明"
 
 #: ../../tools/medlineplus_tools.rst:139 4751399e0e6c46a4817d9141fc15b61e
 msgid "**Name**: ``MedlinePlus_get_genetics_index``"
-msgstr "**名称**：``MedlinePlus_get_genetics_index``"
+msgstr "**名称**\\ ：``MedlinePlus_get_genetics_index``"
 
 #: ../../tools/medlineplus_tools.rst:141 6a2988595c0041a5b9692aefbf8841dd
 msgid ""
 "**Description**: Download index file (XML) of all genetics entries in "
 "MedlinePlus, get complete list in one call."
-msgstr "**描述**：下载MedlinePlus中所有遗传学条目的索引文件（XML），一次调用即可获取完整列表。"
+msgstr "**描述**\\ ：下载MedlinePlus中所有遗传学条目的索引文件（XML），一次调用即可获取完整列表。"
 
 #: ../../tools/medlineplus_tools.rst:145 872f19cc42774617a40444ef9d900725
 msgid "No parameters required."
@@ -235,7 +235,7 @@ msgstr "无需参数。"
 
 #: ../../tools/medlineplus_tools.rst:160 a766755cb1a44f63881f903e95e042ad
 msgid "**MedlinePlus_search_topics_by_keyword** (Type: MedlinePlusRESTTool)"
-msgstr "**MedlinePlus_按关键词搜索主题**（类型：MedlinePlusRESTTool）"
+msgstr "**MedlinePlus_按关键词搜索主题**\\ （类型：MedlinePlusRESTTool）"
 
 #: ../../tools/medlineplus_tools.rst:162 ad6eeaa9a1c94f929342f332168633a6
 msgid ""
@@ -249,20 +249,20 @@ msgstr "MedlinePlus_按关键词搜索主题 工具规格说明"
 
 #: ../../tools/medlineplus_tools.rst:168 41adb3d87ecf4c1cbfbb40ae73b1e295
 msgid "**Name**: ``MedlinePlus_search_topics_by_keyword``"
-msgstr "**名称**：``MedlinePlus_search_topics_by_keyword``"
+msgstr "**名称**\\ ：``MedlinePlus_search_topics_by_keyword``"
 
 #: ../../tools/medlineplus_tools.rst:170 5e9fd1612183451bbe2b7bfe3737a4d5
 msgid ""
 "**Description**: Search for relevant information in MedlinePlus Web "
 "Service by keyword across health topics or other sub-libraries (such as "
 "drugs, genetics, etc.)."
-msgstr "**描述**：通过关键词在MedlinePlus网络服务中搜索相关信息，涵盖健康主题或其他子库（如药物、遗传学等）。"
+msgstr "**描述**\\ ：通过关键词在MedlinePlus网络服务中搜索相关信息，涵盖健康主题或其他子库（如药物、遗传学等）。"
 
 #: ../../tools/medlineplus_tools.rst:174 3e8fcf16d5454ea49a2a58328af1453f
 msgid ""
 "``term`` (string) (required) Search keyword, e.g., \"diabetes\", needs to"
 " be URL encoded before passing."
-msgstr "``term``（字符串）（必填）搜索关键词，例如“diabetes”，传递前需进行URL编码。"
+msgstr "``term``\\ （字符串）（必填）搜索关键词，例如“diabetes”，传递前需进行URL编码。"
 
 #: ../../tools/medlineplus_tools.rst:177 c10d2fbf29944e05806e456539bb155b
 msgid ""
@@ -270,7 +270,7 @@ msgid ""
 "healthTopics (English health topics), healthTopicsSpanish (Spanish health"
 " topics), drugs (English drugs), etc."
 msgstr ""
-"``db``（字符串）（必填）指定要搜索的数据库，例如 "
+"``db``\\ （字符串）（必填）指定要搜索的数据库，例如 "
 "healthTopics（英文健康主题）、healthTopicsSpanish（西班牙文健康主题）、drugs（英文药物）等。"
 
 #: ../../tools/medlineplus_tools.rst:180 172bb54677e64e69a2aba7ba4b6ff84a
@@ -280,7 +280,7 @@ msgid ""
 "(concise information, default), topic (detailed XML record), all "
 "(includes all available information)."
 msgstr ""
-"``rettype``（字符串）（可选）结果返回格式，选项包括：brief（简洁信息，默认）、topic（详细的 XML "
+"``rettype``\\ （字符串）（可选）结果返回格式，选项包括：brief（简洁信息，默认）、topic（详细的 XML "
 "记录）、all（包含所有可用信息）。"
 
 #: ../../tools/medlineplus_tools.rst:199 ed65fd2682764cd7b5e675dd1cdb91f7
