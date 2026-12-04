@@ -15,9 +15,13 @@ Usage:
   python render_structure.py --pdb-id 7CGO --out fig.png \
       --representation cartoon --color-by spectrum
 
-  # a local PDB/mmCIF file, colour an AlphaFold model by pLDDT, transparent bg
-  python render_structure.py --pdb-file model.pdb --out fig.png \
-      --color-by plddt --background transparent
+  # a local PDB/mmCIF file
+  python render_structure.py --pdb-file model.pdb --out fig.png
+
+  # fetch from a PDB-format URL (e.g. an AlphaFold model) and colour by pLDDT
+  python render_structure.py \
+      --url https://alphafold.ebi.ac.uk/files/AF-P69905-F1-model_v6.pdb \
+      --out fig.png --color-by plddt --background transparent
 
   # highlight a binding site and show ligands
   python render_structure.py --pdb-id 4HHB --out fig.png \
@@ -56,11 +60,14 @@ _PALETTE = [
 ]
 
 
-def _fetch_pdb(pdb_id):
-    pdb_id = pdb_id.strip().upper()
-    url = f"https://files.rcsb.org/view/{pdb_id}.pdb"
+def _fetch_url(url):
     with urllib.request.urlopen(url, timeout=30) as resp:  # noqa: S310
         return resp.read().decode("utf-8", "replace")
+
+
+def _fetch_pdb(pdb_id):
+    pdb_id = pdb_id.strip().upper()
+    return _fetch_url(f"https://files.rcsb.org/view/{pdb_id}.pdb")
 
 
 def _apply_color(cmd, color_by, color, sele):
@@ -172,6 +179,14 @@ def render(spec):
         cmd.set("ray_shadows", 0)
 
         cmd.read_pdbstr(pdb_text, _TARGET)
+        if cmd.count_atoms(_TARGET) == 0:
+            return {
+                "ok": False,
+                "error": (
+                    "no atoms were parsed from the primary structure "
+                    "(empty, non-PDB-format, or unparseable input)"
+                ),
+            }
         _apply_representation(cmd, representation, _TARGET)
         _apply_color(cmd, color_by, color, _TARGET)
 
@@ -239,6 +254,10 @@ def main(argv=None):
     src = ap.add_mutually_exclusive_group(required=True)
     src.add_argument("--pdb-id", help="PDB ID to fetch from RCSB (e.g. 1CRN).")
     src.add_argument("--pdb-file", help="Path to a local .pdb/.cif file.")
+    src.add_argument(
+        "--url",
+        help="Fetch a structure from a PDB-format URL (e.g. an AlphaFold .pdb).",
+    )
     ap.add_argument("--out", required=True, help="Output PNG path.")
     ap.add_argument(
         "--representation",
@@ -272,6 +291,7 @@ def main(argv=None):
     sup = ap.add_mutually_exclusive_group()
     sup.add_argument("--superpose-id", help="Second structure (PDB ID) to align.")
     sup.add_argument("--superpose-file", help="Second structure (file) to align.")
+    sup.add_argument("--superpose-url", help="Second structure (PDB-format URL) to align.")
     ap.add_argument(
         "--background", default="white", choices=["white", "black", "transparent"]
     )
@@ -291,12 +311,19 @@ def main(argv=None):
     try:
         if args.pdb_id:
             pdb_text = _fetch_pdb(args.pdb_id)
+        elif args.url:
+            pdb_text = _fetch_url(args.url)
         else:
             with open(args.pdb_file) as fh:
                 pdb_text = fh.read()
+        if not pdb_text or not pdb_text.strip():
+            print(json.dumps({"ok": False, "error": "the structure source was empty"}))
+            return 1
         superpose_text = None
         if args.superpose_id:
             superpose_text = _fetch_pdb(args.superpose_id)
+        elif args.superpose_url:
+            superpose_text = _fetch_url(args.superpose_url)
         elif args.superpose_file:
             with open(args.superpose_file) as fh:
                 superpose_text = fh.read()

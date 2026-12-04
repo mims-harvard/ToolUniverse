@@ -32,10 +32,11 @@ and retry.
 1. **Get the coordinates.**
    - A **PDB entry**: pass `--pdb-id` and the script fetches it from RCSB.
    - A **local file**: pass `--pdb-file path.pdb` (`.pdb` or `.cif`).
-   - An **AlphaFold model**: obtain the model first (the `alphafold_get_prediction`
-     tool returns the model, or download `https://alphafold.ebi.ac.uk/files/AF-<UNIPROT>-F1-model_v4.pdb`),
-     save it to a file, then pass `--pdb-file`. AlphaFold stores per-residue
-     pLDDT confidence in the B-factor column, so colour it with `--color-by plddt`.
+   - An **AlphaFold model**: call the `alphafold_get_prediction` tool with the
+     UniProt accession to get the current model's PDB URL (the `pdbUrl` field; do
+     not hardcode a version number — the model version changes over time), then
+     pass that URL with `--url`. AlphaFold stores per-residue pLDDT confidence in
+     the B-factor column, so colour it with `--color-by plddt`.
 
 2. **Render** with the bundled script (headless, ray-traced):
 
@@ -49,6 +50,8 @@ python3 skills/tooluniverse-structure-figure/scripts/render_structure.py \
 
 ## Options
 
+- Input: `--pdb-id` (fetch from RCSB), `--pdb-file` (local .pdb/.cif), or `--url`
+  (fetch a PDB-format URL, e.g. an AlphaFold model)
 - `--representation` — `cartoon` (default), `surface`, `sticks`, `spheres`,
   `cartoon_sticks`, `ribbon`
 - `--color-by` — `spectrum` (rainbow N→C, default), `chain`, `ss` (secondary
@@ -67,10 +70,12 @@ python3 skills/tooluniverse-structure-figure/scripts/render_structure.py \
 ## Examples
 
 ```bash
-# AlphaFold model coloured by pLDDT confidence, transparent background
+# AlphaFold model coloured by pLDDT confidence, transparent background.
+# Get the current model URL from alphafold_get_prediction (its pdbUrl field),
+# then pass it with --url (here the HBA human model):
 python3 skills/tooluniverse-structure-figure/scripts/render_structure.py \
-    --pdb-file AF-P69905-F1-model_v4.pdb --color-by plddt \
-    --background transparent --out hbb.png
+    --url https://alphafold.ebi.ac.uk/files/AF-P69905-F1-model_v6.pdb \
+    --color-by plddt --background transparent --out hba.png
 
 # Hemoglobin: highlight a binding site and show the heme ligand
 python3 skills/tooluniverse-structure-figure/scripts/render_structure.py \
