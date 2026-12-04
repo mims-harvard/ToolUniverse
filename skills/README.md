@@ -1,6 +1,6 @@
 # ToolUniverse Skills
 
-231 skills for AI agents: 155 research skills, 11 for setup and access, 63 that install a GPU-backed model on this machine, and 2 for developing ToolUniverse itself. Skills are automatically available — just ask naturally.
+232 skills for AI agents: 155 research skills, 11 for setup and access, 64 that install a GPU-backed model on this machine, and 2 for developing ToolUniverse itself. Skills are automatically available — just ask naturally.
 
 ```
 "Find the E. coli K-12 genome"           → tooluniverse-sequence-retrieval
@@ -195,7 +195,7 @@ Connecting to ToolUniverse, adding database logins, publishing a tool, and shari
 | `tooluniverse-share-computer` | Share tools that live on this computer (the user's own Python function, script or notebook code, a model, a... |
 | `tooluniverse-use-shared-computer` | Use tools that run on a colleague's computer (for example models on their lab GPU) or tools other scientists... |
 
-### Remote Tool Setup (63)
+### Remote Tool Setup (64)
 
 Installing and registering a GPU-backed model provider on this machine.
 
@@ -212,6 +212,7 @@ Installing and registering a GPU-backed model provider on this machine.
 | `setup-boltzgen-remote-tool` | Set up, launch, validate, and troubleshoot the BoltzGen ToolUniverse remote tool and optionally relay it... |
 | `setup-borzoi-remote-tool` | Set up, launch, validate, and troubleshoot the Borzoi ToolUniverse remote tool and optionally relay it through... |
 | `setup-borzoi_calico-remote-tool` | Set up, launch, validate, and troubleshoot the calico/borzoi variant-scoring (SAD/logSAD/D2/logD2) ToolUniverse... |
+| `setup-carbonx-remote-tool` | Set up, launch, validate, and troubleshoot the Carbon-X ToolUniverse remote tool and optionally relay it through... |
 | `setup-cell2location-remote-tool` | Set up, launch, validate, and troubleshoot the cell2location ToolUniverse remote tool and optionally relay it... |
 | `setup-cellrank-remote-tool` | Set up, launch, validate, and troubleshoot the CellRank ToolUniverse remote tool and optionally relay it... |
 | `setup-celltypist-remote-tool` | Set up, launch, validate, and troubleshoot the CellTypist ToolUniverse remote tool and optionally relay it... |
