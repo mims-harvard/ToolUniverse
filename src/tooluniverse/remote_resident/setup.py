@@ -1351,8 +1351,14 @@ def _what_it_produced(
     return matched, ""
 
 
-def step_prepare_weights(manifest: ProviderManifest) -> StepResult:
+def step_prepare(manifest: ProviderManifest) -> StepResult:
     """Convert the verified checkpoint into what the worker actually runs.
+
+    Named `step_prepare`, not `step_prepare_weights`: `run_setup` resolves
+    `--only` by stripping `step_` off this function's name, so the function
+    name, the name the result reports and the name the CLI offers all have to
+    be the same word. They were not, and the step was unreachable from
+    `--only` until a test compared the two lists.
 
     Separate from `weights` on purpose, and ordered after it. `weights` obtains
     the published bytes and proves they are at their pins; this reads them and
@@ -1648,7 +1654,7 @@ STEPS = (
     step_environment,
     step_kit,
     step_weights,
-    step_prepare_weights,
+    step_prepare,
     step_smoke,
 )
 # A container image is built FROM the kit's recipe, so for those providers the

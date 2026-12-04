@@ -239,6 +239,87 @@ class BakeTests(unittest.TestCase):
         self.assertTrue(W.redact_home(under_home).startswith("~/"))
         self.assertNotIn(Path.home().name, W.redact_home(under_home))
 
+    def test_a_pinned_revision_ignores_mtime_entirely(self):
+        """A hub snapshot is named after the commit it is, so a re-fetch of the
+        same revision changes every mtime and nothing else.
+
+        Leaving mtime in made the fallback STICKY: one stock start calls the
+        model package's resolver, the resolver re-fetches, and from then on
+        every start calls the bake stale and pays the slow path. Measured that
+        way round on this machine before this check existed.
+        """
+        import os
+        import tempfile
+
+        import torch
+        from safetensors.torch import save_file
+
+        with tempfile.TemporaryDirectory() as tmp:
+            # the shape hub_reference reads: .../models--org--name/snapshots/<sha>
+            snap = (
+                Path(tmp)
+                / "hub"
+                / "models--acme--thing"
+                / "snapshots"
+                / "0123456789abcdef0123456789abcdef01234567"
+            )
+            snap.mkdir(parents=True)
+            src = snap / "shard.safetensors"
+            save_file({"a": torch.ones(4, 4)}, str(src))
+            out = Path(tmp) / "baked"
+            os.environ["HF_HUB_CACHE"] = str(Path(tmp) / "hub")
+            try:
+                # extra= is how a recipe records where it read from; bake
+                # itself does not look at the paths it was handed.
+                W.bake(
+                    out,
+                    [("a", torch.ones(4, 4))],
+                    [src],
+                    extra=W.source_reference(snap),
+                )
+                man = W.read_manifest(out)
+                self.assertEqual(man["source_hub"]["repo"], "acme/thing")
+
+                # a re-fetch of the same revision: new mtime, same bytes
+                os.utime(src, ns=(0, 0))
+                path, why = W.baked_state(out)
+                self.assertIsNotNone(path, why)
+
+                # a size change under the same revision is still caught
+                save_file({"a": torch.ones(8, 8)}, str(src))
+                path, why = W.baked_state(out)
+                self.assertIsNone(path)
+                self.assertIn("pinned revision", why)
+            finally:
+                os.environ.pop("HF_HUB_CACHE", None)
+
+    def test_a_source_that_is_not_hub_pinned_still_reports_an_mtime_change(self):
+        """Without a revision there is nothing to vouch for the bytes, so the
+        cheap check has to keep being suspicious."""
+        import os
+        import tempfile
+
+        import torch
+        from safetensors.torch import save_file
+
+        with tempfile.TemporaryDirectory() as tmp:
+            src = Path(tmp) / "loose" / "shard.safetensors"
+            src.parent.mkdir()
+            save_file({"a": torch.ones(4, 4)}, str(src))
+            out = Path(tmp) / "baked"
+            W.bake(
+                out,
+                [("a", torch.ones(4, 4))],
+                [src],
+                extra=W.source_reference(src.parent),
+            )
+            self.assertNotIn("source_hub", W.read_manifest(out))
+
+            os.utime(src, ns=(0, 0))
+            path, why = W.baked_state(out)
+            self.assertIsNone(path)
+            self.assertIn("different mtimes", why)
+
     def test_a_re_download_is_told_apart_from_a_real_change(self):
         """Measured: re-fetching an identical snapshot rewrote every mtime and
         the cheap check called it a change, costing a needless bake."""
@@ -409,7 +490,7 @@ class ManifestWiringTests(unittest.TestCase):
 
         m = M.load(SRC / "remote" / "proteinmpnn" / "provider.toml")
         self.assertIsNone(m.weights_prepare)
-        result = S.step_prepare_weights(m)
+        result = S.step_prepare(m)
         self.assertEqual(result.verdict, S.SKIPPED)
         self.assertTrue(result.ok)
 
@@ -510,15 +591,44 @@ class ManifestWiringTests(unittest.TestCase):
             finally:
                 W.DEFAULT_BAKE_ROOT, W.LEGACY_BAKE_ROOT = saved
 
+    def test_every_step_can_be_selected_with_only(self):
+        """A step the CLI cannot name is a step nobody can re-run on its own.
+
+        `--only` carries a literal tuple, because deriving it would import a
+        provider-only module on every `tu` startup. That is fine; drifting
+        from the steps that exist is not, and `prepare` did exactly that.
+        """
+        from tooluniverse.cli import build_parser
+        from tooluniverse.remote_resident import setup as S
+
+        action = None
+        for a in build_parser()._actions:
+            if a.dest == "command":
+                remote = a.choices["remote"]
+                for b in remote._actions:
+                    if b.dest == "remote_command":
+                        for c in b.choices["setup"]._actions:
+                            if c.dest == "only":
+                                action = c
+        self.assertIsNotNone(action, "could not find `tu remote setup --only`")
+        offered = set(action.choices)
+        exist = {
+            f.__name__.removeprefix("step_")
+            for f in tuple(S.STEPS) + tuple(S.CONTAINER_STEPS)
+        }
+        self.assertEqual(
+            offered,
+            exist,
+            f"--only offers {sorted(offered)} but the steps are {sorted(exist)}",
+        )
+
     def test_the_prepare_step_runs_in_the_pipeline_after_weights(self):
         from tooluniverse.remote_resident import setup as S
 
         names = [f.__name__ for f in S.STEPS]
-        self.assertIn("step_prepare_weights", names)
-        self.assertLess(
-            names.index("step_weights"), names.index("step_prepare_weights")
-        )
-        self.assertLess(names.index("step_prepare_weights"), names.index("step_smoke"))
+        self.assertIn("step_prepare", names)
+        self.assertLess(names.index("step_weights"), names.index("step_prepare"))
+        self.assertLess(names.index("step_prepare"), names.index("step_smoke"))
 
 
 if __name__ == "__main__":

@@ -733,22 +733,38 @@ def baked_state(out_dir, sources=None):
                 f"prepare step"
             )
     was = man.get("sources") or []
+    # The hub reference first: it is the only form that still resolves after the
+    # bake is copied to another machine, where the recorded absolute path means
+    # nothing. The redacted path is the fallback for a checkpoint that never
+    # lived in a hub cache.
+    pinned = hub_snapshot_dir(man.get("source_hub"))
     if sources is None:
-        # The hub reference first: it is the only form that still resolves after
-        # the bake is copied to another machine, where the recorded absolute
-        # path means nothing. The redacted path is the fallback for a checkpoint
-        # that never lived in a hub cache.
-        root = hub_snapshot_dir(man.get("source_hub"))
+        root = pinned
         if root is None:
             recorded = man.get("source_dir")
             if not recorded:
                 return None, f"{MANIFEST} records no source to re-check"
             root = Path(recorded).expanduser()
         sources = [root / e["name"] for e in was]
+    # WHEN THE SOURCE IS PINNED TO A REVISION, mtime carries no information and
+    # must not be allowed to speak. A hub snapshot directory is named after the
+    # commit it is, so `snapshots/<sha>` either holds those bytes or does not
+    # exist; re-fetching the same revision rewrites every mtime and changes
+    # nothing else.
+    #
+    # Leaving mtime in made the fallback STICKY, which is worse than slow: one
+    # stock start calls the model package's resolver, the resolver re-fetches,
+    # every mtime moves, and from then on EVERY start re-reads the cheap check,
+    # calls the bake stale and takes the 150 s path -- until somebody happens to
+    # re-run the prepare step. Measured here, exactly that way round.
+    by_revision = pinned is not None and all(Path(f).parent == pinned for f in sources)
     try:
         now = source_fingerprint(sources)
     except OSError as exc:
         return None, f"cannot stat the source weights: {exc}"
+    if by_revision:
+        was = [{"name": e["name"], "size": e["size"]} for e in was]
+        now = [{"name": e["name"], "size": e["size"]} for e in now]
     if was != now:
         # Size and mtime, so this cannot tell a changed checkpoint from one that
         # was merely re-downloaded. Say which it looks like, because the two want
@@ -761,6 +777,10 @@ def baked_state(out_dir, sources=None):
             if resized
             else "same sizes, different mtimes -- a re-download looks like this"
         )
+        if by_revision:
+            # mtime was already excluded above, so reaching here means the
+            # revision's own files are not what was baked from.
+            detail = f"{detail}, under the pinned revision"
         return None, (
             f"the source weights changed since the bake ({detail}); re-run the "
             f"prepare step"

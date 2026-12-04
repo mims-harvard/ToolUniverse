@@ -228,9 +228,9 @@ say(
     f"device={DEVICE} variant={VARIANT} mode={MODE}"
 )
 
-_t = time.time()
-LOAD_REPORT: dict = {}
-if BAKED is not None:
+
+def _load_baked():
+    """The prepared checkpoint, or raise. The caller falls back to stock."""
     from accelerate import init_empty_weights
     from esm.models.esmc.compatibility import ESMC as _ESMCClient
     from esm.models.esmc.model import EsmcForMaskedLM
@@ -251,28 +251,60 @@ if BAKED is not None:
     # every element of the output by ~1% on bitwise identical weights.
     with torch.device(DEVICE), init_empty_weights():
         _model = EsmcForMaskedLM(_cfg)
-    LOAD_REPORT = WTS.load_state_dict_from(
-        BAKED, _model, device=DEVICE, prefetch=PREFETCH
-    )
+    report = WTS.load_state_dict_from(BAKED, _model, device=DEVICE, prefetch=PREFETCH)
     # Stock does this too: buffers that __init__ made in fp32 follow the
     # parameters' dtype. The baked parameters are already bf16, so this is a
     # no-op for them.
     _model.to(torch.bfloat16)
-    CLIENT = _ESMCClient(model=_model).eval()
-    say(
-        f"baked load {LOAD_REPORT.get('seconds')}s "
-        f"{LOAD_REPORT.get('gbps')} GB/s route={LOAD_REPORT.get('route')} "
-        f"direct={LOAD_REPORT.get('direct')} "
-        f"slab={LOAD_REPORT.get('slab_seconds')}s "
-        f"tensors={LOAD_REPORT.get('tensors')}"
-    )
+    return _ESMCClient(model=_model).eval(), report
+
+
+def _load_stock():
+    """Upstream's own call, with upstream's own defaults for everything else --
+    use_flash_attn stays True, which is both the library default and what the
+    kit's modes.load_call names for every mode and regime. Under a kit mode the
+    wrapper esmc_opt installed on this classmethod routes the load through the
+    pipe lever; under `off` nothing is wrapped and this is the stock load."""
+    return ESMC.from_pretrained(MODEL_NAME[VARIANT], device=torch.device(DEVICE)), {}
+
+
+_t = time.time()
+LOAD_REPORT: dict = {}
+if BAKED is None:
+    CLIENT, LOAD_REPORT = _load_stock()
 else:
-    # Upstream's own call, with upstream's own defaults for everything else --
-    # use_flash_attn stays True, which is both the library default and what the
-    # kit's modes.load_call names for every mode and regime. Under a kit mode the
-    # wrapper esmc_opt installed on this classmethod routes the load through the
-    # pipe lever; under `off` nothing is wrapped and this is the stock load.
-    CLIENT = ESMC.from_pretrained(MODEL_NAME[VARIANT], device=torch.device(DEVICE))
+    # THE PREPARED PATH FALLS BACK, IT DOES NOT FAIL. It asks for the whole
+    # 11.83 GiB in ONE allocation, which is what makes it fast and also what
+    # makes it the first thing to break: a single large block can be refused
+    # on a fragmented card while the stock path's many small ones still fit.
+    #
+    # Measured, not imagined. A worker started immediately after another one
+    # shut down died here with `CUDA error: out of memory` while the host had
+    # 100 GiB free -- the departing worker's 11.83 GiB had not been returned
+    # yet. A pool that restarts a provider does exactly that, so without this
+    # the fast path would turn a routine restart into a failed start.
+    #
+    # The guard around SlabPrefetch above cannot catch it: the allocation runs
+    # on a thread and the error surfaces later, at .wait().
+    try:
+        CLIENT, LOAD_REPORT = _load_baked()
+        say(
+            f"baked load {LOAD_REPORT.get('seconds')}s "
+            f"{LOAD_REPORT.get('gbps')} GB/s route={LOAD_REPORT.get('route')} "
+            f"direct={LOAD_REPORT.get('direct')} "
+            f"slab={LOAD_REPORT.get('slab_seconds')}s "
+            f"tensors={LOAD_REPORT.get('tensors')}"
+        )
+    except Exception as exc:  # noqa: BLE001 - any failure here has a stock path
+        BAKED_WHY = f"{type(exc).__name__}: {exc}"
+        say(f"the prepared checkpoint did not load, falling back: {BAKED_WHY}")
+        PREFETCH = None
+        if DEVICE == "cuda":
+            # Hand back whatever the failed attempt did manage to reserve, so
+            # the stock load is not starved by its remains.
+            torch.cuda.empty_cache()
+        BAKED = None
+        CLIENT, LOAD_REPORT = _load_stock()
 BUILD_S = time.time() - _t
 
 
