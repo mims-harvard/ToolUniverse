@@ -513,17 +513,19 @@ class ManifestWiringTests(unittest.TestCase):
         """The arithmetic that turns 28.75 from a coincidence into a guarantee.
 
         Measured on the card in `verified_on`, prepared checkpoint, through the
-        worker's own socket:
+        worker's own socket, at the worker's OWN ceiling rather than the 1600
+        residues an earlier ladder stopped at:
 
-          weights at rest                                   12.28 GiB
-          4096 residues from a clean allocator              20.37 GiB
-          so the largest accepted request's activations      8.09 GiB
-          unbounded, strictly ascending 76 -> 4096          42.08 GiB
+          4096 residues, what the request actually had live   18.26 GiB
+          the hoard the trim is allowed to leave behind        4.00 GiB
+          strictly ascending 76 -> 4096, unbounded            41.73 GiB
+          the same run with the trim in place                 23.53 GiB
 
-        The worker releases cached blocks once it holds more than its ceiling,
-        so the worst peak is ceiling + the largest request. If someone raises
-        the ceiling or the residue limit without re-measuring, this fails here
-        rather than by handing the admission gate a job that does not fit.
+        The worker hands cached blocks back when the pool holds more than the
+        work used plus that slack, so the worst reserve is live + slack + one
+        request's growth. If someone raises the slack or the residue limit
+        without re-measuring, this fails here rather than by handing the
+        admission gate a job that does not fit.
         """
         import re
 
@@ -532,10 +534,10 @@ class ManifestWiringTests(unittest.TestCase):
         worker = (
             SRC / "remote" / "esmc" / "resident" / "esmc_resident_worker.py"
         ).read_text()
-        ceiling = float(
+        slack = float(
             re.search(
-                r"^RESERVE_CEILING_GIB = float\(\s*os\.environ\.get\("
-                r'"TOOLUNIVERSE_ESMC_RESERVE_GIB"\) or ([\d.]+)\)',
+                r"^RESERVE_SLACK_GIB = float\(\s*os\.environ\.get\("
+                r'"TOOLUNIVERSE_ESMC_RESERVE_SLACK_GIB"\) or ([\d.]+)\)',
                 worker,
                 re.M,
             ).group(1)
@@ -545,16 +547,33 @@ class ManifestWiringTests(unittest.TestCase):
             .group(1)
             .replace("_", "")
         )
-        self.assertEqual(max_residues, 4096, "re-measure the activation term")
+        self.assertEqual(max_residues, 4096, "re-measure the live term")
 
-        LARGEST_REQUEST_GIB = 8.09  # 20.37 at 4096 minus 12.28 at rest
+        LIVE_AT_THE_CEILING_GIB = 18.26  # 4096 residues, measured
+        MEASURED_WORST_RESERVE_GIB = 23.53  # ascending, with the trim in place
         m = M.load(SRC / "remote" / "esmc" / "provider.toml")
         self.assertGreaterEqual(
             m.vram_budget_gb,
-            ceiling + LARGEST_REQUEST_GIB,
-            f"budget {m.vram_budget_gb} does not cover a {ceiling} GiB resting "
-            f"reserve plus a {LARGEST_REQUEST_GIB} GiB request",
+            MEASURED_WORST_RESERVE_GIB,
+            f"budget {m.vram_budget_gb} is below a measured reserve",
         )
+        self.assertGreaterEqual(
+            m.vram_budget_gb,
+            LIVE_AT_THE_CEILING_GIB + slack,
+            f"budget {m.vram_budget_gb} does not cover {LIVE_AT_THE_CEILING_GIB} "
+            f"GiB of live tensors plus the {slack} GiB hoard the trim allows",
+        )
+
+    def test_the_trim_fires_on_the_hoard_and_not_on_the_total(self):
+        """Measured: trimming whenever the reserve passed a line cost eight
+        consecutive 4096-residue requests 3.53-6.53 s each instead of
+        2.81-2.85 s, on a workload whose reserve never grew on its own. The
+        quantity that separates hoarding from need is reserved MINUS live."""
+        worker = (
+            SRC / "remote" / "esmc" / "resident" / "esmc_resident_worker.py"
+        ).read_text()
+        self.assertIn("reserved - live", worker)
+        self.assertNotIn("RESERVE_CEILING_GIB", worker)
 
     def test_the_prepared_location_is_not_a_cache_directory(self):
         """`~/.cache` tells other tools, and anyone short of disk, that the

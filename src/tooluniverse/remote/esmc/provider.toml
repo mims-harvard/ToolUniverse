@@ -109,49 +109,62 @@ policy = "required"
 #
 #   prepared checkpoint, one held worker, peak reserved at the longest request
 #     a long request early, then 20 mixed lengths   20.45 GiB, flat from #2 on
-#     strictly ascending 76 -> 4096                 42.08 GiB, still climbing
+#     strictly ascending 76 -> 4096                 41.7-42.1 GiB, still climbing
 #
 # PEAK RESERVED IS NOT A PROPERTY OF THE MODEL. It is a property of the order
 # requests arrive in: the caching allocator never returns a block, and an
 # ascending run can never reuse the one it just filled, so it keeps both. Both
 # orders are real traffic, so unbounded there is no single honest number --
-# 28.75 under-reserved the ascending case by 13.3 GiB and over-reserved the
-# ordinary one by 8.3, and an under-reserve is how this card gets a job that
-# does not fit.
+# 28.75 under-reserved the ascending case by 13 GiB, and an under-reserve is
+# how this card gets handed a job that does not fit.
 #
-# So the worker now bounds what it may hold between requests
-# (RESERVE_CEILING_GIB = 20, TOOLUNIVERSE_ESMC_RESERVE_GIB), and this number
-# becomes a guarantee instead of a coincidence. Re-measured with the bound in
-# place, the full ascending ladder to 4096 residues, cold start each time:
+# WHAT THE WORK ACTUALLY NEEDS IS 18.26 GiB, and that figure does not move:
+# it is what a 4096-residue request has LIVE at its worst in every pattern
+# measured. Everything above it is the allocator's pool. So the worker hands
+# cached blocks back when the pool holds more than the work used plus a 4 GiB
+# slack (TOOLUNIVERSE_ESMC_RESERVE_SLACK_GIB), which separates the two patterns
+# completely:
 #
-#     residues   prepared   stock fallback
-#           76      12.28     24.07  <- the load staging, reclaimed: trim -11.56
-#          100      12.29     12.69
-#          400      13.26     13.66
-#          800      14.50     14.90
-#         1600      18.81     19.21
-#         2048      21.96     22.35   trim -9.5
-#         3000      21.77     22.22   trim -9.4
-#         4096      25.30     25.85   trim -10.6   <- the worst case, both paths
+#     repeated 4096       reserved 20.37       live 18.26       hoard 2.11 flat
+#     ascending 76..4096  reserved 12.3->41.7  live 12.0->18.3  hoard 0.3->23.5
 #
-# NEITHER PATH EXCEEDS 25.85 GiB ANY MORE, so 28.75 now carries 2.9 GiB of
-# headroom rather than a 13 GiB deficit. The budget is kept where it is because
-# a scheduler should not be churned for headroom it already has.
+# THE TRIGGER IS THE HOARD AND NOT THE TOTAL, which was learned the expensive
+# way. A first version released the cache whenever the reserve passed a
+# ceiling. It protected the ascending case and also fired on every request of a
+# workload that was not hoarding at all: eight consecutive 4096-residue
+# requests, whose reserve never grew past 20.37 GiB by itself, went from
+# 2.81-2.85 s each to 3.53-6.53 s -- a mean of 5.011 s against 3.072 s -- and
+# the trimming bought nothing. On the hoard the same workload trims zero times
+# and costs 3.013 s, which is the unbounded number.
+#
+# Re-measured with the hoard trigger, full ascending ladder to 4096 residues:
+#
+#     reserved peaks at 23.53 GiB instead of 41.73
+#     three trims instead of ten
+#     and the 4096 request got FASTER, 3.235 s against 7.089 s, because the
+#     hoarded pool it no longer has to allocate out of was fragmented
+#
+# So 28.75 carries 5.2 GiB of headroom over anything measured, and is kept
+# where it is because a scheduler should not be churned for headroom it already
+# has. The budget is now a guarantee with arithmetic behind it rather than a
+# coincidence: a test fails if the slack or the residue limit moves without a
+# re-measurement.
 #
 # AND IT CORRECTS THIS MANIFEST'S OLD ATTRIBUTION. The 11.79 GiB that the
 # previous comment blamed on `[kit] mode = "off"` giving up the `pipe` lever is
 # the fp32 load staging -- but it is CACHED, not live, and `empty_cache` gives
-# it back. It was the allocator holding it, not the stock path needing it. That
-# is why the fallback column above tracks the prepared one to within 0.6 GiB
-# after its first request instead of sitting 11.79 GiB above it.
+# it back. It was the allocator holding it, not the stock path needing it. With
+# the trim in place the fallback's first request gives back 11.56 GiB and from
+# then on tracks the prepared path to within 0.6 GiB, instead of sitting
+# 11.79 GiB above it.
 #
 # What [weights] prepare is worth is therefore TIME and HOST memory, not card:
 # 14.5 s to ready against 143-162 s, and 2.02 GiB of host RSS against 37.05.
 #
-# Still nearly flat in the input: 4096 residues costs 2.06x what 76 does, and
-# the constant 6B parameter term dominates everything the input contributes.
-# Contrast openfold3 (3.6x) and rosettafold3 (3.7x), where an N^2 pair track
-# dominates instead.
+# Still nearly flat in the input: the live term grows from 11.99 GiB at 76
+# residues to 18.26 at 4096, 1.52x for 54x the input, because the constant 6B
+# parameter term dominates everything the input contributes. Contrast openfold3
+# (3.6x) and rosettafold3 (3.7x), where an N^2 pair track dominates instead.
 #
 # If flash-attn is ever built for this card and `exact` becomes reachable, the
 # kit's own `pipe` loader would do the prepare step's work instead -- re-measure,

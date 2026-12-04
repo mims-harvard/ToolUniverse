@@ -496,49 +496,66 @@ def _predict_one(req: dict) -> dict:
 
     if DEVICE == "cuda":
         body["peak_reserved_gib"] = round(torch.cuda.max_memory_reserved() / 2**30, 2)
+        # What this request actually had LIVE at its worst, against what the
+        # pool holds. The gap between the two is the discriminator the trim
+        # needs, and it is worth reporting whether or not a trim follows.
+        body["peak_allocated_gib"] = round(torch.cuda.max_memory_allocated() / 2**30, 2)
         trimmed = _trim_reserve()
         if trimmed:
             body["reserve_trimmed_gib"] = trimmed
     return body
 
 
-# The reserve this worker is allowed to hold between requests. MEASURED, and
-# the measurement is the reason this knob exists at all: `peak_reserved` is not
-# a property of the model, it is a property of the ORDER requests arrive in.
+# WHEN TO HAND CACHED BLOCKS BACK, and the quantity that decides it.
 #
-# Same worker, same 4096-residue ceiling, same card, prepared checkpoint:
+# `peak_reserved` is not a property of the model, it is a property of the ORDER
+# requests arrive in. Same worker, same 4096-residue ceiling, prepared
+# checkpoint, measured on the card in `verified_on`:
 #
 #     a long request early, then 20 mixed lengths   20.45 GiB, flat from #2 on
-#     strictly ascending 76 -> 4096                 42.08 GiB, still climbing
+#     strictly ascending 76 -> 4096                 41.7-42.1 GiB, still climbing
 #
-# Both are real traffic. The caching allocator never returns a block, and an
-# ascending run can never reuse the one it just filled, so it keeps both -- the
-# high number is hoarding, not need. Unbounded, no single declared budget can
-# be honest: the manifest's 28.75 under-reserved the ascending case by 13.3 GiB
-# and over-reserved the ordinary one by 8.3.
+# The caching allocator never returns a block and an ascending run can never
+# reuse the one it just filled, so it keeps both. The high number is HOARDING,
+# not need -- and unbounded it means no single declared budget can be honest:
+# 28.75 under-reserved the ascending case by 13 GiB, which is how an admission
+# gate lets in a job that does not fit.
 #
-# 20 GiB is chosen, not inherited: the weights rest at 12.28 and the largest
-# request this worker accepts (4096 residues) needs 8.09 GiB of activations on
-# top of them, measured from a clean allocator. 20 + 8.09 = 28.1, which is what
-# lets the manifest keep declaring 28.75 and makes that number a GUARANTEE
-# rather than the coincidence it was.
+# THE TRIGGER IS THE HOARD, NOT THE TOTAL, and that distinction is the whole
+# design. A first attempt released the cache whenever the reserve passed a
+# ceiling. It protected the ascending case and it also fired on every request
+# of a workload that was not hoarding at all -- eight consecutive 4096-residue
+# requests, whose reserve never grew past 20.37 GiB on its own, went from
+# 2.81-2.85 s each to 3.53-6.53 s, a mean of 5.011 s against 3.072 s, for
+# nothing. The cost was real and the protection bought zero.
 #
-# Releasing the cache when the hoard exceeds this ceiling makes one number
-# true. It costs the next large request its allocations back (measured below in
-# `reserve_trimmed_gib`); it cannot cost correctness, because a cached block
-# holds nothing live.
-RESERVE_CEILING_GIB = float(os.environ.get("TOOLUNIVERSE_ESMC_RESERVE_GIB") or 20.0)
+# So compare what the pool HOLDS against what the request actually had LIVE:
+#
+#     repeated 4096      reserved 20.37   live 18.26   hoard 2.11, flat
+#     ascending 76..4096 reserved 12.3->41.7  live 12.0->18.3  hoard 0.29->23.47
+#
+# The hoard separates the two patterns completely, and 18.26 GiB is what the
+# largest request this worker accepts actually needs in every pattern. A 4 GiB
+# slack is below the ascending run's 1600-residue rung (4.07) and above the
+# repeated workload's flat 2.11, so the hoarding case is caught from the point
+# it starts to matter and the steady one is never touched.
+RESERVE_SLACK_GIB = float(os.environ.get("TOOLUNIVERSE_ESMC_RESERVE_SLACK_GIB") or 4.0)
 
 
 def _trim_reserve() -> float:
-    """Give back cached blocks once the reserve passes the declared ceiling."""
-    if RESERVE_CEILING_GIB <= 0:
+    """Give cached blocks back when the pool holds far more than the work used.
+
+    Nothing live is ever released -- a cached block holds nothing -- so this
+    cannot affect an answer, only the time the next large allocation takes.
+    """
+    if RESERVE_SLACK_GIB <= 0:
         return 0.0
-    before = torch.cuda.memory_reserved()
-    if before <= RESERVE_CEILING_GIB * 2**30:
+    reserved = torch.cuda.memory_reserved()
+    live = torch.cuda.max_memory_allocated()
+    if reserved - live <= RESERVE_SLACK_GIB * 2**30:
         return 0.0
     torch.cuda.empty_cache()
-    freed = before - torch.cuda.memory_reserved()
+    freed = reserved - torch.cuda.memory_reserved()
     # The peak this request reported is already recorded; reset so the next
     # request's number describes the next request and not this hoard.
     torch.cuda.reset_peak_memory_stats()
