@@ -59,13 +59,29 @@ policy = "required"
 #          100      14.14 GiB
 #          200      15.07 GiB
 #          400      17.70 GiB
-#          800      25.28 GiB   <- the reference this budget declares
+#          800      24.42 GiB   (re-measured 2026-12-05: 24.16 GiB on a clean
+#                                allocator, 24.42 GiB reached by the ascending
+#                                ladder -- the 25.28 this line used to declare
+#                                reproduces)
+#         1200      38.30 GiB   <- the reference this budget declares
 #
+# The reading past 800 is why the figure below moved, and it moved by 13.0 GiB.
 # 800 residues costs 1.8x what 100 does, against openfold3's 2.9x, because the
-# constant ESMC term dominates. A host that will not fold past ~200 residues
-# can hold this provider in 16 GiB; one that accepts long chains budgets the
-# figure below and re-measures past 800.
-vram_budget_gb = 25.28
+# constant ESMC term dominates -- but the curve is not flat, and the one step
+# from 800 to 1200 adds 13.9 GiB by itself.
+#
+# That 38.3 GiB is LIVE need, not allocator hoarding. The reading is a single
+# request on a freshly started worker (3625 s), so there is no earlier block
+# for the allocator to be sitting on: `empty_cache` gives none of it back, and
+# the reserve-trim that bounds esmc's budget would do nothing here.
+#
+# A host that will not fold past ~200 residues can hold this provider in
+# 16 GiB. One that serves the envelope the tool accepts budgets the figure
+# below. Past 1200 the cost is UNMEASURED, and the shape above extrapolates
+# 2000 residues past this card's entire pool -- which is why esmfold2_tool.py
+# stops at the measured envelope instead of accepting an input whose cost
+# nobody has ever paid.
+vram_budget_gb = 38.3
 driver_min = 580
 driver_min_reason = "its pinned stack is CUDA 13.0 (torch 2.13.0+cu130)"
 shareable = true

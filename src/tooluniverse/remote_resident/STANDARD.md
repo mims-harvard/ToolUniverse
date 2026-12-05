@@ -409,11 +409,33 @@ quoted from the smoke would have under-budgeted a real request by 6x, and
 under-budgeting is precisely the failure multi-tenancy cannot absorb. So the
 manifest carries the ladder and names the row it declares:
 
-| model | 100 aa | 200 aa | 400 aa | 800 aa | declared at |
-| --- | --- | --- | --- | --- | --- |
-| OpenFold3 | 1.45 | 1.61 | 2.27 | 4.24 | 800 aa |
-| ESMFold2 | 14.14 | 15.07 | 17.70 | 25.28 | 800 aa |
-| RFdiffusion3 | 2.62 | 2.92 (1 design) | 12.49 (4 designs) | — | 400 aa, 4 designs |
+| model | 100 aa | 200 aa | 400 aa | 800 aa | 1200 aa | declared at |
+| --- | --- | --- | --- | --- | --- | --- |
+| OpenFold3 | 1.45 | 1.61 | 2.27 | 4.24 | — | 800 aa |
+| ESMFold2 | 13.12 | 13.63 | 15.49 | 24.42 | 38.30 | 1200 aa |
+| RFdiffusion3 | 2.62 | 2.92 (1 design) | 12.49 (4 designs) | — | — | 400 aa, 4 designs |
+
+**A ladder must reach the longest input the tool will accept.** ESMFold2's
+first four rungs above are the ones it shipped with, and they are reproducible:
+re-measured on 2026-12-05 the 800-residue rung reads 24.16 GiB on a clean
+allocator and 24.42 GiB at the top of an ascending run, against the 25.28 GiB
+it declared. The defect was not in any rung. It was that the ladder stopped at
+800 while `esmfold2_tool.py` accepted 2000, so every input between the two was
+served against a budget nobody had measured — and the tool's own refusal
+message said as much ("the provider's declared VRAM budget is measured at 800")
+without anything failing. One further rung settled it: **1200 residues costs
+38.30 GiB**, a 13.0 GiB under-declaration, which on a shared card is the
+admission gate waving a second resident in beside a provider that is about to
+take the pool. The other five folding providers already cap at the row they
+declare (800, or 400 for ColabFold); ESMFold2 was the one exception, and it is
+now capped at 1200 with `TOOLUNIVERSE_ESMFOLD2_MAX_RESIDUES` to raise it for
+whoever measures the next rung.
+
+The arithmetic a budget has to survive is therefore two-sided, and a manifest
+comment is not where it belongs: `tests/unit/test_esmfold2_vram_envelope.py`
+holds the ladder and fails if the declared figure stops covering the longest
+accepted input, or if the cap is raised to a length no rung measured. Both of
+those failures reproduce on the shipped values.
 
 **A ladder must run ascending, in a worker nothing larger has touched yet.**
 `peak_reserved_gib` is a running high-water mark in six of the eight workers
@@ -428,10 +450,15 @@ what an envelope needs. A new provider should NOT reset: a host adding budgets
 up needs the worker's worst case, and a per-request peak under-reports whatever
 the allocator pool has grown to.
 
-Reading the ladder is as useful as reading the number. ESMFold2 costs 1.8x
-going from 100 to 800 residues where OpenFold3 costs 2.9x, because almost all
-of ESMFold2's footprint is the constant ESMC-6B term; a host that will not fold
-past ~200 residues can hold it in 16 GiB rather than 26. RFdiffusion3's peak is
+Reading the ladder is as useful as reading the number — and reading only its
+flat part is how the gap above opened. ESMFold2 costs 1.9x going from 100 to
+800 residues where OpenFold3 costs 2.9x, because almost all of ESMFold2's
+footprint is the constant ESMC-6B term; a host that will not fold past ~200
+residues can hold it in 16 GiB rather than 39. But the constant term only
+dominates while the length term is small: the single step from 800 to 1200
+residues adds 13.9 GiB, more than the first four rungs put together, so the
+1.9x ratio describes the ladder's shape nowhere except inside the rungs that
+produced it. RFdiffusion3's peak is
 driven by length and barely by count — doubling designs at 400 residues adds
 5%. None of that is derivable from the architecture on paper; all of it comes
 from one held worker and seven requests.
@@ -440,8 +467,10 @@ from one held worker and seven requests.
 estimates made before measuring were off in different directions: OpenFold3 was
 budgeted at 16 GiB from weights-plus-pair-tensor arithmetic and measures 4.24,
 because the kit keeps far less of the trunk resident than the arithmetic
-assumed; ESMFold2 was budgeted at 16 GiB and measures 25.28. An estimate that
-is 3.8x high wastes a card; one that is 1.6x low overcommits it.
+assumed; ESMFold2 was budgeted at 16 GiB and measures 38.30 over the envelope
+it serves. An estimate that is 3.8x high wastes a card; one that is 2.4x low
+overcommits it. A measurement taken over the wrong envelope misleads in the
+same direction as a bad estimate, and carries more authority while doing it.
 
 `isolation` states what the deployment actually provides, never what one would
 like. The vocabulary deliberately excludes `mig`: the development box reports
