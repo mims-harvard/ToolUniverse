@@ -17,6 +17,16 @@ from .tool_registry import register_tool
 
 SCXA_BASE_URL = "https://www.ebi.ac.uk/gxa/sc/json"
 
+# EBI's edge returns HTTP 403 to the default python-requests User-Agent.
+# A browser-like User-Agent is required for programmatic JSON access.
+_HEADERS = {
+    "User-Agent": (
+        "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
+        "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+    ),
+    "Accept": "application/json",
+}
+
 
 @register_tool("SCExpressionAtlasTool")
 class SCExpressionAtlasTool(BaseTool):
@@ -69,7 +79,7 @@ class SCExpressionAtlasTool(BaseTool):
     def _list_experiments(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """List all single-cell RNA-seq experiments with optional filtering."""
         url = f"{SCXA_BASE_URL}/experiments"
-        response = requests.get(url, timeout=self.timeout)
+        response = requests.get(url, timeout=self.timeout, headers=_HEADERS)
         response.raise_for_status()
         raw = response.json()
 
@@ -180,7 +190,9 @@ class SCExpressionAtlasTool(BaseTool):
             url = f"{SCXA_BASE_URL}/experiments/{accession}/marker-genes/clusters"
             params = {"k": k}
 
-        response = requests.get(url, params=params, timeout=self.timeout)
+        response = requests.get(
+            url, params=params, timeout=self.timeout, headers=_HEADERS
+        )
         response.raise_for_status()
         raw = response.json()
 
@@ -258,7 +270,9 @@ class SCExpressionAtlasTool(BaseTool):
             params["species"] = species
 
         url = f"{SCXA_BASE_URL}/search"
-        response = requests.get(url, params=params, timeout=self.timeout)
+        response = requests.get(
+            url, params=params, timeout=self.timeout, headers=_HEADERS
+        )
         response.raise_for_status()
         raw = response.json()
 
