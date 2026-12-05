@@ -100,10 +100,15 @@ jobs:
       - name: Run tool sweep (live APIs, does not fail the job)
         id: sweep
         continue-on-error: true
+        # The dispatch input is passed through the environment, never
+        # interpolated into the script body, so a value containing shell
+        # metacharacters cannot inject commands.
+        env:
+          INPUT_PATTERN: ${{ github.event.inputs.pattern }}
         run: |
           PATTERN_ARG=""
-          if [ -n "${{ github.event.inputs.pattern }}" ]; then
-            PATTERN_ARG="--pattern ${{ github.event.inputs.pattern }}"
+          if [ -n "$INPUT_PATTERN" ]; then
+            PATTERN_ARG="--pattern $INPUT_PATTERN"
           fi
           # Tee to a per-shard log. The .md report is only written when the
           # shard finishes; the progress log is what survives a shard killed
