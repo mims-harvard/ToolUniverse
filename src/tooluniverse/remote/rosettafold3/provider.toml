@@ -153,7 +153,14 @@ policy = "required"
 # 800 residues costs 3.7x what 100 does, the same N^2-dominated shape as
 # openfold3 (3.6x) and unlike esmfold2 (1.8x, where a constant 6B term
 # dominates). A host that will not fold past 400 residues holds this in 6 GiB.
-# Past 800 it re-measures.
+# Past 800 it re-measures -- and since 2026-12-05 it has to, because
+# rosettafold3_tool.py now refuses past 800 polymer residues summed over the
+# spec's items and components (MEASURED_RESIDUES_TOTAL). Before that nothing
+# bounded length: 1 MB of spec text admitted a complex many times the
+# measured size while the gate reserved 13.25 GiB.
+# TOOLUNIVERSE_ROSETTAFOLD3_MAX_RESIDUES raises it after a measurement. The
+# check reads the JSON dialect; a CIF/PDB re-prediction is still bounded only
+# by the byte limits, which is a stated gap rather than a covered case.
 #
 # One caveat that is this kit's rather than ours: cuEquivariance cannot read a
 # GB10 through pynvml ("Failed to get GPU information from pynvml: Not
