@@ -23,8 +23,8 @@ import os
 import tempfile
 from typing import Any, Dict, List, Optional
 
-import certifi
 import requests
+from requests import certs as _requests_certs
 
 from .base_tool import BaseTool
 from .tool_registry import register_tool
@@ -71,13 +71,19 @@ _CA_BUNDLE_PATH: Optional[str] = None
 
 
 def _ca_bundle() -> str:
-    """Path to certifi's roots plus the GEANT intermediate Norine omits."""
+    """Path to the standard CA roots plus the GEANT intermediate Norine omits.
+
+    Uses ``requests.certs.where()`` for the root bundle rather than importing
+    certifi directly: requests (a declared dependency) re-exports the same
+    bundle path, so this keeps full TLS validation without relying on an
+    undeclared transitive import of certifi.
+    """
     global _CA_BUNDLE_PATH
     if _CA_BUNDLE_PATH and os.path.exists(_CA_BUNDLE_PATH):
         return _CA_BUNDLE_PATH
     fd, path = tempfile.mkstemp(prefix="norine_ca_", suffix=".pem")
     with os.fdopen(fd, "w") as fh:
-        with open(certifi.where()) as roots:
+        with open(_requests_certs.where()) as roots:
             fh.write(roots.read())
         fh.write("\n")
         fh.write(_GEANT_TLS_ECC_1_PEM)
