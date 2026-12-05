@@ -20,6 +20,7 @@ import requests
 from html import unescape
 from typing import Dict, Any, Optional, List
 from .base_tool import BaseTool
+from .http_utils import request_with_retry
 from .tool_registry import register_tool
 
 
@@ -155,7 +156,8 @@ class SiderTool(BaseTool):
         that a server-side failure is never mistaken for a missing record.
         """
         url = "{}/{}".format(SIDER_BASE_URL, path.lstrip("/"))
-        response = self.session.get(url, timeout=self.timeout)
+        # SIDER occasionally drops a connection; retry transient failures.
+        response = request_with_retry(self.session, "GET", url, timeout=self.timeout)
         status = response.status_code
         if status == 200:
             return response.text

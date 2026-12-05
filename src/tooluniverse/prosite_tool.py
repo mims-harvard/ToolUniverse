@@ -17,7 +17,7 @@ APIs used:
 
 - https://prosite.expasy.org/{accession}.txt (entry text format)
 - https://www.ebi.ac.uk/interpro/api/entry/prosite (search via InterPro)
-- https://prosite.expasy.org/cgi-bin/prosite/PSScan.cgi (sequence scanning)
+- https://prosite.expasy.org/cgi-bin/prosite/scanprosite/PSScan.cgi (sequence scanning)
 
 No authentication required.
 """
@@ -45,7 +45,11 @@ class PROSITETool(BaseTool):
 
     PROSITE_BASE_URL = "https://prosite.expasy.org"
     INTERPRO_BASE_URL = "https://www.ebi.ac.uk/interpro/api"
-    SCANPROSITE_URL = "https://prosite.expasy.org/cgi-bin/prosite/PSScan.cgi"
+    # ScanProsite's PSScan.cgi moved under a /scanprosite/ path; the old URL now
+    # answers 308 Permanent Redirect, which drops the multipart POST.
+    SCANPROSITE_URL = (
+        "https://prosite.expasy.org/cgi-bin/prosite/scanprosite/PSScan.cgi"
+    )
 
     def __init__(self, tool_config: Dict[str, Any]):
         super().__init__(tool_config)
