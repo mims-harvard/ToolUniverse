@@ -409,17 +409,113 @@ quoted from the smoke would have under-budgeted a real request by 6x, and
 under-budgeting is precisely the failure multi-tenancy cannot absorb. So the
 manifest carries the ladder and names the row it declares:
 
-| model | 100 aa | 200 aa | 400 aa | 800 aa | declared at |
-| --- | --- | --- | --- | --- | --- |
-| OpenFold3 | 1.45 | 1.61 | 2.27 | 4.24 | 800 aa |
-| ESMFold2 | 14.14 | 15.07 | 17.70 | 25.28 | 800 aa |
-| RFdiffusion3 | 2.62 | 2.92 (1 design) | 12.49 (4 designs) | — | 400 aa, 4 designs |
+| model | 100 aa | 200 aa | 400 aa | 800 aa | 1200 aa | declared at |
+| --- | --- | --- | --- | --- | --- | --- |
+| OpenFold3 | 1.45 | 1.61 | 2.27 | 4.24 | — | 800 aa |
+| ESMFold2 | 13.12 | 13.63 | 15.49 | 24.42 | 38.30 | 1200 aa |
+| RFdiffusion3 | 2.62 | 2.92 (1 design) | 12.49 (4 designs) | — | — | 400 aa, 4 designs |
+
+**A ladder must reach the longest input the tool will accept.** ESMFold2's
+first four rungs above are the ones it shipped with, and they are reproducible:
+re-measured on 2026-12-05 the 800-residue rung reads 24.16 GiB on a clean
+allocator and 24.42 GiB at the top of an ascending run, against the 25.28 GiB
+it declared. The defect was not in any rung. It was that the ladder stopped at
+800 while `esmfold2_tool.py` accepted 2000, so every input between the two was
+served against a budget nobody had measured — and the tool's own refusal
+message said as much ("the provider's declared VRAM budget is measured at 800")
+without anything failing. One further rung settled it: **1200 residues costs
+38.30 GiB**, a 13.0 GiB under-declaration, which on a shared card is the
+admission gate waving a second resident in beside a provider that is about to
+take the pool. The other five folding providers already cap at the row they
+declare (800, or 400 for ColabFold); ESMFold2 was the one exception, and it is
+now capped at 1200 with `TOOLUNIVERSE_ESMFOLD2_MAX_RESIDUES` to raise it for
+whoever measures the next rung.
+
+The arithmetic a budget has to survive is therefore two-sided, and a manifest
+comment is not where it belongs: `tests/unit/test_esmfold2_vram_envelope.py`
+holds the ladder and fails if the declared figure stops covering the longest
+accepted input, or if the cap is raised to a length no rung measured. Both of
+those failures reproduce on the shipped values.
+
+**The envelope is every axis the caller can set, not only length.** RFD4-Proteina
+is the second provider found declaring over a ladder that did not reach its own
+inputs -- 6.0 GiB from a single 100-residue rung, against 13.43 GiB measured at
+1024 residues -- and it carries an axis the folding providers do not: a
+per-request `inference_backend`. Both axes had to be measured, and neither could
+be derived from the other:
+
+| residues | native | bioir | surcharge | CUDA graph |
+| --- | --- | --- | --- | --- |
+| 100 | 1.90 | 2.73 | +0.83 | captured |
+| 400 | 4.00 | 5.21 | +1.21 | captured |
+| 512 | 4.67 | 5.91 | +1.24 | off |
+| 768 | 7.49 | 10.06 | +2.57 | off |
+| 1024 | 13.43 | **15.92** | +2.49 | off |
+
+The budget is read off the dearer column, because the caller picks the column.
+Two further results are what make this a rule rather than one provider's
+arithmetic. First, **a knob's name does not tell you whether it moves the
+card**: `num_replicates` reads like a batch dimension and is flat -- 1.89 GiB at
+one replicate and at eight, because the designs run in sequence -- while
+`inference_backend` moves the peak by up to 2.49 GiB. Second, **a delta measured
+at one rung is not the delta at another**: bioir's surcharge is +0.83 GiB at 100
+residues and +2.49 at 1024, three times as much, so a knob has to be measured at
+the top of the range it will be used over and not at the rung that is cheap to
+measure. Scaling the cheap rung's delta up the length axis would have
+under-declared by about 1.7 GiB on its own.
+
+**And the third: an explanation read out of a config file is a hypothesis, and
+the rung that tests it is the one at the boundary it predicts.** upstream
+captures a CUDA graph only under 512 tokens (`cuda_graph_max_tokens: 511`,
+"longer ones run the trunk eagerly"), which makes a retained graph pool the
+obvious account of a bioir surcharge -- and that account survived three rungs
+before it was tested. It does not survive the fourth: the surcharge is +1.21 at
+400 residues with a graph and +1.24 at 512 without one. Those are also the
+cleanest two comparisons in the ladder, 400 being a second request on both
+backends and 512 a first request on both, so the 0.03 GiB between them is not
+hiding inside the allocator noise that the 768 and 1024 deltas carry. The
+surcharge is real, it grows, and it is not attributed -- which is the honest
+state and the one the manifest records, because a wrong mechanism in a manifest
+is what the next person scales from.
+
+It also matters *which* backend a ceiling binds. Upstream refuses a design past
+its largest `compile_lengths` bucket -- `I=1025` raises "exceeds the largest
+bucket 1024" -- but `generate.py` sets `compile_lengths = None` for bioir, so
+the refusal does not exist on that path and `I=2048` passes the check. A
+provider reading "upstream caps this at 1024" out of a config and into its
+manifest inherits a ceiling that holds on one of the two routes it offers.
+A ceiling is a property of a code path, so the manifest records which path.
 
 **A ladder must run ascending, in a worker nothing larger has touched yet.**
-`peak_reserved_gib` is a running high-water mark in six of the eight workers
-written so far; only Boltz-2 and Enformer reset it per request through
-`on_reset`, so the same field means two different things across providers and
-their records are not directly comparable. The consequence for measurement is
+`peak_reserved_gib` means two different things across providers, so their
+records are not directly comparable. This paragraph used to say "six of the eight
+workers written so far; only Boltz-2 and Enformer reset it per request", which
+was accurate when written and became wrong by addition -- the majority now reset
+per request. **A count of providers is the wrong thing to write down here**, for
+the same reason the rest of this section is about: it decays silently with every
+provider added, and the next reader cannot tell. So the rule and the derivation,
+not the total:
+
+```sh
+# which workers rebase the peak per request, and which report a whole-life mark
+grep -l reset_peak_memory_stats src/tooluniverse/remote/*/resident/*_resident_worker.py
+```
+
+What matters is the membership of the second class, because those providers'
+figures answer "what does this worker hold now" rather than "what did this
+request cost": `esm_if1`, `gpnstar`, `opendde`, `progen2` and `carbonx` report an
+un-reset torch high-water mark and each says so in its own source, and the three
+JAX providers `af2ig`, `af3_jax` and `colabfold` report `peak_pool_bytes` from
+the BFC pool, which is not torch's number at all. Read the worker before
+comparing two providers' figures.
+
+Note also that resetting per request is not the same as isolating one:
+`reset_peak_memory_stats` rebases the counter on what the allocator ALREADY
+holds, so even a resetting worker's later requests carry pools cached for
+earlier shapes. rfd4_proteina's ladder measures that directly -- its 670- and
+768-residue rungs are the same padded shape and read 8.33 and 7.49 GiB, a third
+request against a second -- so 0.84 GiB is this card's carry-over at that size,
+and a rung's position in its worker belongs beside the rung. The consequence for measurement is
 concrete: taking esmc's ladder after a mixed-shape phase made its 100-residue
 rung read 24.44 GiB where a clean ascending session reads 24.08. Neither number
 is wrong — the first answers "what does this worker hold now", which is what a
@@ -428,10 +524,15 @@ what an envelope needs. A new provider should NOT reset: a host adding budgets
 up needs the worker's worst case, and a per-request peak under-reports whatever
 the allocator pool has grown to.
 
-Reading the ladder is as useful as reading the number. ESMFold2 costs 1.8x
-going from 100 to 800 residues where OpenFold3 costs 2.9x, because almost all
-of ESMFold2's footprint is the constant ESMC-6B term; a host that will not fold
-past ~200 residues can hold it in 16 GiB rather than 26. RFdiffusion3's peak is
+Reading the ladder is as useful as reading the number — and reading only its
+flat part is how the gap above opened. ESMFold2 costs 1.9x going from 100 to
+800 residues where OpenFold3 costs 2.9x, because almost all of ESMFold2's
+footprint is the constant ESMC-6B term; a host that will not fold past ~200
+residues can hold it in 16 GiB rather than 39. But the constant term only
+dominates while the length term is small: the single step from 800 to 1200
+residues adds 13.9 GiB, more than the first four rungs put together, so the
+1.9x ratio describes the ladder's shape nowhere except inside the rungs that
+produced it. RFdiffusion3's peak is
 driven by length and barely by count — doubling designs at 400 residues adds
 5%. None of that is derivable from the architecture on paper; all of it comes
 from one held worker and seven requests.
@@ -440,8 +541,10 @@ from one held worker and seven requests.
 estimates made before measuring were off in different directions: OpenFold3 was
 budgeted at 16 GiB from weights-plus-pair-tensor arithmetic and measures 4.24,
 because the kit keeps far less of the trunk resident than the arithmetic
-assumed; ESMFold2 was budgeted at 16 GiB and measures 25.28. An estimate that
-is 3.8x high wastes a card; one that is 1.6x low overcommits it.
+assumed; ESMFold2 was budgeted at 16 GiB and measures 38.30 over the envelope
+it serves. An estimate that is 3.8x high wastes a card; one that is 2.4x low
+overcommits it. A measurement taken over the wrong envelope misleads in the
+same direction as a bad estimate, and carries more authority while doing it.
 
 `isolation` states what the deployment actually provides, never what one would
 like. The vocabulary deliberately excludes `mig`: the development box reports

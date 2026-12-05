@@ -96,8 +96,16 @@ identically in a bare process with no part of this provider involved, so it is
 the model on this input and not a defect in the path -- but a caller must not
 read "verified" as a statement about the designs.
 
-Concurrency, recovery, long inputs, the bioir backend through this path, public
-publication and independent-caller isolation are untested."""
+Long inputs and the bioir backend were exercised on 2026-12-05, over this
+provider's own shipped worker on its unix socket rather than through the MCP
+endpoint: designs of 100, 200, 400, 512, 670, 768 and 1024 residues on native
+and 100, 200, 400, 512, 768 and 1024 on bioir, each returning a design, and the
+peaks are the ladder under [gpu]. Design quality at those lengths is still
+unvalidated, and 1024 is where upstream's native path stops rather than where
+this provider does.
+
+Concurrency, recovery, public publication and independent-caller isolation
+remain untested."""
 
 [runtime]
 mode = "resident"
@@ -118,12 +126,102 @@ smoke_timeout_s = 3600.0
 
 [gpu]
 policy = "required"
-# Measured peaks were 1.86-1.90 GiB (native, 100 residues) and 2.73 GiB (bioir,
-# which holds a captured graph). The budget is deliberately above the largest
-# observation rather than fitted to it, and it is NOT a measured ceiling for
-# long inputs: upstream caps a design at 1024 tokens and the ladder here stops
-# at 100 residues. Raising the input ceiling means re-measuring first.
-vram_budget_gb = 6.0
+# RE-MEASURED 2026-12-05 OVER THE LENGTHS THIS PROVIDER ACTUALLY SERVES. The
+# figure below was 6.0, derived from a single 100-residue rung, and the comment
+# that stood here said so: "it is NOT a measured ceiling for long inputs ...
+# the ladder here stops at 100 residues". Nothing failed on that admission.
+# Peak reserved GiB, one design per request, `thinking_medium`, ascending in a
+# worker nothing larger had touched. The worker calls
+# `torch.cuda.reset_peak_memory_stats()` before each request, so a figure is
+# that request's high-water mark rather than the worker's whole life -- but the
+# reset rebases on what the allocator ALREADY HOLDS, so a later request still
+# carries pools cached for earlier shapes. `pos` is therefore part of each
+# reading, not bookkeeping: it is which request of its worker this was.
+#
+# | residues | native | pos | bioir | pos | delta | graph |
+# |----------|--------|-----|-------|-----|-------|-------|
+# |      100 |   1.90 | 1st |  2.73 | 3rd | +0.83 | on    |
+# |      200 |   2.26 | 1st |  3.22 | 1st | +0.96 | on    |
+# |      400 |   4.00 | 2nd |  5.21 | 2nd | +1.21 | on    |
+# |      512 |   4.67 | 1st |  5.91 | 1st | +1.24 | off   |
+# |      670 |   8.33 | 3rd |     - |   - |     - | off   |
+# |      768 |   7.49 | 2nd | 10.06 | 1st | +2.57 | off   |
+# |     1024 |  13.43 | 1st | 15.92 | 2nd | +2.49 | off   |
+#
+# So the old budget was not a margin; it was under the real cost from 400
+# residues up. The 670 rung alone is 2.33 GiB past it and the worst corner is
+# 9.92 GiB past it -- 2.65x. On a shared card that gap is the admission gate
+# reserving 6.0 and admitting a co-tenant beside a provider about to take two
+# thirds of the pool.
+#
+# THE LADDER IS NOT MONOTONE BETWEEN 670 AND 768, and that is not an error in
+# it. Upstream pads every request up to the smallest `compile_lengths` bucket
+# that fits, so 670 and 768 are the SAME SHAPE -- both run at I=768. The 8.33
+# was a third request in its worker and the 7.49 a second, so the 0.84 GiB
+# between them is the caching allocator carrying pools forward from earlier
+# shapes, not length. That figure is useful on its own: it is this ladder's own
+# noise floor, and it is why STANDARD takes a budget from the LATER requests
+# rather than the cleanest one (boltz: 4.31 -> 5.15 -> 5.54). The 15.92 below
+# is likewise a second request, which makes it an upper bound on live need --
+# the correct side to err on for a gate that reserves from the declaration.
+#
+# WHY THE BUDGET IS THE BIOIR COLUMN. `inference_backend` is a per-request
+# argument, so the caller picks the column; a budget may only be read off the
+# dearer one. bioir is dearer at every length measured on both, and the delta
+# GROWS with length -- 0.83 GiB at 100 residues against 2.49 at 1024, three
+# times as much -- so it could not have been carried up from the cheap rungs.
+# That is the load-bearing fact for the budget.
+#
+# WHAT THE `graph` COLUMN DOES NOT EXPLAIN. upstream captures a CUDA graph only
+# under 512 tokens (`cuda_graph_max_tokens: 511` in its shipped
+# inference.yaml; "longer ones run the trunk eagerly"), so the obvious reading
+# of a bioir surcharge is a retained graph pool. The rung that tests that
+# reading is the one either side of the cap, and it does not support it: the
+# delta is +1.21 at 400 residues with a graph and +1.24 at 512 without one.
+# Those two are also the cleanest comparison in the table -- 400 is a second
+# request on both backends and 512 is a FIRST request on both -- so the 0.03
+# GiB between them is not hiding inside the 0.84 GiB of allocator noise the way
+# the 768 and 1024 deltas are. Turning graph capture off changes nothing
+# measurable here.
+#
+# So the surcharge is not attributed. It is BioIR's trunk costing more than
+# torch's at the same shape, and widening with shape; the graph pool is not a
+# distinguishable part of it at these sizes. Recorded this way deliberately: an
+# explanation read out of a config file is a hypothesis, and the only reason
+# this one is known to be wrong is that a rung was measured at the boundary it
+# predicted a step at.
+#
+# WHAT 1024 IS, AND WHICH BACKEND IT BINDS. It is upstream's largest
+# `compile_lengths` bucket, and on the native backend it is an enforced
+# refusal, exercised directly against
+# `rfproteina.datapipes.schema.base.BatchedDataSample.get_max_lengths`:
+# I=1024 passes, I=1025 raises "Sample dimension I=1025 exceeds the largest
+# bucket 1024". IT DOES NOT BIND BIOIR. `generate.py` line 675 sets
+# `compile_lengths = None` when the backend is bioir -- "BioIR pads inside its
+# trunk and takes no buckets" -- so the bucket check never runs and I=2048
+# passes it. The native axis is therefore closed: the budget covers every
+# length upstream will serve. On bioir the budget covers every length that was
+# measured, and a longer bioir design runs outside it. Bounding that needs the
+# designed length, which lives in the input mmCIF's annotations rather than in
+# any tool argument, so it needs a reader in the model's environment -- named
+# as the open gap here rather than papered over, because the byte limit cannot
+# stand in for it: the smoke file encodes a 100-residue design in 2.5 KB, since
+# a de novo contig is one pseudo-residue (`_entity_poly_seq.mon_id  100-100`).
+#
+# THE REPLICATE AXIS IS FLAT, and the name does not tell you that.
+# `num_replicates` reads like a batch dimension; measured, 100 residues at 1
+# and at 8 replicates both peak at 1.89 GiB, because the designs run in
+# sequence -- 8 of them in 122.8 s against 65.4 s for the first alone, ~15 s
+# each warm. It multiplies the wall clock and not the card, so it does not
+# enter this budget. MAX_REPLICATES is 8 and 8 is what was measured.
+#
+# ONE OBSERVATION LEFT UNEXPLAINED, recorded rather than diagnosed. On the
+# first 1024-residue bioir attempt, with a cold BioIR/Triton kernel cache,
+# upstream logged "Generation complete!" after 957 s and the worker had sent no
+# reply 43 minutes later. It did not reproduce on a warm cache: the same corner
+# then returned in 956.0 s, which is the 15.92 above. `request_timeout_s` below
+# is what bounds that case today, at 7200 s.
+vram_budget_gb = 15.92
 driver_min = 580
 driver_min_reason = "its pinned stack is CUDA 13.2 (torch 2.14.1+cu132)"
 shareable = true
