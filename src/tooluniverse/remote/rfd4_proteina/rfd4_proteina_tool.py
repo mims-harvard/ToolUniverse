@@ -28,6 +28,43 @@ from tooluniverse.mcp_tool_registry import register_mcp_tool, start_mcp_server
 PROVIDER_DIR = os.path.dirname(os.path.abspath(__file__))
 
 MAX_REPLICATES = 8
+
+# THE ENVELOPE THE VRAM BUDGET IS MEASURED OVER, in designed residues. Peak
+# reserved runs with design length on BOTH backends, so the budget means
+# nothing without the length it was taken at. Measured 2026-12-05 on the card
+# in the manifest's verified_on, one request per length in a worker nothing
+# larger had touched: 1024 residues costs 13.43 GiB on native and 15.92 GiB on
+# bioir, against the 6.0 GiB this provider used to declare over a ladder that
+# stopped at 100 residues.
+MEASURED_RESIDUES_TOTAL = 1024
+
+# Upstream's largest `compile_lengths` bucket, and on the native backend it is
+# a real refusal rather than a convention -- exercised directly against
+# `rfproteina.datapipes.schema.base.BatchedDataSample.get_max_lengths`:
+#
+#   I=1024 -> ok
+#   I=1025 -> ValueError("Sample dimension I=1025 exceeds the largest bucket
+#             1024. Add a bucket >= 1025 (at inference, a longer value in
+#             `compile_lengths`) to run an input this long.")
+#
+# IT DOES NOT HOLD ON BIOIR. `generate.py` sets `compile_lengths = None` when
+# the backend is bioir -- "BioIR pads inside its trunk and takes no buckets" --
+# so the bucket check never runs and I=2048 passes it. A bioir design longer
+# than MEASURED_RESIDUES_TOTAL runs outside the measured envelope, and this
+# module cannot bound it: the design length lives in the input's mmCIF
+# annotations, not in any argument here, so bounding it needs a reader in the
+# model's environment. That is the named follow-up, not a thing this constant
+# pretends to have fixed.
+UPSTREAM_NATIVE_CEILING_RESIDUES = 1024
+
+# The replicate axis was measured FLAT, which a name like "replicates" does not
+# tell you: 100 residues at 1 and at 8 replicates both peak at 1.89 GiB,
+# because replicates run in sequence rather than as a batch dimension -- 8
+# designs in 122.8 s against 65.4 s for the first one alone. Raising
+# MAX_REPLICATES past this means re-measuring, and
+# tests/unit/test_rfd4_proteina_vram_envelope.py fails if it is raised without.
+MEASURED_REPLICATES = 8
+
 MAX_INPUT_BYTES = 8 * 1024 * 1024
 MAX_STRUCTURE_BYTES = 32 * 1024 * 1024
 
@@ -137,7 +174,11 @@ def _design(payload: Dict[str, Any], return_structures: bool) -> Dict[str, Any]:
                         "The annotated mmCIF text. An ordinary unannotated "
                         "structure is not a design specification and will be "
                         "refused. Upstream's examples/ directory has one per "
-                        "design shape."
+                        f"design shape. The provider's VRAM budget is measured "
+                        f"to {MEASURED_RESIDUES_TOTAL} designed residues; a "
+                        f"longer design is refused outright on the 'native' "
+                        f"backend and runs outside the measured envelope on "
+                        f"'bioir'."
                     ),
                 },
                 "num_replicates": {
@@ -162,10 +203,15 @@ def _design(payload: Dict[str, Any], return_structures: bool) -> Dict[str, Any]:
                 "inference_backend": {
                     "type": "string",
                     "description": (
-                        "'native' runs the workflow in torch; 'bioir' runs it "
-                        "through NVIDIA's BioNeMo Inference Runtime, which "
-                        "captures a CUDA graph. See this provider's README for "
-                        "what each measured on the verified card before "
+                        "'native' runs the workflow in torch; 'bioir' runs "
+                        "it through NVIDIA's BioNeMo Inference Runtime, which "
+                        "captures a CUDA graph for designs under 512 tokens "
+                        "and runs the trunk eagerly above that. 'bioir' is "
+                        "the dearer of the two in VRAM at every measured "
+                        f"length -- {MEASURED_RESIDUES_TOTAL} residues costs "
+                        "13.43 GiB on native and 15.92 on bioir -- and it is "
+                        "the one upstream applies no length ceiling to. See "
+                        "this provider's README for the full ladder before "
                         "choosing."
                     ),
                     "enum": list(BACKENDS),
