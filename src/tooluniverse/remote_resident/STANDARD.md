@@ -401,16 +401,34 @@ A ceiling is a property of a code path, so the manifest records which path.
 
 **A ladder must run ascending, in a worker nothing larger has touched yet.**
 `peak_reserved_gib` means two different things across providers, so their
-records are not directly comparable. The split was 6 of 8 when this was written
-and has since inverted: of the 33 resident workers today, **20 reset the peak
-per request** and 13 do not. Of the 13, seven report a peak anyway and each says
-in its own source that the figure is a running high-water mark (esm_if1,
-gpnstar, opendde, progen2, and the three JAX providers af2ig, af3_jax and
-colabfold, where the field is not torch's at all but `peak_pool_bytes` from the
-BFC pool); the remaining six report none. Read the worker before comparing two
-providers' numbers, and re-derive this count rather than trusting it -- it was
-accurate when written and became wrong by addition, which is how every stale
-figure in this document got that way. The consequence for measurement is
+records are not directly comparable. This paragraph used to say "six of the eight
+workers written so far; only Boltz-2 and Enformer reset it per request", which
+was accurate when written and became wrong by addition -- the majority now reset
+per request. **A count of providers is the wrong thing to write down here**, for
+the same reason the rest of this section is about: it decays silently with every
+provider added, and the next reader cannot tell. So the rule and the derivation,
+not the total:
+
+```sh
+# which workers rebase the peak per request, and which report a whole-life mark
+grep -l reset_peak_memory_stats src/tooluniverse/remote/*/resident/*_resident_worker.py
+```
+
+What matters is the membership of the second class, because those providers'
+figures answer "what does this worker hold now" rather than "what did this
+request cost": `esm_if1`, `gpnstar`, `opendde`, `progen2` and `carbonx` report an
+un-reset torch high-water mark and each says so in its own source, and the three
+JAX providers `af2ig`, `af3_jax` and `colabfold` report `peak_pool_bytes` from
+the BFC pool, which is not torch's number at all. Read the worker before
+comparing two providers' figures.
+
+Note also that resetting per request is not the same as isolating one:
+`reset_peak_memory_stats` rebases the counter on what the allocator ALREADY
+holds, so even a resetting worker's later requests carry pools cached for
+earlier shapes. rfd4_proteina's ladder measures that directly -- its 670- and
+768-residue rungs are the same padded shape and read 8.33 and 7.49 GiB, a third
+request against a second -- so 0.84 GiB is this card's carry-over at that size,
+and a rung's position in its worker belongs beside the rung. The consequence for measurement is
 concrete: taking esmc's ladder after a mixed-shape phase made its 100-residue
 rung read 24.44 GiB where a clean ascending session reads 24.08. Neither number
 is wrong — the first answers "what does this worker hold now", which is what a
