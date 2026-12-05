@@ -27,6 +27,7 @@ from typing import Any, Dict, List
 import requests
 
 from .base_tool import BaseTool
+from .http_utils import request_with_retry
 from .tool_registry import register_tool
 
 ENCORI_BASE = "https://rnasysu.com/encori/api/"
@@ -83,6 +84,10 @@ class ENCORITool(BaseTool):
     def __init__(self, tool_config: Dict[str, Any]):
         super().__init__(tool_config)
         self.timeout = tool_config.get("timeout", 30)
+        # ENCORI intermittently drops the connection mid-body or answers a
+        # transient error page; a shared session plus request_with_retry retries
+        # those (connection errors and 5xx) with backoff.
+        self.session = requests.Session()
         fields = tool_config.get("fields") or {}
         # Which ENCORI REST module this tool instance targets. When unset, the
         # tool keeps its original miRNA-target behaviour.
@@ -101,7 +106,9 @@ class ENCORITool(BaseTool):
         """
         url = ENCORI_BASE + endpoint
         try:
-            resp = requests.get(url, params=params, timeout=self.timeout)
+            resp = request_with_retry(
+                self.session, "GET", url, params=params, timeout=self.timeout
+            )
         except requests.exceptions.Timeout:
             return {"error": f"ENCORI API timed out after {self.timeout}s"}
         except requests.exceptions.RequestException as e:

@@ -302,6 +302,7 @@ def request_with_retry(
     headers: Optional[Mapping[str, str]] = None,
     json: Any = None,
     data: Any = None,
+    files: Any = None,
     timeout: Optional[float] = None,
     retry_statuses: RetryStatuses = (408, 429, 500, 502, 503, 504),
     max_attempts: int = 3,
@@ -343,6 +344,7 @@ def request_with_retry(
                 headers=with_user_agent(headers),
                 json=json,
                 data=data,
+                files=files,
                 timeout=timeout,
             )
 

@@ -11,6 +11,7 @@ except ImportError:  # pragma: no cover - optional dependency
     HAS_NETWORKX = False
 from .base_tool import BaseTool
 from .extras import install_hint
+from .http_utils import request_with_retry
 from .tool_registry import register_tool
 from .logging_config import get_logger
 
@@ -47,6 +48,9 @@ class EnrichrTool(BaseTool):
         # Constants
         self.enrichr_url = "https://maayanlab.cloud/Enrichr/addList"
         self.enrichment_url = "https://maayanlab.cloud/Enrichr/enrich"
+        # Enrichr rate-limits (HTTP 429) under load; a shared session plus
+        # request_with_retry gives every call exponential backoff.
+        self.session = requests.Session()
 
     def run(self, arguments):
         """Main entry point for the tool."""
@@ -91,7 +95,7 @@ class EnrichrTool(BaseTool):
         encoded_gene_name = urllib.parse.quote(gene_name)
         url = f"https://mygene.info/v3/query?q={encoded_gene_name}&fields=symbol,alias&species=human"
 
-        response = requests.get(url, timeout=30)
+        response = request_with_retry(self.session, "GET", url, timeout=30)
         if response.status_code != 200:
             return f"Error querying MyGene.info API: {response.status_code}"
 
@@ -146,7 +150,9 @@ class EnrichrTool(BaseTool):
             "list": (None, gene_list),
             "description": (None, f"Gene list for {gene_list}"),
         }
-        response = requests.post(self.enrichr_url, files=payload, timeout=30)
+        response = request_with_retry(
+            self.session, "POST", self.enrichr_url, files=payload, timeout=30
+        )
 
         if not response.ok:
             return "Error submitting gene list to Enrichr"
@@ -165,7 +171,9 @@ class EnrichrTool(BaseTool):
             dict: The enrichment results.
         """
         query_string = f"?userListId={user_list_id}&backgroundType={library}"
-        response = requests.get(self.enrichment_url + query_string, timeout=60)
+        response = request_with_retry(
+            self.session, "GET", self.enrichment_url + query_string, timeout=60
+        )
 
         if not response.ok:
             return f"Error fetching enrichment results for {library}"

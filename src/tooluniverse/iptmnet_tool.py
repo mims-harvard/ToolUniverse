@@ -17,6 +17,7 @@ Reference: Huang et al., Bioinformatics 2018
 import requests
 from typing import Dict, Any
 from .base_tool import BaseTool
+from .http_utils import request_with_retry
 from .tool_registry import register_tool
 
 
@@ -95,7 +96,9 @@ class iPTMnetTool(BaseTool):
 
     def _fetch_protein_data(self, uniprot_id: str, endpoint: str) -> Dict[str, Any]:
         """Fetch data for a protein from iPTMnet. Returns parsed JSON or error dict."""
-        resp = self.session.get(
+        resp = request_with_retry(
+            self.session,
+            "GET",
             "{}/{}/{}".format(IPTMNET_BASE_URL, uniprot_id, endpoint),
             timeout=self.timeout,
         )
@@ -139,7 +142,9 @@ class iPTMnetTool(BaseTool):
         if ptm_type:
             params["ptm_type"] = ptm_type
 
-        resp = self.session.get(
+        resp = request_with_retry(
+            self.session,
+            "GET",
             "{}/search".format(IPTMNET_BASE_URL),
             params=params,
             timeout=self.timeout,
