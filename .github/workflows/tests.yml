@@ -6,6 +6,11 @@ on:
   pull_request:
     branches: [ main ]
 
+# Least privilege: these jobs only read the repo. An explicit block stops the
+# GITHUB_TOKEN from inheriting the repository's broader default scopes.
+permissions:
+  contents: read
+
 jobs:
   wheel-compatibility:
     name: Wheel smoke test (Python ${{ matrix.python-version }})

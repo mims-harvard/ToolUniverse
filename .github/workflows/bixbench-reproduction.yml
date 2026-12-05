@@ -11,6 +11,12 @@ on:
       - 'benchmarks/bixbench/**'
       - 'skills/devtu-benchmark-harness/scripts/run_eval.py'
       - '.github/workflows/bixbench-reproduction.yml'
+
+# Least privilege: this job only reads the repo. An explicit block stops the
+# GITHUB_TOKEN from inheriting the repository's broader default scopes.
+permissions:
+  contents: read
+
 jobs:
   offline-tests:
     runs-on: ubuntu-latest
