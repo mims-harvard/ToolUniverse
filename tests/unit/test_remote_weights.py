@@ -11,6 +11,8 @@ measured in the provider's own smoke, not here.
 import importlib.util
 import json
 import os
+import subprocess
+import sys
 import unittest
 from pathlib import Path
 
@@ -35,7 +37,45 @@ try:
 except Exception:  # noqa: BLE001 - the dev extra may not carry torch
     HAVE_TORCH = False
 
-W = _load_weights_module() if HAVE_TORCH else None
+# Unconditional, and that is the point. weights.py imports torch lazily, inside
+# the functions that need it, so the module and its constants load anywhere --
+# which is what lets a worker read it out of an environment ToolUniverse is not
+# installed in. CI is where it matters: ManifestWiringTests checks the manifest
+# against the loader's own DEFAULT_BAKE_ROOT and has to run with no torch at
+# all. Gating this on HAVE_TORCH made those three tests raise AttributeError on
+# a None instead of running.
+W = _load_weights_module()
+
+
+class TheLoaderNeedsNoTorchToBeREADTests(unittest.TestCase):
+    """The module's own claim, made checkable. If a module-level `import torch`
+    ever lands in weights.py, three manifest tests stop running in CI and start
+    failing on a None -- which is exactly what happened once."""
+
+    def test_the_module_loads_in_an_environment_with_no_torch(self):
+        path = SRC / "remote_resident" / "weights.py"
+        program = (
+            "import importlib.abc, importlib.util, sys\n"
+            "class Block(importlib.abc.MetaPathFinder):\n"
+            "    def find_spec(self, name, *a):\n"
+            "        if name == 'torch' or name.startswith('torch.'):\n"
+            "            raise ImportError('torch is blocked for this test')\n"
+            "        return None\n"
+            "sys.meta_path.insert(0, Block())\n"
+            "sys.modules.pop('torch', None)\n"
+            f"spec = importlib.util.spec_from_file_location('w', r'{path}')\n"
+            "mod = importlib.util.module_from_spec(spec)\n"
+            "spec.loader.exec_module(mod)\n"
+            "assert 'torch' not in sys.modules, 'weights.py imported torch at module level'\n"
+            "print(mod.DEFAULT_BAKE_ROOT)\n"
+        )
+        done = subprocess.run(
+            [sys.executable, "-I", "-c", program],
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(done.stdout.strip(), W.DEFAULT_BAKE_ROOT)
 
 
 @unittest.skipUnless(HAVE_TORCH, "torch and safetensors are needed")
