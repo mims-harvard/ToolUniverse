@@ -51,6 +51,10 @@ from typing import Any, Dict, List, Optional
 from .manifest import ManifestError, ProviderManifest
 from .manifest import load as load_manifest
 
+# Only the location rule, which is pure stdlib. The rest of this module is
+# loaded by path inside a provider's own environment, never imported here.
+from .weights import default_bake_dir
+
 EXIT_OK, EXIT_FAILED, EXIT_USAGE, EXIT_REFUSED, EXIT_NO_ACCELERATOR = 0, 1, 2, 3, 5
 
 # Three verbs, as the kits use them: OK is done, REFUSED is "this does not match
@@ -1347,6 +1351,165 @@ def _what_it_produced(
     return matched, ""
 
 
+def step_prepare(manifest: ProviderManifest) -> StepResult:
+    """Convert the verified checkpoint into what the worker actually runs.
+
+    Named `step_prepare`, not `step_prepare_weights`: `run_setup` resolves
+    `--only` by stripping `step_` off this function's name, so the function
+    name, the name the result reports and the name the CLI offers all have to
+    be the same word. They were not, and the step was unreachable from
+    `--only` until a test compared the two lists.
+
+    Separate from `weights` on purpose, and ordered after it. `weights` obtains
+    the published bytes and proves they are at their pins; this reads them and
+    writes something else. The certified files are never touched, so a later
+    `tu remote setup` re-verifies the same digests, and deleting the prepared
+    directory only costs the conversion again.
+
+    WHY A SETUP STEP AND NOT A START. Because it is the same work either way
+    and only one of the two places pays for it once. ESM C publishes 23.66 GiB
+    of fp32 and runs in bf16; converting on the fly cost 143-162 s and 37 GiB
+    of host memory at EVERY start, and the host memory is the part that matters:
+    it makes a starting worker the largest process on the machine, and the page
+    cache that reading leaves behind fragments the zone the admission gate then
+    refuses the next start on. Prepared once, measured through the provider's
+    own socket: 11.83 GiB on disk, 3.4 s to load, 2.0 GiB of host memory,
+    nothing added to the page cache.
+
+    A provider whose published dtype and layout are already what it runs should
+    not declare `prepare` at all; this step then skips and says so.
+    """
+    t = time.time()
+    if not manifest.weights_prepare:
+        return StepResult(
+            "prepare",
+            SKIPPED,
+            "[weights] prepare is not declared, so this provider reads its "
+            "published checkpoint as published",
+            seconds=time.time() - t,
+        )
+    if manifest.weights and manifest.verify_weights(deep=False):
+        # Preparing from files that are not at their pins would bake whatever
+        # is there into an artifact nothing re-checks.
+        return StepResult(
+            "prepare",
+            REFUSED,
+            "the declared weights are not at their pins; nothing is prepared "
+            "from unverified bytes",
+            reason="prepare_weights_off_pin",
+            seconds=time.time() - t,
+        )
+    python = manifest.python_executable()
+    root = manifest.weights_root()
+    prepared = (
+        Path(manifest.weights_prepare_dir).expanduser()
+        if manifest.weights_prepare_dir
+        else default_bake_dir(manifest.slug)
+    )
+    env = dict(os.environ)
+    if root is not None and manifest.weights_root_env:
+        env[manifest.weights_root_env] = os.fspath(root)
+    if manifest.env_kind == "venv":
+        bin_dir = str(Path(python).expanduser().absolute().parent)
+        env["PATH"] = bin_dir + (os.pathsep + env["PATH"] if env.get("PATH") else "")
+    # The shared loader/baker is reached by path, the same way the worker
+    # reaches worker_base: the provider's environment holds its own pinned
+    # stack and nothing of this package.
+    env["TOOLUNIVERSE_REMOTE_WEIGHTS"] = os.fspath(
+        Path(__file__).resolve().parent / "weights.py"
+    )
+    out = _run(
+        [
+            "bash",
+            "-c",
+            manifest.weights_prepare.format(
+                python=python,
+                weights_root=os.fspath(root) if root else "",
+                prepared=os.fspath(prepared),
+                # The provider's own directory, so a prepare script can ship
+                # beside the manifest that declares it rather than being
+                # reached through an installed package the provider's
+                # environment deliberately does not have.
+                provider_dir=os.fspath(manifest.directory),
+                kit=os.fspath(kit_checkout(manifest) or ""),
+                slug=manifest.slug,
+            ),
+        ],
+        env=env,
+        timeout=manifest.weights_prepare_timeout_s,
+    )
+    tail = _tail(out.stderr or out.stdout, 10)
+    if out.returncode == 3:
+        # The kits' own vocabulary, which STANDARD.md section 8 adopts: 3 is
+        # "refused, and here is the fix", 1 is "it broke".
+        return StepResult(
+            "prepare",
+            REFUSED,
+            "the declared prepare command refused (exit 3); its own words follow",
+            reason="prepare_weights_refused",
+            lines=tail,
+            seconds=time.time() - t,
+        )
+    if out.returncode != 0:
+        return StepResult(
+            "prepare",
+            FAILED,
+            f"the declared prepare command exited {out.returncode}",
+            reason="prepare_weights_failed",
+            lines=tail,
+            seconds=time.time() - t,
+        )
+    # The command's own last line of stdout is a JSON object, which is how it
+    # reports whether it did anything. A command that does not say is not an
+    # error -- the artifact on disk is the thing that counts -- but the step
+    # reads the artifact rather than taking the exit code's word for it.
+    verdict, said = OK, ""
+    for line in reversed((out.stdout or "").strip().splitlines()):
+        line = line.strip()
+        if line.startswith("{") and line.endswith("}"):
+            try:
+                said = json.loads(line).get("status", "")
+            except ValueError:
+                said = ""
+            break
+    if said == "present":
+        verdict = PRESENT
+    man = _read_prepared_manifest(prepared)
+    if man is None:
+        return StepResult(
+            "prepare",
+            FAILED,
+            f"the prepare command exited 0 but wrote no manifest under {prepared}",
+            reason="prepare_weights_no_manifest",
+            lines=tail,
+            seconds=time.time() - t,
+        )
+    saved = ""
+    if man.get("source_bytes"):
+        saved = (
+            f", {man['bytes'] / man['source_bytes'] * 100:.0f}% of the "
+            f"{man['source_bytes'] / 2**30:.2f} GiB published"
+        )
+    return StepResult(
+        "prepare",
+        verdict,
+        f"{man.get('tensors')} tensors, {man.get('bytes', 0) / 2**30:.2f} GiB "
+        f"{man.get('dtype')} under {prepared}{saved}",
+        lines=tail,
+        seconds=time.time() - t,
+    )
+
+
+def _read_prepared_manifest(prepared: Path):
+    p = Path(prepared) / "baked.json"
+    if not p.is_file():
+        return None
+    try:
+        return json.loads(p.read_text())
+    except (OSError, ValueError):
+        return None
+
+
 def step_smoke(manifest: ProviderManifest) -> StepResult:
     """Run the model once, under a deadline, and record what this machine did.
 
@@ -1486,7 +1649,14 @@ def step_smoke(manifest: ProviderManifest) -> StepResult:
 
 
 # --------------------------------------------------------------------- driver
-STEPS = (step_preflight, step_environment, step_kit, step_weights, step_smoke)
+STEPS = (
+    step_preflight,
+    step_environment,
+    step_kit,
+    step_weights,
+    step_prepare,
+    step_smoke,
+)
 # A container image is built FROM the kit's recipe, so for those providers the
 # checkout has to come first. Everything else keeps the declared order.
 CONTAINER_STEPS = (step_preflight, step_kit, step_environment, step_weights, step_smoke)

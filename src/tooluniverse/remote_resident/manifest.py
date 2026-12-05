@@ -121,7 +121,27 @@ _SECTIONS = {
         "network",
         "work_root",
     },
-    "weights": {"root_env", "root_default", "files", "fetch"},
+    "weights": {
+        "root_env",
+        "root_default",
+        "files",
+        "fetch",
+        # A one-time, install-time transform of the FETCHED checkpoint into the
+        # layout and dtype the worker actually runs. Distinct from `fetch`,
+        # which obtains the published bytes and must not alter them: this runs
+        # after the pins are verified and writes somewhere else, so the
+        # certified files stay byte-identical and re-verifiable.
+        #
+        # Why a provider needs this at all: a checkpoint is published in the
+        # dtype its authors trained in and a model runs in the dtype its card
+        # prefers, and closing that gap at every start costs the fleet more
+        # than any kernel. ESM C publishes 23.66 GiB of fp32, runs in bf16, and
+        # paid 143-162 s and 37 GiB of host memory per start to convert on the
+        # fly. Prepared once: 11.83 GiB, 3.4 s, 2.0 GiB.
+        "prepare",
+        "prepare_dir",
+        "prepare_timeout_s",
+    },
     "kit": {
         "upstream",
         "commit",
@@ -304,6 +324,9 @@ class ProviderManifest:
     weights_root_env: Optional[str] = None
     weights_root_default: Optional[str] = None
     weights_fetch: Optional[str] = None
+    weights_prepare: Optional[str] = None
+    weights_prepare_dir: Optional[str] = None
+    weights_prepare_timeout_s: float = 3600.0
     weights: tuple = ()
     kit: Dict[str, Any] = field(default_factory=dict)
 
@@ -606,6 +629,9 @@ def load(path: os.PathLike | str) -> ProviderManifest:
         weights_root_env=wt.get("root_env"),
         weights_root_default=wt.get("root_default"),
         weights_fetch=wt.get("fetch"),
+        weights_prepare=wt.get("prepare"),
+        weights_prepare_dir=wt.get("prepare_dir"),
+        weights_prepare_timeout_s=float(wt.get("prepare_timeout_s", 3600.0)),
         weights=tuple(files),
         kit=dict(kit),
     )

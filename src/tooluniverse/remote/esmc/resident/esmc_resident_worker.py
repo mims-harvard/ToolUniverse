@@ -133,6 +133,31 @@ def _load_worker_base():
 
 WB = _load_worker_base()
 
+
+def _load_weights_module():
+    """The shared checkpoint loader, by path, same rule as the worker base."""
+    import importlib.util
+
+    override = os.environ.get("TOOLUNIVERSE_REMOTE_WEIGHTS")
+    here = Path(__file__).resolve()
+    path = (
+        Path(override)
+        if override
+        else here.parents[3] / "remote_resident" / "weights.py"
+    )
+    if not path.is_file():
+        raise _refuse(
+            f"[esmc-resident] the shared weights module is not at {path} "
+            f"(set TOOLUNIVERSE_REMOTE_WEIGHTS to its path)"
+        )
+    spec = importlib.util.spec_from_file_location("_tu_weights", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+WTS = _load_weights_module()
+
 VARIANT = args.variant
 MODE = (os.environ.get("ESMC_OPT") or "off").strip().lower() or "off"
 # The weights are pinned and verified before this process starts; nothing is
@@ -147,24 +172,139 @@ import torch  # noqa: E402
 
 torch.set_grad_enabled(False)
 
+DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
+
+# ---------------------------------------------------------------------------
+# The baked checkpoint is decided BEFORE the model package is imported, and
+# that ordering is the point, not an accident.
+#
+# Allocating the 11.83 GiB device slab is 1.07 s of strictly serial cudaMalloc,
+# and importing `esm` is 3.7 s of CPU with the card idle. Starting the
+# allocation on a thread here and collecting it after the import below costs
+# nothing and was measured to take the weights step from 3.9 s to 2.5 s.
+#
+# Deciding this early is only possible because baked.json records the source
+# directory and each shard's size and mtime, so the staleness check is a stat
+# and does not need esm's hub resolver. See weights.baked_state.
+#
+# NOT taken under a kit mode: the `pipe` lever IS the kit's own device-side
+# weight loader, and two loaders is one too many. Under `off` -- the mode this
+# machine runs, because flash-attn is not importable here -- nothing is wrapped
+# and this path is the one that reads the weights.
+_baked_override = os.environ.get("TOOLUNIVERSE_ESMC_BAKED_DIR")
+BAKED_DIR = (
+    Path(_baked_override).expanduser()
+    if _baked_override
+    else WTS.default_bake_dir(f"esmc-{VARIANT}")
+)
+BAKED = None
+BAKED_WHY = ""
+PLAN = None
+PREFETCH = None
+if DEVICE != "cuda":
+    BAKED_WHY = f"device is {DEVICE}, not cuda"
+elif MODE not in ("", "off"):
+    BAKED_WHY = f"kit mode {MODE} brings its own loader"
+elif os.environ.get("TOOLUNIVERSE_ESMC_BAKED") == "0":
+    BAKED_WHY = "disabled by TOOLUNIVERSE_ESMC_BAKED=0"
+else:
+    BAKED, BAKED_WHY = WTS.baked_state(BAKED_DIR)
+    if BAKED is not None:
+        try:
+            PLAN = WTS.plan(BAKED)
+            PREFETCH = WTS.SlabPrefetch(PLAN.nbytes, DEVICE, chunk_mib=64, nbuf=3)
+        except Exception as exc:  # noqa: BLE001 - never fatal; stock still works
+            BAKED, PLAN, PREFETCH = None, None, None
+            BAKED_WHY = f"{type(exc).__name__}: {exc}"
+say(f"baked weights: {'yes' if BAKED else 'no'} -- {BAKED_WHY} (dir {BAKED_DIR})")
+
 # The kit's trigger is the top-level `esm` import: the finder fires on it and
 # runs esmc_opt.enable() before esm's own body executes.
 from esm.models.esmc import ESMC  # noqa: E402
 from esm.sdk.api import ESMProtein, LogitsConfig  # noqa: E402
 
-DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 say(
     f"imports done t={time.time() - T0:.1f}s torch={torch.__version__} "
     f"device={DEVICE} variant={VARIANT} mode={MODE}"
 )
 
+
+def _load_baked():
+    """The prepared checkpoint, or raise. The caller falls back to stock."""
+    from accelerate import init_empty_weights
+    from esm.models.esmc.compatibility import ESMC as _ESMCClient
+    from esm.models.esmc.model import EsmcForMaskedLM
+
+    _cfg = EsmcForMaskedLM.config_class.from_pretrained(str(BAKED.parent))
+    # EXACTLY what upstream passes: compatibility.ESMC.from_pretrained sends
+    # "flash_attention_2" if use_flash_attn else "sdpa", and use_flash_attn
+    # defaults to True -- which is the default the stock branch below keeps.
+    # The attention module then falls back to F.scaled_dot_product_attention by
+    # itself when flash-attn is not importable, as it is not on this card. This
+    # line is spelled out rather than left to a default because the value was
+    # one of three things wrongly suspected of moving the numbers before the
+    # real cause (a CPU-built rotary buffer) was found; aligning it to upstream
+    # is what keeps the output bit-identical.
+    _cfg.attn_implementation = "flash_attention_2"
+    # Built INSIDE torch.device: the rotary inv_freq buffers are computed with
+    # transcendentals, and computing them on the CPU instead of the card shifts
+    # every element of the output by ~1% on bitwise identical weights.
+    with torch.device(DEVICE), init_empty_weights():
+        _model = EsmcForMaskedLM(_cfg)
+    report = WTS.load_state_dict_from(BAKED, _model, device=DEVICE, prefetch=PREFETCH)
+    # Stock does this too: buffers that __init__ made in fp32 follow the
+    # parameters' dtype. The baked parameters are already bf16, so this is a
+    # no-op for them.
+    _model.to(torch.bfloat16)
+    return _ESMCClient(model=_model).eval(), report
+
+
+def _load_stock():
+    """Upstream's own call, with upstream's own defaults for everything else --
+    use_flash_attn stays True, which is both the library default and what the
+    kit's modes.load_call names for every mode and regime. Under a kit mode the
+    wrapper esmc_opt installed on this classmethod routes the load through the
+    pipe lever; under `off` nothing is wrapped and this is the stock load."""
+    return ESMC.from_pretrained(MODEL_NAME[VARIANT], device=torch.device(DEVICE)), {}
+
+
 _t = time.time()
-# Upstream's own call, with upstream's own defaults for everything else --
-# use_flash_attn stays True, which is both the library default and what the
-# kit's modes.load_call names for every mode and regime. Under a kit mode the
-# wrapper esmc_opt installed on this classmethod routes the load through the
-# pipe lever; under `off` nothing is wrapped and this is the stock load.
-CLIENT = ESMC.from_pretrained(MODEL_NAME[VARIANT], device=torch.device(DEVICE))
+LOAD_REPORT: dict = {}
+if BAKED is None:
+    CLIENT, LOAD_REPORT = _load_stock()
+else:
+    # THE PREPARED PATH FALLS BACK, IT DOES NOT FAIL. It asks for the whole
+    # 11.83 GiB in ONE allocation, which is what makes it fast and also what
+    # makes it the first thing to break: a single large block can be refused
+    # on a fragmented card while the stock path's many small ones still fit.
+    #
+    # Measured, not imagined. A worker started immediately after another one
+    # shut down died here with `CUDA error: out of memory` while the host had
+    # 100 GiB free -- the departing worker's 11.83 GiB had not been returned
+    # yet. A pool that restarts a provider does exactly that, so without this
+    # the fast path would turn a routine restart into a failed start.
+    #
+    # The guard around SlabPrefetch above cannot catch it: the allocation runs
+    # on a thread and the error surfaces later, at .wait().
+    try:
+        CLIENT, LOAD_REPORT = _load_baked()
+        say(
+            f"baked load {LOAD_REPORT.get('seconds')}s "
+            f"{LOAD_REPORT.get('gbps')} GB/s route={LOAD_REPORT.get('route')} "
+            f"direct={LOAD_REPORT.get('direct')} "
+            f"slab={LOAD_REPORT.get('slab_seconds')}s "
+            f"tensors={LOAD_REPORT.get('tensors')}"
+        )
+    except Exception as exc:  # noqa: BLE001 - any failure here has a stock path
+        BAKED_WHY = f"{type(exc).__name__}: {exc}"
+        say(f"the prepared checkpoint did not load, falling back: {BAKED_WHY}")
+        PREFETCH = None
+        if DEVICE == "cuda":
+            # Hand back whatever the failed attempt did manage to reserve, so
+            # the stock load is not starved by its remains.
+            torch.cuda.empty_cache()
+        BAKED = None
+        CLIENT, LOAD_REPORT = _load_stock()
 BUILD_S = time.time() - _t
 
 
@@ -356,7 +496,70 @@ def _predict_one(req: dict) -> dict:
 
     if DEVICE == "cuda":
         body["peak_reserved_gib"] = round(torch.cuda.max_memory_reserved() / 2**30, 2)
+        # What this request actually had LIVE at its worst, against what the
+        # pool holds. The gap between the two is the discriminator the trim
+        # needs, and it is worth reporting whether or not a trim follows.
+        body["peak_allocated_gib"] = round(torch.cuda.max_memory_allocated() / 2**30, 2)
+        trimmed = _trim_reserve()
+        if trimmed:
+            body["reserve_trimmed_gib"] = trimmed
     return body
+
+
+# WHEN TO HAND CACHED BLOCKS BACK, and the quantity that decides it.
+#
+# `peak_reserved` is not a property of the model, it is a property of the ORDER
+# requests arrive in. Same worker, same 4096-residue ceiling, prepared
+# checkpoint, measured on the card in `verified_on`:
+#
+#     a long request early, then 20 mixed lengths   20.45 GiB, flat from #2 on
+#     strictly ascending 76 -> 4096                 41.7-42.1 GiB, still climbing
+#
+# The caching allocator never returns a block and an ascending run can never
+# reuse the one it just filled, so it keeps both. The high number is HOARDING,
+# not need -- and unbounded it means no single declared budget can be honest:
+# 28.75 under-reserved the ascending case by 13 GiB, which is how an admission
+# gate lets in a job that does not fit.
+#
+# THE TRIGGER IS THE HOARD, NOT THE TOTAL, and that distinction is the whole
+# design. A first attempt released the cache whenever the reserve passed a
+# ceiling. It protected the ascending case and it also fired on every request
+# of a workload that was not hoarding at all -- eight consecutive 4096-residue
+# requests, whose reserve never grew past 20.37 GiB on its own, went from
+# 2.81-2.85 s each to 3.53-6.53 s, a mean of 5.011 s against 3.072 s, for
+# nothing. The cost was real and the protection bought zero.
+#
+# So compare what the pool HOLDS against what the request actually had LIVE:
+#
+#     repeated 4096      reserved 20.37   live 18.26   hoard 2.11, flat
+#     ascending 76..4096 reserved 12.3->41.7  live 12.0->18.3  hoard 0.29->23.47
+#
+# The hoard separates the two patterns completely, and 18.26 GiB is what the
+# largest request this worker accepts actually needs in every pattern. A 4 GiB
+# slack is below the ascending run's 1600-residue rung (4.07) and above the
+# repeated workload's flat 2.11, so the hoarding case is caught from the point
+# it starts to matter and the steady one is never touched.
+RESERVE_SLACK_GIB = float(os.environ.get("TOOLUNIVERSE_ESMC_RESERVE_SLACK_GIB") or 4.0)
+
+
+def _trim_reserve() -> float:
+    """Give cached blocks back when the pool holds far more than the work used.
+
+    Nothing live is ever released -- a cached block holds nothing -- so this
+    cannot affect an answer, only the time the next large allocation takes.
+    """
+    if RESERVE_SLACK_GIB <= 0:
+        return 0.0
+    reserved = torch.cuda.memory_reserved()
+    live = torch.cuda.max_memory_allocated()
+    if reserved - live <= RESERVE_SLACK_GIB * 2**30:
+        return 0.0
+    torch.cuda.empty_cache()
+    freed = reserved - torch.cuda.memory_reserved()
+    # The peak this request reported is already recorded; reset so the next
+    # request's number describes the next request and not this hoard.
+    torch.cuda.reset_peak_memory_stats()
+    return round(freed / 2**30, 2) if freed > 0 else 0.0
 
 
 def _ready() -> dict:

@@ -49,7 +49,30 @@ four times, one worker held start to stop:
 This is the most extreme residency case of the ten providers and the arithmetic
 is worth stating: a per-request process would spend 141.7 s reading 23.7 GiB of
 weights to do 0.076 s of work. Held, it does the 0.076 s. Nothing here is a
-kernel optimisation; it is the difference between reading the model and not."""
+kernel optimisation; it is the difference between reading the model and not.
+
+RE-VERIFIED ON THE PREPARED CHECKPOINT ([weights] prepare), same card, same
+venv, same kit mode. The residency argument above is unchanged -- it is why the
+worker is held at all -- but the number it is quoted against moved, because a
+start no longer converts 23.66 GiB of fp32 on the way in. Measured through this
+worker's own socket, "ready" meaning it answers, page cache dropped on all
+seven files first:
+
+    prepared   14.5 s to ready, 2.02 GiB peak host RSS
+               (weights 3.4 s, 808 tensors, one device slab)
+    stock      143-162 s to ready, 37.05 GiB peak host RSS
+               (the fallback, same worker, same request, two cold runs)
+
+THE HOST MEMORY IS THE PART THAT BITES ON A SHARED BOX, not the seconds. 37 GiB
+of fp32 staging makes a starting worker the largest process on the machine, and
+a memory guard that kills the largest one when the host runs low will pick it.
+
+THE ANSWER IS THE SAME ANSWER. Three consecutive forwards on the 76-residue
+smoke input, on both paths: mean 0.001341007812499999, sum 3.432979999999998,
+absmax 12.06932, and the whole 2560-value mean_embedding hashes to the same
+4dfb358bd819e1f1. What changed is only how the bytes get to the card; see
+remote_resident/weights.py for the four separate causes that were measured and
+what each was worth."""
 
 [runtime]
 mode = "resident"
@@ -61,9 +84,11 @@ launch = "tooluniverse.remote_resident.kit_launch:build_command"
 # chooses the checkpoint, so it cannot come from the kit row; it is this
 # worker's own argument. 6b is the size whose weights [weights] declares.
 worker_args = ["--socket", "{socket}", "--slug", "{slug}", "--variant", "6b"]
-# Eleven files, 25.4 GiB, read once per process. ESMFold2 measured ~25 s of
-# start-up for the same checkpoint on this box; the ceiling is generous because
-# a cold page cache reads all of it from disk.
+# Eleven files, 25.4 GiB, read once per process -- on the STOCK path, which is
+# the fallback and still has to fit under this ceiling: measured 162.3 s to
+# answering, cold. On the prepared path a start reads 11.83 GiB with O_DIRECT
+# and answers in 14.5 s, so the ceiling is generous for the fallback and not
+# for the normal case.
 start_timeout_s = 1800.0
 request_timeout_s = 900.0
 idle_timeout_s = 900.0
@@ -76,31 +101,74 @@ output_keys = ["mean_embedding", "sequence_length"]
 
 [gpu]
 policy = "required"
-# MEASURED, and high for a reason this manifest has to state rather than let a
-# scheduler discover: this provider runs `[kit] mode = "off"`, and the lever it
-# gives up, `pipe`, is the kit's device-side weight loader. Stock ESM C stages
-# the 25.4 GiB fp32 checkpoint before casting to bf16; the kit's loader does
-# not. That is the whole of the 9.6 GiB gap between the derived reserve this
-# line replaces (14.5, which was an honest estimate OF `exact`) and the 24.07
-# measured here. If flash-attn is ever built for this card and `exact` becomes
-# reachable, this number should drop by roughly that much -- re-measure, do not
-# assume.
+# UNCHANGED AT 28.75, AND THAT IS THE POINT OF THE CHANGE AROUND IT. A draft of
+# [weights] prepare lowered this to 16.96, on a ladder that was correctly
+# measured and the wrong quantity. Re-measuring to the worker's OWN ceiling
+# (MAX_RESIDUES = 4096, not the 1600 the old ladder stopped at) showed what the
+# number really depends on:
 #
-# Ladder, one held worker, steady state, one sequence per request:
+#   prepared checkpoint, one held worker, peak reserved at the longest request
+#     a long request early, then 20 mixed lengths   20.45 GiB, flat from #2 on
+#     strictly ascending 76 -> 4096                 41.7-42.1 GiB, still climbing
 #
-#     residues   peak reserved
-#          100      24.08 GiB
-#          200      24.43 GiB
-#          400      25.05 GiB
-#          800      26.29 GiB
-#         1600      28.75 GiB   <- the reference this budget declares
+# PEAK RESERVED IS NOT A PROPERTY OF THE MODEL. It is a property of the order
+# requests arrive in: the caching allocator never returns a block, and an
+# ascending run can never reuse the one it just filled, so it keeps both. Both
+# orders are real traffic, so unbounded there is no single honest number --
+# 28.75 under-reserved the ascending case by 13 GiB, and an under-reserve is
+# how this card gets handed a job that does not fit.
 #
-# NEARLY FLAT, exactly as predicted and for the predicted reason: 1600 residues
-# costs 1.19x what 100 does, because the constant 6B parameter term dominates
-# everything the input contributes. Contrast openfold3 (3.6x) and rosettafold3
-# (3.7x), where an N^2 pair track dominates instead. A host can treat this
-# provider as a fixed ~29 GiB tenant for any single sequence it is likely to
-# see, which is unusual and useful.
+# WHAT THE WORK ACTUALLY NEEDS IS 18.26 GiB, and that figure does not move:
+# it is what a 4096-residue request has LIVE at its worst in every pattern
+# measured. Everything above it is the allocator's pool. So the worker hands
+# cached blocks back when the pool holds more than the work used plus a 4 GiB
+# slack (TOOLUNIVERSE_ESMC_RESERVE_SLACK_GIB), which separates the two patterns
+# completely:
+#
+#     repeated 4096       reserved 20.37       live 18.26       hoard 2.11 flat
+#     ascending 76..4096  reserved 12.3->41.7  live 12.0->18.3  hoard 0.3->23.5
+#
+# THE TRIGGER IS THE HOARD AND NOT THE TOTAL, which was learned the expensive
+# way. A first version released the cache whenever the reserve passed a
+# ceiling. It protected the ascending case and also fired on every request of a
+# workload that was not hoarding at all: eight consecutive 4096-residue
+# requests, whose reserve never grew past 20.37 GiB by itself, went from
+# 2.81-2.85 s each to 3.53-6.53 s -- a mean of 5.011 s against 3.072 s -- and
+# the trimming bought nothing. On the hoard the same workload trims zero times
+# and costs 3.013 s, which is the unbounded number.
+#
+# Re-measured with the hoard trigger, full ascending ladder to 4096 residues:
+#
+#     reserved peaks at 23.53 GiB instead of 41.73
+#     three trims instead of ten
+#     and the 4096 request got FASTER, 3.235 s against 7.089 s, because the
+#     hoarded pool it no longer has to allocate out of was fragmented
+#
+# So 28.75 carries 5.2 GiB of headroom over anything measured, and is kept
+# where it is because a scheduler should not be churned for headroom it already
+# has. The budget is now a guarantee with arithmetic behind it rather than a
+# coincidence: a test fails if the slack or the residue limit moves without a
+# re-measurement.
+#
+# AND IT CORRECTS THIS MANIFEST'S OLD ATTRIBUTION. The 11.79 GiB that the
+# previous comment blamed on `[kit] mode = "off"` giving up the `pipe` lever is
+# the fp32 load staging -- but it is CACHED, not live, and `empty_cache` gives
+# it back. It was the allocator holding it, not the stock path needing it. With
+# the trim in place the fallback's first request gives back 11.56 GiB and from
+# then on tracks the prepared path to within 0.6 GiB, instead of sitting
+# 11.79 GiB above it.
+#
+# What [weights] prepare is worth is therefore TIME and HOST memory, not card:
+# 14.5 s to ready against 143-162 s, and 2.02 GiB of host RSS against 37.05.
+#
+# Still nearly flat in the input: the live term grows from 11.99 GiB at 76
+# residues to 18.26 at 4096, 1.52x for 54x the input, because the constant 6B
+# parameter term dominates everything the input contributes. Contrast openfold3
+# (3.6x) and rosettafold3 (3.7x), where an N^2 pair track dominates instead.
+#
+# If flash-attn is ever built for this card and `exact` becomes reachable, the
+# kit's own `pipe` loader would do the prepare step's work instead -- re-measure,
+# do not assume, and do not stack the two.
 #
 # A host that switches to the 300m or 600m variant is in a completely different
 # budget (0.6 / 1.1 GiB of parameters), must fetch those weights, and must
@@ -141,6 +209,53 @@ root_default = "~/.esmfold2"
 # the parent of the HF cache (it appends /hf), and HF_HOME is the variable the
 # worker and every route actually read.
 fetch = "HF_HUB_OFFLINE=0 {python} -c \"from esm.models.hub import resolve_model_dir; print(resolve_model_dir('biohub/ESMC-6B'))\""
+
+# ONE-TIME CONVERSION, AT INSTALL, OF THE VERIFIED CHECKPOINT INTO WHAT THIS
+# PROVIDER ACTUALLY RUNS. The eleven files above stay byte-identical and
+# re-verifiable; this writes somewhere else and nothing reads it unless its own
+# manifest still matches those files' size and mtime.
+#
+# The gap it closes is published dtype against run dtype. The checkpoint is
+# fp32, 23.66 GiB; upstream's loader casts to bf16 for every non-CPU device,
+# which means stock stages the whole fp32 checkpoint in host memory at every
+# start and throws it away. That staging is exactly the 9.6 GiB the [gpu]
+# budget above blames on `mode = "off"`, and it is also most of the start time.
+#
+# MEASURED on the card in `verified_on`, through this worker's own socket, page
+# cache dropped on all seven files first, the worker's own 76-residue smoke,
+# output identical on both paths (mean 0.001341007812499999, three consecutive
+# forwards, mean_embedding sha256 4dfb358bd819e1f1):
+#
+#                             to ready   peak VRAM   host RSS
+#   stock, as published       143-162 s    24.07 GiB   37.05 GiB
+#   prepared, this route         14.5 s    12.28 GiB    2.02 GiB
+#
+# The peak VRAM column is the FIRST request only and is not the budget: see
+# [gpu], where re-measuring to the worker's 4096-residue ceiling showed the
+# reserve depends on request order, and what was done about it.
+#
+# Four separate causes, none of them compilation and none of them bandwidth:
+# the dtype on disk; 808 per-tensor allocations instead of one slab; an
+# unpinned mmap as the copy source (1.9 GB/s against 35 GiB/s pinned); and
+# buffered reads, which on this host are 5x slower than O_DIRECT *and* leave
+# the page cache that fragments the zone the admission gate refuses starts on.
+# One cold stock load was measured at 47.3 s instead of 11.6 s purely because
+# the kernel was compacting. remote_resident/weights.py carries the numbers.
+#
+# The conversion is 115 s once (40 s of it the write, the rest hashing the six
+# shards so this manifest records what it read) and 11.83 GiB of disk.
+prepare = "{python} {provider_dir}/prepare_weights.py --variant 6b --out {prepared}"
+# Where the worker looks by default: TOOLUNIVERSE_ESMC_BAKED_DIR overrides it,
+# and the worker falls back to the stock load whenever this is absent, stale,
+# or a kit mode is active -- the `pipe` lever is the kit's OWN device-side
+# loader and two loaders is one too many.
+# NOT under ~/.cache: that path tells other tools, and anyone short of disk,
+# that the contents are disposable. This artifact is regenerable in 90 s only
+# while the 23.66 GiB source is still present -- without it the bill is a 462 s
+# download -- and the conversion needs a 28 GiB host-memory peak that a smaller
+# machine cannot reach at all. A bake left in the old location is still read.
+prepare_dir = "~/model-weights/baked/esmc-6b"
+prepare_timeout_s = 1800.0
 
 # The eleven entries below are GENERATED from the kit's own stock/PINS.json
 # "weights"["biohub/ESMC-6B"] by a script, not transcribed. The six shards
