@@ -224,6 +224,13 @@ policy = "required"
 #          400       4.04 GiB
 #          800       9.21 GiB   <- the reference this budget declares
 #
+# ENFORCED since 2026-12-05: af3_torch_tool.py refuses past 800 polymer
+# residues (MEASURED_RESIDUES_TOTAL), counting chain copies, the way af3_jax
+# has from the start. Before that nothing bounded length -- 8 MB of fold
+# input admitted tens of thousands of residues against this 800-residue
+# figure. TOOLUNIVERSE_AF3_TORCH_MAX_RESIDUES raises it for whoever measures
+# the next rung, and vram_budget_gb has to move with it.
+#
 # 5.3x from 100 to 800: the steepest ladder on the standard, against
 # rosettafold3's 3.7x, openfold3's 3.6x, esmfold2's 1.8x and e1's 1.13x. The
 # AF3 architecture's pair track dominates and there is no large constant term

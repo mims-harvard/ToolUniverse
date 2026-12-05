@@ -36,6 +36,51 @@ PROVIDER_DIR = os.path.dirname(os.path.abspath(__file__))
 MAX_INPUT_BYTES = 8 * 1024 * 1024  # fold inputs carry their MSAs, so this is large
 MAX_STRUCTURE_BYTES = 32 * 1024 * 1024
 
+# The envelope this provider's VRAM reserve was MEASURED at. Ladder, one held
+# worker: 1.75 / 2.37 / 4.04 / 9.21 GiB at 100 / 200 / 400 / 800 polymer
+# residues -- 5.3x over 8x of length, the steepest on the standard, because the
+# pair track is N^2 and nothing here flattens it.
+#
+# Nothing bounded length before this: 8 MB of fold input admits tens of
+# thousands of residues against a figure measured at 800, and the pool's
+# admission gate reserves from that figure. af3_jax, the sibling
+# implementation of the same model, has carried MAX_RESIDUES_TOTAL = 800 from
+# the start; this is the same rule, and for the same reason it gives --
+# "a longer request needs the reserve re-measured rather than this limit
+# raised".
+MEASURED_RESIDUES_TOTAL = 800
+MAX_RESIDUES_TOTAL = int(
+    os.environ.get("TOOLUNIVERSE_AF3_TORCH_MAX_RESIDUES") or MEASURED_RESIDUES_TOTAL
+)
+_POLYMERS = ("protein", "dna", "rna")
+
+
+def _polymer_residues(sequences: Any) -> int:
+    """Polymer residues in an AlphaFold 3 fold input, counting chain copies.
+
+    `id` may be a list, which is the dialect's way of writing several copies of
+    one chain, and a copy costs what it weighs: a 400-residue homodimer is 800
+    tokens to the pair track, not 400. Ligands are not counted, which is the
+    same line af3_jax draws -- its limit is on polymer residues.
+    """
+    if not isinstance(sequences, list):
+        return 0
+    total = 0
+    for entry in sequences:
+        if not isinstance(entry, dict):
+            continue
+        for kind in _POLYMERS:
+            body = entry.get(kind)
+            if not isinstance(body, dict):
+                continue
+            sequence = body.get("sequence")
+            if not isinstance(sequence, str):
+                continue
+            ident = body.get("id")
+            copies = len(ident) if isinstance(ident, list) else 1
+            total += len(sequence.strip()) * max(copies, 1)
+    return total
+
 
 def _worker():
     from tooluniverse.remote_resident import backend
@@ -234,6 +279,21 @@ class AF3TorchPredictTool:
                 "error": (
                     f"'fold_input' declares dialect {parsed.get('dialect')!r}; "
                     f"this tool takes the 'alphafold3' dialect."
+                )
+            }
+
+        residues = _polymer_residues(parsed.get("sequences"))
+        if residues > MAX_RESIDUES_TOTAL:
+            return {
+                "error": (
+                    f"{residues} polymer residues exceeds this server's "
+                    f"{MAX_RESIDUES_TOTAL} limit, which is the envelope the "
+                    f"provider's 9.21 GiB VRAM reserve was measured at. The "
+                    f"pair track is N^2 and this ladder is the steepest on the "
+                    f"standard (5.3x over 8x of length), so a longer request "
+                    f"needs the reserve re-measured, not the limit raised. "
+                    f"Set TOOLUNIVERSE_AF3_TORCH_MAX_RESIDUES once you have "
+                    f"measured further, and raise vram_budget_gb with it."
                 )
             }
 

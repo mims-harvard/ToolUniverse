@@ -280,7 +280,7 @@ policy = "required"
 #    of the smaller terms.
 #  * The whole provider fits in under 5 GiB at 670 tokens, which makes it the
 #    cheapest generative provider on the standard by an order of magnitude
-#    (RFdiffusion3 declares 12.49 GiB, ESMFold2 25.28). A host can hold it
+#    (RFdiffusion3 declares 12.49 GiB, ESMFold2 38.3). A host can hold it
 #    resident beside almost anything.
 #
 # CROSS-CHECK worth recording: the kit's own CAPACITY_MULT comment reports a
