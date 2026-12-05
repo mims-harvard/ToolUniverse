@@ -23,6 +23,16 @@ from .tool_registry import register_tool
 GXA_BASE = "https://www.ebi.ac.uk/gxa"
 EBI_SEARCH_BASE = "https://www.ebi.ac.uk/ebisearch/ws/rest"
 
+# EBI's edge returns HTTP 403 to the default python-requests User-Agent.
+# A browser-like User-Agent is required for programmatic JSON access.
+_HEADERS = {
+    "User-Agent": (
+        "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
+        "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+    ),
+    "Accept": "application/json",
+}
+
 
 @register_tool("ExpressionAtlasTool")
 class ExpressionAtlasTool(BaseTool):
@@ -74,6 +84,7 @@ class ExpressionAtlasTool(BaseTool):
             f"{EBI_SEARCH_BASE}/atlas-experiments",
             params={"query": gene, "size": 100, "format": "json"},
             timeout=self.timeout,
+            headers=_HEADERS,
         )
         if search_resp.status_code == 200:
             for entry in search_resp.json().get("entries", []):
@@ -154,7 +165,7 @@ class ExpressionAtlasTool(BaseTool):
         try:
             # Step 1: Get all experiments from Expression Atlas
             all_url = f"{GXA_BASE}/json/experiments"
-            all_resp = requests.get(all_url, timeout=self.timeout)
+            all_resp = requests.get(all_url, timeout=self.timeout, headers=_HEADERS)
             all_resp.raise_for_status()
             all_data = all_resp.json()
             all_experiments = all_data.get("experiments", [])
@@ -286,7 +297,7 @@ class ExpressionAtlasTool(BaseTool):
         try:
             # Get all experiments
             url = f"{GXA_BASE}/json/experiments"
-            response = requests.get(url, timeout=self.timeout)
+            response = requests.get(url, timeout=self.timeout, headers=_HEADERS)
             response.raise_for_status()
             data = response.json()
 
@@ -404,7 +415,7 @@ class ExpressionAtlasTool(BaseTool):
 
             # Get full experiment catalog
             url = f"{GXA_BASE}/json/experiments"
-            response = requests.get(url, timeout=self.timeout)
+            response = requests.get(url, timeout=self.timeout, headers=_HEADERS)
             response.raise_for_status()
             data = response.json()
             all_experiments = data.get("experiments", [])
@@ -506,7 +517,7 @@ class ExpressionAtlasTool(BaseTool):
         try:
             url = f"{GXA_BASE}/json/experiments/{accession}"
 
-            response = requests.get(url, timeout=self.timeout)
+            response = requests.get(url, timeout=self.timeout, headers=_HEADERS)
             response.raise_for_status()
             data = response.json()
 

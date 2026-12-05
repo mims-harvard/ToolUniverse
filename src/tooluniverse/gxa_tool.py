@@ -17,6 +17,16 @@ from .base_tool import BaseTool
 
 GXA_BASE_URL = "https://www.ebi.ac.uk/gxa/json"
 
+# EBI's edge returns HTTP 403 to the default python-requests User-Agent.
+# A browser-like User-Agent is required for programmatic JSON access.
+_HEADERS = {
+    "User-Agent": (
+        "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
+        "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+    ),
+    "Accept": "application/json",
+}
+
 
 def _column(col: dict) -> dict:
     """One assay group: the condition, and which factor it varies.
@@ -123,7 +133,9 @@ class GxATool(BaseTool):
         if species:
             params["species"] = species
 
-        response = requests.get(url, params=params, timeout=self.timeout)
+        response = requests.get(
+            url, params=params, timeout=self.timeout, headers=_HEADERS
+        )
         response.raise_for_status()
         data = response.json()
 
@@ -208,7 +220,7 @@ class GxATool(BaseTool):
         url = f"{GXA_BASE_URL}/experiments/{accession}"
         # Feature-69A-003: the GxA /experiments/{accession} endpoint does NOT support
         # geneId filtering — the parameter is silently ignored. Apply client-side filter.
-        response = requests.get(url, timeout=self.timeout)
+        response = requests.get(url, timeout=self.timeout, headers=_HEADERS)
         response.raise_for_status()
         data = response.json()
 
@@ -345,7 +357,7 @@ class GxATool(BaseTool):
             }
 
         url = f"{GXA_BASE_URL}/experiments/{accession}"
-        response = requests.get(url, timeout=self.timeout)
+        response = requests.get(url, timeout=self.timeout, headers=_HEADERS)
         response.raise_for_status()
         data = response.json()
 
@@ -371,9 +383,7 @@ class GxATool(BaseTool):
                 # E-MTAB-2836, with columnGroupings empty. The conditions
                 # and the factor each varies were in the same reply, read by
                 # the sibling expression handler and dropped here.
-                "conditions": [
-                    _column(col) for col in data.get("columnHeaders", [])
-                ],
+                "conditions": [_column(col) for col in data.get("columnHeaders", [])],
                 "column_groupings": groupings,
                 "config": {
                     "disclaimer": config.get("disclaimer"),
