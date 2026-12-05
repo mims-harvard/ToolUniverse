@@ -10,8 +10,8 @@ them is most of a cold fold: measured on one card, three folds of an 89-residue
 chain in a held worker take 2.7 s, 1.1 s and 1.1 s. The same three folds in
 three processes would read 25.6 GiB three times. The cost of that speed is
 stated in the manifest rather than hidden -- 14.2 GiB reserved at rest, rising
-to 25.3 GiB at 800 residues -- because a host deciding what else fits on the
-card needs the number, not the reassurance.
+to 24.4 GiB at 800 residues and 38.3 GiB at 1200 -- because a host deciding
+what else fits on the card needs the number, not the reassurance.
 
 One variant per process is the kit's own rule, not ours; this provider serves
 `fast` (ESMFold2-Fast), which is what [runtime] worker_args pins.
@@ -27,7 +27,20 @@ from tooluniverse.mcp_tool_registry import register_mcp_tool, start_mcp_server
 
 PROVIDER_DIR = os.path.dirname(os.path.abspath(__file__))
 MAX_CHAINS = 8
-MAX_RESIDUES_TOTAL = 2000
+# The envelope the provider's declared VRAM budget is measured over. Measured,
+# one held worker, single chain: 13.12 / 13.63 / 15.49 / 24.42 / 38.30 GiB at
+# 100 / 200 / 400 / 800 / 1200 residues. The step from 800 to 1200 costs
+# 13.9 GiB on its own, so the cost at 2000 is both unmeasured and, on that
+# shape, past the whole pool of the card the manifest was verified on.
+#
+# Accepting an input whose cost nobody has measured is how one request takes a
+# shared host down, so the default stops where the measurement stops. An
+# operator who has measured further raises it here, in the environment, rather
+# than by editing this line -- and raises vram_budget_gb to match.
+MEASURED_RESIDUES_TOTAL = 1200
+MAX_RESIDUES_TOTAL = int(
+    os.environ.get("TOOLUNIVERSE_ESMFOLD2_MAX_RESIDUES") or MEASURED_RESIDUES_TOTAL
+)
 MAX_STRUCTURE_BYTES = 32 * 1024 * 1024
 _PROTEIN = set("ACDEFGHIKLMNPQRSTVWYXBZUO")
 
@@ -76,7 +89,9 @@ def _validate_chains(chains: Any) -> List[Dict[str, Any]]:
     if total > MAX_RESIDUES_TOTAL:
         raise ValueError(
             f"{total} residues exceeds this server's {MAX_RESIDUES_TOTAL} limit; "
-            f"the provider's declared VRAM budget is measured at 800."
+            f"the declared VRAM budget is measured to {MEASURED_RESIDUES_TOTAL} "
+            f"residues (38.3 GiB) and the cost beyond it is unmeasured. Set "
+            f"TOOLUNIVERSE_ESMFOLD2_MAX_RESIDUES only after measuring further."
         )
     return out
 
