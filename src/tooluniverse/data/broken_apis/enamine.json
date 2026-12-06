@@ -1,0 +1,21 @@
+{
+  "api_name": "Enamine Store / Enamine REAL compound API",
+  "base_url": "https://enaminestore.com/api/, https://new.enaminestore.com/api/, https://enamine.net/api/",
+  "failure_mode": "No usable public API: the documented Enamine Store API was withdrawn; the store front-end calls a non-public internal API host, and enamine.net/api/ returns 200 but serves the site's Joomla CMS API bootstrap, not compound data",
+  "root_cause": "Enamine never offered (or has withdrawn) a documented, keyless public REST API for catalogue/REAL-database search. enaminestore.com is a JavaScript app that talks to an undocumented internal API host it embeds in its HTML; enamine.net/api/ answers 200 but is the Joomla CMS API bootstrap PHP, with no compound endpoints. There is no endpoint a client can call to search compounds or libraries. Not a block or rate limit -- the interface simply does not exist publicly.",
+  "confirmed_broken_date": "2026-12-06",
+  "last_retry_date": "2026-12-06",
+  "retry_count": 3,
+  "github_issues": [],
+  "retry_after": "never",
+  "retry_notes": "Only revisit if Enamine publishes a documented public API. Check their developer/docs pages rather than probing hosts, since a 200 from enamine.net/api/ is the CMS bootstrap, not a compound API.",
+  "workaround": "Use PubChem (many Enamine compounds are deposited there) and the ChEMBL/BindingDB tools for purchasable/annotated chemistry. The Enamine_* operations stay registered and return an explicit 'no public API' error rather than a misleading failure.",
+  "investigation_notes": "enamine_tool.py documents the three hosts tried and why each is unusable; the operations were deliberately left returning explicit errors. Parked here so the retire decision and its evidence are recorded in one place.",
+  "tool_file": "enamine_tools.json:src/tooluniverse/enamine_tool.py",
+  "affected_tools": [
+    "Enamine_search_catalog",
+    "Enamine_get_compound",
+    "Enamine_search_smiles",
+    "Enamine_get_libraries"
+  ]
+}
