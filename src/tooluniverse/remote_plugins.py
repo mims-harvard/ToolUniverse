@@ -240,12 +240,17 @@ def load(
 class InstalledBySlug(Mapping):
     """``slug -> deployment`` over the catalogue plus what is installed.
 
-    A lazy ``Mapping`` rather than a dict built at import time, for one
-    measured reason: scanning entry points costs ~45 ms (importing
-    ``importlib.metadata`` is most of it), and ``import
-    tooluniverse.remote_runtime`` should not pay it to then do something
-    unrelated to providers.  The scan happens on the first lookup and is
-    cached for the process.
+    A lazy ``Mapping`` rather than a dict built at import time.  The scan
+    happens on the first lookup and is cached for the process.
+
+    Measured, because the first figure was misleading: in isolation the scan
+    costs ~45 ms, but ~37 ms of that is importing ``importlib.metadata``,
+    which is already in ``sys.modules`` by the time this module is imported.
+    The real per-process cost is **8.7 ms**, and ``tu --version`` shows no
+    regression against ``main`` (1.46-1.50 s versus 1.54-1.58 s, three runs
+    each).  So laziness is not buying a visible startup win here; it is
+    buying that ``import tooluniverse.remote_runtime`` has no side effect on
+    the installed-package metadata, which is the part worth keeping.
 
     It is a ``Mapping``, not a dict subclass, so that it cannot be mutated:
     the shipped catalogue is not something a caller gets to edit at runtime.

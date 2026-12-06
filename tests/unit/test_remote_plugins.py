@@ -540,10 +540,14 @@ def test_the_mapping_cannot_be_mutated():
 
 
 def test_the_scan_is_not_paid_until_the_first_lookup():
-    """Measured: the scan costs ~45 ms, mostly importing importlib.metadata.
+    """The scan must not happen until something asks for a provider.
 
-    ``import tooluniverse.remote_runtime`` should not pay that to then do
-    something unrelated to providers.
+    Measured: ~45 ms in isolation, but ~37 ms of that is importing
+    ``importlib.metadata``, which is already loaded by the time
+    ``remote_runtime`` is imported -- so the real per-process cost is 8.7 ms
+    and ``tu --version`` does not regress.  The property worth holding is
+    therefore not speed but that importing ``remote_runtime`` reads no
+    installed-package metadata at all.
     """
 
     calls = []
