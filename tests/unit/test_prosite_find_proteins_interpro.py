@@ -155,3 +155,27 @@ def test_profile_accession_is_tried_under_profile_first(monkeypatch):
     monkeypatch.setattr(prosite_tool.requests, "get", fake_get)
     _tool().run({"signature_ac": "PS50157"})
     assert "/entry/profile/PS50157/" in urls[0]
+
+
+def test_missing_signature_is_an_error(monkeypatch):
+    """No signature accession -> structured error before any network call."""
+    monkeypatch.setattr(
+        prosite_tool.requests,
+        "get",
+        lambda *a, **k: pytest.fail("should not call the network"),
+    )
+    result = _tool().run({})
+    assert result["status"] == "error"
+    assert "signature_ac" in result["error"]
+
+
+def test_invalid_signature_prefix_is_rejected(monkeypatch):
+    """A signature not starting with PS is rejected before any network call."""
+    monkeypatch.setattr(
+        prosite_tool.requests,
+        "get",
+        lambda *a, **k: pytest.fail("should not call the network"),
+    )
+    result = _tool().run({"signature_ac": "ZZ123"})
+    assert result["status"] == "error"
+    assert "PS" in result["error"]
