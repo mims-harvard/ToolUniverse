@@ -1,18 +1,18 @@
 """
-CellMarker 2.0 Tool
+CellMarker Tool
 
-Provides access to the CellMarker 2.0 database for querying curated
-cell type marker genes from single-cell RNA-seq and experimental studies.
+Provides access to the CellMarker database for querying curated cell type
+marker genes from single-cell RNA-seq and experimental studies.
 
-CellMarker 2.0 is a comprehensive database of cell type markers curated
-from >26,000 publications, covering >500 cell types across >400 tissue types
-for human and mouse.
+CellMarker is a comprehensive database of cell type markers curated from tens
+of thousands of publications, covering hundreds of cell types across hundreds
+of tissue types for human and mouse.
 
-The CellMarker 2.0 web site was restructured and no longer exposes the JSP
-search endpoints this tool previously scraped; the only public interface now is
-the bulk marker download. This tool therefore downloads the full marker table
-once (`Cell_marker_All.xlsx`), caches it on disk, and answers all queries
-locally from the cached table.
+The CellMarker web site is a JavaScript single-page app with no public search
+API; the only machine-readable interface is the bulk marker download. This tool
+therefore downloads the full marker set once (CellMarker 3.0's
+`all_cell_marker.zip`, a zipped tab-separated table), caches it on disk, and
+answers all queries locally from the cached table.
 
 Website: http://bio-bigdata.hrbmu.edu.cn/CellMarker/
 No authentication required.
@@ -24,21 +24,25 @@ import os
 import re
 import tempfile
 import threading
+import zipfile
 from typing import Dict, Any, List, Optional
 
 import requests
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
 
 from .base_tool import BaseTool
 from .tool_registry import register_tool
 
 
-# Bulk marker table. The primary domain sometimes 404s the download path; the
-# published IP mirror is used as a fallback.
+# CellMarker 3.0 publishes the full marker set as a zipped tab-separated table
+# (all_cell_marker.zip -> all_cell_marker.txt). The 2.0 xlsx download path this
+# tool used was retired when the site moved to 3.0 and now 404s.
 _DOWNLOAD_URLS = [
-    "http://bio-bigdata.hrbmu.edu.cn/CellMarker/CellMarker_download_files/file/Cell_marker_All.xlsx",
-    "http://117.50.127.228/CellMarker/CellMarker_download_files/file/Cell_marker_All.xlsx",
+    "http://bio-bigdata.hrbmu.edu.cn/CellMarker/file/all_cell_marker.zip",
 ]
-_CACHE_PATH = os.path.join(tempfile.gettempdir(), "tooluniverse_cellmarker_all.xlsx")
+_ZIP_MEMBER = "all_cell_marker.txt"
+_CACHE_PATH = os.path.join(tempfile.gettempdir(), "tooluniverse_cellmarker_all.zip")
 _BROWSER_UA = (
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
     "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
@@ -48,19 +52,47 @@ _DF = None  # cached pandas DataFrame (loaded once per process)
 _LOAD_LOCK = threading.Lock()
 
 
+def _session() -> requests.Session:
+    """A session that retries the transient failures a large download hits."""
+    session = requests.Session()
+    retry = Retry(
+        total=3,
+        status_forcelist=[429, 500, 502, 503, 504],
+        backoff_factor=0.5,
+        allowed_methods=frozenset(["GET"]),
+        raise_on_status=False,
+    )
+    adapter = HTTPAdapter(max_retries=retry)
+    session.mount("https://", adapter)
+    session.mount("http://", adapter)
+    return session
+
+
 def _download_marker_table(timeout: int) -> None:
-    """Download the bulk marker table to the on-disk cache."""
+    """Download the bulk marker zip to the on-disk cache."""
     last_err: Optional[Exception] = None
+    session = _session()
     for url in _DOWNLOAD_URLS:
         try:
-            resp = requests.get(
-                url, headers={"User-Agent": _BROWSER_UA}, timeout=timeout
+            resp = session.get(
+                url,
+                headers={"User-Agent": _BROWSER_UA},
+                timeout=timeout,
+                stream=True,
             )
             resp.raise_for_status()
             with open(_CACHE_PATH, "wb") as fh:
-                fh.write(resp.content)
+                for chunk in resp.iter_content(chunk_size=1 << 20):
+                    if chunk:
+                        fh.write(chunk)
+            # A challenge or error body would not be a valid zip; fail here
+            # rather than later at parse time, and drop the bad cache so the
+            # next call retries instead of reading a corrupt file.
+            if not zipfile.is_zipfile(_CACHE_PATH):
+                os.remove(_CACHE_PATH)
+                raise RuntimeError("downloaded file is not a valid zip archive")
             return
-        except requests.RequestException as err:  # try the next mirror
+        except (requests.RequestException, OSError, RuntimeError) as err:
             last_err = err
     raise RuntimeError(f"Could not download the CellMarker marker table: {last_err}")
 
@@ -78,32 +110,74 @@ def _load_dataframe(timeout: int = 180):
         if not os.path.exists(_CACHE_PATH) or os.path.getsize(_CACHE_PATH) == 0:
             _download_marker_table(timeout)
 
-        df = pd.read_excel(
-            _CACHE_PATH,
-            usecols=[
-                "species",
-                "tissue_class",
-                "tissue_type",
-                "cancer_type",
-                "cell_type",
-                "cell_name",
-                "marker",
-                "Symbol",
-                "marker_source",
-            ],
-        )
+        # CellMarker 3.0 renamed/added columns vs the 2.0 xlsx this tool first
+        # read. Map the 3.0 names onto the internal names the handlers use so
+        # behaviour is unchanged: the gene symbol column was lowercased
+        # (symbol -> Symbol), and the specific disease moves into cancer_type.
+        rename = {
+            "species": "species",
+            "tissue_class": "tissue_class",
+            "tissue_type": "tissue_type",
+            "cell_name": "cell_name",
+            "marker": "marker",
+            "symbol": "Symbol",
+            "marker_source": "marker_source",
+            "disease": "cancer_type",
+        }
+        usecols = list(rename) + ["disease_category"]
+        with zipfile.ZipFile(_CACHE_PATH) as zf:
+            with zf.open(_ZIP_MEMBER) as member:
+                df = pd.read_csv(
+                    member,
+                    sep="\t",
+                    usecols=usecols,
+                    dtype=str,
+                    low_memory=False,
+                )
+        df = df.rename(columns=rename)
+
+        # 2.0's cell_type was "Normal cell" / "Cancer cell"; 3.0 splits this out
+        # into disease_category (Normal / Cancer / Disease). Rebuild the 2.0
+        # values so the cancer filters keep working, giving non-cancer disease
+        # its own label rather than mislabelling it normal.
+        status_label = {
+            "Normal": "Normal cell",
+            "Cancer": "Cancer cell",
+            "Disease": "Disease cell",
+        }
+        df["cell_type"] = df["disease_category"].map(status_label).fillna("")
+        df = df.drop(columns=["disease_category"])
+
         # Marker gene symbol: prefer the curated Symbol, fall back to marker.
         df["cell_marker"] = (
             df["Symbol"].fillna(df["marker"]).fillna("").astype(str).str.strip()
         )
         df["source"] = df["marker_source"].fillna("").astype(str).str.strip()
-        for col in ("species", "tissue_class", "tissue_type", "cell_type", "cell_name"):
+        for col in (
+            "species",
+            "tissue_class",
+            "tissue_type",
+            "cell_type",
+            "cell_name",
+            "cancer_type",
+        ):
             df[col] = df[col].fillna("").astype(str).str.strip()
         # "supports" = number of curated records for the same marker/cell/tissue,
         # i.e. how many studies back the marker–cell assignment.
         df["supports"] = df.groupby(
             ["species", "tissue_type", "cell_name", "cell_marker"]
         )["cell_marker"].transform("size")
+        # The 3.0 marker set is ~2.5M rows; categorising the low-cardinality
+        # columns holds the cached frame near 0.5 GB instead of ~1.4 GB.
+        for col in (
+            "species",
+            "tissue_class",
+            "tissue_type",
+            "cell_type",
+            "cancer_type",
+            "source",
+        ):
+            df[col] = df[col].astype("category")
         _DF = df
         return _DF
 
@@ -402,7 +476,15 @@ class CellMarkerTool(BaseTool):
         if gene_symbol:
             sub = sub[sub["cell_marker"].str.lower() == gene_symbol.strip().lower()]
         if cancer_type:
-            sub = _apply_tissue(sub, cancer_type)
+            # Match the specific cancer against the curated disease name
+            # (e.g. "Colorectal" -> "Colorectal cancer"), falling back to the
+            # tissue so a tissue-style term (e.g. "Lung") still narrows.
+            ct = cancer_type.strip().lower()
+            sub = sub[
+                sub["cancer_type"].str.lower().str.contains(ct, regex=False)
+                | sub["tissue_type"].str.lower().str.contains(ct, regex=False)
+                | sub["tissue_class"].str.lower().str.contains(ct, regex=False)
+            ]
         if cell_type:
             sub = sub[_contains_phrase(sub["cell_name"], cell_type)]
 
