@@ -110,52 +110,57 @@
   {
     "name": "ScanProsite_find_proteins_with_motif",
     "type": "PROSITETool",
-    "description": "Reverse PROSITE motif scan with recoverable pagination over every match present in the ScanProsite response. Continue with next_offset while has_more is true. If capped is true, the remote database scan itself is incomplete even after all available pages are consumed; complete_database_result and capped_note make this explicit.",
+    "description": "Reverse PROSITE lookup via InterPro: given a PROSITE signature accession, return the UniProt proteins annotated with that signature and the positions of each match. Reads InterPro's precomputed protein annotations (PROSITE patterns under the 'prosite' member database, profiles under 'profile'), which is fast and paginated -- unlike a live whole-proteome scan, which breaks the connection for common signatures. Forward-only pagination: pass metadata.next_cursor back as 'cursor' for the next page. Some PROSITE patterns that match too unspecifically (e.g. the leucine zipper PS00029) carry no InterPro protein annotations and return an empty list with a note.",
     "parameter": {
       "type": "object",
       "properties": {
         "signature_ac": {
           "type": "string",
-          "description": "PROSITE signature accession starting with 'PS'. Examples: 'PS00029' (LEUCINE_ZIPPER), 'PS00107' (PROTEIN_KINASE_ATP), 'PS00028' (ZINC_FINGER_C2H2_1). Use PROSITE_search or PROSITE_get_entry to discover signature accessions."
+          "description": "PROSITE signature accession starting with 'PS'. Examples: 'PS00022' (EGF_1), 'PS00107' (PROTEIN_KINASE_ATP), 'PS50157' (ZINC_FINGER_C2H2_2 profile). Use PROSITE_search or PROSITE_get_entry to discover accessions."
         },
         "db": {
           "type": "string",
-          "enum": ["sprot", "trembl", "uniprot"],
+          "enum": [
+            "sprot",
+            "trembl",
+            "uniprot"
+          ],
           "default": "sprot",
-          "description": "Sequence database to search: 'sprot' = Swiss-Prot (reviewed, default), 'trembl' = TrEMBL (unreviewed), 'uniprot' = both."
-        },
-        "skip_frequent": {
-          "type": "boolean",
-          "default": true,
-          "description": "If true (default), skip very frequent low-information signatures (SKIP-FLAG=TRUE patterns such as PS00005, PS00008). Set to false to force ScanProsite to include them; note these can produce extremely large or truncated responses across the whole proteome."
+          "description": "UniProt subset to search: 'sprot' = reviewed Swiss-Prot (default), 'trembl' = unreviewed TrEMBL, 'uniprot' = all UniProt."
         },
         "max_results": {
           "type": "integer",
           "minimum": 1,
-          "maximum": 1000,
+          "maximum": 200,
           "default": 50,
-          "description": "Maximum response matches to return on this page (default 50, max 1000)."
+          "description": "Maximum proteins to return on this page (default 50, max 200)."
         },
-        "offset": {
-          "type": "integer",
-          "minimum": 0,
-          "default": 0,
-          "description": "Zero-based offset within matches available in this ScanProsite response."
+        "cursor": {
+          "type": "string",
+          "description": "Opaque forward-pagination token from a previous call's metadata.next_cursor; omit for the first page."
         }
       },
-      "required": ["signature_ac"]
+      "required": [
+        "signature_ac"
+      ]
     },
     "fields": {
       "endpoint": "find_proteins_with_motif"
     },
     "test_examples": [
-      {"signature_ac": "PS00029"},
-      {"signature_ac": "PS00029", "max_results": 10}
+      {
+        "signature_ac": "PS00022"
+      },
+      {
+        "signature_ac": "PS00022",
+        "max_results": 10
+      }
     ],
     "return_schema": {
       "oneOf": [
         {
           "type": "array",
+          "description": "UniProt proteins annotated with the PROSITE signature, each with its match positions",
           "items": {
             "type": "object",
             "properties": {
@@ -164,53 +169,65 @@
                   "string",
                   "null"
                 ],
-                "description": "UniProt accession of the matching protein (e.g., Q6GZW6)"
+                "description": "UniProt accession of the protein (e.g., A0A096LNW5)"
               },
               "sequence_id": {
                 "type": [
                   "string",
                   "null"
                 ],
-                "description": "UniProt entry name (e.g., 009L_FRG3G)"
+                "description": "Protein name/description from UniProt"
               },
-              "sequence_db": {
+              "gene": {
                 "type": [
                   "string",
                   "null"
                 ],
-                "description": "Sequence database (sp for Swiss-Prot, tr for TrEMBL)"
+                "description": "Gene name, when available"
               },
-              "start": {
+              "organism": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Source organism scientific name"
+              },
+              "protein_length": {
                 "type": [
                   "integer",
                   "null"
                 ],
-                "description": "Start position of the motif match in the protein"
+                "description": "Protein length in residues"
               },
-              "stop": {
-                "type": [
-                  "integer",
-                  "null"
-                ],
-                "description": "End position of the motif match"
+              "match_count": {
+                "type": "integer",
+                "description": "Number of signature match segments in this protein"
               },
-              "signature_ac": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "description": "PROSITE signature accession that matched (e.g., PS00029)"
-              },
-              "signature_id": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "description": "PROSITE signature name (e.g., LEUCINE_ZIPPER)"
+              "positions": {
+                "type": "array",
+                "description": "Match segments of the signature in this protein",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "start": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "description": "Start residue of the match"
+                    },
+                    "stop": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "description": "End residue of the match"
+                    }
+                  }
+                }
               }
             }
-          },
-          "description": "Array of matching UniProt proteins with motif positions"
+          }
         },
         {
           "type": "object",
