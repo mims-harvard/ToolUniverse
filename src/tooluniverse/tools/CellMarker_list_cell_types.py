@@ -1,7 +1,7 @@
 """
 CellMarker_list_cell_types
 
-List available cell types in the CellMarker 2.0 database for a given tissue and species. Returns ...
+List available cell types in the CellMarker 3.0 database for a given tissue and species. Returns ...
 """
 
 from typing import Any, Optional, Callable
@@ -18,7 +18,7 @@ def CellMarker_list_cell_types(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    List available cell types in the CellMarker 2.0 database for a given tissue and species. Returns ...
+    List available cell types in the CellMarker 3.0 database for a given tissue and species. Returns ...
 
     Parameters
     ----------
