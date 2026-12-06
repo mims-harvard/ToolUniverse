@@ -1,0 +1,20 @@
+{
+  "api_name": "DBLP computer-science bibliography search API",
+  "base_url": "https://dblp.org/search/publ/api (also /search/author/api, /search/venue/api)",
+  "failure_mode": "HTTP 202 with an HTML page titled \"Making sure you're not a bot!\" and assets under /.within.website/, for every request",
+  "root_cause": "DBLP put its search API behind Anubis, a proof-of-work bot-challenge gateway (the within.website project). Anubis answers 202 with an HTML interstitial whose JavaScript computes a proof-of-work token before the real response is served. No HTTP client can produce that token without a JavaScript engine, so this is not a header, cookie or rate-limit problem. Verified 2026-12-06 from a normal (non-datacenter) IP with the requests default and a Chrome User-Agent, and with curl_cffi impersonate=chrome: all answered 202 with the Anubis page. TLS/JA3 impersonation does not help -- the wall is the PoW challenge, not a fingerprint block.",
+  "confirmed_broken_date": "2026-12-06",
+  "last_retry_date": "2026-12-06",
+  "retry_count": 3,
+  "github_issues": [],
+  "retry_after": "2027-03-01",
+  "retry_notes": "GET https://dblp.org/search/publ/api?q=test&format=json with no special headers. A 200 with JSON means Anubis is off again. A 202 with the 'Making sure you're not a bot!' page means it is still gating; there is nothing to implement on this side without a browser that can run its proof-of-work.",
+  "workaround": "Use the other literature tools for the same need: OpenAlex, Semantic Scholar, Crossref and arXiv all cover computer-science publications and are keyless/open. DBLP_* tools stay registered and name the Anubis wall in their error rather than vanishing.",
+  "investigation_notes": "Surfaced across the weekly sweeps as DBLP 202 failures that earlier passes filed as a transient bot-challenge. Confirmed as Anubis (not Cloudflare) on 2026-12-06: the body is the within.website Anubis interstitial, distinct from the Cloudflare cf-mitigated signature seen on POWO/FooDB.",
+  "tool_file": "dblp_tools.json:src/tooluniverse/dblp_tool.py",
+  "affected_tools": [
+    "DBLP_search_publications",
+    "DBLP_search_authors",
+    "DBLP_search_venues"
+  ]
+}

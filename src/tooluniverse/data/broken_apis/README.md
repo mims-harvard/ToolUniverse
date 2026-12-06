@@ -78,3 +78,7 @@ Review entries periodically:
 | `scop2_rest.json` | SCOP2 (Structural Classification of Proteins 2) | 2026-02 | CATH, InterPro, PDBe |
 | `decipher_api.json` | DECIPHER Rare Disease Variants API | 2026-02 | Orphanet (Orphadata + RDcode) + GenCC |
 | `phenoscanner_api.json` | PhenoScanner V2 genotype-phenotype associations | 2024-03 | GWAS Catalog REST API (PhenoScannerTool workaround) |
+| `powo.json` | Plants of the World Online (POWO) API | 2026-10 | None from a client (Cloudflare managed JS challenge); browsable by a human |
+| `foodb.json` | FooDB compound API | 2026-10 | None from a client (Cloudflare managed JS challenge); browsable by a human |
+| `dblp.json` | DBLP computer-science bibliography search API | 2026-12 | OpenAlex, Semantic Scholar, Crossref, arXiv (Anubis proof-of-work wall) |
+| `enamine.json` | Enamine Store / REAL compound API | 2026-12 | PubChem, ChEMBL, BindingDB (no public API exists) |
