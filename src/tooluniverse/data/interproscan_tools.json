@@ -186,7 +186,10 @@
         "functional_annotation"
       ],
       "estimated_execution_time": "30-120 seconds (job-based)"
-    }
+    },
+    "optional_api_keys": [
+      "EBI_EMAIL"
+    ]
   },
   {
     "name": "InterProScan_get_job_status",
