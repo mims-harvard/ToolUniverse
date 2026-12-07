@@ -108,7 +108,7 @@
         "fda_api_key": {
             "type": "string",
             "title": "openFDA API key",
-            "description": "Optional. Raises openFDA rate limits for 18 tools that work without it.",
+            "description": "Optional. Raises openFDA rate limits for 19 tools that work without it.",
             "required": false,
             "sensitive": true
         }
