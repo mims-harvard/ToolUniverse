@@ -1,0 +1,247 @@
+[
+  {
+    "name": "PHIbase_search_by_pathogen",
+    "type": "PHIbaseTool",
+    "description": "Search PHI-base (Pathogen-Host Interactions database) for experimentally validated virulence / pathogenicity genes of a pathogen species. Substring, case-insensitive match on species, so 'Salmonella' returns all Salmonella entries; use a full binomial (e.g. 'Pseudomonas aeruginosa') to scope to one bacterium. Optionally filter by mutant phenotype (e.g. 'reduced virulence', 'loss of pathogenicity'). Returns curated records (phi_base_id, gene_name, protein_id, gene_locus_id, pathogen_species/taxid, host_species, disease, function, go_annotation, secretion_system, mutant_phenotype, pubmed_id, doi) with limit/offset pagination and total/has_more metadata. Covers bacterial, fungal and protist pathogens; filter by species for bacteria.",
+    "category": "Microbiology & Pathogens",
+    "fields": {
+      "operation": "search_by_pathogen"
+    },
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "pathogen_species": {
+          "type": "string",
+          "description": "Pathogen species name, case-insensitive substring (e.g. 'Salmonella enterica', 'Pseudomonas aeruginosa', 'Vibrio cholerae')."
+        },
+        "mutant_phenotype": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional mutant-phenotype filter, case-insensitive substring (e.g. 'reduced virulence', 'loss of pathogenicity', 'increased virulence')."
+        },
+        "limit": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "maximum": 2000,
+          "default": 200,
+          "description": "Maximum records to return. Default 200; total_records reports how many matched, so raise this or page with offset when it is larger."
+        },
+        "offset": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "default": 0,
+          "description": "Records to skip before returning, for paging through total_records. Use data.next_offset for the next page."
+        }
+      },
+      "required": [
+        "pathogen_species"
+      ]
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "success"
+            },
+            "data": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "status",
+            "data"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "error"
+            },
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "status",
+            "error"
+          ]
+        }
+      ]
+    },
+    "test_examples": [
+      {
+        "pathogen_species": "Pseudomonas aeruginosa",
+        "mutant_phenotype": "reduced virulence",
+        "limit": 5
+      },
+      {
+        "pathogen_species": "Vibrio cholerae",
+        "limit": 5
+      }
+    ]
+  },
+  {
+    "name": "PHIbase_search_by_gene",
+    "type": "PHIbaseTool",
+    "description": "Search PHI-base (Pathogen-Host Interactions database) for curated records of a pathogen gene by gene name (exact, case-insensitive match on the curated Gene_name, e.g. 'hilA', 'ssrB', 'toxA'). Optionally restrict to a pathogen species (case-insensitive substring). Returns the experimentally observed mutant phenotype plus host, disease, function, secretion system, and literature for each record (fields: phi_base_id, gene_name, protein_id, gene_locus_id, pathogen_species/taxid, host_species, disease, function, go_annotation, secretion_system, mutant_phenotype, pubmed_id, doi), with limit/offset pagination and total/has_more metadata.",
+    "category": "Microbiology & Pathogens",
+    "fields": {
+      "operation": "search_by_gene"
+    },
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "gene_name": {
+          "type": "string",
+          "description": "Pathogen gene name, exact case-insensitive match (e.g. 'hilA', 'ssrB', 'toxA')."
+        },
+        "pathogen_species": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional pathogen species filter, case-insensitive substring (e.g. 'Salmonella enterica')."
+        },
+        "limit": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "maximum": 2000,
+          "default": 200,
+          "description": "Maximum records to return. Default 200; total_records reports how many matched, so raise this or page with offset when it is larger."
+        },
+        "offset": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "default": 0,
+          "description": "Records to skip before returning, for paging through total_records. Use data.next_offset for the next page."
+        }
+      },
+      "required": [
+        "gene_name"
+      ]
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "success"
+            },
+            "data": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "status",
+            "data"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "error"
+            },
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "status",
+            "error"
+          ]
+        }
+      ]
+    },
+    "test_examples": [
+      {
+        "gene_name": "hilA"
+      },
+      {
+        "gene_name": "lon",
+        "pathogen_species": "Pseudomonas aeruginosa"
+      }
+    ]
+  },
+  {
+    "name": "PHIbase_get_entry",
+    "type": "PHIbaseTool",
+    "description": "Fetch all PHI-base (Pathogen-Host Interactions database) records for a single PHI-base accession. Accepts 'PHI:553', 'phi:553', or a bare '553'. One accession can span several records (one per curated publication/experiment). Returns full curated fields per record: phi_base_id, gene_name, protein_id, gene_locus_id, pathogen_species/taxid, host_species, disease, function, go_annotation, secretion_system, mutant_phenotype, pubmed_id, doi.",
+    "category": "Microbiology & Pathogens",
+    "fields": {
+      "operation": "get_entry"
+    },
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "phi_base_id": {
+          "type": "string",
+          "description": "PHI-base accession (e.g. 'PHI:553'); 'phi:553' or '553' are also accepted."
+        }
+      },
+      "required": [
+        "phi_base_id"
+      ]
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "success"
+            },
+            "data": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "status",
+            "data"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "error"
+            },
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "status",
+            "error"
+          ]
+        }
+      ]
+    },
+    "test_examples": [
+      {
+        "phi_base_id": "PHI:553"
+      },
+      {
+        "phi_base_id": "PHI:554"
+      }
+    ]
+  }
+]

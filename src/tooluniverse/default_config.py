@@ -12,6 +12,18 @@ current_dir = os.path.dirname(os.path.abspath(__file__))
 
 default_tool_files = {
     "special_tools": os.path.join(current_dir, "data", "special_tools.json"),
+    # JensenLab DISEASES - per-channel gene-disease evidence (text-mining z-score, knowledge, GWAS)
+    "jensenlab_diseases": os.path.join(
+        current_dir, "data", "jensenlab_diseases_tools.json"
+    ),
+    # MoNA (MassBank of North America) - aggregated MS/MS spectra with spring-filter search
+    "mona": os.path.join(current_dir, "data", "mona_tools.json"),
+    # eggNOG - orthologous groups (COG/KOG/arCOG) with per-OG GO/KEGG/Pfam annotation
+    "eggnog": os.path.join(current_dir, "data", "eggnog_tools.json"),
+    # GA4GH refget - reference sequence retrieval by MD5 checksum (ENA refget server)
+    "refget": os.path.join(current_dir, "data", "refget_tools.json"),
+    # PHI-base - curated pathogen-host interaction / virulence genes (cached CSV)
+    "phibase": os.path.join(current_dir, "data", "phibase_tools.json"),
     # CoV-Spectrum (open LAPIS) - SARS-CoV-2 lineage prevalence and mutations
     "cov_spectrum": os.path.join(current_dir, "data", "cov_spectrum_tools.json"),
     # IDC - NCI Imaging Data Commons (cancer-imaging catalogue, metadata only)
