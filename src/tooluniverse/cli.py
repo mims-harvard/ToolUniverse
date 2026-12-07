@@ -4656,7 +4656,19 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("implementation", help="provider slug, e.g. boltz")
     p.add_argument(
         "--only",
-        choices=("preflight", "environment", "kit", "weights", "smoke"),
+        # Kept in step order and literal on purpose: importing
+        # remote_resident.setup to derive it would put a provider-only module
+        # on every `tu` startup. tests/unit/test_remote_weights.py asserts
+        # this matches the steps that exist, so a new step cannot end up
+        # unreachable from here the way `prepare` first did.
+        choices=(
+            "preflight",
+            "environment",
+            "kit",
+            "weights",
+            "prepare",
+            "smoke",
+        ),
         help="run one step instead of all of them",
     )
     p.add_argument("--json", action="store_true", help="output machine-readable JSON")
