@@ -12,6 +12,20 @@ current_dir = os.path.dirname(os.path.abspath(__file__))
 
 default_tool_files = {
     "special_tools": os.path.join(current_dir, "data", "special_tools.json"),
+    # CoV-Spectrum (open LAPIS) - SARS-CoV-2 lineage prevalence and mutations
+    "cov_spectrum": os.path.join(current_dir, "data", "cov_spectrum_tools.json"),
+    # IDC - NCI Imaging Data Commons (cancer-imaging catalogue, metadata only)
+    "idc": os.path.join(current_dir, "data", "idc_tools.json"),
+    # Cell Model Passports - Sanger donor/tumour annotation + omics datafile inventory
+    "cell_model_passports": os.path.join(
+        current_dir, "data", "cell_model_passports_tools.json"
+    ),
+    # dbPTM - experimentally verified PTM sites with literature references
+    "dbptm": os.path.join(current_dir, "data", "dbptm_tools.json"),
+    # Open Reaction Database - organic-synthesis reaction datasets and compound search
+    "ord_reactions": os.path.join(current_dir, "data", "ord_reactions_tools.json"),
+    # UNICEF Data Warehouse (SDMX) - global child/maternal health statistics
+    "unicef_sdmx": os.path.join(current_dir, "data", "unicef_sdmx_tools.json"),
     # L1000FWD lookup - signature gene content and drug->pert_id resolution
     "l1000fwd_lookup": os.path.join(
         current_dir, "data", "l1000fwd_lookup_tools.json"
