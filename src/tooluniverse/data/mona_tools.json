@@ -1,0 +1,77 @@
+[
+  {
+    "name": "MoNA_search_spectra",
+    "type": "MoNATool",
+    "description": "Search MoNA (MassBank of North America, ~3.6M MS/MS spectra aggregating MassBank, GNPS, ReSpect and more) for reference spectra. Filter by compound_name, inchikey, molecular_formula, or a raw spring-filter 'query'. Returns summarized records (compound, precursor m/z, ionization mode, instrument, SPLASH, spectral entropy, peak count) plus total_matches; peak lists are omitted here - use MoNA_get_spectrum for peaks.",
+    "fields": {"operation": "search_spectra"},
+    "parameter": {
+      "type": "object",
+      "required": [],
+      "properties": {
+        "compound_name": {"type": ["string", "null"], "description": "Compound/metabolite name, e.g. 'Caffeine'. Matched against MoNA compound names."},
+        "inchikey": {"type": ["string", "null"], "description": "Full InChIKey, e.g. 'RYYVLZVUVIJVGH-UHFFFAOYSA-N' (alternative to compound_name)."},
+        "molecular_formula": {"type": ["string", "null"], "description": "Molecular formula, e.g. 'C8H10N4O2' (alternative to compound_name)."},
+        "query": {"type": ["string", "null"], "description": "Raw MoNA spring-filter query, e.g. \"compound.names.name:'Caffeine' and exists(metaData.name:'ionization mode' and metaData.value:'positive')\". Overrides the convenience filters when given."},
+        "size": {"type": ["integer", "null"], "description": "Max spectra to return (1-50, default 10)."},
+        "page": {"type": ["integer", "null"], "description": "Zero-based result page (default 0)."}
+      }
+    },
+    "return_schema": {
+      "oneOf": [
+        {"type": "object", "properties": {"status": {"const": "success"}, "data": {"type": "object"}, "metadata": {"type": "object"}}, "required": ["status", "data"]},
+        {"type": "object", "properties": {"status": {"const": "error"}, "error": {"type": "string"}}, "required": ["status", "error"]}
+      ]
+    },
+    "test_examples": [
+      {"operation": "search_spectra", "compound_name": "Caffeine", "size": 3},
+      {"operation": "search_spectra", "molecular_formula": "C8H10N4O2", "size": 2}
+    ]
+  },
+  {
+    "name": "MoNA_get_spectrum",
+    "type": "MoNATool",
+    "description": "Retrieve a full MoNA (MassBank of North America) reference spectrum record by its MoNA accession/id (e.g. 'WA000952'). Returns the resolved compound (names, InChI, InChIKey, formula, SMILES), the m/z-intensity peak list (capped at the top 150 peaks by intensity, with n_peaks giving the true count), SPLASH hash, source library, acquisition metadata and spectral entropy.",
+    "fields": {"operation": "get_spectrum"},
+    "parameter": {
+      "type": "object",
+      "required": ["spectrum_id"],
+      "properties": {
+        "spectrum_id": {"type": "string", "description": "MoNA spectrum accession/id, e.g. 'WA000952'."}
+      }
+    },
+    "return_schema": {
+      "oneOf": [
+        {"type": "object", "properties": {"status": {"const": "success"}, "data": {"type": "object"}, "metadata": {"type": "object"}}, "required": ["status", "data"]},
+        {"type": "object", "properties": {"status": {"const": "error"}, "error": {"type": "string"}}, "required": ["status", "error"]}
+      ]
+    },
+    "test_examples": [
+      {"operation": "get_spectrum", "spectrum_id": "WA000952"}
+    ]
+  },
+  {
+    "name": "MoNA_count_spectra",
+    "type": "MoNATool",
+    "description": "Count how many MoNA (MassBank of North America) spectra match a query, without retrieving the records. Filter by compound_name, inchikey, molecular_formula, or a raw spring-filter 'query'. Useful to gauge library coverage for a metabolite before searching. Returns the integer count.",
+    "fields": {"operation": "count_spectra"},
+    "parameter": {
+      "type": "object",
+      "required": [],
+      "properties": {
+        "compound_name": {"type": ["string", "null"], "description": "Compound/metabolite name, e.g. 'Caffeine'."},
+        "inchikey": {"type": ["string", "null"], "description": "Full InChIKey (alternative to compound_name)."},
+        "molecular_formula": {"type": ["string", "null"], "description": "Molecular formula, e.g. 'C8H10N4O2' (alternative to compound_name)."},
+        "query": {"type": ["string", "null"], "description": "Raw MoNA spring-filter query (overrides the convenience filters when given)."}
+      }
+    },
+    "return_schema": {
+      "oneOf": [
+        {"type": "object", "properties": {"status": {"const": "success"}, "data": {"type": "object"}, "metadata": {"type": "object"}}, "required": ["status", "data"]},
+        {"type": "object", "properties": {"status": {"const": "error"}, "error": {"type": "string"}}, "required": ["status", "error"]}
+      ]
+    },
+    "test_examples": [
+      {"operation": "count_spectra", "compound_name": "Caffeine"}
+    ]
+  }
+]

@@ -1,7 +1,7 @@
 """
 ToolUniverse Tools
 
-Type-safe Python interface to 2978 scientific tools.
+Type-safe Python interface to 2993 scientific tools.
 Each tool is in its own module for minimal import overhead.
 
 Usage:
@@ -1452,6 +1452,11 @@ from .InterVar_classify_variant import InterVar_classify_variant
 from .JASPAR_get_transcription_factors import JASPAR_get_transcription_factors
 from .JPLHorizons_get_body_data import JPLHorizons_get_body_data
 from .JPLHorizons_lookup_object import JPLHorizons_lookup_object
+from .JensenLabDISEASES_get_disease_genes import JensenLabDISEASES_get_disease_genes
+from .JensenLabDISEASES_get_gene_diseases import JensenLabDISEASES_get_gene_diseases
+from .JensenLabDISEASES_search_textmining_genes import (
+    JensenLabDISEASES_search_textmining_genes,
+)
 from .KEGG_convert_ids import KEGG_convert_ids
 from .KEGG_find_compound import KEGG_find_compound
 from .KEGG_get_brite_hierarchy import KEGG_get_brite_hierarchy
@@ -1636,6 +1641,9 @@ from .MetabolomicsWorkbench_search_compound_by_name import (
     MetabolomicsWorkbench_search_compound_by_name,
 )
 from .MethodologyRigorReviewer import MethodologyRigorReviewer
+from .MoNA_count_spectra import MoNA_count_spectra
+from .MoNA_get_spectrum import MoNA_get_spectrum
+from .MoNA_search_spectra import MoNA_search_spectra
 from .MobiDB_get_consensus import MobiDB_get_consensus
 from .MobiDB_get_protein import MobiDB_get_protein
 from .ModelArchive_get_model import ModelArchive_get_model
@@ -1896,6 +1904,7 @@ from .OpenFDA_search_drug_ndc import OpenFDA_search_drug_ndc
 from .OpenFDA_search_drug_shortages import OpenFDA_search_drug_shortages
 from .OpenFDA_search_food_adverse_events import OpenFDA_search_food_adverse_events
 from .OpenFDA_search_food_enforcement import OpenFDA_search_food_enforcement
+from .OpenFDA_search_tobacco_problems import OpenFDA_search_tobacco_problems
 from .OpenFoodFacts_filter_products_by_tags import OpenFoodFacts_filter_products_by_tags
 from .OpenFoodFacts_get_product import OpenFoodFacts_get_product
 from .OpenFoodFacts_search_products import OpenFoodFacts_search_products
@@ -2207,6 +2216,9 @@ from .PGSCatalog_get_performance_metrics import PGSCatalog_get_performance_metri
 from .PGSCatalog_get_score import PGSCatalog_get_score
 from .PGSCatalog_get_scores_by_trait import PGSCatalog_get_scores_by_trait
 from .PGSCatalog_search_traits import PGSCatalog_search_traits
+from .PHIbase_get_entry import PHIbase_get_entry
+from .PHIbase_search_by_gene import PHIbase_search_by_gene
+from .PHIbase_search_by_pathogen import PHIbase_search_by_pathogen
 from .PKAI_predict_sidechain_pka import PKAI_predict_sidechain_pka
 from .PMC_search_papers import PMC_search_papers
 from .POWO_get_taxon import POWO_get_taxon
@@ -2499,6 +2511,9 @@ from .Reactome_map_uniprot_to_pathways import Reactome_map_uniprot_to_pathways
 from .Reactome_map_uniprot_to_reactions import Reactome_map_uniprot_to_reactions
 from .Reactome_query_by_ids import Reactome_query_by_ids
 from .ReferenceInfoAnalyzer import ReferenceInfoAnalyzer
+from .Refget_get_metadata import Refget_get_metadata
+from .Refget_get_sequence import Refget_get_sequence
+from .Refget_service_info import Refget_service_info
 from .RegulomeDB_query_variant import RegulomeDB_query_variant
 from .Replicate_get_prediction import Replicate_get_prediction
 from .Replicate_run_prediction import Replicate_run_prediction
@@ -3019,6 +3034,10 @@ from .ebi_get_entry import ebi_get_entry
 from .ebi_list_domains import ebi_list_domains
 from .ebi_search_domain import ebi_search_domain
 from .ebi_search_with_facets import ebi_search_with_facets
+from .eggNOG_get_orthologous_group_annotations import (
+    eggNOG_get_orthologous_group_annotations,
+)
+from .eggNOG_get_orthologous_group_summary import eggNOG_get_orthologous_group_summary
 from .embedding_database_add import embedding_database_add
 from .embedding_database_create import embedding_database_create
 from .embedding_database_search import embedding_database_search
@@ -4726,6 +4745,9 @@ __all__ = [
     "JASPAR_get_transcription_factors",
     "JPLHorizons_get_body_data",
     "JPLHorizons_lookup_object",
+    "JensenLabDISEASES_get_disease_genes",
+    "JensenLabDISEASES_get_gene_diseases",
+    "JensenLabDISEASES_search_textmining_genes",
     "KEGG_convert_ids",
     "KEGG_find_compound",
     "KEGG_get_brite_hierarchy",
@@ -4898,6 +4920,9 @@ __all__ = [
     "MetabolomicsWorkbench_search_by_mz",
     "MetabolomicsWorkbench_search_compound_by_name",
     "MethodologyRigorReviewer",
+    "MoNA_count_spectra",
+    "MoNA_get_spectrum",
+    "MoNA_search_spectra",
     "MobiDB_get_consensus",
     "MobiDB_get_protein",
     "ModelArchive_get_model",
@@ -5146,6 +5171,7 @@ __all__ = [
     "OpenFDA_search_drug_shortages",
     "OpenFDA_search_food_adverse_events",
     "OpenFDA_search_food_enforcement",
+    "OpenFDA_search_tobacco_problems",
     "OpenFoodFacts_filter_products_by_tags",
     "OpenFoodFacts_get_product",
     "OpenFoodFacts_search_products",
@@ -5329,6 +5355,9 @@ __all__ = [
     "PGSCatalog_get_score",
     "PGSCatalog_get_scores_by_trait",
     "PGSCatalog_search_traits",
+    "PHIbase_get_entry",
+    "PHIbase_search_by_gene",
+    "PHIbase_search_by_pathogen",
     "PKAI_predict_sidechain_pka",
     "PMC_search_papers",
     "POWO_get_taxon",
@@ -5581,6 +5610,9 @@ __all__ = [
     "Reactome_map_uniprot_to_reactions",
     "Reactome_query_by_ids",
     "ReferenceInfoAnalyzer",
+    "Refget_get_metadata",
+    "Refget_get_sequence",
+    "Refget_service_info",
     "RegulomeDB_query_variant",
     "Replicate_get_prediction",
     "Replicate_run_prediction",
@@ -6051,6 +6083,8 @@ __all__ = [
     "ebi_list_domains",
     "ebi_search_domain",
     "ebi_search_with_facets",
+    "eggNOG_get_orthologous_group_annotations",
+    "eggNOG_get_orthologous_group_summary",
     "embedding_database_add",
     "embedding_database_create",
     "embedding_database_search",
