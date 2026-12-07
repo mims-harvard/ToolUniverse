@@ -32,6 +32,26 @@ from tooluniverse.mcp_tool_registry import register_mcp_tool, start_mcp_server
 
 PROVIDER_DIR = os.path.dirname(os.path.abspath(__file__))
 MAX_INPUT_BYTES = 1024 * 1024
+
+# The envelope this provider's VRAM reserve was MEASURED at. Ladder, one held
+# worker, steady state, SINGLE CHAIN, upstream defaults: 3.59 / 4.27 / 6.00 /
+# 13.25 GiB at 100 / 200 / 400 / 800 residues -- 3.7x over 8x of length, the
+# N^2-dominated shape -- and the manifest's own closing line is "Past 800 it
+# re-measures."
+#
+# Nothing enforced that. 1 MB of spec text admits a complex many times the
+# measured size, and the pool's admission gate reserves from 13.25 GiB.
+#
+# The bound is over the WHOLE REQUEST, summed across the spec's items and their
+# components, because the request is the unit the gate reserves for and the
+# figure above was measured as one 800-residue chain. Upstream decides how it
+# walks a multi-item list, and that is not measured here either way, so nothing
+# is claimed about it: a caller wanting several large folds sends several
+# requests, each inside the envelope that was paid for.
+MEASURED_RESIDUES_TOTAL = 800
+MAX_RESIDUES_TOTAL = int(
+    os.environ.get("TOOLUNIVERSE_ROSETTAFOLD3_MAX_RESIDUES") or MEASURED_RESIDUES_TOTAL
+)
 MAX_STRUCTURE_BYTES = 32 * 1024 * 1024
 # What the reply may carry in total when return_structures is asked for. Under
 # the transport's own ceiling on purpose: a refusal that says so beats a
@@ -149,6 +169,38 @@ def _fold(
                 structures.append({"name": name, "error": type(exc).__name__})
         out["structures"] = structures
         return out
+
+
+def _spec_residues(spec: str) -> "int | None":
+    """Polymer residues across every component of a JSON spec, or None.
+
+    None means "this is not the JSON dialect" -- a CIF or PDB structure to
+    re-predict, which this cannot count without a structure parse. Those are
+    bounded only by the byte limits above, and saying so is better than a
+    number that looks like a check.
+    """
+    import json
+
+    try:
+        parsed = json.loads(spec)
+    except ValueError:
+        return None
+    if not isinstance(parsed, list):
+        return None
+    total = 0
+    for item in parsed:
+        if not isinstance(item, dict):
+            continue
+        components = item.get("components")
+        if not isinstance(components, list):
+            continue
+        for component in components:
+            if not isinstance(component, dict):
+                continue
+            sequence = component.get("seq")
+            if isinstance(sequence, str):
+                total += len(sequence.strip())
+    return total
 
 
 @register_mcp_tool(
@@ -313,6 +365,21 @@ class RoseTTAFold3PredictTool:
             }
         if len(spec.encode("utf-8")) > MAX_INPUT_BYTES:
             return {"error": f"'spec' exceeds {MAX_INPUT_BYTES} bytes."}
+
+        residues = _spec_residues(spec)
+        if residues is not None and residues > MAX_RESIDUES_TOTAL:
+            return {
+                "error": (
+                    f"{residues} polymer residues exceeds this server's "
+                    f"{MAX_RESIDUES_TOTAL} limit, which is the envelope the "
+                    f"provider's 13.25 GiB VRAM reserve was measured at. The "
+                    f"cost is N^2-dominated (3.7x over 8x of length), so a "
+                    f"longer request needs the reserve re-measured rather than "
+                    f"this limit raised. Set "
+                    f"TOOLUNIVERSE_ROSETTAFOLD3_MAX_RESIDUES once you have "
+                    f"measured, and raise vram_budget_gb with it."
+                )
+            }
 
         options: Dict[str, Any] = {}
         for name in self._FLAGS:

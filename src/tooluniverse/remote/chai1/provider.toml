@@ -159,7 +159,14 @@ policy = "required"
 # 9.8 by up to 112%, 15.42 by up to 35% -- which is the direction that lets
 # a scheduler oversell.
 #
-# THIS IS NOT A CEILING. 768 is the top of the measured ladder, not the top
+# IT IS NOW A CEILING, since 2026-12-05: chai1_tool.py refuses past 768
+# polymer residues (MEASURED_TOKENS_TOTAL), which is where one more residue
+# would pad into crop 1024. Before that nothing enforced the paragraph below
+# -- 256 KB of FASTA admitted a quarter of a million residues against a
+# crop-768 figure. Ligand SMILES are not counted, which is a stated limit of
+# the check. TOOLUNIVERSE_CHAI1_MAX_TOKENS raises it after a measurement.
+#
+# WHAT THE LADDER DOES NOT COVER. 768 is the top of the measured ladder, not the top
 # of the model: crops 1024, 1536 and 2048 exist and are unmeasured here, and
 # they will be higher still. A caller who folds longer than 768 tokens is
 # outside this figure. 2048 tokens is where chai-lab itself refuses.

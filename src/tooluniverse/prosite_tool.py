@@ -39,8 +39,9 @@ class PROSITETool(BaseTool):
     - get_entry: Retrieve a PROSITE entry by accession (parses text format)
     - search: Search PROSITE entries by keyword (via InterPro API)
     - scan_sequence: Scan a protein sequence for PROSITE pattern matches
-    - find_proteins_with_motif: Reverse scan - given a PROSITE signature
-      accession, return all UniProtKB/Swiss-Prot proteins containing that motif
+    - find_proteins_with_motif: Reverse lookup - given a PROSITE signature
+      accession, return UniProt proteins annotated with that signature, and the
+      match positions, from InterPro (paginated)
     """
 
     PROSITE_BASE_URL = "https://prosite.expasy.org"
@@ -87,10 +88,8 @@ class PROSITETool(BaseTool):
             return {
                 "status": "error",
                 "error": (
-                    "PROSITE scan response was truncated. This usually happens for "
-                    "very frequent low-information signatures (SKIP-FLAG=TRUE, e.g. "
-                    "PS00005, PS00008) scanned across the whole proteome. Try a more "
-                    "specific signature accession."
+                    "PROSITE response was truncated before it completed. Retry, or "
+                    "use a more specific signature accession."
                 ),
             }
         except Exception as e:
@@ -404,94 +403,141 @@ class PROSITETool(BaseTool):
                 ),
             }
 
-        # Default Swiss-Prot; allow callers to widen to TrEMBL if desired.
+        # Swiss-Prot by default; map to InterPro's protein sub-collections.
         db = arguments.get("db", "sprot")
         if db not in ("sprot", "trembl", "uniprot"):
             db = "sprot"
+        interpro_db = {
+            "sprot": "reviewed",
+            "trembl": "unreviewed",
+            "uniprot": "UniProt",
+        }[db]
 
         max_results = arguments.get("max_results", 50)
-        offset = arguments.get("offset", 0)
         try:
             max_results = int(max_results)
         except (TypeError, ValueError):
             max_results = 50
-        max_results = min(max(1, max_results), 1000)
+        max_results = min(max(1, max_results), 200)
+        # Opaque forward-pagination token from a previous call's metadata.
+        cursor = arguments.get("cursor") or None
+
+        # A whole-proteome reverse scan via ScanProsite streams every match and
+        # breaks the connection for common signatures. InterPro already stores
+        # which proteins carry each PROSITE signature, served paginated with
+        # match positions, so read that instead. InterPro files PROSITE patterns
+        # under the "prosite" member database and profiles (PS5xxxx) under
+        # "profile"; try the one the accession number implies, then the other.
         try:
-            offset = max(0, int(offset))
-        except (TypeError, ValueError):
-            offset = 0
+            primary = "profile" if int(sig_upper[2:]) >= 50000 else "prosite"
+        except ValueError:
+            primary = "prosite"
+        member_dbs = [primary, "profile" if primary == "prosite" else "prosite"]
 
-        # SKIP-FLAG=TRUE signatures (PS00005, PS00008, ...) are skipped by default
-        # by ScanProsite and return no hits unless overridden. skip_frequent=False
-        # sends skip=no so those very frequent patterns are included.
-        skip_frequent = arguments.get("skip_frequent", True)
+        data = None
+        used_member = None
+        for index, member in enumerate(member_dbs):
+            url = (
+                f"{self.INTERPRO_BASE_URL}/protein/{interpro_db}"
+                f"/entry/{member}/{sig_upper}/"
+            )
+            params = {"page_size": max_results}
+            if cursor:
+                params["cursor"] = cursor
+            response = requests.get(
+                url,
+                params=params,
+                timeout=self.timeout,
+                headers={"Accept": "application/json"},
+            )
+            # 204 = no protein matches in this member database. On the first try
+            # with no cursor, fall through to the other member database before
+            # reporting an empty result.
+            if response.status_code == 204:
+                if index == 0 and not cursor:
+                    continue
+                return {
+                    "status": "success",
+                    "data": [],
+                    "metadata": {
+                        "source": "InterPro (EBI)",
+                        "signature_ac": sig_upper,
+                        "database": db,
+                        "total_matches": 0,
+                        "returned": 0,
+                        "limit": max_results,
+                        "has_more": False,
+                        "next_cursor": None,
+                        "note": (
+                            f"InterPro has no {interpro_db} protein matches for "
+                            f"{sig_upper}. Some PROSITE patterns (e.g. the leucine "
+                            "zipper PS00029) are not propagated to protein "
+                            "annotations because they match too unspecifically."
+                        ),
+                    },
+                }
+            response.raise_for_status()
+            data = response.json()
+            used_member = member
+            break
 
-        post_data = {
-            "sig": sig_upper,
-            "db": db,
-            "output": "json",
-            "skip": "yes" if skip_frequent else "no",
-        }
-
-        response = requests.post(
-            self.SCANPROSITE_URL, data=post_data, timeout=self.timeout
-        )
-        response.raise_for_status()
-
-        content = response.text
-        if content.strip().startswith("<!DOCTYPE") or content.strip().startswith(
-            "<html"
-        ):
+        if data is None:
             return {
                 "status": "error",
                 "error": (
-                    f"ScanProsite returned an HTML page for signature {sig_upper}. "
-                    "The signature accession may be invalid."
+                    f"InterPro returned no data for signature {sig_upper}. "
+                    "Check the accession with PROSITE_get_entry."
                 ),
             }
 
-        data = response.json()
-        matchset = data.get("matchset", []) or []
-        available_matches = len(matchset)
-        match_page = matchset[offset : offset + max_results]
-        has_more = offset + len(match_page) < available_matches
-
         proteins = []
-        for m in match_page:
+        for result in data.get("results", []) or []:
+            md = result.get("metadata", {}) or {}
+            positions = []
+            for entry in result.get("entries", []) or []:
+                for location in entry.get("entry_protein_locations", []) or []:
+                    for fragment in location.get("fragments", []) or []:
+                        positions.append(
+                            {
+                                "start": fragment.get("start"),
+                                "stop": fragment.get("end"),
+                            }
+                        )
+            organism = md.get("source_organism") or {}
             proteins.append(
                 {
-                    "sequence_ac": m.get("sequence_ac"),
-                    "sequence_id": m.get("sequence_id"),
-                    "sequence_db": m.get("sequence_db"),
-                    "start": m.get("start"),
-                    "stop": m.get("stop"),
-                    "signature_ac": m.get("signature_ac"),
-                    "signature_id": m.get("signature_id"),
+                    "sequence_ac": md.get("accession"),
+                    "sequence_id": md.get("name"),
+                    "gene": md.get("gene"),
+                    "organism": organism.get("scientificName"),
+                    "protein_length": md.get("length"),
+                    "match_count": len(positions),
+                    "positions": positions,
                 }
             )
+
+        next_cursor = None
+        next_url = data.get("next")
+        if next_url:
+            next_cursor = parse_qs(urlparse(next_url).query).get("cursor", [None])[0]
 
         return {
             "status": "success",
             "data": proteins,
             "metadata": {
-                "source": "ScanProsite (ExPASy/SIB)",
+                "source": "InterPro (EBI) PROSITE protein annotations",
                 "signature_ac": sig_upper,
+                "member_database": used_member,
                 "database": db,
-                "total_matches": data.get("n_match", len(matchset)),
-                "available_matches": available_matches,
-                "total_sequences": data.get("n_seq"),
-                "capped": bool(data.get("capped", 0)),
-                "complete_database_result": not bool(data.get("capped", 0)),
+                "total_matches": data.get("count"),
                 "returned": len(proteins),
-                "offset": offset,
                 "limit": max_results,
-                "has_more": has_more,
-                "next_offset": offset + len(proteins) if has_more else None,
-                "skip_frequent_patterns": skip_frequent,
-                "capped_note": (
-                    "ScanProsite capped the database search. Pagination recovers every match "
-                    "present in this response, but additional database sequences may be absent."
-                    if data.get("capped", 0)
+                "has_more": bool(next_cursor),
+                "next_cursor": next_cursor,
+                "pagination_note": (
+                    "Forward-only pagination: pass metadata.next_cursor back as "
+                    "'cursor' to fetch the next page."
+                    if next_cursor
                     else None
                 ),
             },

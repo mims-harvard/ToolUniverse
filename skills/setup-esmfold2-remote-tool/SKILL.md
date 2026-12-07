@@ -6,6 +6,8 @@ description: Set up, launch, validate, and troubleshoot the ESMFold2 ToolUnivers
 # Set up ESMFold2 as a remote tool
 
 > Validation status (2026-09-29): ESMFold2-Fast under the optimization kit's `fast` mode ran on the NVIDIA GB10 (aarch64, cc 12.1). Three folds of an 89-residue chain in one held worker took 2.7 s, 1.1 s and 1.1 s; a live call through this entry point returned pTM 0.776 for barstar. Peak reserved is 14.21 GiB at rest and 25.28 GiB at 800 residues, measured. This is the most expensive of the six providers to hold: 25.6 GiB of weights across sixteen files, ESMC-6B among them. Public publication, cross-user isolation, concurrency, recovery and biological accuracy are untested; keep this deployment private.
+>
+> Correction (2026-12-05): that ladder stopped at 800 residues while the tool accepted 2000. 1200 residues measures 38.30 GiB -- live need, one request on a fresh worker -- so `vram_budget_gb` is now 38.3 and the tool stops at 1200 unless `TOOLUNIVERSE_ESMFOLD2_MAX_RESIDUES` raises it.
 
 ## Prerequisites
 

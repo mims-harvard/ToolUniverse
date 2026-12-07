@@ -1,0 +1,154 @@
+[
+  {
+    "name": "Refget_get_sequence",
+    "type": "RefgetTool",
+    "description": "Retrieve a reference DNA sequence by checksum from the GA4GH refget service at the European Nucleotide Archive (ENA). The checksum is the MD5 of the uppercased sequence (the same value CRAM files and GA4GH VRS records use to reference a sequence); this server indexes INSDC sequences by MD5. Pass start and end (0-based, end-exclusive) for a subsequence window. Returns raw sequence text plus the returned/total length. To avoid dumping an entire chromosome, an unbounded request for a sequence longer than 100000 bp is refused with the length and a request to pass start/end. Example: start=0 end=30 on the human mitochondrion MD5 returns the first 30 bases.",
+    "fields": {"operation": "get_sequence"},
+    "parameter": {
+      "type": "object",
+      "required": ["checksum"],
+      "properties": {
+        "operation": {
+          "type": "string",
+          "enum": ["get_sequence"],
+          "description": "Operation type",
+          "default": "get_sequence"
+        },
+        "checksum": {
+          "type": "string",
+          "description": "Sequence MD5 checksum, e.g. 'c68f52674c9fb33aef52dcf399755519' (human GRCh38 mitochondrion)."
+        },
+        "start": {
+          "type": ["integer", "null"],
+          "minimum": 0,
+          "description": "0-based inclusive start of the subsequence window. Use with end to bound the response; required (with end) for sequences longer than 100000 bp."
+        },
+        "end": {
+          "type": ["integer", "null"],
+          "minimum": 1,
+          "description": "0-based exclusive end of the subsequence window. Must be greater than start."
+        }
+      }
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "success"},
+            "data": {
+              "type": "object",
+              "properties": {
+                "checksum": {"type": "string"},
+                "sequence": {"type": "string"},
+                "length_returned": {"type": "integer"},
+                "total_length": {"type": ["integer", "null"]},
+                "start": {"type": ["integer", "null"]},
+                "end": {"type": ["integer", "null"]}
+              },
+              "required": ["checksum", "sequence", "length_returned"]
+            }
+          },
+          "required": ["status", "data"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "error"},
+            "error": {"type": "string"}
+          },
+          "required": ["status", "error"]
+        }
+      ]
+    },
+    "test_examples": [
+      {"operation": "get_sequence", "checksum": "c68f52674c9fb33aef52dcf399755519", "start": 0, "end": 30}
+    ]
+  },
+  {
+    "name": "Refget_get_metadata",
+    "type": "RefgetTool",
+    "description": "Retrieve metadata for a reference sequence by checksum from the GA4GH refget service at the European Nucleotide Archive (ENA). Returns the sequence length and the available identifiers (md5, and where populated trunc512 and ga4gh), plus any aliases, as a JSON object. Use this before Refget_get_sequence to learn a sequence's length so you can choose a start/end window. The checksum is the MD5 of the uppercased sequence. Example: 'c68f52674c9fb33aef52dcf399755519' returns length 16569 for the human GRCh38 mitochondrion.",
+    "fields": {"operation": "get_metadata"},
+    "parameter": {
+      "type": "object",
+      "required": ["checksum"],
+      "properties": {
+        "operation": {
+          "type": "string",
+          "enum": ["get_metadata"],
+          "description": "Operation type",
+          "default": "get_metadata"
+        },
+        "checksum": {
+          "type": "string",
+          "description": "Sequence MD5 checksum, e.g. '6aef897c3d6ff0c78aff06ac189178dd' (human GRCh38 chromosome 1)."
+        }
+      }
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "success"},
+            "data": {"type": "object"}
+          },
+          "required": ["status", "data"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "error"},
+            "error": {"type": "string"}
+          },
+          "required": ["status", "error"]
+        }
+      ]
+    },
+    "test_examples": [
+      {"operation": "get_metadata", "checksum": "c68f52674c9fb33aef52dcf399755519"}
+    ]
+  },
+  {
+    "name": "Refget_service_info",
+    "type": "RefgetTool",
+    "description": "Return the GA4GH refget service-info document for the European Nucleotide Archive (ENA) refget server. Reports the organization, the refget artifact version, and the server's capabilities: supported checksum algorithms (e.g. md5), identifier types (e.g. insdc), whether circular sequences are supported, and any subsequence_limit. Takes no parameters. Use to confirm which checksum type to pass before a sequence or metadata lookup.",
+    "fields": {"operation": "service_info"},
+    "parameter": {
+      "type": "object",
+      "required": [],
+      "properties": {
+        "operation": {
+          "type": "string",
+          "enum": ["service_info"],
+          "description": "Operation type",
+          "default": "service_info"
+        }
+      }
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "success"},
+            "data": {"type": "object"}
+          },
+          "required": ["status", "data"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "error"},
+            "error": {"type": "string"}
+          },
+          "required": ["status", "error"]
+        }
+      ]
+    },
+    "test_examples": [
+      {"operation": "service_info"}
+    ]
+  }
+]

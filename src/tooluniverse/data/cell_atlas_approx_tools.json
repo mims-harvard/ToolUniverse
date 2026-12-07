@@ -1,0 +1,660 @@
+[
+  {
+    "name": "CellAtlasApprox_list_organisms",
+    "type": "CellAtlasApproxTool",
+    "description": "List all organisms with a single-cell reference atlas in Cell Atlas Approximations (atlasapprox.org). Returns ~30 species spanning human, mouse, mouse lemur, zebrafish, fly, worm, plants and early-branching animals. Use the returned short codes (e.g. 'h_sapiens', 'm_musculus') as the 'organism' argument for other operations.",
+    "fields": {
+      "operation": "list_organisms"
+    },
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "measurement_type": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Measurement modality (default 'gene_expression')."
+        }
+      },
+      "required": []
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "success"
+            },
+            "data": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "status",
+            "data"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "error"
+            },
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "status",
+            "error"
+          ]
+        }
+      ]
+    },
+    "test_examples": [
+      {}
+    ]
+  },
+  {
+    "name": "CellAtlasApprox_list_organs",
+    "type": "CellAtlasApproxTool",
+    "description": "List the organs/tissues covered by an organism's reference atlas in Cell Atlas Approximations (atlasapprox.org). Returns an array of organ names (e.g. for human: lung, liver, pancreas, blood). Use an organism short code from CellAtlasApprox_list_organisms. Example: organism='h_sapiens'.",
+    "fields": {
+      "operation": "list_organs"
+    },
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "organism": {
+          "type": "string",
+          "description": "Organism short code, e.g. 'h_sapiens' or 'm_musculus'."
+        },
+        "measurement_type": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Measurement modality (default 'gene_expression')."
+        }
+      },
+      "required": [
+        "organism"
+      ]
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "success"
+            },
+            "data": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "status",
+            "data"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "error"
+            },
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "status",
+            "error"
+          ]
+        }
+      ]
+    },
+    "test_examples": [
+      {
+        "organism": "h_sapiens"
+      }
+    ]
+  },
+  {
+    "name": "CellAtlasApprox_list_celltypes",
+    "type": "CellAtlasApproxTool",
+    "description": "List the cell types annotated in a given organ of an organism's reference atlas in Cell Atlas Approximations (atlasapprox.org). Returns an array of cell-type names in the order used by expression queries. Use organ='whole' for all organs. Example: organism='h_sapiens', organ='lung'.",
+    "fields": {
+      "operation": "list_celltypes"
+    },
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "organism": {
+          "type": "string",
+          "description": "Organism short code, e.g. 'h_sapiens'."
+        },
+        "organ": {
+          "type": "string",
+          "description": "Organ name (e.g. 'lung'); use 'whole' for all organs."
+        },
+        "measurement_type": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Measurement modality (default 'gene_expression')."
+        }
+      },
+      "required": [
+        "organism",
+        "organ"
+      ]
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "success"
+            },
+            "data": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "status",
+            "data"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "error"
+            },
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "status",
+            "error"
+          ]
+        }
+      ]
+    },
+    "test_examples": [
+      {
+        "organism": "h_sapiens",
+        "organ": "lung"
+      }
+    ]
+  },
+  {
+    "name": "CellAtlasApprox_average_expression",
+    "type": "CellAtlasApproxTool",
+    "description": "Get average expression of one or more genes across cell types in Cell Atlas Approximations (atlasapprox.org). Returns a feature-by-cell-type matrix (unit: counts per ten thousand) plus the aligned 'celltypes' (or 'organs') labels. Provide EXACTLY ONE of 'organ' or 'celltype'. Max 50 features; human genes uppercase. Example: organism='h_sapiens', organ='pancreas', features='INS,GCG'.",
+    "fields": {
+      "operation": "average_expression"
+    },
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "organism": {
+          "type": "string",
+          "description": "Organism short code, e.g. 'h_sapiens'."
+        },
+        "features": {
+          "type": "string",
+          "description": "Comma-separated gene symbols (max 50), e.g. 'INS,GCG'."
+        },
+        "organ": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Organ name; expression is returned per cell type in this organ. Mutually exclusive with 'celltype'."
+        },
+        "celltype": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Cell-type name; expression is returned per organ for this cell type. Mutually exclusive with 'organ'."
+        },
+        "measurement_type": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Measurement modality (default 'gene_expression')."
+        }
+      },
+      "required": [
+        "organism",
+        "features"
+      ]
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "success"
+            },
+            "data": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "status",
+            "data"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "error"
+            },
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "status",
+            "error"
+          ]
+        }
+      ]
+    },
+    "test_examples": [
+      {
+        "organism": "h_sapiens",
+        "organ": "pancreas",
+        "features": "INS,GCG"
+      }
+    ]
+  },
+  {
+    "name": "CellAtlasApprox_fraction_detected",
+    "type": "CellAtlasApproxTool",
+    "description": "Get the fraction of cells (0-1) expressing one or more genes across cell types in Cell Atlas Approximations (atlasapprox.org). Returns a feature-by-cell-type matrix plus aligned 'celltypes' (or 'organs') labels. Provide EXACTLY ONE of 'organ' or 'celltype'. Max 50 features. Example: organism='h_sapiens', organ='pancreas', features='INS'.",
+    "fields": {
+      "operation": "fraction_detected"
+    },
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "organism": {
+          "type": "string",
+          "description": "Organism short code, e.g. 'h_sapiens'."
+        },
+        "features": {
+          "type": "string",
+          "description": "Comma-separated gene symbols (max 50), e.g. 'INS,GCG'."
+        },
+        "organ": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Organ name; fractions are returned per cell type in this organ. Mutually exclusive with 'celltype'."
+        },
+        "celltype": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Cell-type name; fractions are returned per organ for this cell type. Mutually exclusive with 'organ'."
+        },
+        "measurement_type": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Measurement modality (default 'gene_expression')."
+        }
+      },
+      "required": [
+        "organism",
+        "features"
+      ]
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "success"
+            },
+            "data": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "status",
+            "data"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "error"
+            },
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "status",
+            "error"
+          ]
+        }
+      ]
+    },
+    "test_examples": [
+      {
+        "organism": "h_sapiens",
+        "organ": "pancreas",
+        "features": "INS"
+      }
+    ]
+  },
+  {
+    "name": "CellAtlasApprox_marker_genes",
+    "type": "CellAtlasApproxTool",
+    "description": "Get the top marker genes that distinguish a cell type from other cell types in the same organ, from Cell Atlas Approximations (atlasapprox.org). Returns an ordered array of gene symbols. Example: organism='h_sapiens', organ='lung', celltype='fibroblast', number=5.",
+    "fields": {
+      "operation": "marker_genes"
+    },
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "organism": {
+          "type": "string",
+          "description": "Organism short code, e.g. 'h_sapiens'."
+        },
+        "organ": {
+          "type": "string",
+          "description": "Organ name, e.g. 'lung'."
+        },
+        "celltype": {
+          "type": "string",
+          "description": "Cell-type name, e.g. 'fibroblast'."
+        },
+        "number": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Number of marker genes to return (default 10)."
+        },
+        "measurement_type": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Measurement modality (default 'gene_expression')."
+        }
+      },
+      "required": [
+        "organism",
+        "organ",
+        "celltype"
+      ]
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "success"
+            },
+            "data": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "status",
+            "data"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "error"
+            },
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "status",
+            "error"
+          ]
+        }
+      ]
+    },
+    "test_examples": [
+      {
+        "organism": "h_sapiens",
+        "organ": "lung",
+        "celltype": "fibroblast",
+        "number": 5
+      }
+    ]
+  },
+  {
+    "name": "CellAtlasApprox_highest_measurement",
+    "type": "CellAtlasApproxTool",
+    "description": "Find the cell types (across all organs of an organism) with the highest average expression of a single gene, from Cell Atlas Approximations (atlasapprox.org). Returns aligned 'organs', 'celltypes', 'average' and 'fraction_detected' arrays. Example: organism='h_sapiens', feature='INS', number=5 returns pancreatic beta cells first.",
+    "fields": {
+      "operation": "highest_measurement"
+    },
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "organism": {
+          "type": "string",
+          "description": "Organism short code, e.g. 'h_sapiens'."
+        },
+        "feature": {
+          "type": "string",
+          "description": "Single gene symbol, e.g. 'INS'."
+        },
+        "number": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Number of top cell types to return (default 10)."
+        },
+        "measurement_type": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Measurement modality (default 'gene_expression')."
+        }
+      },
+      "required": [
+        "organism",
+        "feature"
+      ]
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "success"
+            },
+            "data": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "status",
+            "data"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "error"
+            },
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "status",
+            "error"
+          ]
+        }
+      ]
+    },
+    "test_examples": [
+      {
+        "organism": "h_sapiens",
+        "feature": "INS",
+        "number": 5
+      }
+    ]
+  },
+  {
+    "name": "CellAtlasApprox_celltype_organs",
+    "type": "CellAtlasApproxTool",
+    "description": "List the organs in which a given cell type is found within an organism's reference atlas in Cell Atlas Approximations (atlasapprox.org). Returns an array of organ names. Useful for checking where a cell type is annotated before querying expression. Example: organism='h_sapiens', celltype='macrophage'.",
+    "fields": {
+      "operation": "celltype_organs"
+    },
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "organism": {
+          "type": "string",
+          "description": "Organism short code, e.g. 'h_sapiens'."
+        },
+        "celltype": {
+          "type": "string",
+          "description": "Cell-type name, e.g. 'macrophage'."
+        },
+        "measurement_type": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Measurement modality (default 'gene_expression')."
+        }
+      },
+      "required": [
+        "organism",
+        "celltype"
+      ]
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "success"
+            },
+            "data": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "status",
+            "data"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "error"
+            },
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "status",
+            "error"
+          ]
+        }
+      ]
+    },
+    "test_examples": [
+      {
+        "organism": "h_sapiens",
+        "celltype": "macrophage"
+      }
+    ]
+  },
+  {
+    "name": "CellAtlasApprox_data_sources",
+    "type": "CellAtlasApproxTool",
+    "description": "List the source publication/dataset for each organism's reference atlas in Cell Atlas Approximations (atlasapprox.org). Returns an object mapping organism short codes to citation strings with DOIs/URLs. Takes no parameters. Use to attribute atlas data to the originating study.",
+    "fields": {
+      "operation": "data_sources"
+    },
+    "parameter": {
+      "type": "object",
+      "properties": {},
+      "required": []
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "success"
+            },
+            "data": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "status",
+            "data"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "error"
+            },
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "status",
+            "error"
+          ]
+        }
+      ]
+    },
+    "test_examples": [
+      {}
+    ]
+  }
+]

@@ -2647,5 +2647,120 @@
         }
       ]
     }
+  },
+  {
+    "name": "UniProt_get_enzyme_kinetics_by_accession",
+    "description": "Extract curated enzyme-kinetics annotations from a specific UniProtKB entry: Michaelis constants (KM), maximum velocities (Vmax), the kinetic note, and pH / temperature optima. Each KM/Vmax keeps its substrate or enzyme context, unit, value, and PubMed/ECO evidence. These are protein/allele-specific values (e.g. P00325 human ADH1B); use BRENDA_get_km / BRENDA_get_kcat or SABIO_RK_search_reactions for kinetics aggregated by EC number across organisms. Returns an error when the entry carries no kinetic annotation.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "accession": {
+          "type": "string",
+          "description": "UniProtKB accession, e.g., P00325."
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "structured",
+            "values"
+          ],
+          "default": "structured",
+          "description": "Output shape. 'structured' (default) returns one object per BIOPHYSICOCHEMICAL PROPERTIES comment with michaelis_constants, maximum_velocities, kinetic_note, ph_dependence, and temperature_dependence (evidence preserved). 'values' returns a flat list of human-readable strings and drops the evidence."
+        }
+      },
+      "required": [
+        "accession"
+      ]
+    },
+    "fields": {
+      "endpoint": "https://rest.uniprot.org/uniprotkb/{accession}.json",
+      "extract_path": "kinetic_parameters",
+      "input_description": "Input UniProtKB accession, e.g., P00325.",
+      "output_description": "Returns curated kinetic parameters (KM, Vmax), the kinetic note, and pH/temperature optima for the entry, each with its context and evidence."
+    },
+    "type": "UniProtRESTTool",
+    "test_examples": [
+      {
+        "accession": "P00325"
+      },
+      {
+        "accession": "O14638"
+      },
+      {
+        "accession": "O15162"
+      }
+    ],
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "molecule": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "michaelis_constants": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                },
+                "description": "KM records as reported by UniProt: constant, unit, substrate, evidences."
+              },
+              "maximum_velocities": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                },
+                "description": "Vmax records as reported by UniProt: velocity, unit, enzyme, evidences."
+              },
+              "kinetic_note": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                },
+                "description": "Free-text kinetic note(s) with evidence."
+              },
+              "ph_dependence": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                },
+                "description": "pH optimum text(s) with evidence."
+              },
+              "temperature_dependence": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                },
+                "description": "Temperature optimum text(s) with evidence."
+              }
+            }
+          }
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Legacy flat list returned when format='values'.",
+          "minItems": 1
+        },
+        {
+          "type": "object",
+          "properties": {
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "error"
+          ]
+        }
+      ]
+    }
   }
 ]

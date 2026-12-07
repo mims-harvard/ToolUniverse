@@ -1,0 +1,199 @@
+[
+  {
+    "name": "dbPTM_list_ptm_types",
+    "type": "DbPTMTool",
+    "description": "List the post-translational modification (PTM) types that can be queried from dbPTM (biomics.lab.nycu.edu.tw/dbPTM), the largest database of experimentally verified PTM sites. Returns the names of the 72 modification types that have an experiment dataset (e.g. 'Phosphorylation', 'Acetylation', 'Ubiquitination', 'Methylation', 'S-nitrosylation', 'Sumoylation', 'N-linked Glycosylation'). Pass any returned string as 'ptm_type' to dbPTM_get_protein_ptm_sites (case-insensitive). The list is parsed live from the dbPTM download page. No arguments required.",
+    "parameter": {
+      "type": "object",
+      "properties": {},
+      "required": []
+    },
+    "fields": {
+      "operation": "list_ptm_types"
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "success"
+            },
+            "data": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "metadata": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "status",
+            "data"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "error"
+            },
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "error"
+          ]
+        }
+      ]
+    },
+    "test_examples": [
+      {
+        "operation": "list_ptm_types"
+      }
+    ]
+  },
+  {
+    "name": "dbPTM_get_protein_ptm_sites",
+    "type": "DbPTMTool",
+    "description": "Get experimentally verified post-translational modification (PTM) sites of one modification type for one protein from dbPTM (biomics.lab.nycu.edu.tw/dbPTM). dbPTM integrates verified sites from 30+ resources plus literature text mining. Specify ptm_type (one of the 72 types from dbPTM_list_ptm_types, e.g. 'Phosphorylation', 'S-nitrosylation') and identify the protein by uniprot_accession (e.g. 'O00429') or protein_id (dbPTM/UniProt entry name, e.g. 'DNM1L_HUMAN'). Returns each site with its sequence position, the modified residue, the 21-residue flanking window, and the supporting PubMed ID(s). Distinct from UniProt_get_ptm_processing_by_accession (curated UniProtKB features) and OmniPath_get_enzyme_substrate (kinase->substrate pairs): this gives literature-referenced site evidence per modification type. Implementation: downloads and caches dbPTM's per-type experiment file, then filters it locally by the given identifier; one PTM type per call (the Phosphorylation file is large, ~33 MB, so its first call is slower). Results are paginated (metadata.next_offset).",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "ptm_type": {
+          "type": "string",
+          "description": "Modification type, case-insensitive, matching a value from dbPTM_list_ptm_types. Examples: 'Phosphorylation', 'Acetylation', 'Ubiquitination', 'S-nitrosylation', 'Sumoylation'. Required."
+        },
+        "uniprot_accession": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "UniProt accession to look up, e.g. 'O00429' (DNM1L), 'O96017' (CHEK2). Provide this or protein_id."
+        },
+        "protein_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "dbPTM/UniProt entry name (gene_species), e.g. 'DNM1L_HUMAN', 'CHK2_HUMAN'. Alternative to uniprot_accession."
+        },
+        "limit": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "description": "Page size for sites. Default 100. If metadata.has_more is true, continue with metadata.next_offset."
+        },
+        "offset": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "description": "Zero-based result offset. Default 0. Use metadata.next_offset to retrieve the next page."
+        }
+      },
+      "required": [
+        "ptm_type"
+      ]
+    },
+    "fields": {
+      "operation": "get_protein_ptm_sites"
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "success"
+            },
+            "data": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "protein_id": {
+                    "type": "string"
+                  },
+                  "uniprot_accession": {
+                    "type": "string"
+                  },
+                  "position": {
+                    "type": "string"
+                  },
+                  "ptm_type": {
+                    "type": "string"
+                  },
+                  "residue": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "pmids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "flanking_window": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "protein_id",
+                  "uniprot_accession",
+                  "position",
+                  "ptm_type",
+                  "pmids"
+                ]
+              }
+            },
+            "metadata": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "status",
+            "data"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "error"
+            },
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "error"
+          ]
+        }
+      ]
+    },
+    "test_examples": [
+      {
+        "operation": "get_protein_ptm_sites",
+        "ptm_type": "S-nitrosylation",
+        "uniprot_accession": "O00429"
+      },
+      {
+        "operation": "get_protein_ptm_sites",
+        "ptm_type": "S-nitrosylation",
+        "protein_id": "IKKB_HUMAN"
+      }
+    ]
+  }
+]

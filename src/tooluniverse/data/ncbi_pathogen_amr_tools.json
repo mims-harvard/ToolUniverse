@@ -1,0 +1,144 @@
+[
+  {
+    "name": "NCBI_MicroBIGGE_search_amr_elements",
+    "type": "NCBIPathogenAMRTool",
+    "description": "Search NCBI Pathogen Detection MicroBIGG-E for AMR, stress-response and virulence gene elements that AMRFinderPlus identified across sequenced bacterial isolates. One row per gene hit with organism, contig location, %coverage/%identity, drug class/subclass and closest reference. Provide at least one of query (free text, e.g. 'blaKPC'), element_symbol (exact allele, e.g. 'blaNDM-1'), organism (exact taxgroup, e.g. 'Klebsiella pneumoniae'), element_type (AMR/STRESS/VIRULENCE) or drug_class (e.g. 'BETA-LACTAM'). Returns observed occurrences, not a curated catalogue (use NCBI_AMR_reference_gene_lookup for that).",
+    "parameter": {
+      "type": "object",
+      "required": [],
+      "properties": {
+        "operation": {
+          "type": "string",
+          "const": "search_amr_elements",
+          "description": "Operation selector (fixed)."
+        },
+        "query": {
+          "type": ["string", "null"],
+          "description": "Free-text search over element symbol/name and other fields (e.g. 'blaKPC', 'colistin')."
+        },
+        "element_symbol": {
+          "type": ["string", "null"],
+          "description": "Exact gene/allele symbol to match, e.g. 'blaNDM-1', 'mcr-1.1'."
+        },
+        "organism": {
+          "type": ["string", "null"],
+          "description": "Exact NCBI Pathogen Detection taxgroup name, e.g. 'Klebsiella pneumoniae', 'Acinetobacter baumannii'."
+        },
+        "element_type": {
+          "type": ["string", "null"],
+          "description": "Element type: AMR, STRESS or VIRULENCE (case-insensitive)."
+        },
+        "drug_class": {
+          "type": ["string", "null"],
+          "description": "AMRFinderPlus drug class, e.g. 'BETA-LACTAM', 'QUINOLONE', 'AMINOGLYCOSIDE' (case-insensitive)."
+        },
+        "limit": {
+          "type": ["integer", "null"],
+          "description": "Max records to return, 1-200 (default 20)."
+        },
+        "start": {
+          "type": ["integer", "null"],
+          "description": "Zero-based offset into the result set for pagination (default 0)."
+        }
+      }
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "success"},
+            "total_count": {"type": ["integer", "null"]},
+            "count": {"type": "integer"},
+            "results": {"type": "array"}
+          },
+          "required": ["status", "total_count", "count", "results"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "error"},
+            "error": {"type": "string"}
+          },
+          "required": ["status", "error"]
+        }
+      ]
+    },
+    "test_examples": [
+      {"operation": "search_amr_elements", "element_symbol": "blaNDM-1", "organism": "Klebsiella pneumoniae", "limit": 5},
+      {"operation": "search_amr_elements", "query": "mcr-1", "limit": 3}
+    ],
+    "fields": {"operation": "search_amr_elements"}
+  },
+  {
+    "name": "NCBI_AMR_reference_gene_lookup",
+    "type": "NCBIPathogenAMRTool",
+    "description": "Look up curated genes in the NCBI AMRFinderPlus Reference Gene Catalog (the reference database behind AMRFinderPlus / MicroBIGG-E). Each record is a known AMR, stress-response or virulence allele with gene family, product name, drug class/subclass, RefSeq and GenBank protein/nucleotide accessions and PubMed references. Provide at least one of query (free text, e.g. 'colistin'), allele (exact, e.g. 'blaNDM-1'), gene_family (e.g. 'blaNDM' returns all alleles), element_type (AMR/STRESS/VIRULENCE) or drug_class (e.g. 'QUINOLONE'). Use NCBI_MicroBIGGE_search_amr_elements to see where a gene has actually been observed.",
+    "parameter": {
+      "type": "object",
+      "required": [],
+      "properties": {
+        "operation": {
+          "type": "string",
+          "const": "reference_gene_lookup",
+          "description": "Operation selector (fixed)."
+        },
+        "query": {
+          "type": ["string", "null"],
+          "description": "Free-text search over allele/gene family/product name (e.g. 'colistin', 'carbapenem')."
+        },
+        "allele": {
+          "type": ["string", "null"],
+          "description": "Exact allele symbol, e.g. 'blaNDM-1', 'mcr-1.1'."
+        },
+        "gene_family": {
+          "type": ["string", "null"],
+          "description": "Gene family to return all alleles for, e.g. 'blaNDM', 'blaKPC', 'mcr-1'."
+        },
+        "element_type": {
+          "type": ["string", "null"],
+          "description": "Element type: AMR, STRESS or VIRULENCE (case-insensitive)."
+        },
+        "drug_class": {
+          "type": ["string", "null"],
+          "description": "Drug class, e.g. 'BETA-LACTAM', 'QUINOLONE', 'COLISTIN' (case-insensitive)."
+        },
+        "limit": {
+          "type": ["integer", "null"],
+          "description": "Max records to return, 1-200 (default 20)."
+        },
+        "start": {
+          "type": ["integer", "null"],
+          "description": "Zero-based offset into the result set for pagination (default 0)."
+        }
+      }
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "success"},
+            "total_count": {"type": ["integer", "null"]},
+            "count": {"type": "integer"},
+            "results": {"type": "array"}
+          },
+          "required": ["status", "total_count", "count", "results"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "error"},
+            "error": {"type": "string"}
+          },
+          "required": ["status", "error"]
+        }
+      ]
+    },
+    "test_examples": [
+      {"operation": "reference_gene_lookup", "allele": "blaNDM-1"},
+      {"operation": "reference_gene_lookup", "gene_family": "blaNDM", "limit": 5}
+    ],
+    "fields": {"operation": "reference_gene_lookup"}
+  }
+]

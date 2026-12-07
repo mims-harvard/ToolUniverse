@@ -15,6 +15,7 @@ import requests
 import time
 from typing import Dict, Any, Optional
 from .base_tool import BaseTool
+from .ebi_alignment_tool import _contact_email
 from .tool_registry import register_tool
 
 # Base URL for InterProScan REST API
@@ -71,7 +72,7 @@ class InterProScanTool(BaseTool):
         For longer jobs, use get_job_status and get_job_results.
         """
         sequence = arguments.get("sequence")
-        email = arguments.get("email", "tooluniverse@example.com")
+        email = _contact_email(arguments.get("email"))
         title = arguments.get("title", "InterProScan job")
         go_terms = arguments.get("go_terms", True)
         pathways = arguments.get("pathways", True)

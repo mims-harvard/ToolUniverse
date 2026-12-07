@@ -252,6 +252,20 @@
     ]
   },
   {
+    "name": "EBI_EMAIL",
+    "requirement": "optional",
+    "type": "email",
+    "domain": "Proteins & Structure",
+    "register_url": "https://www.ebi.ac.uk/jdispatcher",
+    "purpose": "Contact address sent with EBI Job Dispatcher submissions (MSA, phylogeny, pairwise alignment, Pfam/Phobius/profile search, InterProScan) for fair-use identification.",
+    "without": "Submissions use a shared placeholder address; set EBI_EMAIL so EBI can warn you before fair-use throttling.",
+    "used_by": [
+      "ebi_alignment_tools.json",
+      "ebi_sequence_tools.json",
+      "interproscan_tools.json"
+    ]
+  },
+  {
     "name": "EPA_COMPTOX_API_KEY",
     "requirement": "required",
     "type": "secret",
@@ -643,6 +657,54 @@
     "without": "protocols.io tools are blocked without it.",
     "used_by": [
       "protocolsio_tools.json"
+    ]
+  },
+  {
+    "name": "PUBMLST_ACCESS_SECRET",
+    "requirement": "required",
+    "type": "secret",
+    "domain": "Pathogens & Microbiology",
+    "register_url": "https://bigsdb.readthedocs.io/en/latest/rest.html#authentication",
+    "purpose": "PubMLST OAuth 1.0a access token secret used to sign the session-token request.",
+    "without": "PubMLST_type_sequence is unavailable; the read-only PubMLST tools still work.",
+    "used_by": [
+      "pubmlst_tools.json"
+    ]
+  },
+  {
+    "name": "PUBMLST_ACCESS_TOKEN",
+    "requirement": "required",
+    "type": "secret",
+    "domain": "Pathogens & Microbiology",
+    "register_url": "https://bigsdb.readthedocs.io/en/latest/rest.html#authentication",
+    "purpose": "PubMLST OAuth 1.0a access token from the one-time browser authorization step; exchanged for a 12-hour session token.",
+    "without": "PubMLST_type_sequence is unavailable; the read-only PubMLST tools still work.",
+    "used_by": [
+      "pubmlst_tools.json"
+    ]
+  },
+  {
+    "name": "PUBMLST_CONSUMER_KEY",
+    "requirement": "required",
+    "type": "secret",
+    "domain": "Pathogens & Microbiology",
+    "register_url": "https://bigsdb.readthedocs.io/en/latest/rest.html#authentication",
+    "purpose": "PubMLST OAuth 1.0a consumer key identifying the client for signed sequence queries.",
+    "without": "PubMLST_type_sequence is unavailable; the read-only PubMLST tools still work.",
+    "used_by": [
+      "pubmlst_tools.json"
+    ]
+  },
+  {
+    "name": "PUBMLST_CONSUMER_SECRET",
+    "requirement": "required",
+    "type": "secret",
+    "domain": "Pathogens & Microbiology",
+    "register_url": "https://bigsdb.readthedocs.io/en/latest/rest.html#authentication",
+    "purpose": "PubMLST OAuth 1.0a consumer secret used to sign requests.",
+    "without": "PubMLST_type_sequence is unavailable; the read-only PubMLST tools still work.",
+    "used_by": [
+      "pubmlst_tools.json"
     ]
   },
   {

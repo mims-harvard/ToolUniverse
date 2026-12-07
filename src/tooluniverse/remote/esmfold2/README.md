@@ -4,6 +4,18 @@
 
 > ESMFold2-Fast under the optimization kit's `fast` mode ran on the NVIDIA GB10 (aarch64, cc 12.1). Three folds of an 89-residue chain in one held worker took 2.7 s, 1.1 s and 1.1 s; a live call through this entry point returned pTM 0.776 for barstar. Peak reserved is 14.21 GiB at rest and 25.28 GiB at 800 residues, measured. This is the most expensive of the six providers to hold: 25.6 GiB of weights across sixteen files, ESMC-6B among them. Public publication, cross-user isolation, concurrency, recovery and biological accuracy are unvalidated; keep this deployment private.
 
+## VRAM envelope correction (2026-12-05)
+
+> The 25.28 GiB above reproduces at 800 residues (24.16 GiB clean, 24.42 GiB at
+> the top of an ascending run), but the ladder it came from stopped at 800 while
+> the tool accepted 2000. **1200 residues measures 38.30 GiB** in a single
+> request on a freshly started worker, so the declared budget was 13.0 GiB low
+> over the range it served. That reading is live need, not allocator hoarding:
+> nothing earlier ran in the worker, so `empty_cache` returns none of it.
+> `vram_budget_gb` is now 38.3 and the tool stops at the measured 1200; set
+> `TOOLUNIVERSE_ESMFOLD2_MAX_RESIDUES` to go further, after measuring, and
+> raise `vram_budget_gb` with it.
+
 - Operation: `esmfold2_fold`
 - Start: `python -m tooluniverse.remote.esmfold2.esmfold2_tool`
 - Endpoint: `http://127.0.0.1:8038/mcp`
@@ -13,9 +25,11 @@
   Keep provider data, weights, caches and credentials outside Git. Use one
   worker: the resident worker serves one request at a time by design, and a
   second in-flight request queues on its lock rather than doubling peak VRAM.
-  The measured VRAM budget is 25.28 GiB; read the envelope it was measured at
-  in the manifest before co-tenanting anything else on the card, because a
-  larger request exceeds it.
+  The measured VRAM budget is 38.3 GiB at the 1200-residue envelope the tool
+  serves; read the ladder in the manifest before co-tenanting anything else on
+  the card. The curve is steep at the top -- 800 to 1200 residues adds
+  13.9 GiB -- so a host that will not fold long chains can hold this provider
+  in far less, and one that will must budget the whole figure.
 - TOU check: `tu doctor --forward http://127.0.0.1:8038/mcp --json`
 - Private relay: `tu serve --share --forward http://127.0.0.1:8038/mcp --name validation-esmfold2 --workers 1`
 
