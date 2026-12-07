@@ -29,9 +29,9 @@ msgid ""
 "**Configuration File**: ``fda_drug_labeling_tools.json`` **Tool Type**: "
 "Local **Tools Count**: 156"
 msgstr ""
-"**配置文件**：``fda_drug_labeling_tools.json``  \n"
-"**工具类型**：本地  \n"
-"**工具数量**：156"
+"**配置文件**\\ ：``fda_drug_labeling_tools.json``  \n"
+"**工具类型**\\ ：本地  \n"
+"**工具数量**\\ ：156"
 
 #: ../../tools/fda_drug_labeling_tools.rst:8 f8d9c93880ec49c998f2dab316d85892
 msgid ""
@@ -45,7 +45,7 @@ msgstr "可用工具"
 
 #: ../../tools/fda_drug_labeling_tools.rst:14 ea7121e0c4104e459fce47feb549ded9
 msgid "**FDA_get_abuse_dependence_info_by_drug_name** (Type: FDADrugLabel)"
-msgstr "**FDA_get_abuse_dependence_info_by_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_get_abuse_dependence_info_by_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:16 a92c26a8382949f68e75da59bf08e5b6
 msgid ""
@@ -296,7 +296,7 @@ msgstr "**工具信息：**"
 
 #: ../../tools/fda_drug_labeling_tools.rst:22 fa2f5300d24e432e8159d7501b6258cd
 msgid "**Name**: ``FDA_get_abuse_dependence_info_by_drug_name``"
-msgstr "**名称**：``FDA_get_abuse_dependence_info_by_drug_name``"
+msgstr "**名称**\\ ：``FDA_get_abuse_dependence_info_by_drug_name``"
 
 #: ../../tools/fda_drug_labeling_tools.rst:23
 #: ../../tools/fda_drug_labeling_tools.rst:60
@@ -532,7 +532,7 @@ msgstr "**名称**：``FDA_get_abuse_dependence_info_by_drug_name``"
 #: fa29f4b0c5714270acba6959f3579076 fa8cd963428349008475bae4e44c2050
 #: fe72788ad0b64f89acb56a46223929fd
 msgid "**Type**: ``FDADrugLabel``"
-msgstr "**类型**：``FDADrugLabel``"
+msgstr "**类型**\\ ：``FDADrugLabel``"
 
 #: ../../tools/fda_drug_labeling_tools.rst:24 b6513fb0992e492c95186b5427191184
 msgid ""
@@ -540,7 +540,7 @@ msgid ""
 " the drug name, specifically information on whether the drug is a "
 "controlled substances, the types of possible abuse, and adverse reactions"
 " relevant to those abuse types."
-msgstr "**描述**：根据药物名称获取有关药物滥用和依赖的信息，具体包括该药物是否属于管制药物、可能的滥用类型以及与这些滥用类型相关的不良反应。"
+msgstr "**描述**\\ ：根据药物名称获取有关药物滥用和依赖的信息，具体包括该药物是否属于管制药物、可能的滥用类型以及与这些滥用类型相关的不良反应。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:26
 #: ../../tools/fda_drug_labeling_tools.rst:63
@@ -895,7 +895,7 @@ msgstr "**参数：**"
 #: fe468ba268a3412f9fd992da5b64e668 ffa903ab5657472596f723e08da0df01
 #, fuzzy
 msgid "``drug_name`` (string) (required) The name of the drug."
-msgstr "``drug_name``（字符串）（可选）药物名称。"
+msgstr "``drug_name``\\ （字符串）（可选）药物名称。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:31
 #: ../../tools/fda_drug_labeling_tools.rst:68
@@ -1131,7 +1131,7 @@ msgstr "``drug_name``（字符串）（可选）药物名称。"
 #: fb298db09cfd4bed905f02c3e6a6dfdd fd0479bdaf864c8a95c8af328304a879
 #: fdd3d966144a4757953b9eb6b44a943e
 msgid "``limit`` (integer) (optional) The number of records to return."
-msgstr "``limit``（整数）（可选）返回的记录数量。"
+msgstr "``limit``\\ （整数）（可选）返回的记录数量。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:34
 #: ../../tools/fda_drug_labeling_tools.rst:71
@@ -1365,7 +1365,7 @@ msgstr "``limit``（整数）（可选）返回的记录数量。"
 #: fd1a60e85f8e4577b3b749d59a68bc8b fd34c14e5ed144b687c16e8d00646782
 #: fe2aa46d2e8242ffa654ef3e7dc2f5d1 ff5f3e4b96ad4ca08d312e9b06f3d8e7
 msgid "``skip`` (integer) (optional) The number of records to skip."
-msgstr "``skip``（整数）（可选）要跳过的记录数。"
+msgstr "``skip``\\ （整数）（可选）要跳过的记录数。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:37
 #: ../../tools/fda_drug_labeling_tools.rst:74
@@ -1606,7 +1606,7 @@ msgstr "**示例用法：**"
 
 #: ../../tools/fda_drug_labeling_tools.rst:51 36f5c8e2c60b4d5797a167910fde2d91
 msgid "**FDA_get_abuse_info_by_drug_name** (Type: FDADrugLabel)"
-msgstr "**FDA_get_abuse_info_by_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_get_abuse_info_by_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:53 0dd1357d92504851b1c638257b94e127
 msgid "Retrieve information about types of abuse based on the drug name."
@@ -1624,11 +1624,11 @@ msgstr "**名称**: ``FDA_get_abuse_info_by_drug_name``"
 msgid ""
 "**Description**: Retrieve information about types of abuse based on the "
 "drug name."
-msgstr "**描述**：根据药物名称检索有关滥用类型的信息。"
+msgstr "**描述**\\ ：根据药物名称检索有关滥用类型的信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:88 799d218a29f94a46a32428bb2dfa1210
 msgid "**FDA_get_accessories_info_by_drug_name** (Type: FDADrugLabel)"
-msgstr "**FDA_get_accessories_info_by_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_get_accessories_info_by_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:90 9942f054942243e3b39e33e6bc32dbc0
 msgid "Retrieve information about accessories based on the drug name."
@@ -1646,11 +1646,11 @@ msgstr "**名称**: ``FDA_get_accessories_info_by_drug_name``"
 msgid ""
 "**Description**: Retrieve information about accessories based on the drug"
 " name."
-msgstr "**描述**：根据药物名称检索配件信息。"
+msgstr "**描述**\\ ：根据药物名称检索配件信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:125 0ec88ffabb5244f78e9ac4f290ae38e9
 msgid "**FDA_get_active_ingredient_info_by_drug_name** (Type: FDADrugLabel)"
-msgstr "**FDA_get_active_ingredient_info_by_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_get_active_ingredient_info_by_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:127 f08cba38541144c894ce752b1c295057
 msgid "Fetch a list of active ingredients in a specific drug product."
@@ -1668,11 +1668,11 @@ msgstr "**名称**: ``FDA_get_active_ingredient_info_by_drug_name``"
 msgid ""
 "**Description**: Fetch a list of active ingredients in a specific drug "
 "product."
-msgstr "**描述**：获取特定药品中活性成分的列表。"
+msgstr "**描述**\\ ：获取特定药品中活性成分的列表。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:162 ccb8d6e773ec4a5399486ac178c40329
 msgid "**FDA_get_adverse_reactions_by_drug_name** (Type: FDADrugLabel)"
-msgstr "**FDA_get_adverse_reactions_by_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_get_adverse_reactions_by_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:164 3087d3624b0c43fb849de518a7a04c5f
 msgid "Retrieve adverse reactions information based on the drug name."
@@ -1684,17 +1684,17 @@ msgstr "FDA_get_adverse_reactions_by_drug_name 工具规格说明"
 
 #: ../../tools/fda_drug_labeling_tools.rst:170 f6e8dec512f440738bf2d75b3edeb9f2
 msgid "**Name**: ``FDA_get_adverse_reactions_by_drug_name``"
-msgstr "**名称**：``FDA_get_adverse_reactions_by_drug_name``"
+msgstr "**名称**\\ ：``FDA_get_adverse_reactions_by_drug_name``"
 
 #: ../../tools/fda_drug_labeling_tools.rst:172 67ee2b1e1ada4a73aa227b2ee7eb20bf
 msgid ""
 "**Description**: Retrieve adverse reactions information based on the drug"
 " name."
-msgstr "**描述**：根据药品名称检索不良反应信息。"
+msgstr "**描述**\\ ：根据药品名称检索不良反应信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:199 9492fa19e96e445f84c79e95430bb606
 msgid "**FDA_get_alarms_by_drug_name** (Type: FDADrugLabel)"
-msgstr "**FDA_get_alarms_by_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_get_alarms_by_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:201 5a1a4a1a405d404ca1c723f11ba06a23
 msgid "Retrieve alarms based on the specified drug name."
@@ -1706,15 +1706,15 @@ msgstr "FDA_get_alarms_by_drug_name 工具规格说明"
 
 #: ../../tools/fda_drug_labeling_tools.rst:207 bb299d9d47464e988d59bf16c939bd57
 msgid "**Name**: ``FDA_get_alarms_by_drug_name``"
-msgstr "**名称**：``FDA_get_alarms_by_drug_name``"
+msgstr "**名称**\\ ：``FDA_get_alarms_by_drug_name``"
 
 #: ../../tools/fda_drug_labeling_tools.rst:209 4c3b927ffb1d4004bd26be37e108f2b3
 msgid "**Description**: Retrieve alarms based on the specified drug name."
-msgstr "**描述**：根据指定的药品名称检索报警信息。"
+msgstr "**描述**\\ ：根据指定的药品名称检索报警信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:236 17689ff7194a448b954951ed596a65c5
 msgid "**FDA_get_animal_pharmacology_info_by_drug_name** (Type: FDADrugLabel)"
-msgstr "**FDA_get_animal_pharmacology_info_by_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_get_animal_pharmacology_info_by_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:238 db436813ef3642daa7ac0c7b5e580916
 msgid ""
@@ -1728,17 +1728,17 @@ msgstr "FDA_get_animal_pharmacology_info_by_drug_name 工具规格说明"
 
 #: ../../tools/fda_drug_labeling_tools.rst:244 6cab504ede1f4d83b11dd59492283481
 msgid "**Name**: ``FDA_get_animal_pharmacology_info_by_drug_name``"
-msgstr "**名称**：``FDA_get_animal_pharmacology_info_by_drug_name``"
+msgstr "**名称**\\ ：``FDA_get_animal_pharmacology_info_by_drug_name``"
 
 #: ../../tools/fda_drug_labeling_tools.rst:246 025689e4b3f343e7aa1b47692dafe0ef
 msgid ""
 "**Description**: Retrieve animal pharmacology and toxicology information "
 "based on drug names."
-msgstr "**描述**：根据药物名称检索动物药理学和毒理学信息。"
+msgstr "**描述**\\ ：根据药物名称检索动物药理学和毒理学信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:273 ce7aeb59b3f14c75b9c20fc620a8b87a
 msgid "**FDA_get_assembly_installation_info_by_drug_name** (Type: FDADrugLabel)"
-msgstr "**FDA_get_assembly_installation_info_by_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_get_assembly_installation_info_by_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:275 e9db6cd4628b4b0a8b709155631eabbb
 msgid "Retrieve assembly or installation instructions based on drug names."
@@ -1750,17 +1750,17 @@ msgstr "FDA_get_assembly_installation_info_by_drug_name 工具规格说明"
 
 #: ../../tools/fda_drug_labeling_tools.rst:281 38a26dd4cbc8402cb2b67c6fc2a2b98b
 msgid "**Name**: ``FDA_get_assembly_installation_info_by_drug_name``"
-msgstr "**名称**：``FDA_get_assembly_installation_info_by_drug_name``"
+msgstr "**名称**\\ ：``FDA_get_assembly_installation_info_by_drug_name``"
 
 #: ../../tools/fda_drug_labeling_tools.rst:283 15e4053e620d43b08de9a081b64f8ccc
 msgid ""
 "**Description**: Retrieve assembly or installation instructions based on "
 "drug names."
-msgstr "**描述**：根据药品名称检索装配或安装说明。"
+msgstr "**描述**\\ ：根据药品名称检索装配或安装说明。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:310 fb5d2c908e234b6f9e6b755ee9682212
 msgid "**FDA_get_boxed_warning_info_by_drug_name** (Type: FDADrugLabel)"
-msgstr "**FDA_get_boxed_warning_info_by_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_get_boxed_warning_info_by_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:312 03cf2c42a8c34e52818bd158d9873e28
 msgid ""
@@ -1774,17 +1774,17 @@ msgstr "FDA_get_boxed_warning_info_by_drug_name 工具规格说明"
 
 #: ../../tools/fda_drug_labeling_tools.rst:318 a15c29b8805140718bdc513971b7a8d2
 msgid "**Name**: ``FDA_get_boxed_warning_info_by_drug_name``"
-msgstr "**名称**：``FDA_get_boxed_warning_info_by_drug_name``"
+msgstr "**名称**\\ ：``FDA_get_boxed_warning_info_by_drug_name``"
 
 #: ../../tools/fda_drug_labeling_tools.rst:320 a2b1e5cc3d3c4cf59b02300d09aea4e0
 msgid ""
 "**Description**: Retrieve boxed warning and adverse effects information "
 "for a specific drug."
-msgstr "**描述**：检索特定药物的黑框警告及不良反应信息。"
+msgstr "**描述**\\ ：检索特定药物的黑框警告及不良反应信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:347 a092cd74fc944b348915eb168092157c
 msgid "**FDA_get_brand_name_generic_name** (Type: FDADrugLabel)"
-msgstr "**FDA_get_brand_name_generic_name**（类型：FDADrugLabel）"
+msgstr "**FDA_get_brand_name_generic_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:349 e4c92b5f740049e087245a709566b244
 msgid ""
@@ -1798,24 +1798,24 @@ msgstr "FDA_get_brand_name_generic_name 工具规格说明"
 
 #: ../../tools/fda_drug_labeling_tools.rst:355 671c39e80e224ecc98235844f1399dee
 msgid "**Name**: ``FDA_get_brand_name_generic_name``"
-msgstr "**名称**：``FDA_get_brand_name_generic_name``"
+msgstr "**名称**\\ ：``FDA_get_brand_name_generic_name``"
 
 #: ../../tools/fda_drug_labeling_tools.rst:357 5299f6686dfc4b9ba71d4c07f9fb90c1
 msgid ""
 "**Description**: Retrieve the brand name and generic name from generic "
 "name or brand name of a drug."
-msgstr "**描述**：从药物的通用名或品牌名中提取品牌名和通用名。"
+msgstr "**描述**\\ ：从药物的通用名或品牌名中提取品牌名和通用名。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:361 4426aeb2228342cabceaabe447f66411
 #, fuzzy
 msgid ""
 "``drug_name`` (string) (required) The generic name or the brand name of "
 "the drug."
-msgstr "``drug_name``（字符串）（可选）药物的通用名或品牌名。"
+msgstr "``drug_name``\\ （字符串）（可选）药物的通用名或品牌名。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:381 d1a8565f586e482b89e800d17f58b944
 msgid "**FDA_get_calibration_instructions_by_drug_name** (Type: FDADrugLabel)"
-msgstr "**FDA_get_calibration_instructions_by_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_get_calibration_instructions_by_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:383 a7ef2148fc4e4ddca02456473cf51b23
 msgid "Retrieve calibration instructions based on the specified drug name."
@@ -1827,19 +1827,19 @@ msgstr "FDA_get_calibration_instructions_by_drug_name 工具规格说明"
 
 #: ../../tools/fda_drug_labeling_tools.rst:389 fa4c9b7f5e964fdeba3a1306be693a65
 msgid "**Name**: ``FDA_get_calibration_instructions_by_drug_name``"
-msgstr "**名称**：``FDA_get_calibration_instructions_by_drug_name``"
+msgstr "**名称**\\ ：``FDA_get_calibration_instructions_by_drug_name``"
 
 #: ../../tools/fda_drug_labeling_tools.rst:391 88999056c3de428da1eee5a87f55afc6
 msgid ""
 "**Description**: Retrieve calibration instructions based on the specified"
 " drug name."
-msgstr "**描述**：根据指定的药品名称检索校准说明。"
+msgstr "**描述**\\ ：根据指定的药品名称检索校准说明。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:418 58bafb36baab4527b5220d4d05cc074e
 msgid ""
 "**FDA_get_carcinogenic_mutagenic_fertility_by_drug_name** (Type: "
 "FDADrugLabel)"
-msgstr "**FDA_get_carcinogenic_mutagenic_fertility_by_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_get_carcinogenic_mutagenic_fertility_by_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:420 0e4abf17f3ca4808b6c71b17ceccd2d3
 msgid ""
@@ -1853,17 +1853,17 @@ msgstr "FDA_get_carcinogenic_mutagenic_fertility_by_drug_name 工具规格说明
 
 #: ../../tools/fda_drug_labeling_tools.rst:426 345afad6e79b41b2b2e8fcb5c06fdfc1
 msgid "**Name**: ``FDA_get_carcinogenic_mutagenic_fertility_by_drug_name``"
-msgstr "**名称**：``FDA_get_carcinogenic_mutagenic_fertility_by_drug_name``"
+msgstr "**名称**\\ ：``FDA_get_carcinogenic_mutagenic_fertility_by_drug_name``"
 
 #: ../../tools/fda_drug_labeling_tools.rst:428 0fdf6a4bdbb94e518457abdf7d06044a
 msgid ""
 "**Description**: Retrieve carcinogenic, mutagenic, or fertility "
 "impairment information based on the drug name."
-msgstr "**描述**：根据药物名称检索致癌性、致突变性或生育能力损害信息。"
+msgstr "**描述**\\ ：根据药物名称检索致癌性、致突变性或生育能力损害信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:455 f13fe87a339f49b49f9441f385902e82
 msgid "**FDA_get_child_safety_info_by_drug_name** (Type: FDADrugLabel)"
-msgstr "**FDA_get_child_safety_info_by_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_get_child_safety_info_by_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:457 5536f4a1b7354e8f8c4483c6ea2e6c4c
 msgid "Retrieve child safety information for a specific drug based on its name."
@@ -1875,17 +1875,17 @@ msgstr "FDA_get_child_safety_info_by_drug_name 工具规格说明"
 
 #: ../../tools/fda_drug_labeling_tools.rst:463 6ec9c667e4c24ab2a9d51f1a6ff0c946
 msgid "**Name**: ``FDA_get_child_safety_info_by_drug_name``"
-msgstr "**名称**：``FDA_get_child_safety_info_by_drug_name``"
+msgstr "**名称**\\ ：``FDA_get_child_safety_info_by_drug_name``"
 
 #: ../../tools/fda_drug_labeling_tools.rst:465 5c00a9fbc6a84e848bd0b4b6f784fc64
 msgid ""
 "**Description**: Retrieve child safety information for a specific drug "
 "based on its name."
-msgstr "**描述**：根据药品名称检索特定药物的儿童安全信息。"
+msgstr "**描述**\\ ：根据药品名称检索特定药物的儿童安全信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:492 b355adb138c54c489db6f8d03b684be7
 msgid "**FDA_get_clinical_pharmacology_by_drug_name** (Type: FDADrugLabel)"
-msgstr "**FDA_get_clinical_pharmacology_by_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_get_clinical_pharmacology_by_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:494 894b49315f414a478e4a861273960fba
 msgid "Retrieve clinical pharmacology information based on drug names."
@@ -1897,17 +1897,17 @@ msgstr "FDA_get_clinical_pharmacology_by_drug_name 工具规格说明"
 
 #: ../../tools/fda_drug_labeling_tools.rst:500 2314b0982a0d46888cabef3f2d4f7a6b
 msgid "**Name**: ``FDA_get_clinical_pharmacology_by_drug_name``"
-msgstr "**名称**：``FDA_get_clinical_pharmacology_by_drug_name``"
+msgstr "**名称**\\ ：``FDA_get_clinical_pharmacology_by_drug_name``"
 
 #: ../../tools/fda_drug_labeling_tools.rst:502 6e36d1745ef54a0aa9fb8ab7f6fadf06
 msgid ""
 "**Description**: Retrieve clinical pharmacology information based on drug"
 " names."
-msgstr "**描述**：根据药物名称检索临床药理信息。"
+msgstr "**描述**\\ ：根据药物名称检索临床药理信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:529 b2ca4e14cba1483980ab6caa8c02180b
 msgid "**FDA_get_clinical_studies_info_by_drug_name** (Type: FDADrugLabel)"
-msgstr "**FDA_get_clinical_studies_info_by_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_get_clinical_studies_info_by_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:531 d773a65a100e45af8d9c5d9f786e3918
 msgid "Retrieve clinical studies information based on the drug name."
@@ -1919,17 +1919,17 @@ msgstr "FDA_get_clinical_studies_info_by_drug_name 工具规格说明"
 
 #: ../../tools/fda_drug_labeling_tools.rst:537 4150ddce75a24a5bb4bbc06ac6cd81a7
 msgid "**Name**: ``FDA_get_clinical_studies_info_by_drug_name``"
-msgstr "**名称**：``FDA_get_clinical_studies_info_by_drug_name``"
+msgstr "**名称**\\ ：``FDA_get_clinical_studies_info_by_drug_name``"
 
 #: ../../tools/fda_drug_labeling_tools.rst:539 1a5d641a30194ecaa5303bcfd8f0a262
 msgid ""
 "**Description**: Retrieve clinical studies information based on the drug "
 "name."
-msgstr "**描述**：根据药物名称检索临床研究信息。"
+msgstr "**描述**\\ ：根据药物名称检索临床研究信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:566 0719c7107aca4c09aa7dda9d41a1097b
 msgid "**FDA_get_contact_for_questions_info_by_drug_name** (Type: FDADrugLabel)"
-msgstr "**FDA_get_contact_for_questions_info_by_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_get_contact_for_questions_info_by_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:568 d758a9bcaaf940a5ab932e52eadaa330
 msgid ""
@@ -1943,17 +1943,17 @@ msgstr "FDA_get_contact_for_questions_info_by_drug_name 工具规格说明"
 
 #: ../../tools/fda_drug_labeling_tools.rst:574 be7eeebed1e24e74823861a3e54b2ff9
 msgid "**Name**: ``FDA_get_contact_for_questions_info_by_drug_name``"
-msgstr "**名称**：``FDA_get_contact_for_questions_info_by_drug_name``"
+msgstr "**名称**\\ ：``FDA_get_contact_for_questions_info_by_drug_name``"
 
 #: ../../tools/fda_drug_labeling_tools.rst:576 f1c1c78636634a2ba23d9a3c57f5111b
 msgid ""
 "**Description**: Retrieve information on who to contact with questions "
 "about the drug based on the provided drug name."
-msgstr "**描述**：根据提供的药品名称，检索有关药品咨询联系方式的信息。"
+msgstr "**描述**\\ ：根据提供的药品名称，检索有关药品咨询联系方式的信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:603 4d3171ca71ab4e50ac763da9693aa821
 msgid "**FDA_get_contraindications_by_drug_name** (Type: FDADrugLabel)"
-msgstr "**FDA_get_contraindications_by_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_get_contraindications_by_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:605 24429daea6b3441db930be9f2fbb4392
 msgid "Retrieve contraindications information based on the drug name."
@@ -1965,19 +1965,19 @@ msgstr "FDA_get_contraindications_by_drug_name 工具规格说明"
 
 #: ../../tools/fda_drug_labeling_tools.rst:611 0355123ca66e4d4f8fa4fd279384a261
 msgid "**Name**: ``FDA_get_contraindications_by_drug_name``"
-msgstr "**名称**：``FDA_get_contraindications_by_drug_name``"
+msgstr "**名称**\\ ：``FDA_get_contraindications_by_drug_name``"
 
 #: ../../tools/fda_drug_labeling_tools.rst:613 666c01f1418c47bfacbadb2551a95328
 msgid ""
 "**Description**: Retrieve contraindications information based on the drug"
 " name."
-msgstr "**描述**：根据药品名称检索禁忌信息。"
+msgstr "**描述**\\ ：根据药品名称检索禁忌信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:640 457a2d61daf74e8e9e250349781e211f
 msgid ""
 "**FDA_get_controlled_substance_DEA_schedule_info_by_drug_name** (Type: "
 "FDADrugLabel)"
-msgstr "**FDA_get_controlled_substance_DEA_schedule_info_by_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_get_controlled_substance_DEA_schedule_info_by_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:642 9bdc018cd50141e194647afe172445a5
 msgid ""
@@ -1993,19 +1993,19 @@ msgstr "FDA_get_controlled_substance_DEA_schedule_info_by_drug_name 工具规格
 
 #: ../../tools/fda_drug_labeling_tools.rst:648 c6572c90f1ff43b0b026e5b13617c8b2
 msgid "**Name**: ``FDA_get_controlled_substance_DEA_schedule_info_by_drug_name``"
-msgstr "**名称**：``FDA_get_controlled_substance_DEA_schedule_info_by_drug_name``"
+msgstr "**名称**\\ ：``FDA_get_controlled_substance_DEA_schedule_info_by_drug_name``"
 
 #: ../../tools/fda_drug_labeling_tools.rst:650 431dd8bfdf36428d8cf660e2f07ce136
 msgid ""
 "**Description**: Retrieve information about the controlled substance Drug"
 " Enforcement Administratino (DEA) schedule for a specific drug."
-msgstr "**描述**：检索特定药物的受控物质药物执法管理局（DEA）分类信息。"
+msgstr "**描述**\\ ：检索特定药物的受控物质药物执法管理局（DEA）分类信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:677 10bd2c3c10ef4dcc879dc63488e33636
 msgid ""
 "**FDA_get_dear_health_care_provider_letter_info_by_drug_name** (Type: "
 "FDADrugLabel)"
-msgstr "**FDA_get_dear_health_care_provider_letter_info_by_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_get_dear_health_care_provider_letter_info_by_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:679 58d185d4b103445a91c56fb8433082dc
 msgid ""
@@ -2021,18 +2021,18 @@ msgstr "FDA_get_dear_health_care_provider_letter_info_by_drug_name 工具规格"
 
 #: ../../tools/fda_drug_labeling_tools.rst:685 4bcc7718e7804f05931ca4499a639ce2
 msgid "**Name**: ``FDA_get_dear_health_care_provider_letter_info_by_drug_name``"
-msgstr "**名称**：``FDA_get_dear_health_care_provider_letter_info_by_drug_name``"
+msgstr "**名称**\\ ：``FDA_get_dear_health_care_provider_letter_info_by_drug_name``"
 
 #: ../../tools/fda_drug_labeling_tools.rst:687 a202accea7c5498bb8ce9d60ab10939a
 msgid ""
 "**Description**: Fetch information about dear health care provider "
 "letters for a specific drug. The letters are sent by drug manufacturers "
 "to provide new or updated information about the drug."
-msgstr "**描述**：获取关于特定药物的亲爱的医疗服务提供者信函的信息。该信函由药品制造商发送，用于提供有关该药物的新信息或更新信息。"
+msgstr "**描述**\\ ：获取关于特定药物的亲爱的医疗服务提供者信函的信息。该信函由药品制造商发送，用于提供有关该药物的新信息或更新信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:714 3070885a17254563a3d4e83038c78998
 msgid "**FDA_get_dependence_info_by_drug_name** (Type: FDADrugLabel)"
-msgstr "**FDA_get_dependence_info_by_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_get_dependence_info_by_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:716 e69ee6d2e6ee45ceb945dd08614fac6e
 msgid ""
@@ -2046,17 +2046,17 @@ msgstr "FDA_get_dependence_info_by_drug_name 工具规格说明"
 
 #: ../../tools/fda_drug_labeling_tools.rst:722 f99540fb35254696a9c5c0acb51f182b
 msgid "**Name**: ``FDA_get_dependence_info_by_drug_name``"
-msgstr "**名称**：``FDA_get_dependence_info_by_drug_name``"
+msgstr "**名称**\\ ：``FDA_get_dependence_info_by_drug_name``"
 
 #: ../../tools/fda_drug_labeling_tools.rst:724 c5af44f3804646e78b9feff91ff24185
 msgid ""
 "**Description**: Retrieve information about dependence characteristics "
 "based on the drug name."
-msgstr "**描述**：根据药物名称检索依赖特征信息。"
+msgstr "**描述**\\ ：根据药物名称检索依赖特征信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:751 8d03b891e0554b46a864e4a408dbc828
 msgid "**FDA_get_disposal_info_by_drug_name** (Type: FDADrugLabel)"
-msgstr "**FDA_get_disposal_info_by_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_get_disposal_info_by_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:753 9de7c957b65a411084f5ea0ee8a867e9
 msgid "Retrieve disposal and waste handling information based on the drug name."
@@ -2068,17 +2068,17 @@ msgstr "FDA_get_disposal_info_by_drug_name 工具规格说明"
 
 #: ../../tools/fda_drug_labeling_tools.rst:759 f557efb3628f4fc08657ab5b093c7a19
 msgid "**Name**: ``FDA_get_disposal_info_by_drug_name``"
-msgstr "**名称**：``FDA_get_disposal_info_by_drug_name``"
+msgstr "**名称**\\ ：``FDA_get_disposal_info_by_drug_name``"
 
 #: ../../tools/fda_drug_labeling_tools.rst:761 cad6c2b1f2c84afb9b402195f3c86050
 msgid ""
 "**Description**: Retrieve disposal and waste handling information based "
 "on the drug name."
-msgstr "**描述**：根据药品名称检索处置和废弃物处理信息。"
+msgstr "**描述**\\ ：根据药品名称检索处置和废弃物处理信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:788 51adadf311ff454d8ae75c803c60e38b
 msgid "**FDA_get_do_not_use_info_by_drug_name** (Type: FDADrugLabel)"
-msgstr "**FDA_get_do_not_use_info_by_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_get_do_not_use_info_by_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:790 5532a47c466e474082fe5cf8b340bf44
 msgid ""
@@ -2092,17 +2092,17 @@ msgstr "FDA_get_do_not_use_info_by_drug_name 工具规格说明"
 
 #: ../../tools/fda_drug_labeling_tools.rst:796 3414e19337134d259316e8dfe29577cd
 msgid "**Name**: ``FDA_get_do_not_use_info_by_drug_name``"
-msgstr "**名称**：``FDA_get_do_not_use_info_by_drug_name``"
+msgstr "**名称**\\ ：``FDA_get_do_not_use_info_by_drug_name``"
 
 #: ../../tools/fda_drug_labeling_tools.rst:798 42b104d40da1414a9916254e1843d18c
 msgid ""
 "**Description**: Retrieve information about all contraindications for use"
 " based on the drug name."
-msgstr "**描述**：根据药品名称检索所有使用禁忌的信息。"
+msgstr "**描述**\\ ：根据药品名称检索所有使用禁忌的信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:825 cc96e86490284e128eb1be739bbcb384
 msgid "**FDA_get_document_id_by_drug_name** (Type: FDADrugLabel)"
-msgstr "**FDA_get_document_id_by_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_get_document_id_by_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:827 22d9d265a5fd4170bd3cc01be5728f98
 msgid "Retrieve the document ID based on the drug name."
@@ -2114,17 +2114,17 @@ msgstr "FDA_get_document_id_by_drug_name 工具规格说明"
 
 #: ../../tools/fda_drug_labeling_tools.rst:833 56fd843ba3064148baebb07955bd3337
 msgid "**Name**: ``FDA_get_document_id_by_drug_name``"
-msgstr "**名称**：``FDA_get_document_id_by_drug_name``"
+msgstr "**名称**\\ ：``FDA_get_document_id_by_drug_name``"
 
 #: ../../tools/fda_drug_labeling_tools.rst:835 2e539f4c82094d848788edc2e3ce1bd8
 msgid "**Description**: Retrieve the document ID based on the drug name."
-msgstr "**描述**：根据药品名称检索文档ID。"
+msgstr "**描述**\\ ：根据药品名称检索文档ID。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:862 4ead7ed3db244a7d93767d414b087341
 msgid ""
 "**FDA_get_dosage_and_storage_information_by_drug_name** (Type: "
 "FDADrugLabel)"
-msgstr "**FDA_get_dosage_and_storage_information_by_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_get_dosage_and_storage_information_by_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:864 9e4d3dbbe5484fdda73c7c7fa9d92872
 msgid "Retrieve dosage and storage information for a specific drug."
@@ -2142,11 +2142,11 @@ msgstr "**名称**: ``FDA_get_dosage_and_storage_information_by_drug_name``"
 msgid ""
 "**Description**: Retrieve dosage and storage information for a specific "
 "drug."
-msgstr "**描述**：检索特定药物的剂量和存储信息。"
+msgstr "**描述**\\ ：检索特定药物的剂量和存储信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:899 a60e29b25bdb420eb04a7bc2a01d7c08
 msgid "**FDA_get_dosage_forms_and_strengths_by_drug_name** (Type: FDADrugLabel)"
-msgstr "**FDA_get_dosage_forms_and_strengths_by_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_get_dosage_forms_and_strengths_by_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:901 15ae904ff0fe456f9b09b5cb35a05125
 msgid "Retrieve dosage forms and strengths information based on the drug name."
@@ -2164,11 +2164,11 @@ msgstr "**名称**: ``FDA_get_dosage_forms_and_strengths_by_drug_name``"
 msgid ""
 "**Description**: Retrieve dosage forms and strengths information based on"
 " the drug name."
-msgstr "**描述**：根据药品名称获取剂型和规格信息。"
+msgstr "**描述**\\ ：根据药品名称获取剂型和规格信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:936 b3224c51ea294e968f54db46926aba68
 msgid "**FDA_get_drug_generic_name** (Type: FDADrugLabelGetDrugGenericNameTool)"
-msgstr "**FDA_get_drug_generic_name**（类型：FDADrugLabelGetDrugGenericNameTool）"
+msgstr "**FDA_get_drug_generic_name**\\ （类型：FDADrugLabelGetDrugGenericNameTool）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:938 bb6ddbddf30a46dca4108538f3dcd4e1
 msgid "Get the drug’s generic name based on the drug's generic or brand name."
@@ -2190,16 +2190,16 @@ msgstr "**类型**: ``FDADrugLabelGetDrugGenericNameTool``"
 msgid ""
 "**Description**: Get the drug’s generic name based on the drug's generic "
 "or brand name."
-msgstr "**描述**：根据药物的通用名或品牌名获取药物的通用名。"
+msgstr "**描述**\\ ：根据药物的通用名或品牌名获取药物的通用名。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:950 c1f97acb98ca4413bb10cd24bf6554d7
 #, fuzzy
 msgid "``drug_name`` (string) (required) The generic or brand name of the drug."
-msgstr "``drug_name``（字符串）（可选）药物的通用名或品牌名。"
+msgstr "``drug_name``\\ （字符串）（可选）药物的通用名或品牌名。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:967 35e5acce9f734175b75b36bce2b9c1f0
 msgid "**FDA_get_drug_interactions_by_drug_name** (Type: FDADrugLabel)"
-msgstr "**FDA_get_drug_interactions_by_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_get_drug_interactions_by_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:969 43b210c2332e4575b12563e47eb11687
 msgid "Retrieve drug interactions based on the specified drug name."
@@ -2217,12 +2217,12 @@ msgstr "**名称**: ``FDA_get_drug_interactions_by_drug_name``"
 msgid ""
 "**Description**: Retrieve drug interactions based on the specified drug "
 "name."
-msgstr "**描述**：根据指定的药物名称检索药物相互作用。"
+msgstr "**描述**\\ ：根据指定的药物名称检索药物相互作用。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1004
 #: 5f1aefb362c54e7587742cedf09c7647
 msgid "**FDA_get_drug_name_by_SPL_ID** (Type: FDADrugLabel)"
-msgstr "**FDA_get_drug_name_by_SPL_ID**（类型：FDADrugLabel）"
+msgstr "**FDA_get_drug_name_by_SPL_ID**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1006
 #: b0ba4fca17be4778826d4058da54673a
@@ -2248,7 +2248,7 @@ msgid ""
 "drug's Structured Product Label (SPL), or set ID of the drug's Structured"
 " Product Label that works across label versions."
 msgstr ""
-"**描述**：根据FDA申请编号、NUI唯一标识符、特定版本药品结构化产品标签（SPL）的文档ID，或适用于多个标签版本的药品结构化产品标签的Set"
+"**描述**\\ ：根据FDA申请编号、NUI唯一标识符、特定版本药品结构化产品标签（SPL）的文档ID，或适用于多个标签版本的药品结构化产品标签的Set"
 " ID，检索药品名称。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1018
@@ -2257,12 +2257,12 @@ msgstr ""
 msgid ""
 "``field_info`` (string) (required) The specific field information to "
 "search for."
-msgstr "``field_info``（字符串）（可选）要搜索的特定字段信息。"
+msgstr "``field_info``\\ （字符串）（可选）要搜索的特定字段信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1041
 #: edc259f1ae944182bacf527396bd85da
 msgid "**FDA_get_drug_name_by_adverse_reaction** (Type: FDADrugLabel)"
-msgstr "**FDA_get_drug_name_by_adverse_reaction**（类型：FDADrugLabel）"
+msgstr "**FDA_get_drug_name_by_adverse_reaction**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1043
 #: 78f4b5c2b1d249f69b29edf84377dbfe
@@ -2287,7 +2287,7 @@ msgid ""
 "reactions reported. Warning: This tool only outputs a predefined limited "
 "number of drug names and does not cover all possible drugs. Use with "
 "caution."
-msgstr "**描述**：根据报告的特定不良反应检索药品名称。警告：此工具仅输出预定义的有限数量药品名称，无法涵盖所有可能的药品。请谨慎使用。"
+msgstr "**描述**\\ ：根据报告的特定不良反应检索药品名称。警告：此工具仅输出预定义的有限数量药品名称，无法涵盖所有可能的药品。请谨慎使用。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1055
 #: 757309f7f7bc4be5a314a6304879b8be
@@ -2295,12 +2295,12 @@ msgstr "**描述**：根据报告的特定不良反应检索药品名称。警�
 msgid ""
 "``adverse_reaction`` (string) (required) The adverse reaction to search "
 "for."
-msgstr "``adverse_reaction``（字符串）（可选）要搜索的不良反应。"
+msgstr "``adverse_reaction``\\ （字符串）（可选）要搜索的不良反应。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1078
 #: 55936bc9c3ba4aca81ba3c5767b30f49
 msgid "**FDA_get_drug_name_by_calibration_instructions** (Type: FDADrugLabel)"
-msgstr "**FDA_get_drug_name_by_calibration_instructions**（类型：FDADrugLabel）"
+msgstr "**FDA_get_drug_name_by_calibration_instructions**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1080
 #: 58106e9dade247e5a087526e90cbabb9
@@ -2321,7 +2321,7 @@ msgstr "**名称**: ``FDA_get_drug_name_by_calibration_instructions``"
 msgid ""
 "**Description**: Retrieve the drug name based on the calibration "
 "instructions provided."
-msgstr "**描述**：根据校准说明检索药物名称。"
+msgstr "**描述**\\ ：根据校准说明检索药物名称。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1092
 #: 74ab9688c7b54ef3aa76b7430769b73c
@@ -2329,12 +2329,12 @@ msgstr "**描述**：根据校准说明检索药物名称。"
 msgid ""
 "``calibration_instructions`` (string) (required) Instructions used for "
 "calibration of the drug."
-msgstr "``calibration_instructions``（字符串）（可选）用于药物校准的说明。"
+msgstr "``calibration_instructions``\\ （字符串）（可选）用于药物校准的说明。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1115
 #: b35669276c78446faec45414eb3effc3
 msgid "**FDA_get_drug_name_by_dependence_info** (Type: FDADrugLabel)"
-msgstr "**FDA_get_drug_name_by_dependence_info**（类型：FDADrugLabel）"
+msgstr "**FDA_get_drug_name_by_dependence_info**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1117
 #: 3079b4472abc4a8c812f298e0d5eb247
@@ -2357,7 +2357,7 @@ msgstr "**名称**: ``FDA_get_drug_name_by_dependence_info``"
 msgid ""
 "**Description**: Retrieve the drug name based on information about "
 "dependence characteristics."
-msgstr "**描述**：根据依赖特性的信息检索药物名称。"
+msgstr "**描述**\\ ：根据依赖特性的信息检索药物名称。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1129
 #: 1608f8bcfc384097996c20717a36ff8e
@@ -2365,12 +2365,12 @@ msgstr "**描述**：根据依赖特性的信息检索药物名称。"
 msgid ""
 "``dependence_info`` (string) (required) Information related to "
 "psychological and physical dependence of the drug."
-msgstr "``dependence_info``（字符串）（可选）与药物的心理和生理依赖性相关的信息。"
+msgstr "``dependence_info``\\ （字符串）（可选）与药物的心理和生理依赖性相关的信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1152
 #: bd1902ebe30740118ec686e7fc36bafc
 msgid "**FDA_get_drug_name_by_document_id** (Type: FDADrugLabel)"
-msgstr "**FDA_get_drug_name_by_document_id**（类型：FDADrugLabel）"
+msgstr "**FDA_get_drug_name_by_document_id**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1154
 #: 96984c2dac804ba2aa2b5357b1227825
@@ -2389,7 +2389,7 @@ msgstr "**名称**: ``FDA_get_drug_name_by_document_id``"
 #: ../../tools/fda_drug_labeling_tools.rst:1162
 #: ae973ed093b04591ae3dafd1f90382c8
 msgid "**Description**: Retrieve the drug name based on the document ID."
-msgstr "**描述**：根据文档ID获取药物名称。"
+msgstr "**描述**\\ ：根据文档ID获取药物名称。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1166
 #: 6c69ff98aa67439ca83fe9dcaf678fec
@@ -2397,12 +2397,12 @@ msgstr "**描述**：根据文档ID获取药物名称。"
 msgid ""
 "``document_id`` (string) (required) The document ID, a globally unique "
 "identifier (GUID) for the particular revision of a labeling document."
-msgstr "``document_id``（字符串）（可选）文档ID，是用于标识特定标注文档修订版本的全局唯一标识符（GUID）。"
+msgstr "``document_id``\\ （字符串）（可选）文档ID，是用于标识特定标注文档修订版本的全局唯一标识符（GUID）。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1189
 #: d666b9773a5c48df9e9d763926ba89e9
 msgid "**FDA_get_drug_name_by_dosage_info** (Type: FDADrugLabel)"
-msgstr "**FDA_get_drug_name_by_dosage_info**（类型：FDADrugLabel）"
+msgstr "**FDA_get_drug_name_by_dosage_info**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1191
 #: 8f25e2431f294da09650001bf1e6320d
@@ -2423,7 +2423,7 @@ msgstr "**名称**: ``FDA_get_drug_name_by_dosage_info``"
 msgid ""
 "**Description**: Retrieve the drug name based on dosage and "
 "administration information."
-msgstr "**描述**：根据剂量和给药信息检索药物名称。"
+msgstr "**描述**\\ ：根据剂量和给药信息检索药物名称。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1203
 #: 311f0964666e4ab38ee52a3e72825429
@@ -2431,12 +2431,12 @@ msgstr "**描述**：根据剂量和给药信息检索药物名称。"
 msgid ""
 "``dosage_info`` (string) (required) Information about the drug product’s "
 "dosage and administration recommendations."
-msgstr "``dosage_info``（字符串）（可选）药品剂量及用药建议的相关信息。"
+msgstr "``dosage_info``\\ （字符串）（可选）药品剂量及用药建议的相关信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1226
 #: 4da8e5c2654e45ca894f0192b8e5560a
 msgid "**FDA_get_drug_name_by_environmental_warning** (Type: FDADrugLabel)"
-msgstr "**FDA_get_drug_name_by_environmental_warning**（类型：FDADrugLabel）"
+msgstr "**FDA_get_drug_name_by_environmental_warning**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1228
 #: 481a1cf5b7174fa194a7e3c14ede444f
@@ -2457,7 +2457,7 @@ msgstr "**名称**: ``FDA_get_drug_name_by_environmental_warning``"
 msgid ""
 "**Description**: Retrieve the drug name based on the specified "
 "environmental warnings."
-msgstr "**描述**：根据指定的环境警告检索药物名称。"
+msgstr "**描述**\\ ：根据指定的环境警告检索药物名称。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1240
 #: 31356ca2757e43e3808010e8f73560fc
@@ -2465,12 +2465,12 @@ msgstr "**描述**：根据指定的环境警告检索药物名称。"
 msgid ""
 "``environmental_warning`` (string) (required) The environmental warning "
 "text to search for."
-msgstr "``environmental_warning``（字符串）（可选）要搜索的环境警告文本。"
+msgstr "``environmental_warning``\\ （字符串）（可选）要搜索的环境警告文本。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1263
 #: a02e97412394479ebada57ec4f232d7d
 msgid "**FDA_get_drug_name_by_inactive_ingredient** (Type: FDADrugLabel)"
-msgstr "**FDA_get_drug_name_by_inactive_ingredient**（类型：FDADrugLabel）"
+msgstr "**FDA_get_drug_name_by_inactive_ingredient**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1265
 #: 46e7e6629d404eb49b55422b3ebcd97a
@@ -2491,7 +2491,7 @@ msgstr "**名称**: ``FDA_get_drug_name_by_inactive_ingredient``"
 msgid ""
 "**Description**: Retrieve the drug name based on the inactive ingredient "
 "information."
-msgstr "**描述**：根据非活性成分信息检索药物名称。"
+msgstr "**描述**\\ ：根据非活性成分信息检索药物名称。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1277
 #: 9a9bd598c4ab492aa66cb021d6d921d2
@@ -2499,14 +2499,14 @@ msgstr "**描述**：根据非活性成分信息检索药物名称。"
 msgid ""
 "``inactive_ingredient`` (string) (required) The name of the inactive "
 "ingredient."
-msgstr "``inactive_ingredient``（字符串）（可选）非活性成分的名称。"
+msgstr "``inactive_ingredient``\\ （字符串）（可选）非活性成分的名称。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1300
 #: 255823e4b958419da0b6fb9adb877137
 msgid ""
 "**FDA_get_drug_name_by_info_on_conditions_for_doctor_consultation** "
 "(Type: FDADrugLabel)"
-msgstr "**FDA_get_drug_name_by_info_on_conditions_for_doctor_consultation**（类型：FDADrugLabel）"
+msgstr "**FDA_get_drug_name_by_info_on_conditions_for_doctor_consultation**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1302
 #: a239ca32ac164d0789a3d455e2373635
@@ -2538,8 +2538,8 @@ msgid ""
 " This tool only outputs a predefined limited number of drug names and "
 "does not cover all possible drugs. Use with caution."
 msgstr ""
-"**描述**：检索因患者的特定病情和症状而需咨询医生后才能使用的药物名称。  \n"
-"**警告**：此工具仅输出预定义的有限数量的药物名称，并未涵盖所有可能的药物。请谨慎使用。"
+"**描述**\\ ：检索因患者的特定病情和症状而需咨询医生后才能使用的药物名称。  \n"
+"**警告**\\ ：此工具仅输出预定义的有限数量的药物名称，并未涵盖所有可能的药物。请谨慎使用。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1314
 #: 6d7091db2b2348bfb960f0ed98a5b12c
@@ -2547,12 +2547,12 @@ msgstr ""
 msgid ""
 "``condition`` (string) (required) The condition or symptom that requires "
 "consulting a doctor."
-msgstr "``condition``（字符串）（可选）需要咨询医生的病症或症状。"
+msgstr "``condition``\\ （字符串）（可选）需要咨询医生的病症或症状。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1337
 #: 255cebf66e8c4bb8b949df5d306cd11a
 msgid "**FDA_get_drug_name_by_labor_and_delivery_info** (Type: FDADrugLabel)"
-msgstr "**FDA_get_drug_name_by_labor_and_delivery_info**（类型：FDADrugLabel）"
+msgstr "**FDA_get_drug_name_by_labor_and_delivery_info**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1339
 #: f9976b36780540bbb9a70d1e6fbc33c0
@@ -2575,7 +2575,7 @@ msgstr "**名称**: ``FDA_get_drug_name_by_labor_and_delivery_info``"
 msgid ""
 "**Description**: Retrieve the drug name based on information about the "
 "drug’s use during labor or delivery."
-msgstr "**描述**：根据药物在分娩或生产过程中的使用信息检索药物名称。"
+msgstr "**描述**\\ ：根据药物在分娩或生产过程中的使用信息检索药物名称。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1351
 #: 24c76212faa4446ea846aab66cb1633b
@@ -2583,12 +2583,12 @@ msgstr "**描述**：根据药物在分娩或生产过程中的使用信息检�
 msgid ""
 "``labor_and_delivery_info`` (string) (required) Information about the "
 "drug’s use during labor or delivery."
-msgstr "``labor_and_delivery_info``（字符串）（可选）有关该药物在分娩或生产期间使用的信息。"
+msgstr "``labor_and_delivery_info``\\ （字符串）（可选）有关该药物在分娩或生产期间使用的信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1374
 #: 81388b62a77b412ea7e8eaeef319f304
 msgid "**FDA_get_drug_name_by_microbiology** (Type: FDADrugLabel)"
-msgstr "**FDA_get_drug_name_by_microbiology**（类型：FDADrugLabel）"
+msgstr "**FDA_get_drug_name_by_microbiology**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1376
 #: 6a33d90a42f141d5a66aeaf0d048f950
@@ -2609,7 +2609,7 @@ msgstr "**名称**: ``FDA_get_drug_name_by_microbiology``"
 msgid ""
 "**Description**: Retrieve the drug name based on microbiology field "
 "information."
-msgstr "**描述**：根据微生物学领域信息检索药物名称。"
+msgstr "**描述**\\ ：根据微生物学领域信息检索药物名称。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1388
 #: dd1b3b4995fb4a27b31279bd1966220d
@@ -2617,12 +2617,12 @@ msgstr "**描述**：根据微生物学领域信息检索药物名称。"
 msgid ""
 "``microbiology_info`` (string) (required) Information related to the "
 "microbiology field."
-msgstr "``microbiology_info``（字符串）（可选）与微生物学领域相关的信息。"
+msgstr "``microbiology_info``\\ （字符串）（可选）与微生物学领域相关的信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1411
 #: 8b99dbafd14d49649e76df1f766b0bda
 msgid "**FDA_get_drug_name_by_other_safety_info** (Type: FDADrugLabel)"
-msgstr "**FDA_get_drug_name_by_other_safety_info**（类型：FDADrugLabel）"
+msgstr "**FDA_get_drug_name_by_other_safety_info**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1413
 #: 645ee06166dd40d79a4536120ba9200c
@@ -2646,7 +2646,7 @@ msgid ""
 "**Description**: Retrieve the drug name based on the provided safety "
 "information. This tool looks through safety information that may not be "
 "specified in other fields."
-msgstr "**描述**：根据提供的安全信息检索药物名称。此工具会查找可能未在其他字段中指定的安全信息。"
+msgstr "**描述**\\ ：根据提供的安全信息检索药物名称。此工具会查找可能未在其他字段中指定的安全信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1425
 #: b3eb5bde625546deb23c95a5f0c0d2dd
@@ -2654,12 +2654,12 @@ msgstr "**描述**：根据提供的安全信息检索药物名称。此工具�
 msgid ""
 "``safety_info`` (string) (required) Information about safe use and "
 "handling of the product."
-msgstr "``safety_info``（字符串）（可选）有关产品安全使用和操作的相关信息。"
+msgstr "``safety_info``\\ （字符串）（可选）有关产品安全使用和操作的相关信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1448
 #: 720512e63aaa429f98330c9d37d50fb4
 msgid "**FDA_get_drug_name_by_pharmacodynamics** (Type: FDADrugLabel)"
-msgstr "**FDA_get_drug_name_by_pharmacodynamics**（类型：FDADrugLabel）"
+msgstr "**FDA_get_drug_name_by_pharmacodynamics**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1450
 #: 7b1dd51e57f7459f92f6ab9e8ae060fd
@@ -2680,7 +2680,7 @@ msgstr "**名称**: ``FDA_get_drug_name_by_pharmacodynamics``"
 msgid ""
 "**Description**: Retrieve the drug name based on pharmacodynamics "
 "information."
-msgstr "**描述**：根据药效学信息获取药物名称。"
+msgstr "**描述**\\ ：根据药效学信息获取药物名称。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1462
 #: affc02c038c44ce2b46818b771ea8d96
@@ -2688,12 +2688,12 @@ msgstr "**描述**：根据药效学信息获取药物名称。"
 msgid ""
 "``pharmacodynamics`` (string) (required) Information about the "
 "biochemical or physiologic pharmacologic effects of the drug."
-msgstr "``pharmacodynamics``（字符串）（可选）药物的生化或生理药理作用信息。"
+msgstr "``pharmacodynamics``\\ （字符串）（可选）药物的生化或生理药理作用信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1485
 #: 59a25ca8980a459dbfa7f6e8264d8735
 msgid "**FDA_get_drug_name_by_pharmacogenomics** (Type: FDADrugLabel)"
-msgstr "**FDA_get_drug_name_by_pharmacogenomics**（类型：FDADrugLabel）"
+msgstr "**FDA_get_drug_name_by_pharmacogenomics**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1487
 #: a4605c301dae488b8cbb243dcb3d5d43
@@ -2714,7 +2714,7 @@ msgstr "**名称**: ``FDA_get_drug_name_by_pharmacogenomics``"
 msgid ""
 "**Description**: Retrieve the drug name based on pharmacogenomics field "
 "information."
-msgstr "**描述**：根据药物基因组学领域信息检索药物名称。"
+msgstr "**描述**\\ ：根据药物基因组学领域信息检索药物名称。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1499
 #: 1c11c31a32134c92b9a2076b5e84afec
@@ -2722,12 +2722,12 @@ msgstr "**描述**：根据药物基因组学领域信息检索药物名称。"
 msgid ""
 "``pharmacogenomics`` (string) (required) Pharmacogenomics information to "
 "search for."
-msgstr "``pharmacogenomics``（字符串）（可选）用于搜索的药物基因组学信息。"
+msgstr "``pharmacogenomics``\\ （字符串）（可选）用于搜索的药物基因组学信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1522
 #: 63b2a2e3b766485bb223e882c6ee37c0
 msgid "**FDA_get_drug_name_by_precautions** (Type: FDADrugLabel)"
-msgstr "**FDA_get_drug_name_by_precautions**（类型：FDADrugLabel）"
+msgstr "**FDA_get_drug_name_by_precautions**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1524
 #: 5d42b32f205449f69ccd796720c4deeb
@@ -2748,7 +2748,7 @@ msgstr "**名称**: ``FDA_get_drug_name_by_precautions``"
 msgid ""
 "**Description**: Retrieve the drug name based on the precautions field "
 "information."
-msgstr "**描述**：根据注意事项字段信息获取药物名称。"
+msgstr "**描述**\\ ：根据注意事项字段信息获取药物名称。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1536
 #: baaa1fb35a6a477699125e839b9f2c6c
@@ -2756,14 +2756,14 @@ msgstr "**描述**：根据注意事项字段信息获取药物名称。"
 msgid ""
 "``precautions`` (string) (required) Information about any special care to"
 " be exercised for safe and effective use of the drug."
-msgstr "``precautions``（字符串）（可选）有关安全有效使用该药物需特别注意事项的信息。"
+msgstr "``precautions``\\ （字符串）（可选）有关安全有效使用该药物需特别注意事项的信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1559
 #: 2c70d649b51d459cb877427cc0652e1a
 msgid ""
 "**FDA_get_drug_name_by_pregnancy_or_breastfeeding_info** (Type: "
 "FDADrugLabel)"
-msgstr "**FDA_get_drug_name_by_pregnancy_or_breastfeeding_info**（类型：FDADrugLabel）"
+msgstr "**FDA_get_drug_name_by_pregnancy_or_breastfeeding_info**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1561
 #: 6cddda9969974063b64d4b8de86fcccc
@@ -2784,7 +2784,7 @@ msgstr "**名称**: ``FDA_get_drug_name_by_pregnancy_or_breastfeeding_info``"
 msgid ""
 "**Description**: Retrieve the drug names based on pregnancy or "
 "breastfeeding information."
-msgstr "**描述**：根据怀孕或哺乳期信息检索药物名称。"
+msgstr "**描述**\\ ：根据怀孕或哺乳期信息检索药物名称。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1573
 #: 3160bc4b3efa4f899ecc26dae1aa945d
@@ -2792,12 +2792,12 @@ msgstr "**描述**：根据怀孕或哺乳期信息检索药物名称。"
 msgid ""
 "``pregnancy_info`` (string) (required) Information related to pregnancy "
 "or breastfeeding."
-msgstr "``pregnancy_info``（字符串）（可选）与怀孕或哺乳相关的信息。"
+msgstr "``pregnancy_info``\\ （字符串）（可选）与怀孕或哺乳相关的信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1596
 #: 4d53a03fedf54425a7493277d7206525
 msgid "**FDA_get_drug_name_by_principal_display_panel** (Type: FDADrugLabel)"
-msgstr "**FDA_get_drug_name_by_principal_display_panel**（类型：FDADrugLabel）"
+msgstr "**FDA_get_drug_name_by_principal_display_panel**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1598
 #: 87c5e3bb77f44627972130b801ea8abc
@@ -2820,7 +2820,7 @@ msgstr "**名称**: ``FDA_get_drug_name_by_principal_display_panel``"
 msgid ""
 "**Description**: Retrieve the drug name based on the content of the "
 "principal display panel of the product package."
-msgstr "**描述**：根据产品包装主要展示面上的内容检索药品名称。"
+msgstr "**描述**\\ ：根据产品包装主要展示面上的内容检索药品名称。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1610
 #: 55b7d417498b48af81c41eaf320b0368
@@ -2828,12 +2828,12 @@ msgstr "**描述**：根据产品包装主要展示面上的内容检索药品�
 msgid ""
 "``display_panel_content`` (string) (required) The content of the "
 "principal display panel of the product package."
-msgstr "``display_panel_content``（字符串）（可选）产品包装主要展示面板的内容。"
+msgstr "``display_panel_content``\\ （字符串）（可选）产品包装主要展示面板的内容。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1633
 #: 1f1a2e4e789b43c59cdd55bacd7292ce
 msgid "**FDA_get_drug_name_by_reference** (Type: FDADrugLabel)"
-msgstr "**FDA_get_drug_name_by_reference**（类型：FDADrugLabel）"
+msgstr "**FDA_get_drug_name_by_reference**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1635
 #: 29904333ccd346a8a4b5aa9f9e4d09ca
@@ -2856,7 +2856,7 @@ msgstr "**名称**: ``FDA_get_drug_name_by_reference``"
 msgid ""
 "**Description**: Retrieve the drug name based on the reference "
 "information provided in the drug labeling."
-msgstr "**描述**：根据药品标签中提供的参考信息检索药品名称。"
+msgstr "**描述**\\ ：根据药品标签中提供的参考信息检索药品名称。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1647
 #: 4263b9935a8e49f395901c1ce1c6699a
@@ -2864,12 +2864,12 @@ msgstr "**描述**：根据药品标签中提供的参考信息检索药品名�
 msgid ""
 "``reference`` (string) (required) The reference information to search for"
 " in the drug labeling."
-msgstr "``reference``（字符串）（可选）用于在药品标签中搜索的参考信息。"
+msgstr "``reference``\\ （字符串）（可选）用于在药品标签中搜索的参考信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1670
 #: 66b6c155f65f405e9cdadcc13070289b
 msgid "**FDA_get_drug_name_by_set_id** (Type: FDADrugLabel)"
-msgstr "**FDA_get_drug_name_by_set_id**（类型：FDADrugLabel）"
+msgstr "**FDA_get_drug_name_by_set_id**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1672
 #: 3d49537050904172b8429fb8a90a729e
@@ -2890,7 +2890,7 @@ msgstr "**名称**: ``FDA_get_drug_name_by_set_id``"
 msgid ""
 "**Description**: Retrieve the drug name based on the Set ID of the "
 "labeling."
-msgstr "**描述**：根据标签的设置ID检索药品名称。"
+msgstr "**描述**\\ ：根据标签的设置ID检索药品名称。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1684
 #: bc24956941344c7ea1a80761c3f85a2c
@@ -2898,12 +2898,12 @@ msgstr "**描述**：根据标签的设置ID检索药品名称。"
 msgid ""
 "``set_id`` (string) (required) The Set ID, a globally unique identifier "
 "for the labeling."
-msgstr "``set_id``（字符串）（可选）用于标注的集合 ID，一个全局唯一标识符。"
+msgstr "``set_id``\\ （字符串）（可选）用于标注的集合 ID，一个全局唯一标识符。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1707
 #: 287dfe4fc0e94ca6976ee4a650ad4989
 msgid "**FDA_get_drug_name_by_stop_use_info** (Type: FDADrugLabel)"
-msgstr "**FDA_get_drug_name_by_stop_use_info**（类型：FDADrugLabel）"
+msgstr "**FDA_get_drug_name_by_stop_use_info**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1709
 #: e4cae8292cf2495a80984e35d18d3324
@@ -2924,7 +2924,7 @@ msgstr "**名称**: ``FDA_get_drug_name_by_stop_use_info``"
 msgid ""
 "**Description**: Retrieve the drug name based on the stop use information"
 " provided."
-msgstr "**描述**：根据提供的停用信息检索药品名称。"
+msgstr "**描述**\\ ：根据提供的停用信息检索药品名称。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1721
 #: 31d38d167f6f41c28c9058528e8620d0
@@ -2932,12 +2932,12 @@ msgstr "**描述**：根据提供的停用信息检索药品名称。"
 msgid ""
 "``stop_use_info`` (string) (required) Information about when use of the "
 "drug product should be discontinued immediately and a doctor consulted."
-msgstr "``stop_use_info``（字符串）（可选）关于何时应立即停止使用该药品并咨询医生的信息。"
+msgstr "``stop_use_info``\\ （字符串）（可选）关于何时应立即停止使用该药品并咨询医生的信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1744
 #: 87f544f6f718447d91356e57e15e70d4
 msgid "**FDA_get_drug_name_by_storage_and_handling_info** (Type: FDADrugLabel)"
-msgstr "**FDA_get_drug_name_by_storage_and_handling_info**（类型：FDADrugLabel）"
+msgstr "**FDA_get_drug_name_by_storage_and_handling_info**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1746
 #: b4a3088c6e7f45ecbe0ec4f42721a012
@@ -2958,7 +2958,7 @@ msgstr "**名称**: ``FDA_get_drug_name_by_storage_and_handling_info``"
 msgid ""
 "**Description**: Retrieve the drug name based on storage and handling "
 "information."
-msgstr "**描述**：根据存储和操作信息检索药品名称。"
+msgstr "**描述**\\ ：根据存储和操作信息检索药品名称。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1758
 #: 3069ec737a98456792f59a07e5a5b4fe
@@ -2966,12 +2966,12 @@ msgstr "**描述**：根据存储和操作信息检索药品名称。"
 msgid ""
 "``storage_info`` (string) (required) Information about the storage and "
 "handling of the drug product."
-msgstr "``storage_info``（字符串）（可选）药品产品的存储和处理信息。"
+msgstr "``storage_info``\\ （字符串）（可选）药品产品的存储和处理信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1781
 #: 72094bdcf49c4342932b59a211012902
 msgid "**FDA_get_drug_name_by_warnings** (Type: FDADrugLabel)"
-msgstr "**FDA_get_drug_name_by_warnings**（类型：FDADrugLabel）"
+msgstr "**FDA_get_drug_name_by_warnings**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1783
 #: 47fb4d003ada4937b112dc120c174bca
@@ -2992,7 +2992,7 @@ msgstr "**名称**: ``FDA_get_drug_name_by_warnings``"
 msgid ""
 "**Description**: Retrieve the drug names based on specific warning "
 "information."
-msgstr "**描述**：根据特定的警告信息检索药物名称。"
+msgstr "**描述**\\ ：根据特定的警告信息检索药物名称。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1795
 #: 262295aa7e2b466187bd3e9294d84398
@@ -3000,12 +3000,12 @@ msgstr "**描述**：根据特定的警告信息检索药物名称。"
 msgid ""
 "``warning_text`` (string) (required) The warning text to search for in "
 "the drug labeling."
-msgstr "``warning_text``（字符串）（可选）要在药品标签中搜索的警告文本。"
+msgstr "``warning_text``\\ （字符串）（可选）要在药品标签中搜索的警告文本。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1818
 #: d0ddad5c677642789a94e17a855765b4
 msgid "**FDA_get_drug_name_from_patient_package_insert** (Type: FDADrugLabel)"
-msgstr "**FDA_get_drug_name_from_patient_package_insert**（类型：FDADrugLabel）"
+msgstr "**FDA_get_drug_name_from_patient_package_insert**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1820
 #: b653a97aed764ab08d19cdefa2840cd6
@@ -3028,7 +3028,7 @@ msgstr "**名称**: ``FDA_get_drug_name_from_patient_package_insert``"
 msgid ""
 "**Description**: Retrieve the drug name based on the information provided"
 " in the patient package insert."
-msgstr "**描述**：根据患者药品说明书中提供的信息检索药品名称。"
+msgstr "**描述**\\ ：根据患者药品说明书中提供的信息检索药品名称。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1832
 #: 342994dda1ab4c44ab2eccdadc24173e
@@ -3036,12 +3036,12 @@ msgstr "**描述**：根据患者药品说明书中提供的信息检索药品�
 msgid ""
 "``patient_package_insert`` (string) (required) Information necessary for "
 "patients to use the drug safely and effectively."
-msgstr "``patient_package_insert``（字符串）（可选）患者安全有效使用药物所需的信息。"
+msgstr "``patient_package_insert``\\ （字符串）（可选）患者安全有效使用药物所需的信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1855
 #: 60509d6c158e4211bbb7f2c2c95ac040
 msgid "**FDA_get_drug_names_by_abuse_dependence_info** (Type: FDADrugLabel)"
-msgstr "**FDA_get_drug_names_by_abuse_dependence_info**（类型：FDADrugLabel）"
+msgstr "**FDA_get_drug_names_by_abuse_dependence_info**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1857
 #: cb6d5c31484645f4b357cede97b840be
@@ -3066,7 +3066,7 @@ msgid ""
 "abuse and dependence, including whether the drug is a controlled "
 "substances, the types of possible abuse, and adverse reactions relevant "
 "to those abuse types."
-msgstr "**描述**：根据药物滥用和依赖相关信息检索药物名称，包括该药物是否为受控物质、可能的滥用类型以及与这些滥用类型相关的不良反应。"
+msgstr "**描述**\\ ：根据药物滥用和依赖相关信息检索药物名称，包括该药物是否为受控物质、可能的滥用类型以及与这些滥用类型相关的不良反应。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1869
 #: 7509929541cc452eab33e72bbc16a4b4
@@ -3074,12 +3074,12 @@ msgstr "**描述**：根据药物滥用和依赖相关信息检索药物名称�
 msgid ""
 "``abuse_info`` (string) (required) Information about drug abuse and "
 "dependence."
-msgstr "``abuse_info``（字符串）（可选）有关药物滥用和依赖的信息。"
+msgstr "``abuse_info``\\ （字符串）（可选）有关药物滥用和依赖的信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1892
 #: 2bdc14e92e7046e89d08cb23880504e2
 msgid "**FDA_get_drug_names_by_abuse_info** (Type: FDADrugLabel)"
-msgstr "**FDA_get_drug_names_by_abuse_info**（类型：FDADrugLabel）"
+msgstr "**FDA_get_drug_names_by_abuse_info**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1894
 #: 5b047f58ecd64d98970d01150aa741c9
@@ -3105,8 +3105,8 @@ msgid ""
 "This tool only outputs a predefined limited number of drug names and does"
 " not cover all possible drugs. Use with caution."
 msgstr ""
-"**描述**：根据与滥用类型相关的滥用信息和不良反应检索药物名称。  \n"
-"**警告**：此工具仅输出预定义的有限数量的药物名称，无法涵盖所有可能的药物。请谨慎使用。"
+"**描述**\\ ：根据与滥用类型相关的滥用信息和不良反应检索药物名称。  \n"
+"**警告**\\ ：此工具仅输出预定义的有限数量的药物名称，无法涵盖所有可能的药物。请谨慎使用。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1906
 #: 5e7722484d314bc581f2a74507209056
@@ -3114,7 +3114,7 @@ msgstr ""
 msgid ""
 "``abuse_info`` (string) (required) Information about the types of abuse "
 "that can occur with the drug."
-msgstr "``abuse_info``（字符串）（可选）有关该药物可能导致的滥用类型的信息。"
+msgstr "``abuse_info``\\ （字符串）（可选）有关该药物可能导致的滥用类型的信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1909
 #: ../../tools/fda_drug_labeling_tools.rst:1949
@@ -3186,12 +3186,12 @@ msgstr "``abuse_info``（字符串）（可选）有关该药物可能导致的�
 #: f824ba8ebda04cf7aac74f91651757f3 f8de9491dfd247688b5b6fe9eff9ff4f
 #: fc7efc4d1c8c41a3abed8d9dcf036a6a ff9fb3ec84ce46d293e2d8a33c487380
 msgid "``indication`` (string) (optional) The indication or usage of the drug."
-msgstr "``indication``（字符串）（可选）药物的适应症或用途。"
+msgstr "``indication``\\ （字符串）（可选）药物的适应症或用途。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1932
 #: 3526ce2720394c89b2737b7cff12559c
 msgid "**FDA_get_drug_names_by_accessories** (Type: FDADrugLabel)"
-msgstr "**FDA_get_drug_names_by_accessories**（类型：FDADrugLabel）"
+msgstr "**FDA_get_drug_names_by_accessories**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1934
 #: 0ed81e8efd864d858acd146b4a742f88
@@ -3212,7 +3212,7 @@ msgstr "**名称**: ``FDA_get_drug_names_by_accessories``"
 msgid ""
 "**Description**: Retrieve drug names based on the accessories field "
 "information."
-msgstr "**描述**：根据配件字段信息检索药品名称。"
+msgstr "**描述**\\ ：根据配件字段信息检索药品名称。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1946
 #: 4f5bbdbedf414058a10219dfd8f83d37
@@ -3220,12 +3220,12 @@ msgstr "**描述**：根据配件字段信息检索药品名称。"
 msgid ""
 "``accessory_name`` (string) (required) The name or part of the name of "
 "the accessory."
-msgstr "``accessory_name``（字符串）（可选）附件的名称或部分名称。"
+msgstr "``accessory_name``\\ （字符串）（可选）附件的名称或部分名称。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1972
 #: 030903eefca0492aa0336d8d5ed18dfc
 msgid "**FDA_get_drug_names_by_active_ingredient** (Type: FDADrugLabel)"
-msgstr "**FDA_get_drug_names_by_active_ingredient**（类型：FDADrugLabel）"
+msgstr "**FDA_get_drug_names_by_active_ingredient**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1974
 #: 4d5de4a4755c4f1bac86ee8a6af1be8d
@@ -3246,7 +3246,7 @@ msgstr "**名称**: ``FDA_get_drug_names_by_active_ingredient``"
 msgid ""
 "**Description**: Retrieve drug names based on the active ingredient "
 "information."
-msgstr "**描述**：根据活性成分信息检索药物名称。"
+msgstr "**描述**\\ ：根据活性成分信息检索药物名称。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:1986
 #: beea92deb52f46ddb05176c6cf1de071
@@ -3254,12 +3254,12 @@ msgstr "**描述**：根据活性成分信息检索药物名称。"
 msgid ""
 "``active_ingredient`` (string) (required) The active ingredient in the "
 "drug product."
-msgstr "``active_ingredient``（字符串）（可选）药品中的活性成分。"
+msgstr "``active_ingredient``\\ （字符串）（可选）药品中的活性成分。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:2012
 #: 84f620a89cdd4f3fabb7a1c5914b858f
 msgid "**FDA_get_drug_names_by_alarm** (Type: FDADrugLabel)"
-msgstr "**FDA_get_drug_names_by_alarm**（类型：FDADrugLabel）"
+msgstr "**FDA_get_drug_names_by_alarm**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:2014
 #: a6238c03bb174eb4881099fe22c99935
@@ -3285,19 +3285,19 @@ msgid ""
 "only outputs a predefined limited number of drug names and does not cover"
 " all possible drugs. Use with caution."
 msgstr ""
-"**描述**：根据特定警报（与不良反应事件相关）的存在检索药物名称。  \n"
-"**警告**：此工具仅输出预定义的有限数量的药物名称，并非涵盖所有可能的药物。请谨慎使用。"
+"**描述**\\ ：根据特定警报（与不良反应事件相关）的存在检索药物名称。  \n"
+"**警告**\\ ：此工具仅输出预定义的有限数量的药物名称，并非涵盖所有可能的药物。请谨慎使用。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:2026
 #: 88ca2cafd11546e097010cf6bc495eb7
 #, fuzzy
 msgid "``alarm_type`` (string) (required) The type of alarm to search for."
-msgstr "``alarm_type``（字符串）（可选）要搜索的警报类型。"
+msgstr "``alarm_type``\\ （字符串）（可选）要搜索的警报类型。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:2052
 #: f53e50825bd74de7b4b421e008f2897f
 msgid "**FDA_get_drug_names_by_animal_pharmacology_info** (Type: FDADrugLabel)"
-msgstr "**FDA_get_drug_names_by_animal_pharmacology_info**（类型：FDADrugLabel）"
+msgstr "**FDA_get_drug_names_by_animal_pharmacology_info**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:2054
 #: 31b0bca65dc64594a58b65730653aab1
@@ -3323,8 +3323,8 @@ msgid ""
 "limited number of drug names and does not cover all possible drugs. Use "
 "with caution."
 msgstr ""
-"**描述**：根据动物药理学和毒理学信息检索药物名称。  \n"
-"**警告**：此工具仅输出预定义的有限数量的药物名称，无法涵盖所有可能的药物。请谨慎使用。"
+"**描述**\\ ：根据动物药理学和毒理学信息检索药物名称。  \n"
+"**警告**\\ ：此工具仅输出预定义的有限数量的药物名称，无法涵盖所有可能的药物。请谨慎使用。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:2066
 #: e7ce7c4cdcc347a19178cbc7438a73ad
@@ -3332,14 +3332,14 @@ msgstr ""
 msgid ""
 "``pharmacology_info`` (string) (required) Information from studies of the"
 " drug in animals."
-msgstr "``pharmacology_info``（字符串）（可选）来自药物动物研究的相关信息。"
+msgstr "``pharmacology_info``\\ （字符串）（可选）来自药物动物研究的相关信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:2092
 #: d12685aa0c374fd9914fccd4c9f4aeb9
 msgid ""
 "**FDA_get_drug_names_by_application_number_NDC_number** (Type: "
 "FDADrugLabel)"
-msgstr "**FDA_get_drug_names_by_application_number_NDC_number**（类型：FDADrugLabel）"
+msgstr "**FDA_get_drug_names_by_application_number_NDC_number**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:2094
 #: 0004685494b5414aa6d18fe77dfd2ee5
@@ -3362,7 +3362,7 @@ msgstr "**名称**: ``FDA_get_drug_names_by_application_number_NDC_number``"
 msgid ""
 "**Description**: Retrieve drug names based on the specified FDA "
 "application number or National Drug Code (NDC) number."
-msgstr "**描述**：根据指定的FDA申请编号或国家药品代码（NDC）检索药品名称。"
+msgstr "**描述**\\ ：根据指定的FDA申请编号或国家药品代码（NDC）检索药品名称。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:2106
 #: e784e73699a14ce99d9f4833e435c938
@@ -3370,12 +3370,12 @@ msgstr "**描述**：根据指定的FDA申请编号或国家药品代码（NDC�
 msgid ""
 "``application_manufacturer_or_NDC_info`` (string) (required) FDA "
 "application, manufacturer, or NDC number info"
-msgstr "``application_manufacturer_or_NDC_info``（字符串）（可选）FDA申请、制造商或NDC编号信息"
+msgstr "``application_manufacturer_or_NDC_info``\\ （字符串）（可选）FDA申请、制造商或NDC编号信息"
 
 #: ../../tools/fda_drug_labeling_tools.rst:2129
 #: 3fb2714e9eb444e38d021de9802705ac
 msgid "**FDA_get_drug_names_by_assembly_installation_info** (Type: FDADrugLabel)"
-msgstr "**FDA_get_drug_names_by_assembly_installation_info**（类型：FDADrugLabel）"
+msgstr "**FDA_get_drug_names_by_assembly_installation_info**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:2131
 #: b22548b7888148e4801a68e5ce7fd2a2
@@ -3400,8 +3400,8 @@ msgid ""
 "instructions. Warning: This tool only outputs a predefined limited number"
 " of drug names and does not cover all possible drugs. Use with caution."
 msgstr ""
-"**描述**：根据组装或安装说明检索药品名称。  \n"
-"**警告**：此工具仅输出预定义的有限数量药品名称，无法涵盖所有可能的药品。请谨慎使用。"
+"**描述**\\ ：根据组装或安装说明检索药品名称。  \n"
+"**警告**\\ ：此工具仅输出预定义的有限数量药品名称，无法涵盖所有可能的药品。请谨慎使用。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:2143
 #: 863265f8a9a949188e5ac37b9eac8c82
@@ -3409,12 +3409,12 @@ msgstr ""
 msgid ""
 "``field_info`` (string) (required) Information related to assembly or "
 "installation instructions."
-msgstr "``field_info``（字符串）（可选）与装配或安装说明相关的信息。"
+msgstr "``field_info``\\ （字符串）（可选）与装配或安装说明相关的信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:2169
 #: c0c0c5c58f9b4da2af8ebd8162b024da
 msgid "**FDA_get_drug_names_by_boxed_warning** (Type: FDADrugLabel)"
-msgstr "**FDA_get_drug_names_by_boxed_warning**（类型：FDADrugLabel）"
+msgstr "**FDA_get_drug_names_by_boxed_warning**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:2171
 #: 22f22ba8af454bccb4d878159fefb9d0
@@ -3435,7 +3435,7 @@ msgstr "**名称**: ``FDA_get_drug_names_by_boxed_warning``"
 msgid ""
 "**Description**: Retrieve drug names that have specific boxed warnings "
 "and adverse effects."
-msgstr "**描述**：检索具有特定框警告和不良反应的药物名称。"
+msgstr "**描述**\\ ：检索具有特定框警告和不良反应的药物名称。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:2183
 #: 980169ddf07441af87e8e0fdf7e805a6
@@ -3443,12 +3443,12 @@ msgstr "**描述**：检索具有特定框警告和不良反应的药物名称�
 msgid ""
 "``warning_text`` (string) (required) The text of the boxed warning to "
 "search for."
-msgstr "``warning_text``（字符串）（可选）要搜索的框内警告文本。"
+msgstr "``warning_text``\\ （字符串）（可选）要搜索的框内警告文本。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:2209
 #: c29d8152e26d4e71b524543c389dcce8
 msgid "**FDA_get_drug_names_by_child_safety_info** (Type: FDADrugLabel)"
-msgstr "**FDA_get_drug_names_by_child_safety_info**（类型：FDADrugLabel）"
+msgstr "**FDA_get_drug_names_by_child_safety_info**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:2211
 #: 7be5b7c453674d7ebfdcf03ef0a5c15f
@@ -3472,7 +3472,7 @@ msgid ""
 "**Description**: Retrieve drug names based on whether the product should "
 "be kept out of the reach of children and instructions about what to do in"
 " the case of accidental contact or ingestion."
-msgstr "**描述**：根据产品是否应放置在儿童无法触及的地方，以及在意外接触或误食时的处理说明，检索药品名称。"
+msgstr "**描述**\\ ：根据产品是否应放置在儿童无法触及的地方，以及在意外接触或误食时的处理说明，检索药品名称。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:2223
 #: 7b828b5335dc429aab566db925169629
@@ -3480,12 +3480,12 @@ msgstr "**描述**：根据产品是否应放置在儿童无法触及的地方�
 msgid ""
 "``child_safety_info`` (string) (required) Information pertaining to "
 "whether the product should be kept out of the reach of children."
-msgstr "``child_safety_info``（字符串）（可选）关于产品是否应放置在儿童无法触及范围内的信息。"
+msgstr "``child_safety_info``\\ （字符串）（可选）关于产品是否应放置在儿童无法触及范围内的信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:2249
 #: b26e6a3eae24498e8b6b40e4c98e4fa0
 msgid "**FDA_get_drug_names_by_clinical_pharmacology** (Type: FDADrugLabel)"
-msgstr "**FDA_get_drug_names_by_clinical_pharmacology**（类型：FDADrugLabel）"
+msgstr "**FDA_get_drug_names_by_clinical_pharmacology**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:2251
 #: 907577170fb34084bb2a7b90fdeae7b2
@@ -3509,7 +3509,7 @@ msgid ""
 "**Description**: Retrieve drug names based on clinical pharmacology "
 "information. Warning: This tool only outputs a predefined limited number "
 "of drug names and does not cover all possible drugs. Use with caution."
-msgstr "**描述**：根据临床药理学信息检索药物名称。警告：此工具仅输出预定义的有限数量药物名称，并非涵盖所有可能的药物。请谨慎使用。"
+msgstr "**描述**\\ ：根据临床药理学信息检索药物名称。警告：此工具仅输出预定义的有限数量药物名称，并非涵盖所有可能的药物。请谨慎使用。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:2263
 #: df4a241ea1ed47e2b5a2629ad7a0e86b
@@ -3517,12 +3517,12 @@ msgstr "**描述**：根据临床药理学信息检索药物名称。警告：�
 msgid ""
 "``clinical_pharmacology`` (string) (required) Information about the "
 "clinical pharmacology and actions of the drug in humans. Use key words"
-msgstr "``clinical_pharmacology``（字符串）（可选）关于药物在人类中的临床药理学和作用的信息。请使用关键词"
+msgstr "``clinical_pharmacology``\\ （字符串）（可选）关于药物在人类中的临床药理学和作用的信息。请使用关键词"
 
 #: ../../tools/fda_drug_labeling_tools.rst:2289
 #: 73afb16c3acc475daeddbb8d62515a1c
 msgid "**FDA_get_drug_names_by_clinical_studies** (Type: FDADrugLabel)"
-msgstr "**FDA_get_drug_names_by_clinical_studies**（类型：FDADrugLabel）"
+msgstr "**FDA_get_drug_names_by_clinical_studies**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:2291
 #: 34c8125955214edda88d539517cd08cd
@@ -3543,7 +3543,7 @@ msgstr "**名称**: ``FDA_get_drug_names_by_clinical_studies``"
 msgid ""
 "**Description**: Retrieve drug names based on the presence of clinical "
 "studies information."
-msgstr "**描述**：根据临床研究信息的存在情况检索药物名称。"
+msgstr "**描述**\\ ：根据临床研究信息的存在情况检索药物名称。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:2303
 #: 5bd8c11288a04ea2827c0f0f6020c3f5
@@ -3551,21 +3551,21 @@ msgstr "**描述**：根据临床研究信息的存在情况检索药物名称�
 msgid ""
 "``clinical_studies`` (string) (required) Information related to clinical "
 "studies. Use keywords split by blank space."
-msgstr "``clinical_studies``（字符串）（可选）与临床研究相关的信息。使用以空格分隔的关键词。"
+msgstr "``clinical_studies``\\ （字符串）（可选）与临床研究相关的信息。使用以空格分隔的关键词。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:2306
 #: ../../tools/fda_drug_labeling_tools.rst:2824
 #: ba8360194fee4424b69f733ed92ce6fc f0b63b2bdbc740998d3614369f77c5b9
 #, fuzzy
 msgid "``indication`` (string) (required) The indication or usage of the drug."
-msgstr "``indication``（字符串）（可选）药物的适应症或用途。"
+msgstr "``indication``\\ （字符串）（可选）药物的适应症或用途。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:2330
 #: 8cd42f2843c14f9091d73a7cc1620d13
 msgid ""
 "**FDA_get_drug_names_by_consulting_doctor_pharmacist_info** (Type: "
 "FDADrugLabel)"
-msgstr "**FDA_get_drug_names_by_consulting_doctor_pharmacist_info**（类型：FDADrugLabel）"
+msgstr "**FDA_get_drug_names_by_consulting_doctor_pharmacist_info**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:2332
 #: f5e234ad81904e6193de9ac32c9ab887
@@ -3590,7 +3590,7 @@ msgid ""
 "doctor or pharmacist should be consulted regarding drug interactions. "
 "Warning: This tool only outputs a predefined limited number of drug names"
 " and does not cover all possible drugs. Use with caution."
-msgstr "**描述**：根据有关何时应咨询医生或药剂师以了解药物相互作用的信息，检索药物名称。警告：此工具仅输出预定义的有限数量的药物名称，无法涵盖所有可能的药物。请谨慎使用。"
+msgstr "**描述**\\ ：根据有关何时应咨询医生或药剂师以了解药物相互作用的信息，检索药物名称。警告：此工具仅输出预定义的有限数量的药物名称，无法涵盖所有可能的药物。请谨慎使用。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:2344
 #: 0fccbd67611b45fe82f12be2d7fadd3c
@@ -3598,12 +3598,12 @@ msgstr "**描述**：根据有关何时应咨询医生或药剂师以了解药�
 msgid ""
 "``interaction_info`` (string) (required) Information about when a doctor "
 "or pharmacist should be consulted regarding drug interactions."
-msgstr "``interaction_info``（字符串）（可选）有关何时应咨询医生或药剂师以了解药物相互作用的信息。"
+msgstr "``interaction_info``\\ （字符串）（可选）有关何时应咨询医生或药剂师以了解药物相互作用的信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:2370
 #: 30398ada693b4263b63c9aba888e430b
 msgid "**FDA_get_drug_names_by_contraindications** (Type: FDADrugLabel)"
-msgstr "**FDA_get_drug_names_by_contraindications**（类型：FDADrugLabel）"
+msgstr "**FDA_get_drug_names_by_contraindications**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:2372
 #: 8e2a5c9ff2cc44b7994180ff8e12e3ab
@@ -3624,7 +3624,7 @@ msgstr "**名称**: ``FDA_get_drug_names_by_contraindications``"
 msgid ""
 "**Description**: Retrieve drug names based on specific contraindications "
 "information."
-msgstr "**描述**：根据特定禁忌信息检索药物名称。"
+msgstr "**描述**\\ ：根据特定禁忌信息检索药物名称。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:2384
 #: fa230d2a2dcf4d189dea7b26f3dce98c
@@ -3632,14 +3632,14 @@ msgstr "**描述**：根据特定禁忌信息检索药物名称。"
 msgid ""
 "``contraindication_info`` (string) (required) Information about "
 "situations in which the drug product is contraindicated."
-msgstr "``contraindication_info``（字符串）（可选）有关该药品禁忌使用情况的信息。"
+msgstr "``contraindication_info``\\ （字符串）（可选）有关该药品禁忌使用情况的信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:2410
 #: fcb8041777974440b996a220e617ba93
 msgid ""
 "**FDA_get_drug_names_by_controlled_substance_DEA_schedule** (Type: "
 "FDADrugLabel)"
-msgstr "**FDA_get_drug_names_by_controlled_substance_DEA_schedule**（类型：FDADrugLabel）"
+msgstr "**FDA_get_drug_names_by_controlled_substance_DEA_schedule**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:2412
 #: 12e5dbeecff048d5b6c76734fab12e6e
@@ -3662,7 +3662,7 @@ msgstr "**名称**: ``FDA_get_drug_names_by_controlled_substance_DEA_schedule``"
 msgid ""
 "**Description**: Retrieve drug names based on the Drug Enforcement "
 "Administration (DEA) schedule information."
-msgstr "**描述**：根据美国缉毒局（DEA）的管制药物分类信息检索药物名称。"
+msgstr "**描述**\\ ：根据美国缉毒局（DEA）的管制药物分类信息检索药物名称。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:2424
 #: a0de10c2d7204f8792ccacdaac7652bc
@@ -3671,7 +3671,7 @@ msgid ""
 "``controlled_substance_schedule`` (string) (required) The schedule in "
 "which the drug is controlled by the Drug Enforcement Administration."
 msgstr ""
-"``controlled_substance_schedule``（字符串）（可选）药物在美国缉毒局（Drug Enforcement "
+"``controlled_substance_schedule``\\ （字符串）（可选）药物在美国缉毒局（Drug Enforcement "
 "Administration）管控下所属的管制级别。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:2450
@@ -3679,7 +3679,7 @@ msgstr ""
 msgid ""
 "**FDA_get_drug_names_by_dear_health_care_provider_letter_info** (Type: "
 "FDADrugLabel)"
-msgstr "**FDA_get_drug_names_by_dear_health_care_provider_letter_info**（类型：FDADrugLabel）"
+msgstr "**FDA_get_drug_names_by_dear_health_care_provider_letter_info**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:2452
 #: 314fa3962bfa4f97b0d2e62b6ba2d23d
@@ -3705,7 +3705,7 @@ msgid ""
 "**Description**: Fetch drug names based on information about dear health "
 "care provider letters. The letters are sent by drug manufacturers to "
 "provide new or updated information about the drug."
-msgstr "**描述**：根据有关致医疗保健提供者信函的信息获取药品名称。这些信函由药品制造商发送，用于提供有关药品的新信息或更新信息。"
+msgstr "**描述**\\ ：根据有关致医疗保健提供者信函的信息获取药品名称。这些信函由药品制造商发送，用于提供有关药品的新信息或更新信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:2464
 #: 0fff882463db452382bc7ed6019148e1
@@ -3713,12 +3713,12 @@ msgstr "**描述**：根据有关致医疗保健提供者信函的信息获取�
 msgid ""
 "``letter_info`` (string) (required) Information about the specific dear "
 "health care provider letters."
-msgstr "``letter_info``（字符串）（可选）有关特定致亲爱的医疗保健提供者信函的信息。"
+msgstr "``letter_info``\\ （字符串）（可选）有关特定致亲爱的医疗保健提供者信函的信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:2490
 #: 9760426f679c48e2a1ccc804a656fb55
 msgid "**FDA_get_drug_names_by_disposal_info** (Type: FDADrugLabel)"
-msgstr "**FDA_get_drug_names_by_disposal_info**（类型：FDADrugLabel）"
+msgstr "**FDA_get_drug_names_by_disposal_info**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:2492
 #: 6937bee867e940e5b441bdcc964af219
@@ -3739,7 +3739,7 @@ msgstr "**名称**: ``FDA_get_drug_names_by_disposal_info``"
 msgid ""
 "**Description**: Retrieve drug names based on disposal and waste handling"
 " information."
-msgstr "**描述**：根据处置和废弃物处理信息检索药品名称。"
+msgstr "**描述**\\ ：根据处置和废弃物处理信息检索药品名称。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:2504
 #: 0a8fa5da05744d0eaf894071da99a45a
@@ -3747,14 +3747,14 @@ msgstr "**描述**：根据处置和废弃物处理信息检索药品名称。"
 msgid ""
 "``disposal_info`` (string) (required) Information related to the disposal"
 " and waste handling of the drug."
-msgstr "``disposal_info``（字符串）（可选）与药物的处置和废弃处理相关的信息。"
+msgstr "``disposal_info``\\ （字符串）（可选）与药物的处置和废弃处理相关的信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:2530
 #: 52c1b2c2a15b4215a767ee8ce67ae196
 msgid ""
 "**FDA_get_drug_names_by_dosage_forms_and_strengths_info** (Type: "
 "FDADrugLabel)"
-msgstr "**FDA_get_drug_names_by_dosage_forms_and_strengths_info**（类型：FDADrugLabel）"
+msgstr "**FDA_get_drug_names_by_dosage_forms_and_strengths_info**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:2532
 #: e781275546094c59b2c45d2da9fff043
@@ -3777,7 +3777,7 @@ msgstr "**名称**: ``FDA_get_drug_names_by_dosage_forms_and_strengths_info``"
 msgid ""
 "**Description**: Retrieve drug names based on specific dosage forms and "
 "strengths information."
-msgstr "**描述**：根据特定的剂型和规格信息检索药品名称。"
+msgstr "**描述**\\ ：根据特定的剂型和规格信息检索药品名称。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:2544
 #: 7655e62e016b4248a4c2341d68016394
@@ -3785,12 +3785,12 @@ msgstr "**描述**：根据特定的剂型和规格信息检索药品名称。"
 msgid ""
 "``dosage_forms_and_strengths`` (string) (required) Information about the "
 "dosage forms and strengths of the drug."
-msgstr "``dosage_forms_and_strengths``（字符串）（可选）药物的剂型和规格信息。"
+msgstr "``dosage_forms_and_strengths``\\ （字符串）（可选）药物的剂型和规格信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:2570
 #: 97024748980b4e11b8c8b92fd129fd80
 msgid "**FDA_get_drug_names_by_drug_interactions** (Type: FDADrugLabel)"
-msgstr "**FDA_get_drug_names_by_drug_interactions**（类型：FDADrugLabel）"
+msgstr "**FDA_get_drug_names_by_drug_interactions**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:2572
 #: c96ef2f72cb440009fb1a727b312979d
@@ -3811,7 +3811,7 @@ msgstr "**名称**: ``FDA_get_drug_names_by_drug_interactions``"
 msgid ""
 "**Description**: Retrieve a list of drug names that have the specified "
 "drug interactions."
-msgstr "**描述**：检索具有指定药物相互作用的药物名称列表。"
+msgstr "**描述**\\ ：检索具有指定药物相互作用的药物名称列表。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:2584
 #: d6f3d16e6d354456a41d659ab1bf0847
@@ -3819,12 +3819,12 @@ msgstr "**描述**：检索具有指定药物相互作用的药物名称列表�
 msgid ""
 "``interaction_term`` (string) (required) The term to search for in drug "
 "interactions."
-msgstr "``interaction_term``（字符串）（可选）用于搜索药物相互作用的术语。"
+msgstr "``interaction_term``\\ （字符串）（可选）用于搜索药物相互作用的术语。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:2610
 #: cce4b408d0894db5aff9096b6c21c269
 msgid "**FDA_get_drug_names_by_effective_time** (Type: FDADrugLabel)"
-msgstr "**FDA_get_drug_names_by_effective_time**（类型：FDADrugLabel）"
+msgstr "**FDA_get_drug_names_by_effective_time**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:2612
 #: f4e951b37bf84fc4bdb26671e62c67e7
@@ -3845,7 +3845,7 @@ msgstr "**名称**: ``FDA_get_drug_names_by_effective_time``"
 msgid ""
 "**Description**: Retrieve drug names based on the effective time of the "
 "labeling document."
-msgstr "**描述**：根据标识文件的生效时间检索药品名称。"
+msgstr "**描述**\\ ：根据标识文件的生效时间检索药品名称。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:2624
 #: 150a7b7c294a4b3ea1f6262080fcd8d1
@@ -3853,12 +3853,12 @@ msgstr "**描述**：根据标识文件的生效时间检索药品名称。"
 msgid ""
 "``effective_time`` (string) (required) Date reference to the particular "
 "version of the labeling document in YYYYmmdd format."
-msgstr "``effective_time``（字符串）（可选）标注文档特定版本的日期参考，格式为YYYYmmdd。"
+msgstr "``effective_time``\\ （字符串）（可选）标注文档特定版本的日期参考，格式为YYYYmmdd。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:2650
 #: 7a895977f2bc4830bc1a8ab4e5822351
 msgid "**FDA_get_drug_names_by_food_safety_warnings** (Type: FDADrugLabel)"
-msgstr "**FDA_get_drug_names_by_food_safety_warnings**（类型：FDADrugLabel）"
+msgstr "**FDA_get_drug_names_by_food_safety_warnings**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:2652
 #: e345496b0ff3475eabd18e9f8d822e09
@@ -3879,7 +3879,7 @@ msgstr "**名称**: ``FDA_get_drug_names_by_food_safety_warnings``"
 msgid ""
 "**Description**: Retrieve drug names based on specific food safety "
 "warnings."
-msgstr "**描述**：根据特定的食品安全警告检索药品名称。"
+msgstr "**描述**\\ ：根据特定的食品安全警告检索药品名称。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:2664
 #: 405734f966e24c4598418249a602e962
@@ -3887,12 +3887,12 @@ msgstr "**描述**：根据特定的食品安全警告检索药品名称。"
 msgid ""
 "``field_info`` (string) (required) Information related to food safety "
 "warnings."
-msgstr "``field_info``（字符串）（可选）与食品安全警告相关的信息。"
+msgstr "``field_info``\\ （字符串）（可选）与食品安全警告相关的信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:2690
 #: a498db436f7043a5bcd2ae700e3d087f
 msgid "**FDA_get_drug_names_by_general_precautions** (Type: FDADrugLabel)"
-msgstr "**FDA_get_drug_names_by_general_precautions**（类型：FDADrugLabel）"
+msgstr "**FDA_get_drug_names_by_general_precautions**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:2692
 #: c1870fda28ad43bcb2c1c79b4c06325a
@@ -3913,7 +3913,7 @@ msgstr "**名称**: ``FDA_get_drug_names_by_general_precautions``"
 msgid ""
 "**Description**: Retrieve drug names based on specific general "
 "precautions information."
-msgstr "**描述**：根据特定的一般注意事项信息检索药物名称。"
+msgstr "**描述**\\ ：根据特定的一般注意事项信息检索药物名称。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:2704
 #: acd49230442d449bbeaa63fd0ac55017
@@ -3921,12 +3921,12 @@ msgstr "**描述**：根据特定的一般注意事项信息检索药物名称�
 msgid ""
 "``precaution_info`` (string) (required) Information about any special "
 "care to be exercised for safe and effective use of the drug."
-msgstr "``precaution_info``（字符串）（可选）有关安全有效使用该药物需特别注意事项的信息。"
+msgstr "``precaution_info``\\ （字符串）（可选）有关安全有效使用该药物需特别注意事项的信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:2730
 #: 27405e5a65de4ab4badffe3025587897
 msgid "**FDA_get_drug_names_by_geriatric_use** (Type: FDADrugLabel)"
-msgstr "**FDA_get_drug_names_by_geriatric_use**（类型：FDADrugLabel）"
+msgstr "**FDA_get_drug_names_by_geriatric_use**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:2732
 #: c97be186a1994b47be15e083f6825234
@@ -3947,7 +3947,7 @@ msgstr "**名称**: ``FDA_get_drug_names_by_geriatric_use``"
 msgid ""
 "**Description**: Retrieve drug names that have specific information about"
 " geriatric use."
-msgstr "**描述**：检索具有特定老年人使用信息的药物名称。"
+msgstr "**描述**\\ ：检索具有特定老年人使用信息的药物名称。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:2744
 #: b94e7aef84f24fb1ac37a8cdcf4ff4e5
@@ -3956,12 +3956,12 @@ msgid ""
 "``geriatric_use`` (string) (required) Information about any limitations "
 "on any geriatric indications, needs for specific monitoring, hazards "
 "associated with use of the drug in the geriatric population."
-msgstr "``geriatric_use``（字符串）（可选）有关老年人适应症的任何限制、特定监测需求以及该药物在老年人群中使用相关的风险信息。"
+msgstr "``geriatric_use``\\ （字符串）（可选）有关老年人适应症的任何限制、特定监测需求以及该药物在老年人群中使用相关的风险信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:2770
 #: 5d990d8e83f44175b29f0c25307a05a4
 msgid "**FDA_get_drug_names_by_health_claim** (Type: FDADrugLabel)"
-msgstr "**FDA_get_drug_names_by_health_claim**（类型：FDADrugLabel）"
+msgstr "**FDA_get_drug_names_by_health_claim**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:2772
 #: ec5c887f9c834404892536b133d6d22a
@@ -3980,7 +3980,7 @@ msgstr "**名称**: ``FDA_get_drug_names_by_health_claim``"
 #: ../../tools/fda_drug_labeling_tools.rst:2780
 #: 52c26314ec7a48f8988d086aa8262bab
 msgid "**Description**: Retrieve drug names based on specific health claims."
-msgstr "**描述**：根据特定的健康声明检索药物名称。"
+msgstr "**描述**\\ ：根据特定的健康声明检索药物名称。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:2784
 #: 555a5596f71a409ba7916b186007bf65
@@ -3988,12 +3988,12 @@ msgstr "**描述**：根据特定的健康声明检索药物名称。"
 msgid ""
 "``health_claim`` (string) (required) The health claim associated with the"
 " drug."
-msgstr "``health_claim``（字符串）（可选）与该药物相关的健康声明。"
+msgstr "``health_claim``\\ （字符串）（可选）与该药物相关的健康声明。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:2810
 #: 1767c83346ae4e2c99a20e73954bc29b
 msgid "**FDA_get_drug_names_by_indication** (Type: FDADrugLabel)"
-msgstr "**FDA_get_drug_names_by_indication**（类型：FDADrugLabel）"
+msgstr "**FDA_get_drug_names_by_indication**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:2812
 #: 60486abf64f4435da561c9b59e1d05df
@@ -4014,12 +4014,12 @@ msgstr "**名称**: ``FDA_get_drug_names_by_indication``"
 msgid ""
 "**Description**: Retrieve a list of drug names based on a specific "
 "indication or usage."
-msgstr "**描述**：根据特定的适应症或用途检索药物名称列表。"
+msgstr "**描述**\\ ：根据特定的适应症或用途检索药物名称列表。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:2847
 #: f757e81cf5d14b7c9412fc3fa456666d
 msgid "**FDA_get_drug_names_by_info_for_nursing_mothers** (Type: FDADrugLabel)"
-msgstr "**FDA_get_drug_names_by_info_for_nursing_mothers**（类型：FDADrugLabel）"
+msgstr "**FDA_get_drug_names_by_info_for_nursing_mothers**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:2849
 #: c3b9543a2e2a44a09f6aacc023cf8b87
@@ -4040,7 +4040,7 @@ msgstr "**名称**: ``FDA_get_drug_names_by_info_for_nursing_mothers``"
 msgid ""
 "**Description**: Retrieve drug names based on information related to "
 "nursing mothers."
-msgstr "**描述**：根据与哺乳期母亲相关的信息检索药物名称。"
+msgstr "**描述**\\ ：根据与哺乳期母亲相关的信息检索药物名称。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:2861
 #: 326e4a17cc66478498f5c0fcee5f73ff
@@ -4048,14 +4048,14 @@ msgstr "**描述**：根据与哺乳期母亲相关的信息检索药物名称�
 msgid ""
 "``nursing_mothers_info`` (string) (required) Information about excretion "
 "of the drug in human milk and effects on the nursing infant."
-msgstr "``nursing_mothers_info``（字符串）（可选）有关药物在母乳中的排泄情况及其对哺乳婴儿影响的信息。"
+msgstr "``nursing_mothers_info``\\ （字符串）（可选）有关药物在母乳中的排泄情况及其对哺乳婴儿影响的信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:2887
 #: 074a85967ce84ae58568589a10416500
 msgid ""
 "**FDA_get_drug_names_by_information_for_owners_or_caregivers** (Type: "
 "FDADrugLabel)"
-msgstr "**FDA_get_drug_names_by_information_for_owners_or_caregivers**（类型：FDADrugLabel）"
+msgstr "**FDA_get_drug_names_by_information_for_owners_or_caregivers**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:2889
 #: 9915a5944ae8471a83002294a456abc0
@@ -4078,7 +4078,7 @@ msgstr "**名称**: ``FDA_get_drug_names_by_information_for_owners_or_caregivers
 msgid ""
 "**Description**: Retrieve drug names based on information for owners or "
 "caregivers."
-msgstr "**描述**：根据所有者或护理人员的信息检索药物名称。"
+msgstr "**描述**\\ ：根据所有者或护理人员的信息检索药物名称。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:2901
 #: ab87b5f4ad7e44b2a8388b52180b662e
@@ -4086,12 +4086,12 @@ msgstr "**描述**：根据所有者或护理人员的信息检索药物名称�
 msgid ""
 "``field_info`` (string) (required) The specific information related to "
 "owners or caregivers to search for."
-msgstr "``field_info``（字符串）（可选）用于搜索与所有者或护理人员相关的特定信息。"
+msgstr "``field_info``\\ （字符串）（可选）用于搜索与所有者或护理人员相关的特定信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:2927
 #: 1219b8ce77044731a3a6f1829e094b1a
 msgid "**FDA_get_drug_names_by_ingredient** (Type: FDADrugLabel)"
-msgstr "**FDA_get_drug_names_by_ingredient**（类型：FDADrugLabel）"
+msgstr "**FDA_get_drug_names_by_ingredient**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:2929
 #: ba0f4452eb3d409786c9b2b8f976eeac
@@ -4114,7 +4114,7 @@ msgstr "**名称**: ``FDA_get_drug_names_by_ingredient``"
 msgid ""
 "**Description**: Retrieve drug names based on a specific ingredient "
 "present in the drug product."
-msgstr "**描述**：根据药品中包含的特定成分检索药品名称。"
+msgstr "**描述**\\ ：根据药品中包含的特定成分检索药品名称。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:2941
 #: 5654b2add4884a99b46813e69710da31
@@ -4122,12 +4122,12 @@ msgstr "**描述**：根据药品中包含的特定成分检索药品名称。"
 msgid ""
 "``ingredient_name`` (string) (required) The name of the ingredient to "
 "search for in drug products."
-msgstr "``ingredient_name``（字符串）（可选）用于在药品中搜索的成分名称。"
+msgstr "``ingredient_name``\\ （字符串）（可选）用于在药品中搜索的成分名称。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:2967
 #: 58ee189d37d44d47bdcb73c57657c4e7
 msgid "**FDA_get_drug_names_by_instructions_for_use** (Type: FDADrugLabel)"
-msgstr "**FDA_get_drug_names_by_instructions_for_use**（类型：FDADrugLabel）"
+msgstr "**FDA_get_drug_names_by_instructions_for_use**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:2969
 #: 06194449b0574c3bb1c5baf5642f14ef
@@ -4148,7 +4148,7 @@ msgstr "**名称**: ``FDA_get_drug_names_by_instructions_for_use``"
 msgid ""
 "**Description**: Retrieve drug names based on specific instructions for "
 "use."
-msgstr "**描述**：根据特定的使用说明检索药品名称。"
+msgstr "**描述**\\ ：根据特定的使用说明检索药品名称。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:2981
 #: 4e37a704aeb742568077fcfc3c6193f5
@@ -4156,12 +4156,12 @@ msgstr "**描述**：根据特定的使用说明检索药品名称。"
 msgid ""
 "``instructions_for_use`` (string) (required) Information about safe "
 "handling and use of the drug product."
-msgstr "``instructions_for_use``（字符串）（可选）有关药品安全使用和操作的说明信息。"
+msgstr "``instructions_for_use``\\ （字符串）（可选）有关药品安全使用和操作的说明信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:3007
 #: 3fcd1caf6bcb4be9a98f7eb1e536e96d
 msgid "**FDA_get_drug_names_by_lab_test_interference** (Type: FDADrugLabel)"
-msgstr "**FDA_get_drug_names_by_lab_test_interference**（类型：FDADrugLabel）"
+msgstr "**FDA_get_drug_names_by_lab_test_interference**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:3009
 #: 3107f3890088438ea3d3fe5801c6991f
@@ -4182,7 +4182,7 @@ msgstr "**名称**: ``FDA_get_drug_names_by_lab_test_interference``"
 msgid ""
 "**Description**: Retrieve drug names that have known interference with "
 "laboratory tests."
-msgstr "**描述**：检索已知会干扰实验室检测的药物名称。"
+msgstr "**描述**\\ ：检索已知会干扰实验室检测的药物名称。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:3021
 #: 3a7801d615f74b8ab229b83d50c93469
@@ -4190,12 +4190,12 @@ msgstr "**描述**：检索已知会干扰实验室检测的药物名称。"
 msgid ""
 "``lab_test_interference`` (string) (required) Information about any known"
 " interference by the drug with laboratory tests."
-msgstr "``lab_test_interference``（字符串）（可选）有关该药物对实验室检测可能产生的任何已知干扰的信息。"
+msgstr "``lab_test_interference``\\ （字符串）（可选）有关该药物对实验室检测可能产生的任何已知干扰的信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:3047
 #: 36561e1f20f148dcaaecf222e63aa027
 msgid "**FDA_get_drug_names_by_lab_tests** (Type: FDADrugLabel)"
-msgstr "**FDA_get_drug_names_by_lab_tests**（类型：FDADrugLabel）"
+msgstr "**FDA_get_drug_names_by_lab_tests**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:3049
 #: eb5b46e89f2a4af39be0013694f83c43
@@ -4216,7 +4216,7 @@ msgstr "**名称**: ``FDA_get_drug_names_by_lab_tests``"
 msgid ""
 "**Description**: Retrieve drug names based on laboratory tests "
 "information."
-msgstr "**描述**：根据实验室检测信息检索药物名称。"
+msgstr "**描述**\\ ：根据实验室检测信息检索药物名称。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:3061
 #: eaa0b2e170e144dea976d2aed0a1e9aa
@@ -4224,12 +4224,12 @@ msgstr "**描述**：根据实验室检测信息检索药物名称。"
 msgid ""
 "``lab_test_info`` (string) (required) Information related to laboratory "
 "tests."
-msgstr "``lab_test_info``（字符串）（可选）与实验室测试相关的信息。"
+msgstr "``lab_test_info``\\ （字符串）（可选）与实验室测试相关的信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:3087
 #: ba0e8346960f408c8ddeca0727ffdd8a
 msgid "**FDA_get_drug_names_by_mechanism_of_action** (Type: FDADrugLabel)"
-msgstr "**FDA_get_drug_names_by_mechanism_of_action**（类型：FDADrugLabel）"
+msgstr "**FDA_get_drug_names_by_mechanism_of_action**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:3089
 #: f99f08a7ce48483b9a117de5cee061ef
@@ -4252,7 +4252,7 @@ msgstr "**名称**: ``FDA_get_drug_names_by_mechanism_of_action``"
 msgid ""
 "**Description**: Retrieve drug names based on the specified mechanism of "
 "action information."
-msgstr "**描述**：根据指定的作用机制信息检索药物名称。"
+msgstr "**描述**\\ ：根据指定的作用机制信息检索药物名称。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:3101
 #: d425ccf3c494499695df251ac3cbd3ea
@@ -4260,12 +4260,12 @@ msgstr "**描述**：根据指定的作用机制信息检索药物名称。"
 msgid ""
 "``mechanism_info`` (string) (required) Information related to the desired"
 " mechanism of action."
-msgstr "``mechanism_info``（字符串）（可选）与所需作用机制相关的信息。"
+msgstr "``mechanism_info``\\ （字符串）（可选）与所需作用机制相关的信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:3127
 #: fab071c73bc740efbca629c36a3213ea
 msgid "**FDA_get_drug_names_by_medication_guide** (Type: FDADrugLabel)"
-msgstr "**FDA_get_drug_names_by_medication_guide**（类型：FDADrugLabel）"
+msgstr "**FDA_get_drug_names_by_medication_guide**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:3129
 #: 750e5d9cf93c413793bd46d050c50a40
@@ -4288,7 +4288,7 @@ msgstr "**名称**: ``FDA_get_drug_names_by_medication_guide``"
 msgid ""
 "**Description**: Retrieve drug names based on the presence of specific "
 "information in the medication guide."
-msgstr "**描述**：根据药品指南中特定信息的存在情况检索药品名称。"
+msgstr "**描述**\\ ：根据药品指南中特定信息的存在情况检索药品名称。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:3141
 #: eadffd7a8ead4b95a90cc06974d33f58
@@ -4296,12 +4296,12 @@ msgstr "**描述**：根据药品指南中特定信息的存在情况检索药�
 msgid ""
 "``medguide_info`` (string) (required) Information contained in the "
 "medication guide."
-msgstr "``medguide_info``（字符串）（可选）药品指南中包含的信息。"
+msgstr "``medguide_info``\\ （字符串）（可选）药品指南中包含的信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:3167
 #: 2bca3a833ea5465883391dc099151fcb
 msgid "**FDA_get_drug_names_by_nonclinical_toxicology_info** (Type: FDADrugLabel)"
-msgstr "**FDA_get_drug_names_by_nonclinical_toxicology_info**（类型：FDADrugLabel）"
+msgstr "**FDA_get_drug_names_by_nonclinical_toxicology_info**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:3169
 #: 13618022809a43239f373fccb053316b
@@ -4322,7 +4322,7 @@ msgstr "**名称**: ``FDA_get_drug_names_by_nonclinical_toxicology_info``"
 msgid ""
 "**Description**: Retrieve drug names based on nonclinical toxicology "
 "information."
-msgstr "**描述**：根据非临床毒理学信息检索药物名称。"
+msgstr "**描述**\\ ：根据非临床毒理学信息检索药物名称。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:3181
 #: 7ad4bdb72c23473eb14a2801b3adc723
@@ -4330,12 +4330,12 @@ msgstr "**描述**：根据非临床毒理学信息检索药物名称。"
 msgid ""
 "``toxicology_info`` (string) (required) Information about toxicology in "
 "non-human subjects."
-msgstr "``toxicology_info``（字符串）（可选）关于非人类受试者毒理学信息。"
+msgstr "``toxicology_info``\\ （字符串）（可选）关于非人类受试者毒理学信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:3207
 #: 89db663aeb1e469faa8524ef25f6b21b
 msgid "**FDA_get_drug_names_by_nonteratogenic_effects** (Type: FDADrugLabel)"
-msgstr "**FDA_get_drug_names_by_nonteratogenic_effects**（类型：FDADrugLabel）"
+msgstr "**FDA_get_drug_names_by_nonteratogenic_effects**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:3209
 #: 9d6669137e1e4ff781989124b041b8f6
@@ -4358,7 +4358,7 @@ msgstr "**名称**: ``FDA_get_drug_names_by_nonteratogenic_effects``"
 msgid ""
 "**Description**: Retrieve drug names based on the presence of "
 "nonteratogenic effects information."
-msgstr "**描述**：根据非致畸作用信息的存在情况检索药物名称。"
+msgstr "**描述**\\ ：根据非致畸作用信息的存在情况检索药物名称。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:3221
 #: 8b63dd6e7f2b4030bc66f43676147918
@@ -4366,12 +4366,12 @@ msgstr "**描述**：根据非致畸作用信息的存在情况检索药物名�
 msgid ""
 "``nonteratogenic_effects`` (string) (required) Information about the "
 "drug’s nonteratogenic effects."
-msgstr "``nonteratogenic_effects``（字符串）（可选）有关药物非致畸作用的信息。"
+msgstr "``nonteratogenic_effects``\\ （字符串）（可选）有关药物非致畸作用的信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:3247
 #: 38c8246dc9404840aac133c7a00bdefb
 msgid "**FDA_get_drug_names_by_overdosage_info** (Type: FDADrugLabel)"
-msgstr "**FDA_get_drug_names_by_overdosage_info**（类型：FDADrugLabel）"
+msgstr "**FDA_get_drug_names_by_overdosage_info**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:3249
 #: 924245603fc44ebca04f1fbd3b566280
@@ -4394,7 +4394,7 @@ msgstr "**名称**: ``FDA_get_drug_names_by_overdosage_info``"
 msgid ""
 "**Description**: Retrieve drug names based on information about signs, "
 "symptoms, and laboratory findings of acute overdosage."
-msgstr "**描述**：根据急性过量的体征、症状和实验室检查结果检索药物名称。"
+msgstr "**描述**\\ ：根据急性过量的体征、症状和实验室检查结果检索药物名称。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:3261
 #: 407ab496ec474f8d81e55106ba43305e
@@ -4407,7 +4407,7 @@ msgstr "``overdosage_info`` (字符串)（可选）有关急性过量的体征�
 #: ../../tools/fda_drug_labeling_tools.rst:3287
 #: dd5a61086da04ad081a877b269ac9a27
 msgid "**FDA_get_drug_names_by_pediatric_use** (Type: FDADrugLabel)"
-msgstr "**FDA_get_drug_names_by_pediatric_use**（类型：FDADrugLabel）"
+msgstr "**FDA_get_drug_names_by_pediatric_use**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:3289
 #: bb2748dd2ea04143a96fdc45803177fb
@@ -4426,7 +4426,7 @@ msgstr "**名称**: ``FDA_get_drug_names_by_pediatric_use``"
 #: ../../tools/fda_drug_labeling_tools.rst:3297
 #: 2eaca452cef248038a0c9d0faaf248f5
 msgid "**Description**: Retrieve drug names based on pediatric use information."
-msgstr "**描述**：根据儿童用药信息检索药物名称。"
+msgstr "**描述**\\ ：根据儿童用药信息检索药物名称。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:3301
 #: 9036804f86604e7998c2d376dcd24943
@@ -4434,12 +4434,12 @@ msgstr "**描述**：根据儿童用药信息检索药物名称。"
 msgid ""
 "``pediatric_use_info`` (string) (required) Information related to the "
 "safe and effective pediatric use of the drug."
-msgstr "``pediatric_use_info``（字符串）（可选）与药物安全且有效的儿科使用相关的信息。"
+msgstr "``pediatric_use_info``\\ （字符串）（可选）与药物安全且有效的儿科使用相关的信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:3327
 #: aa6fa8097eeb4e9c96374cf169b25842
 msgid "**FDA_get_drug_names_by_pharmacokinetics** (Type: FDADrugLabel)"
-msgstr "**FDA_get_drug_names_by_pharmacokinetics**（类型：FDADrugLabel）"
+msgstr "**FDA_get_drug_names_by_pharmacokinetics**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:3329
 #: 24510672fe9d4093b15a989449f5a063
@@ -4463,7 +4463,7 @@ msgid ""
 "**Description**: Retrieve drug names based on specific pharmacokinetics "
 "information, such as absorption, distribution, elimination, metabolism, "
 "drug interactions, and specific patient populations."
-msgstr "**描述**：根据特定的药代动力学信息（如吸收、分布、消除、代谢、药物相互作用以及特定患者群体）检索药物名称。"
+msgstr "**描述**\\ ：根据特定的药代动力学信息（如吸收、分布、消除、代谢、药物相互作用以及特定患者群体）检索药物名称。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:3341
 #: 83527368b73f4035b8c03e1273eabec8
@@ -4471,12 +4471,12 @@ msgstr "**描述**：根据特定的药代动力学信息（如吸收、分布�
 msgid ""
 "``pharmacokinetics_info`` (string) (required) Information about the "
 "clinically significant pharmacokinetics of a drug or active metabolites."
-msgstr "``pharmacokinetics_info``（字符串）（可选）有关药物或活性代谢物临床显著药代动力学的信息。"
+msgstr "``pharmacokinetics_info``\\ （字符串）（可选）有关药物或活性代谢物临床显著药代动力学的信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:3367
 #: 092ec606bb1543b882b498504210be56
 msgid "**FDA_get_drug_names_by_population_use** (Type: FDADrugLabel)"
-msgstr "**FDA_get_drug_names_by_population_use**（类型：FDADrugLabel）"
+msgstr "**FDA_get_drug_names_by_population_use**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:3369
 #: 306a23a20efe4a9ab27c5be0734fd9dc
@@ -4500,7 +4500,7 @@ msgid ""
 "**Description**: Retrieve drug names based on their use in specific "
 "populations, such as pregnant women, nursing mothers, pediatric patients,"
 " and geriatric patients."
-msgstr "**描述**：根据特定人群的使用情况（如孕妇、哺乳期母亲、儿童患者和老年患者）检索药物名称。"
+msgstr "**描述**\\ ：根据特定人群的使用情况（如孕妇、哺乳期母亲、儿童患者和老年患者）检索药物名称。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:3381
 #: 0b906cccfb6c49ddad936b19ce7ee624
@@ -4508,12 +4508,12 @@ msgstr "**描述**：根据特定人群的使用情况（如孕妇、哺乳期�
 msgid ""
 "``population_use`` (string) (required) The specific population use to "
 "search for (e.g., pregnant women, nursing mothers)."
-msgstr "``population_use``（字符串）（可选）用于搜索的特定人群使用（例如：孕妇、哺乳期母亲）。"
+msgstr "``population_use``\\ （字符串）（可选）用于搜索的特定人群使用（例如：孕妇、哺乳期母亲）。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:3407
 #: 2f78ad0b2c574146971a108c3556c952
 msgid "**FDA_get_drug_names_by_pregnancy_effects_info** (Type: FDADrugLabel)"
-msgstr "**FDA_get_drug_names_by_pregnancy_effects_info**（类型：FDADrugLabel）"
+msgstr "**FDA_get_drug_names_by_pregnancy_effects_info**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:3409
 #: 5348809c6d1041b4b9a8bdb8a3728075
@@ -4536,7 +4536,7 @@ msgstr "**名称**: ``FDA_get_drug_names_by_pregnancy_effects_info``"
 msgid ""
 "**Description**: Retrieve drug names based on information about effects "
 "the drug may have on pregnant women or on a fetus."
-msgstr "**描述**：根据药物可能对孕妇或胎儿产生的影响，检索药物名称。"
+msgstr "**描述**\\ ：根据药物可能对孕妇或胎儿产生的影响，检索药物名称。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:3421
 #: 4e2ceebf7acd43ca8f8e193cfb1c3aba
@@ -4544,12 +4544,12 @@ msgstr "**描述**：根据药物可能对孕妇或胎儿产生的影响，检�
 msgid ""
 "``pregnancy_info`` (string) (required) Information about the effects on "
 "pregnancy to search for."
-msgstr "``pregnancy_info``（字符串）（可选）用于搜索与怀孕影响相关的信息。"
+msgstr "``pregnancy_info``\\ （字符串）（可选）用于搜索与怀孕影响相关的信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:3447
 #: f368260e401243d5b78249be65360935
 msgid "**FDA_get_drug_names_by_residue_warning** (Type: FDADrugLabel)"
-msgstr "**FDA_get_drug_names_by_residue_warning**（类型：FDADrugLabel）"
+msgstr "**FDA_get_drug_names_by_residue_warning**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:3449
 #: f5f1fe3b74a94b61b91985891850e6cc
@@ -4570,7 +4570,7 @@ msgstr "**名称**: ``FDA_get_drug_names_by_residue_warning``"
 msgid ""
 "**Description**: Retrieve drug names based on the presence of residue "
 "warnings."
-msgstr "**描述**：根据残留警告的存在检索药物名称。"
+msgstr "**描述**\\ ：根据残留警告的存在检索药物名称。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:3461
 #: 92c13446aa384d7480f7c2295ce2144b
@@ -4578,12 +4578,12 @@ msgstr "**描述**：根据残留警告的存在检索药物名称。"
 msgid ""
 "``residue_warning`` (string) (required) The residue warning information "
 "to search for."
-msgstr "``residue_warning``（字符串）（可选）要搜索的残留警告信息。"
+msgstr "``residue_warning``\\ （字符串）（可选）要搜索的残留警告信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:3487
 #: bd96d4b3e8b2463dae575cc5c79f5dfa
 msgid "**FDA_get_drug_names_by_risk** (Type: FDADrugLabel)"
-msgstr "**FDA_get_drug_names_by_risk**（类型：FDADrugLabel）"
+msgstr "**FDA_get_drug_names_by_risk**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:3489
 #: da32d29c1f9c47999e002307ca3138bd
@@ -4606,18 +4606,18 @@ msgstr "**名称**: ``FDA_get_drug_names_by_risk``"
 msgid ""
 "**Description**: Retrieve drug names based on specific risk information, "
 "especially regarding pregnancy or breastfeeding."
-msgstr "**描述**：根据特定的风险信息（特别是关于怀孕或哺乳的风险）检索药物名称。"
+msgstr "**描述**\\ ：根据特定的风险信息（特别是关于怀孕或哺乳的风险）检索药物名称。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:3501
 #: 129b9a3000c541e4b36295e44e8bf347
 #, fuzzy
 msgid "``risk_info`` (string) (required) Specific risk information to search for."
-msgstr "``risk_info``（字符串）（可选）要搜索的特定风险信息。"
+msgstr "``risk_info``\\ （字符串）（可选）要搜索的特定风险信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:3527
 #: 8c38c5c3ec78438ab6a61e884d42f42a
 msgid "**FDA_get_drug_names_by_route** (Type: FDADrugLabel)"
-msgstr "**FDA_get_drug_names_by_route**（类型：FDADrugLabel）"
+msgstr "**FDA_get_drug_names_by_route**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:3529
 #: 31f5cbd0374a486eaec2838c45119bcb
@@ -4638,18 +4638,18 @@ msgstr "**名称**: ``FDA_get_drug_names_by_route``"
 msgid ""
 "**Description**: Retrieve the drug names based on the route of "
 "administration."
-msgstr "**描述**：根据给药途径检索药物名称。"
+msgstr "**描述**\\ ：根据给药途径检索药物名称。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:3541
 #: b16438b467704ffca69d9092caf6d813
 #, fuzzy
 msgid "``route`` (string) (required) The route of administration of the drug."
-msgstr "``route``（字符串）（可选）药物的给药途径。"
+msgstr "``route``\\ （字符串）（可选）药物的给药途径。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:3567
 #: 79a43ac6631b4ad8b3eb5cb3d947c620
 msgid "**FDA_get_drug_names_by_safe_handling_warning** (Type: FDADrugLabel)"
-msgstr "**FDA_get_drug_names_by_safe_handling_warning**（类型：FDADrugLabel）"
+msgstr "**FDA_get_drug_names_by_safe_handling_warning**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:3569
 #: 7c0efbed84c84752a89862400aaa9a33
@@ -4670,7 +4670,7 @@ msgstr "**名称**: ``FDA_get_drug_names_by_safe_handling_warning``"
 msgid ""
 "**Description**: Retrieve drug names that have specific safe handling "
 "warnings."
-msgstr "**描述**：检索具有特定安全处理警告的药物名称。"
+msgstr "**描述**\\ ：检索具有特定安全处理警告的药物名称。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:3581
 #: c609a0d62c064366baf6cd89e8e778f0
@@ -4678,12 +4678,12 @@ msgstr "**描述**：检索具有特定安全处理警告的药物名称。"
 msgid ""
 "``safe_handling_warning`` (string) (required) The specific safe handling "
 "warning to search for."
-msgstr "``safe_handling_warning``（字符串）（可选）要搜索的特定安全处理警告。"
+msgstr "``safe_handling_warning``\\ （字符串）（可选）要搜索的特定安全处理警告。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:3607
 #: cdd1d4223d764ddcb99b78ef38633413
 msgid "**FDA_get_drug_names_by_safety_summary** (Type: FDADrugLabel)"
-msgstr "**FDA_get_drug_names_by_safety_summary**（类型：FDADrugLabel）"
+msgstr "**FDA_get_drug_names_by_safety_summary**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:3609
 #: 56a2914aecc64ce39effc8ad0cd564f4
@@ -4706,7 +4706,7 @@ msgstr "**名称**: ``FDA_get_drug_names_by_safety_summary``"
 msgid ""
 "**Description**: Retrieve drug names based on the summary of safety and "
 "effectiveness information."
-msgstr "**描述**：根据安全性和有效性信息摘要检索药品名称。"
+msgstr "**描述**\\ ：根据安全性和有效性信息摘要检索药品名称。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:3621
 #: e1c3ee27418548759c3d077cb8991842
@@ -4714,12 +4714,12 @@ msgstr "**描述**：根据安全性和有效性信息摘要检索药品名称�
 msgid ""
 "``summary_text`` (string) (required) Text to search within the summary of"
 " safety and effectiveness field."
-msgstr "``summary_text``（字符串）（可选）用于在安全性和有效性摘要字段中进行搜索的文本。"
+msgstr "``summary_text``\\ （字符串）（可选）用于在安全性和有效性摘要字段中进行搜索的文本。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:3647
 #: 68ba34ffcf8248f3ae40b7f293a2cc5e
 msgid "**FDA_get_drug_names_by_spl_indexing_data_elements** (Type: FDADrugLabel)"
-msgstr "**FDA_get_drug_names_by_spl_indexing_data_elements**（类型：FDADrugLabel）"
+msgstr "**FDA_get_drug_names_by_spl_indexing_data_elements**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:3649
 #: aa0e44e201ca4ac391bec7fe9792c922
@@ -4742,7 +4742,7 @@ msgstr "**名称**: ``FDA_get_drug_names_by_spl_indexing_data_elements``"
 msgid ""
 "**Description**: Retrieve drug names based on Structured Product Labeling"
 " (SPL) indexing data elements."
-msgstr "**描述**：根据结构化产品标签（SPL）索引数据元素检索药品名称。"
+msgstr "**描述**\\ ：根据结构化产品标签（SPL）索引数据元素检索药品名称。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:3661
 #: 13d4f0c0d1a748fbb557665538084374
@@ -4750,12 +4750,12 @@ msgstr "**描述**：根据结构化产品标签（SPL）索引数据元素检�
 msgid ""
 "``spl_indexing_data_elements`` (string) (required) The SPL indexing data "
 "elements to search for."
-msgstr "``spl_indexing_data_elements``（字符串）（可选）要搜索的SPL索引数据元素。"
+msgstr "``spl_indexing_data_elements``\\ （字符串）（可选）要搜索的SPL索引数据元素。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:3687
 #: 82bc286c99274b82997ac017099ce817
 msgid "**FDA_get_drug_names_by_teratogenic_effects** (Type: FDADrugLabel)"
-msgstr "**FDA_get_drug_names_by_teratogenic_effects**（类型：FDADrugLabel）"
+msgstr "**FDA_get_drug_names_by_teratogenic_effects**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:3689
 #: fb2dfab819dc402ba2d6938d04161590
@@ -4776,7 +4776,7 @@ msgstr "**名称**: ``FDA_get_drug_names_by_teratogenic_effects``"
 msgid ""
 "**Description**: Retrieve drug names based on specific teratogenic "
 "effects categories."
-msgstr "**描述**：根据特定的致畸效应类别检索药物名称。"
+msgstr "**描述**\\ ：根据特定的致畸效应类别检索药物名称。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:3701
 #: 5e999ea7a5dd4fcc92a32babad65b64a
@@ -4784,12 +4784,12 @@ msgstr "**描述**：根据特定的致畸效应类别检索药物名称。"
 msgid ""
 "``teratogenic_effects`` (string) (required) The teratogenic effects "
 "category to search for (e.g., Pregnancy category A, B, C, D, or X)."
-msgstr "``teratogenic_effects``（字符串）（可选）用于搜索的致畸效应类别（例如，妊娠分类 A、B、C、D 或 X）。"
+msgstr "``teratogenic_effects``\\ （字符串）（可选）用于搜索的致畸效应类别（例如，妊娠分类 A、B、C、D 或 X）。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:3727
 #: 991a8024b52e42fea1a5ac68c1eb0e44
 msgid "**FDA_get_drug_names_by_user_safety_warning** (Type: FDADrugLabel)"
-msgstr "**FDA_get_drug_names_by_user_safety_warning**（类型：FDADrugLabel）"
+msgstr "**FDA_get_drug_names_by_user_safety_warning**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:3729
 #: b8504394d7e144e9b2c75a2dd6ae0f78
@@ -4810,7 +4810,7 @@ msgstr "**名称**: ``FDA_get_drug_names_by_user_safety_warning``"
 msgid ""
 "**Description**: Retrieve drug names that have specific user safety "
 "warnings."
-msgstr "**描述**：检索具有特定用户安全警告的药物名称。"
+msgstr "**描述**\\ ：检索具有特定用户安全警告的药物名称。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:3741
 #: 92a0fc62457d4393815f5e173d3527d1
@@ -4818,12 +4818,12 @@ msgstr "**描述**：检索具有特定用户安全警告的药物名称。"
 msgid ""
 "``safety_warning`` (string) (required) The specific safety warning to "
 "search for."
-msgstr "``safety_warning``（字符串）（可选）要搜索的特定安全警告。"
+msgstr "``safety_warning``\\ （字符串）（可选）要搜索的特定安全警告。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:3767
 #: e292c3addad4493190712c7c7215f454
 msgid "**FDA_get_drug_names_by_warnings_and_cautions** (Type: FDADrugLabel)"
-msgstr "**FDA_get_drug_names_by_warnings_and_cautions**（类型：FDADrugLabel）"
+msgstr "**FDA_get_drug_names_by_warnings_and_cautions**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:3769
 #: ad12fa35c31e4285b8cf09fb004a27e3
@@ -4844,7 +4844,7 @@ msgstr "**名称**: ``FDA_get_drug_names_by_warnings_and_cautions``"
 msgid ""
 "**Description**: Retrieve drug names based on specific warnings and "
 "cautions information."
-msgstr "**描述**：根据特定的警告和注意事项信息检索药物名称。"
+msgstr "**描述**\\ ：根据特定的警告和注意事项信息检索药物名称。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:3781
 #: ea595e0c983641d193eeaed431eea987
@@ -4852,12 +4852,12 @@ msgstr "**描述**：根据特定的警告和注意事项信息检索药物名�
 msgid ""
 "``warnings_and_cautions_info`` (string) (required) The warnings and "
 "cautions text to search for."
-msgstr "``warnings_and_cautions_info``（字符串）（可选）要搜索的警告和注意事项文本。"
+msgstr "``warnings_and_cautions_info``\\ （字符串）（可选）要搜索的警告和注意事项文本。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:3807
 #: afac62af1f47492e9e361a501a49f2c7
 msgid "**FDA_get_drugs_by_carcinogenic_mutagenic_fertility** (Type: FDADrugLabel)"
-msgstr "**FDA_get_drugs_by_carcinogenic_mutagenic_fertility**（类型：FDADrugLabel）"
+msgstr "**FDA_get_drugs_by_carcinogenic_mutagenic_fertility**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:3809
 #: 6eea49c4e4ed41c58e2c1b59e5272b92
@@ -4880,7 +4880,7 @@ msgstr "**名称**: ``FDA_get_drugs_by_carcinogenic_mutagenic_fertility``"
 msgid ""
 "**Description**: Retrieve drug names based on the presence of "
 "carcinogenic, mutagenic, or fertility impairment information."
-msgstr "**描述**：根据是否存在致癌性、致突变性或生育能力损害的信息检索药物名称。"
+msgstr "**描述**\\ ：根据是否存在致癌性、致突变性或生育能力损害的信息检索药物名称。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:3821
 #: 350c44498fd4444483f2d1c1d5b02183
@@ -4888,12 +4888,12 @@ msgstr "**描述**：根据是否存在致癌性、致突变性或生育能力�
 msgid ""
 "``carcinogenic_info`` (string) (required) Information about carcinogenic,"
 " mutagenic, or fertility impairment potential."
-msgstr "``carcinogenic_info``（字符串）（可选）有关致癌性、致突变性或生育能力损害潜在风险的信息。"
+msgstr "``carcinogenic_info``\\ （字符串）（可选）有关致癌性、致突变性或生育能力损害潜在风险的信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:3847
 #: 017ffdb56559420b9d56872605f9be6d
 msgid "**FDA_get_effective_time_by_drug_name** (Type: FDADrugLabel)"
-msgstr "**FDA_get_effective_time_by_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_get_effective_time_by_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:3849
 #: a1dd4cf8133c4121ad41396e26742e7c
@@ -4914,12 +4914,12 @@ msgstr "**名称**: ``FDA_get_effective_time_by_drug_name``"
 msgid ""
 "**Description**: Retrieve effective time of the labeling document based "
 "on the drug name."
-msgstr "**描述**：根据药品名称获取标注文档的生效时间。"
+msgstr "**描述**\\ ：根据药品名称获取标注文档的生效时间。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:3884
 #: 49532330ef384756ac74b383d8f3f166
 msgid "**FDA_get_environmental_warning_by_drug_name** (Type: FDADrugLabel)"
-msgstr "**FDA_get_environmental_warning_by_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_get_environmental_warning_by_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:3886
 #: b803a0651c764a56b8d29c88d40183f4
@@ -4940,12 +4940,12 @@ msgstr "**名称**: ``FDA_get_environmental_warning_by_drug_name``"
 msgid ""
 "**Description**: Fetch environmental warnings for a specific drug based "
 "on its name."
-msgstr "**描述**：根据药物名称获取特定药物的环境警告信息。"
+msgstr "**描述**\\ ：根据药物名称获取特定药物的环境警告信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:3921
 #: c9b64c7477604e949de3336b8e991238
 msgid "**FDA_get_general_precautions_by_drug_name** (Type: FDADrugLabel)"
-msgstr "**FDA_get_general_precautions_by_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_get_general_precautions_by_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:3923
 #: 78fe5ae0847242d3ad87b33ad7981065
@@ -4966,12 +4966,12 @@ msgstr "**名称**: ``FDA_get_general_precautions_by_drug_name``"
 msgid ""
 "**Description**: Retrieve general precautions information based on the "
 "drug name."
-msgstr "**描述**：根据药品名称获取一般注意事项信息。"
+msgstr "**描述**\\ ：根据药品名称获取一般注意事项信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:3958
 #: 15afede6eae9404ea8d8d369ff40e2b0
 msgid "**FDA_get_geriatric_use_info_by_drug_name** (Type: FDADrugLabel)"
-msgstr "**FDA_get_geriatric_use_info_by_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_get_geriatric_use_info_by_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:3960
 #: e042dc210c994bc4b4067475de1a8721
@@ -4992,12 +4992,12 @@ msgstr "**名称**: ``FDA_get_geriatric_use_info_by_drug_name``"
 msgid ""
 "**Description**: Retrieve information about geriatric use based on the "
 "drug name."
-msgstr "**描述**：根据药物名称检索老年人使用相关信息。"
+msgstr "**描述**\\ ：根据药物名称检索老年人使用相关信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:3995
 #: 163be05a01b84bdba6c431e75bc45cb8
 msgid "**FDA_get_health_claims_by_drug_name** (Type: FDADrugLabel)"
-msgstr "**FDA_get_health_claims_by_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_get_health_claims_by_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:3997
 #: 8c38fda477944005bd6c3018c2af474b
@@ -5018,12 +5018,12 @@ msgstr "**名称**: ``FDA_get_health_claims_by_drug_name``"
 msgid ""
 "**Description**: Retrieve health claims associated with a specific drug "
 "name."
-msgstr "**描述**：检索与特定药品名称相关的健康声明。"
+msgstr "**描述**\\ ：检索与特定药品名称相关的健康声明。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:4032
 #: 333a9270b5004e6b9fdee3eff7128d58
 msgid "**FDA_get_inactive_ingredient_info_by_drug_name** (Type: FDADrugLabel)"
-msgstr "**FDA_get_inactive_ingredient_info_by_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_get_inactive_ingredient_info_by_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:4034
 #: 400830e51d9a4f04a81d001658cc18c9
@@ -5046,12 +5046,12 @@ msgstr "**名称**: ``FDA_get_inactive_ingredient_info_by_drug_name``"
 msgid ""
 "**Description**: Fetch a list of inactive ingredients in a specific drug "
 "product based on the drug name."
-msgstr "**描述**：根据药品名称获取特定药品中非活性成分的列表。"
+msgstr "**描述**\\ ：根据药品名称获取特定药品中非活性成分的列表。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:4069
 #: f9ff1fc6390645ad900b7671d20635e9
 msgid "**FDA_get_indications_by_drug_name** (Type: FDADrugLabel)"
-msgstr "**FDA_get_indications_by_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_get_indications_by_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:4071
 #: 9fdf1b49da6348f6a566d0f7b1fe3fc6
@@ -5072,12 +5072,12 @@ msgstr "**名称**: ``FDA_get_indications_by_drug_name``"
 msgid ""
 "**Description**: Retrieve indications and usage information based on a "
 "specific drug name."
-msgstr "**描述**：根据特定药物名称获取适应症和使用信息。"
+msgstr "**描述**\\ ：根据特定药物名称获取适应症和使用信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:4106
 #: fb1d3476cecb4cd08960dbac3ae5b1c8
 msgid "**FDA_get_info_for_nursing_mothers_by_drug_name** (Type: FDADrugLabel)"
-msgstr "**FDA_get_info_for_nursing_mothers_by_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_get_info_for_nursing_mothers_by_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:4108
 #: 045968300db8400d9bceed56f1cdf4de
@@ -5098,12 +5098,12 @@ msgstr "**名称**: ``FDA_get_info_for_nursing_mothers_by_drug_name``"
 msgid ""
 "**Description**: Retrieve information about nursing mothers for a "
 "specific drug."
-msgstr "**描述**：检索有关特定药物哺乳期母亲的信息。"
+msgstr "**描述**\\ ：检索有关特定药物哺乳期母亲的信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:4143
 #: f027577fc59645d298731ff6391ee8b0
 msgid "**FDA_get_info_for_patients_by_drug_name** (Type: FDADrugLabel)"
-msgstr "**FDA_get_info_for_patients_by_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_get_info_for_patients_by_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:4145
 #: 37f0b432e0c34cc08215fa9c4bf30161
@@ -5122,14 +5122,14 @@ msgstr "**名称**: ``FDA_get_info_for_patients_by_drug_name``"
 #: ../../tools/fda_drug_labeling_tools.rst:4153
 #: a7b59cb58bfa47578a8c50475c556f50
 msgid "**Description**: Fetch information for patients based on the drug name."
-msgstr "**描述**：根据药物名称获取患者信息。"
+msgstr "**描述**\\ ：根据药物名称获取患者信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:4180
 #: 4bf4753467374f12a2e6f864c5dda5a8
 msgid ""
 "**FDA_get_info_on_conditions_for_doctor_consultation_by_drug_name** "
 "(Type: FDADrugLabel)"
-msgstr "**FDA_get_info_on_conditions_for_doctor_consultation_by_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_get_info_on_conditions_for_doctor_consultation_by_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:4182
 #: dcd4a5f129fb4df4820b5d74fcbde61d
@@ -5158,14 +5158,14 @@ msgstr ""
 msgid ""
 "**Description**: Get information about when a doctor should be consulted "
 "before using a specific drug."
-msgstr "**描述**：获取有关在使用特定药物之前何时应咨询医生的信息。"
+msgstr "**描述**\\ ：获取有关在使用特定药物之前何时应咨询医生的信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:4217
 #: 9d531917d3e846228b5642de3c73c0d0
 msgid ""
 "**FDA_get_info_on_consulting_doctor_pharmacist_by_drug_name** (Type: "
 "FDADrugLabel)"
-msgstr "**FDA_get_info_on_consulting_doctor_pharmacist_by_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_get_info_on_consulting_doctor_pharmacist_by_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:4219
 #: a0a24729903d4d56816d989554e9cba5
@@ -5190,14 +5190,14 @@ msgstr "**名称**: ``FDA_get_info_on_consulting_doctor_pharmacist_by_drug_name`
 msgid ""
 "**Description**: Get information about when a doctor or pharmacist should"
 " be consulted regarding drug interactions for a specific drug."
-msgstr "**描述**：获取有关何时应咨询医生或药剂师以了解特定药物的药物相互作用信息。"
+msgstr "**描述**\\ ：获取有关何时应咨询医生或药剂师以了解特定药物的药物相互作用信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:4254
 #: 60cc80a642a4403e96c1e504b650dd61
 msgid ""
 "**FDA_get_information_for_owners_or_caregivers_by_drug_name** (Type: "
 "FDADrugLabel)"
-msgstr "**FDA_get_information_for_owners_or_caregivers_by_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_get_information_for_owners_or_caregivers_by_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:4256
 #: 7c56f21503ec44ef9cc5484d946ae857
@@ -5222,12 +5222,12 @@ msgstr "**名称**: ``FDA_get_information_for_owners_or_caregivers_by_drug_name`
 msgid ""
 "**Description**: Retrieve specific information for owners or caregivers "
 "based on the drug name."
-msgstr "**描述**：根据药物名称检索特定的所有者或护理人员信息。"
+msgstr "**描述**\\ ：根据药物名称检索特定的所有者或护理人员信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:4291
 #: f3daddeab43746e1905d515408bd1fd2
 msgid "**FDA_get_ingredients_by_drug_name** (Type: FDADrugLabel)"
-msgstr "**FDA_get_ingredients_by_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_get_ingredients_by_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:4293
 #: cbf4f0e9f61b4aa0905f3a1e737f9601
@@ -5248,12 +5248,12 @@ msgstr "**名称**: ``FDA_get_ingredients_by_drug_name``"
 msgid ""
 "**Description**: Retrieve a list of drug ingredients based on the drug "
 "name."
-msgstr "**描述**：根据药品名称检索药物成分列表。"
+msgstr "**描述**\\ ：根据药品名称检索药物成分列表。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:4328
 #: 4418e52bd0774a4cb8a946555c4fc49a
 msgid "**FDA_get_instructions_for_use_by_drug_name** (Type: FDADrugLabel)"
-msgstr "**FDA_get_instructions_for_use_by_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_get_instructions_for_use_by_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:4330
 #: 1cab2ba977834b429df106a715929e68
@@ -5274,12 +5274,12 @@ msgstr "**名称**: ``FDA_get_instructions_for_use_by_drug_name``"
 msgid ""
 "**Description**: Retrieve instructions for use information based on the "
 "drug name."
-msgstr "**描述**：根据药品名称获取使用说明信息。"
+msgstr "**描述**\\ ：根据药品名称获取使用说明信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:4365
 #: f6054d71fabe493a95d5e115b9abca0e
 msgid "**FDA_get_lab_test_interference_info_by_drug_name** (Type: FDADrugLabel)"
-msgstr "**FDA_get_lab_test_interference_info_by_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_get_lab_test_interference_info_by_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:4367
 #: b0b9b99c53f1475b906e6d3440e9ba9b
@@ -5302,12 +5302,12 @@ msgstr "**名称**: ``FDA_get_lab_test_interference_info_by_drug_name``"
 msgid ""
 "**Description**: Retrieve information about laboratory test interferences"
 " for a specific drug."
-msgstr "**描述**：检索有关特定药物实验室检测干扰的信息。"
+msgstr "**描述**\\ ：检索有关特定药物实验室检测干扰的信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:4402
 #: 1714a0e1f66947b69717b1b6227f44f7
 msgid "**FDA_get_lab_tests_by_drug_name** (Type: FDADrugLabel)"
-msgstr "**FDA_get_lab_tests_by_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_get_lab_tests_by_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:4404
 #: 5abe116d806342ed8c6bbebb18d68a1b
@@ -5328,12 +5328,12 @@ msgstr "**名称**: ``FDA_get_lab_tests_by_drug_name``"
 msgid ""
 "**Description**: Retrieve laboratory tests information based on drug "
 "names."
-msgstr "**描述**：根据药物名称检索实验室检测信息。"
+msgstr "**描述**\\ ：根据药物名称检索实验室检测信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:4439
 #: 3e6096fab01044cea249aeeb96b6d6f1
 msgid "**FDA_get_labor_and_delivery_info_by_drug_name** (Type: FDADrugLabel)"
-msgstr "**FDA_get_labor_and_delivery_info_by_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_get_labor_and_delivery_info_by_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:4441
 #: 0581e0ab2f9c45ec9c654dfd157bf9cb
@@ -5356,12 +5356,12 @@ msgstr "**名称**: ``FDA_get_labor_and_delivery_info_by_drug_name``"
 msgid ""
 "**Description**: Retrieve information about the drug’s use during labor "
 "or delivery based on the drug name."
-msgstr "**描述**：根据药物名称检索有关该药物在分娩或生产期间使用的信息。"
+msgstr "**描述**\\ ：根据药物名称检索有关该药物在分娩或生产期间使用的信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:4476
 #: f475197335214877b37e053e7f2ef72d
 msgid "**FDA_get_manufacturer_name_NDC_number_by_drug_name** (Type: FDADrugLabel)"
-msgstr "**FDA_get_manufacturer_name_NDC_number_by_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_get_manufacturer_name_NDC_number_by_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:4478
 #: ec7e779172a44f1585c9d04224ae3a32
@@ -5385,12 +5385,12 @@ msgid ""
 "**Description**: Retrieve detailed information about a drug's active "
 "ingredient, FDA application number, manufacturer name, National Drug Code"
 " (NDC) number, and route of administration; all based on the drug name."
-msgstr "**描述**：根据药品名称检索有关药物活性成分、FDA申请编号、生产商名称、国家药品代码（NDC）编号以及给药途径的详细信息。"
+msgstr "**描述**\\ ：根据药品名称检索有关药物活性成分、FDA申请编号、生产商名称、国家药品代码（NDC）编号以及给药途径的详细信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:4513
 #: f61290bf4d5e48b799f5a89a3ba0a5ec
 msgid "**FDA_get_mechanism_of_action_by_drug_name** (Type: FDADrugLabel)"
-msgstr "**FDA_get_mechanism_of_action_by_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_get_mechanism_of_action_by_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:4515
 #: 45dcec35ccf544b99a811d3f58f0a0fd
@@ -5411,12 +5411,12 @@ msgstr "**名称**: ``FDA_get_mechanism_of_action_by_drug_name``"
 msgid ""
 "**Description**: Retrieve the mechanism of action information for a "
 "specific drug."
-msgstr "**描述**：检索特定药物的作用机制信息。"
+msgstr "**描述**\\ ：检索特定药物的作用机制信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:4550
 #: ce5bf3b0993d47a3bd38f3811cf353cb
 msgid "**FDA_get_medication_guide_info_by_drug_name** (Type: FDADrugLabel)"
-msgstr "**FDA_get_medication_guide_info_by_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_get_medication_guide_info_by_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:4552
 #: 9ae5d9f96ca6447bb74b0ebad687248a
@@ -5437,12 +5437,12 @@ msgstr "**名称**: ``FDA_get_medication_guide_info_by_drug_name``"
 msgid ""
 "**Description**: Retrieve medication guide information based on the drug "
 "name."
-msgstr "**描述**：根据药物名称获取药物指南信息。"
+msgstr "**描述**\\ ：根据药物名称获取药物指南信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:4587
 #: 700fe56d95eb446397cb72f0482c3121
 msgid "**FDA_get_microbiology_info_by_drug_name** (Type: FDADrugLabel)"
-msgstr "**FDA_get_microbiology_info_by_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_get_microbiology_info_by_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:4589
 #: e0bccb744749437eb569a68e36166937
@@ -5461,12 +5461,12 @@ msgstr "**名称**: ``FDA_get_microbiology_info_by_drug_name``"
 #: ../../tools/fda_drug_labeling_tools.rst:4597
 #: cbdbe9038a8648d4a9b3328b849b5f62
 msgid "**Description**: Retrieve microbiology information based on the drug name."
-msgstr "**描述**：根据药物名称检索微生物学信息。"
+msgstr "**描述**\\ ：根据药物名称检索微生物学信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:4624
 #: faaf8affd465483a90e920cc779da0bb
 msgid "**FDA_get_nonclinical_toxicology_info_by_drug_name** (Type: FDADrugLabel)"
-msgstr "**FDA_get_nonclinical_toxicology_info_by_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_get_nonclinical_toxicology_info_by_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:4626
 #: 47bfd9904ed549bcb4ac832a26569857
@@ -5487,12 +5487,12 @@ msgstr "**名称**: ``FDA_get_nonclinical_toxicology_info_by_drug_name``"
 msgid ""
 "**Description**: Retrieve nonclinical toxicology information based on "
 "drug names."
-msgstr "**描述**：根据药物名称检索非临床毒理学信息。"
+msgstr "**描述**\\ ：根据药物名称检索非临床毒理学信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:4661
 #: 82a0e43cf3414cbab841bd162ad620bc
 msgid "**FDA_get_nonteratogenic_effects_by_drug_name** (Type: FDADrugLabel)"
-msgstr "**FDA_get_nonteratogenic_effects_by_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_get_nonteratogenic_effects_by_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:4663
 #: 4a4d90b9d4ff4d94bf46bf6e0d3fec0e
@@ -5513,12 +5513,12 @@ msgstr "**名称**: ``FDA_get_nonteratogenic_effects_by_drug_name``"
 msgid ""
 "**Description**: Retrieve information about nonteratogenic effects based "
 "on the drug name."
-msgstr "**描述**：根据药物名称检索有关非致畸作用的信息。"
+msgstr "**描述**\\ ：根据药物名称检索有关非致畸作用的信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:4698
 #: 6b7acc0b9b214e758cf96fe2e251da35
 msgid "**FDA_get_other_safety_info_by_drug_name** (Type: FDADrugLabel)"
-msgstr "**FDA_get_other_safety_info_by_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_get_other_safety_info_by_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:4700
 #: 837357226d4d425c8c2bd6baf12bf90e
@@ -5541,12 +5541,12 @@ msgstr "**名称**: ``FDA_get_other_safety_info_by_drug_name``"
 msgid ""
 "**Description**: Retrieve safety information that may not be specified in"
 " other fields based on the provided drug name."
-msgstr "**描述**：根据提供的药品名称，检索可能未在其他字段中指定的安全信息。"
+msgstr "**描述**\\ ：根据提供的药品名称，检索可能未在其他字段中指定的安全信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:4735
 #: 21fa9692db0d41f2bb573cd4a26b76fe
 msgid "**FDA_get_overdosage_info_by_drug_name** (Type: FDADrugLabel)"
-msgstr "**FDA_get_overdosage_info_by_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_get_overdosage_info_by_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:4737
 #: 4c0897e1cf2648e9bf771f085dbbd516
@@ -5569,12 +5569,12 @@ msgstr "**名称**: ``FDA_get_overdosage_info_by_drug_name``"
 msgid ""
 "**Description**: Retrieve information about signs, symptoms, and "
 "laboratory findings of acute overdosage based on the drug name."
-msgstr "**描述**：根据药物名称检索急性过量服用的体征、症状和实验室检查结果的信息。"
+msgstr "**描述**\\ ：根据药物名称检索急性过量服用的体征、症状和实验室检查结果的信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:4772
 #: e59b6261c0ff4aee987cb8205a901dbd
 msgid "**FDA_get_patient_package_insert_from_drug_name** (Type: FDADrugLabel)"
-msgstr "**FDA_get_patient_package_insert_from_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_get_patient_package_insert_from_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:4774
 #: ff2b39ee71c34a04939cf0868186166e
@@ -5595,12 +5595,12 @@ msgstr "**名称**: ``FDA_get_patient_package_insert_from_drug_name``"
 msgid ""
 "**Description**: Retrieve the patient package insert information based on"
 " the drug name."
-msgstr "**描述**：根据药品名称获取患者药品说明书信息。"
+msgstr "**描述**\\ ：根据药品名称获取患者药品说明书信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:4809
 #: 8ed300feb96e41cf970006f6e97db784
 msgid "**FDA_get_pediatric_use_info_by_drug_name** (Type: FDADrugLabel)"
-msgstr "**FDA_get_pediatric_use_info_by_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_get_pediatric_use_info_by_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:4811
 #: 579e6abe1bbd4d3c86eb28445522d867
@@ -5619,12 +5619,12 @@ msgstr "**名称**: ``FDA_get_pediatric_use_info_by_drug_name``"
 #: ../../tools/fda_drug_labeling_tools.rst:4819
 #: 21cd85fce486411d8590cc942cbc8b88
 msgid "**Description**: Retrieve pediatric use information based on drug names."
-msgstr "**描述**：根据药物名称检索儿童用药信息。"
+msgstr "**描述**\\ ：根据药物名称检索儿童用药信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:4846
 #: 5ca2829a0ea04fc9b71e755cab97f2ef
 msgid "**FDA_get_pharmacodynamics_by_drug_name** (Type: FDADrugLabel)"
-msgstr "**FDA_get_pharmacodynamics_by_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_get_pharmacodynamics_by_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:4848
 #: 67348ea7854f46a2af4954052ecf78a4
@@ -5645,12 +5645,12 @@ msgstr "**名称**: ``FDA_get_pharmacodynamics_by_drug_name``"
 msgid ""
 "**Description**: Retrieve pharmacodynamics information based on the drug "
 "name."
-msgstr "**描述**：根据药物名称检索药效学信息。"
+msgstr "**描述**\\ ：根据药物名称检索药效学信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:4883
 #: d75a43f3b4ab40deb28f6438e6aef192
 msgid "**FDA_get_pharmacogenomics_info_by_drug_name** (Type: FDADrugLabel)"
-msgstr "**FDA_get_pharmacogenomics_info_by_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_get_pharmacogenomics_info_by_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:4885
 #: 97d98824a6794362bf80857fcc0a5cfe
@@ -5671,12 +5671,12 @@ msgstr "**名称**: ``FDA_get_pharmacogenomics_info_by_drug_name``"
 msgid ""
 "**Description**: Retrieve pharmacogenomics information based on the drug "
 "name."
-msgstr "**描述**：根据药物名称检索药物基因组学信息。"
+msgstr "**描述**\\ ：根据药物名称检索药物基因组学信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:4920
 #: cf733347e5264ad3858509b6a0288f47
 msgid "**FDA_get_pharmacokinetics_by_drug_name** (Type: FDADrugLabel)"
-msgstr "**FDA_get_pharmacokinetics_by_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_get_pharmacokinetics_by_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:4922
 #: eda3f6705eab4cf8970f39ec57264a8a
@@ -5700,12 +5700,12 @@ msgid ""
 "**Description**: Retrieve pharmacokinetics information (e.g. absorption, "
 "distribution, elimination, metabolism, drug interactions, and specific "
 "patient populations) for a specific drug based on its name."
-msgstr "**描述**：根据药物名称检索特定药物的药代动力学信息（例如：吸收、分布、消除、代谢、药物相互作用以及特定患者群体）。"
+msgstr "**描述**\\ ：根据药物名称检索特定药物的药代动力学信息（例如：吸收、分布、消除、代谢、药物相互作用以及特定患者群体）。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:4957
 #: 179cbdf5f78a4f929fe7f884ef4dcfd1
 msgid "**FDA_get_population_use_info_by_drug_name** (Type: FDADrugLabel)"
-msgstr "**FDA_get_population_use_info_by_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_get_population_use_info_by_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:4959
 #: 7097a3efd985419b92139dd571fb3d3b
@@ -5728,12 +5728,12 @@ msgstr "**名称**: ``FDA_get_population_use_info_by_drug_name``"
 msgid ""
 "**Description**: Retrieve information about the use of a drug in specific"
 " populations based on the drug name."
-msgstr "**描述**：根据药物名称检索特定人群中药物使用情况的信息。"
+msgstr "**描述**\\ ：根据药物名称检索特定人群中药物使用情况的信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:4994
 #: c483f603cb634c6081f1ef34eb202135
 msgid "**FDA_get_precautions_by_drug_name** (Type: FDADrugLabel)"
-msgstr "**FDA_get_precautions_by_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_get_precautions_by_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:4996
 #: 38a16b2818044ce7a45c9a98c4a20b34
@@ -5752,12 +5752,12 @@ msgstr "**名称**: ``FDA_get_precautions_by_drug_name``"
 #: ../../tools/fda_drug_labeling_tools.rst:5004
 #: 1d8e84723dd04733b369d661069a26f4
 msgid "**Description**: Retrieve precautions information based on the drug name."
-msgstr "**描述**：根据药物名称获取注意事项信息。"
+msgstr "**描述**\\ ：根据药物名称获取注意事项信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:5031
 #: 1b5c9076650940ada9375e48b5f4169f
 msgid "**FDA_get_pregnancy_effects_info_by_drug_name** (Type: FDADrugLabel)"
-msgstr "**FDA_get_pregnancy_effects_info_by_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_get_pregnancy_effects_info_by_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:5033
 #: b40caebe771045f6a7422aa08b997986
@@ -5778,14 +5778,14 @@ msgstr "**名称**: ``FDA_get_pregnancy_effects_info_by_drug_name``"
 msgid ""
 "**Description**: Retrieve information about the effects on pregnancy for "
 "a specific drug."
-msgstr "**描述**：检索有关特定药物对妊娠影响的信息。"
+msgstr "**描述**\\ ：检索有关特定药物对妊娠影响的信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:5068
 #: 3d3dacde4ed446a8a951894e88741ab0
 msgid ""
 "**FDA_get_pregnancy_or_breastfeeding_info_by_drug_name** (Type: "
 "FDADrugLabel)"
-msgstr "**FDA_get_pregnancy_or_breastfeeding_info_by_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_get_pregnancy_or_breastfeeding_info_by_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:5070
 #: 61754df486624c08ac8d8377ba9453c0
@@ -5808,12 +5808,12 @@ msgstr "**名称**: ``FDA_get_pregnancy_or_breastfeeding_info_by_drug_name``"
 msgid ""
 "**Description**: Retrieve the pregnancy or breastfeeding information "
 "based on the specified drug name."
-msgstr "**描述**：根据指定的药物名称获取怀孕或哺乳期相关信息。"
+msgstr "**描述**\\ ：根据指定的药物名称获取怀孕或哺乳期相关信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:5105
 #: a5929c89c5754397ae7f62fb934d6c80
 msgid "**FDA_get_principal_display_panel_by_drug_name** (Type: FDADrugLabel)"
-msgstr "**FDA_get_principal_display_panel_by_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_get_principal_display_panel_by_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:5107
 #: d0ae1e91f0004066abf7b9d5a7f58314
@@ -5836,12 +5836,12 @@ msgstr "**名称**: ``FDA_get_principal_display_panel_by_drug_name``"
 msgid ""
 "**Description**: Retrieve the content of the principal display panel of "
 "the product package based on the drug name."
-msgstr "**描述**：根据药品名称获取产品包装主要展示面板的内容。"
+msgstr "**描述**\\ ：根据药品名称获取产品包装主要展示面板的内容。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:5142
 #: 457c07b65863492b9ee600bc41f03d54
 msgid "**FDA_get_purpose_info_by_drug_name** (Type: FDADrugLabel)"
-msgstr "**FDA_get_purpose_info_by_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_get_purpose_info_by_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:5144
 #: 5732735ccfdc44488862338c767aabba
@@ -5864,12 +5864,12 @@ msgstr "**名称**: ``FDA_get_purpose_info_by_drug_name``"
 msgid ""
 "**Description**: Retrieve about the drug product’s indications for use "
 "based on the drug name."
-msgstr "**描述**：根据药品名称获取药品的适应症信息。"
+msgstr "**描述**\\ ：根据药品名称获取药品的适应症信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:5179
 #: c8ed066101674478ae4547407fb19388
 msgid "**FDA_get_recent_changes_by_drug_name** (Type: FDADrugLabel)"
-msgstr "**FDA_get_recent_changes_by_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_get_recent_changes_by_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:5181
 #: c8a821bc98224642bdd74fd7615dbbc7
@@ -5890,12 +5890,12 @@ msgstr "**名称**: ``FDA_get_recent_changes_by_drug_name``"
 msgid ""
 "**Description**: Retrieve recent major changes in labeling for a specific"
 " drug."
-msgstr "**描述**：检索特定药物的最新主要标签变更。"
+msgstr "**描述**\\ ：检索特定药物的最新主要标签变更。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:5216
 #: be0b2441175a48b7a091f5c6c9ec2802
 msgid "**FDA_get_reference_info_by_drug_name** (Type: FDADrugLabel)"
-msgstr "**FDA_get_reference_info_by_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_get_reference_info_by_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:5218
 #: 1bdd51526c454c068f4e95433aa3d1b7
@@ -5916,12 +5916,12 @@ msgstr "**名称**: ``FDA_get_reference_info_by_drug_name``"
 msgid ""
 "**Description**: Retrieve reference information based on the drug name "
 "provided."
-msgstr "**描述**：根据提供的药物名称检索参考信息。"
+msgstr "**描述**\\ ：根据提供的药物名称检索参考信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:5253
 #: 520ae05bfe7b4a88b126c0bba5ce80b9
 msgid "**FDA_get_residue_warning_by_drug_name** (Type: FDADrugLabel)"
-msgstr "**FDA_get_residue_warning_by_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_get_residue_warning_by_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:5255
 #: 1e1f05c09388442bafc26f9da2270bab
@@ -5940,12 +5940,12 @@ msgstr "**名称**: ``FDA_get_residue_warning_by_drug_name``"
 #: ../../tools/fda_drug_labeling_tools.rst:5263
 #: f9e8e23f610e4310927cec13e519bbbc
 msgid "**Description**: Retrieve the residue warning based on drug name."
-msgstr "**描述**：根据药物名称获取残留警告。"
+msgstr "**描述**\\ ：根据药物名称获取残留警告。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:5290
 #: 696862a2f25443f291a82c26e6cbb0f7
 msgid "**FDA_get_risk_info_by_drug_name** (Type: FDADrugLabel)"
-msgstr "**FDA_get_risk_info_by_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_get_risk_info_by_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:5292
 #: 7d945d79eed04fa8beca2db30de2b978
@@ -5968,12 +5968,12 @@ msgstr "**名称**: ``FDA_get_risk_info_by_drug_name``"
 msgid ""
 "**Description**: Retrieve risk information (especially regarding "
 "pregnancy or breastfeeding) based on the drug name."
-msgstr "**描述**：根据药物名称检索风险信息（特别是关于怀孕或哺乳期的相关信息）。"
+msgstr "**描述**\\ ：根据药物名称检索风险信息（特别是关于怀孕或哺乳期的相关信息）。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:5327
 #: 98f75a51494b460aab7d1175142b9b22
 msgid "**FDA_get_route_info_by_drug_name** (Type: FDADrugLabel)"
-msgstr "**FDA_get_route_info_by_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_get_route_info_by_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:5329
 #: 242e63a1c80a4872a4c251fb7c9c0b0d
@@ -5994,12 +5994,12 @@ msgstr "**名称**: ``FDA_get_route_info_by_drug_name``"
 msgid ""
 "**Description**: Retrieve the route of administration information based "
 "on the drug name."
-msgstr "**描述**：根据药品名称获取给药途径信息。"
+msgstr "**描述**\\ ：根据药品名称获取给药途径信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:5364
 #: 8e0c478d6a8c421da0406d71ae1c7d58
 msgid "**FDA_get_safe_handling_warnings_by_drug_name** (Type: FDADrugLabel)"
-msgstr "**FDA_get_safe_handling_warnings_by_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_get_safe_handling_warnings_by_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:5366
 #: ee95c1b47fdd415185874e7dc8e4d10d
@@ -6020,12 +6020,12 @@ msgstr "**名称**: ``FDA_get_safe_handling_warnings_by_drug_name``"
 msgid ""
 "**Description**: Retrieve safe handling warnings for a specific drug "
 "based on its name."
-msgstr "**描述**：根据药物名称获取其安全处理警告。"
+msgstr "**描述**\\ ：根据药物名称获取其安全处理警告。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:5401
 #: 2d0440a214df4c5d9bd40d214c01e5a0
 msgid "**FDA_get_safety_summary_by_drug_name** (Type: FDADrugLabel)"
-msgstr "**FDA_get_safety_summary_by_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_get_safety_summary_by_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:5403
 #: 9f88aa0279264388abc31d599b1462cb
@@ -6048,7 +6048,7 @@ msgstr "**名称**: ``FDA_get_safety_summary_by_drug_name``"
 msgid ""
 "**Description**: Retrieve a summary of safety and effectiveness "
 "information based on the drug name."
-msgstr "**描述**：根据药品名称获取安全性和有效性信息的摘要。"
+msgstr "**描述**\\ ：根据药品名称获取安全性和有效性信息的摘要。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:5415
 #: ../../tools/fda_drug_labeling_tools.rst:5600
@@ -6057,12 +6057,12 @@ msgstr "**描述**：根据药品名称获取安全性和有效性信息的摘�
 msgid ""
 "``drug_name`` (string) (required) The name of the drug (either brand name"
 " or generic name)."
-msgstr "``drug_name``（字符串）（可选）药物名称（可以是品牌名称或通用名称）。"
+msgstr "``drug_name``\\ （字符串）（可选）药物名称（可以是品牌名称或通用名称）。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:5438
 #: c800768d303f4ce39da90f1de5615138
 msgid "**FDA_get_spl_indexing_data_elements_by_drug_name** (Type: FDADrugLabel)"
-msgstr "**FDA_get_spl_indexing_data_elements_by_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_get_spl_indexing_data_elements_by_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:5440
 #: a12c65c01e8f4b7e95e917e3219b16dc
@@ -6085,12 +6085,12 @@ msgstr "**名称**: ``FDA_get_spl_indexing_data_elements_by_drug_name``"
 msgid ""
 "**Description**: Retrieve Structured Product Labeling (SPL) indexing data"
 " elements based on drug names."
-msgstr "**描述**：根据药品名称检索结构化产品标签（SPL）索引数据元素。"
+msgstr "**描述**\\ ：根据药品名称检索结构化产品标签（SPL）索引数据元素。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:5475
 #: bedae7a3ed354761bd6f07df98a75494
 msgid "**FDA_get_spl_unclassified_section_by_drug_name** (Type: FDADrugLabel)"
-msgstr "**FDA_get_spl_unclassified_section_by_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_get_spl_unclassified_section_by_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:5477
 #: 60a2d145834741f6acf354fe2078c849
@@ -6111,12 +6111,12 @@ msgstr "**名称**: ``FDA_get_spl_unclassified_section_by_drug_name``"
 msgid ""
 "**Description**: Retrieve the SPL unclassified section information based "
 "on the drug name."
-msgstr "**描述**：根据药品名称检索SPL未分类部分的信息。"
+msgstr "**描述**\\ ：根据药品名称检索SPL未分类部分的信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:5512
 #: 52dcc30fa7e94d4f896e45d7fcfcef91
 msgid "**FDA_get_stop_use_info_by_drug_name** (Type: FDADrugLabel)"
-msgstr "**FDA_get_stop_use_info_by_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_get_stop_use_info_by_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:5514
 #: 8dadfa0b0c6f4bb39818811c4d932967
@@ -6137,12 +6137,12 @@ msgstr "**名称**: ``FDA_get_stop_use_info_by_drug_name``"
 msgid ""
 "**Description**: Retrieve stop use information based on the drug name "
 "provided."
-msgstr "**描述**：根据提供的药品名称检索停用信息。"
+msgstr "**描述**\\ ：根据提供的药品名称检索停用信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:5549
 #: b21bf134e6414f6e8f67b18882010090
 msgid "**FDA_get_storage_and_handling_info_by_drug_name** (Type: FDADrugLabel)"
-msgstr "**FDA_get_storage_and_handling_info_by_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_get_storage_and_handling_info_by_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:5551
 #: 0b4ea828c3a64de9a0f1775604557bb4
@@ -6163,12 +6163,12 @@ msgstr "**名称**: ``FDA_get_storage_and_handling_info_by_drug_name``"
 msgid ""
 "**Description**: Retrieve storage and handling information based on the "
 "drug name."
-msgstr "**描述**：根据药品名称获取存储和处理信息。"
+msgstr "**描述**\\ ：根据药品名称获取存储和处理信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:5586
 #: 54817ce298ef4a2298022447392a9c8c
 msgid "**FDA_get_teratogenic_effects_by_drug_name** (Type: FDADrugLabel)"
-msgstr "**FDA_get_teratogenic_effects_by_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_get_teratogenic_effects_by_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:5588
 #: 36bade561b694491b3135b1becaf3ce3
@@ -6189,12 +6189,12 @@ msgstr "**名称**: ``FDA_get_teratogenic_effects_by_drug_name``"
 msgid ""
 "**Description**: Retrieve teratogenic effects information based on the "
 "drug name."
-msgstr "**描述**：根据药物名称检索致畸效应信息。"
+msgstr "**描述**\\ ：根据药物名称检索致畸效应信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:5623
 #: 06c32543dc4141bdabdd6be9ed04014d
 msgid "**FDA_get_user_safety_warning_by_drug_names** (Type: FDADrugLabel)"
-msgstr "**FDA_get_user_safety_warning_by_drug_names**（类型：FDADrugLabel）"
+msgstr "**FDA_get_user_safety_warning_by_drug_names**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:5625
 #: 23571d13d29140a7b1292745c4d569ab
@@ -6215,18 +6215,18 @@ msgstr "**名称**: ``FDA_get_user_safety_warning_by_drug_names``"
 msgid ""
 "**Description**: Retrieve specific user safety warnings based on drug "
 "names."
-msgstr "**描述**：根据药物名称获取特定的用户安全警告。"
+msgstr "**描述**\\ ：根据药物名称获取特定的用户安全警告。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:5637
 #: e41d409d187e47a78036a11afbeb5c87
 #, fuzzy
 msgid "``drug_name`` (string) (required) The specific drug name."
-msgstr "``drug_name``（字符串）（可选）指定的药物名称。"
+msgstr "``drug_name``\\ （字符串）（可选）指定的药物名称。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:5660
 #: c92ec7785ad5437197d109eb15ddf6ab
 msgid "**FDA_get_warnings_and_cautions_by_drug_name** (Type: FDADrugLabel)"
-msgstr "**FDA_get_warnings_and_cautions_by_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_get_warnings_and_cautions_by_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:5662
 #: ad8877c357074b9eac5dcd7c08edb124
@@ -6249,12 +6249,12 @@ msgstr "**名称**: ``FDA_get_warnings_and_cautions_by_drug_name``"
 msgid ""
 "**Description**: Retrieve warnings and cautions information for a "
 "specific drug based on its name."
-msgstr "**描述**：根据药品名称获取特定药物的警告和注意事项信息。"
+msgstr "**描述**\\ ：根据药品名称获取特定药物的警告和注意事项信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:5697
 #: 0258fe309e164e3abdf89a010b0dbcd5
 msgid "**FDA_get_warnings_by_drug_name** (Type: FDADrugLabel)"
-msgstr "**FDA_get_warnings_by_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_get_warnings_by_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:5699
 #: 25c82bbe88ee47879aac1cf76622a938
@@ -6273,12 +6273,12 @@ msgstr "**名称**: ``FDA_get_warnings_by_drug_name``"
 #: ../../tools/fda_drug_labeling_tools.rst:5707
 #: 3b252555e6ec4919a646944c6c38ded9
 msgid "**Description**: Retrieve warning information based on the drug name."
-msgstr "**描述**：根据药品名称获取警告信息。"
+msgstr "**描述**\\ ：根据药品名称获取警告信息。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:5734
 #: 9a127d436d504f77a862aa58df3c3446
 msgid "**FDA_get_when_using_info** (Type: FDADrugLabel)"
-msgstr "**FDA_get_when_using_info**（类型：FDADrugLabel）"
+msgstr "**FDA_get_when_using_info**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:5736
 #: d39a085ceacf4f3499b32161190a4944
@@ -6301,12 +6301,12 @@ msgstr "**名称**: ``FDA_get_when_using_info``"
 msgid ""
 "**Description**: Retrieve information about side effects and substances "
 "or activities to avoid while using a specific drug."
-msgstr "**描述**：检索有关使用特定药物时的副作用信息，以及应避免的物质或活动。"
+msgstr "**描述**\\ ：检索有关使用特定药物时的副作用信息，以及应避免的物质或活动。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:5771
 #: 1932c41f63934d86b9cbe377c63b19c7
 msgid "**FDA_retrieve_device_use_by_drug_name** (Type: FDADrugLabel)"
-msgstr "**FDA_retrieve_device_use_by_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_retrieve_device_use_by_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:5773
 #: 6d60d47cb6a74a8785c11e9d456218ab
@@ -6327,12 +6327,12 @@ msgstr "**名称**: ``FDA_retrieve_device_use_by_drug_name``"
 msgid ""
 "**Description**: Retrieve the intended use of the device based on the "
 "drug name."
-msgstr "**描述**：根据药物名称获取设备的预期用途。"
+msgstr "**描述**\\ ：根据药物名称获取设备的预期用途。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:5808
 #: 6f5bf70202bc483ab76b59479be4a339
 msgid "**FDA_retrieve_drug_name_by_device_use** (Type: FDADrugLabel)"
-msgstr "**FDA_retrieve_drug_name_by_device_use**（类型：FDADrugLabel）"
+msgstr "**FDA_retrieve_drug_name_by_device_use**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:5810
 #: bb608d8b7a974014a880e4e620f2bbbc
@@ -6353,7 +6353,7 @@ msgstr "**名称**: ``FDA_retrieve_drug_name_by_device_use``"
 msgid ""
 "**Description**: Retrieve the drug name based on the intended use of the "
 "device."
-msgstr "**描述**：根据设备的预期用途获取药品名称。"
+msgstr "**描述**\\ ：根据设备的预期用途获取药品名称。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:5822
 #: 2e0ef0ffca7142b586e03c20739d6792
@@ -6361,14 +6361,14 @@ msgstr "**描述**：根据设备的预期用途获取药品名称。"
 msgid ""
 "``intended_use_of_the_device`` (string) (required) The intended use of "
 "the device."
-msgstr "``intended_use_of_the_device``（字符串）（可选）设备的预期用途。"
+msgstr "``intended_use_of_the_device``\\ （字符串）（可选）设备的预期用途。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:5845
 #: b9b1e4090d734f2ab0920780425fc776
 msgid ""
 "**FDA_retrieve_drug_names_by_patient_medication_info** (Type: "
 "FDADrugLabel)"
-msgstr "**FDA_retrieve_drug_names_by_patient_medication_info**（类型：FDADrugLabel）"
+msgstr "**FDA_retrieve_drug_names_by_patient_medication_info**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:5847
 #: 9185786f8d5d47ada59d6b07fded92c3
@@ -6391,7 +6391,7 @@ msgstr "**名称**: ``FDA_retrieve_drug_names_by_patient_medication_info``"
 msgid ""
 "**Description**: Retrieve drug names based on patient medication "
 "information, which is about safe use of the drug."
-msgstr "**描述**：根据患者的用药信息检索药物名称，确保药物的安全使用。"
+msgstr "**描述**\\ ：根据患者的用药信息检索药物名称，确保药物的安全使用。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:5859
 #: 0e5f5ef0164649a8a6574121c85c022c
@@ -6399,12 +6399,12 @@ msgstr "**描述**：根据患者的用药信息检索药物名称，确保药�
 msgid ""
 "``patient_info`` (string) (required) Information or instructions to "
 "patients about safe use of the drug product."
-msgstr "``patient_info``（字符串）（可选）关于安全使用药品产品的患者信息或说明。"
+msgstr "``patient_info``\\ （字符串）（可选）关于安全使用药品产品的患者信息或说明。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:5882
 #: 9bd4704a5f00403ea4be59cfd54f9a86
 msgid "**FDA_retrieve_patient_medication_info_by_drug_name** (Type: FDADrugLabel)"
-msgstr "**FDA_retrieve_patient_medication_info_by_drug_name**（类型：FDADrugLabel）"
+msgstr "**FDA_retrieve_patient_medication_info_by_drug_name**\\ （类型：FDADrugLabel）"
 
 #: ../../tools/fda_drug_labeling_tools.rst:5884
 #: 3459e566cab04c128ac7ab8dd5ccad77
@@ -6427,7 +6427,7 @@ msgstr "**名称**: ``FDA_retrieve_patient_medication_info_by_drug_name``"
 msgid ""
 "**Description**: Retrieve patient medication information (which is about "
 "safe use of the drug) based on drug names."
-msgstr "**描述**：根据药物名称检索患者用药信息（关于药物安全使用的相关信息）。"
+msgstr "**描述**\\ ：根据药物名称检索患者用药信息（关于药物安全使用的相关信息）。"
 
 #: ../../tools/fda_drug_labeling_tools.rst:5919
 #: 50b0aeba1bc240af8c34d7d7afc1cbb6

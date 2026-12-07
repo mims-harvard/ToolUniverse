@@ -249,12 +249,9 @@
             "description": "One file with its name, type and size",
             "additionalProperties": {
               "type": [
-                "string",
-                "number",
                 "boolean",
-                "array",
-                "object",
-                "null"
+                "null",
+                "string"
               ]
             }
           }
@@ -661,13 +658,14 @@
           "not": {
             "required": [
               "error"
-            ]
+            ],
+            "type": "object"
           },
           "type": [
             "object",
             "array"
           ],
-          "description": "Reference compound record (object) with name, formula, inchi, inchikey, chebiId, metSpecies, hasNMR, hasMS, hasPathways flags; or the full list of MTBLC* accessions (array) when list=true.",
+          "description": "Reference compound record (object) with name, formula, inchi, inchikey, chebiId, metSpecies, hasNMR, hasMS, hasPathways flags; or the full list of MTBLC* accessions (array) when list=true. `not` pins `type: object` so this branch still admits the non-object shapes its own `type` names: a bare `{\"required\": [...]}` is vacuously true for an array, a null or a scalar, so `not` made every one of those invalid. Measured 2026-11-28.",
           "properties": {
             "id": {
               "type": [

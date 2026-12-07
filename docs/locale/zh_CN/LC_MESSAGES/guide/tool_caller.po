@@ -50,15 +50,15 @@ msgstr "ToolUniverse通过其Python API提供了三种调用工具的方式："
 
 #: ../../guide/tool_caller.rst:13 6a2d6388a5c8482d9b235491a148d051
 msgid "**Direct Import** (Simplest)"
-msgstr "**直接导入**（最简单）"
+msgstr "**直接导入**\\ （最简单）"
 
 #: ../../guide/tool_caller.rst:14 84e7b67bfff64bdea14896d7de8e826f
 msgid "**Dynamic Access** (Convenient)"
-msgstr "**动态访问**（便捷）"
+msgstr "**动态访问**\\ （便捷）"
 
 #: ../../guide/tool_caller.rst:15 67f6d5395e0a441288a5ce2e36f85ecf
 msgid "**JSON Format** (Most Flexible)"
-msgstr "**JSON 格式**（最灵活）"
+msgstr "**JSON 格式**\\ （最灵活）"
 
 #: ../../guide/tool_caller.rst:18 eaa0ad48f94e45dab009edb3fc0d6cc1
 msgid "Direct Import"
@@ -118,30 +118,30 @@ msgstr "工具调用器遵循系统化的执行流程："
 
 #: ../../guide/tool_caller.rst:111 3569880f2df740dcbd85732cea54ca3e
 msgid "**Parse Request**: Extract tool name and arguments"
-msgstr "**解析请求**：提取工具名称和参数"
+msgstr "**解析请求**\\ ：提取工具名称和参数"
 
 #: ../../guide/tool_caller.rst:112 d390d4188c5b41a99ad9a0a3f7ae63b7
 msgid "**Validate Tool**: Check if tool exists and is available"
-msgstr "**验证工具**：检查工具是否存在且可用"
+msgstr "**验证工具**\\ ：检查工具是否存在且可用"
 
 #: ../../guide/tool_caller.rst:113 46f4dde71f284776b31a6eb252858079
 #, fuzzy
 msgid "**Validate Arguments**: Ensure arguments match tool's parameter schema"
-msgstr "**工具参数**：调用工具时，参数必须与工具的参数结构完全匹配。"
+msgstr "**工具参数**\\ ：调用工具时，参数必须与工具的参数结构完全匹配。"
 
 #: ../../guide/tool_caller.rst:114 9632d7730ba3485882dde60d9d8e332d
 msgid "**Load Tool**: Dynamically load tool if not cached"
-msgstr "**加载工具**：如果未缓存，则动态加载工具"
+msgstr "**加载工具**\\ ：如果未缓存，则动态加载工具"
 
 #: ../../guide/tool_caller.rst:115 93c7916e7b484bf08e0e3695061e5251
 #, fuzzy
 msgid "**Execute**: Call the tool's ``run()`` method"
-msgstr "**执行**：调用工具的``run()``方法"
+msgstr "**执行**\\ ：调用工具的``run()``\\ 方法"
 
 #: ../../guide/tool_caller.rst:116 1905adc7680842e2b9f27924ef9d2447
 #, fuzzy
 msgid "**Return Result**: Format and return the output"
-msgstr "**结果处理**：格式化并返回结果"
+msgstr "**结果处理**\\ ：格式化并返回结果"
 
 #: ../../guide/tool_caller.rst:119 5c8e6958315b4b538b1dea4971271d80
 #, fuzzy
@@ -152,13 +152,13 @@ msgstr "性能优化"
 msgid ""
 "**Dynamic Loading**: Tools are loaded only when first requested and cached "
 "for subsequent calls, minimizing memory usage."
-msgstr "**动态加载**：工具仅在首次请求时加载，并在后续调用中进行缓存，从而最大限度地减少内存使用。"
+msgstr "**动态加载**\\ ：工具仅在首次请求时加载，并在后续调用中进行缓存，从而最大限度地减少内存使用。"
 
 #: ../../guide/tool_caller.rst:123 e434715034b94de2aea59abaafd03abf
 msgid ""
 "**Thread Safety**: Multiple tools can execute concurrently without "
 "conflicts."
-msgstr "**线程安全**：多个工具可以并发执行且不会发生冲突。"
+msgstr "**线程安全**\\ ：多个工具可以并发执行且不会发生冲突。"
 
 #: ../../guide/tool_caller.rst:125 d3c496f084934c0fbd0ccb3eef48c6a8
 #, fuzzy
@@ -199,10 +199,10 @@ msgid ""
 "specification - **High-Performance Architecture**: Production-ready features"
 msgstr ""
 "关键功能：  \n"
-"- **科学工具集成**：原生支持超过350种专业工具  \n"
-"- **AI驱动的工具发现**：多层次智能搜索系统  \n"
-"- **全面支持MCP协议**：完整实现MCP规范  \n"
-"- **高性能架构**：生产级功能"
+"- **科学工具集成**\\ ：原生支持超过350种专业工具  \n"
+"- **AI驱动的工具发现**\\ ：多层次智能搜索系统  \n"
+"- **全面支持MCP协议**\\ ：完整实现MCP规范  \n"
+"- **高性能架构**\\ ：生产级功能"
 
 #: ../../guide/tool_caller.rst:144 db959f6a81634438bea363be00b41a82
 msgid "Server Setup"
@@ -252,7 +252,7 @@ msgid ""
 "protocol, which requires: - `Content-Type: application/json` - `Accept: "
 "application/json, text/event-stream`"
 msgstr ""
-"**必需的请求头**：ToolUniverse MCP 服务器使用 streamable-http 协议，要求：- `Content-Type: "
+"**必需的请求头**\\ ：ToolUniverse MCP 服务器使用 streamable-http 协议，要求：- `Content-Type: "
 "application/json` - `Accept: application/json, text/event-stream`"
 
 #: ../../guide/tool_caller.rst:301 eea4e5d20cf344728ae0efdeda7ee452
@@ -261,17 +261,17 @@ msgid ""
 "specification with: - `jsonrpc: \"2.0\"` - `id`: Unique request identifier -"
 " `method`: The MCP method to call - `params`: Method parameters"
 msgstr ""
-"**JSON-RPC 2.0 格式**：所有请求必须遵循 JSON-RPC 2.0 规范，包含以下内容：  \n"
+"**JSON-RPC 2.0 格式**\\ ：所有请求必须遵循 JSON-RPC 2.0 规范，包含以下内容：  \n"
 "- `jsonrpc: \"2.0\"`  \n"
-"- `id`：唯一请求标识符  \n"
-"- `method`：调用的 MCP 方法  \n"
-"- `params`：方法参数"
+"- `id`\\ ：唯一请求标识符  \n"
+"- `method`\\ ：调用的 MCP 方法  \n"
+"- `params`\\ ：方法参数"
 
 #: ../../guide/tool_caller.rst:307 309103ba9a1f42cf8b22a63298cf3026
 msgid ""
 "**Tool Arguments**: When calling tools, arguments must match the tool's "
 "parameter schema exactly."
-msgstr "**工具参数**：调用工具时，参数必须与工具的参数结构完全匹配。"
+msgstr "**工具参数**\\ ：调用工具时，参数必须与工具的参数结构完全匹配。"
 
 #: ../../guide/tool_caller.rst:310 a8a6d8144fae452c85999cfd68d9af10
 #, fuzzy
@@ -279,7 +279,7 @@ msgid ""
 "For detailed MCP server setup and usage, see "
 ":doc:`../tutorials/aiscientists/adding_mcp_tools_en`"
 msgstr ""
-"有关详细的 MCP 集成教程，请参见 :doc:`../tutorials/aiscientists/adding_mcp_tools_en`。"
+"有关详细的 MCP 集成教程，请参见 :doc:`../tutorials/aiscientists/adding_mcp_tools_en`\\ 。"
 
 #: ../../guide/tool_caller.rst:313 de4ea78fb97647c1a3def14f629d3755
 msgid "Summary"
@@ -292,7 +292,7 @@ msgstr "Tool Caller 是 ToolUniverse 的执行引擎，提供："
 #: ../../guide/tool_caller.rst:317 6ce5124746804eec876222c635d68a64
 msgid ""
 "**Three API approaches**: Direct import, dynamic access, and JSON format"
-msgstr "**三种 API 方法**：直接导入、动态访问和 JSON 格式"
+msgstr "**三种 API 方法**\\ ：直接导入、动态访问和 JSON 格式"
 
 #: ../../guide/tool_caller.rst:318 613be78fb0f9404db94dbf99a6c02b11
 #, fuzzy
@@ -303,16 +303,16 @@ msgstr "工具会被动态加载并缓存以提升性能："
 #: ../../guide/tool_caller.rst:319 7dc232c3e0874de5bd0ae5d0566202b3
 msgid ""
 "**Comprehensive validation**: Ensures tool names and arguments are correct"
-msgstr "**全面验证**：确保工具名称和参数正确"
+msgstr "**全面验证**\\ ：确保工具名称和参数正确"
 
 #: ../../guide/tool_caller.rst:320 d86970299ed2447f93ef2ea44dabafc6
 #, fuzzy
 msgid "**Error handling**: Provides clear error messages for debugging"
-msgstr "**错误处理**：如果任何步骤失败，生成描述性错误信息"
+msgstr "**错误处理**\\ ：如果任何步骤失败，生成描述性错误信息"
 
 #: ../../guide/tool_caller.rst:321 24be048993804d4aad76d27db0e51cd3
 msgid "**MCP integration**: Supports AI agent integration through MCP servers"
-msgstr "**MCP 集成**：通过 MCP 服务器支持 AI 代理集成"
+msgstr "**MCP 集成**\\ ：通过 MCP 服务器支持 AI 代理集成"
 
 #: ../../guide/tool_caller.rst:323 8694eaf691d64cd3bb7d94fcf8ea401a
 msgid "**Quick Start:**"

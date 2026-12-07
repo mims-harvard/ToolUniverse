@@ -242,13 +242,13 @@ msgid ""
 "Build/maintenance tasks"
 msgstr ""
 "提交类型：  \n"
-"- ``feat``：新功能  \n"
-"- ``fix``：错误修复  \n"
-"- ``docs``：文档更新  \n"
-"- ``test``：测试新增或修改  \n"
-"- ``refactor``：代码重构  \n"
-"- ``style``：代码风格变更  \n"
-"- ``chore``：构建/维护任务"
+"- ``feat``\\ ：新功能  \n"
+"- ``fix``\\ ：错误修复  \n"
+"- ``docs``\\ ：文档更新  \n"
+"- ``test``\\ ：测试新增或修改  \n"
+"- ``refactor``\\ ：代码重构  \n"
+"- ``style``\\ ：代码风格变更  \n"
+"- ``chore``\\ ：构建/维护任务"
 
 #: ../../about/contributing.rst:278 b1a8fa1049d34d379232d255ab953030
 msgid "4. Push and Create PR"
@@ -392,19 +392,19 @@ msgstr "所有贡献均需经过代码审查："
 
 #: ../../about/contributing.rst:368 954f9d93b0144c21bb1d8304f79dc69e
 msgid "**Automated Checks**: CI runs tests, linting, and type checking"
-msgstr "**自动化检查**：CI 执行测试、代码规范检查和类型检查"
+msgstr "**自动化检查**\\ ：CI 执行测试、代码规范检查和类型检查"
 
 #: ../../about/contributing.rst:369 a4377655a6204851ae37b6d81ac6a014
 msgid "**Manual Review**: Maintainers review code quality and design"
-msgstr "**人工审核**：维护者审查代码质量和设计"
+msgstr "**人工审核**\\ ：维护者审查代码质量和设计"
 
 #: ../../about/contributing.rst:370 1442fce0cae04551af6b358426fae08f
 msgid "**Documentation Review**: Ensure docs are clear and complete"
-msgstr "**文档审核**：确保文档清晰完整"
+msgstr "**文档审核**\\ ：确保文档清晰完整"
 
 #: ../../about/contributing.rst:371 eaa5cca4e8164c5c92c100a74599f172
 msgid "**Testing**: Verify functionality works as expected"
-msgstr "**测试**：验证功能是否按预期工作"
+msgstr "**测试**\\ ：验证功能是否按预期工作"
 
 #: ../../about/contributing.rst:374 8f0bf64b7f17415c85897a67ffc7997f
 msgid "Review Criteria"
@@ -440,15 +440,15 @@ msgstr "社区资源"
 
 #: ../../about/contributing.rst:388 a9818eb474d84577a94d08ba9c63a0de
 msgid "**GitHub Discussions**: General questions and ideas"
-msgstr "**GitHub 讨论区**：常见问题与创意交流"
+msgstr "**GitHub 讨论区**\\ ：常见问题与创意交流"
 
 #: ../../about/contributing.rst:389 6818b85319d74ba89aa0108d108688a6
 msgid "**GitHub Issues**: Bug reports and feature requests"
-msgstr "**GitHub 问题**：错误报告与功能请求"
+msgstr "**GitHub 问题**\\ ：错误报告与功能请求"
 
 #: ../../about/contributing.rst:390 a6c9a68bea154aa4a9db34cfa09ba91f
 msgid "**Email**: Direct contact with maintainers"
-msgstr "**电子邮件**：与维护人员直接联系"
+msgstr "**电子邮件**\\ ：与维护人员直接联系"
 
 #: ../../about/contributing.rst:393 1bf5065200f24093b88bcb36983729d3
 msgid "Maintainer Contact"
@@ -456,11 +456,11 @@ msgstr "维护者联系方式"
 
 #: ../../about/contributing.rst:395 f75c6058ef5b458599b4500c72ea79dc
 msgid "**Shanghua Gao**: shanghuagao@gmail.com"
-msgstr "**高尚华**：shanghuagao@gmail.com"
+msgstr "**高尚华**\\ ：shanghuagao@gmail.com"
 
 #: ../../about/contributing.rst:396 9ed27688c78341748db476fb1abbd6a2
 msgid "**GitHub**: @shanghuagao"
-msgstr "**GitHub**：@shanghuagao"
+msgstr "**GitHub**\\ ：@shanghuagao"
 
 #: ../../about/contributing.rst:399 ab957226b3c64ea28ff5d951284ba712
 msgid "Development Tips"

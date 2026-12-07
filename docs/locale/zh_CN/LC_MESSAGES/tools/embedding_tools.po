@@ -29,15 +29,15 @@ msgid ""
 "**Configuration File**: ``embedding_tools.json`` **Tool Type**: Local "
 "**Tools Count**: 6"
 msgstr ""
-"**配置文件**：``embedding_tools.json``  \n"
-"**工具类型**：本地  \n"
-"**工具数量**：6"
+"**配置文件**\\ ：``embedding_tools.json``  \n"
+"**工具类型**\\ ：本地  \n"
+"**工具数量**\\ ：6"
 
 #: ../../tools/embedding_tools.rst:8 ccc30060c0d7410aa82f114be5d26d01
 msgid ""
 "This page contains all tools defined in the ``embedding_tools.json`` "
 "configuration file."
-msgstr "此页面包含在``embedding_tools.json``配置文件中定义的所有工具。"
+msgstr "此页面包含在``embedding_tools.json``\\ 配置文件中定义的所有工具。"
 
 #: ../../tools/embedding_tools.rst:11 62d9761529d343fbb8eae85e4e24b054
 msgid "Available Tools"
@@ -45,7 +45,7 @@ msgstr "可用工具"
 
 #: ../../tools/embedding_tools.rst:14 c2474dff37da4dcfabe41b713e8f43be
 msgid "**embedding_database_add** (Type: EmbeddingDatabase)"
-msgstr "**embedding_database_add**（类型：EmbeddingDatabase）"
+msgstr "**embedding_database_add**\\ （类型：EmbeddingDatabase）"
 
 #: ../../tools/embedding_tools.rst:16 dc6c5a32ff8942f8a1963f227aa9fedd
 msgid ""
@@ -68,21 +68,21 @@ msgstr "**工具信息：**"
 
 #: ../../tools/embedding_tools.rst:22 fc993bfffcf34f9cb1d8b2fe75b94b9a
 msgid "**Name**: ``embedding_database_add``"
-msgstr "**名称**：``embedding_database_add``"
+msgstr "**名称**\\ ：``embedding_database_add``"
 
 #: ../../tools/embedding_tools.rst:23 ../../tools/embedding_tools.rst:66
 #: ../../tools/embedding_tools.rst:117 ../../tools/embedding_tools.rst:160
 #: 2c4083e43ae1427c8293153f12c50ff3 3501055135d6488e94451f79e7bb0098
 #: 38a243c5331a42e5ad5c96189c754f31 8fac6a5a526f47b3873fe6f3e31acec4
 msgid "**Type**: ``EmbeddingDatabase``"
-msgstr "**类型**：``EmbeddingDatabase``"
+msgstr "**类型**\\ ：``EmbeddingDatabase``"
 
 #: ../../tools/embedding_tools.rst:24 0066ffe8bdf745308ac034c3f4dc02e0
 msgid ""
 "**Description**: Add new documents to an existing embedding database. "
 "Generates embeddings for new documents using the same model as the "
 "original database and appends them to the existing FAISS index."
-msgstr "**描述**：将新文档添加到现有的嵌入数据库中。使用与原始数据库相同的模型为新文档生成嵌入，并将其附加到现有的FAISS索引中。"
+msgstr "**描述**\\ ：将新文档添加到现有的嵌入数据库中。使用与原始数据库相同的模型为新文档生成嵌入，并将其附加到现有的FAISS索引中。"
 
 #: ../../tools/embedding_tools.rst:26 ../../tools/embedding_tools.rst:69
 #: ../../tools/embedding_tools.rst:120 ../../tools/embedding_tools.rst:163
@@ -98,26 +98,26 @@ msgstr "**参数：**"
 msgid ""
 "``action`` (string) (required) Action to add documents to existing "
 "database"
-msgstr "``action``（字符串）（可选）用于将文档添加到现有数据库的操作"
+msgstr "``action``\\ （字符串）（可选）用于将文档添加到现有数据库的操作"
 
 #: ../../tools/embedding_tools.rst:31 6696e41026784103acafabc10452287d
 msgid ""
 "``database_name`` (string) (required) Name of the existing database to "
 "add documents to"
-msgstr "``database_name``（字符串）（必填）要添加文档的现有数据库名称"
+msgstr "``database_name``\\ （字符串）（必填）要添加文档的现有数据库名称"
 
 #: ../../tools/embedding_tools.rst:34 4681b950c441450cb8a2527225e3af83
 msgid ""
 "``documents`` (array) (required) List of new document texts to embed and "
 "add"
-msgstr "``documents``（数组）（必需）要嵌入并添加的新文档文本列表"
+msgstr "``documents``\\ （数组）（必需）要嵌入并添加的新文档文本列表"
 
 #: ../../tools/embedding_tools.rst:37 6549be830d744922b2f1acd73aa97ad1
 #, fuzzy
 msgid ""
 "``metadata`` (array) (required) Optional metadata for each new document "
 "(same length as documents)"
-msgstr "``metadata``（数组）（可选）每个新文档的可选元数据（与文档长度相同）"
+msgstr "``metadata``\\ （数组）（可选）每个新文档的可选元数据（与文档长度相同）"
 
 #: ../../tools/embedding_tools.rst:40 ../../tools/embedding_tools.rst:89
 #: ../../tools/embedding_tools.rst:134 ../../tools/embedding_tools.rst:180
@@ -130,7 +130,7 @@ msgstr "**示例用法：**"
 
 #: ../../tools/embedding_tools.rst:57 fb0a15ed15f545729afb60a802f71684
 msgid "**embedding_database_create** (Type: EmbeddingDatabase)"
-msgstr "**embedding_database_create**（类型：EmbeddingDatabase）"
+msgstr "**embedding_database_create**\\ （类型：EmbeddingDatabase）"
 
 #: ../../tools/embedding_tools.rst:59 e1f8b51cc9534b67b33a6bd3ea36f10d
 msgid ""
@@ -153,44 +153,44 @@ msgid ""
 "stores them in a searchable database with FAISS vector index and SQLite "
 "metadata storage."
 msgstr ""
-"**描述**：从文档集合中创建一个新的嵌入式数据库。使用 OpenAI 或 Azure OpenAI "
+"**描述**\\ ：从文档集合中创建一个新的嵌入式数据库。使用 OpenAI 或 Azure OpenAI "
 "模型生成嵌入，并将其存储在一个可搜索的数据库中，该数据库采用 FAISS 向量索引和 SQLite 元数据存储。"
 
 #: ../../tools/embedding_tools.rst:71 ad10d2b658174c25b4158779b7e401aa
 #, fuzzy
 msgid "``action`` (string) (required) Action to create database from documents"
-msgstr "``action``（字符串）（可选）用于从文档创建数据库的操作"
+msgstr "``action``\\ （字符串）（可选）用于从文档创建数据库的操作"
 
 #: ../../tools/embedding_tools.rst:74 644692a81deb4f668757de933b387882
 msgid ""
 "``database_name`` (string) (required) Name for the new database (must be "
 "unique)"
-msgstr "``database_name``（字符串）（必填）新数据库的名称（必须唯一）"
+msgstr "``database_name``\\ （字符串）（必填）新数据库的名称（必须唯一）"
 
 #: ../../tools/embedding_tools.rst:77 eaeb4205248d4dad82f0d9ffba709568
 msgid "``documents`` (array) (required) List of document texts to embed and store"
-msgstr "``documents``（数组）（必填）要嵌入和存储的文档文本列表"
+msgstr "``documents``\\ （数组）（必填）要嵌入和存储的文档文本列表"
 
 #: ../../tools/embedding_tools.rst:80 c2b207e156904ceb974d2ab1a3228412
 #, fuzzy
 msgid ""
 "``metadata`` (array) (required) Optional metadata for each document (same"
 " length as documents)"
-msgstr "``metadata``（数组）（可选）每个文档的可选元数据（与文档数量相同）。"
+msgstr "``metadata``\\ （数组）（可选）每个文档的可选元数据（与文档数量相同）。"
 
 #: ../../tools/embedding_tools.rst:83 cd8ce24a1a9f4e72b136e669bc6fe3fa
 #, fuzzy
 msgid "``model`` (string) (required) OpenAI/Azure OpenAI embedding model to use"
-msgstr "``model``（字符串）（可选）用于指定 OpenAI/Azure OpenAI 嵌入模型"
+msgstr "``model``\\ （字符串）（可选）用于指定 OpenAI/Azure OpenAI 嵌入模型"
 
 #: ../../tools/embedding_tools.rst:86 a57fe8fe6daa4ba8939966b024097ea9
 #, fuzzy
 msgid "``description`` (string) (required) Optional description for the database"
-msgstr "``description``（字符串）（可选）数据库的可选描述"
+msgstr "``description``\\ （字符串）（可选）数据库的可选描述"
 
 #: ../../tools/embedding_tools.rst:108 ac8f1e9011d446ff82885f567ed4e5bc
 msgid "**embedding_database_load** (Type: EmbeddingDatabase)"
-msgstr "**embedding_database_load**（类型：EmbeddingDatabase）"
+msgstr "**embedding_database_load**\\ （类型：EmbeddingDatabase）"
 
 #: ../../tools/embedding_tools.rst:110 58de7fc8fcb240e1a42aea29c9b800b5
 msgid ""
@@ -204,44 +204,44 @@ msgstr "embedding_database_load 工具规范"
 
 #: ../../tools/embedding_tools.rst:116 ec88bbda78954b11974ee89f5c77b2b8
 msgid "**Name**: ``embedding_database_load``"
-msgstr "**名称**：``embedding_database_load``"
+msgstr "**名称**\\ ：``embedding_database_load``"
 
 #: ../../tools/embedding_tools.rst:118 33eaf5e41ff9469db7fd1303b62534bb
 msgid ""
 "**Description**: Load an existing embedding database from a local path or"
 " external source. Allows importing databases created elsewhere or backed "
 "up databases into the current ToolUniverse instance."
-msgstr "**描述**：从本地路径或外部来源加载现有的嵌入式数据库。允许将其他地方创建的数据库或备份的数据库导入到当前的 ToolUniverse 实例中。"
+msgstr "**描述**\\ ：从本地路径或外部来源加载现有的嵌入式数据库。允许将其他地方创建的数据库或备份的数据库导入到当前的 ToolUniverse 实例中。"
 
 #: ../../tools/embedding_tools.rst:122 dc251c066f6f4340ba8cf7fc3abdfee3
 #, fuzzy
 msgid ""
 "``action`` (string) (required) Action to load database from external "
 "source"
-msgstr "``action``（字符串）（可选）用于从外部来源加载数据库的操作"
+msgstr "``action``\\ （字符串）（可选）用于从外部来源加载数据库的操作"
 
 #: ../../tools/embedding_tools.rst:125 e673348dc93f46babcb0e9b67b43142a
 msgid ""
 "``database_path`` (string) (required) Path to the existing database "
 "directory or file"
-msgstr "``database_path``（字符串）（必填）现有数据库目录或文件的路径"
+msgstr "``database_path``\\ （字符串）（必填）现有数据库目录或文件的路径"
 
 #: ../../tools/embedding_tools.rst:128 5e89c1b1e26b4d478a5863c9373a77f8
 msgid ""
 "``database_name`` (string) (required) Local name to assign to the loaded "
 "database"
-msgstr "``database_name``（字符串）（必填）分配给已加载数据库的本地名称"
+msgstr "``database_name``\\ （字符串）（必填）分配给已加载数据库的本地名称"
 
 #: ../../tools/embedding_tools.rst:131 7699439f23fe4dacbc2fb953c40e0969
 #, fuzzy
 msgid ""
 "``overwrite`` (boolean) (required) Whether to overwrite existing database"
 " with same name"
-msgstr "``overwrite``（布尔值）（可选）是否覆盖同名的现有数据库"
+msgstr "``overwrite``\\ （布尔值）（可选）是否覆盖同名的现有数据库"
 
 #: ../../tools/embedding_tools.rst:151 c45240ef426543cebfa8d9fae7ee5b83
 msgid "**embedding_database_search** (Type: EmbeddingDatabase)"
-msgstr "**embedding_database_search**（类型：EmbeddingDatabase）"
+msgstr "**embedding_database_search**\\ （类型：EmbeddingDatabase）"
 
 #: ../../tools/embedding_tools.rst:153 65194cfc188741efaa4412d265244035
 msgid ""
@@ -255,7 +255,7 @@ msgstr "embedding_database_search 工具规范"
 
 #: ../../tools/embedding_tools.rst:159 3ee0669dd31f451c8ea03cde957daa79
 msgid "**Name**: ``embedding_database_search``"
-msgstr "**名称**：``embedding_database_search``"
+msgstr "**名称**\\ ：``embedding_database_search``"
 
 #: ../../tools/embedding_tools.rst:161 73b98e96cd12481da61da24175423951
 msgid ""
@@ -264,37 +264,37 @@ msgid ""
 "vectors and performs similarity search using FAISS with optional metadata"
 " filtering."
 msgstr ""
-"**描述**：在嵌入式数据库中搜索语义相似的文档。使用 OpenAI 嵌入将查询文本转换为向量，并通过 FAISS "
+"**描述**\\ ：在嵌入式数据库中搜索语义相似的文档。使用 OpenAI 嵌入将查询文本转换为向量，并通过 FAISS "
 "执行相似度搜索，支持可选的元数据过滤。"
 
 #: ../../tools/embedding_tools.rst:165 682f47948d174a6fbfde851ea68be9b2
 #, fuzzy
 msgid "``action`` (string) (required) Action to search the database"
-msgstr "``action``（字符串）（可选）用于搜索数据库的操作"
+msgstr "``action``\\ （字符串）（可选）用于搜索数据库的操作"
 
 #: ../../tools/embedding_tools.rst:168 b1706a2cfd7646d9985d741ea5df4aa8
 msgid "``database_name`` (string) (required) Name of the database to search in"
-msgstr "``database_name``（字符串）（必填）要搜索的数据库名称"
+msgstr "``database_name``\\ （字符串）（必填）要搜索的数据库名称"
 
 #: ../../tools/embedding_tools.rst:171 15b36b7484ef44d0b703fe911dee9882
 msgid "``query`` (string) (required) Query text to find similar documents for"
-msgstr "``query``（字符串）（必填）用于查找相似文档的查询文本"
+msgstr "``query``\\ （字符串）（必填）用于查找相似文档的查询文本"
 
 #: ../../tools/embedding_tools.rst:174 ab07e4b6d7ff4cc59105a66d294172ac
 #, fuzzy
 msgid "``top_k`` (integer) (required) Number of most similar documents to return"
-msgstr "``top_k``（整数）（可选）返回的最相似文档数量"
+msgstr "``top_k``\\ （整数）（可选）返回的最相似文档数量"
 
 #: ../../tools/embedding_tools.rst:177 190adc99ae7f43caba55d6cbd9293143
 #, fuzzy
 msgid ""
 "``filters`` (object) (required) Optional metadata filters to apply to "
 "search results"
-msgstr "``filters``（对象）（可选）应用于搜索结果的可选元数据过滤器"
+msgstr "``filters``\\ （对象）（可选）应用于搜索结果的可选元数据过滤器"
 
 #: ../../tools/embedding_tools.rst:198 a1272b6876a24cf09500f721eb66b795
 msgid "**embedding_sync_download** (Type: EmbeddingSync)"
-msgstr "**embedding_sync_download**（类型：EmbeddingSync）"
+msgstr "**embedding_sync_download**\\ （类型：EmbeddingSync）"
 
 #: ../../tools/embedding_tools.rst:200 7a30dd878a0d4e43ad23e6950bfa8039
 msgid ""
@@ -308,50 +308,50 @@ msgstr "embedding_sync_download 工具规范"
 
 #: ../../tools/embedding_tools.rst:206 7b8466f1d5bd470b91e4a1ac3fd443bc
 msgid "**Name**: ``embedding_sync_download``"
-msgstr "**名称**：``embedding_sync_download``"
+msgstr "**名称**\\ ：``embedding_sync_download``"
 
 #: ../../tools/embedding_tools.rst:207 ../../tools/embedding_tools.rst:250
 #: 7886c6bfc4bf4181a900bc69556593a8 a6d0cf17018c46aa844a75a8b1518022
 msgid "**Type**: ``EmbeddingSync``"
-msgstr "**类型**：``EmbeddingSync``"
+msgstr "**类型**\\ ：``EmbeddingSync``"
 
 #: ../../tools/embedding_tools.rst:208 edd688c9aa5f4182bc56aca1fdab5929
 msgid ""
 "**Description**: Download an embedding database from HuggingFace Hub to "
 "local storage. Allows accessing databases shared by others or your own "
 "backups."
-msgstr "**描述**：从 HuggingFace Hub 下载嵌入数据库到本地存储。支持访问他人共享的数据库或您自己的备份。"
+msgstr "**描述**\\ ：从 HuggingFace Hub 下载嵌入数据库到本地存储。支持访问他人共享的数据库或您自己的备份。"
 
 #: ../../tools/embedding_tools.rst:212 008b33ef490b4d978a603d2dcb11db23
 #, fuzzy
 msgid ""
 "``action`` (string) (required) Action to download database from "
 "HuggingFace"
-msgstr "``action``（字符串）（可选）用于从 HuggingFace 下载数据库的操作"
+msgstr "``action``\\ （字符串）（可选）用于从 HuggingFace 下载数据库的操作"
 
 #: ../../tools/embedding_tools.rst:215 9dec1c33563741d085cb6d5cc8eb6083
 msgid ""
 "``repository`` (string) (required) HuggingFace repository to download "
 "from (format: username/repo-name)"
-msgstr "``repository``（字符串）（必填）要下载的 HuggingFace 仓库（格式：用户名/仓库名）"
+msgstr "``repository``\\ （字符串）（必填）要下载的 HuggingFace 仓库（格式：用户名/仓库名）"
 
 #: ../../tools/embedding_tools.rst:218 8b3f9b1a25c6429b88f65027fe8190e0
 #, fuzzy
 msgid ""
 "``local_name`` (string) (required) Local name for the downloaded database"
 " (optional, defaults to repo name)"
-msgstr "``local_name``（字符串）（可选）下载数据库的本地名称（可选，默认为仓库名称）"
+msgstr "``local_name``\\ （字符串）（可选）下载数据库的本地名称（可选，默认为仓库名称）"
 
 #: ../../tools/embedding_tools.rst:221 096aef2925e34ffcb4707f24bdc6a3a6
 #, fuzzy
 msgid ""
 "``overwrite`` (boolean) (required) Whether to overwrite existing local "
 "database with same name"
-msgstr "``overwrite``（布尔值）（可选）是否覆盖同名的本地数据库"
+msgstr "``overwrite``\\ （布尔值）（可选）是否覆盖同名的本地数据库"
 
 #: ../../tools/embedding_tools.rst:241 752b5fa2d5dd4e9e85ea7f5517529914
 msgid "**embedding_sync_upload** (Type: EmbeddingSync)"
-msgstr "**embedding_sync_upload**（类型：EmbeddingSync）"
+msgstr "**embedding_sync_upload**\\ （类型：EmbeddingSync）"
 
 #: ../../tools/embedding_tools.rst:243 bf800864c18649568535803f50778ed6
 msgid ""
@@ -365,46 +365,46 @@ msgstr "embedding_sync_upload 工具规范"
 
 #: ../../tools/embedding_tools.rst:249 3f0a3b2bb4554f8aad8ce52cc387cecf
 msgid "**Name**: ``embedding_sync_upload``"
-msgstr "**名称**：``embedding_sync_upload``"
+msgstr "**名称**\\ ：``embedding_sync_upload``"
 
 #: ../../tools/embedding_tools.rst:251 341750589a3d4f8f9a3c9244efec38ea
 msgid ""
 "**Description**: Upload a local embedding database to HuggingFace Hub for"
 " sharing and collaboration. Creates a dataset repository with the "
 "database files and metadata."
-msgstr "**描述**：将本地嵌入数据库上传至 HuggingFace Hub 以便共享与协作。创建包含数据库文件和元数据的数据集仓库。"
+msgstr "**描述**\\ ：将本地嵌入数据库上传至 HuggingFace Hub 以便共享与协作。创建包含数据库文件和元数据的数据集仓库。"
 
 #: ../../tools/embedding_tools.rst:255 84090b02751e4cd0ae407b50e9587fb8
 #, fuzzy
 msgid "``action`` (string) (required) Action to upload database to HuggingFace"
-msgstr "``action``（字符串）（可选）上传数据库到 HuggingFace 的操作"
+msgstr "``action``\\ （字符串）（可选）上传数据库到 HuggingFace 的操作"
 
 #: ../../tools/embedding_tools.rst:258 3aa639f34c994857be091af6a9efb3e7
 msgid "``database_name`` (string) (required) Name of the local database to upload"
-msgstr "``database_name``（字符串）（必填）本地数据库的名称，用于上传"
+msgstr "``database_name``\\ （字符串）（必填）本地数据库的名称，用于上传"
 
 #: ../../tools/embedding_tools.rst:261 d594d2ffe064418295cea92c2f9b144f
 msgid ""
 "``repository`` (string) (required) HuggingFace repository name (format: "
 "username/repo-name)"
-msgstr "``repository``（字符串）（必填）HuggingFace 仓库名称（格式：用户名/仓库名）"
+msgstr "``repository``\\ （字符串）（必填）HuggingFace 仓库名称（格式：用户名/仓库名）"
 
 #: ../../tools/embedding_tools.rst:264 ccf271da6a474b92b46a5baf8e93030e
 #, fuzzy
 msgid ""
 "``description`` (string) (required) Description for the HuggingFace "
 "dataset"
-msgstr "``description``（字符串）（可选）HuggingFace 数据集的描述信息"
+msgstr "``description``\\ （字符串）（可选）HuggingFace 数据集的描述信息"
 
 #: ../../tools/embedding_tools.rst:267 c664a8a491de4b58b58d707921e7cbcb
 #, fuzzy
 msgid "``private`` (boolean) (required) Whether to create a private repository"
-msgstr "``private``（布尔值）（可选）是否创建私有仓库"
+msgstr "``private``\\ （布尔值）（可选）是否创建私有仓库"
 
 #: ../../tools/embedding_tools.rst:270 3731a21bfff4489785f783f2e3f1f83a
 #, fuzzy
 msgid "``commit_message`` (string) (required) Commit message for the upload"
-msgstr "``commit_message``（字符串）（可选）上传的提交信息"
+msgstr "``commit_message``\\ （字符串）（可选）上传的提交信息"
 
 #: ../../tools/embedding_tools.rst:292 13f391e3dc1743cabcf5d2bd5c59f90d
 msgid "Navigation"

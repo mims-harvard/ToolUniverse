@@ -29,9 +29,9 @@ msgid ""
 "**Configuration File**: ``medrxiv_tools.json`` **Tool Type**: Local "
 "**Tools Count**: 1"
 msgstr ""
-"**配置文件**：``medrxiv_tools.json``  \n"
-"**工具类型**：本地  \n"
-"**工具数量**：1"
+"**配置文件**\\ ：``medrxiv_tools.json``  \n"
+"**工具类型**\\ ：本地  \n"
+"**工具数量**\\ ：1"
 
 #: ../../tools/medrxiv_tools.rst:8 75328b8d44a649499c04d64de2f36e61
 msgid ""
@@ -45,7 +45,7 @@ msgstr "可用工具"
 
 #: ../../tools/medrxiv_tools.rst:14 10006adedb5e4af3a2993735de9669a1
 msgid "**MedRxiv_search_preprints** (Type: MedRxivTool)"
-msgstr "**MedRxiv_search_preprints**（类型：MedRxiv工具）"
+msgstr "**MedRxiv_search_preprints**\\ （类型：MedRxiv工具）"
 
 #: ../../tools/medrxiv_tools.rst:16 fd664c368412403886b340e874b17b0e
 msgid ""
@@ -63,17 +63,17 @@ msgstr "**工具信息：**"
 
 #: ../../tools/medrxiv_tools.rst:22 660f03b9e5884549984dda6c282e89c9
 msgid "**Name**: ``MedRxiv_search_preprints``"
-msgstr "**名称**：``MedRxiv_search_preprints``"
+msgstr "**名称**\\ ：``MedRxiv_search_preprints``"
 
 #: ../../tools/medrxiv_tools.rst:23 e4205e65d53f4b2c828ef61b487d6f24
 msgid "**Type**: ``MedRxivTool``"
-msgstr "**类型**：``MedRxivTool``"
+msgstr "**类型**\\ ：``MedRxivTool``"
 
 #: ../../tools/medrxiv_tools.rst:24 7894c55303224f00adfcdccc98a1bca9
 msgid ""
 "**Description**: Search medRxiv preprints using the public medRxiv API. "
 "Returns preprints with title, authors, year, DOI, and URL."
-msgstr "**描述**：使用公共 medRxiv API 搜索 medRxiv 预印本。返回包含标题、作者、年份、DOI 及 URL 的预印本信息。"
+msgstr "**描述**\\ ：使用公共 medRxiv API 搜索 medRxiv 预印本。返回包含标题、作者、年份、DOI 及 URL 的预印本信息。"
 
 #: ../../tools/medrxiv_tools.rst:26 83f1db7c31654761a29400d57986964e
 msgid "**Parameters:**"
@@ -83,14 +83,14 @@ msgstr "**参数：**"
 msgid ""
 "``query`` (string) (required) Search query for medRxiv preprints. Use "
 "keywords separated by spaces to refine your search."
-msgstr "``query``（字符串）（必填）用于搜索medRxiv预印本的查询词。使用空格分隔的关键词以细化搜索。"
+msgstr "``query``\\ （字符串）（必填）用于搜索medRxiv预印本的查询词。使用空格分隔的关键词以细化搜索。"
 
 #: ../../tools/medrxiv_tools.rst:31 e715984d78474322b550cb31dc1fc275
 #, fuzzy
 msgid ""
 "``max_results`` (integer) (required) Maximum number of preprints to "
 "return. Default is 10, maximum is 200."
-msgstr "``max_results``（整数）（可选）返回的预印本最大数量。默认值为10，最大值为200。"
+msgstr "``max_results``\\ （整数）（可选）返回的预印本最大数量。默认值为10，最大值为200。"
 
 #: ../../tools/medrxiv_tools.rst:34 6091490c66124150bb1ae2a312c7c40d
 msgid "**Example Usage:**"

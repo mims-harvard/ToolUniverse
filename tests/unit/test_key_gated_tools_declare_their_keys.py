@@ -67,6 +67,20 @@ MUST_DECLARE = {
             "HFInference_detect_objects",
         },
     ),
+    # PubMLST protects sequence queries behind OAuth 1.0a (HTTP 401 "Sequence
+    # queries require API authentication", 2026-11-28). The tool signs them
+    # once the four OAuth credentials are set; without them it refuses, naming
+    # each one. The other three PubMLST operations are anonymous and must not
+    # declare a key (see MUST_NOT_DECLARE-style reasoning -- they still load).
+    "pubmlst_tools.json": (
+        [
+            "PUBMLST_CONSUMER_KEY",
+            "PUBMLST_CONSUMER_SECRET",
+            "PUBMLST_ACCESS_TOKEN",
+            "PUBMLST_ACCESS_SECRET",
+        ],
+        {"PubMLST_type_sequence"},
+    ),
 }
 
 # Verified to work without a credential; declaring one would skip them.
@@ -87,6 +101,13 @@ MUST_NOT_DECLARE = {
         "FDA_OrangeBook_get_approval_history",
         "FDA_OrangeBook_check_generic_availability",
         "FDA_OrangeBook_get_te_code",
+    },
+    # Only PubMLST_type_sequence needs OAuth; the read-only operations answer
+    # anonymously, so gating them would retire three working tools.
+    "pubmlst_tools.json": {
+        "PubMLST_list_databases",
+        "PubMLST_list_schemes",
+        "PubMLST_get_profile",
     },
 }
 

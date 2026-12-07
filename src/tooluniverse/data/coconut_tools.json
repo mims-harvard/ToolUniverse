@@ -1,0 +1,302 @@
+[
+    {
+        "name": "COCONUT_search_compounds",
+        "description": "Search COCONUT (COlleCtion of Open NatUral producTs, the largest open aggregated natural-product structure database) by name, SMILES structure, or InChIKey. Returns matches with COCONUT id, canonical SMILES, name, IUPAC name, annotation level, and counts of linked source organisms, citations, geo records, and collections (full upstream row in source_record). NOTE: the public API is search-only; organism names, molecular formula, and InChI are not exposed. Example: query='quercetin', search_type='name'.",
+        "parameter": {
+            "type": "object",
+            "properties": {
+                "query": {
+                    "type": "string",
+                    "description": "Search text: a compound name (search_type='name'), a SMILES string (search_type='smiles', substructure/similarity), or a full InChIKey (search_type='inchikey')."
+                },
+                "search_type": {
+                    "type": "string",
+                    "enum": [
+                        "name",
+                        "smiles",
+                        "inchikey"
+                    ],
+                    "default": "name",
+                    "description": "Interpretation of query. 'name' text search; 'smiles' structure search; 'inchikey' exact InChIKey match."
+                },
+                "limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100,
+                    "default": 10,
+                    "description": "Results per page (1-100)."
+                },
+                "page": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "default": 1,
+                    "description": "1-based page number; continue while metadata.has_more is true."
+                }
+            },
+            "required": [
+                "query"
+            ],
+            "additionalProperties": false
+        },
+        "fields": {
+            "timeout": 30
+        },
+        "type": "COCONUTSearchTool",
+        "test_examples": [
+            {
+                "query": "quercetin",
+                "search_type": "name",
+                "limit": 3
+            },
+            {
+                "query": "REFJWTPEDVJJIY-UHFFFAOYSA-N",
+                "search_type": "inchikey"
+            },
+            {
+                "query": "O=c1c(O)c(-c2ccc(O)c(O)c2)oc2cc(O)cc(O)c12",
+                "search_type": "smiles",
+                "limit": 3
+            }
+        ],
+        "return_schema": {
+            "oneOf": [
+                {
+                    "type": "object",
+                    "properties": {
+                        "status": {
+                            "const": "success"
+                        },
+                        "data": {
+                            "type": "array",
+                            "items": {
+                                "type": "object",
+                                "properties": {
+                                    "coconut_id": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "COCONUT identifier, e.g. 'CNP0103504.0'."
+                                    },
+                                    "name": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "Common compound name."
+                                    },
+                                    "iupac_name": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "IUPAC name."
+                                    },
+                                    "canonical_smiles": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "Canonical SMILES structure."
+                                    },
+                                    "annotation_level": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "description": "COCONUT curation/annotation level (higher is better annotated)."
+                                    },
+                                    "organism_count": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "description": "Number of documented natural source organisms. >0 means the compound has recorded natural sources (names require the authenticated API)."
+                                    },
+                                    "citation_count": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "description": "Number of linked literature citations."
+                                    },
+                                    "geo_count": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "description": "Number of linked geographic occurrence records."
+                                    },
+                                    "collection_count": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "description": "Number of source collections the compound appears in."
+                                    },
+                                    "source_record": {
+                                        "type": "object",
+                                        "description": "Verbatim upstream search row with every field COCONUT returned."
+                                    }
+                                }
+                            }
+                        },
+                        "metadata": {
+                            "type": "object"
+                        }
+                    },
+                    "required": [
+                        "status",
+                        "data"
+                    ]
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "status": {
+                            "const": "error"
+                        },
+                        "error": {
+                            "type": "string"
+                        }
+                    },
+                    "required": [
+                        "status",
+                        "error"
+                    ]
+                }
+            ]
+        }
+    },
+    {
+        "name": "COCONUT_get_compound",
+        "description": "Get a single COCONUT natural-product compound by its COCONUT identifier (e.g. 'CNP0103504'). Returns canonical SMILES structure, name, IUPAC name, annotation level, and counts of source organisms/citations/collections, plus source_record with every field the public API returns. NOTE: molecular formula, InChI, and organism names are only on the authenticated COCONUT API and are not included here (see metadata.note). Example: coconut_id='CNP0103504'.",
+        "parameter": {
+            "type": "object",
+            "properties": {
+                "coconut_id": {
+                    "type": "string",
+                    "pattern": "^CNP[0-9]{7}(\\.[0-9]+)?$",
+                    "description": "COCONUT compound id: 'CNP' + 7 digits, optional '.<version>' (e.g. 'CNP0103504' or 'CNP0103504.0')."
+                }
+            },
+            "required": [
+                "coconut_id"
+            ],
+            "additionalProperties": false
+        },
+        "fields": {
+            "timeout": 30
+        },
+        "type": "COCONUTCompoundTool",
+        "test_examples": [
+            {
+                "coconut_id": "CNP0103504"
+            },
+            {
+                "coconut_id": "CNP0228556.0"
+            }
+        ],
+        "return_schema": {
+            "oneOf": [
+                {
+                    "type": "object",
+                    "properties": {
+                        "status": {
+                            "const": "success"
+                        },
+                        "data": {
+                            "type": "object",
+                            "properties": {
+                                "coconut_id": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "name": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "iupac_name": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "canonical_smiles": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "annotation_level": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ]
+                                },
+                                "organism_count": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ]
+                                },
+                                "citation_count": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ]
+                                },
+                                "geo_count": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ]
+                                },
+                                "collection_count": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ]
+                                },
+                                "source_record": {
+                                    "type": "object",
+                                    "description": "Verbatim upstream record with every field COCONUT returned."
+                                }
+                            },
+                            "required": [
+                                "coconut_id",
+                                "source_record"
+                            ]
+                        },
+                        "metadata": {
+                            "type": "object"
+                        }
+                    },
+                    "required": [
+                        "status",
+                        "data"
+                    ]
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "status": {
+                            "const": "error"
+                        },
+                        "error": {
+                            "type": "string"
+                        }
+                    },
+                    "required": [
+                        "status",
+                        "error"
+                    ]
+                }
+            ]
+        }
+    }
+]

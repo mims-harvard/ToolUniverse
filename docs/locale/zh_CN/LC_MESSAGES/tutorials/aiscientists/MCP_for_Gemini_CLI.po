@@ -80,12 +80,12 @@ msgstr "Gemini CLI 使用配置文件来管理 MCP 服务器。您可以配置�
 #: ../../tutorials/aiscientists/MCP_for_Gemini_CLI.md:18
 #: 4f559d2a491947e49146039f048e2774
 msgid "**Globally**: In the `~/.gemini/settings.json` file."
-msgstr "**全局**：在 `~/.gemini/settings.json` 文件中。"
+msgstr "**全局**\\ ：在 `~/.gemini/settings.json` 文件中。"
 
 #: ../../tutorials/aiscientists/MCP_for_Gemini_CLI.md:19
 #: 5dacac5afa3a4f86bcadc620b8dff8b7
 msgid "**Per project**: In your project's `.gemini/settings.json` file."
-msgstr "**每个项目**：在项目的 `.gemini/settings.json` 文件中。"
+msgstr "**每个项目**\\ ：在项目的 `.gemini/settings.json` 文件中。"
 
 #: ../../tutorials/aiscientists/MCP_for_Gemini_CLI.md:21
 #: 3ebd6dc345a9475fbb53cab0d82b4511
@@ -105,7 +105,7 @@ msgid ""
 "**Important**: Replace `/path/to/your/gemini_running_env` with the actual "
 "absolute path to your gemini running folder."
 msgstr ""
-"**重要说明**：将 `/path/to/your/gemini_running_env` 替换为您的 Gemini 运行文件夹的实际绝对路径。"
+"**重要说明**\\ ：将 `/path/to/your/gemini_running_env` 替换为您的 Gemini 运行文件夹的实际绝对路径。"
 
 #: ../../tutorials/aiscientists/MCP_for_Gemini_CLI.md:43
 #: bc0e2ae21d9d470e88fc80219c0f2ee7
@@ -115,38 +115,38 @@ msgstr "3. 配置说明"
 #: ../../tutorials/aiscientists/MCP_for_Gemini_CLI.md:45
 #: fea55039a4bd4d7e951ad8ad99aa43e0
 msgid "**mcpServers**: The main container for all MCP server configurations"
-msgstr "**mcpServers**：所有MCP服务器配置的主要容器"
+msgstr "**mcpServers**\\ ：所有MCP服务器配置的主要容器"
 
 #: ../../tutorials/aiscientists/MCP_for_Gemini_CLI.md:46
 #: 2b178b35c33c48a1b0fa1d678fe581b1
 msgid "**tooluniverse**: The name identifier for your ToolUniverse MCP server"
-msgstr "**tooluniverse**：您的 ToolUniverse MCP 服务器的名称标识符"
+msgstr "**tooluniverse**\\ ：您的 ToolUniverse MCP 服务器的名称标识符"
 
 #: ../../tutorials/aiscientists/MCP_for_Gemini_CLI.md:47
 #: dfc9ac33c9354691b21f6daf629d005c
 msgid "**command**: Uses `uv` package manager to run the MCP server"
-msgstr "**命令**：使用 `uv` 包管理器运行 MCP 服务器"
+msgstr "**命令**\\ ：使用 `uv` 包管理器运行 MCP 服务器"
 
 #: ../../tutorials/aiscientists/MCP_for_Gemini_CLI.md:48
 #: 1b156c9fb4134ef880e98d0a5a199b67
 msgid "**args**: Command line arguments passed to uv:"
-msgstr "**args**：传递给 uv 的命令行参数："
+msgstr "**args**\\ ：传递给 uv 的命令行参数："
 
 #: ../../tutorials/aiscientists/MCP_for_Gemini_CLI.md:49
 #: c69eb93a6cb24c19be981154cc6969f6
 msgid ""
 "`--directory`: Specifies the working directory for the ToolUniverse project"
-msgstr "`--directory`：指定 ToolUniverse 项目的工作目录"
+msgstr "`--directory`\\ ：指定 ToolUniverse 项目的工作目录"
 
 #: ../../tutorials/aiscientists/MCP_for_Gemini_CLI.md:50
 #: 5821a78723204d12aca11eff02428b9d
 msgid "`run`: Tells uv to run a command"
-msgstr "`run`：指示 uv 运行一个命令"
+msgstr "`run`\\ ：指示 uv 运行一个命令"
 
 #: ../../tutorials/aiscientists/MCP_for_Gemini_CLI.md:51
 #: db0f848aa7e64b17b86856e6ba49236a
 msgid "`tooluniverse-smcp-stdio`: The specific MCP command to execute"
-msgstr "`tooluniverse-smcp-stdio`：执行的特定MCP命令"
+msgstr "`tooluniverse-smcp-stdio`\\ ：执行的特定MCP命令"
 
 #: ../../tutorials/aiscientists/MCP_for_Gemini_CLI.md:54
 #: f039d4fb75de4fdabd8c6412ca2e6d3a
@@ -190,14 +190,14 @@ msgstr "**配置说明：**"
 msgid ""
 "`--exclude-tool-types PackageTool`: Excludes package management tools to "
 "save context window space (recommended for non-coding users)"
-msgstr "`--exclude-tool-types PackageTool`：排除包管理工具以节省上下文窗口空间（建议非编码用户使用）"
+msgstr "`--exclude-tool-types PackageTool`\\ ：排除包管理工具以节省上下文窗口空间（建议非编码用户使用）"
 
 #: ../../tutorials/aiscientists/MCP_for_Gemini_CLI.md:116
 #: 5fdaa8a722ce4478b976d87cb62c9cd5
 msgid ""
 "`--hook-type SummarizationHook`: Enables output summarization for better "
 "readability"
-msgstr "`--hook-type SummarizationHook`：启用输出摘要功能，以提升可读性"
+msgstr "`--hook-type SummarizationHook`\\ ：启用输出摘要功能，以提升可读性"
 
 #: ../../tutorials/aiscientists/MCP_for_Gemini_CLI.md:117
 #: 535aa24851864550847f3098bfe1ab58
@@ -205,7 +205,7 @@ msgid ""
 "`AZURE_OPENAI_API_KEY` and `AZURE_OPENAI_ENDPOINT`: Required for "
 "SummarizationHook functionality"
 msgstr ""
-"`AZURE_OPENAI_API_KEY` 和 `AZURE_OPENAI_ENDPOINT`：SummarizationHook 功能所必需的参数"
+"`AZURE_OPENAI_API_KEY` 和 `AZURE_OPENAI_ENDPOINT`\\ ：SummarizationHook 功能所必需的参数"
 
 #: ../../tutorials/aiscientists/MCP_for_Gemini_CLI.md:119
 #: 291e4a03beec491aafc9010dd43d4ce6
@@ -259,7 +259,7 @@ msgstr "这将显示："
 #: ../../tutorials/aiscientists/MCP_for_Gemini_CLI.md:180
 #: a38b9d4fddcf414994f7636ad65587da
 msgid "Server connection status (`CONNECTED` or `DISCONNECTED`)"
-msgstr "服务器连接状态（`已连接` 或 `未连接`）"
+msgstr "服务器连接状态（`已连接` 或 `\\ 未连接`\\ ）"
 
 #: ../../tutorials/aiscientists/MCP_for_Gemini_CLI.md:181
 #: d9ad7bad48244ee4bdb71cb8d0db3801
@@ -328,26 +328,26 @@ msgstr "当 Gemini CLI 启动时，它会："
 msgid ""
 "**Connects to ToolUniverse**: Establishes a connection using stdio transport"
 " based on your `settings.json`."
-msgstr "**连接到 ToolUniverse**：根据您的 `settings.json` 使用 stdio 传输建立连接。"
+msgstr "**连接到 ToolUniverse**\\ ：根据您的 `settings.json` 使用 stdio 传输建立连接。"
 
 #: ../../tutorials/aiscientists/MCP_for_Gemini_CLI.md:219
 #: 99e2fadcf2b44752812eabed3daadbdb
 msgid ""
 "**Discovers tools**: Fetches all available ToolUniverse tools and their "
 "schemas."
-msgstr "**发现工具**：获取所有可用的 ToolUniverse 工具及其架构。"
+msgstr "**发现工具**\\ ：获取所有可用的 ToolUniverse 工具及其架构。"
 
 #: ../../tutorials/aiscientists/MCP_for_Gemini_CLI.md:220
 #: b08c0d9dc16e400d9cd8f38a914a39a6
 msgid ""
 "**Validates schemas**: Ensures compatibility with Gemini API requirements."
-msgstr "**验证架构**：确保与 Gemini API 要求的兼容性。"
+msgstr "**验证架构**\\ ：确保与 Gemini API 要求的兼容性。"
 
 #: ../../tutorials/aiscientists/MCP_for_Gemini_CLI.md:221
 #: f1ff2ba41297432cb1815d53c95b41ce
 msgid ""
 "**Registers tools**: Makes the tools available for use in conversations."
-msgstr "**注册工具**：使工具可用于对话中。"
+msgstr "**注册工具**\\ ：使工具可用于对话中。"
 
 #: ../../tutorials/aiscientists/MCP_for_Gemini_CLI.md:223
 #: ccd8c6e5159242be8384b7ae61445786
@@ -364,25 +364,25 @@ msgstr "当您请求一项科学研究任务时："
 msgid ""
 "**Tool selection**: Gemini automatically selects the most appropriate "
 "ToolUniverse tools."
-msgstr "**工具选择**：Gemini 会自动选择最合适的 ToolUniverse 工具。"
+msgstr "**工具选择**\\ ：Gemini 会自动选择最合适的 ToolUniverse 工具。"
 
 #: ../../tutorials/aiscientists/MCP_for_Gemini_CLI.md:228
 #: f50800b298ef401eb3f12b774636b5c7
 msgid ""
 "**Confirmation**: If `trust: false`, you'll be prompted to confirm the tool "
 "execution."
-msgstr "**确认**：如果设置为 `trust: false`，系统将提示您确认工具的执行。"
+msgstr "**确认**\\ ：如果设置为 `trust: false`\\ ，系统将提示您确认工具的执行。"
 
 #: ../../tutorials/aiscientists/MCP_for_Gemini_CLI.md:229
 #: de43f43450504c36917ee7a1b7fc168f
 msgid "**Execution**: The tool is called with the necessary parameters."
-msgstr "**执行**：该工具在传入必要参数后被调用。"
+msgstr "**执行**\\ ：该工具在传入必要参数后被调用。"
 
 #: ../../tutorials/aiscientists/MCP_for_Gemini_CLI.md:230
 #: 346627ed16ad46aaa61d89e9500599a9
 msgid ""
 "**Response**: Results are formatted and displayed in a user-friendly manner."
-msgstr "**响应**：结果以用户友好的方式格式化并显示。"
+msgstr "**响应**\\ ：结果以用户友好的方式格式化并显示。"
 
 #: ../../tutorials/aiscientists/MCP_for_Gemini_CLI.md:232
 #: ad0e938116a646d9aa53aaa10e4f4ffb
@@ -392,7 +392,7 @@ msgstr "信任与安全"
 #: ../../tutorials/aiscientists/MCP_for_Gemini_CLI.md:234
 #: dad29d415dbf4834a9190653da18fb16
 msgid "For enhanced security, keep `trust: false` to:"
-msgstr "为了增强安全性，请保持 `trust: false`。"
+msgstr "为了增强安全性，请保持 `trust: false`\\ 。"
 
 #: ../../tutorials/aiscientists/MCP_for_Gemini_CLI.md:235
 #: aa8d0bf25d444334b8b856276baa39ba
@@ -435,7 +435,7 @@ msgstr "服务器无法连接"
 #: e64aeb7199764497b3d23c4f180dac22
 msgid ""
 "**Symptoms**: ToolUniverse server shows `DISCONNECTED` status in `/mcp`."
-msgstr "**症状**：ToolUniverse 服务器在 `/mcp` 中显示为 `DISCONNECTED` 状态。"
+msgstr "**症状**\\ ：ToolUniverse 服务器在 `/mcp` 中显示为 `DISCONNECTED` 状态。"
 
 #: ../../tutorials/aiscientists/MCP_for_Gemini_CLI.md:248
 #: ../../tutorials/aiscientists/MCP_for_Gemini_CLI.md:258
@@ -444,7 +444,7 @@ msgstr "**症状**：ToolUniverse 服务器在 `/mcp` 中显示为 `DISCONNECTED
 #: 02ef52aa120544ff8d0f310df674e17e 3439fc2a0c9449e0a2b4d7ffb419bdd7
 #: 35e600d2261b4669b693f70938012c12 60d41d6dc0e747eea8b558d992c3bb4f
 msgid "**Solutions**:"
-msgstr "**解决方案**："
+msgstr "**解决方案**\\ ："
 
 #: ../../tutorials/aiscientists/MCP_for_Gemini_CLI.md:249
 #: ace6b82fd8c14df6aff62250b8305673
@@ -480,7 +480,7 @@ msgstr "未检测到工具"
 #: ../../tutorials/aiscientists/MCP_for_Gemini_CLI.md:256
 #: fbcc43d7b8754dd1bae03ad35409ff82
 msgid "**Symptoms**: Server connects but no tools are available."
-msgstr "**症状**：服务器已连接，但无可用工具。"
+msgstr "**症状**\\ ：服务器已连接，但无可用工具。"
 
 #: ../../tutorials/aiscientists/MCP_for_Gemini_CLI.md:259
 #: 6c90377c2f7a4a0c841b293bd36c36b0
@@ -497,7 +497,7 @@ msgstr "请检查您的 `includeTools` 或 `excludeTools` 过滤器是否过于�
 #: ../../tutorials/aiscientists/MCP_for_Gemini_CLI.md:261
 #: f949207f4c1c4885aee1a8f0793f7a92
 msgid "Ensure all ToolUniverse dependencies are installed (`uv sync`)."
-msgstr "确保已安装所有 ToolUniverse 依赖项（`uv sync`）。"
+msgstr "确保已安装所有 ToolUniverse 依赖项（`uv sync`\\ ）。"
 
 #: ../../tutorials/aiscientists/MCP_for_Gemini_CLI.md:262
 #: 7c4feb39cee54512b4bd1c5061d8c871
@@ -512,7 +512,7 @@ msgstr "工具未执行"
 #: ../../tutorials/aiscientists/MCP_for_Gemini_CLI.md:265
 #: f4b148c8e7dc484bb3cf945379735f8b
 msgid "**Symptoms**: Tools are discovered but fail during execution."
-msgstr "**症状**：工具被发现但执行失败。"
+msgstr "**症状**\\ ：工具被发现但执行失败。"
 
 #: ../../tutorials/aiscientists/MCP_for_Gemini_CLI.md:268
 #: e929eaa426cf4b51be8ad272c6b4fede
@@ -545,7 +545,7 @@ msgstr "性能问题"
 #: ../../tutorials/aiscientists/MCP_for_Gemini_CLI.md:274
 #: 20ddd137835f49ce8e41ad666e39e7cc
 msgid "**Symptoms**: Tools are slow or time out."
-msgstr "**症状**：工具运行缓慢或超时。"
+msgstr "**症状**\\ ：工具运行缓慢或超时。"
 
 #: ../../tutorials/aiscientists/MCP_for_Gemini_CLI.md:277
 #: 6c376067d56147ddb69b2f3f396ddd54
@@ -641,28 +641,28 @@ msgid ""
 "**API Keys**: Store sensitive API keys as environment variables and pass "
 "them to the server using the `env` block. Avoid hardcoding them in "
 "configuration files."
-msgstr "**API 密钥**：将敏感的 API 密钥存储为环境变量，并通过 `env` 块传递给服务器。避免将其硬编码在配置文件中。"
+msgstr "**API 密钥**\\ ：将敏感的 API 密钥存储为环境变量，并通过 `env` 块传递给服务器。避免将其硬编码在配置文件中。"
 
 #: ../../tutorials/aiscientists/MCP_for_Gemini_CLI.md:362
 #: e3c074617c4446c2806d08a148a9e9ab
 msgid ""
 "**Trust Settings**: Keep `trust: false` for production use to maintain "
 "control over tool executions."
-msgstr "**信任设置**：生产环境中请保持 `trust: false`，以确保对工具执行的控制。"
+msgstr "**信任设置**\\ ：生产环境中请保持 `trust: false`\\ ，以确保对工具执行的控制。"
 
 #: ../../tutorials/aiscientists/MCP_for_Gemini_CLI.md:363
 #: 08d5e31bc5d64c06895de9176e55b056
 msgid ""
 "**Network Access**: Ensure your firewall allows outbound connections to the "
 "necessary scientific APIs."
-msgstr "**网络访问**：确保您的防火墙允许对必要的科学API的出站连接。"
+msgstr "**网络访问**\\ ：确保您的防火墙允许对必要的科学API的出站连接。"
 
 #: ../../tutorials/aiscientists/MCP_for_Gemini_CLI.md:364
 #: 36db1ae25e6f45b9a5daabe59852beac
 msgid ""
 "**Rate Limits**: Be aware of and respect the API rate limits for all "
 "external services."
-msgstr "**速率限制**：请注意并遵守所有外部服务的API速率限制。"
+msgstr "**速率限制**\\ ：请注意并遵守所有外部服务的API速率限制。"
 
 #: ../../tutorials/aiscientists/MCP_for_Gemini_CLI.md:366
 #: e10da58a7a15408a9f866ee2bfec08ac
@@ -674,28 +674,28 @@ msgstr "性能优化建议"
 msgid ""
 "**Tool Selection**: Use `includeTools` to load only the tools you need for a"
 " specific task."
-msgstr "**工具选择**：使用 `includeTools` 仅加载特定任务所需的工具。"
+msgstr "**工具选择**\\ ：使用 `includeTools` 仅加载特定任务所需的工具。"
 
 #: ../../tutorials/aiscientists/MCP_for_Gemini_CLI.md:369
 #: d88ef0fc660c482f9beb655903bed0f8
 msgid ""
 "**Timeout Configuration**: Set appropriate timeouts based on expected API "
 "response times."
-msgstr "**超时配置**：根据预期的 API 响应时间设置适当的超时时间。"
+msgstr "**超时配置**\\ ：根据预期的 API 响应时间设置适当的超时时间。"
 
 #: ../../tutorials/aiscientists/MCP_for_Gemini_CLI.md:370
 #: 3b376a7de73f43f48f19ca9cbce3df29
 msgid ""
 "**Connection Persistence**: The CLI maintains persistent connections to "
 "reduce startup overhead."
-msgstr "**连接持久性**：CLI 保持持久连接以减少启动开销。"
+msgstr "**连接持久性**\\ ：CLI 保持持久连接以减少启动开销。"
 
 #: ../../tutorials/aiscientists/MCP_for_Gemini_CLI.md:371
 #: 1508757af8d948a3b886be9ece974791
 msgid ""
 "**Caching**: Some ToolUniverse tools may implement caching to improve "
 "performance on repeated queries."
-msgstr "**缓存**：部分 ToolUniverse 工具可能会实现缓存机制，以提升重复查询的性能表现。"
+msgstr "**缓存**\\ ：部分 ToolUniverse 工具可能会实现缓存机制，以提升重复查询的性能表现。"
 
 #: ../../tutorials/aiscientists/MCP_for_Gemini_CLI.md:373
 #: b66ad18276e844ad817e53c76a480214
@@ -722,7 +722,7 @@ msgstr "此配置的优势"
 #: ../../tutorials/aiscientists/MCP_for_Gemini_CLI.md:405
 #: 70483ec76d77412ba7ca6d832640cb07
 msgid "**Context Window Optimization**:"
-msgstr "**上下文窗口优化**："
+msgstr "**上下文窗口优化**\\ ："
 
 #: ../../tutorials/aiscientists/MCP_for_Gemini_CLI.md:406
 #: 4e3be16f66dd4cc0852ac414e9e646ae
@@ -743,7 +743,7 @@ msgstr "减少工具发现开销"
 #: ../../tutorials/aiscientists/MCP_for_Gemini_CLI.md:410
 #: f6bb720cef914dd08e595ff3438ba82c
 msgid "**Enhanced Readability**:"
-msgstr "**增强可读性**："
+msgstr "**增强可读性**\\ ："
 
 #: ../../tutorials/aiscientists/MCP_for_Gemini_CLI.md:411
 #: 9c98e4daaa514f0d957098677ddf8996
@@ -763,7 +763,7 @@ msgstr "优化用户在研究任务中的体验"
 #: ../../tutorials/aiscientists/MCP_for_Gemini_CLI.md:415
 #: f3ca75c3e8eb4950b3d569b45e7d0d7d
 msgid "**Focused Tool Set**:"
-msgstr "**专用工具集**："
+msgstr "**专用工具集**\\ ："
 
 #: ../../tutorials/aiscientists/MCP_for_Gemini_CLI.md:416
 #: aab6b9645c044c9eab4b9e4e5d0fbb55
@@ -846,28 +846,28 @@ msgstr "获取帮助"
 #: 62bf6182b1b34b04861a10ae5f20131b
 msgid ""
 "**Status Check**: Use `/mcp` to monitor server status and available tools."
-msgstr "**状态检查**：使用 `/mcp` 监控服务器状态和可用工具。"
+msgstr "**状态检查**\\ ：使用 `/mcp` 监控服务器状态和可用工具。"
 
 #: ../../tutorials/aiscientists/MCP_for_Gemini_CLI.md:437
 #: 491148bc39d645d29ea6b0d0f9b0e1b4
 msgid ""
 "**Tool Documentation**: Each ToolUniverse tool includes detailed "
 "documentation and examples, which can be inspected."
-msgstr "**工具文档**：每个 ToolUniverse 工具都附带详细的文档和示例，可供查阅。"
+msgstr "**工具文档**\\ ：每个 ToolUniverse 工具都附带详细的文档和示例，可供查阅。"
 
 #: ../../tutorials/aiscientists/MCP_for_Gemini_CLI.md:438
 #: 01f159a65bbd4436b34dac0c8fbdbaf9
 msgid ""
 "**Debug Mode**: Use the `--debug` flag for verbose troubleshooting "
 "information."
-msgstr "**调试模式**：使用 `--debug` 标志获取详细的故障排除信息。"
+msgstr "**调试模式**\\ ：使用 `--debug` 标志获取详细的故障排除信息。"
 
 #: ../../tutorials/aiscientists/MCP_for_Gemini_CLI.md:439
 #: 3bd160c8031a4a05a270e7915ddc6a68
 msgid ""
 "**ToolUniverse Issues**: Report ToolUniverse-specific issues on the "
 "project's official repository."
-msgstr "**ToolUniverse 问题**：请在项目的官方代码库中报告与 ToolUniverse 相关的问题。"
+msgstr "**ToolUniverse 问题**\\ ：请在项目的官方代码库中报告与 ToolUniverse 相关的问题。"
 
 #: ../../tutorials/aiscientists/MCP_for_Gemini_CLI.md:441
 #: f3579cdd9892496faa89e0b735be5fde

@@ -29,9 +29,9 @@ msgid ""
 "**Configuration File**: ``uniprot_tools.json`` **Tool Type**: Local **Tools "
 "Count**: 10"
 msgstr ""
-"**配置文件**：``uniprot_tools.json``  \n"
-"**工具类型**：本地  \n"
-"**工具数量**：10"
+"**配置文件**\\ ：``uniprot_tools.json``  \n"
+"**工具类型**\\ ：本地  \n"
+"**工具数量**\\ ：10"
 
 #: ../../tools/uniprot_tools.rst:8 1488af196f2141c6b210d7304b3bd9d9
 msgid ""
@@ -45,7 +45,7 @@ msgstr "可用工具"
 
 #: ../../tools/uniprot_tools.rst:14 ed7581ed9bda4399ae92a0f2c242eb06
 msgid "**UniProt_get_alternative_names_by_accession** (Type: UniProtRESTTool)"
-msgstr "**UniProt_get_alternative_names_by_accession**（类型：UniProtRESTTool）"
+msgstr "**UniProt_get_alternative_names_by_accession**\\ （类型：UniProtRESTTool）"
 
 #: ../../tools/uniprot_tools.rst:16 b112dfa4609346cb9fb6de58ce87f6d2
 msgid "Extract all alternative names (alternativeNames) from UniProtKB entry."
@@ -70,7 +70,7 @@ msgstr "**工具信息：**"
 
 #: ../../tools/uniprot_tools.rst:22 f5d13fd820c8460689cb3a4e32d7c85c
 msgid "**Name**: ``UniProt_get_alternative_names_by_accession``"
-msgstr "**名称**：``UniProt_get_alternative_names_by_accession``"
+msgstr "**名称**\\ ：``UniProt_get_alternative_names_by_accession``"
 
 #: ../../tools/uniprot_tools.rst:23 ../../tools/uniprot_tools.rst:54
 #: ../../tools/uniprot_tools.rst:85 ../../tools/uniprot_tools.rst:116
@@ -83,13 +83,13 @@ msgstr "**名称**：``UniProt_get_alternative_names_by_accession``"
 #: cd213b6430484bb593e3eba997a81433 d9e082aa42ba4205aa4b6357b6aa9b6e
 #: e5da4f212323497c881f01091a384eba e62750a0f22044f98a4bfe0e71ed7de5
 msgid "**Type**: ``UniProtRESTTool``"
-msgstr "**类型**：``UniProtRESTTool``"
+msgstr "**类型**\\ ：``UniProtRESTTool``"
 
 #: ../../tools/uniprot_tools.rst:24 fc0649cd0a6540a4a846061099879cf6
 msgid ""
 "**Description**: Extract all alternative names (alternativeNames) from "
 "UniProtKB entry."
-msgstr "**描述**：从UniProtKB条目中提取所有替代名称（alternativeNames）。"
+msgstr "**描述**\\ ：从UniProtKB条目中提取所有替代名称（alternativeNames）。"
 
 #: ../../tools/uniprot_tools.rst:26 ../../tools/uniprot_tools.rst:57
 #: ../../tools/uniprot_tools.rst:88 ../../tools/uniprot_tools.rst:119
@@ -114,7 +114,7 @@ msgstr "**参数：**"
 #: c1131acecff7452f8fabebd9af8ffb8b c2f6755198704d7794fea2e3ccff8239
 #: c46f66e67be841a19fe5b03e534c3d8c d567d508e3944544aa89210841bae4b3
 msgid "``accession`` (string) (required) UniProtKB accession, e.g., P05067."
-msgstr "``accession``（字符串）（必填）UniProtKB 登录号，例如 P05067。"
+msgstr "``accession``\\ （字符串）（必填）UniProtKB 登录号，例如 P05067。"
 
 #: ../../tools/uniprot_tools.rst:31 ../../tools/uniprot_tools.rst:62
 #: ../../tools/uniprot_tools.rst:93 ../../tools/uniprot_tools.rst:124
@@ -131,7 +131,7 @@ msgstr "**示例用法：**"
 
 #: ../../tools/uniprot_tools.rst:45 b1245e316bec4559934110ca229c285d
 msgid "**UniProt_get_disease_variants_by_accession** (Type: UniProtRESTTool)"
-msgstr "**UniProt_get_disease_variants_by_accession**（类型：UniProtRESTTool）"
+msgstr "**UniProt_get_disease_variants_by_accession**\\ （类型：UniProtRESTTool）"
 
 #: ../../tools/uniprot_tools.rst:47 1c6f4a0c4f80464f8e88310cbe130d12
 msgid ""
@@ -151,11 +151,11 @@ msgstr "**名称**: ``UniProt_get_disease_variants_by_accession``"
 msgid ""
 "**Description**: Extract all variants (feature type = VARIANT) and their "
 "related annotations from UniProtKB entry."
-msgstr "**描述**：从 UniProtKB 条目中提取所有变体（特征类型 = VARIANT）及其相关注释。"
+msgstr "**描述**\\ ：从 UniProtKB 条目中提取所有变体（特征类型 = VARIANT）及其相关注释。"
 
 #: ../../tools/uniprot_tools.rst:76 3aeba0f358034a608ad2bd8f888a0273
 msgid "**UniProt_get_entry_by_accession** (Type: UniProtRESTTool)"
-msgstr "**UniProt_get_entry_by_accession**（类型：UniProtRESTTool）"
+msgstr "**UniProt_get_entry_by_accession**\\ （类型：UniProtRESTTool）"
 
 #: ../../tools/uniprot_tools.rst:78 65cc99be9504488ca947a7e1f22719a2
 msgid "Get the complete JSON entry for a specified UniProtKB accession."
@@ -173,16 +173,16 @@ msgstr "**名称**: ``UniProt_get_entry_by_accession``"
 msgid ""
 "**Description**: Get the complete JSON entry for a specified UniProtKB "
 "accession."
-msgstr "**描述**：获取指定UniProtKB登录号的完整JSON条目。"
+msgstr "**描述**\\ ：获取指定UniProtKB登录号的完整JSON条目。"
 
 #: ../../tools/uniprot_tools.rst:90 237b902d7ae44a5dba293bd4d6c5dc5a
 msgid ""
 "``accession`` (string) (required) UniProtKB entry accession, e.g., P05067."
-msgstr "``accession``（字符串）（必填）UniProtKB条目登录号，例如：P05067。"
+msgstr "``accession``\\ （字符串）（必填）UniProtKB条目登录号，例如：P05067。"
 
 #: ../../tools/uniprot_tools.rst:107 c1cc99eff554445b98fc54191cce8776
 msgid "**UniProt_get_function_by_accession** (Type: UniProtRESTTool)"
-msgstr "**UniProt_get_function_by_accession**（类型：UniProtRESTTool）"
+msgstr "**UniProt_get_function_by_accession**\\ （类型：UniProtRESTTool）"
 
 #: ../../tools/uniprot_tools.rst:109 5304b8f58e114c03a90f421e8a9d6538
 msgid ""
@@ -202,11 +202,11 @@ msgstr "**名称**: ``UniProt_get_function_by_accession``"
 msgid ""
 "**Description**: Extract functional annotations from UniProtKB entry "
 "(Comment type = FUNCTION)."
-msgstr "**描述**：从UniProtKB条目中提取功能注释（注释类型 = 功能）。"
+msgstr "**描述**\\ ：从UniProtKB条目中提取功能注释（注释类型 = 功能）。"
 
 #: ../../tools/uniprot_tools.rst:138 4f471fe2251540e08a721b98eebdfe09
 msgid "**UniProt_get_isoform_ids_by_accession** (Type: UniProtRESTTool)"
-msgstr "**UniProt_get_isoform_ids_by_accession**（类型：UniProtRESTTool）"
+msgstr "**UniProt_get_isoform_ids_by_accession**\\ （类型：UniProtRESTTool）"
 
 #: ../../tools/uniprot_tools.rst:140 df4b20852b114230afe398638a678c89
 msgid "Extract all splice isoform IDs from UniProtKB entry (isoformNames)."
@@ -218,17 +218,17 @@ msgstr "UniProt_get_isoform_ids_by_accession 工具规范"
 
 #: ../../tools/uniprot_tools.rst:146 d6afd4252c57494c83a4ac9e413b7502
 msgid "**Name**: ``UniProt_get_isoform_ids_by_accession``"
-msgstr "**名称**：``UniProt_get_isoform_ids_by_accession``"
+msgstr "**名称**\\ ：``UniProt_get_isoform_ids_by_accession``"
 
 #: ../../tools/uniprot_tools.rst:148 8f2ddf48b05a4742bcc24c25d62d9e53
 msgid ""
 "**Description**: Extract all splice isoform IDs from UniProtKB entry "
 "(isoformNames)."
-msgstr "**描述**：从 UniProtKB 条目中提取所有剪接异构体 ID（isoformNames）。"
+msgstr "**描述**\\ ：从 UniProtKB 条目中提取所有剪接异构体 ID（isoformNames）。"
 
 #: ../../tools/uniprot_tools.rst:169 b2f8af15f9b24dc99c3742390828ca37
 msgid "**UniProt_get_organism_by_accession** (Type: UniProtRESTTool)"
-msgstr "**UniProt_get_organism_by_accession**（类型：UniProtRESTTool）"
+msgstr "**UniProt_get_organism_by_accession**\\ （类型：UniProtRESTTool）"
 
 #: ../../tools/uniprot_tools.rst:171 31f4cf4f32054ff7814624158cd57ccc
 msgid "Extract the organism scientific name from UniProtKB entry."
@@ -240,16 +240,16 @@ msgstr "UniProt_get_organism_by_accession 工具规格说明"
 
 #: ../../tools/uniprot_tools.rst:177 0348f6a461ff4cc48d0df2e6b104fc15
 msgid "**Name**: ``UniProt_get_organism_by_accession``"
-msgstr "**名称**：``UniProt_get_organism_by_accession``"
+msgstr "**名称**\\ ：``UniProt_get_organism_by_accession``"
 
 #: ../../tools/uniprot_tools.rst:179 d0666ffc8c8c4a6e88a0419fe660b6f9
 msgid ""
 "**Description**: Extract the organism scientific name from UniProtKB entry."
-msgstr "**描述**：从 UniProtKB 条目中提取生物体学名。"
+msgstr "**描述**\\ ：从 UniProtKB 条目中提取生物体学名。"
 
 #: ../../tools/uniprot_tools.rst:200 5ec45aa220ac41059ee6afedda9095a3
 msgid "**UniProt_get_ptm_processing_by_accession** (Type: UniProtRESTTool)"
-msgstr "**UniProt_get_ptm_processing_by_accession**（类型：UniProtRESTTool）"
+msgstr "**UniProt_get_ptm_processing_by_accession**\\ （类型：UniProtRESTTool）"
 
 #: ../../tools/uniprot_tools.rst:202 c6970ece4d6b48a0aa1bd7bbe374e533
 msgid ""
@@ -263,18 +263,18 @@ msgstr "UniProt_get_ptm_processing_by_accession 工具规格说明"
 
 #: ../../tools/uniprot_tools.rst:208 e91cbce8988749ce8b4b7ff73210b7a4
 msgid "**Name**: ``UniProt_get_ptm_processing_by_accession``"
-msgstr "**名称**：``UniProt_get_ptm_processing_by_accession``"
+msgstr "**名称**\\ ：``UniProt_get_ptm_processing_by_accession``"
 
 #: ../../tools/uniprot_tools.rst:210 af8f81cce9f143fe8f0727ca95292e19
 msgid ""
 "**Description**: Extract all PTM and processing sites from UniProtKB entry "
 "(feature type = MODIFIED RESIDUE or SIGNAL, etc.)."
 msgstr ""
-"**描述**：从 UniProtKB 条目中提取所有 PTM 及加工位点（特征类型 = MODIFIED RESIDUE 或 SIGNAL 等）。"
+"**描述**\\ ：从 UniProtKB 条目中提取所有 PTM 及加工位点（特征类型 = MODIFIED RESIDUE 或 SIGNAL 等）。"
 
 #: ../../tools/uniprot_tools.rst:231 44ffad1aa60d4729a12fc0b428b41b87
 msgid "**UniProt_get_recommended_name_by_accession** (Type: UniProtRESTTool)"
-msgstr "**UniProt_get_recommended_name_by_accession**（类型：UniProtRESTTool）"
+msgstr "**UniProt_get_recommended_name_by_accession**\\ （类型：UniProtRESTTool）"
 
 #: ../../tools/uniprot_tools.rst:233 5000781165b44b93a4eb4c8237f3d510
 msgid ""
@@ -287,17 +287,17 @@ msgstr "UniProt_get_recommended_name_by_accession 工具规格说明"
 
 #: ../../tools/uniprot_tools.rst:239 a797ee237a774b1e82c2ff61e4230022
 msgid "**Name**: ``UniProt_get_recommended_name_by_accession``"
-msgstr "**名称**：``UniProt_get_recommended_name_by_accession``"
+msgstr "**名称**\\ ：``UniProt_get_recommended_name_by_accession``"
 
 #: ../../tools/uniprot_tools.rst:241 497462cc960746b0b2f5d8109f4df1ca
 msgid ""
 "**Description**: Extract the recommended protein name (recommendedName) from"
 " UniProtKB entry."
-msgstr "**描述**：从UniProtKB条目中提取推荐蛋白名称（recommendedName）。"
+msgstr "**描述**\\ ：从UniProtKB条目中提取推荐蛋白名称（recommendedName）。"
 
 #: ../../tools/uniprot_tools.rst:262 1c31f2669ab349529ea2e2ae25f41b73
 msgid "**UniProt_get_sequence_by_accession** (Type: UniProtRESTTool)"
-msgstr "**UniProt_get_sequence_by_accession**（类型：UniProtRESTTool）"
+msgstr "**UniProt_get_sequence_by_accession**\\ （类型：UniProtRESTTool）"
 
 #: ../../tools/uniprot_tools.rst:264 562cd8e030f04d609d6a674313a4c27a
 msgid "Extract the canonical sequence from UniProtKB entry."
@@ -309,16 +309,16 @@ msgstr "UniProt_get_sequence_by_accession 工具规范"
 
 #: ../../tools/uniprot_tools.rst:270 210fbfbc463540149df49f1aaf6d2657
 msgid "**Name**: ``UniProt_get_sequence_by_accession``"
-msgstr "**名称**：``UniProt_get_sequence_by_accession``"
+msgstr "**名称**\\ ：``UniProt_get_sequence_by_accession``"
 
 #: ../../tools/uniprot_tools.rst:272 eaba560e77e44ba2811866dce41e72b4
 msgid "**Description**: Extract the canonical sequence from UniProtKB entry."
-msgstr "**描述**：从 UniProtKB 条目中提取规范序列。"
+msgstr "**描述**\\ ：从 UniProtKB 条目中提取规范序列。"
 
 #: ../../tools/uniprot_tools.rst:293 78c6f666ed424456ade709eb6653ee09
 msgid ""
 "**UniProt_get_subcellular_location_by_accession** (Type: UniProtRESTTool)"
-msgstr "**UniProt_get_subcellular_location_by_accession**（类型：UniProtRESTTool）"
+msgstr "**UniProt_get_subcellular_location_by_accession**\\ （类型：UniProtRESTTool）"
 
 #: ../../tools/uniprot_tools.rst:295 015340dfc36a4cf8b3689f3a943f48c3
 msgid ""
@@ -332,13 +332,13 @@ msgstr "UniProt_get_subcellular_location_by_accession 工具规格说明"
 
 #: ../../tools/uniprot_tools.rst:301 ca4f7607e0094ced9ec12b47c0405517
 msgid "**Name**: ``UniProt_get_subcellular_location_by_accession``"
-msgstr "**名称**：``UniProt_get_subcellular_location_by_accession``"
+msgstr "**名称**\\ ：``UniProt_get_subcellular_location_by_accession``"
 
 #: ../../tools/uniprot_tools.rst:303 eb6fe31d46784f428a93fe7b62a84b8d
 msgid ""
 "**Description**: Extract subcellular localization annotations from UniProtKB"
 " entry (Comment type = SUBCELLULAR LOCATION)."
-msgstr "**描述**：从 UniProtKB 条目中提取亚细胞定位注释（注释类型 = 亚细胞定位）。"
+msgstr "**描述**\\ ：从 UniProtKB 条目中提取亚细胞定位注释（注释类型 = 亚细胞定位）。"
 
 #: ../../tools/uniprot_tools.rst:324 4b383cfbc63a41f3b09a26183ecc50f6
 msgid "Navigation"

@@ -19,10 +19,27 @@ import requests
 from typing import Dict, Any, List, Optional, Tuple
 
 from .base_tool import BaseTool
+from .credentials import get_credential
 from .tool_registry import register_tool
 
 _EBI_BASE = "https://www.ebi.ac.uk/Tools/services/rest"
 _DEFAULT_EMAIL = "tooluniverse@example.com"
+
+
+def _contact_email(explicit: Optional[str] = None) -> str:
+    """The EBI fair-use contact email for a job submission.
+
+    EBI asks the client to send a real address so it can warn before throttling
+    a heavy user. Order of preference: an ``email`` passed with the call, then
+    ``EBI_EMAIL`` from the environment or request credentials, then a shared
+    placeholder. ``get_credential`` is called without a fallback on purpose: a
+    fallback would take precedence over the environment variable outside a
+    request context, so the env var would never be read.
+    """
+    if explicit and str(explicit).strip():
+        return str(explicit).strip()
+    return get_credential("EBI_EMAIL") or _DEFAULT_EMAIL
+
 
 # Per-method service config. EBI MSA services do not share a parameter schema:
 # the output-format parameter is "outfmt" for Clustal Omega but "format" for the
@@ -176,7 +193,7 @@ class EBIMSATool(BaseTool):
             }
 
         params = {
-            "email": arguments.get("email", _DEFAULT_EMAIL),
+            "email": _contact_email(arguments.get("email")),
             "sequence": sequences,
             cfg["format_param"]: cfg["fasta_value"],
         }
@@ -274,7 +291,7 @@ class EBIPhylogenyTool(BaseTool):
             }
 
         params = {
-            "email": arguments.get("email", _DEFAULT_EMAIL),
+            "email": _contact_email(arguments.get("email")),
             "sequence": aligned,
             "tree": "phylip",
             "clustering": clustering,

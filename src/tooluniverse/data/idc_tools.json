@@ -1,0 +1,170 @@
+[
+  {
+    "name": "IDC_list_collections",
+    "type": "IDCTool",
+    "description": "List every public collection in the NCI Imaging Data Commons (IDC) cancer-imaging repository. Returns an array of collections with collection_id, collection_name, cancer_types, tumor_locations, species, subject count, supporting_data and a text description. Metadata only (no pixel data). Use IDC for cross-collection discovery; use TCIA_* tools for NBIA/TCIA-hosted collection detail.",
+    "fields": {
+      "operation": "list_collections"
+    },
+    "parameter": {
+      "type": "object",
+      "required": [],
+      "properties": {}
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "success"},
+            "data": {"type": "array"},
+            "count": {"type": "integer"}
+          },
+          "required": ["status", "data"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "error"},
+            "error": {"type": "string"}
+          },
+          "required": ["status", "error"]
+        }
+      ]
+    },
+    "test_examples": [
+      {}
+    ]
+  },
+  {
+    "name": "IDC_get_cohort_counts",
+    "type": "IDCTool",
+    "description": "Count the patients, studies, series, instances and total size (TB) of an IDC cohort defined by filters. Combine collection_id, modality (DICOM Modality, e.g. CT/MR/SEG) and body_part_examined (e.g. BREAST/LUNG) to scope a cancer-imaging cohort across collections. At least one filter is required. Returns metadata counts only, not images. Example: collection_id=['tcga_brca'], modality=['MR'].",
+    "fields": {
+      "operation": "cohort_counts"
+    },
+    "parameter": {
+      "type": "object",
+      "required": [],
+      "properties": {
+        "collection_id": {
+          "type": ["array", "null"],
+          "items": {"type": "string"},
+          "description": "IDC collection id(s) such as 'tcga_brca' or 'nlst' (see IDC_list_collections). Lowercase underscore form."
+        },
+        "modality": {
+          "type": ["array", "null"],
+          "items": {"type": "string"},
+          "description": "DICOM Modality code(s): CT, MR, PT, SEG, MG, RTSTRUCT, etc."
+        },
+        "body_part_examined": {
+          "type": ["array", "null"],
+          "items": {"type": "string"},
+          "description": "DICOM BodyPartExamined value(s), usually uppercase: BREAST, LUNG, PROSTATE, etc."
+        },
+        "extra_terms": {
+          "type": ["object", "null"],
+          "description": "Advanced: additional IDC term filters mapping a DICOM/index attribute name to a list of values, merged with the other filters."
+        },
+        "analysis_results": {
+          "type": ["string", "null"],
+          "enum": ["include", "exclude", "only", null],
+          "description": "'include' (default) counts both original and AI-derived analysis-result series; 'exclude' keeps original data only; 'only' keeps analysis results only."
+        }
+      }
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "success"},
+            "data": {"type": "object"}
+          },
+          "required": ["status", "data"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "error"},
+            "error": {"type": "string"}
+          },
+          "required": ["status", "error"]
+        }
+      ]
+    },
+    "test_examples": [
+      {"collection_id": ["tcga_brca"]},
+      {"modality": ["MR"], "body_part_examined": ["BREAST"]}
+    ]
+  },
+  {
+    "name": "IDC_get_cohort_manifest",
+    "type": "IDCTool",
+    "description": "List the DICOM series in an IDC cohort defined by filters, paginated. Each series row carries collection_id, PatientID, StudyInstanceUID, SeriesInstanceUID, Modality, SeriesDescription, instanceCount and series_size_MB; the response also carries cohort counts and total_series. Metadata only, no pixel data. At least one filter is required. Use page/page_size to page through results. Example: collection_id=['tcga_brca'], modality=['MR'].",
+    "fields": {
+      "operation": "cohort_manifest"
+    },
+    "parameter": {
+      "type": "object",
+      "required": [],
+      "properties": {
+        "collection_id": {
+          "type": ["array", "null"],
+          "items": {"type": "string"},
+          "description": "IDC collection id(s) such as 'tcga_brca' or 'nlst' (see IDC_list_collections)."
+        },
+        "modality": {
+          "type": ["array", "null"],
+          "items": {"type": "string"},
+          "description": "DICOM Modality code(s): CT, MR, PT, SEG, MG, RTSTRUCT, etc."
+        },
+        "body_part_examined": {
+          "type": ["array", "null"],
+          "items": {"type": "string"},
+          "description": "DICOM BodyPartExamined value(s), usually uppercase: BREAST, LUNG, PROSTATE, etc."
+        },
+        "extra_terms": {
+          "type": ["object", "null"],
+          "description": "Advanced: additional IDC term filters mapping a DICOM/index attribute name to a list of values."
+        },
+        "analysis_results": {
+          "type": ["string", "null"],
+          "enum": ["include", "exclude", "only", null],
+          "description": "'include' (default), 'exclude' (original data only) or 'only' (analysis results only)."
+        },
+        "page": {
+          "type": ["integer", "null"],
+          "description": "Zero-based page index (default 0)."
+        },
+        "page_size": {
+          "type": ["integer", "null"],
+          "description": "Number of series rows per page (default 50)."
+        }
+      }
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "success"},
+            "data": {"type": "object"}
+          },
+          "required": ["status", "data"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "error"},
+            "error": {"type": "string"}
+          },
+          "required": ["status", "error"]
+        }
+      ]
+    },
+    "test_examples": [
+      {"collection_id": ["tcga_brca"], "modality": ["MR"], "page_size": 3}
+    ]
+  }
+]

@@ -29,9 +29,9 @@ msgid ""
 "**Configuration File**: ``europe_pmc_tools.json`` **Tool Type**: Local "
 "**Tools Count**: 1"
 msgstr ""
-"**配置文件**：``europe_pmc_tools.json``  \n"
-"**工具类型**：本地  \n"
-"**工具数量**：1"
+"**配置文件**\\ ：``europe_pmc_tools.json``  \n"
+"**工具类型**\\ ：本地  \n"
+"**工具数量**\\ ：1"
 
 #: ../../tools/europe_pmc_tools.rst:8 34f09a74daef4205ba68d6cc16137c18
 msgid ""
@@ -45,7 +45,7 @@ msgstr "可用工具"
 
 #: ../../tools/europe_pmc_tools.rst:14 81c7f1cd5c8d492bbbdb559f02a7ee7a
 msgid "**EuropePMC_search_articles** (Type: EuropePMCTool)"
-msgstr "**EuropePMC_search_articles**（类型：EuropePMCTool）"
+msgstr "**EuropePMC_search_articles**\\ （类型：EuropePMCTool）"
 
 #: ../../tools/europe_pmc_tools.rst:16 259574efd19a454ea3933b9194c6d6ee
 msgid ""
@@ -63,11 +63,11 @@ msgstr "**工具信息：**"
 
 #: ../../tools/europe_pmc_tools.rst:22 b08630bacf714a1a938d2d16b9292f69
 msgid "**Name**: ``EuropePMC_search_articles``"
-msgstr "**名称**：``EuropePMC_search_articles``"
+msgstr "**名称**\\ ：``EuropePMC_search_articles``"
 
 #: ../../tools/europe_pmc_tools.rst:23 020c5a3255ab4cd3ada6e1ca59f0ae8f
 msgid "**Type**: ``EuropePMCTool``"
-msgstr "**类型**：``EuropePMCTool``"
+msgstr "**类型**\\ ：``EuropePMCTool``"
 
 #: ../../tools/europe_pmc_tools.rst:24 0125857874d8458181db815f6c358c54
 msgid ""
@@ -76,7 +76,7 @@ msgid ""
 "articles with details such as title, abstract, journal, publication year, "
 "and a URL to the full article."
 msgstr ""
-"**描述**：搜索 Europe PMC 上的文章，包括摘要。该工具使用提供的关键词查询 Europe PMC "
+"**描述**\\ ：搜索 Europe PMC 上的文章，包括摘要。该工具使用提供的关键词查询 Europe PMC "
 "网络服务，并返回包含标题、摘要、期刊、出版年份以及完整文章链接等详细信息的文章。"
 
 #: ../../tools/europe_pmc_tools.rst:26 18b3e018872c4496ac215aaf6810af26
@@ -87,13 +87,13 @@ msgstr "**参数：**"
 msgid ""
 "``query`` (string) (required) Search query for Europe PMC. Use keywords "
 "separated by spaces to refine your search."
-msgstr "``query``（字符串）（必填）用于欧洲PMC的搜索查询。使用空格分隔的关键词来优化搜索结果。"
+msgstr "``query``\\ （字符串）（必填）用于欧洲PMC的搜索查询。使用空格分隔的关键词来优化搜索结果。"
 
 #: ../../tools/europe_pmc_tools.rst:31 1e5750f4697948d9860fef1150ee1346
 msgid ""
 "``limit`` (integer) (optional) Number of articles to return. This sets the "
 "maximum number of articles retrieved from Europe PMC."
-msgstr "``limit``（整数）（可选）返回的文章数量。此参数设置从 Europe PMC 检索的文章最大数量。"
+msgstr "``limit``\\ （整数）（可选）返回的文章数量。此参数设置从 Europe PMC 检索的文章最大数量。"
 
 #: ../../tools/europe_pmc_tools.rst:34 7fa05d0ff5844755ba30c250bad52a7a
 msgid "**Example Usage:**"

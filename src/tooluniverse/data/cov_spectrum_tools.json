@@ -1,0 +1,68 @@
+[
+  {
+    "name": "CoVSpectrum_aggregate_prevalence",
+    "type": "CoVSpectrumTool",
+    "description": "Count open SARS-CoV-2 genome samples in CoV-Spectrum (GenSpectrum LAPIS) matching Pango-lineage, mutation, location and date filters, optionally grouped to a prevalence breakdown. Set group_by='date' for a lineage's time trend, 'country'/'division' for geographic spread, or 'pangoLineage' to see which lineages carry a mutation. Lineage names accept a trailing '*' to include sublineages (e.g. 'BA.5*'). Returns rows of {count, <group fields>}. Open GenBank-derived dataset: counts exclude GISAID-only genomes.",
+    "fields": {"operation": "aggregated"},
+    "parameter": {
+      "type": "object",
+      "required": [],
+      "properties": {
+        "pango_lineage": {"type": ["string", "null"], "description": "Pango lineage, e.g. 'BA.5' or 'XBB.1.5'. Add trailing '*' to include sublineages (e.g. 'BA.5*')."},
+        "amino_acid_mutations": {"type": ["string", "null"], "description": "Comma-separated amino-acid mutations to require, e.g. 'S:L452R,S:F486V'. Format gene:fromPosTo."},
+        "nucleotide_mutations": {"type": ["string", "null"], "description": "Comma-separated nucleotide mutations to require, e.g. 'C241T,T670G'."},
+        "country": {"type": ["string", "null"], "description": "Country name, e.g. 'USA', 'Germany'."},
+        "region": {"type": ["string", "null"], "description": "World region, e.g. 'Europe', 'North America'."},
+        "division": {"type": ["string", "null"], "description": "Sub-national division (US state / province), e.g. 'California'."},
+        "date_from": {"type": ["string", "null"], "description": "Earliest sample collection date, YYYY-MM-DD."},
+        "date_to": {"type": ["string", "null"], "description": "Latest sample collection date, YYYY-MM-DD."},
+        "group_by": {"type": ["string", "null"], "description": "Comma-separated grouping fields for the prevalence breakdown. Allowed: date, country, region, division, pangoLineage. Omit for a single total count."},
+        "limit": {"type": ["integer", "null"], "description": "Max rows returned (1-100000). Omit to return all groups; aggregated row order is unspecified, so set this only for ungrouped or well-bounded groupings."}
+      }
+    },
+    "return_schema": {
+      "oneOf": [
+        {"type": "object", "properties": {"status": {"const": "success"}, "data": {"type": "array"}, "metadata": {"type": "object"}}, "required": ["status", "data"]},
+        {"type": "object", "properties": {"status": {"const": "error"}, "error": {"type": "string"}}, "required": ["status", "error"]}
+      ]
+    },
+    "test_examples": [
+      {"pango_lineage": "BA.5*", "country": "USA", "group_by": "date", "date_from": "2022-07-01", "date_to": "2022-07-15"},
+      {"amino_acid_mutations": "S:L452R", "country": "USA", "group_by": "pangoLineage", "limit": 10},
+      {"pango_lineage": "XBB.1.5", "group_by": "country", "limit": 10}
+    ]
+  },
+  {
+    "name": "CoVSpectrum_lineage_mutations",
+    "type": "CoVSpectrumTool",
+    "description": "Get characteristic amino-acid (default) or nucleotide mutations for a SARS-CoV-2 Pango lineage (or any mutation/location/date-filtered sample set) from CoV-Spectrum (GenSpectrum LAPIS). Returns mutations seen in at least min_proportion of covered samples, each with gene, position, from/to residue, proportion, count and coverage. Use mutation_type='nucleotide' for genomic positions. Open GenBank-derived dataset: proportions exclude GISAID-only genomes.",
+    "fields": {"operation": "mutations"},
+    "parameter": {
+      "type": "object",
+      "required": [],
+      "properties": {
+        "pango_lineage": {"type": ["string", "null"], "description": "Pango lineage, e.g. 'BA.5'. Add trailing '*' to include sublineages."},
+        "mutation_type": {"type": ["string", "null"], "description": "'aminoAcid' (default) or 'nucleotide'."},
+        "min_proportion": {"type": ["number", "null"], "description": "Minimum fraction of covered samples carrying the mutation, 0-1 (default 0.8). Use 0 for all observed mutations."},
+        "amino_acid_mutations": {"type": ["string", "null"], "description": "Comma-separated amino-acid mutations to require in the sample set, e.g. 'S:L452R'."},
+        "nucleotide_mutations": {"type": ["string", "null"], "description": "Comma-separated nucleotide mutations to require in the sample set, e.g. 'C241T'."},
+        "country": {"type": ["string", "null"], "description": "Country name, e.g. 'USA'."},
+        "region": {"type": ["string", "null"], "description": "World region, e.g. 'Europe'."},
+        "division": {"type": ["string", "null"], "description": "Sub-national division (US state / province)."},
+        "date_from": {"type": ["string", "null"], "description": "Earliest sample collection date, YYYY-MM-DD."},
+        "date_to": {"type": ["string", "null"], "description": "Latest sample collection date, YYYY-MM-DD."},
+        "limit": {"type": ["integer", "null"], "description": "Max mutations returned (1-1000, default 100)."}
+      }
+    },
+    "return_schema": {
+      "oneOf": [
+        {"type": "object", "properties": {"status": {"const": "success"}, "data": {"type": "array"}, "metadata": {"type": "object"}}, "required": ["status", "data"]},
+        {"type": "object", "properties": {"status": {"const": "error"}, "error": {"type": "string"}}, "required": ["status", "error"]}
+      ]
+    },
+    "test_examples": [
+      {"pango_lineage": "BA.5", "min_proportion": 0.9, "limit": 10},
+      {"pango_lineage": "BA.5", "mutation_type": "nucleotide", "min_proportion": 0.95, "limit": 10}
+    ]
+  }
+]

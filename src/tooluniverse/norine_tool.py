@@ -19,16 +19,76 @@ The public REST API is keyless. The explicit ``/json/`` path segment is
 required to get ``application/json`` (the default routes return HTML).
 """
 
+import os
+import tempfile
 from typing import Any, Dict, List, Optional
 
 import requests
+from requests import certs as _requests_certs
 
 from .base_tool import BaseTool
 from .tool_registry import register_tool
 
 _BASE_URL = "https://bioinfo.cristal.univ-lille.fr/norine/rest"
 _TIMEOUT = 30
-_HEADERS = {"Accept": "application/json"}
+# The server's nginx rejects the default python-requests User-Agent with 403;
+# a browser-like User-Agent is required.
+_HEADERS = {
+    "Accept": "application/json",
+    "User-Agent": (
+        "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
+        "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+    ),
+}
+
+# The Norine host serves a valid certificate (issued by GEANT TLS ECC 1) but
+# omits that intermediate from the TLS handshake, so default verification fails
+# with "unable to get local issuer certificate". Ship the intermediate and
+# verify the full chain against it rather than disabling verification.
+_GEANT_TLS_ECC_1_PEM = """-----BEGIN CERTIFICATE-----
+MIIDNzCCArygAwIBAgIQQv3c4SYWB+Gl5pNaQAFh3TAKBggqhkjOPQQDAzBsMQsw
+CQYDVQQGEwJHUjE3MDUGA1UECgwuSGVsbGVuaWMgQWNhZGVtaWMgYW5kIFJlc2Vh
+cmNoIEluc3RpdHV0aW9ucyBDQTEkMCIGA1UEAwwbSEFSSUNBIFRMUyBFQ0MgUm9v
+dCBDQSAyMDIxMB4XDTI1MDEwMzExMTQyMVoXDTM5MTIzMTExMTQyMFowYDELMAkG
+A1UEBhMCR1IxNzA1BgNVBAoMLkhlbGxlbmljIEFjYWRlbWljIGFuZCBSZXNlYXJj
+aCBJbnN0aXR1dGlvbnMgQ0ExGDAWBgNVBAMMD0dFQU5UIFRMUyBFQ0MgMTB2MBAG
+ByqGSM49AgEGBSuBBAAiA2IABANPWLwh0Za2UqtbLV7/qNRm78zsttgSuvhn73bU
+GtxETsVOEZeMUfMjgHw8EwrsSJI9oj0CgZQFFSEY1NJfcxA/NJiOYJUKPsFbpOrY
+dr0q4g+aBZsXWeh7bMCzx24g/aOCAS0wggEpMBIGA1UdEwEB/wQIMAYBAf8CAQAw
+HwYDVR0jBBgwFoAUyRtTgRL+BNUW0aq8mm+3oJUZbsowTQYIKwYBBQUHAQEEQTA/
+MD0GCCsGAQUFBzAChjFodHRwOi8vY3J0LmhhcmljYS5nci9IQVJJQ0EtVExTLVJv
+b3QtMjAyMS1FQ0MuY2VyMBEGA1UdIAQKMAgwBgYEVR0gADAdBgNVHSUEFjAUBggr
+BgEFBQcDAgYIKwYBBQUHAwEwQgYDVR0fBDswOTA3oDWgM4YxaHR0cDovL2NybC5o
+YXJpY2EuZ3IvSEFSSUNBLVRMUy1Sb290LTIwMjEtRUNDLmNybDAdBgNVHQ4EFgQU
+6ZkGjRcfq/uWGlrIW15dXuzanI8wDgYDVR0PAQH/BAQDAgGGMAoGCCqGSM49BAMD
+A2kAMGYCMQD2M1caaY2OwmthgmANUQg3LBLI0/2LiCdxa2zNq0G59wVzbjEk0cR/
+px52OegIwRACMQCk+iTmBlR6Xfv6igiiaFiPYfN2HfbcYLWbot5DZ2H1b4JVJV+V
+rga7uu50SDG9hf4=
+-----END CERTIFICATE-----
+"""
+
+_CA_BUNDLE_PATH: Optional[str] = None
+
+
+def _ca_bundle() -> str:
+    """Path to the standard CA roots plus the GEANT intermediate Norine omits.
+
+    Uses ``requests.certs.where()`` for the root bundle rather than importing
+    certifi directly: requests (a declared dependency) re-exports the same
+    bundle path, so this keeps full TLS validation without relying on an
+    undeclared transitive import of certifi.
+    """
+    global _CA_BUNDLE_PATH
+    if _CA_BUNDLE_PATH and os.path.exists(_CA_BUNDLE_PATH):
+        return _CA_BUNDLE_PATH
+    fd, path = tempfile.mkstemp(prefix="norine_ca_", suffix=".pem")
+    with os.fdopen(fd, "w") as fh:
+        with open(_requests_certs.where()) as roots:
+            fh.write(roots.read())
+        fh.write("\n")
+        fh.write(_GEANT_TLS_ECC_1_PEM)
+    _CA_BUNDLE_PATH = path
+    return path
 
 
 def _err(message: str, **extra: Any) -> Dict[str, Any]:
@@ -284,7 +344,9 @@ class NorineGetPeptideTool(BaseTool):
             url = f"{_BASE_URL}/name/json/{requests.utils.quote(name, safe='')}"
 
         try:
-            resp = requests.get(url, headers=_HEADERS, timeout=_TIMEOUT)
+            resp = requests.get(
+                url, headers=_HEADERS, timeout=_TIMEOUT, verify=_ca_bundle()
+            )
         except requests.exceptions.RequestException as exc:
             return _err(f"Request to Norine failed: {exc}", url=url)
 

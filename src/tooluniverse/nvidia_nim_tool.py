@@ -44,21 +44,27 @@ class NvidiaNIMTool(BaseTool):
     Provides unified access to 16 NVIDIA cloud-hosted healthcare AI APIs:
 
     Structure Prediction:
+
     - AlphaFold2, AlphaFold2-Multimer, ESMFold, OpenFold2, OpenFold3, Boltz2
 
     Protein Design:
+
     - ProteinMPNN, RFdiffusion
 
     Molecular Tools:
+
     - DiffDock, GenMol, MolMIM
 
     Genomics:
+
     - Evo2-40B, MSA-Search, ESM2-650M
 
     Medical Imaging:
+
     - MAISI, Vista3D
 
     Configuration fields:
+
     - endpoint: API endpoint path (relative to base URL); may contain {placeholder}
       segments filled from path_params (e.g. "arc/{model}/generate")
     - path_params: {name: default} map for templated endpoint segments; the value
@@ -424,6 +430,7 @@ class NvidiaNIMTool(BaseTool):
         Upload a file to NVIDIA's asset storage for tools that require staged inputs (e.g., DiffDock).
 
         This implements the NVCF asset upload pattern:
+
         1. POST to assets API to get an upload URL and asset ID
         2. PUT the file content to the upload URL
         3. Return the asset ID to be used in the main API request
@@ -541,6 +548,7 @@ class NvidiaNIMTool(BaseTool):
 
         Returns:
             Dictionary containing:
+
             - status: "success" or error information
             - data: API response data
             - Additional fields based on response type

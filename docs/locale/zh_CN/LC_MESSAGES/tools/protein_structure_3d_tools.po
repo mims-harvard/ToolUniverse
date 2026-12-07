@@ -31,14 +31,14 @@ msgid ""
 "**Configuration File**: ``protein_structure_3d_tools.json`` **Tool Type**: "
 "Local **Tools Count**: 1"
 msgstr ""
-"**配置文件**: ``protein_structure_3d_tools.json`` **工具类型**: 本地 **工具数量**: 1"
+"**配置文件**: ``protein_structure_3d_tools.json`` **\\ 工具类型**: 本地 **\\ 工具数量**: 1"
 
 #: ../../tools/protein_structure_3d_tools.rst:8
 #: ac2022f543d84f75b5a36334a4726987
 msgid ""
 "This page contains all tools defined in the "
 "``protein_structure_3d_tools.json`` configuration file."
-msgstr "此页面包含在``protein_structure_3d_tools.json``配置文件中定义的所有工具。"
+msgstr "此页面包含在``protein_structure_3d_tools.json``\\ 配置文件中定义的所有工具。"
 
 #: ../../tools/protein_structure_3d_tools.rst:11
 #: a0458df81b834cbebbb70067742cb597
@@ -48,7 +48,7 @@ msgstr "可用工具"
 #: ../../tools/protein_structure_3d_tools.rst:14
 #: ac7b87dbcc3b49139767908f8286bb1c
 msgid "**visualize_protein_structure_3d** (Type: ProteinStructure3DTool)"
-msgstr "**visualize_protein_structure_3d**（类型：ProteinStructure3DTool）"
+msgstr "**visualize_protein_structure_3d**\\ （类型：ProteinStructure3DTool）"
 
 #: ../../tools/protein_structure_3d_tools.rst:16
 #: ea7cd8abbdc1448ea31447c06a377c27
@@ -83,7 +83,7 @@ msgid ""
 " IDs, PDB file content, and various visualization styles including cartoon, "
 "surface, and stick representations."
 msgstr ""
-"**描述**：使用 py3Dmol 可视化 3D 蛋白质结构。支持 PDB ID、PDB 文件内容以及多种可视化样式，包括卡通、表面和棒状表示。"
+"**描述**\\ ：使用 py3Dmol 可视化 3D 蛋白质结构。支持 PDB ID、PDB 文件内容以及多种可视化样式，包括卡通、表面和棒状表示。"
 
 #: ../../tools/protein_structure_3d_tools.rst:26
 #: 3775ecfd6e75410cad38e2f05852c838
@@ -95,7 +95,7 @@ msgstr "**参数：**"
 msgid ""
 "``pdb_id`` (string) (required) PDB identifier (e.g., '1CRN', '7CGO'). Either"
 " pdb_id or pdb_content must be provided."
-msgstr "``pdb_id``（字符串）（必填）PDB标识符（例如：'1CRN'，'7CGO'）。必须提供pdb_id或pdb_content之一。"
+msgstr "``pdb_id``\\ （字符串）（必填）PDB标识符（例如：'1CRN'，'7CGO'）。必须提供pdb_id或pdb_content之一。"
 
 #: ../../tools/protein_structure_3d_tools.rst:31
 #: b8dc136065dc4473a220f21489aadb38
@@ -103,39 +103,39 @@ msgid ""
 "``pdb_content`` (string) (required) Raw PDB file content as string. Either "
 "pdb_id or pdb_content must be provided."
 msgstr ""
-"``pdb_content``（字符串）（必填）作为字符串的原始 PDB 文件内容。必须提供 pdb_id 或 pdb_content 之一。"
+"``pdb_content``\\ （字符串）（必填）作为字符串的原始 PDB 文件内容。必须提供 pdb_id 或 pdb_content 之一。"
 
 #: ../../tools/protein_structure_3d_tools.rst:34
 #: c0e3593808444ba3a0c737a170a40a79
 msgid "``style`` (string) (optional) Visualization style"
-msgstr "``style``（字符串）（可选）可视化样式"
+msgstr "``style``\\ （字符串）（可选）可视化样式"
 
 #: ../../tools/protein_structure_3d_tools.rst:37
 #: d010d4cd53824021b5e24bb160fc4c9b
 msgid "``color_scheme`` (string) (optional) Color scheme for the structure"
-msgstr "``color_scheme``（字符串）（可选）结构的配色方案"
+msgstr "``color_scheme``\\ （字符串）（可选）结构的配色方案"
 
 #: ../../tools/protein_structure_3d_tools.rst:40
 #: 8e0df1155ba9416291935dfb0c412b27
 msgid "``width`` (integer) (optional) Width of the visualization in pixels"
-msgstr "``width``（整数）（可选）可视化的宽度，单位为像素"
+msgstr "``width``\\ （整数）（可选）可视化的宽度，单位为像素"
 
 #: ../../tools/protein_structure_3d_tools.rst:43
 #: 02b3c064affa435f84129a7e410f9e31
 msgid "``height`` (integer) (optional) Height of the visualization in pixels"
-msgstr "``height``（整数）（可选）可视化的高度，单位为像素"
+msgstr "``height``\\ （整数）（可选）可视化的高度，单位为像素"
 
 #: ../../tools/protein_structure_3d_tools.rst:46
 #: 91395e607236448e94a4fa4fbaa04eab
 msgid ""
 "``show_sidechains`` (boolean) (optional) Whether to show sidechain atoms"
-msgstr "``show_sidechains``（布尔值）（可选）是否显示侧链原子"
+msgstr "``show_sidechains``\\ （布尔值）（可选）是否显示侧链原子"
 
 #: ../../tools/protein_structure_3d_tools.rst:49
 #: ee3c8f82ee3546f6aa6ef3395d45ccaa
 msgid ""
 "``show_surface`` (boolean) (optional) Whether to show molecular surface"
-msgstr "``show_surface``（布尔值）（可选）是否显示分子表面"
+msgstr "``show_surface``\\ （布尔值）（可选）是否显示分子表面"
 
 #: ../../tools/protein_structure_3d_tools.rst:52
 #: 2a72e40b10ee4810bb67d4c848ed914d

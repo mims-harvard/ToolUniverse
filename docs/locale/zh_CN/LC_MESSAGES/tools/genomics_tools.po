@@ -29,9 +29,9 @@ msgid ""
 "**Configuration File**: ``packages/genomics_tools.json`` **Tool Type**: "
 "Local **Tools Count**: 20"
 msgstr ""
-"**配置文件**：``packages/genomics_tools.json``  \n"
-"**工具类型**：本地  \n"
-"**工具数量**：20"
+"**配置文件**\\ ：``packages/genomics_tools.json``  \n"
+"**工具类型**\\ ：本地  \n"
+"**工具数量**\\ ：20"
 
 #: ../../tools/genomics_tools.rst:8 83e4b1a38cfb4986bce4eec0413a4d23
 msgid ""
@@ -45,7 +45,7 @@ msgstr "可用工具"
 
 #: ../../tools/genomics_tools.rst:14 9f9d1f6156c648d3965be3bd3eac2796
 msgid "**get_arboreto_info** (Type: PackageTool)"
-msgstr "**get_arboreto_info**（类型：PackageTool）"
+msgstr "**get_arboreto_info**\\ （类型：PackageTool）"
 
 #: ../../tools/genomics_tools.rst:16 2c54c8bbb4154d26a43f5cf0b0c5d842
 msgid ""
@@ -82,7 +82,7 @@ msgstr "**工具信息：**"
 
 #: ../../tools/genomics_tools.rst:22 3ca356c7daa040b0932514532a115d5c
 msgid "**Name**: ``get_arboreto_info``"
-msgstr "**名称**：``get_arboreto_info``"
+msgstr "**名称**\\ ：``get_arboreto_info``"
 
 #: ../../tools/genomics_tools.rst:23 ../../tools/genomics_tools.rst:54
 #: ../../tools/genomics_tools.rst:85 ../../tools/genomics_tools.rst:116
@@ -105,13 +105,13 @@ msgstr "**名称**：``get_arboreto_info``"
 #: ed7d32d24e3841f6a77fd99118f4590d f34f2d8e8209409eb7905aa25d08e08e
 #: f88edb1b5bee4aff83ae4e347ed0dd91 fee6d067b87f4a64ae12f659891959e8
 msgid "**Type**: ``PackageTool``"
-msgstr "**类型**：``PackageTool``"
+msgstr "**类型**\\ ：``PackageTool``"
 
 #: ../../tools/genomics_tools.rst:24 0b648f1f00fd4e7989c164f560251af0
 msgid ""
 "**Description**: Get comprehensive information about Arboreto – gene "
 "regulatory network inference"
-msgstr "**描述**：获取关于 Arboreto 的全面信息——基因调控网络推断"
+msgstr "**描述**\\ ：获取关于 Arboreto 的全面信息——基因调控网络推断"
 
 #: ../../tools/genomics_tools.rst:26 ../../tools/genomics_tools.rst:57
 #: ../../tools/genomics_tools.rst:88 ../../tools/genomics_tools.rst:119
@@ -140,7 +140,7 @@ msgstr "**参数：**"
 msgid ""
 "``info_type`` (string) (required) Type of information to retrieve about "
 "Arboreto"
-msgstr "``info_type``（字符串）（必填）要检索的关于 Arboreto 的信息类型"
+msgstr "``info_type``\\ （字符串）（必填）要检索的关于 Arboreto 的信息类型"
 
 #: ../../tools/genomics_tools.rst:31 ../../tools/genomics_tools.rst:62
 #: ../../tools/genomics_tools.rst:93 ../../tools/genomics_tools.rst:124
@@ -167,7 +167,7 @@ msgstr "**示例用法：**"
 
 #: ../../tools/genomics_tools.rst:45 cfe7edd2318640e8b4b35743bde1c6ef
 msgid "**get_cellxgene_census_info** (Type: PackageTool)"
-msgstr "**get_cellxgene_census_info**（类型：PackageTool）"
+msgstr "**get_cellxgene_census_info**\\ （类型：PackageTool）"
 
 #: ../../tools/genomics_tools.rst:47 0e47c11fb88d4ad09ebd86eede19e378
 msgid ""
@@ -187,17 +187,17 @@ msgstr "**名称**: ``get_cellxgene_census_info``"
 msgid ""
 "**Description**: Get comprehensive information about cellxgene-census – "
 "access to the CELLxGENE Census single-cell data"
-msgstr "**描述**：获取有关 cellxgene-census 的全面信息——访问 CELLxGENE Census 单细胞数据"
+msgstr "**描述**\\ ：获取有关 cellxgene-census 的全面信息——访问 CELLxGENE Census 单细胞数据"
 
 #: ../../tools/genomics_tools.rst:59 cb06a359b0ac449aaf68a542e2826d74
 msgid ""
 "``info_type`` (string) (required) Type of information to retrieve about "
 "cellxgene-census"
-msgstr "``info_type``（字符串）（必填）要检索的有关 cellxgene-census 的信息类型"
+msgstr "``info_type``\\ （字符串）（必填）要检索的有关 cellxgene-census 的信息类型"
 
 #: ../../tools/genomics_tools.rst:76 a36a73af32c6433f9f6ea19b164bfa8e
 msgid "**get_clair3_info** (Type: PackageTool)"
-msgstr "**get_clair3_info**（类型：PackageTool）"
+msgstr "**get_clair3_info**\\ （类型：PackageTool）"
 
 #: ../../tools/genomics_tools.rst:78 4eb2209c53de42ed8342f5f8487c2edc
 msgid ""
@@ -217,17 +217,17 @@ msgstr "**名称**: ``get_clair3_info``"
 msgid ""
 "**Description**: Get comprehensive information about Clair3 – variant "
 "calling for long-read sequencing"
-msgstr "**描述**：获取关于Clair3的全面信息——适用于长读长测序的变异检测"
+msgstr "**描述**\\ ：获取关于Clair3的全面信息——适用于长读长测序的变异检测"
 
 #: ../../tools/genomics_tools.rst:90 e0a065a2f68b45c8b3b7e7318f6fa297
 msgid ""
 "``info_type`` (string) (required) Type of information to retrieve about "
 "Clair3"
-msgstr "``info_type``（字符串）（必填）关于 Clair3 要检索的信息类型"
+msgstr "``info_type``\\ （字符串）（必填）关于 Clair3 要检索的信息类型"
 
 #: ../../tools/genomics_tools.rst:107 700412a001454cf596fa94accce4ae1f
 msgid "**get_cyvcf2_info** (Type: PackageTool)"
-msgstr "**get_cyvcf2_info**（类型：PackageTool）"
+msgstr "**get_cyvcf2_info**\\ （类型：PackageTool）"
 
 #: ../../tools/genomics_tools.rst:109 9da715afa79643be802f8b4f82ded778
 msgid "Get comprehensive information about cyvcf2 – fast VCF/BCF file processing"
@@ -245,7 +245,7 @@ msgstr "**名称**: ``get_cyvcf2_info``"
 msgid ""
 "**Description**: Get comprehensive information about cyvcf2 – fast "
 "VCF/BCF file processing"
-msgstr "**描述**：获取关于 cyvcf2 的全面信息——快速处理 VCF/BCF 文件"
+msgstr "**描述**\\ ：获取关于 cyvcf2 的全面信息——快速处理 VCF/BCF 文件"
 
 #: ../../tools/genomics_tools.rst:121 ../../tools/genomics_tools.rst:183
 #: ../../tools/genomics_tools.rst:303 ../../tools/genomics_tools.rst:394
@@ -260,11 +260,11 @@ msgstr "**描述**：获取关于 cyvcf2 的全面信息——快速处理 VCF/B
 msgid ""
 "``include_examples`` (boolean) (required) Whether to include usage "
 "examples and quick start guide"
-msgstr "``include_examples``（布尔值）（可选）是否包含使用示例和快速入门指南"
+msgstr "``include_examples``\\ （布尔值）（可选）是否包含使用示例和快速入门指南"
 
 #: ../../tools/genomics_tools.rst:138 ede97b5ec1ed4f4eb81110ca781e20d4
 msgid "**get_deeptools_info** (Type: PackageTool)"
-msgstr "**get_deeptools_info**（类型：PackageTool）"
+msgstr "**get_deeptools_info**\\ （类型：PackageTool）"
 
 #: ../../tools/genomics_tools.rst:140 3aef3980d2cb4831a4ac52582f0c7b76
 msgid ""
@@ -278,23 +278,23 @@ msgstr "get_deeptools_info 工具规格说明"
 
 #: ../../tools/genomics_tools.rst:146 dbd77ec5da4b435984cde7965ef1368c
 msgid "**Name**: ``get_deeptools_info``"
-msgstr "**名称**：``get_deeptools_info``"
+msgstr "**名称**\\ ：``get_deeptools_info``"
 
 #: ../../tools/genomics_tools.rst:148 3e5bc3bd7b3441d8a71013120fc3b6a0
 msgid ""
 "**Description**: Get comprehensive information about deepTools – deep "
 "sequencing data processing"
-msgstr "**描述**：获取关于 deepTools —— 深度测序数据处理的全面信息"
+msgstr "**描述**\\ ：获取关于 deepTools —— 深度测序数据处理的全面信息"
 
 #: ../../tools/genomics_tools.rst:152 4d8b43e5d3ff493da9f420815e535aa3
 msgid ""
 "``info_type`` (string) (required) Type of information to retrieve about "
 "deepTools"
-msgstr "``info_type``（字符串）（必填）要检索的关于 deepTools 的信息类型"
+msgstr "``info_type``\\ （字符串）（必填）要检索的关于 deepTools 的信息类型"
 
 #: ../../tools/genomics_tools.rst:169 093102f6e3d84ec19a47e486ae9892d1
 msgid "**get_gseapy_info** (Type: PackageTool)"
-msgstr "**get_gseapy_info**（类型：PackageTool）"
+msgstr "**get_gseapy_info**\\ （类型：PackageTool）"
 
 #: ../../tools/genomics_tools.rst:171 3b84b379d97f44ac8d8da2b9c97f6039
 msgid ""
@@ -308,17 +308,17 @@ msgstr "get_gseapy_info 工具规格说明"
 
 #: ../../tools/genomics_tools.rst:177 6020c62427954e07b31acac0c69bf9a2
 msgid "**Name**: ``get_gseapy_info``"
-msgstr "**名称**：``get_gseapy_info``"
+msgstr "**名称**\\ ：``get_gseapy_info``"
 
 #: ../../tools/genomics_tools.rst:179 cb0f73af93ea4454ab0d92b7b3793725
 msgid ""
 "**Description**: Get comprehensive information about GSEApy – Gene Set "
 "Enrichment Analysis in Python"
-msgstr "**描述**：获取关于 GSEApy —— Python 中的基因集富集分析的全面信息"
+msgstr "**描述**\\ ：获取关于 GSEApy —— Python 中的基因集富集分析的全面信息"
 
 #: ../../tools/genomics_tools.rst:200 a7eb284af5eb4aa09b1366043bb746b4
 msgid "**get_jcvi_info** (Type: PackageTool)"
-msgstr "**get_jcvi_info**（类型：PackageTool）"
+msgstr "**get_jcvi_info**\\ （类型：PackageTool）"
 
 #: ../../tools/genomics_tools.rst:202 ab1cdc36fd0f47f89eeef1fb1f4433e6
 msgid ""
@@ -332,23 +332,23 @@ msgstr "get_jcvi_info 工具规格说明"
 
 #: ../../tools/genomics_tools.rst:208 1babbc62a67f46cb96f3d2b39ae5e1be
 msgid "**Name**: ``get_jcvi_info``"
-msgstr "**名称**：``get_jcvi_info``"
+msgstr "**名称**\\ ：``get_jcvi_info``"
 
 #: ../../tools/genomics_tools.rst:210 18ab38ca1f8640ddaf29d21c1da07e35
 msgid ""
 "**Description**: Get comprehensive information about JCVI – genome "
 "assembly and comparative genomics"
-msgstr "**描述**：获取关于JCVI——基因组组装与比较基因组学的全面信息"
+msgstr "**描述**\\ ：获取关于JCVI——基因组组装与比较基因组学的全面信息"
 
 #: ../../tools/genomics_tools.rst:214 104f06d418404f25bb18fdc323401ee9
 msgid ""
 "``info_type`` (string) (required) Type of information to retrieve about "
 "JCVI"
-msgstr "``info_type``（字符串）（必填） 要检索的关于 JCVI 的信息类型"
+msgstr "``info_type``\\ （字符串）（必填） 要检索的关于 JCVI 的信息类型"
 
 #: ../../tools/genomics_tools.rst:231 9448a1b828ad460884417adcf8f442fe
 msgid "**get_kipoiseq_info** (Type: PackageTool)"
-msgstr "**get_kipoiseq_info**（类型：PackageTool）"
+msgstr "**get_kipoiseq_info**\\ （类型：PackageTool）"
 
 #: ../../tools/genomics_tools.rst:233 36567d0bb6414a119e456450f950635b
 msgid ""
@@ -362,13 +362,13 @@ msgstr "get_kipoiseq_info 工具规格说明"
 
 #: ../../tools/genomics_tools.rst:239 494da5c511cb4f75aea04e17d21a7ba2
 msgid "**Name**: ``get_kipoiseq_info``"
-msgstr "**名称**：``get_kipoiseq_info``"
+msgstr "**名称**\\ ：``get_kipoiseq_info``"
 
 #: ../../tools/genomics_tools.rst:241 48eda1f41b8c4f54bf7018e9e33b6212
 msgid ""
 "**Description**: Get information about the kipoiseq package. Kipoi "
 "sequence utilities for genomics deep learning"
-msgstr "**描述**：获取有关 kipoiseq 软件包的信息。Kipoi 序列工具集，适用于基因组学深度学习。"
+msgstr "**描述**\\ ：获取有关 kipoiseq 软件包的信息。Kipoi 序列工具集，适用于基因组学深度学习。"
 
 #: ../../tools/genomics_tools.rst:245 ../../tools/genomics_tools.rst:274
 #: ../../tools/genomics_tools.rst:365 ../../tools/genomics_tools.rst:425
@@ -380,7 +380,7 @@ msgstr "无需参数。"
 
 #: ../../tools/genomics_tools.rst:260 bff8733a465640079f5b9b6c0ee735d3
 msgid "**get_poretools_info** (Type: PackageTool)"
-msgstr "**get_poretools_info**（类型：PackageTool）"
+msgstr "**get_poretools_info**\\ （类型：PackageTool）"
 
 #: ../../tools/genomics_tools.rst:262 dda2733729c54f0b801fd18836eb910b
 msgid "Get information about the poretools package. Python package: poretools"
@@ -392,17 +392,17 @@ msgstr "get_poretools_info 工具规格说明"
 
 #: ../../tools/genomics_tools.rst:268 1697bf02bf70402c9c7d24c1071205a2
 msgid "**Name**: ``get_poretools_info``"
-msgstr "**名称**：``get_poretools_info``"
+msgstr "**名称**\\ ：``get_poretools_info``"
 
 #: ../../tools/genomics_tools.rst:270 a60b50a7d6734e038723c6d434b0c11a
 msgid ""
 "**Description**: Get information about the poretools package. Python "
 "package: poretools"
-msgstr "**描述**：获取有关 poretools 包的信息。Python 包：poretools"
+msgstr "**描述**\\ ：获取有关 poretools 包的信息。Python 包：poretools"
 
 #: ../../tools/genomics_tools.rst:289 c47a32401a154f978520f4b02ca745f9
 msgid "**get_pybedtools_info** (Type: PackageTool)"
-msgstr "**get_pybedtools_info**（类型：PackageTool）"
+msgstr "**get_pybedtools_info**\\ （类型：PackageTool）"
 
 #: ../../tools/genomics_tools.rst:291 53590d8d9b004157ad57740f0ce320c1
 msgid ""
@@ -416,17 +416,17 @@ msgstr "get_pybedtools_info 工具规格说明"
 
 #: ../../tools/genomics_tools.rst:297 6fb848fe670e489da733c96d2e0e2b7a
 msgid "**Name**: ``get_pybedtools_info``"
-msgstr "**名称**：``get_pybedtools_info``"
+msgstr "**名称**\\ ：``get_pybedtools_info``"
 
 #: ../../tools/genomics_tools.rst:299 29a8de21f68b4c19909d895534c2571d
 msgid ""
 "**Description**: Get comprehensive information about pybedtools – Python "
 "wrapper for BEDTools"
-msgstr "**描述**：获取有关 pybedtools 的全面信息 —— BEDTools 的 Python 封装器"
+msgstr "**描述**\\ ：获取有关 pybedtools 的全面信息 —— BEDTools 的 Python 封装器"
 
 #: ../../tools/genomics_tools.rst:320 f1e330c013fb4ec1933c80d77718594c
 msgid "**get_pydeseq2_info** (Type: PackageTool)"
-msgstr "**get_pydeseq2_info**（类型：PackageTool）"
+msgstr "**get_pydeseq2_info**\\ （类型：PackageTool）"
 
 #: ../../tools/genomics_tools.rst:322 dd9d8989dc61461382a5b9538b555431
 msgid ""
@@ -440,23 +440,23 @@ msgstr "get_pydeseq2_info 工具规格说明"
 
 #: ../../tools/genomics_tools.rst:328 67c5b06f79c1448bb4941fd58de40894
 msgid "**Name**: ``get_pydeseq2_info``"
-msgstr "**名称**：``get_pydeseq2_info``"
+msgstr "**名称**\\ ：``get_pydeseq2_info``"
 
 #: ../../tools/genomics_tools.rst:330 e3d28c50f04345ccad7705de86e6c99d
 msgid ""
 "**Description**: Get comprehensive information about PyDESeq2 – RNA-seq "
 "differential expression analysis"
-msgstr "**描述**：获取关于 PyDESeq2 —— RNA 测序差异表达分析的全面信息"
+msgstr "**描述**\\ ：获取关于 PyDESeq2 —— RNA 测序差异表达分析的全面信息"
 
 #: ../../tools/genomics_tools.rst:334 44f92ac1ab2a4af7b7c4f40dae6df7bd
 msgid ""
 "``info_type`` (string) (required) Type of information to retrieve about "
 "PyDESeq2"
-msgstr "``info_type``（字符串）（必填）要检索的关于 PyDESeq2 的信息类型"
+msgstr "``info_type``\\ （字符串）（必填）要检索的关于 PyDESeq2 的信息类型"
 
 #: ../../tools/genomics_tools.rst:351 fd98cf68d2d94a5b88c65444715ee443
 msgid "**get_pyensembl_info** (Type: PackageTool)"
-msgstr "**get_pyensembl_info**（类型：PackageTool）"
+msgstr "**get_pyensembl_info**\\ （类型：PackageTool）"
 
 #: ../../tools/genomics_tools.rst:353 777da0d6ef464c67885c259bb0a13339
 msgid ""
@@ -470,17 +470,17 @@ msgstr "get_pyensembl_info 工具规格说明"
 
 #: ../../tools/genomics_tools.rst:359 8e3de5f4a81b417885dfcf41de32d2ac
 msgid "**Name**: ``get_pyensembl_info``"
-msgstr "**名称**：``get_pyensembl_info``"
+msgstr "**名称**\\ ：``get_pyensembl_info``"
 
 #: ../../tools/genomics_tools.rst:361 3ab42cc49df34f17b38ab741914fdabd
 msgid ""
 "**Description**: Get information about the pyensembl package. Python "
 "interface to Ensembl reference genome metadata"
-msgstr "**描述**：获取关于 pyensembl 包的信息。Python 接口，用于访问 Ensembl 参考基因组元数据。"
+msgstr "**描述**\\ ：获取关于 pyensembl 包的信息。Python 接口，用于访问 Ensembl 参考基因组元数据。"
 
 #: ../../tools/genomics_tools.rst:380 9d82d5afa6e84025b4f2af8fdd8f64c5
 msgid "**get_pyfaidx_info** (Type: PackageTool)"
-msgstr "**get_pyfaidx_info**（类型：PackageTool）"
+msgstr "**get_pyfaidx_info**\\ （类型：PackageTool）"
 
 #: ../../tools/genomics_tools.rst:382 04b0bcd1f0a14449a5c957a4df977c68
 msgid ""
@@ -494,17 +494,17 @@ msgstr "get_pyfaidx_info 工具规范"
 
 #: ../../tools/genomics_tools.rst:388 5f62636a4cdb4b9fadb870a647a06550
 msgid "**Name**: ``get_pyfaidx_info``"
-msgstr "**名称**：``get_pyfaidx_info``"
+msgstr "**名称**\\ ：``get_pyfaidx_info``"
 
 #: ../../tools/genomics_tools.rst:390 eb1d686c429244e4b3e10581e1f02b6b
 msgid ""
 "**Description**: Get comprehensive information about pyfaidx – efficient "
 "FASTA file indexing and random access"
-msgstr "**描述**：获取关于 pyfaidx 的全面信息——高效的 FASTA 文件索引和随机访问工具"
+msgstr "**描述**\\ ：获取关于 pyfaidx 的全面信息——高效的 FASTA 文件索引和随机访问工具"
 
 #: ../../tools/genomics_tools.rst:411 274c22aab3df42c1a946c6a867fd1e70
 msgid "**get_pyfasta_info** (Type: PackageTool)"
-msgstr "**get_pyfasta_info**（类型：PackageTool）"
+msgstr "**get_pyfasta_info**\\ （类型：PackageTool）"
 
 #: ../../tools/genomics_tools.rst:413 7e0ae578092c4211b9110dab00bfe638
 msgid ""
@@ -518,17 +518,17 @@ msgstr "get_pyfasta_info 工具规格说明"
 
 #: ../../tools/genomics_tools.rst:419 3ee019f2d889498599ca0696e48db351
 msgid "**Name**: ``get_pyfasta_info``"
-msgstr "**名称**：``get_pyfasta_info``"
+msgstr "**名称**\\ ：``get_pyfasta_info``"
 
 #: ../../tools/genomics_tools.rst:421 962d252c3b404b2a9f4042ecbd7e77ca
 msgid ""
 "**Description**: Get information about the pyfasta package. Python "
 "library for efficient random access to fasta subsequences"
-msgstr "**描述**：获取有关 pyfasta 包的信息。该 Python 库用于高效随机访问 fasta 子序列。"
+msgstr "**描述**\\ ：获取有关 pyfasta 包的信息。该 Python 库用于高效随机访问 fasta 子序列。"
 
 #: ../../tools/genomics_tools.rst:440 1772c05df1e24f04a6f693901779d7fd
 msgid "**get_pyliftover_info** (Type: PackageTool)"
-msgstr "**get_pyliftover_info**（类型：PackageTool）"
+msgstr "**get_pyliftover_info**\\ （类型：PackageTool）"
 
 #: ../../tools/genomics_tools.rst:442 8c37124004454a9ca8d4770e9af0e611
 msgid ""
@@ -542,17 +542,17 @@ msgstr "get_pyliftover_info 工具规格说明"
 
 #: ../../tools/genomics_tools.rst:448 9ef1d794aac14e8889ebbb4a45202827
 msgid "**Name**: ``get_pyliftover_info``"
-msgstr "**名称**：``get_pyliftover_info``"
+msgstr "**名称**\\ ：``get_pyliftover_info``"
 
 #: ../../tools/genomics_tools.rst:450 bf68a7b6fb2148f7a9960844c4e11b47
 msgid ""
 "**Description**: Get comprehensive information about PyLiftover – genomic"
 " coordinate conversion between assemblies"
-msgstr "**描述**：获取关于 PyLiftover 的全面信息——基因组坐标在不同组装版本之间的转换"
+msgstr "**描述**\\ ：获取关于 PyLiftover 的全面信息——基因组坐标在不同组装版本之间的转换"
 
 #: ../../tools/genomics_tools.rst:471 5abb76cae02b432d9f8466f51660c09a
 msgid "**get_pyranges_info** (Type: PackageTool)"
-msgstr "**get_pyranges_info**（类型：PackageTool）"
+msgstr "**get_pyranges_info**\\ （类型：PackageTool）"
 
 #: ../../tools/genomics_tools.rst:473 2abc9e46aa3f41409c11090e21253b7a
 msgid ""
@@ -566,17 +566,17 @@ msgstr "get_pyranges_info 工具规格说明"
 
 #: ../../tools/genomics_tools.rst:479 60c86ca3badf43f8a0f39e18d1ac03ad
 msgid "**Name**: ``get_pyranges_info``"
-msgstr "**名称**：``get_pyranges_info``"
+msgstr "**名称**\\ ：``get_pyranges_info``"
 
 #: ../../tools/genomics_tools.rst:481 e3c76ac3d5c24cd4a9cc53255a3ee02e
 msgid ""
 "**Description**: Get comprehensive information about PyRanges – efficient"
 " genomic interval operations"
-msgstr "**描述**：获取关于 PyRanges 的全面信息——高效的基因组区间操作工具"
+msgstr "**描述**\\ ：获取关于 PyRanges 的全面信息——高效的基因组区间操作工具"
 
 #: ../../tools/genomics_tools.rst:502 fc8e446643ba47449eb31ff4da5e5d6a
 msgid "**get_pysam_info** (Type: PackageTool)"
-msgstr "**get_pysam_info**（类型：PackageTool）"
+msgstr "**get_pysam_info**\\ （类型：PackageTool）"
 
 #: ../../tools/genomics_tools.rst:504 657f30c6a1e8407ab3fe98933e7d9124
 msgid ""
@@ -590,17 +590,17 @@ msgstr "get_pysam_info 工具规范"
 
 #: ../../tools/genomics_tools.rst:510 86849ee87c31450192310be0e11bbceb
 msgid "**Name**: ``get_pysam_info``"
-msgstr "**名称**：``get_pysam_info``"
+msgstr "**名称**\\ ：``get_pysam_info``"
 
 #: ../../tools/genomics_tools.rst:512 b3e21dc7f493481cb955889b43907baa
 msgid ""
 "**Description**: Get comprehensive information about pysam – interface to"
 " SAM/BAM/CRAM files"
-msgstr "**描述**：获取关于 pysam 的全面信息——用于操作 SAM/BAM/CRAM 文件的接口"
+msgstr "**描述**\\ ：获取关于 pysam 的全面信息——用于操作 SAM/BAM/CRAM 文件的接口"
 
 #: ../../tools/genomics_tools.rst:533 939803f29cdc469daa57924bed9c3617
 msgid "**get_pyvcf_info** (Type: PackageTool)"
-msgstr "**get_pyvcf_info**（类型：PackageTool）"
+msgstr "**get_pyvcf_info**\\ （类型：PackageTool）"
 
 #: ../../tools/genomics_tools.rst:535 489c8c3567bc4feda97b9efe11a5fb7a
 msgid ""
@@ -614,17 +614,17 @@ msgstr "get_pyvcf_info 工具规格说明"
 
 #: ../../tools/genomics_tools.rst:541 b9c33b4256f142728e9ec637feabf5b1
 msgid "**Name**: ``get_pyvcf_info``"
-msgstr "**名称**：``get_pyvcf_info``"
+msgstr "**名称**\\ ：``get_pyvcf_info``"
 
 #: ../../tools/genomics_tools.rst:543 50b7c29ad9a34da791557d9e5ccb4fee
 msgid ""
 "**Description**: Get information about the pyvcf package. Python library "
 "for parsing and manipulating VCF files"
-msgstr "**描述**：获取有关 pyvcf 包的信息。用于解析和操作 VCF 文件的 Python 库。"
+msgstr "**描述**\\ ：获取有关 pyvcf 包的信息。用于解析和操作 VCF 文件的 Python 库。"
 
 #: ../../tools/genomics_tools.rst:562 ac0c39a5a8ec42ceaaf5c909d7b9bdc5
 msgid "**get_reportlab_info** (Type: PackageTool)"
-msgstr "**get_reportlab_info**（类型：PackageTool）"
+msgstr "**get_reportlab_info**\\ （类型：PackageTool）"
 
 #: ../../tools/genomics_tools.rst:564 7c98552d42e641e7a7a4a69499e01275
 msgid "Get comprehensive information about ReportLab – PDF generation library"
@@ -636,17 +636,17 @@ msgstr "get_reportlab_info 工具规格说明"
 
 #: ../../tools/genomics_tools.rst:570 65ff76e1a79f48f6ba61d3ef16d63c1f
 msgid "**Name**: ``get_reportlab_info``"
-msgstr "**名称**：``get_reportlab_info``"
+msgstr "**名称**\\ ：``get_reportlab_info``"
 
 #: ../../tools/genomics_tools.rst:572 50ed23e2a0554ec096653a8da7f60cd6
 msgid ""
 "**Description**: Get comprehensive information about ReportLab – PDF "
 "generation library"
-msgstr "**描述**：获取关于 ReportLab —— PDF 生成库的全面信息"
+msgstr "**描述**\\ ：获取关于 ReportLab —— PDF 生成库的全面信息"
 
 #: ../../tools/genomics_tools.rst:593 2a16f00b3d9244939a0566e1ef396d35
 msgid "**get_viennarna_info** (Type: PackageTool)"
-msgstr "**get_viennarna_info**（类型：PackageTool）"
+msgstr "**get_viennarna_info**\\ （类型：PackageTool）"
 
 #: ../../tools/genomics_tools.rst:595 e4f71c4f5a7645b29c630de2d4ac3fdb
 msgid ""
@@ -660,13 +660,13 @@ msgstr "get_viennarna_info 工具规格说明"
 
 #: ../../tools/genomics_tools.rst:601 f62722683aa4483f84fc77831d87775b
 msgid "**Name**: ``get_viennarna_info``"
-msgstr "**名称**：``get_viennarna_info``"
+msgstr "**名称**\\ ：``get_viennarna_info``"
 
 #: ../../tools/genomics_tools.rst:603 0c411bcd713f4d838ef665bc059bc8f5
 msgid ""
 "**Description**: Get comprehensive information about ViennaRNA – RNA "
 "structure prediction and analysis"
-msgstr "**描述**：获取关于 ViennaRNA——RNA 结构预测与分析的全面信息"
+msgstr "**描述**\\ ：获取关于 ViennaRNA——RNA 结构预测与分析的全面信息"
 
 #: ../../tools/genomics_tools.rst:624 e5a187d8b7ef4e5294f47061fbd96b03
 msgid "Navigation"

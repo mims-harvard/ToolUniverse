@@ -547,8 +547,7 @@
       {
         "genes": [
           "BRCA1",
-          "BRCA2",
-          "TP53"
+          "BRCA2"
         ],
         "max_results": 50
       }

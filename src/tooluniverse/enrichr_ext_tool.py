@@ -10,6 +10,8 @@ No authentication required.
 """
 
 import requests
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
 from typing import Any, Dict, List
 from .base_tool import BaseTool
 from .tool_registry import register_tool
@@ -38,7 +40,6 @@ def _base_for(params: Dict[str, Any]) -> str:
     return ENRICHR_SPECIES_HOSTS.get(species, ENRICHR_BASE)
 
 
-
 @register_tool("EnrichrExtTool")
 class EnrichrExtTool(BaseTool):
     """
@@ -54,6 +55,19 @@ class EnrichrExtTool(BaseTool):
         super().__init__(tool_config)
         self.timeout: int = tool_config.get("timeout", 30)
         self.parameter = tool_config.get("parameter", {})
+        # Enrichr returns HTTP 429 under load on both addList (POST) and enrich
+        # (GET); retry those, including POST, with backoff.
+        self.session = requests.Session()
+        _retry = Retry(
+            total=3,
+            status_forcelist=[429, 500, 502, 503, 504],
+            backoff_factor=0.5,
+            allowed_methods=frozenset(["GET", "POST"]),
+            raise_on_status=False,
+        )
+        _adapter = HTTPAdapter(max_retries=_retry)
+        self.session.mount("https://", _adapter)
+        self.session.mount("http://", _adapter)
 
     def run(self, params: Dict[str, Any]) -> Dict[str, Any]:
         """Route to the appropriate operation."""
@@ -78,7 +92,7 @@ class EnrichrExtTool(BaseTool):
         """List all available Enrichr gene set libraries with statistics."""
         category = params.get("category")
         try:
-            resp = requests.get(
+            resp = self.session.get(
                 f"{_base_for(params)}/datasetStatistics",
                 timeout=self.timeout,
             )
@@ -112,7 +126,7 @@ class EnrichrExtTool(BaseTool):
     ) -> Dict[str, Any]:
         """Submit a gene list to an Enrichr instance and return its list ID."""
         gene_str = "\n".join(gene_list)
-        resp = requests.post(
+        resp = self.session.post(
             f"{base}/addList",
             files={
                 "list": (None, gene_str),
@@ -135,7 +149,7 @@ class EnrichrExtTool(BaseTool):
             user_list_id = submit_resp.get("userListId")
             if not user_list_id:
                 return {"status": "error", "error": "Failed to submit gene list."}
-            resp = requests.get(
+            resp = self.session.get(
                 f"{_base_for(params)}/enrich",
                 params={"userListId": user_list_id, "backgroundType": library},
                 timeout=self.timeout,
@@ -191,7 +205,7 @@ class EnrichrExtTool(BaseTool):
                 return {"status": "error", "error": "Failed to submit gene list."}
             all_results: Dict[str, Any] = {}
             for library in libraries:
-                resp = requests.get(
+                resp = self.session.get(
                     f"{_base_for(params)}/enrich",
                     params={
                         "userListId": user_list_id,
@@ -256,7 +270,7 @@ class EnrichrExtTool(BaseTool):
         if include_metadata:
             query["setup"] = "true"
         try:
-            resp = requests.get(
+            resp = self.session.get(
                 f"{_base_for(params)}/genemap",
                 params=query,
                 timeout=self.timeout,

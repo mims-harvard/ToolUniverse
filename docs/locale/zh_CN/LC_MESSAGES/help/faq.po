@@ -82,27 +82,27 @@ msgstr "ToolUniverse 集成了20多个科学数据库："
 
 #: ../../help/faq.rst:47 6531b9d1a8444c8498e2ac2334b074b9
 msgid "**Drug Information**: FDA FAERS, ChEMBL, PubChem, DrugBank"
-msgstr "**药物信息**：FDA FAERS、ChEMBL、PubChem、DrugBank"
+msgstr "**药物信息**\\ ：FDA FAERS、ChEMBL、PubChem、DrugBank"
 
 #: ../../help/faq.rst:48 0854515ab1264499bf03f840b14adb0b
 msgid "**Gene/Protein Data**: UniProt, Ensembl, Human Protein Atlas"
-msgstr "**基因/蛋白质数据**：UniProt、Ensembl、Human Protein Atlas"
+msgstr "**基因/蛋白质数据**\\ ：UniProt、Ensembl、Human Protein Atlas"
 
 #: ../../help/faq.rst:49 546a6086475a4331b18ddf96580a01c4
 msgid "**Disease Information**: OpenTargets, DisGeNET, OMIM"
-msgstr "**疾病信息**：OpenTargets、DisGeNET、OMIM"
+msgstr "**疾病信息**\\ ：OpenTargets、DisGeNET、OMIM"
 
 #: ../../help/faq.rst:50 96c59b49266e4678b78f74bea2a211af
 msgid "**Literature**: PubMed, PubTator"
-msgstr "**文献**：PubMed，PubTator"
+msgstr "**文献**\\ ：PubMed，PubTator"
 
 #: ../../help/faq.rst:51 c7cdcb04cc58492ebaddff1e87c55738
 msgid "**Clinical Data**: ClinicalTrials.gov, UK Biobank"
-msgstr "**临床数据**：ClinicalTrials.gov，英国生物银行"
+msgstr "**临床数据**\\ ：ClinicalTrials.gov，英国生物银行"
 
 #: ../../help/faq.rst:52 8e56d045cf87499dabceebbd4b1ad411
 msgid "**Pathway Analysis**: Enrichr, KEGG, Reactome"
-msgstr "**路径分析**：Enrichr、KEGG、Reactome"
+msgstr "**路径分析**\\ ：Enrichr、KEGG、Reactome"
 
 #: ../../help/faq.rst:55 db5e5db866e84be5958b650401b3ab0a
 msgid "Installation & Setup"
@@ -193,19 +193,19 @@ msgstr "**检查以下常见问题：**"
 
 #: ../../help/faq.rst:142 42d002e412ce4e84908969b189c6c938
 msgid "**Correct identifiers**: Ensure you're using the right ID format"
-msgstr "**正确的标识符**：确保您使用的是正确的 ID 格式"
+msgstr "**正确的标识符**\\ ：确保您使用的是正确的 ID 格式"
 
 #: ../../help/faq.rst:143 eda56993bb64446383965cdadf477ed1
 msgid "**API connectivity**: Test your internet connection"
-msgstr "**API 连接性**：测试您的互联网连接"
+msgstr "**API 连接性**\\ ：测试您的互联网连接"
 
 #: ../../help/faq.rst:144 ec95c40bbbc8410dbe90e41006c8f6d8
 msgid "**Service status**: Check if the external service is available"
-msgstr "**服务状态**：检查外部服务是否可用"
+msgstr "**服务状态**\\ ：检查外部服务是否可用"
 
 #: ../../help/faq.rst:145 0548e0a4d37542f1a14b07609c825d83
 msgid "**Query parameters**: Verify your search parameters are valid"
-msgstr "**查询参数**：请确认您的搜索参数有效"
+msgstr "**查询参数**\\ ：请确认您的搜索参数有效"
 
 #: ../../help/faq.rst:156 457d40c4d2ac4e3389d0994dc4339161
 msgid "MCP Integration"
@@ -319,15 +319,15 @@ msgstr "第一次查询通常耗时较长，原因如下："
 
 #: ../../help/faq.rst:298 10ee5180793c488ca5939c994a540b52
 msgid "**Tool loading**: Tools are loaded on first use"
-msgstr "**工具加载**：工具在首次使用时加载"
+msgstr "**工具加载**\\ ：工具在首次使用时加载"
 
 #: ../../help/faq.rst:299 3e1f5318423045b7b2b1197ac6c18f29
 msgid "**API connection**: Initial connection setup"
-msgstr "**API 连接**：初始连接设置"
+msgstr "**API 连接**\\ ：初始连接设置"
 
 #: ../../help/faq.rst:300 fd8e71d1772a4099af47fd38b33d9794
 msgid "**Authentication**: API key validation"
-msgstr "**认证**：API 密钥验证"
+msgstr "**认证**\\ ：API 密钥验证"
 
 #: ../../help/faq.rst:302 a496c71d56a54042bf12b9121c3e3f3b
 msgid "Subsequent queries will be much faster."
@@ -395,23 +395,23 @@ msgstr "如果您在此处找不到答案："
 
 #: ../../help/faq.rst:364 2ff548ea7a68454598fe6b8fe20e12be
 msgid "**Check the documentation**: :doc:`user_guide/index`"
-msgstr "**查看文档**：:doc:`user_guide/index`"
+msgstr "**查看文档**\\ ：:doc:`user_guide/index`"
 
 #: ../../help/faq.rst:365 969822d872d9465e8ece452dade68957
 msgid ""
 "**Search existing issues**: `GitHub Issues "
 "<https://github.com/mims-harvard/ToolUniverse/issues>`_"
 msgstr ""
-"**搜索现有问题**：`GitHub Issues "
+"**搜索现有问题**\\ ：`GitHub Issues "
 "<https://github.com/mims-harvard/ToolUniverse/issues>`_"
 
 #: ../../help/faq.rst:366 d0c90635e5164cdbafd623830467685c
 msgid "**Ask the community**: Join our Discord server"
-msgstr "**向社区提问**：加入我们的 Discord 服务器"
+msgstr "**向社区提问**\\ ：加入我们的 Discord 服务器"
 
 #: ../../help/faq.rst:367 7e151756d2c84b3b9330a5889190472f
 msgid "**Report a bug**: Create a new GitHub issue with details"
-msgstr "**报告错误**：创建一个包含详细信息的新 GitHub 问题单"
+msgstr "**报告错误**\\ ：创建一个包含详细信息的新 GitHub 问题单"
 
 #: ../../help/faq.rst:370 f6876a27fab04a03a8b9eb13623da33e
 msgid "When reporting issues, please include:"

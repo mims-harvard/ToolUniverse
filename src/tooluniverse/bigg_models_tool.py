@@ -12,6 +12,7 @@ import requests
 from typing import Dict, Any
 from .base_tool import BaseTool
 from .tool_registry import register_tool
+from .utils import error_payload
 
 BIGG_BASE_URL = "http://bigg.ucsd.edu/api/v2"
 BIGG_STATIC_URL = "http://bigg.ucsd.edu/static/models"
@@ -38,17 +39,11 @@ class BiGGModelsTool(BaseTool):
         """Execute the BiGG Models API tool."""
         for param in self.required:
             if param not in arguments or arguments[param] is None:
-                return {
-                    "status": "error",
-                    "data": {"error": f"Missing required parameter: {param}"},
-                }
+                return error_payload(f"Missing required parameter: {param}")
 
         operation = arguments.get("operation")
         if not operation:
-            return {
-                "status": "error",
-                "data": {"error": "Missing required parameter: operation"},
-            }
+            return error_payload("Missing required parameter: operation")
 
         operation_handlers = {
             "list_models": self._list_models,
@@ -66,24 +61,15 @@ class BiGGModelsTool(BaseTool):
 
         handler = operation_handlers.get(operation)
         if not handler:
-            return {
-                "status": "error",
-                "data": {
-                    "error": f"Unknown operation: {operation}",
-                    "available_operations": list(operation_handlers.keys()),
-                },
-            }
+            return error_payload(
+                f"Unknown operation: {operation}",
+                available_operations=list(operation_handlers.keys()),
+            )
 
         try:
             return handler(arguments)
         except Exception as e:
-            return {
-                "status": "error",
-                "data": {
-                    "error": f"Operation failed: {str(e)}",
-                    "operation": operation,
-                },
-            }
+            return error_payload(f"Operation failed: {str(e)}", operation=operation)
 
     def _list_models(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """List all available metabolic models."""
@@ -101,20 +87,17 @@ class BiGGModelsTool(BaseTool):
             }
             return {"status": "success", "data": result}
         else:
-            return {
-                "status": "error",
-                "data": {
-                    "error": f"API request failed with status {response.status_code}",
-                    "detail": response.text[:500],
-                },
-            }
+            return error_payload(
+                f"API request failed with status {response.status_code}",
+                detail=response.text[:500],
+            )
 
     def _get_model(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Get details for a specific model."""
         model_id = arguments.get("model_id")
 
         if not model_id:
-            return {"status": "error", "data": {"error": "model_id is required"}}
+            return error_payload("model_id is required")
 
         url = f"{BIGG_BASE_URL}/models/{model_id}"
         response = requests.get(url, timeout=30)
@@ -127,22 +110,19 @@ class BiGGModelsTool(BaseTool):
             }
             return {"status": "success", "data": result}
         elif response.status_code == 404:
-            return {"status": "error", "data": {"error": f"Model {model_id} not found"}}
+            return error_payload(f"Model {model_id} not found")
         else:
-            return {
-                "status": "error",
-                "data": {
-                    "error": f"API request failed with status {response.status_code}",
-                    "detail": response.text[:500],
-                },
-            }
+            return error_payload(
+                f"API request failed with status {response.status_code}",
+                detail=response.text[:500],
+            )
 
     def _get_model_reactions(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Get reactions in a model."""
         model_id = arguments.get("model_id")
 
         if not model_id:
-            return {"status": "error", "data": {"error": "model_id is required"}}
+            return error_payload("model_id is required")
 
         url = f"{BIGG_BASE_URL}/models/{model_id}/reactions"
         response = requests.get(url, timeout=30)
@@ -158,20 +138,17 @@ class BiGGModelsTool(BaseTool):
             }
             return {"status": "success", "data": result}
         else:
-            return {
-                "status": "error",
-                "data": {
-                    "error": f"Failed to get reactions for model {model_id}",
-                    "detail": response.text[:500],
-                },
-            }
+            return error_payload(
+                f"Failed to get reactions for model {model_id}",
+                detail=response.text[:500],
+            )
 
     def _get_model_metabolites(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Get metabolites in a model."""
         model_id = arguments.get("model_id")
 
         if not model_id:
-            return {"status": "error", "data": {"error": "model_id is required"}}
+            return error_payload("model_id is required")
 
         url = f"{BIGG_BASE_URL}/models/{model_id}/metabolites"
         response = requests.get(url, timeout=30)
@@ -189,20 +166,17 @@ class BiGGModelsTool(BaseTool):
             }
             return {"status": "success", "data": result}
         else:
-            return {
-                "status": "error",
-                "data": {
-                    "error": f"Failed to get metabolites for model {model_id}",
-                    "detail": response.text[:500],
-                },
-            }
+            return error_payload(
+                f"Failed to get metabolites for model {model_id}",
+                detail=response.text[:500],
+            )
 
     def _get_model_genes(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Get genes in a model."""
         model_id = arguments.get("model_id")
 
         if not model_id:
-            return {"status": "error", "data": {"error": "model_id is required"}}
+            return error_payload("model_id is required")
 
         url = f"{BIGG_BASE_URL}/models/{model_id}/genes"
         response = requests.get(url, timeout=30)
@@ -218,13 +192,9 @@ class BiGGModelsTool(BaseTool):
             }
             return {"status": "success", "data": result}
         else:
-            return {
-                "status": "error",
-                "data": {
-                    "error": f"Failed to get genes for model {model_id}",
-                    "detail": response.text[:500],
-                },
-            }
+            return error_payload(
+                f"Failed to get genes for model {model_id}", detail=response.text[:500]
+            )
 
     def _get_reaction(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Get reaction details."""
@@ -232,7 +202,7 @@ class BiGGModelsTool(BaseTool):
         reaction_id = arguments.get("reaction_id")
 
         if not reaction_id:
-            return {"status": "error", "data": {"error": "reaction_id is required"}}
+            return error_payload("reaction_id is required")
 
         url = f"{BIGG_BASE_URL}/models/{model_id}/reactions/{reaction_id}"
         response = requests.get(url, timeout=30)
@@ -246,13 +216,9 @@ class BiGGModelsTool(BaseTool):
             }
             return {"status": "success", "data": result}
         else:
-            return {
-                "status": "error",
-                "data": {
-                    "error": f"Failed to get reaction {reaction_id}",
-                    "detail": response.text[:500],
-                },
-            }
+            return error_payload(
+                f"Failed to get reaction {reaction_id}", detail=response.text[:500]
+            )
 
     def _get_metabolite(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Get metabolite details."""
@@ -260,7 +226,7 @@ class BiGGModelsTool(BaseTool):
         metabolite_id = arguments.get("metabolite_id")
 
         if not metabolite_id:
-            return {"status": "error", "data": {"error": "metabolite_id is required"}}
+            return error_payload("metabolite_id is required")
 
         url = f"{BIGG_BASE_URL}/models/{model_id}/metabolites/{metabolite_id}"
         response = requests.get(url, timeout=30)
@@ -274,13 +240,9 @@ class BiGGModelsTool(BaseTool):
             }
             return {"status": "success", "data": result}
         else:
-            return {
-                "status": "error",
-                "data": {
-                    "error": f"Failed to get metabolite {metabolite_id}",
-                    "detail": response.text[:500],
-                },
-            }
+            return error_payload(
+                f"Failed to get metabolite {metabolite_id}", detail=response.text[:500]
+            )
 
     def _get_gene(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Get gene details from a model."""
@@ -288,9 +250,9 @@ class BiGGModelsTool(BaseTool):
         gene_id = arguments.get("gene_id")
 
         if not model_id:
-            return {"status": "error", "data": {"error": "model_id is required"}}
+            return error_payload("model_id is required")
         if not gene_id:
-            return {"status": "error", "data": {"error": "gene_id is required"}}
+            return error_payload("gene_id is required")
 
         url = f"{BIGG_BASE_URL}/models/{model_id}/genes/{gene_id}"
         response = requests.get(url, timeout=30)
@@ -304,13 +266,9 @@ class BiGGModelsTool(BaseTool):
             }
             return {"status": "success", "data": result}
         else:
-            return {
-                "status": "error",
-                "data": {
-                    "error": f"Failed to get gene {gene_id}",
-                    "detail": response.text[:500],
-                },
-            }
+            return error_payload(
+                f"Failed to get gene {gene_id}", detail=response.text[:500]
+            )
 
     def _search(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Search BiGG database."""
@@ -318,7 +276,7 @@ class BiGGModelsTool(BaseTool):
         search_type = arguments.get("search_type", "reactions")
 
         if not query:
-            return {"status": "error", "data": {"error": "query is required"}}
+            return error_payload("query is required")
 
         params = {"query": query, "search_type": search_type}
 
@@ -336,13 +294,10 @@ class BiGGModelsTool(BaseTool):
             }
             return {"status": "success", "data": result}
         else:
-            return {
-                "status": "error",
-                "data": {
-                    "error": f"Search failed with status {response.status_code}",
-                    "detail": response.text[:500],
-                },
-            }
+            return error_payload(
+                f"Search failed with status {response.status_code}",
+                detail=response.text[:500],
+            )
 
     def _download_model(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Download a full FBA-ready COBRA model from BiGG.
@@ -355,7 +310,7 @@ class BiGGModelsTool(BaseTool):
         """
         model_id = arguments.get("model_id")
         if not model_id:
-            return {"status": "error", "data": {"error": "model_id is required"}}
+            return error_payload("model_id is required")
 
         fmt = str(arguments.get("format", "json")).lower()
         if fmt in ("sbml", "xml"):
@@ -363,31 +318,22 @@ class BiGGModelsTool(BaseTool):
         elif fmt == "json":
             url = f"{BIGG_STATIC_URL}/{model_id}.json"
         else:
-            return {
-                "status": "error",
-                "data": {
-                    "error": f"Unsupported format '{fmt}'. Use 'json' (COBRA JSON) or 'sbml'/'xml' (SBML)."
-                },
-            }
+            return error_payload(
+                f"Unsupported format '{fmt}'. Use 'json' (COBRA JSON) or 'sbml'/'xml' (SBML)."
+            )
 
         response = requests.get(url, timeout=30)
 
         if response.status_code == 404:
-            return {
-                "status": "error",
-                "data": {
-                    "error": f"Model {model_id} not found at {url}. "
-                    "Verify the BiGG model ID (e.g., 'e_coli_core', 'iJO1366', 'iMM904')."
-                },
-            }
+            return error_payload(
+                f"Model {model_id} not found at {url}. "
+                "Verify the BiGG model ID (e.g., 'e_coli_core', 'iJO1366', 'iMM904')."
+            )
         if response.status_code != 200:
-            return {
-                "status": "error",
-                "data": {
-                    "error": f"Download failed with status {response.status_code}",
-                    "detail": response.text[:500],
-                },
-            }
+            return error_payload(
+                f"Download failed with status {response.status_code}",
+                detail=response.text[:500],
+            )
 
         if fmt in ("sbml", "xml"):
             sbml_text = response.text
@@ -405,13 +351,10 @@ class BiGGModelsTool(BaseTool):
         try:
             model = response.json()
         except ValueError:
-            return {
-                "status": "error",
-                "data": {
-                    "error": f"Model {model_id} did not return valid JSON",
-                    "detail": response.text[:500],
-                },
-            }
+            return error_payload(
+                f"Model {model_id} did not return valid JSON",
+                detail=response.text[:500],
+            )
 
         reactions = model.get("reactions", [])
         metabolites = model.get("metabolites", [])
@@ -448,10 +391,6 @@ class BiGGModelsTool(BaseTool):
             result = {"status": "success", **response.json()}
             return {"status": "success", "data": result}
         else:
-            return {
-                "status": "error",
-                "data": {
-                    "error": f"Failed to get database version",
-                    "detail": response.text[:500],
-                },
-            }
+            return error_payload(
+                f"Failed to get database version", detail=response.text[:500]
+            )

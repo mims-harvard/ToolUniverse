@@ -76,11 +76,11 @@ msgid ""
 "(`run_tool`), validation, and result processing - Handling MCP auto-loaders,"
 " temporary clients (with `mcp_integration.py`)"
 msgstr ""
-"`execute_function.py`：核心 `ToolUniverse` 引擎类，负责：  \n"
+"`execute_function.py`\\ ：核心 `ToolUniverse` 引擎类，负责：  \n"
 "- 读取工具配置（本地 JSON、默认配置）并构建 `all_tools`/`all_tool_dict`  \n"
-"- 将工具类型映射到具体类（`tool_type_mappings`）并实例化  \n"
-"- 工具执行路由（`run_tool`）、校验及结果处理  \n"
-"- 处理 MCP 自动加载器、临时客户端（配合 `mcp_integration.py`）"
+"- 将工具类型映射到具体类（`tool_type_mappings`\\ ）并实例化  \n"
+"- 工具执行路由（`run_tool`\\ ）、校验及结果处理  \n"
+"- 处理 MCP 自动加载器、临时客户端（配合 `mcp_integration.py`\\ ）"
 
 #: ../../expand_tooluniverse/architecture.rst:189
 #: 0c9e87f944f744eeaa3847b0351666ac
@@ -89,7 +89,7 @@ msgid ""
 "Loading default configurations from `tooluniverse.data` package - Parameter "
 "validation, required parameter extraction, function call validation"
 msgstr ""
-"`base_tool.py`：`BaseTool` 基类及异常类型。支持：  \n"
+"`base_tool.py`\\ ：`BaseTool` 基类及异常类型。支持：  \n"
 "- 从 `tooluniverse.data` 包加载默认配置  \n"
 "- 参数验证、必需参数提取、函数调用验证"
 
@@ -101,7 +101,7 @@ msgid ""
 "module imports) and full discovery - Smart matching of configuration JSON to"
 " modules and tool types"
 msgstr ""
-"`tool_registry.py`：工具注册与发现：  \n"
+"`tool_registry.py`\\ ：工具注册与发现：  \n"
 "- 使用 `@register_tool` 装饰器注册工具类  \n"
 "- 延迟加载注册表（按需导入模块）及全面发现  \n"
 "- 智能匹配配置 JSON 与模块及工具类型"
@@ -109,12 +109,12 @@ msgstr ""
 #: ../../expand_tooluniverse/architecture.rst:198
 #: 85d1891defdc4310aeb597299a0abec5
 msgid "`default_config.py`: Default tool configuration file list"
-msgstr "`default_config.py`：默认工具配置文件列表"
+msgstr "`default_config.py`\\ ：默认工具配置文件列表"
 
 #: ../../expand_tooluniverse/architecture.rst:199
 #: e41f5dab8eb643518006ab3323afe6a7
 msgid "`logging_config.py`, `utils.py`: Logging setup and utility functions"
-msgstr "`logging_config.py`，`utils.py`：日志配置和工具函数"
+msgstr "`logging_config.py`\\ ，`utils.py`\\ ：日志配置和工具函数"
 
 #: ../../expand_tooluniverse/architecture.rst:201
 #: 9823343ee4b540269932529126c0c1a3
@@ -151,7 +151,7 @@ msgid ""
 "`USPTODownloaderTool`, `USPTOOpenDataPortalTool`, `UniProtRESTTool`, "
 "`XMLDatasetTool`"
 msgstr ""
-"`ADMETAITool`、`AgenticTool`、`AlphaFoldRESTTool`、`BoltzTool`、`ChEMBLTool`、`ClinicalTrialsDetailsTool`、`ClinicalTrialsSearchTool`、`ComposeTool`、`DatasetTool`、`DiseaseTargetScoreTool`、`EFOTool`、`EmbeddingDatabase`、`EmbeddingSync`、`EnrichrTool`、`EuropePMCTool`、`FDACountAdditiveReactionsTool`、`FDADrugAdverseEventTool`、`FDADrugLabelGetDrugGenericNameTool`、`FDADrugLabelSearchIDTool`、`FDADrugLabelSearchTool`、`FDADrugLabelTool`、`GWASAssociationByID`、`GWASAssociationSearch`、`GWASAssociationsForSNP`、`GWASAssociationsForStudy`、`GWASAssociationsForTrait`、`GWASSNPByID`、`GWASSNPSearch`、`GWASSNPsForGene`、`GWASStudiesForTrait`、`GWASStudyByID`、`GWASStudySearch`、`GWASVariantsForTrait`、`GeneOntologyTool`、`GetSPLBySetIDTool`、`HPAGetGeneJSONTool`、`HPAGetGeneXMLTool`、`HumanBaseTool`、`MCPAutoLoaderTool`、`MCPClientTool`、`MedlinePlusRESTTool`、`MonarchDiseasesForMultiplePhenoTool`、`MonarchTool`、`OpenAlexTool`、`OpentargetGeneticsTool`、`OpentargetTool`、`OpentargetToolDrugNameMatch`、`PackageTool`、`PubChemRESTTool`、`PubTatorTool`、`RCSBTool`、`ReactomeRESTTool`、`RemoteTool`、`SearchSPLTool`、`SemanticScholarTool`、`ToolFinderEmbedding`、`ToolFinderKeyword`、`ToolFinderLLM`、`URLHTMLTagTool`、`URLToPDFTextTool`、`USPTODownloaderTool`、`USPTOOpenDataPortalTool`、`UniProtRESTTool`、`XMLDatasetTool`"
+"`ADMETAITool`\\ 、`AgenticTool`\\ 、`AlphaFoldRESTTool`\\ 、`BoltzTool`\\ 、`ChEMBLTool`\\ 、`ClinicalTrialsDetailsTool`\\ 、`ClinicalTrialsSearchTool`\\ 、`ComposeTool`\\ 、`DatasetTool`\\ 、`DiseaseTargetScoreTool`\\ 、`EFOTool`\\ 、`EmbeddingDatabase`\\ 、`EmbeddingSync`\\ 、`EnrichrTool`\\ 、`EuropePMCTool`\\ 、`FDACountAdditiveReactionsTool`\\ 、`FDADrugAdverseEventTool`\\ 、`FDADrugLabelGetDrugGenericNameTool`\\ 、`FDADrugLabelSearchIDTool`\\ 、`FDADrugLabelSearchTool`\\ 、`FDADrugLabelTool`\\ 、`GWASAssociationByID`\\ 、`GWASAssociationSearch`\\ 、`GWASAssociationsForSNP`\\ 、`GWASAssociationsForStudy`\\ 、`GWASAssociationsForTrait`\\ 、`GWASSNPByID`\\ 、`GWASSNPSearch`\\ 、`GWASSNPsForGene`\\ 、`GWASStudiesForTrait`\\ 、`GWASStudyByID`\\ 、`GWASStudySearch`\\ 、`GWASVariantsForTrait`\\ 、`GeneOntologyTool`\\ 、`GetSPLBySetIDTool`\\ 、`HPAGetGeneJSONTool`\\ 、`HPAGetGeneXMLTool`\\ 、`HumanBaseTool`\\ 、`MCPAutoLoaderTool`\\ 、`MCPClientTool`\\ 、`MedlinePlusRESTTool`\\ 、`MonarchDiseasesForMultiplePhenoTool`\\ 、`MonarchTool`\\ 、`OpenAlexTool`\\ 、`OpentargetGeneticsTool`\\ 、`OpentargetTool`\\ 、`OpentargetToolDrugNameMatch`\\ 、`PackageTool`\\ 、`PubChemRESTTool`\\ 、`PubTatorTool`\\ 、`RCSBTool`\\ 、`ReactomeRESTTool`\\ 、`RemoteTool`\\ 、`SearchSPLTool`\\ 、`SemanticScholarTool`\\ 、`ToolFinderEmbedding`\\ 、`ToolFinderKeyword`\\ 、`ToolFinderLLM`\\ 、`URLHTMLTagTool`\\ 、`URLToPDFTextTool`\\ 、`USPTODownloaderTool`\\ 、`USPTOOpenDataPortalTool`\\ 、`UniProtRESTTool`\\ 、`XMLDatasetTool`"
 
 #: ../../expand_tooluniverse/architecture.rst:207
 #: 84ae109c156243dfa4f4e972068a7c3f
@@ -162,24 +162,24 @@ msgstr "**数据与配置**"
 #: 91779f8c2fe74ed5b8a7b001972c2072
 msgid ""
 "`data/*.json`: Tool configuration manifests for each data source or category"
-msgstr "`data/*.json`：每个数据源或类别的工具配置清单"
+msgstr "`data/*.json`\\ ：每个数据源或类别的工具配置清单"
 
 #: ../../expand_tooluniverse/architecture.rst:210
 #: 08bb2cbbdfdd48f884f2260a098cdd63
 msgid "`data/packages/*`: Package-related extension configurations"
-msgstr "`data/packages/*`：与软件包相关的扩展配置"
+msgstr "`data/packages/*`\\ ：与软件包相关的扩展配置"
 
 #: ../../expand_tooluniverse/architecture.rst:211
 #: 4ba3210259de4d4891346b41c79b24e1
 msgid "`data/remote_tools/*`: Remote tool/MCP definitions"
-msgstr "`data/remote_tools/*`：远程工具/MCP 定义"
+msgstr "`data/remote_tools/*`\\ ：远程工具/MCP 定义"
 
 #: ../../expand_tooluniverse/architecture.rst:212
 #: 53296c20ec8c4f25ba0b48d5731ea06a
 msgid ""
 "`toolsets/`: Scenario-organized tool collections (`bioinformatics/`, "
 "`research/`, `software_dev/`)"
-msgstr "`toolsets/`：按场景组织的工具集合（`bioinformatics/`，`research/`，`software_dev/`）"
+msgstr "`toolsets/`\\ ：按场景组织的工具集合（`bioinformatics/`\\ ，`research/`\\ ，`software_dev/`\\ ）"
 
 #: ../../expand_tooluniverse/architecture.rst:214
 #: cd1fcbf4878e4bfaac39eef30ab47806
@@ -189,14 +189,14 @@ msgstr "**MCP 集成与服务器**"
 #: ../../expand_tooluniverse/architecture.rst:216
 #: 8cd445ad6fb9403d92915fa71361f590
 msgid "`smcp.py`: FastMCP wrapper providing `SMCP` and `create_smcp_server`"
-msgstr "`smcp.py`：FastMCP 的封装器，提供 `SMCP` 和 `create_smcp_server`"
+msgstr "`smcp.py`\\ ：FastMCP 的封装器，提供 `SMCP` 和 `create_smcp_server`"
 
 #: ../../expand_tooluniverse/architecture.rst:217
 #: fae076b4295640eca0012b1cb9a7825e
 msgid ""
 "`smcp_server.py`: Package MCP server entry points (exposed via "
 "`pyproject.toml` CLI)"
-msgstr "`smcp_server.py`：封装MCP服务器入口点（通过`pyproject.toml`命令行界面暴露）"
+msgstr "`smcp_server.py`\\ ：封装MCP服务器入口点（通过`pyproject.toml`\\ 命令行界面暴露）"
 
 #: ../../expand_tooluniverse/architecture.rst:218
 #: 12621cbe00da488bb90b7df51cd48e7b
@@ -204,20 +204,20 @@ msgid ""
 "`mcp_integration.py`: Injects `load_mcp_tools`, `discover_mcp_tools` methods"
 " into `ToolUniverse`"
 msgstr ""
-"`mcp_integration.py`：将 `load_mcp_tools` 和 `discover_mcp_tools` 方法注入到 "
+"`mcp_integration.py`\\ ：将 `load_mcp_tools` 和 `discover_mcp_tools` 方法注入到 "
 "`ToolUniverse` 中"
 
 #: ../../expand_tooluniverse/architecture.rst:219
 #: 699ebf67756041b7b4b443a0b82ea83e
 msgid "`mcp_tool_registry.py`: MCP tool registry for URLs and tool discovery"
-msgstr "`mcp_tool_registry.py`：用于URL和工具发现的MCP工具注册表"
+msgstr "`mcp_tool_registry.py`\\ ：用于URL和工具发现的MCP工具注册表"
 
 #: ../../expand_tooluniverse/architecture.rst:220
 #: a4f7ae65607a420f8ada6acb9d7951e1
 msgid ""
 "Root `smcp_tooluniverse_server.py`: Simplified startup script for local "
 "quick server startup"
-msgstr "根目录下的 `smcp_tooluniverse_server.py`：用于本地快速启动服务器的简化启动脚本"
+msgstr "根目录下的 `smcp_tooluniverse_server.py`\\ ：用于本地快速启动服务器的简化启动脚本"
 
 #: ../../expand_tooluniverse/architecture.rst:222
 #: 002435c25c20455c981bd92453269b4d
@@ -235,15 +235,15 @@ msgid ""
 "`transcriptformer/`: Transcriptformer model integration - "
 "`uspto_downloader/`: USPTO patent downloader service"
 msgstr ""
-"`remote/`：外部系统集成，包括：  \n"
-"- `expert_feedback/`：人工专家反馈系统  \n"
-"- `expert_feedback_mcp/`：支持MCP的专家反馈系统  \n"
-"- `boltz/`：Boltz蛋白质折叠集成  \n"
-"- `depmap_24q2/`：DepMap癌症依赖性数据集成（24Q2版本）  \n"
-"- `immune_compass/`：免疫系统分析工具  \n"
-"- `pinnacle/`：Pinnacle平台集成  \n"
-"- `transcriptformer/`：Transcriptformer模型集成  \n"
-"- `uspto_downloader/`：USPTO专利下载服务"
+"`remote/`\\ ：外部系统集成，包括：  \n"
+"- `expert_feedback/`\\ ：人工专家反馈系统  \n"
+"- `expert_feedback_mcp/`\\ ：支持MCP的专家反馈系统  \n"
+"- `boltz/`\\ ：Boltz蛋白质折叠集成  \n"
+"- `depmap_24q2/`\\ ：DepMap癌症依赖性数据集成（24Q2版本）  \n"
+"- `immune_compass/`\\ ：免疫系统分析工具  \n"
+"- `pinnacle/`\\ ：Pinnacle平台集成  \n"
+"- `transcriptformer/`\\ ：Transcriptformer模型集成  \n"
+"- `uspto_downloader/`\\ ：USPTO专利下载服务"
 
 #: ../../expand_tooluniverse/architecture.rst:235
 #: 84796ad4a16e44a4b807d8eba367a93c
@@ -260,7 +260,7 @@ msgid ""
 msgstr ""
 "**配置加载**  \n"
 "- 引擎启动时读取 `default_tool_files` 和 `data/*.json` 来构建工具清单  \n"
-"- 每个 JSON 条目定义一个工具实例：`name`、`type`、`description`、`parameter`（JSON Schema）、endpoints 等。"
+"- 每个 JSON 条目定义一个工具实例：`name`\\ 、`type`\\ 、`description`\\ 、`parameter`\\ （JSON Schema）、endpoints 等。"
 
 #: ../../expand_tooluniverse/architecture.rst:241
 #: 0716262f9897405bb7d95e4c195fff9d
@@ -281,14 +281,14 @@ msgid ""
 "configurations with entry-specific config"
 msgstr ""
 "**实例化与默认配置**  \n"
-"- 根据 `type` 查找对应的类（例如，`FDADrugLabelTool`）  \n"
+"- 根据 `type` 查找对应的类（例如，`FDADrugLabelTool`\\ ）  \n"
 "- 将 `BaseTool` 的默认配置与条目特定配置合并"
 
 #: ../../expand_tooluniverse/architecture.rst:249
 #: 18379edc6a3e467f8a1b220cd4b583d8
 msgid ""
 "**Execution & Validation** - `ToolUniverse.run_tool(tool_name, params)`:"
-msgstr "**执行与验证** - `ToolUniverse.run_tool(tool_name, params)`："
+msgstr "**执行与验证** - `ToolUniverse.run_tool(tool_name, params)`\\ ："
 
 #: ../../expand_tooluniverse/architecture.rst:251
 #: 8bc5e2d71d634341a491ecda0f1b498a
@@ -312,7 +312,7 @@ msgid ""
 msgstr ""
 "**组合/发现与图表**  \n"
 "- 使用 `compose_tool.py` 或 `compose_scripts/` 进行编排  \n"
-"- 利用 `tool_finder_*`（关键词/嵌入/大语言模型）进行工具检索  \n"
+"- 利用 `tool_finder_*`\\ （关键词/嵌入/大语言模型）进行工具检索  \n"
 "- 通过脚本或 `tool_graph_web_ui.py` 可视化工具关系及调用链"
 
 #: ../../expand_tooluniverse/architecture.rst:260
@@ -331,7 +331,7 @@ msgstr ""
 "**服务器端：**  \n"
 "- `smcp.py` 提供 `SMCP` 对象，实现一键暴露所有 ToolUniverse 工具  \n"
 "- `smcp_server.py` 及根目录下的 `smcp_tooluniverse_server.py` 提供便捷的启动方式  \n"
-"- `pyproject.toml` 暴露命令：`tooluniverse-mcp`、`tooluniverse-smcp*` 等。"
+"- `pyproject.toml` 暴露命令：`tooluniverse-mcp`\\ 、`tooluniverse-smcp*` 等。"
 
 #: ../../expand_tooluniverse/architecture.rst:267
 #: b5d62427770d4607b39bf7e08f035f2d
@@ -343,7 +343,7 @@ msgid ""
 "loaded remote connections and tool counts"
 msgstr ""
 "**客户端/远程工具：**  \n"
-"- `mcp_client_tool.py`、`mcp_integration.py` 支持从远程 MCP 服务器进行发现和动态注册  \n"
+"- `mcp_client_tool.py`\\ 、`mcp_integration.py` 支持从远程 MCP 服务器进行发现和动态注册  \n"
 "- `MCPAutoLoaderTool` 可通过配置前缀和超时时间，自动发现并批量注册远程工具的 URL  \n"
 "- `list_mcp_connections()` 显示已加载的远程连接及工具数量"
 
@@ -355,7 +355,7 @@ msgstr "配置与数据约定"
 #: ../../expand_tooluniverse/architecture.rst:275
 #: c25442720e894e968277ce347ba43935
 msgid "**Tool Configuration Structure** (`data/*.json` files):"
-msgstr "**工具配置结构**（`data/*.json` 文件）："
+msgstr "**工具配置结构**\\ （`data/*.json` 文件）："
 
 #: ../../expand_tooluniverse/architecture.rst:293
 #: a0824c0f840740d8858278856800b4b7
@@ -437,27 +437,27 @@ msgstr "目录快速参考"
 #: ../../expand_tooluniverse/architecture.rst:320
 #: 484014ed74684250ad141a88a4b8d6a0
 msgid "**Core Package**: `src/tooluniverse/`"
-msgstr "**核心包**：`src/tooluniverse/`"
+msgstr "**核心包**\\ ：`src/tooluniverse/`"
 
 #: ../../expand_tooluniverse/architecture.rst:321
 #: c2bc8fda3f3149e1a4e99eb0b3f419d0
 msgid "**Tool Implementations**: Various `*_tool.py` files in same directory"
-msgstr "**工具实现**：同一目录下的各个 `*_tool.py` 文件"
+msgstr "**工具实现**\\ ：同一目录下的各个 `*_tool.py` 文件"
 
 #: ../../expand_tooluniverse/architecture.rst:322
 #: b9258d09f4b64a2f8f9e884dcb984a83
 msgid "**Tool Configurations**: `src/tooluniverse/data/*.json`"
-msgstr "**工具配置**：`src/tooluniverse/data/*.json`"
+msgstr "**工具配置**\\ ：`src/tooluniverse/data/*.json`"
 
 #: ../../expand_tooluniverse/architecture.rst:323
 #: 6b28875fa8b54800a2b3ea1ca52c147e
 msgid "**Tool Collections**: `src/tooluniverse/toolsets/`"
-msgstr "**工具集合**：`src/tooluniverse/toolsets/`"
+msgstr "**工具集合**\\ ：`src/tooluniverse/toolsets/`"
 
 #: ../../expand_tooluniverse/architecture.rst:324
 #: 5b0944558d8147b981bfd107c79dbc0a
 msgid "**Composition Scripts**: `src/tooluniverse/compose_scripts/`"
-msgstr "**组合脚本**：`src/tooluniverse/compose_scripts/`"
+msgstr "**组合脚本**\\ ：`src/tooluniverse/compose_scripts/`"
 
 #: ../../expand_tooluniverse/architecture.rst:325
 #: 4ae6be93141445e0803fadf3a8859095
@@ -466,13 +466,13 @@ msgid ""
 "`src/tooluniverse/smcp_server.py`, root `smcp_tooluniverse_server.py`"
 msgstr ""
 "**MCP "
-"与服务器**：`src/tooluniverse/smcp.py`，`src/tooluniverse/smcp_server.py`，根目录下的 "
+"与服务器**：`src/tooluniverse/smcp.py`\\ ，`src/tooluniverse/smcp_server.py`\\ ，根目录下的 "
 "`smcp_tooluniverse_server.py`"
 
 #: ../../expand_tooluniverse/architecture.rst:326
 #: 8f0678154b6c427d9362709040347325
 msgid "**External Integrations**: `src/tooluniverse/remote/`"
-msgstr "**外部集成**：`src/tooluniverse/remote/`"
+msgstr "**外部集成**\\ ：`src/tooluniverse/remote/`"
 
 #: ../../expand_tooluniverse/architecture.rst:327
 #: f2730804713142ed8d684b9e08c8c01e
@@ -480,7 +480,7 @@ msgid ""
 "**Visualization & Graphs**: `src/tooluniverse/scripts/`, "
 "`src/tooluniverse/tool_graph_web_ui.py`"
 msgstr ""
-"**可视化与图表**：`src/tooluniverse/scripts/`，`src/tooluniverse/tool_graph_web_ui.py`"
+"**可视化与图表**\\ ：`src/tooluniverse/scripts/`\\ ，`src/tooluniverse/tool_graph_web_ui.py`"
 
 #: ../../expand_tooluniverse/architecture.rst:328
 #: 4a97b8abdef04b52983e9b82ef64aedb
@@ -489,8 +489,8 @@ msgid ""
 "`~/Library/Caches/ToolUniverse`, Linux: `~/.cache/tooluniverse`, Windows: "
 "`%LOCALAPPDATA%\\\\ToolUniverse\\\\Cache`)"
 msgstr ""
-"**临时/缓存输出**：用户缓存目录（macOS: `~/Library/Caches/ToolUniverse`，Linux: "
-"`~/.cache/tooluniverse`，Windows: `%LOCALAPPDATA%\\\\ToolUniverse\\\\Cache`）"
+"**临时/缓存输出**\\ ：用户缓存目录（macOS: `~/Library/Caches/ToolUniverse`\\ ，Linux: "
+"`~/.cache/tooluniverse`\\ ，Windows: `%LOCALAPPDATA%\\\\ToolUniverse\\\\Cache`\\ ）"
 
 #: ../../expand_tooluniverse/architecture.rst:331
 #: 24bba2aac48e436e9ff9f5a6acbb5336

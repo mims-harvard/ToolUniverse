@@ -38,7 +38,6 @@ print("包导入成功")
             "arguments": {
                 "script_path": script_path,
                 "dependencies": ["nonexistent_package_12345"],
-                "auto_install_dependencies": False,
                 "require_confirmation": True,
                 "timeout": 30
             }

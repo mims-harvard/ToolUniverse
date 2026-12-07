@@ -53,14 +53,14 @@ msgid ""
 "**The Challenge**: With hundreds of available tools across domains like "
 "bioinformatics, chemistry, literature search, and data analysis, manually "
 "browsing through tool lists is time-consuming and inefficient."
-msgstr "**挑战**：在生物信息学、化学、文献检索和数据分析等多个领域中，数百种可用工具的手动浏览既耗时又低效。"
+msgstr "**挑战**\\ ：在生物信息学、化学、文献检索和数据分析等多个领域中，数百种可用工具的手动浏览既耗时又低效。"
 
 #: ../../tutorials/finding_tools.rst:17 404398be69a7415fa174d9dcd9d51289
 msgid ""
 "**The Solution**: ToolUniverse's tool finders allow you to describe your "
 "research task in natural language and automatically discover the most "
 "relevant tools."
-msgstr "**解决方案**：ToolUniverse 的工具查找器允许您使用自然语言描述您的研究任务，并自动发现最相关的工具。"
+msgstr "**解决方案**\\ ：ToolUniverse 的工具查找器允许您使用自然语言描述您的研究任务，并自动发现最相关的工具。"
 
 #: ../../tutorials/finding_tools.rst:19 d097f259f4764e7491a67196f6f63bd5
 msgid ""
@@ -69,10 +69,10 @@ msgid ""
 "queries - **Embedding Search**: Semantic understanding, scalable, "
 "similarity-based"
 msgstr ""
-"**三种方法**：  \n"
-"- **关键词搜索**：快速、精准、资源高效  \n"
-"- **大模型搜索**：智能、具备上下文感知能力、处理复杂查询  \n"
-"- **向量搜索**：语义理解、可扩展、基于相似度"
+"**三种方法**\\ ：  \n"
+"- **关键词搜索**\\ ：快速、精准、资源高效  \n"
+"- **大模型搜索**\\ ：智能、具备上下文感知能力、处理复杂查询  \n"
+"- **向量搜索**\\ ：语义理解、可扩展、基于相似度"
 
 #: ../../tutorials/finding_tools.rst:25 03630513783a44099e9834941ea5c1e3
 msgid "Overview of Tool Finder Methods"
@@ -208,7 +208,7 @@ msgid ""
 "45+ common English stop words - Suffix-based stemming using 20 morphological"
 " rules - Generation of n-grams (bigrams and trigrams)"
 msgstr ""
-"**查询处理**：  \n"
+"**查询处理**\\ ：  \n"
 "- 通过正则表达式进行分词  \n"
 "- 去除45个以上常见英文停用词  \n"
 "- 基于20条形态规则的后缀词干提取  \n"
@@ -216,7 +216,7 @@ msgstr ""
 
 #: ../../tutorials/finding_tools.rst:88 3638c4be163f4e648e49fdef7365ad87
 msgid "**Relevance Scoring**:"
-msgstr "**相关性评分**："
+msgstr "**相关性评分**\\ ："
 
 #: ../../tutorials/finding_tools.rst:90 fa6f5aa7a3b14a559419e47cb3530483
 msgid "Uses TF-IDF (Term Frequency-Inverse Document Frequency)"
@@ -242,7 +242,7 @@ msgstr "完全匹配短语：1.5× 倍数"
 msgid ""
 "**Fast Matching**: Pre-built index ensures rapid search without ML "
 "dependencies"
-msgstr "**快速匹配**：预构建索引确保无需依赖机器学习即可实现快速搜索"
+msgstr "**快速匹配**\\ ：预构建索引确保无需依赖机器学习即可实现快速搜索"
 
 #: ../../tutorials/finding_tools.rst:100 f947bd9ec9724ca0903abedc973a1e0a
 msgid "Using Keyword Search"
@@ -269,7 +269,7 @@ msgid ""
 "domain-specific keywords: \"protein\", \"drug\", \"genomic\", \"clinical\" -"
 " Use technical abbreviations: \"PCR\", \"BLAST\", \"PDB\""
 msgstr ""
-"**有效查询**：  \n"
+"**有效查询**\\ ：  \n"
 "- 使用具体的科学术语：“CRISPR基因编辑”、“分子对接”、“系统发育分析”  \n"
 "- 包含领域特定关键词：“蛋白质”、“药物”、“基因组”、“临床”  \n"
 "- 使用技术缩写：“PCR”、“BLAST”、“PDB”"
@@ -291,23 +291,23 @@ msgstr "LLM 搜索利用大型语言模型实现智能工具发现："
 msgid ""
 "**Context Construction**: Creates detailed prompts combining user queries "
 "with tool specifications"
-msgstr "**上下文构建**：结合用户查询与工具规格，创建详细的提示信息"
+msgstr "**上下文构建**\\ ：结合用户查询与工具规格，创建详细的提示信息"
 
 #: ../../tutorials/finding_tools.rst:165 b2860bae74c04b23a10624af655d4e13
 msgid ""
 "**Intelligent Reasoning**: LLM analyzes context to infer optimal tools or "
 "tool sequences"
-msgstr "**智能推理**：大型语言模型分析上下文以推断最佳工具或工具序列"
+msgstr "**智能推理**\\ ：大型语言模型分析上下文以推断最佳工具或工具序列"
 
 #: ../../tutorials/finding_tools.rst:166 df038fb755f143228f60aa76f4da0682
 msgid ""
 "**Complex Query Handling**: Excels at multi-step, abstract, or complex "
 "research questions"
-msgstr "**复杂查询处理**：擅长多步骤、抽象或复杂的研究问题"
+msgstr "**复杂查询处理**\\ ：擅长多步骤、抽象或复杂的研究问题"
 
 #: ../../tutorials/finding_tools.rst:167 d7d8de8fa9234538b5864cdb232c2206
 msgid "**Agentic Implementation**: Uses ToolUniverse's agentic tool framework"
-msgstr "**自主执行**：使用 ToolUniverse 的自主工具框架"
+msgstr "**自主执行**\\ ：使用 ToolUniverse 的自主工具框架"
 
 #: ../../tutorials/finding_tools.rst:170 75681b84e3944652a629dde4ddc74c11
 msgid "Using LLM Search"
@@ -332,7 +332,7 @@ msgid ""
 "workflow steps if you have a multi-step process - Ask for reasoning to "
 "understand why tools were recommended"
 msgstr ""
-"**有效策略**：  \n"
+"**有效策略**\\ ：  \n"
 "- 清晰描述您的研究背景和目标  \n"
 "- 指明具体的疾病、分子或研究领域  \n"
 "- 如果有多步骤流程，请包含各个工作步骤  \n"
@@ -353,25 +353,25 @@ msgstr "嵌入式搜索使用语义相似度进行工具发现："
 #: ../../tutorials/finding_tools.rst:280 c788048f2a9c4dc8a3ef0e7e4cd194a0
 msgid ""
 "**Model Training**: Fine-tuned embedding model on synthetic query-tool pairs"
-msgstr "**模型训练**：在合成查询-工具对上微调的嵌入模型"
+msgstr "**模型训练**\\ ：在合成查询-工具对上微调的嵌入模型"
 
 #: ../../tutorials/finding_tools.rst:281 b01e4df1bf4943a69db01938317b7982
 msgid ""
 "**Offline Indexing**: Tool specifications converted to semantic vectors and "
 "stored in vector database"
-msgstr "**离线索引**：工具规格转换为语义向量并存储于向量数据库中"
+msgstr "**离线索引**\\ ：工具规格转换为语义向量并存储于向量数据库中"
 
 #: ../../tutorials/finding_tools.rst:282 0aed9e2632f04e649af549509163109b
 msgid ""
 "**Online Querying**: User queries converted to vectors and matched via "
 "cosine similarity"
-msgstr "**在线查询**：用户查询转换为向量，并通过余弦相似度进行匹配"
+msgstr "**在线查询**\\ ：用户查询转换为向量，并通过余弦相似度进行匹配"
 
 #: ../../tutorials/finding_tools.rst:283 6166194276ae498c9547303d973671d7
 msgid ""
 "**Semantic Understanding**: Captures conceptual relationships beyond keyword"
 " matching"
-msgstr "**语义理解**：捕捉超越关键词匹配的概念关系"
+msgstr "**语义理解**\\ ：捕捉超越关键词匹配的概念关系"
 
 #: ../../tutorials/finding_tools.rst:286 cf58352f1e2c42e4ab93e8391b0136b7
 msgid "Using Embedding Search"
@@ -415,7 +415,7 @@ msgstr "常见问题及解决方案"
 
 #: ../../tutorials/finding_tools.rst:475 d586743caafc44b4af96e90de30b98eb
 msgid "**Issue**: LLM search fails"
-msgstr "**问题**：大型语言模型搜索失败"
+msgstr "**问题**\\ ：大型语言模型搜索失败"
 
 #: ../../tutorials/finding_tools.rst:495 88ea308b746e462d812836f3879eeee9
 msgid "Conclusion"
@@ -431,23 +431,23 @@ msgstr "ToolUniverse的三种工具查找方法为您提供强大且灵活的途
 msgid ""
 "**🔍 Keyword Search**: Perfect for precise, fast searches with technical "
 "terminology"
-msgstr "**🔍 关键词搜索**：适用于使用技术术语进行精准快速的搜索"
+msgstr "**🔍 关键词搜索**\\ ：适用于使用技术术语进行精准快速的搜索"
 
 #: ../../tutorials/finding_tools.rst:501 05c0b00ad6954b2daefb45bc52ee89ca
 msgid ""
 "**🧠 LLM Search**: Ideal for complex, multi-step research workflows requiring"
 " intelligence"
-msgstr "**🧠 大型语言模型搜索**：适用于需要智能支持的复杂多步骤研究工作流程"
+msgstr "**🧠 大型语言模型搜索**\\ ：适用于需要智能支持的复杂多步骤研究工作流程"
 
 #: ../../tutorials/finding_tools.rst:503 1fd1c479fa664825a4559509e672dc69
 msgid ""
 "**🎯 Embedding Search**: Excellent for semantic similarity and conceptual "
 "tool discovery"
-msgstr "**🎯 嵌入式搜索**：非常适合语义相似性和概念工具的发现"
+msgstr "**🎯 嵌入式搜索**\\ ：非常适合语义相似性和概念工具的发现"
 
 #: ../../tutorials/finding_tools.rst:505 7184b897c8f84cb18b01f629e86c957d
 msgid "**Key Takeaways**:"
-msgstr "**主要要点**："
+msgstr "**主要要点**\\ ："
 
 #: ../../tutorials/finding_tools.rst:507 22c24512d26b4f1e859a9b3b4044b4b6
 msgid ""
@@ -457,7 +457,7 @@ msgstr "**根据您的具体使用场景和计算限制选择合适的方法**"
 
 #: ../../tutorials/finding_tools.rst:508 f9cb4e0f284d4ca3b14e932fc9c9220f
 msgid "**Combine methods** for comprehensive tool discovery"
-msgstr "**结合多种方法**实现全面的工具发现"
+msgstr "**结合多种方法**\\ 实现全面的工具发现"
 
 #: ../../tutorials/finding_tools.rst:509 ec374db3e64e447a9f5d8827ef88bae5
 msgid "**Optimize queries** based on the search method's strengths"
@@ -481,7 +481,7 @@ msgid ""
 "ToolUniverse tools - :doc:`../guide/examples` - Practical usage examples - "
 ":doc:`custom_tools` - Creating your own tools"
 msgstr ""
-"**相关文档**：  \n"
+"**相关文档**\\ ：  \n"
 "- :doc:`../guide/tools` - ToolUniverse 工具总览  \n"
 "- :doc:`../guide/examples` - 实用使用示例  \n"
 "- :doc:`custom_tools` - 自定义工具创建指南"
@@ -491,7 +491,7 @@ msgid ""
 "**API References**: - :doc:`api_comprehensive` - Complete API documentation "
 "- :doc:`../reference/tool_categories` - Tool categories and descriptions"
 msgstr ""
-"**API 参考**：  \n"
+"**API 参考**\\ ：  \n"
 "- :doc:`api_comprehensive` - 完整的 API 文档  \n"
 "- :doc:`../reference/tool_categories` - 工具类别及说明"
 

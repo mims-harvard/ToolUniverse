@@ -49,34 +49,34 @@ msgstr ""
 #: ../../guide/building_ai_scientists/claude_code.rst:29
 #: d6ef9bd534fe4fc18419cd0e0c4eae44
 msgid "**Benefits of Claude Code Integration**:"
-msgstr "**Claude 代码集成的优势**："
+msgstr "**Claude 代码集成的优势**\\ ："
 
 #: ../../guide/building_ai_scientists/claude_code.rst:31
 #: be003dfdf3e7499b890fd341a413b222
 msgid ""
 "**Developer Workflow**: Use Claude inside VS Code/JetBrains or terminal"
-msgstr "**开发者工作流程**：在 VS Code/JetBrains 或终端中使用 Claude"
+msgstr "**开发者工作流程**\\ ：在 VS Code/JetBrains 或终端中使用 Claude"
 
 #: ../../guide/building_ai_scientists/claude_code.rst:32
 #: 3c5dbf1923284939b565723d7c6b2e61
 msgid "**Advanced Reasoning**: Claude's strong multi-step reasoning"
-msgstr "**高级推理**：Claude 强大的多步骤推理能力"
+msgstr "**高级推理**\\ ：Claude 强大的多步骤推理能力"
 
 #: ../../guide/building_ai_scientists/claude_code.rst:33
 #: ee66d59a53554559a6be9fd88df612bb
 msgid "**Comprehensive Tools**: Access to 1000+ ToolUniverse tools"
-msgstr "**全面工具**：可访问600多个ToolUniverse工具"
+msgstr "**全面工具**\\ ：可访问600多个ToolUniverse工具"
 
 #: ../../guide/building_ai_scientists/claude_code.rst:34
 #: d8c93717a6ff496cad7c92cbe4c06087
 msgid ""
 "**Automated Execution**: Natural-language to tools, directly in your editor"
-msgstr "**自动执行**：自然语言转工具，直接在您的编辑器中操作"
+msgstr "**自动执行**\\ ：自然语言转工具，直接在您的编辑器中操作"
 
 #: ../../guide/building_ai_scientists/claude_code.rst:35
 #: c3afcbdcf3314acc9bfd893c76994507
 msgid "**Batch & Iteration**: Run multi-step research loops effectively"
-msgstr "**批处理与迭代**：高效执行多步骤研究循环"
+msgstr "**批处理与迭代**\\ ：高效执行多步骤研究循环"
 
 #: ../../guide/building_ai_scientists/claude_code.rst:38
 #: 0d0004af5b1642a2ba2f7532f8ce7ec8
@@ -91,29 +91,29 @@ msgstr "在设置 Claude Code 集成之前，请确保您已具备以下条件�
 #: ../../guide/building_ai_scientists/claude_code.rst:42
 #: 26b5b02a858c443fad0da06e07b6ccc1
 msgid "**Claude Code**: Installed in your IDE or CLI"
-msgstr "**Claude Code**：安装在您的 IDE 或命令行界面（CLI）中"
+msgstr "**Claude Code**\\ ：安装在您的 IDE 或命令行界面（CLI）中"
 
 #: ../../guide/building_ai_scientists/claude_code.rst:43
 #: 78eb761545c64eb88f7ea9a6eb80294f
 msgid "**ToolUniverse**: Installed"
-msgstr "**ToolUniverse**：已安装"
+msgstr "**ToolUniverse**\\ ：已安装"
 
 #: ../../guide/building_ai_scientists/claude_code.rst:44
 #: 910224b31dd4450eae4d3fc93f130409
 msgid "**UV Package Manager**: For running the MCP server"
-msgstr "**UV 包管理器**：用于运行 MCP 服务器"
+msgstr "**UV 包管理器**\\ ：用于运行 MCP 服务器"
 
 #: ../../guide/building_ai_scientists/claude_code.rst:45
 #: 8ab5d63491e943a0b7b94fcafee97f2b
 msgid "**System Requirements**: macOS, Windows, or Linux with Python 3.10+"
-msgstr "**系统要求**：支持 macOS、Windows 或 Linux，需安装 Python 3.10 及以上版本"
+msgstr "**系统要求**\\ ：支持 macOS、Windows 或 Linux，需安装 Python 3.10 及以上版本"
 
 #: ../../guide/building_ai_scientists/claude_code.rst:46
 #: 439b9a1642d1415f97663a019d86699c
 msgid ""
 "**API Keys**: For specific tools or optional hooks (e.g., Azure OpenAI for "
 "summarization)"
-msgstr "**API 密钥**：用于特定工具或可选钩子（例如，用于摘要的 Azure OpenAI）"
+msgstr "**API 密钥**\\ ：用于特定工具或可选钩子（例如，用于摘要的 Azure OpenAI）"
 
 #: ../../guide/building_ai_scientists/claude_code.rst:49
 #: cca85cb0c28044339c3b6ce53c683386
@@ -222,18 +222,18 @@ msgstr "**替代范围选项：**"
 #: 28590d794c20479c8b66d434c97947d0
 msgid ""
 "``--scope local`` (default): Available only in current project directory"
-msgstr "``--scope local``（默认值）：仅在当前项目目录中可用"
+msgstr "``--scope local``\\ （默认值）：仅在当前项目目录中可用"
 
 #: ../../guide/building_ai_scientists/claude_code.rst:144
 #: c46c8c3dfc474e57b3ad093b4e9eec95
 msgid ""
 "``--scope project``: Shared across project team via ``.claude/.mcp.json``"
-msgstr "``--scope project``：通过``.claude/.mcp.json``在项目团队中共享"
+msgstr "``--scope project``\\ ：通过``.claude/.mcp.json``\\ 在项目团队中共享"
 
 #: ../../guide/building_ai_scientists/claude_code.rst:145
 #: aa878bb1a29942e2abe5b9003fe15cbc
 msgid "``--scope user``: Available across all your projects"
-msgstr "``--scope user``：适用于您所有的项目"
+msgstr "``--scope user``\\ ：适用于您所有的项目"
 
 #: ../../guide/building_ai_scientists/claude_code.rst:147
 #: 36cd8f678e374e77a1cf94f5360f09be
@@ -262,14 +262,14 @@ msgstr "**配置优势：**"
 msgid ""
 "``--exclude-tool-types PackageTool``: Removes package management tools to "
 "save context window space if you don't have coding needs"
-msgstr "``--exclude-tool-types PackageTool``：移除软件包管理工具，以节省上下文窗口空间（如果您没有编码需求）。"
+msgstr "``--exclude-tool-types PackageTool``\\ ：移除软件包管理工具，以节省上下文窗口空间（如果您没有编码需求）。"
 
 #: ../../guide/building_ai_scientists/claude_code.rst:166
 #: 3184a49f52fd418c821044d29601ecee
 msgid ""
 "``--hook-type SummarizationHook``: Provides summary of the output that is "
 "too long to fit in the context window"
-msgstr "``--hook-type SummarizationHook``：提供输出内容的摘要，用于处理超出上下文窗口长度的情况"
+msgstr "``--hook-type SummarizationHook``\\ ：提供输出内容的摘要，用于处理超出上下文窗口长度的情况"
 
 #: ../../guide/building_ai_scientists/claude_code.rst:167
 #: 2126bed171284e0c86276f3d4bdb46c2
@@ -277,7 +277,7 @@ msgid ""
 "``AZURE_OPENAI_API_KEY`` and ``AZURE_OPENAI_ENDPOINT``: Required for "
 "SummarizationHook functionality"
 msgstr ""
-"``AZURE_OPENAI_API_KEY`` 和 ``AZURE_OPENAI_ENDPOINT``：SummarizationHook 功能所必需"
+"``AZURE_OPENAI_API_KEY`` 和 ``AZURE_OPENAI_ENDPOINT``\\ ：SummarizationHook 功能所必需"
 
 #: ../../guide/building_ai_scientists/claude_code.rst:169
 #: c73984472a9e46679cd1010781119ddc
@@ -392,7 +392,7 @@ msgid ""
 "**Target Identification**: - Disease analysis and EFO ID lookup - Target "
 "discovery and validation - Literature-based target assessment"
 msgstr ""
-"**靶点识别**：  \n"
+"**靶点识别**\\ ：  \n"
 "- 疾病分析及EFO ID查询  \n"
 "- 靶点发现与验证  \n"
 "- 基于文献的靶点评估"
@@ -404,7 +404,7 @@ msgid ""
 "Safety profile analysis - Drug interaction checking - Clinical trial data "
 "access"
 msgstr ""
-"**药物分析**：  \n"
+"**药物分析**\\ ：  \n"
 "- 从多个数据库检索药物信息  \n"
 "- 安全性分析  \n"
 "- 药物相互作用检查  \n"
@@ -426,7 +426,7 @@ msgid ""
 "**Gene Analysis**: - Gene information from UniProt - Protein structure "
 "analysis - Expression pattern analysis - Pathway involvement"
 msgstr ""
-"**基因分析**：  \n"
+"**基因分析**\\ ：  \n"
 "- 来自 UniProt 的基因信息  \n"
 "- 蛋白质结构分析  \n"
 "- 表达模式分析  \n"
@@ -438,7 +438,7 @@ msgid ""
 "**Molecular Interactions**: - Protein-protein interactions - Drug-target "
 "interactions - Pathway analysis - Functional annotation"
 msgstr ""
-"**分子相互作用**：  \n"
+"**分子相互作用**\\ ：  \n"
 "- 蛋白质-蛋白质相互作用  \n"
 "- 药物-靶点相互作用  \n"
 "- 通路分析  \n"
@@ -460,7 +460,7 @@ msgid ""
 "**Literature Search**: - PubMed, Europe PMC, and Semantic Scholar - Citation"
 " analysis and trend detection"
 msgstr ""
-"**文献检索**：  \n"
+"**文献检索**\\ ：  \n"
 "- PubMed、Europe PMC 及 Semantic Scholar  \n"
 "- 引文分析与趋势检测"
 
@@ -470,7 +470,7 @@ msgid ""
 "**Content Analysis**: - Abstract summarization - Key finding extraction - "
 "Gap identification"
 msgstr ""
-"**内容分析**：  \n"
+"**内容分析**\\ ：  \n"
 "- 摘要总结  \n"
 "- 关键发现提取  \n"
 "- 缺口识别"
@@ -491,7 +491,7 @@ msgid ""
 "**Hypothesis-Driven Research**: 1. Formulate a hypothesis 2. Design an "
 "approach and select tools 3. Gather supporting evidence 4. Validate findings"
 " 5. Generate conclusions"
-msgstr "**假设驱动的研究**：1. 制定假设 2. 设计方法并选择工具 3. 收集支持证据 4. 验证研究结果 5. 得出结论"
+msgstr "**假设驱动的研究**\\ ：1. 制定假设 2. 设计方法并选择工具 3. 收集支持证据 4. 验证研究结果 5. 得出结论"
 
 #: ../../guide/building_ai_scientists/claude_code.rst:280
 #: c3a9f5cd5593454db89508158bba7869
@@ -514,14 +514,14 @@ msgid ""
 "**Selective Tool Loading**: - Load only relevant tools for specific research"
 " domains - Reduce context usage and improve response times"
 msgstr ""
-"**选择性工具加载**：  \n"
+"**选择性工具加载**\\ ：  \n"
 "- 仅加载特定研究领域相关的工具  \n"
 "- 减少上下文使用，提升响应速度"
 
 #: ../../guide/building_ai_scientists/claude_code.rst:291
 #: 03ea38c874ba4f06911507d9d4cc9f74
 msgid "**Example Tool Selection**:"
-msgstr "**示例工具选择**："
+msgstr "**示例工具选择**\\ ："
 
 #: ../../guide/building_ai_scientists/claude_code.rst:302
 #: bd076838dcda42a69c7485b1a8d186a5
@@ -552,7 +552,7 @@ msgid ""
 "tooluniverse` - For troubleshooting, see: `Claude Code troubleshooting "
 "<https://docs.anthropic.com/en/docs/claude-code/troubleshooting>`_"
 msgstr ""
-"**MCP 服务器未加载**：  \n"
+"**MCP 服务器未加载**\\ ：  \n"
 "- 验证 ToolUniverse 安装路径及绝对路径  \n"
 "- 检查 UV 包管理器安装情况  \n"
 "- 运行 `claude mcp list` 查看当前服务器列表  \n"
@@ -567,7 +567,7 @@ msgid ""
 "ToolUniverse dependencies are installed - Use `claude doctor` for system "
 "diagnostics"
 msgstr ""
-"**未发现工具**：  \n"
+"**未发现工具**\\ ：  \n"
 "- 验证 ToolUniverse MCP 服务器命令是否在本地运行  \n"
 "- 检查您的工具筛选条件是否过于严格  \n"
 "- 确保已安装所有 ToolUniverse 依赖项  \n"
@@ -582,7 +582,7 @@ msgid ""
 "<https://docs.anthropic.com/en/docs/claude-code/mcp#mcp-output-limits-and-"
 "warnings>`_"
 msgstr ""
-"**工具未执行**：  \n"
+"**工具未执行**\\ ：  \n"
 "- 添加服务器时通过 `--env` 标志提供所需的 API 密钥  \n"
 "- 验证与外部 API 的网络连接  \n"
 "- 检查 MCP 输出限制，详见：`MCP 输出限制 <https://docs.anthropic.com/en/docs/claude-code/mcp#mcp-output-limits-and-warnings>`_"
@@ -597,7 +597,7 @@ msgstr "提示"
 msgid ""
 "**Tool Selection**: Use `--include-tools` to load only the tools you need "
 "for better performance."
-msgstr "**工具选择**：使用 `--include-tools` 仅加载所需工具，以提升性能。"
+msgstr "**工具选择**\\ ：使用 `--include-tools` 仅加载所需工具，以提升性能。"
 
 #: ../../guide/building_ai_scientists/claude_code.rst:349
 #: 4d483359e16b410f89fa2326f7397ebe
@@ -605,28 +605,28 @@ msgid ""
 "**Status Check**: Use `claude mcp list` and `claude mcp get <server>` to "
 "inspect MCP servers."
 msgstr ""
-"**状态检查**：使用 `claude mcp list` 和 `claude mcp get <server>` 来检查 MCP 服务器。"
+"**状态检查**\\ ：使用 `claude mcp list` 和 `claude mcp get <server>` 来检查 MCP 服务器。"
 
 #: ../../guide/building_ai_scientists/claude_code.rst:351
 #: 71a0655743f94e2098aaf5a6b994ba77
 msgid ""
 "**Keep Paths Absolute**: Avoid relative paths in MCP config to prevent "
 "resolution issues."
-msgstr "**保持路径为绝对路径**：避免在 MCP 配置中使用相对路径，以防止解析问题。"
+msgstr "**保持路径为绝对路径**\\ ：避免在 MCP 配置中使用相对路径，以防止解析问题。"
 
 #: ../../guide/building_ai_scientists/claude_code.rst:353
 #: 25175ac6a6784ce2b0879bce95533f4f
 msgid ""
 "**Authentication**: For OAuth-based MCP servers, use `/mcp` command in "
 "Claude Code chat for secure authentication."
-msgstr "**认证**：对于基于 OAuth 的 MCP 服务器，请在 Claude Code 聊天中使用 `/mcp` 命令进行安全认证。"
+msgstr "**认证**\\ ：对于基于 OAuth 的 MCP 服务器，请在 Claude Code 聊天中使用 `/mcp` 命令进行安全认证。"
 
 #: ../../guide/building_ai_scientists/claude_code.rst:355
 #: 3f67f660193749fca34a1bde0657917a
 msgid ""
 "**Resources**: Reference external resources with `@server:protocol://path` "
 "syntax in your prompts."
-msgstr "**资源**：在提示中使用 `@server:protocol://path` 语法引用外部资源。"
+msgstr "**资源**\\ ：在提示中使用 `@server:protocol://path` 语法引用外部资源。"
 
 #: ../../guide/building_ai_scientists/claude_code.rst:357
 #: 66f43be1e26742f1857411e94e42e31c

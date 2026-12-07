@@ -434,6 +434,7 @@ class DTUProteinTool(BaseTool):
         """Parse a region table into {name: [{kind, start, end}]}.
 
         Handles two layouts seen across DTU tools:
+
           * Standard GFF3 (SignalP): seqid, source, type, start, end, ...
           * DeepTMHMM TMRs.gff3:      seqid, kind,   start, end
         Layout is detected per-row by where the two integer columns sit.

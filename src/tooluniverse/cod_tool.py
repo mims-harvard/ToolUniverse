@@ -21,6 +21,7 @@ class CODTool(BaseRESTTool):
     Tool for querying the Crystallography Open Database (COD).
 
     Adds user-friendly aliases and client-side pagination:
+
     - query -> text
     - spacegroup -> sg
     - cod_id -> id

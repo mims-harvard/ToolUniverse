@@ -1,7 +1,7 @@
 """
 CellMarker_search_by_gene
 
-Search the CellMarker 2.0 database for cell types that express a given marker gene. Returns curat...
+Search the CellMarker 3.0 database for cell types that express a given marker gene. Returns curat...
 """
 
 from typing import Any, Optional, Callable
@@ -20,7 +20,7 @@ def CellMarker_search_by_gene(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Search the CellMarker 2.0 database for cell types that express a given marker gene. Returns curat...
+    Search the CellMarker 3.0 database for cell types that express a given marker gene. Returns curat...
 
     Parameters
     ----------

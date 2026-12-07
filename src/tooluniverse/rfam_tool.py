@@ -11,6 +11,7 @@ import time
 from typing import Dict, Any
 from .base_tool import BaseTool
 from .tool_registry import register_tool
+from .utils import error_payload
 
 RFAM_BASE_URL = "https://rfam.org"
 RFAM_BATCH_URL = "https://batch.rfam.org"
@@ -171,7 +172,7 @@ class RfamTool(BaseTool):
         family_id = arguments.get("family_id")
 
         if not family_id:
-            return {"status": "error", "data": {"error": "family_id is required"}}
+            return error_payload("family_id is required")
 
         url = f"{RFAM_BASE_URL}/family/{family_id}/acc"
         response = requests.get(url, timeout=30)
@@ -183,23 +184,16 @@ class RfamTool(BaseTool):
             }
             return {"status": "success", "data": result}
         else:
-            return {
-                "status": "error",
-                "data": {
-                    "error": f"Failed to get accession for {family_id}",
-                    "detail": response.text[:500],
-                },
-            }
+            return error_payload(
+                f"Failed to get accession for {family_id}", detail=response.text[:500]
+            )
 
     def _get_family_id(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Convert family accession to ID."""
         accession = arguments.get("accession")
 
         if not accession:
-            return {
-                "status": "error",
-                "data": {"error": "accession is required (e.g., RF00360)"},
-            }
+            return error_payload("accession is required (e.g., RF00360)")
 
         url = f"{RFAM_BASE_URL}/family/{accession}/id"
         response = requests.get(url, timeout=30)
@@ -211,20 +205,17 @@ class RfamTool(BaseTool):
             }
             return {"status": "success", "data": result}
         else:
-            return {
-                "status": "error",
-                "data": {
-                    "error": f"Failed to get ID for accession {accession}",
-                    "detail": response.text[:500],
-                },
-            }
+            return error_payload(
+                f"Failed to get ID for accession {accession}",
+                detail=response.text[:500],
+            )
 
     def _get_covariance_model(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Get covariance model for RNA family."""
         family_id = arguments.get("family_id")
 
         if not family_id:
-            return {"status": "error", "data": {"error": "family_id is required"}}
+            return error_payload("family_id is required")
 
         url = f"{RFAM_BASE_URL}/family/{family_id}/cm"
         response = requests.get(url, timeout=30)
@@ -237,13 +228,10 @@ class RfamTool(BaseTool):
             }
             return {"status": "success", "data": result}
         else:
-            return {
-                "status": "error",
-                "data": {
-                    "error": f"Failed to get covariance model for {family_id}",
-                    "detail": response.text[:500],
-                },
-            }
+            return error_payload(
+                f"Failed to get covariance model for {family_id}",
+                detail=response.text[:500],
+            )
 
     def _get_alignment(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Get sequence alignment for RNA family."""
@@ -252,7 +240,7 @@ class RfamTool(BaseTool):
         gzip = arguments.get("gzip", False)
 
         if not family_id:
-            return {"status": "error", "data": {"error": "family_id is required"}}
+            return error_payload("family_id is required")
 
         # Build URL
         if format_type == "stockholm":
@@ -276,20 +264,16 @@ class RfamTool(BaseTool):
             }
             return {"status": "success", "data": result}
         else:
-            return {
-                "status": "error",
-                "data": {
-                    "error": f"Failed to get alignment for {family_id}",
-                    "detail": response.text[:500],
-                },
-            }
+            return error_payload(
+                f"Failed to get alignment for {family_id}", detail=response.text[:500]
+            )
 
     def _get_tree_data(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Get phylogenetic tree data in NHX format."""
         family_id = arguments.get("family_id")
 
         if not family_id:
-            return {"status": "error", "data": {"error": "family_id is required"}}
+            return error_payload("family_id is required")
 
         url = f"{RFAM_BASE_URL}/family/{family_id}/tree/"
         response = requests.get(url, timeout=30)
@@ -302,13 +286,9 @@ class RfamTool(BaseTool):
             }
             return {"status": "success", "data": result}
         else:
-            return {
-                "status": "error",
-                "data": {
-                    "error": f"Failed to get tree data for {family_id}",
-                    "detail": response.text[:500],
-                },
-            }
+            return error_payload(
+                f"Failed to get tree data for {family_id}", detail=response.text[:500]
+            )
 
     def _get_sequence_regions(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Get sequence regions for RNA family."""
@@ -341,21 +321,14 @@ class RfamTool(BaseTool):
                 }
                 return {"status": "success", "data": result}
         elif response.status_code == 403:
-            return {
-                "status": "error",
-                "data": {
-                    "error": "Too many regions to list for this family",
-                    "message": "This family has a very large number of regions. Use API with pagination or download full data.",
-                },
-            }
+            return error_payload(
+                "Too many regions to list for this family",
+                message="This family has a very large number of regions. Use API with pagination or download full data.",
+            )
         else:
-            return {
-                "status": "error",
-                "data": {
-                    "error": f"Failed to get regions for {family_id}",
-                    "detail": response.text[:500],
-                },
-            }
+            return error_payload(
+                f"Failed to get regions for {family_id}", detail=response.text[:500]
+            )
 
     def _get_structure_mapping(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Get mapping between RNA family and PDB structures."""

@@ -41,7 +41,7 @@ msgid ""
 " compared to using tools locally. The most critical step is modifying "
 "``__init__.py`` in 4 specific locations."
 msgstr ""
-"**关键区别**：向代码库贡献内容相比于本地使用工具需要额外的步骤。最关键的步骤是修改 ``__init__.py`` 文件中的 4 个特定位置。"
+"**关键区别**\\ ：向代码库贡献内容相比于本地使用工具需要额外的步骤。最关键的步骤是修改 ``__init__.py`` 文件中的 4 个特定位置。"
 
 #: ../../expand_tooluniverse/contributing/local_tools.rst:10
 #: bcec43f797da4365a78c3c9fdb06ce7a
@@ -61,7 +61,7 @@ msgstr "**环境设置** - 分叉、克隆、安装依赖项"
 #: ../../expand_tooluniverse/contributing/local_tools.rst:15
 #: e122eb7e76e0410d93ee5ecc08f4e78f
 msgid "**Create Tool File** - Python class in ``src/tooluniverse/``"
-msgstr "**创建工具文件** - 位于``src/tooluniverse/``中的Python类"
+msgstr "**创建工具文件** - 位于``src/tooluniverse/``\\ 中的Python类"
 
 #: ../../expand_tooluniverse/contributing/local_tools.rst:16
 #: 6e70803149c84f95a82932f3e046b710
@@ -97,7 +97,7 @@ msgstr "**文档** - 文档字符串和示例"
 #: ../../expand_tooluniverse/contributing/local_tools.rst:22
 #: 4c51d411f5b94f0c890d6baf09127c85
 msgid "**Create Examples** - Working examples in ``examples/``"
-msgstr "**创建示例** - 在``examples/``中创建工作示例"
+msgstr "**创建示例** - 在``examples/``\\ 中创建工作示例"
 
 #: ../../expand_tooluniverse/contributing/local_tools.rst:23
 #: 495982d4f1cb423aad68f59cdd2e5d1e
@@ -122,7 +122,7 @@ msgstr "步骤 2：创建工具文件"
 #: ../../expand_tooluniverse/contributing/local_tools.rst:50
 #: 141abef95ebe423e8425a7cdaf7fd94e
 msgid "Create your tool file in ``src/tooluniverse/xxx_tool.py``:"
-msgstr "在``src/tooluniverse/xxx_tool.py``中创建您的工具文件："
+msgstr "在``src/tooluniverse/xxx_tool.py``\\ 中创建您的工具文件："
 
 #: ../../expand_tooluniverse/contributing/local_tools.rst:78
 #: a1d5c4a457de44fcbca7f089752b978a
@@ -159,7 +159,7 @@ msgstr "步骤 5：🔑 修改 __init__.py（关键！）"
 msgid ""
 "This is the most important step that's often missed. You must modify "
 "``src/tooluniverse/__init__.py`` in **4 specific locations**:"
-msgstr "这是最重要但经常被忽略的一步。您必须在 **4 个特定位置** 修改 ``src/tooluniverse/__init__.py``。"
+msgstr "这是最重要但经常被忽略的一步。您必须在 **4 个特定位置** 修改 ``src/tooluniverse/__init__.py``\\ 。"
 
 #: ../../expand_tooluniverse/contributing/local_tools.rst:121
 #: 3a33ea0295f14de7a8bf536c44f783d3
@@ -244,7 +244,7 @@ msgstr "步骤 6：编写测试"
 #: ../../expand_tooluniverse/contributing/local_tools.rst:157
 #: 3fcb63b5b31f4a76a41471615f4d420d
 msgid "Create tests in ``tests/unit/test_my_new_tool.py``:"
-msgstr "在``tests/unit/test_my_new_tool.py``中创建测试："
+msgstr "在``tests/unit/test_my_new_tool.py``\\ 中创建测试："
 
 #: ../../expand_tooluniverse/contributing/local_tools.rst:185
 #: a8d68e23e42c4635b8afcedc86cc35b6
@@ -326,28 +326,28 @@ msgstr "## 修改内容"
 #: ../../expand_tooluniverse/contributing/local_tools.rst:303
 #: 05f2c5729ec240be861da42f27a90f6b
 msgid "✅ **Tool Implementation**: Complete MyNewTool class"
-msgstr "✅ **工具实施**：完成 MyNewTool 类"
+msgstr "✅ **工具实施**\\ ：完成 MyNewTool 类"
 
 #: ../../expand_tooluniverse/contributing/local_tools.rst:304
 #: f059906447334e7eb05912e56ba0d9fe
 #, python-format
 msgid "✅ **Testing**: Unit tests with >95% coverage"
-msgstr "✅ **测试**：单元测试覆盖率超过 95%"
+msgstr "✅ **测试**\\ ：单元测试覆盖率超过 95%"
 
 #: ../../expand_tooluniverse/contributing/local_tools.rst:305
 #: ab5e61c6b6e842468acf817b0e7e7eb5
 msgid "✅ **Documentation**: Comprehensive docstrings and examples"
-msgstr "✅ **文档**：详尽的文档字符串和示例"
+msgstr "✅ **文档**\\ ：详尽的文档字符串和示例"
 
 #: ../../expand_tooluniverse/contributing/local_tools.rst:306
 #: c51f445ffa5c4ca4b61ba13b6f92d782
 msgid "✅ **Configuration**: JSON config in data/xxx_tools.json"
-msgstr "✅ **配置**：位于 data/xxx_tools.json 的 JSON 配置"
+msgstr "✅ **配置**\\ ：位于 data/xxx_tools.json 的 JSON 配置"
 
 #: ../../expand_tooluniverse/contributing/local_tools.rst:307
 #: a3d0b7e1100c44bb9f6c2b786d3d78f9
 msgid "✅ **Integration**: Modified __init__.py in 4 locations"
-msgstr "✅ **集成**：在 4 个位置修改了 __init__.py"
+msgstr "✅ **集成**\\ ：在 4 个位置修改了 __init__.py"
 
 #: ../../expand_tooluniverse/contributing/local_tools.rst:309
 #: 18a0a3d8f6c9473e9e3a7fe393a44956
@@ -539,14 +539,14 @@ msgstr "🔍 **架构**: :doc:`../reference/architecture` - 了解 ToolUniverse 
 msgid ""
 "📊 **Comparison**: Review the tool type comparison table in "
 ":doc:`../contributing/index`"
-msgstr "📊 **比较**：请查看 :doc:`../contributing/index` 中的工具类型比较表"
+msgstr "📊 **比较**\\ ：请查看 :doc:`../contributing/index` 中的工具类型比较表"
 
 #: ../../expand_tooluniverse/contributing/local_tools.rst:387
 #: 4e8aeb3d17864e3a9ed51788773bd870
 msgid ""
 "**Success Tips**: Start with simple tools, test thoroughly, and ask for help"
 " in GitHub discussions if you get stuck!"
-msgstr "**成功提示**：从简单的工具开始，进行充分测试，如果遇到问题，可以在 GitHub 讨论中寻求帮助！"
+msgstr "**成功提示**\\ ：从简单的工具开始，进行充分测试，如果遇到问题，可以在 GitHub 讨论中寻求帮助！"
 
 #~ msgid ""
 #~ "📊 **Comparison**: :doc:`../reference/comparison` - Compare tool types and "

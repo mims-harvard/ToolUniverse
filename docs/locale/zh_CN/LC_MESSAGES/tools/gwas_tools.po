@@ -29,9 +29,9 @@ msgid ""
 "**Configuration File**: ``gwas_tools.json`` **Tool Type**: Local **Tools "
 "Count**: 12"
 msgstr ""
-"**配置文件**：``gwas_tools.json``  \n"
-"**工具类型**：本地  \n"
-"**工具数量**：12"
+"**配置文件**\\ ：``gwas_tools.json``  \n"
+"**工具类型**\\ ：本地  \n"
+"**工具数量**\\ ：12"
 
 #: ../../tools/gwas_tools.rst:8 4d7032446efc4db2a752ce9193a75991
 msgid ""
@@ -45,7 +45,7 @@ msgstr "可用工具"
 
 #: ../../tools/gwas_tools.rst:14 6ebb8a76c1e24c09b1d7e793b65fcf9b
 msgid "**gwas_get_association_by_id** (Type: GWASAssociationByID)"
-msgstr "**gwas_get_association_by_id**（类型：GWASAssociationByID）"
+msgstr "**gwas_get_association_by_id**\\ （类型：GWASAssociationByID）"
 
 #: ../../tools/gwas_tools.rst:16 cf6f31b632e84f98a3b7a0081562ec0f
 msgid "Get a specific GWAS association by its unique identifier."
@@ -72,15 +72,15 @@ msgstr "**工具信息：**"
 
 #: ../../tools/gwas_tools.rst:22 d5a8154d544b4b2c90a60aa5d1b8e26c
 msgid "**Name**: ``gwas_get_association_by_id``"
-msgstr "**名称**：``gwas_get_association_by_id``"
+msgstr "**名称**\\ ：``gwas_get_association_by_id``"
 
 #: ../../tools/gwas_tools.rst:23 179f551a57c84c21aa66507542fa09bd
 msgid "**Type**: ``GWASAssociationByID``"
-msgstr "**类型**：``GWASAssociationByID``"
+msgstr "**类型**\\ ：``GWASAssociationByID``"
 
 #: ../../tools/gwas_tools.rst:24 076422c1c3734d7bb1d09e055260a802
 msgid "**Description**: Get a specific GWAS association by its unique identifier."
-msgstr "**描述**：通过其唯一标识符获取特定的GWAS关联。"
+msgstr "**描述**\\ ：通过其唯一标识符获取特定的GWAS关联。"
 
 #: ../../tools/gwas_tools.rst:26 ../../tools/gwas_tools.rst:57
 #: ../../tools/gwas_tools.rst:100 ../../tools/gwas_tools.rst:137
@@ -100,7 +100,7 @@ msgstr "**参数：**"
 #: ../../tools/gwas_tools.rst:28 16070b0bfc93459eb0bfc5e2d56a6d20
 #, fuzzy
 msgid "``association_id`` (string) (required) GWAS association identifier"
-msgstr "``association_id``（字符串）（可选）GWAS 关联标识符"
+msgstr "``association_id``\\ （字符串）（可选）GWAS 关联标识符"
 
 #: ../../tools/gwas_tools.rst:31 ../../tools/gwas_tools.rst:74
 #: ../../tools/gwas_tools.rst:111 ../../tools/gwas_tools.rst:148
@@ -119,7 +119,7 @@ msgstr "**示例用法：**"
 
 #: ../../tools/gwas_tools.rst:45 58da8abd0d0b4bcdbf622eebcad6639d
 msgid "**gwas_get_associations_for_snp** (Type: GWASAssociationsForSNP)"
-msgstr "**gwas_get_associations_for_snp**（类型：GWASAssociationsForSNP）"
+msgstr "**gwas_get_associations_for_snp**\\ （类型：GWASAssociationsForSNP）"
 
 #: ../../tools/gwas_tools.rst:47 8a8b98fe1eb7492698b14d6588e635e1
 msgid "Get all associations for a specific SNP with optional sorting."
@@ -141,23 +141,23 @@ msgstr "**类型**: ``GWASAssociationsForSNP``"
 msgid ""
 "**Description**: Get all associations for a specific SNP with optional "
 "sorting."
-msgstr "**描述**：获取特定SNP的所有关联，并支持可选排序。"
+msgstr "**描述**\\ ：获取特定SNP的所有关联，并支持可选排序。"
 
 #: ../../tools/gwas_tools.rst:59 ../../tools/gwas_tools.rst:176
 #: 751ff13345c0444c95598ed2ab08e319 bf578b57d51b4b24b5b0f932e9c9435e
 #, fuzzy
 msgid "``rs_id`` (string) (required) dbSNP rs identifier"
-msgstr "``rs_id``（字符串）（可选）dbSNP rs 标识符"
+msgstr "``rs_id``\\ （字符串）（可选）dbSNP rs 标识符"
 
 #: ../../tools/gwas_tools.rst:62 ../../tools/gwas_tools.rst:369
 #: 5a85018d27af457b947c78cf8b71a630 75c6790d68354956804ad18a8d1b7e66
 msgid "``sort`` (string) (optional) Sort field (e.g., 'p_value', 'or_value')"
-msgstr "``sort``（字符串）（可选）排序字段（例如：'p_value'，'or_value'）"
+msgstr "``sort``\\ （字符串）（可选）排序字段（例如：'p_value'，'or_value'）"
 
 #: ../../tools/gwas_tools.rst:65 ../../tools/gwas_tools.rst:372
 #: 67c9f43404eb444bb9a647d64724ed01 6cecbfe9104142108887a3b9cff58404
 msgid "``direction`` (string) (optional) Sort direction ('asc' or 'desc')"
-msgstr "``direction``（字符串）（可选）排序方向（'asc' 或 'desc'）"
+msgstr "``direction``\\ （字符串）（可选）排序方向（'asc' 或 'desc'）"
 
 #: ../../tools/gwas_tools.rst:68 ../../tools/gwas_tools.rst:105
 #: ../../tools/gwas_tools.rst:142 ../../tools/gwas_tools.rst:210
@@ -166,7 +166,7 @@ msgstr "``direction``（字符串）（可选）排序方向（'asc' 或 'desc'�
 #: 7d3dcb9abea642d888d8948efe07d3ce b78c73ce7ba944ae99d1528992aa2ac5
 #: f10abccb864946fdb6c8129bd4108eac faab6db069764188b48f0a7f25575a1a
 msgid "``size`` (integer) (optional) Number of results to return per page"
-msgstr "``size``（整数）（可选）每页返回的结果数量"
+msgstr "``size``\\ （整数）（可选）每页返回的结果数量"
 
 #: ../../tools/gwas_tools.rst:71 ../../tools/gwas_tools.rst:108
 #: ../../tools/gwas_tools.rst:145 ../../tools/gwas_tools.rst:213
@@ -178,11 +178,11 @@ msgstr "``size``（整数）（可选）每页返回的结果数量"
 #: b6689d2bb72649129755795d33006122 c6798d2784fc4b9898a9f0a7b37f3904
 #: e73dd0383ed140dfb710d32b40c271d0 e7d926959bda46659d4de21a43cd283b
 msgid "``page`` (integer) (optional) Page number for pagination"
-msgstr "``page``（整数）（可选）用于分页的页码"
+msgstr "``page``\\ （整数）（可选）用于分页的页码"
 
 #: ../../tools/gwas_tools.rst:88 501d7c1a9032441f960419c3a03df428
 msgid "**gwas_get_associations_for_study** (Type: GWASAssociationsForStudy)"
-msgstr "**gwas_get_associations_for_study**（类型：GWASAssociationsForStudy）"
+msgstr "**gwas_get_associations_for_study**\\ （类型：GWASAssociationsForStudy）"
 
 #: ../../tools/gwas_tools.rst:90 2fbf8c2289ad4222a3473bdd069a88fc
 msgid "Get all associations for a specific study, sorted by p-value."
@@ -198,22 +198,22 @@ msgstr "**名称**: ``gwas_get_associations_for_study``"
 
 #: ../../tools/gwas_tools.rst:97 fd7f28ae19104210a60b3ebdda02ef85
 msgid "**Type**: ``GWASAssociationsForStudy``"
-msgstr "**类型**：``GWASAssociationsForStudy``"
+msgstr "**类型**\\ ：``GWASAssociationsForStudy``"
 
 #: ../../tools/gwas_tools.rst:98 438a7518e0244bc1ab9c9aacfceb6051
 msgid ""
 "**Description**: Get all associations for a specific study, sorted by "
 "p-value."
-msgstr "**描述**：获取特定研究的所有关联，按p值排序。"
+msgstr "**描述**\\ ：获取特定研究的所有关联，按p值排序。"
 
 #: ../../tools/gwas_tools.rst:102 a0441356a2144170984a7708baa92c3d
 #, fuzzy
 msgid "``accession_id`` (string) (required) Study accession identifier"
-msgstr "``accession_id``（字符串）（可选）研究登录标识符"
+msgstr "``accession_id``\\ （字符串）（可选）研究登录标识符"
 
 #: ../../tools/gwas_tools.rst:125 72c3759b148c4a6aa1762af5386a7e8f
 msgid "**gwas_get_associations_for_trait** (Type: GWASAssociationsForTrait)"
-msgstr "**gwas_get_associations_for_trait**（类型：GWASAssociationsForTrait）"
+msgstr "**gwas_get_associations_for_trait**\\ （类型：GWASAssociationsForTrait）"
 
 #: ../../tools/gwas_tools.rst:127 e12a6ea0fde248fda32ccff972fad5bf
 msgid ""
@@ -227,27 +227,27 @@ msgstr "gwas_get_associations_for_trait 工具规格说明"
 
 #: ../../tools/gwas_tools.rst:133 cdd11607e1fa433e8834da103c1ab5ef
 msgid "**Name**: ``gwas_get_associations_for_trait``"
-msgstr "**名称**：``gwas_get_associations_for_trait``"
+msgstr "**名称**\\ ：``gwas_get_associations_for_trait``"
 
 #: ../../tools/gwas_tools.rst:134 f4e1484b5a3142e58095bf8d91b7f3b4
 msgid "**Type**: ``GWASAssociationsForTrait``"
-msgstr "**类型**：``GWASAssociationsForTrait``"
+msgstr "**类型**\\ ：``GWASAssociationsForTrait``"
 
 #: ../../tools/gwas_tools.rst:135 f10cf2c8e9d64fcd835c533d258bc86f
 msgid ""
 "**Description**: Get all associations for a specific trait, sorted by "
 "p-value (most significant first)."
-msgstr "**描述**：获取特定性状的所有关联，按p值排序（最显著的优先）。"
+msgstr "**描述**\\ ：获取特定性状的所有关联，按p值排序（最显著的优先）。"
 
 #: ../../tools/gwas_tools.rst:139 ../../tools/gwas_tools.rst:323
 #: 1f5d9c23454449bfb94c104093f0b630 be8fc85e463844e5b758241b5ceec228
 #, fuzzy
 msgid "``efo_trait`` (string) (required) EFO trait identifier or name"
-msgstr "``efo_trait``（字符串）（可选）EFO 性状标识符或名称"
+msgstr "``efo_trait``\\ （字符串）（可选）EFO 性状标识符或名称"
 
 #: ../../tools/gwas_tools.rst:162 6cca35c7d673497da1a24f7a26f4c148
 msgid "**gwas_get_snp_by_id** (Type: GWASSNPByID)"
-msgstr "**gwas_get_snp_by_id**（类型：GWASSNPByID）"
+msgstr "**gwas_get_snp_by_id**\\ （类型：GWASSNPByID）"
 
 #: ../../tools/gwas_tools.rst:164 81893461ac324febb121ed30a7b3aecb
 msgid "Get a specific GWAS SNP by its rs ID."
@@ -259,19 +259,19 @@ msgstr "gwas_get_snp_by_id 工具规格说明"
 
 #: ../../tools/gwas_tools.rst:170 a5f51f0916f64a48b3186b75938c4bd6
 msgid "**Name**: ``gwas_get_snp_by_id``"
-msgstr "**名称**：``gwas_get_snp_by_id``"
+msgstr "**名称**\\ ：``gwas_get_snp_by_id``"
 
 #: ../../tools/gwas_tools.rst:171 6a0bf517c8bd4258841eb2aa407e69e0
 msgid "**Type**: ``GWASSNPByID``"
-msgstr "**类型**：``GWASSNPByID``"
+msgstr "**类型**\\ ：``GWASSNPByID``"
 
 #: ../../tools/gwas_tools.rst:172 a3614c2503b64962a01fefe468a39d2b
 msgid "**Description**: Get a specific GWAS SNP by its rs ID."
-msgstr "**描述**：通过其 rs ID 获取特定的 GWAS SNP。"
+msgstr "**描述**\\ ：通过其 rs ID 获取特定的 GWAS SNP。"
 
 #: ../../tools/gwas_tools.rst:193 9e3468067e7d4aadaca54ab92d7136de
 msgid "**gwas_get_snps_for_gene** (Type: GWASSNPsForGene)"
-msgstr "**gwas_get_snps_for_gene**（类型：GWASSNPsForGene）"
+msgstr "**gwas_get_snps_for_gene**\\ （类型：GWASSNPsForGene）"
 
 #: ../../tools/gwas_tools.rst:195 7f0d7c62e6884f10900e609854336795
 msgid "Get all SNPs mapped to a specific gene."
@@ -283,24 +283,24 @@ msgstr "gwas_get_snps_for_gene 工具规范"
 
 #: ../../tools/gwas_tools.rst:201 fcf1fe2ea0274e7bbf70827b716a57bd
 msgid "**Name**: ``gwas_get_snps_for_gene``"
-msgstr "**名称**：``gwas_get_snps_for_gene``"
+msgstr "**名称**\\ ：``gwas_get_snps_for_gene``"
 
 #: ../../tools/gwas_tools.rst:202 16b6108c4f004a32866bc61c65423c07
 msgid "**Type**: ``GWASSNPsForGene``"
-msgstr "**类型**：``GWASSNPsForGene``"
+msgstr "**类型**\\ ：``GWASSNPsForGene``"
 
 #: ../../tools/gwas_tools.rst:203 d037d087189749eb82895ed129fb8bf3
 msgid "**Description**: Get all SNPs mapped to a specific gene."
-msgstr "**描述**：获取映射到特定基因的所有SNP。"
+msgstr "**描述**\\ ：获取映射到特定基因的所有SNP。"
 
 #: ../../tools/gwas_tools.rst:207 fe440495c8144634b5a04252b3a13492
 #, fuzzy
 msgid "``mapped_gene`` (string) (required) Gene name or symbol"
-msgstr "``mapped_gene``（字符串）（可选）基因名称或符号"
+msgstr "``mapped_gene``\\ （字符串）（可选）基因名称或符号"
 
 #: ../../tools/gwas_tools.rst:230 c88e981daef34a57bed5068b811b98ac
 msgid "**gwas_get_studies_for_trait** (Type: GWASStudiesForTrait)"
-msgstr "**gwas_get_studies_for_trait**（类型：GWASStudiesForTrait）"
+msgstr "**gwas_get_studies_for_trait**\\ （类型：GWASStudiesForTrait）"
 
 #: ../../tools/gwas_tools.rst:232 e8ffd267fc744ff8b092233c4f3a78d6
 msgid ""
@@ -314,51 +314,51 @@ msgstr "gwas_get_studies_for_trait 工具规格说明"
 
 #: ../../tools/gwas_tools.rst:238 ae4277281bb646b3bb835ea6a4b48a4f
 msgid "**Name**: ``gwas_get_studies_for_trait``"
-msgstr "**名称**：``gwas_get_studies_for_trait``"
+msgstr "**名称**\\ ：``gwas_get_studies_for_trait``"
 
 #: ../../tools/gwas_tools.rst:239 bef2363b3a5e4907a45957b3f90ff89a
 msgid "**Type**: ``GWASStudiesForTrait``"
-msgstr "**类型**：``GWASStudiesForTrait``"
+msgstr "**类型**\\ ：``GWASStudiesForTrait``"
 
 #: ../../tools/gwas_tools.rst:240 d7cef1cda54a4fae9c59fb9aa2ebd66a
 msgid ""
 "**Description**: Get studies for a specific trait with optional filters "
 "for cohort, GxE interactions, and summary statistics."
-msgstr "**描述**：获取特定性状的研究数据，支持按队列、基因与环境交互（GxE）及汇总统计信息进行可选筛选。"
+msgstr "**描述**\\ ：获取特定性状的研究数据，支持按队列、基因与环境交互（GxE）及汇总统计信息进行可选筛选。"
 
 #: ../../tools/gwas_tools.rst:244 ../../tools/gwas_tools.rst:360
 #: ../../tools/gwas_tools.rst:447 2a3a0cc04d674f359c67010865d06b82
 #: 37da1cfb77fe4fa384726650b82d6eb9 76982eec89864d9a923d88ace104909b
 msgid "``efo_trait`` (string) (optional) EFO trait identifier or name"
-msgstr "``efo_trait``（字符串）（可选）EFO 性状标识符或名称"
+msgstr "``efo_trait``\\ （字符串）（可选）EFO 性状标识符或名称"
 
 #: ../../tools/gwas_tools.rst:247 ../../tools/gwas_tools.rst:450
 #: 3b8bf6235d1746e7a8092464618c1ebb 8f0db65ec839400b99f69645f3dea828
 msgid "``disease_trait`` (string) (optional) Disease trait name"
-msgstr "``disease_trait``（字符串）（可选）疾病特征名称"
+msgstr "``disease_trait``\\ （字符串）（可选）疾病特征名称"
 
 #: ../../tools/gwas_tools.rst:250 ../../tools/gwas_tools.rst:453
 #: ae462a201d5c4bdbb1a9943a9386560d bdbb103fc77f4851b354f4fe0a419d19
 msgid "``cohort`` (string) (optional) Cohort name (e.g., 'UKB' for UK Biobank)"
-msgstr "``cohort``（字符串）（可选）队列名称（例如，英国生物样本库的“UKB”）"
+msgstr "``cohort``\\ （字符串）（可选）队列名称（例如，英国生物样本库的“UKB”）"
 
 #: ../../tools/gwas_tools.rst:253 ../../tools/gwas_tools.rst:456
 #: 9bdcef73303f4a37866b15fd2c88b8b2 cebba19334244d0ca9a5ac60f5c2b53d
 msgid ""
 "``gxe`` (boolean) (optional) Filter for Gene-by-Environment interaction "
 "studies"
-msgstr "``gxe``（布尔型）（可选）用于基因与环境交互作用研究的筛选条件"
+msgstr "``gxe``\\ （布尔型）（可选）用于基因与环境交互作用研究的筛选条件"
 
 #: ../../tools/gwas_tools.rst:256 ../../tools/gwas_tools.rst:459
 #: db4fa0b5b6574249a7e3a80c7e7685d9 e08af0f9e87842f2a7ebe9b731d840bf
 msgid ""
 "``full_pvalue_set`` (boolean) (optional) Filter for studies with full "
 "summary statistics"
-msgstr "``full_pvalue_set``（布尔值）（可选）用于筛选具有完整汇总统计数据的研究"
+msgstr "``full_pvalue_set``\\ （布尔值）（可选）用于筛选具有完整汇总统计数据的研究"
 
 #: ../../tools/gwas_tools.rst:278 b672835a5d4046cfb508a51f8069f3dd
 msgid "**gwas_get_study_by_id** (Type: GWASStudyByID)"
-msgstr "**gwas_get_study_by_id**（类型：GWASStudyByID）"
+msgstr "**gwas_get_study_by_id**\\ （类型：GWASStudyByID）"
 
 #: ../../tools/gwas_tools.rst:280 7a57ee4ca06b4507a804d2e546c97e1f
 msgid "Get a specific GWAS study by its unique identifier."
@@ -370,24 +370,24 @@ msgstr "gwas_get_study_by_id 工具规范"
 
 #: ../../tools/gwas_tools.rst:286 ae12441142624b1ca891f73ef0a37513
 msgid "**Name**: ``gwas_get_study_by_id``"
-msgstr "**名称**：``gwas_get_study_by_id``"
+msgstr "**名称**\\ ：``gwas_get_study_by_id``"
 
 #: ../../tools/gwas_tools.rst:287 f4de69d54aa5431f85b65f7f0ab6e2b9
 msgid "**Type**: ``GWASStudyByID``"
-msgstr "**类型**：``GWASStudyByID``"
+msgstr "**类型**\\ ：``GWASStudyByID``"
 
 #: ../../tools/gwas_tools.rst:288 e0e4ad4dd8cc4b239deb2545df2f2033
 msgid "**Description**: Get a specific GWAS study by its unique identifier."
-msgstr "**描述**：通过唯一标识符获取特定的GWAS研究。"
+msgstr "**描述**\\ ：通过唯一标识符获取特定的GWAS研究。"
 
 #: ../../tools/gwas_tools.rst:292 b07d661fdd23444a85f2adc11fa65e3d
 #, fuzzy
 msgid "``study_id`` (string) (required) GWAS study identifier"
-msgstr "``study_id``（字符串）（可选）GWAS 研究标识符"
+msgstr "``study_id``\\ （字符串）（可选）GWAS 研究标识符"
 
 #: ../../tools/gwas_tools.rst:309 3a0ab636b5074931894823b393ab634b
 msgid "**gwas_get_variants_for_trait** (Type: GWASVariantsForTrait)"
-msgstr "**gwas_get_variants_for_trait**（类型：GWASVariantsForTrait）"
+msgstr "**gwas_get_variants_for_trait**\\ （类型：GWASVariantsForTrait）"
 
 #: ../../tools/gwas_tools.rst:311 4ea7ed10a27c4a8cba80115e1d4a3790
 msgid "Get all variants associated with a specific trait with pagination support."
@@ -399,21 +399,21 @@ msgstr "gwas_get_variants_for_trait 工具规格说明"
 
 #: ../../tools/gwas_tools.rst:317 d318c0d590b249019b3559129669d673
 msgid "**Name**: ``gwas_get_variants_for_trait``"
-msgstr "**名称**：``gwas_get_variants_for_trait``"
+msgstr "**名称**\\ ：``gwas_get_variants_for_trait``"
 
 #: ../../tools/gwas_tools.rst:318 37900fd51a0746df9d4d2b7f16dd2c5e
 msgid "**Type**: ``GWASVariantsForTrait``"
-msgstr "**类型**：``GWASVariantsForTrait``"
+msgstr "**类型**\\ ：``GWASVariantsForTrait``"
 
 #: ../../tools/gwas_tools.rst:319 d6a006d03f414e04b699c78fcf6a48d4
 msgid ""
 "**Description**: Get all variants associated with a specific trait with "
 "pagination support."
-msgstr "**描述**：获取与特定特征相关的所有变体，支持分页功能。"
+msgstr "**描述**\\ ：获取与特定特征相关的所有变体，支持分页功能。"
 
 #: ../../tools/gwas_tools.rst:346 aa48585dbdbc4df1b1e534a3fc6093e9
 msgid "**gwas_search_associations** (Type: GWASAssociationSearch)"
-msgstr "**gwas_search_associations**（类型：GWASAssociationSearch）"
+msgstr "**gwas_search_associations**\\ （类型：GWASAssociationSearch）"
 
 #: ../../tools/gwas_tools.rst:348 bade777c7a644d6c9bd295a4ce912ce0
 msgid ""
@@ -427,37 +427,37 @@ msgstr "gwas_search_associations 工具规范"
 
 #: ../../tools/gwas_tools.rst:354 cf66dd6df26b4e648cf2e336d1420e45
 msgid "**Name**: ``gwas_search_associations``"
-msgstr "**名称**：``gwas_search_associations``"
+msgstr "**名称**\\ ：``gwas_search_associations``"
 
 #: ../../tools/gwas_tools.rst:355 a3bc84f4db2d409bb530a0fe1fff51cd
 msgid "**Type**: ``GWASAssociationSearch``"
-msgstr "**类型**：``GWASAssociationSearch``"
+msgstr "**类型**\\ ：``GWASAssociationSearch``"
 
 #: ../../tools/gwas_tools.rst:356 8c375b6454de4cad927caca4d5f19bc4
 msgid ""
 "**Description**: Search for GWAS associations by various criteria "
 "including EFO trait, rs ID, accession ID, with sorting and pagination "
 "support."
-msgstr "**描述**：通过多种条件搜索GWAS关联，包括EFO性状、rs ID、登录号，支持排序和分页功能。"
+msgstr "**描述**\\ ：通过多种条件搜索GWAS关联，包括EFO性状、rs ID、登录号，支持排序和分页功能。"
 
 #: ../../tools/gwas_tools.rst:363 ../../tools/gwas_tools.rst:408
 #: 3db55f017e8d4ede981b10cf93635c75 61debe72ccc541228d4a092a74d13759
 msgid "``rs_id`` (string) (optional) dbSNP rs identifier"
-msgstr "``rs_id``（字符串）（可选）dbSNP rs 标识符"
+msgstr "``rs_id``\\ （字符串）（可选）dbSNP rs 标识符"
 
 #: ../../tools/gwas_tools.rst:366 b28f3cb5ebbc458a8be208c54fbfba57
 msgid "``accession_id`` (string) (optional) Study accession identifier"
-msgstr "``accession_id``（字符串）（可选）研究登录标识符"
+msgstr "``accession_id``\\ （字符串）（可选）研究登录标识符"
 
 #: ../../tools/gwas_tools.rst:375 ../../tools/gwas_tools.rst:414
 #: ../../tools/gwas_tools.rst:462 0a04e1c1134041f3bf037757c41b20fa
 #: 5127d66ca8c74677b9bac7ce0e4a86c2 7c9cd985572944279b70dbc5047d8080
 msgid "``size`` (integer) (optional) Number of results to return"
-msgstr "``size``（整数）（可选） 返回结果的数量"
+msgstr "``size``\\ （整数）（可选） 返回结果的数量"
 
 #: ../../tools/gwas_tools.rst:394 646a60b3d39341c99d149fbd5c68bb2e
 msgid "**gwas_search_snps** (Type: GWASSNPSearch)"
-msgstr "**gwas_search_snps**（类型：GWASSNPSearch）"
+msgstr "**gwas_search_snps**\\ （类型：GWASSNPSearch）"
 
 #: ../../tools/gwas_tools.rst:396 b44f9274c3384f04948031deea299d55
 msgid ""
@@ -471,25 +471,25 @@ msgstr "gwas_search_snps 工具规格说明"
 
 #: ../../tools/gwas_tools.rst:402 8f8430c887424cf4a3336625f76d1b2e
 msgid "**Name**: ``gwas_search_snps``"
-msgstr "**名称**：``gwas_search_snps``"
+msgstr "**名称**\\ ：``gwas_search_snps``"
 
 #: ../../tools/gwas_tools.rst:403 1a95df3c59ab477eafb758b59f6e79d1
 msgid "**Type**: ``GWASSNPSearch``"
-msgstr "**类型**：``GWASSNPSearch``"
+msgstr "**类型**\\ ：``GWASSNPSearch``"
 
 #: ../../tools/gwas_tools.rst:404 e35a52d450bb40b196b31503b2a8c935
 msgid ""
 "**Description**: Search for GWAS single nucleotide polymorphisms (SNPs) "
 "by rs ID or mapped gene."
-msgstr "**描述**：通过rs ID或映射基因搜索GWAS单核苷酸多态性（SNP）。"
+msgstr "**描述**\\ ：通过rs ID或映射基因搜索GWAS单核苷酸多态性（SNP）。"
 
 #: ../../tools/gwas_tools.rst:411 16287ca628b44016a53c5490bf305cd4
 msgid "``mapped_gene`` (string) (optional) Gene name or symbol"
-msgstr "``mapped_gene``（字符串）（可选）基因名称或符号"
+msgstr "``mapped_gene``\\ （字符串）（可选）基因名称或符号"
 
 #: ../../tools/gwas_tools.rst:433 a97d0fb98db44ba591da4d2b9207f80b
 msgid "**gwas_search_studies** (Type: GWASStudySearch)"
-msgstr "**gwas_search_studies**（类型：GWASStudySearch）"
+msgstr "**gwas_search_studies**\\ （类型：GWASStudySearch）"
 
 #: ../../tools/gwas_tools.rst:435 8aca571f7300405ea824034db8fb7782
 msgid ""
@@ -503,18 +503,18 @@ msgstr "gwas_search_studies 工具规格说明"
 
 #: ../../tools/gwas_tools.rst:441 abdcaa4336524fb8a9b88d5d77bda303
 msgid "**Name**: ``gwas_search_studies``"
-msgstr "**名称**：``gwas_search_studies``"
+msgstr "**名称**\\ ：``gwas_search_studies``"
 
 #: ../../tools/gwas_tools.rst:442 2f1bd05011634ba88a79cdbf66e76fc2
 msgid "**Type**: ``GWASStudySearch``"
-msgstr "**类型**：``GWASStudySearch``"
+msgstr "**类型**\\ ：``GWASStudySearch``"
 
 #: ../../tools/gwas_tools.rst:443 b44e31b159264995bf5fbe67834d9e56
 msgid ""
 "**Description**: Search for GWAS studies by various criteria including "
 "EFO trait, disease trait, cohort, GxE interactions, and summary "
 "statistics availability."
-msgstr "**描述**：根据多种标准搜索GWAS研究，包括EFO性状、疾病性状、队列、GxE交互作用及汇总统计数据的可用性。"
+msgstr "**描述**\\ ：根据多种标准搜索GWAS研究，包括EFO性状、疾病性状、队列、GxE交互作用及汇总统计数据的可用性。"
 
 #: ../../tools/gwas_tools.rst:481 77ba4f4ac5924f9998a4c833fb6df255
 msgid "Navigation"

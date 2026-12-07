@@ -94,21 +94,33 @@
           "experimentTypes": {
             "type": "array",
             "items": {
-              "type": "object"
+              "type": [
+                "object",
+                "string"
+              ],
+              "description": "Measured 2026-11-28 against the tool's own test_examples: an element was the bare label string 'Bottom-up proteomics' rather than an object (PRIDE_search_proteomics examples 1 and 2)."
             },
             "description": "Experiment types as PRIDE controlled-vocabulary terms, each with cvLabel, accession and name."
           },
           "references": {
             "type": "array",
             "items": {
-              "type": "object"
+              "type": [
+                "object",
+                "string"
+              ],
+              "description": "Measured 2026-11-28 against the tool's own test_examples: an element was a single pre-joined citation string such as 'null--pubMed:0--doi: 10.3389/...' rather than an object (PRIDE_search_proteomics examples 1 and 2)."
             },
             "description": "Publications for the project, each with a referenceLine and its identifiers."
           },
           "sampleAttributes": {
             "type": "array",
             "items": {
-              "type": "object"
+              "type": [
+                "object",
+                "string"
+              ],
+              "description": "Measured 2026-11-28 against the tool's own test_examples: an element was a bare value string such as 'breast cancer cell' rather than a key/value object (PRIDE_search_proteomics examples 1 and 2)."
             },
             "description": "Sample characteristics as key/value pairs of ontology terms - organism, tissue, disease and the rest."
           },

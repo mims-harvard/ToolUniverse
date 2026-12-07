@@ -9,6 +9,7 @@ import requests
 from typing import Any, Dict
 from .base_tool import BaseTool
 from .tool_registry import register_tool
+from .utils import hoist_error
 
 
 @register_tool("DbfetchRESTTool")
@@ -92,10 +93,7 @@ Note: Exact formats depend on the database. Use dbfetch_fetch_entry to test spec
 
             # Check for error messages in response
             if data.startswith("ERROR") or "<!doctype html>" in data.lower():
-                return {
-                    "status": "error",
-                    "data": f"Dbfetch API error: {data[:200]}",
-                }
+                return hoist_error(f"Dbfetch API error: {data[:200]}")
 
             return {
                 "status": "success",
@@ -103,12 +101,6 @@ Note: Exact formats depend on the database. Use dbfetch_fetch_entry to test spec
             }
 
         except requests.exceptions.RequestException as e:
-            return {
-                "status": "error",
-                "data": f"Dbfetch API error: {str(e)}",
-            }
+            return hoist_error(f"Dbfetch API error: {str(e)}")
         except Exception as e:
-            return {
-                "status": "error",
-                "data": f"Unexpected error: {str(e)}",
-            }
+            return hoist_error(f"Unexpected error: {str(e)}")

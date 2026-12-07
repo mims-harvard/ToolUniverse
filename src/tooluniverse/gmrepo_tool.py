@@ -53,6 +53,7 @@ class GmrepoTool(BaseTool):
     Tool for querying the GMrepo gut microbiome database.
 
     Supported operations:
+
     - search_species: Search gut microbiome species by name, filtering the
       full species catalog. Can also filter by phenotype association count.
     - get_phenotypes: List all phenotypes/conditions with microbiome data,

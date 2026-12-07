@@ -19,6 +19,8 @@ import re
 import requests
 from html import unescape
 from typing import Dict, Any, Optional, List
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
 from .base_tool import BaseTool
 from .tool_registry import register_tool
 
@@ -101,6 +103,17 @@ class SiderTool(BaseTool):
         self.session.headers.update(
             {"User-Agent": "Mozilla/5.0 (compatible; ToolUniverse/1.0)"}
         )
+        # SIDER occasionally drops a connection; retry transient failures so a
+        # blip is not surfaced as "Failed to connect".
+        _retry = Retry(
+            total=3,
+            status_forcelist=[429, 500, 502, 503, 504],
+            backoff_factor=0.5,
+            raise_on_status=False,
+        )
+        _adapter = HTTPAdapter(max_retries=_retry)
+        self.session.mount("https://", _adapter)
+        self.session.mount("http://", _adapter)
         self.timeout = 30
 
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:

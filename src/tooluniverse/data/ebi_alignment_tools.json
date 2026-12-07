@@ -73,6 +73,18 @@
           ]
         }
       ]
+    },
+    "optional_api_keys": [
+      "EBI_EMAIL"
+    ],
+    "api_key_info": {
+      "EBI_EMAIL": {
+        "domain": "Proteins & Structure",
+        "type": "email",
+        "register_url": "https://www.ebi.ac.uk/jdispatcher",
+        "purpose": "Contact address sent with EBI Job Dispatcher submissions (MSA, phylogeny, pairwise alignment, Pfam/Phobius/profile search, InterProScan) for fair-use identification.",
+        "without": "Submissions use a shared placeholder address; set EBI_EMAIL so EBI can warn you before fair-use throttling."
+      }
     }
   },
   {
@@ -138,6 +150,9 @@
           ]
         }
       ]
-    }
+    },
+    "optional_api_keys": [
+      "EBI_EMAIL"
+    ]
   }
 ]

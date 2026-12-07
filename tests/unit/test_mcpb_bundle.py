@@ -19,7 +19,7 @@ import os
 import subprocess
 import sys
 import time
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 import pytest
 
@@ -952,20 +952,54 @@ def test_publishing_cannot_skip_the_windows_start():
     trusting job order, and also pins that the uploaded bytes are the ones that
     were started: the publish job must take the bundle from an artifact, since
     building again would publish something nothing had booted.
+
+    The rule is about the bundle, so it is read off the paths each upload is
+    given. The release also carries a checksum file derived from the published
+    bundle, and the job that writes it runs on every push -- including the
+    pushes where nothing was rebuilt, which is the whole point of it, because
+    the defect it fixes was a release body drifting from an asset nobody had
+    touched. An unresolvable path counts as the bundle rather than being waved
+    through.
     """
     workflow = _workflow("publish-mcpb.yml")
     jobs = workflow["jobs"]
     smoking = set(_smoking_jobs(workflow))
 
+    # Which jobs upload *the bundle* -- read off the paths each `gh release
+    # upload` is actually given, not off whether the word appears somewhere in
+    # the job. The release also carries derived files (the checksum), and a job
+    # that publishes one of those is not publishing bytes anybody installs, so
+    # holding it to "must come from the smoked artifact" would only force it to
+    # be written somewhere this test cannot see.
+    def uploaded_paths(job):
+        paths = []
+        for step in job.get("steps") or []:
+            run = step.get("run") or ""
+            # Join continuations so a wrapped command is still one command.
+            flat = re.sub(r"\\\n\s*", " ", run)
+            for match in re.finditer(r"gh release upload\s+(\S+(?:\s+\S+)*)", flat):
+                for word in match.group(1).split():
+                    word = word.strip("\"'")
+                    if word.startswith("-") or word in {"mcpb"}:
+                        continue
+                    if word.startswith("$") or "{{" in word:
+                        # A path this test cannot resolve: treat it as the
+                        # bundle rather than waving it through.
+                        paths.append("tooluniverse.mcpb")
+                        continue
+                    paths.append(word)
+                    break
+        return paths
+
+    all_uploads = {job_id: uploaded_paths(job) for job_id, job in jobs.items()}
+    assert any(all_uploads.values()), "publish-mcpb.yml no longer uploads anything"
+
     uploaders = [
         job_id
-        for job_id, job in jobs.items()
-        if any(
-            "gh release upload" in (step.get("run") or "")
-            for step in job.get("steps") or []
-        )
+        for job_id, paths in all_uploads.items()
+        if any(PurePosixPath(path).name == "tooluniverse.mcpb" for path in paths)
     ]
-    assert uploaders, "publish-mcpb.yml no longer uploads anything"
+    assert uploaders, "nothing uploads the bundle itself any more"
 
     def upstream(job_id, seen=None):
         seen = seen if seen is not None else set()
@@ -988,6 +1022,6 @@ def test_publishing_cannot_skip_the_windows_start():
             f"job {job_id!r} rebuilds the bundle before uploading, so the "
             "published bytes are not the ones that were started"
         )
-        assert any(
-            "download-artifact" in (s.get("uses") or "") for s in steps
-        ), f"job {job_id!r} must take the bundle from the artifact that was started"
+        assert any("download-artifact" in (s.get("uses") or "") for s in steps), (
+            f"job {job_id!r} must take the bundle from the artifact that was started"
+        )

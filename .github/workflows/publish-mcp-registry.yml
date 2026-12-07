@@ -29,6 +29,10 @@ jobs:
 
       - name: Get version
         id: get_version
+        # The version input is read from the environment, not interpolated into
+        # the script body, so a crafted value cannot inject shell commands.
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
         run: |
           # Always read the current version from pyproject.toml as source of truth
           PYPROJECT_VERSION=$(python3 -c "
@@ -40,8 +44,8 @@ jobs:
           echo "pyproject.toml version: $PYPROJECT_VERSION"
           
           # Use explicit input if provided, otherwise use pyproject.toml
-          if [ -n "${{ inputs.version }}" ]; then
-            VERSION="${{ inputs.version }}"
+          if [ -n "$INPUT_VERSION" ]; then
+            VERSION="$INPUT_VERSION"
             echo "Using input version: $VERSION"
           else
             VERSION="$PYPROJECT_VERSION"

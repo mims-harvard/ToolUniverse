@@ -29,15 +29,15 @@ msgid ""
 "**Configuration File**: ``monarch_tools.json`` **Tool Type**: Local "
 "**Tools Count**: 3"
 msgstr ""
-"**配置文件**：``monarch_tools.json``  \n"
-"**工具类型**：本地  \n"
-"**工具数量**：3"
+"**配置文件**\\ ：``monarch_tools.json``  \n"
+"**工具类型**\\ ：本地  \n"
+"**工具数量**\\ ：3"
 
 #: ../../tools/monarch_tools.rst:8 96e057245bb74ccb93ebc9a31ac69147
 msgid ""
 "This page contains all tools defined in the ``monarch_tools.json`` "
 "configuration file."
-msgstr "此页面包含在``monarch_tools.json``配置文件中定义的所有工具。"
+msgstr "此页面包含在``monarch_tools.json``\\ 配置文件中定义的所有工具。"
 
 #: ../../tools/monarch_tools.rst:11 8da709a0663b44a2b698bdbe05b98019
 msgid "Available Tools"
@@ -45,7 +45,7 @@ msgstr "可用工具"
 
 #: ../../tools/monarch_tools.rst:14 495d238d98b741329ee546be2da6e54b
 msgid "**get_HPO_ID_by_phenotype** (Type: Monarch)"
-msgstr "**get_HPO_ID_by_phenotype**（类型：Monarch）"
+msgstr "**get_HPO_ID_by_phenotype**\\ （类型：Monarch）"
 
 #: ../../tools/monarch_tools.rst:16 a074ea985a254cf8a68ace03b243a039
 msgid "Retrieve the HPO ID of a phenotype or symptom."
@@ -63,16 +63,16 @@ msgstr "**工具信息：**"
 
 #: ../../tools/monarch_tools.rst:22 ef9a8f62c97a4bbcaf2edd1f2c854bfc
 msgid "**Name**: ``get_HPO_ID_by_phenotype``"
-msgstr "**名称**：``get_HPO_ID_by_phenotype``"
+msgstr "**名称**\\ ：``get_HPO_ID_by_phenotype``"
 
 #: ../../tools/monarch_tools.rst:23 ../../tools/monarch_tools.rst:97
 #: ab9e96f1e81e4a3ba083ca7e3d3a8fde edc5bac9ebab4a389c462a9426c498ad
 msgid "**Type**: ``Monarch``"
-msgstr "**类型**：``Monarch``"
+msgstr "**类型**\\ ：``Monarch``"
 
 #: ../../tools/monarch_tools.rst:24 5c66a43f37d149dd97ac69602f42b425
 msgid "**Description**: Retrieve the HPO ID of a phenotype or symptom."
-msgstr "**描述**：检索表型或症状的HPO ID。"
+msgstr "**描述**\\ ：检索表型或症状的HPO ID。"
 
 #: ../../tools/monarch_tools.rst:26 ../../tools/monarch_tools.rst:63
 #: ../../tools/monarch_tools.rst:100 44274367d1f042419e75b7aa1939c61f
@@ -83,17 +83,17 @@ msgstr "**参数：**"
 #: ../../tools/monarch_tools.rst:28 1990ebb91a2e49e58c27cdb4f09c1cf1
 #, fuzzy
 msgid "``query`` (string) (required) One query phenotype or symptom."
-msgstr "``query``（字符串）（可选）一个查询表型或症状。"
+msgstr "``query``\\ （字符串）（可选）一个查询表型或症状。"
 
 #: ../../tools/monarch_tools.rst:31 ../../tools/monarch_tools.rst:68
 #: 766534c9479840e899714bffa0002ca3 96bc73d06b7c48b7aa9f819dd31b2039
 msgid "``limit`` (integer) (optional) Number of entries to fetch."
-msgstr "``limit``（整数）（可选）要获取的条目数量。"
+msgstr "``limit``\\ （整数）（可选）要获取的条目数量。"
 
 #: ../../tools/monarch_tools.rst:34 ../../tools/monarch_tools.rst:71
 #: 0e340062e379486092e9a19c4ef07d19 4812c9ea561d4b229a4c5af82b485be3
 msgid "``offset`` (integer) (optional) Number of initial entries to skip."
-msgstr "``offset``（整数）（可选）要跳过的初始条目数。"
+msgstr "``offset``\\ （整数）（可选）要跳过的初始条目数。"
 
 #: ../../tools/monarch_tools.rst:37 ../../tools/monarch_tools.rst:74
 #: ../../tools/monarch_tools.rst:105 156affaca28d42869c12c92e83cddcc6
@@ -105,7 +105,7 @@ msgstr "**示例用法：**"
 msgid ""
 "**get_joint_associated_diseases_by_HPO_ID_list** (Type: "
 "MonarchDiseasesForMultiplePheno)"
-msgstr "**get_joint_associated_diseases_by_HPO_ID_list**（类型：MonarchDiseasesForMultiplePheno）"
+msgstr "**get_joint_associated_diseases_by_HPO_ID_list**\\ （类型：MonarchDiseasesForMultiplePheno）"
 
 #: ../../tools/monarch_tools.rst:53 81a8ce24277c46fc894977e183837190
 msgid ""
@@ -129,16 +129,16 @@ msgstr "**类型**: ``MonarchDiseasesForMultiplePheno``"
 msgid ""
 "**Description**: Retrieve diseases associated with a list of phenotypes "
 "or symptoms by a list of HPO IDs."
-msgstr "**描述**：通过一组HPO ID检索与一组表型或症状相关的疾病。"
+msgstr "**描述**\\ ：通过一组HPO ID检索与一组表型或症状相关的疾病。"
 
 #: ../../tools/monarch_tools.rst:65 ced01e3deb3b449e9533ff938d29228f
 #, fuzzy
 msgid "``HPO_ID_list`` (array) (required) List of phenotypes or symptoms"
-msgstr "``HPO_ID_list``（数组）（可选）表型或症状列表"
+msgstr "``HPO_ID_list``\\ （数组）（可选）表型或症状列表"
 
 #: ../../tools/monarch_tools.rst:88 788a2114882746eca1c79619234a8e7f
 msgid "**get_phenotype_by_HPO_ID** (Type: Monarch)"
-msgstr "**get_phenotype_by_HPO_ID**（类型：Monarch）"
+msgstr "**get_phenotype_by_HPO_ID**\\ （类型：Monarch）"
 
 #: ../../tools/monarch_tools.rst:90 929639636ef3441792f73a26d6d5c6c4
 msgid "Retrieve a phenotype or symptom by its HPO ID."
@@ -154,12 +154,12 @@ msgstr "**名称**: ``get_phenotype_by_HPO_ID``"
 
 #: ../../tools/monarch_tools.rst:98 d8c5141b215044b09d94933ae34d9f7d
 msgid "**Description**: Retrieve a phenotype or symptom by its HPO ID."
-msgstr "**描述**：通过其 HPO ID 检索表型或症状。"
+msgstr "**描述**\\ ：通过其 HPO ID 检索表型或症状。"
 
 #: ../../tools/monarch_tools.rst:102 e51de6af2a174cfeac958bb68d836965
 #, fuzzy
 msgid "``id`` (string) (required) The HPO ID of the phenotype or symptom."
-msgstr "``id``（字符串）（可选）表型或症状的 HPO ID。"
+msgstr "``id``\\ （字符串）（可选）表型或症状的 HPO ID。"
 
 #: ../../tools/monarch_tools.rst:119 bc93b861bf184d11911999cff9b4e0d3
 msgid "Navigation"

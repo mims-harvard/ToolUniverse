@@ -88,19 +88,19 @@ msgstr "1. MCP客户端工具"
 #: ../../tutorials/aiscientists/adding_mcp_tools_en.md:19
 #: cd908810d0e54c8d8945326bb4a52288
 msgid "**Purpose**: General-purpose MCP client supporting all MCP operations"
-msgstr "**用途**：支持所有MCP操作的通用MCP客户端"
+msgstr "**用途**\\ ：支持所有MCP操作的通用MCP客户端"
 
 #: ../../tutorials/aiscientists/adding_mcp_tools_en.md:20
 #: 3d14fb91942c401084c27e3ede0417d1
 msgid "**Features**: Manual configuration, precise control"
-msgstr "**功能**：手动配置，精确控制"
+msgstr "**功能**\\ ：手动配置，精确控制"
 
 #: ../../tutorials/aiscientists/adding_mcp_tools_en.md:21
 #: 10ca6be8fea14c72b1a38da5ee51b159
 msgid ""
 "**Use Cases**: When you need access to multiple MCP functions (tools, "
 "resources, prompts)"
-msgstr "**使用场景**：当您需要访问多个MCP功能（工具、资源、提示）"
+msgstr "**使用场景**\\ ：当您需要访问多个MCP功能（工具、资源、提示）"
 
 #: ../../tutorials/aiscientists/adding_mcp_tools_en.md:23
 #: c9bde6549e0349acaa705fb690e31f2a
@@ -111,17 +111,17 @@ msgstr "2. MCP自动加载工具"
 #: e36a31bb52ee4b52955f25485e425508
 msgid ""
 "**Purpose**: Automatically discover and load all tools from an MCP server"
-msgstr "**目的**：自动从MCP服务器中发现并加载所有工具"
+msgstr "**目的**\\ ：自动从MCP服务器中发现并加载所有工具"
 
 #: ../../tutorials/aiscientists/adding_mcp_tools_en.md:25
 #: 1e1b5828196f48fb94a2fe9d564cf95c
 msgid "**Features**: Automated configuration, batch loading"
-msgstr "**功能**：自动配置，批量加载"
+msgstr "**功能**\\ ：自动配置，批量加载"
 
 #: ../../tutorials/aiscientists/adding_mcp_tools_en.md:26
 #: 3b77d9a3ca1d4c2993b8aa7b4fc57a3d
 msgid "**Use Cases**: Quick integration of entire MCP server tool sets"
-msgstr "**使用案例**：快速集成完整的MCP服务器工具集"
+msgstr "**使用案例**\\ ：快速集成完整的MCP服务器工具集"
 
 #: ../../tutorials/aiscientists/adding_mcp_tools_en.md:28
 #: 3ff0497277b745549c804eb87649a9d0
@@ -134,17 +134,17 @@ msgstr ""
 #: ../../tutorials/aiscientists/adding_mcp_tools_en.md:29
 #: 28eebf4449d7491f84ded9053373b253
 msgid "**Purpose**: Create direct proxy for specific MCP tools"
-msgstr "**目的**：为特定的MCP工具创建直接智能体"
+msgstr "**目的**\\ ：为特定的MCP工具创建直接智能体"
 
 #: ../../tutorials/aiscientists/adding_mcp_tools_en.md:30
 #: aa158bf3d87244f8af0979ca05e48554
 msgid "**Features**: One-to-one mapping, transparent forwarding"
-msgstr "**功能**：一对一映射，透明转发"
+msgstr "**功能**\\ ：一对一映射，透明转发"
 
 #: ../../tutorials/aiscientists/adding_mcp_tools_en.md:31
 #: 31f83a1eda4d4a86ba70a11c906fb37a
 msgid "**Use Cases**: Integrate individual MCP tools as ToolUniverse tools"
-msgstr "**使用案例**：将单个MCP工具集成为ToolUniverse工具"
+msgstr "**使用案例**\\ ：将单个MCP工具集成为ToolUniverse工具"
 
 #: ../../tutorials/aiscientists/adding_mcp_tools_en.md:33
 #: ed0cb710cf584b1ea3396cc277aabae3
@@ -396,7 +396,7 @@ msgstr "模块化配置示例"
 #: ../../tutorials/aiscientists/adding_mcp_tools_en.md:274
 #: 74eff17e2feb46a78ab314a55ef43087
 msgid "`expert_feedback_tools.json`:"
-msgstr "`expert_feedback_tools.json`："
+msgstr "`expert_feedback_tools.json`\\ ："
 
 #: ../../tutorials/aiscientists/adding_mcp_tools_en.md:315
 #: 30df51c2cb194613864c4ae54cefa8c9
@@ -435,7 +435,7 @@ msgstr "1. 连接超时"
 #: 8c8f56c061504388a0d1d96be7e9b9fd 9fdc71bae92e4339b5c5ae343dadbd46
 #: b2d9fcf7044c437bbb23f42303511e69 c8f725a5b88b4affabd7861f209b623f
 msgid "**Solutions**:"
-msgstr "**解决方案**："
+msgstr "**解决方案**\\ ："
 
 #: ../../tutorials/aiscientists/adding_mcp_tools_en.md:373
 #: c47a0cac47cc4e2ba6114133fc25df0e

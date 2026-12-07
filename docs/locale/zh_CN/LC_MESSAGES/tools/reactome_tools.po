@@ -29,9 +29,9 @@ msgid ""
 "**Configuration File**: ``reactome_tools.json`` **Tool Type**: Local **Tools"
 " Count**: 1"
 msgstr ""
-"**配置文件**：``reactome_tools.json``  \n"
-"**工具类型**：本地  \n"
-"**工具数量**：1"
+"**配置文件**\\ ：``reactome_tools.json``  \n"
+"**工具类型**\\ ：本地  \n"
+"**工具数量**\\ ：1"
 
 #: ../../tools/reactome_tools.rst:8 ccc0761f1aa249d786f703edaec7fd87
 msgid ""
@@ -45,7 +45,7 @@ msgstr "可用工具"
 
 #: ../../tools/reactome_tools.rst:14 b95bedbd26414fa4877575ec4f2543ec
 msgid "**Reactome_get_pathway_reactions** (Type: ReactomeRESTTool)"
-msgstr "**Reactome_get_pathway_reactions**（类型：ReactomeRESTTool）"
+msgstr "**Reactome_get_pathway_reactions**\\ （类型：ReactomeRESTTool）"
 
 #: ../../tools/reactome_tools.rst:16 20429dd30cc1492ab574f6f6d634a6e0
 msgid ""
@@ -63,18 +63,18 @@ msgstr "**工具信息：**"
 
 #: ../../tools/reactome_tools.rst:22 bf1f5c66f6b747239e1aae6708da003d
 msgid "**Name**: ``Reactome_get_pathway_reactions``"
-msgstr "**名称**：``Reactome_get_pathway_reactions``"
+msgstr "**名称**\\ ：``Reactome_get_pathway_reactions``"
 
 #: ../../tools/reactome_tools.rst:23 3422f1a46e4f41b78146fc07f19aa942
 msgid "**Type**: ``ReactomeRESTTool``"
-msgstr "**类型**：``ReactomeRESTTool``"
+msgstr "**类型**\\ ：``ReactomeRESTTool``"
 
 #: ../../tools/reactome_tools.rst:24 e2fcb5c985974f9db7a40fe9e0d8f49d
 msgid ""
 "**Description**: Query all Reactions contained under a Pathway using Pathway"
 " Stable ID. This is currently the only working Reactome tool."
 msgstr ""
-"**描述**：使用 Pathway Stable ID 查询 Pathway 下包含的所有反应。这是目前唯一可用的 Reactome 工具。"
+"**描述**\\ ：使用 Pathway Stable ID 查询 Pathway 下包含的所有反应。这是目前唯一可用的 Reactome 工具。"
 
 #: ../../tools/reactome_tools.rst:26 95ca3d47fcce43d8bf77e6c483722b99
 msgid "**Parameters:**"
@@ -84,7 +84,7 @@ msgstr "**参数：**"
 msgid ""
 "``stId`` (string) (required) Pathway Stable ID, e.g., 'R-HSA-73817' "
 "(verified valid)."
-msgstr "``stId``（字符串）（必填）路径稳定标识符，例如：'R-HSA-73817'（已验证有效）。"
+msgstr "``stId``\\ （字符串）（必填）路径稳定标识符，例如：'R-HSA-73817'（已验证有效）。"
 
 #: ../../tools/reactome_tools.rst:31 784e147764f5477797b6f490d3da437f
 msgid "**Example Usage:**"

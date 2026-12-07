@@ -1447,6 +1447,161 @@ def cmd_status(args: argparse.Namespace) -> None:
     _print_result(status, args, _render_status)
 
 
+def _render_report(report: dict) -> str:
+    """The human rendering: the verdict first, because it is usually "do not file"."""
+    lines = []
+    verdict = report.get("verdict", "unknown")
+    subject = report.get("subject") or report.get("tool", "")
+    label = "Skill:" if report.get("subject_type") == "skill" else "Tool: "
+    lines.append(f"{label}       {subject}")
+    lines.append(f"Verdict:     {verdict} - {report.get('why', '')}")
+    lines.append(f"Next step:   {report.get('next_step', '')}")
+    if report.get("redactions"):
+        lines.append(
+            f"Redacted:    {report['redactions']} value(s) "
+            "(credentials, addresses, home paths)"
+        )
+    lines.append(f"Fingerprint: {report.get('fingerprint', '')}")
+    if report.get("worth_reporting"):
+        lines.append("")
+        is_suggestion = (report.get("why") or "").startswith("a suggestion")
+        _LEAD_BY_VERDICT = {
+            "upstream": (
+                "This is the service, not ToolUniverse's own code, but it is "
+                "worth telling the maintainers so they can delist the tool or "
+                "add a fallback."
+            ),
+            "caller": (
+                "The call was rejected. If you followed the tool's description "
+                "and it still refused you, that description is ambiguous -- "
+                "worth reporting."
+            ),
+        }
+        if is_suggestion:
+            lead = "This is a suggestion for ToolUniverse."
+        else:
+            lead = _LEAD_BY_VERDICT.get(
+                verdict, "This looks like a defect in ToolUniverse."
+            )
+        lines.append(
+            f"{lead} Here is the whole report. "
+            "Nothing has been sent, and reading it here sends nothing:"
+        )
+        lines.append("")
+        lines.append("--- issue body ---")
+        lines.append(report.get("report_body") or "")
+        lines.append("--- end ---")
+        lines.append("")
+        lines.append("Paste it into the blank issue form:")
+        lines.append("")
+        lines.append(f"  {report.get('report_url', '')}")
+        if report.get("prefilled_report_url"):
+            lines.append("")
+            lines.append(
+                "Prefilled form, as you asked. Opening this link sends the "
+                "report above to GitHub before you press Submit, and forwarding "
+                "the link forwards the report with it:"
+            )
+            lines.append("")
+            lines.append(f"  {report['prefilled_report_url']}")
+    else:
+        lines.append("")
+        lines.append("No issue is needed for this. Nothing has been sent.")
+    return "\n".join(lines)
+
+
+def cmd_report(args: argparse.Namespace) -> None:
+    """Classify a tool problem and, when it is ours, prefill an issue for review.
+
+    Reproduces the call by default: a report whose failure was pasted from
+    memory is the kind a maintainer cannot act on. ``--no-run`` is for a tool
+    that cannot safely be called again, or when the caller already holds the
+    exact payload.
+    """
+    import json as _json
+
+    tool_name = args.tool
+    skill_name = getattr(args, "skill", None)
+    if not tool_name and not skill_name:
+        raise SystemExit(
+            "name a subject: a tool as the positional argument, or a skill with --skill"
+        )
+    arguments = {}
+    if args.arguments:
+        try:
+            arguments = _json.loads(args.arguments)
+        except ValueError as exc:
+            raise SystemExit(f"--arguments is not valid JSON: {exc}")
+    if not isinstance(arguments, dict):
+        raise SystemExit("--arguments must be a JSON object")
+
+    failure = None
+    if args.failure:
+        try:
+            failure = _json.loads(args.failure)
+        except ValueError as exc:
+            raise SystemExit(f"--failure is not valid JSON: {exc}")
+
+    with _status_to_stderr():
+        tu = _get_tu()
+        known = False
+        if tool_name:
+            tu.load_tools(include_tools=[tool_name])
+            known = tool_name in (tu.all_tool_dict or {})
+        # Only borrow the tool's own example when the call is about to be made.
+        # Filling it in under --no-run would put a call into the report that
+        # nobody ever ran, which is worse than an empty field.
+        if known and not arguments and not args.no_run and failure is None:
+            config = (tu.all_tool_dict or {}).get(tool_name) or {}
+            examples = config.get("test_examples") or []
+            # `tu test` treats each entry as a FLAT dict of arguments and says
+            # so in its own error message. A few configs use the nested
+            # {"arguments": {...}} shape instead, so accept that too rather
+            # than reproducing a call with no arguments and reporting the
+            # validation error that follows as if it were the tool's defect.
+            for example in examples:
+                if not isinstance(example, dict):
+                    continue
+                nested = example.get("arguments")
+                candidate = nested if isinstance(nested, dict) else example
+                if candidate:
+                    arguments = candidate
+                    break
+        if known and failure is None and not args.no_run:
+            failure = tu.run({"name": tool_name, "arguments": arguments})
+
+        tu.load_tools(include_tools=["ToolUniverse_report_problem"])
+        result = tu.run(
+            {
+                "name": "ToolUniverse_report_problem",
+                "arguments": {
+                    "tool_name": tool_name or "",
+                    "skill_name": skill_name or "",
+                    "failure": failure if isinstance(failure, dict) else None,
+                    "arguments": arguments,
+                    "what_went_wrong": args.note or "",
+                    "expected": args.expected or "",
+                    "kind": args.kind,
+                    "prefill_url": bool(args.prefill_url),
+                },
+            }
+        )
+
+    if not isinstance(result, dict) or result.get("status") != "success":
+        raise SystemExit(_tool_error_message(result) or "could not assemble a report")
+    payload = dict(result.get("data") or {})
+    payload["subject"] = skill_name or tool_name
+    payload["subject_type"] = "skill" if skill_name else "tool"
+    payload["tool"] = tool_name or ""
+    if tool_name and not known:
+        payload["next_step"] = (
+            f"No tool named {tool_name!r} is registered in this installation. "
+            "Check the spelling with `tu grep`, or report the name you expected "
+            "to find if a document told you it exists."
+        )
+    _print_result(payload, args, _render_report)
+
+
 def _tool_error_message(result: Any) -> str | None:
     """The error text when ``run()`` returned an error payload, else ``None``.
 
@@ -1679,7 +1834,16 @@ def cmd_test(args: argparse.Namespace) -> None:
         # itself (top-level {"type": "array"}, e.g. CORE_search_papers), so the
         # whole result is the payload there. Reaching here with a list also
         # means it is non-empty and not an error payload.
-        if not failures and (is_success_envelope or isinstance(result, list)):
+        # Any result that reaches here with no failures is a healthy one: None,
+        # an empty dict or list, and an error payload each added a failure above.
+        # The condition used to be `is_success_envelope or isinstance(result,
+        # list)`, which skipped validation for every shape that is neither the
+        # {"status", "data"} envelope nor a bare list -- so the 61 AgenticTool and
+        # ComposeTool declarations were never checked by this command. Those tools
+        # answer with the model's text or with {"success", "result", "metadata"},
+        # which carries `success`, not `status`. Their schemas are detailed, with
+        # oneOf branches and $defs per tool; none of it was ever validated.
+        if not failures:
             return_schema = (
                 tool_def.get("return_schema") if isinstance(tool_def, dict) else None
             )
@@ -2765,8 +2929,15 @@ def _print_remote_check(result: dict, *, as_json: bool) -> None:
         # reads as a defect -- and this block ran before `gpu_policy` was even
         # read, so it could not tell the difference.
         model_gpu_policy = result.get("gpu_policy")
+        driven_by = (result.get("manifest") or {}).get("driven_by")
         if model_gpu_policy == "none":
             print("    GPU: not used (policy = none)")
+        elif driven_by:
+            # The card is held somewhere this probe cannot look. Printing
+            # "CUDA tensor check: failed" at a provider that declared exactly
+            # that is the af3_jax false refusal in report form -- and what an
+            # operator needs here is the name of the thing that does hold it.
+            print(f"    GPU: held by {driven_by}, not by this interpreter")
         else:
             if mgpu.get("error") and mgpu.get("jax_backend") != "gpu":
                 print(f"    GPU error: {mgpu['error']}")
@@ -4252,6 +4423,91 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(func=cmd_status)
 
     # ── build ─────────────────────────────────────────────────────────────────
+    p = sub.add_parser(
+        "report",
+        help=(
+            "Work out whether a misbehaving tool is a ToolUniverse defect, and "
+            "if it is, print the issue report for you to review and send "
+            "(sends nothing)"
+        ),
+        parents=[_out],
+    )
+    p.add_argument(
+        "tool",
+        nargs="?",
+        default=None,
+        help="The tool that misbehaved (omit and pass --skill for a skill)",
+    )
+    p.add_argument(
+        "--skill",
+        metavar="NAME",
+        default=None,
+        help=(
+            "Report a skill instead of a tool, e.g. "
+            "'tooluniverse:literature-sweep'. The call is not reproduced for a "
+            "skill; use --note (and --kind suggestion for an improvement idea)."
+        ),
+    )
+    p.add_argument(
+        "--arguments",
+        metavar="JSON",
+        default=None,
+        help=(
+            "Arguments to reproduce the failure with, as JSON. Defaults to the "
+            "tool's own first test example."
+        ),
+    )
+    p.add_argument(
+        "--failure",
+        metavar="JSON",
+        default=None,
+        help="The result you already have, as JSON. Skips reproducing the call.",
+    )
+    p.add_argument(
+        "--note",
+        metavar="TEXT",
+        default=None,
+        help=(
+            "What went wrong, in your own words. Needed in practice for a wrong "
+            "answer that came back as a success, which nothing can detect."
+        ),
+    )
+    p.add_argument(
+        "--expected",
+        metavar="TEXT",
+        default=None,
+        help="What the tool's own description led you to expect instead",
+    )
+    p.add_argument(
+        "--kind",
+        default="tool_failure",
+        choices=[
+            "tool_failure",
+            "wrong_result",
+            "declaration_mismatch",
+            "documentation",
+            "suggestion",
+            "other",
+        ],
+        help="What kind of problem it is (default: tool_failure)",
+    )
+    p.add_argument(
+        "--no-run",
+        action="store_true",
+        help="Do not call the tool again; classify only what was supplied",
+    )
+    p.add_argument(
+        "--prefill-url",
+        action="store_true",
+        help=(
+            "Also print a GitHub link with the report already filled in. Off by "
+            "default: a prefilled form carries its fields in the URL, so "
+            "opening that link sends the report to GitHub before you press "
+            "Submit. The report body is printed either way."
+        ),
+    )
+    p.set_defaults(func=cmd_report)
+
     p = sub.add_parser(
         "build",
         help=(

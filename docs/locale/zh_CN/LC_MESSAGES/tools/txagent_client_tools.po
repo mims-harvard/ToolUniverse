@@ -29,9 +29,9 @@ msgid ""
 "**Configuration File**: ``txagent_client_tools.json`` **Tool Type**: Local "
 "**Tools Count**: 1"
 msgstr ""
-"**配置文件**：``txagent_client_tools.json``  \n"
-"**工具类型**：本地  \n"
-"**工具数量**：1"
+"**配置文件**\\ ：``txagent_client_tools.json``  \n"
+"**工具类型**\\ ：本地  \n"
+"**工具数量**\\ ：1"
 
 #: ../../tools/txagent_client_tools.rst:8 1b2acdb498e2443d8fa09b072df77c0c
 msgid ""
@@ -45,7 +45,7 @@ msgstr "可用工具"
 
 #: ../../tools/txagent_client_tools.rst:14 a93d5a1942c842638a14040fa962789c
 msgid "**mcp_auto_loader_txagent** (Type: MCPAutoLoaderTool)"
-msgstr "**mcp_auto_loader_txagent**（类型：MCPAutoLoaderTool）"
+msgstr "**mcp_auto_loader_txagent**\\ （类型：MCPAutoLoaderTool）"
 
 #: ../../tools/txagent_client_tools.rst:16 d42f7669c252410eac322ef6d2c28abb
 msgid ""
@@ -63,11 +63,11 @@ msgstr "**工具信息：**"
 
 #: ../../tools/txagent_client_tools.rst:22 35b5371220cf45a7b20744107f3cb170
 msgid "**Name**: ``mcp_auto_loader_txagent``"
-msgstr "**名称**：``mcp_auto_loader_txagent``"
+msgstr "**名称**\\ ：``mcp_auto_loader_txagent``"
 
 #: ../../tools/txagent_client_tools.rst:23 8f2b143c50e340bfab31cd88f035309e
 msgid "**Type**: ``MCPAutoLoaderTool``"
-msgstr "**类型**：``MCPAutoLoaderTool``"
+msgstr "**类型**\\ ：``MCPAutoLoaderTool``"
 
 #: ../../tools/txagent_client_tools.rst:24 8aca1cd20b20409e9525c17f57619162
 msgid ""
@@ -75,7 +75,7 @@ msgid ""
 "Server. Can register discovered tools as individual ToolUniverse tools or "
 "provide tool configurations."
 msgstr ""
-"**描述**：自动发现并加载来自 TxAgent MCP 服务器的所有工具。可将发现的工具注册为单独的 ToolUniverse 工具，或提供工具配置。"
+"**描述**\\ ：自动发现并加载来自 TxAgent MCP 服务器的所有工具。可将发现的工具注册为单独的 ToolUniverse 工具，或提供工具配置。"
 
 #: ../../tools/txagent_client_tools.rst:26 51121514a2d242e382db7a19ee5df89f
 msgid "**Parameters:** No parameters required."

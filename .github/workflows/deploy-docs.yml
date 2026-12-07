@@ -15,6 +15,8 @@ permissions:
   contents: read
   pages: write
   id-token: write
+  # Reading this run's own artifact listing, for the wait below.
+  actions: read
 
 concurrency:
   group: "pages"
@@ -120,11 +122,75 @@ jobs:
     - name: Setup Pages
       uses: actions/configure-pages@v4
       
+    # A re-run of only the failed jobs keeps the artifacts the first attempt
+    # uploaded, so the upload below adds a SECOND `github-pages` and
+    # deploy-pages@v4 then refuses with "Multiple artifacts named
+    # \"github-pages\" were unexpectedly found for this workflow run. Artifact
+    # count is 2." Observed 2026-11-29 on run 46270394570: the first attempt
+    # failed the 0-artifact race above, the obvious remedy -- re-run the failed
+    # job -- turned a transient failure into a permanent one, and the site
+    # could only be published by dispatching a whole new run.
+    #
+    # Clearing the name first makes a re-run behave like a first run. It is a
+    # no-op on a first attempt, because nothing is listed yet.
+    - name: Clear a github-pages artifact left by an earlier attempt
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        set -euo pipefail
+        ids=$(gh api \
+          "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts" \
+          --jq '.artifacts[] | select(.name == "github-pages") | .id')
+        if [ -z "$ids" ]; then
+          echo "nothing to clear"
+          exit 0
+        fi
+        for id in $ids; do
+          echo "deleting stale github-pages artifact $id"
+          gh api -X DELETE "repos/${{ github.repository }}/actions/artifacts/$id"
+        done
+
     - name: Upload artifact
       uses: actions/upload-pages-artifact@v3
       with:
         path: './docs/_build/html'
-        
+
+    # actions/deploy-pages@v4 asks the artifact API for `github-pages` and
+    # fails outright on "Found 0 artifact(s)". It does not retry. The upload
+    # returns before that API is consistent, and the two calls are a fraction
+    # of a second apart, so the step is a coin flip. Measured 2026-11-24 across
+    # three attempts, upload finalized -> metadata queried:
+    #
+    #   08:52:38.472 -> 08:52:38.861  (0.39 s)  Found 0  failed
+    #   11:55:56.601 -> 11:55:57.052  (0.45 s)  Found 1  passed
+    #   12:33:35.573 -> 12:33:35.831  (0.26 s)  Found 0  failed
+    #
+    # Two earlier runs failed identically on 2026-11-22 (df5ee941a, 209bac034).
+    # Each failure left the published site a release behind until someone
+    # noticed and re-ran the job by hand.
+    #
+    # Waiting until the artifact is actually listed makes the deploy wait for
+    # the condition it already requires instead of racing it.
+    - name: Wait until the uploaded artifact is listed
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        # Exactly one, not "at least one": deploy-pages fails on 0 and on 2,
+        # so waiting for ">0" passes the check and then fails the deploy.
+        for attempt in $(seq 1 30); do
+          listed=$(gh api \
+            "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts" \
+            --jq '[.artifacts[] | select(.name == "github-pages")] | length')
+          if [ "${listed:-0}" = "1" ]; then
+            echo "github-pages is listed exactly once (attempt ${attempt})."
+            exit 0
+          fi
+          echo "attempt ${attempt}: github-pages listed ${listed:-0} time(s), want 1"
+          sleep 5
+        done
+        echo "::error::github-pages was never listed exactly once in this run (last count: ${listed:-0})."
+        exit 1
+
     - name: Deploy to GitHub Pages
       id: deployment
       uses: actions/deploy-pages@v4

@@ -29,9 +29,9 @@ msgid ""
 "**Configuration File**: ``idmap_tools.json`` **Tool Type**: Local **Tools"
 " Count**: 3"
 msgstr ""
-"**配置文件**：``idmap_tools.json``  \n"
-"**工具类型**：本地  \n"
-"**工具数量**：3"
+"**配置文件**\\ ：``idmap_tools.json``  \n"
+"**工具类型**\\ ：本地  \n"
+"**工具数量**\\ ：3"
 
 #: ../../tools/idmap_tools.rst:8 dc0bb3e970c7459f8638b57438b93177
 msgid ""
@@ -45,7 +45,7 @@ msgstr "可用工具"
 
 #: ../../tools/idmap_tools.rst:14 1a87538bc5bc4954b2f0fbb0969e3473
 msgid "**OpenTargets_get_disease_ids_by_efoId** (Type: OpenTarget)"
-msgstr "**OpenTargets_get_disease_ids_by_efoId**（类型：OpenTarget）"
+msgstr "**OpenTargets_get_disease_ids_by_efoId**\\ （类型：OpenTarget）"
 
 #: ../../tools/idmap_tools.rst:16 7ed72a8d98ec4f928748a838189d6bbc
 msgid ""
@@ -65,13 +65,13 @@ msgstr "**工具信息：**"
 
 #: ../../tools/idmap_tools.rst:22 8014412efb714772804eef470967041c
 msgid "**Name**: ``OpenTargets_get_disease_ids_by_efoId``"
-msgstr "**名称**：``OpenTargets_get_disease_ids_by_efoId``"
+msgstr "**名称**\\ ：``OpenTargets_get_disease_ids_by_efoId``"
 
 #: ../../tools/idmap_tools.rst:23 ../../tools/idmap_tools.rst:54
 #: ../../tools/idmap_tools.rst:85 428d36cd502d4d8bbba0ef61f932beeb
 #: 82ad50dc351e4ec99178022049aa3619 c1219649e3334003a7e54cad921056ab
 msgid "**Type**: ``OpenTarget``"
-msgstr "**类型**：``OpenTarget``"
+msgstr "**类型**\\ ：``OpenTarget``"
 
 #: ../../tools/idmap_tools.rst:24 a78f986df51f43809b6557a20ba5379b
 msgid ""
@@ -79,7 +79,7 @@ msgid ""
 "disease IDs including MONDO, OMIM, MeSH, MedDRA, NCIt, ICD10, Orphanet, "
 "UMLS."
 msgstr ""
-"**描述**：根据提供的EFO "
+"**描述**\\ ：根据提供的EFO "
 "ID，检索所有交叉引用的外部疾病ID，包括MONDO、OMIM、MeSH、MedDRA、NCIt、ICD10、Orphanet、UMLS。"
 
 #: ../../tools/idmap_tools.rst:26 ../../tools/idmap_tools.rst:57
@@ -91,7 +91,7 @@ msgstr "**参数：**"
 #: ../../tools/idmap_tools.rst:28 5829bc8caade4d8a92f2a3704ed8364f
 #, fuzzy
 msgid "``efoId`` (string) (required) The EFO ID of the disease or phenotype."
-msgstr "``efoId``（字符串）（可选）疾病或表型的EFO ID。"
+msgstr "``efoId``\\ （字符串）（可选）疾病或表型的EFO ID。"
 
 #: ../../tools/idmap_tools.rst:31 ../../tools/idmap_tools.rst:62
 #: ../../tools/idmap_tools.rst:93 3bfc9d6a31494542a34a9c9282e8c2f1
@@ -101,7 +101,7 @@ msgstr "**示例用法：**"
 
 #: ../../tools/idmap_tools.rst:45 c4618a4919164a0ba37f4472768277b5
 msgid "**OpenTargets_get_disease_ids_by_name** (Type: OpenTarget)"
-msgstr "**OpenTargets_get_disease_ids_by_name**（类型：OpenTarget）"
+msgstr "**OpenTargets_get_disease_ids_by_name**\\ （类型：OpenTarget）"
 
 #: ../../tools/idmap_tools.rst:47 ba15f9f378014c9eb9680b6a2032d77b
 msgid ""
@@ -123,7 +123,7 @@ msgid ""
 "referenced external IDs (e.g., OMIM, MONDO, MeSH, ICD10, UMLS, MedDRA, "
 "NCIt, Orphanet) using Open Targets GraphQL API."
 msgstr ""
-"**描述**：根据疾病或表型名称，使用 Open Targets GraphQL API "
+"**描述**\\ ：根据疾病或表型名称，使用 Open Targets GraphQL API "
 "查找所有交叉引用的外部标识符（例如：OMIM、MONDO、MeSH、ICD10、UMLS、MedDRA、NCIt、Orphanet）。"
 
 #: ../../tools/idmap_tools.rst:59 0745d1700e1a4fadaa587952e8e6adf1
@@ -131,11 +131,11 @@ msgstr ""
 msgid ""
 "``name`` (string) (required) The name of the disease or phenotype (e.g. "
 "'rheumatoid arthritis')."
-msgstr "``name``（字符串）（可选）疾病或表型的名称（例如“类风湿性关节炎”）。"
+msgstr "``name``\\ （字符串）（可选）疾病或表型的名称（例如“类风湿性关节炎”）。"
 
 #: ../../tools/idmap_tools.rst:76 ccac12d43ec748e69ec7b8f9916e7b9c
 msgid "**OpenTargets_map_any_disease_id_to_all_other_ids** (Type: OpenTarget)"
-msgstr "**OpenTargets_map_any_disease_id_to_all_other_ids**（类型：OpenTarget）"
+msgstr "**OpenTargets_map_any_disease_id_to_all_other_ids**\\ （类型：OpenTarget）"
 
 #: ../../tools/idmap_tools.rst:78 e4d9c2b6da9f4d0bb3175f8bc6874de2
 msgid ""
@@ -157,7 +157,7 @@ msgid ""
 "MONDO, UMLS, ICD10, MedDRA, etc.), return all known cross-referenced IDs "
 "including the EFO ID."
 msgstr ""
-"**描述**：提供任何已知的疾病或表型ID（如EFO、OMIM、MONDO、UMLS、ICD10、MedDRA等），返回所有已知的交叉引用ID，包括EFO"
+"**描述**\\ ：提供任何已知的疾病或表型ID（如EFO、OMIM、MONDO、UMLS、ICD10、MedDRA等），返回所有已知的交叉引用ID，包括EFO"
 " ID。"
 
 #: ../../tools/idmap_tools.rst:90 d2ecb66b4db4458a8310c05c0184d76e
@@ -166,7 +166,7 @@ msgid ""
 "``inputId`` (string) (required) Any known disease ID (e.g. OMIM:604302, "
 "UMLS:C0003873, ICD10:M05, EFO_0000685, etc.)"
 msgstr ""
-"``inputId``（字符串）（可选）任何已知疾病ID（例如 "
+"``inputId``\\ （字符串）（可选）任何已知疾病ID（例如 "
 "OMIM:604302、UMLS:C0003873、ICD10:M05、EFO_0000685 等）。"
 
 #: ../../tools/idmap_tools.rst:107 e322270ee1c14ac982b14cf82aa82dd6

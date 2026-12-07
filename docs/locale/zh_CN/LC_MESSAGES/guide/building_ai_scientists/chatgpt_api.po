@@ -49,38 +49,38 @@ msgstr ""
 #: ../../guide/building_ai_scientists/chatgpt_api.rst:29
 #: 5481a98401354bd9a5b2a113ce492f53
 msgid "**Benefits of ChatGPT API Integration**:"
-msgstr "**ChatGPT API 集成的优势**："
+msgstr "**ChatGPT API 集成的优势**\\ ："
 
 #: ../../guide/building_ai_scientists/chatgpt_api.rst:31
 #: 7cf1ad21156649e08a1ce1919a8ff7bf
 msgid ""
 "**Function Calling**: Structured tool selection and execution with JSON "
 "arguments"
-msgstr "**函数调用**：使用 JSON 参数进行结构化工具选择和执行"
+msgstr "**函数调用**\\ ：使用 JSON 参数进行结构化工具选择和执行"
 
 #: ../../guide/building_ai_scientists/chatgpt_api.rst:32
 #: 4c5fda6fa9e64751bdb5bb74ff787c68
 msgid ""
 "**Iterative Reasoning**: Feedback loop using tool results to refine "
 "subsequent steps"
-msgstr "**迭代推理**：利用工具结果的反馈循环来优化后续步骤"
+msgstr "**迭代推理**\\ ：利用工具结果的反馈循环来优化后续步骤"
 
 #: ../../guide/building_ai_scientists/chatgpt_api.rst:33
 #: 3a146aedea80480599253dcda63a3bdf
 msgid ""
 "**Scalability**: Dynamically grow the function list with discovered tools"
-msgstr "**可扩展性**：通过发现的工具动态扩展函数列表"
+msgstr "**可扩展性**\\ ：通过发现的工具动态扩展函数列表"
 
 #: ../../guide/building_ai_scientists/chatgpt_api.rst:34
 #: 1fe751a56866427a8017dea377c16a0c
 msgid "**Automation**: Build research workflows and batch processing systems"
-msgstr "**自动化**：构建研究工作流程和批处理系统"
+msgstr "**自动化**\\ ：构建研究工作流程和批处理系统"
 
 #: ../../guide/building_ai_scientists/chatgpt_api.rst:35
 #: c43b0af36e42454fa5ec93f8a03fe7bb
 msgid ""
 "**Reusability**: Clear system prompt and minimal boilerplate for new tasks"
-msgstr "**可重用性**：针对新任务的清晰系统提示和最小化模板代码"
+msgstr "**可重用性**\\ ：针对新任务的清晰系统提示和最小化模板代码"
 
 #: ../../guide/building_ai_scientists/chatgpt_api.rst:38
 #: b99811f01a5346c7a5e0bbdc6fd4aafa
@@ -95,24 +95,24 @@ msgstr "在设置 ChatGPT API 集成之前，请确保您已具备："
 #: ../../guide/building_ai_scientists/chatgpt_api.rst:42
 #: 95481d13a60e4431b7a63b6423d03fb9
 msgid "**OpenAI API Key**: Valid API key with function calling access"
-msgstr "**OpenAI API 密钥**：具有函数调用权限的有效 API 密钥"
+msgstr "**OpenAI API 密钥**\\ ：具有函数调用权限的有效 API 密钥"
 
 #: ../../guide/building_ai_scientists/chatgpt_api.rst:43
 #: 937ce75554014410b1adcff3613a1bc7
 msgid "**ToolUniverse**: Installed"
-msgstr "**ToolUniverse**：已安装"
+msgstr "**ToolUniverse**\\ ：已安装"
 
 #: ../../guide/building_ai_scientists/chatgpt_api.rst:44
 #: 03ee57dc5f304f3598137102e40b2347
 msgid "**Python 3.10+**: For ToolUniverse and OpenAI SDK"
-msgstr "**Python 3.10+**：适用于 ToolUniverse 和 OpenAI SDK"
+msgstr "**Python 3.10+**\\ ：适用于 ToolUniverse 和 OpenAI SDK"
 
 #: ../../guide/building_ai_scientists/chatgpt_api.rst:45
 #: 5d2ea67358df41dda99ace96fc8b4415
 msgid ""
 "**API Keys**: For specific tools or optional hooks (if required by your "
 "research domain)"
-msgstr "**API 密钥**：用于特定工具或可选钩子（如您的研究领域需要）"
+msgstr "**API 密钥**\\ ：用于特定工具或可选钩子（如您的研究领域需要）"
 
 #: ../../guide/building_ai_scientists/chatgpt_api.rst:48
 #: 20af7e88fba64798a57b3c4287ad2711
@@ -217,7 +217,7 @@ msgid ""
 "**Target Identification**: - Disease analysis and EFO ID lookup - Target "
 "discovery and validation - Literature-based target assessment"
 msgstr ""
-"**目标识别**：  \n"
+"**目标识别**\\ ：  \n"
 "- 疾病分析与EFO ID查询  \n"
 "- 靶点发现与验证  \n"
 "- 基于文献的靶点评估"
@@ -229,7 +229,7 @@ msgid ""
 "Safety profile analysis - Drug interaction checking - Clinical trial data "
 "access"
 msgstr ""
-"**药物分析**：  \n"
+"**药物分析**\\ ：  \n"
 "- 从多个数据库检索药物信息  \n"
 "- 安全性概况分析  \n"
 "- 药物相互作用检查  \n"
@@ -242,7 +242,7 @@ msgstr ""
 #: 2f60032eafa04125ba4eb50089207f26 ade51412b78f4ea993e59da071d68de7
 #: dd252dc94981435684b1d780f9ea88f2 dde8b9ad48b24d0593f36dfececde94a
 msgid "**Example Workflow**:"
-msgstr "**示例工作流程**："
+msgstr "**示例工作流程**\\ ："
 
 #: ../../guide/building_ai_scientists/chatgpt_api.rst:218
 #: 41fcecbe5f994ba3b7ad81e3301631c0
@@ -260,7 +260,7 @@ msgid ""
 "**Gene Analysis**: - Gene information from UniProt - Protein structure "
 "analysis - Expression pattern analysis - Pathway involvement"
 msgstr ""
-"**基因分析**：  \n"
+"**基因分析**\\ ：  \n"
 "- 来自UniProt的基因信息  \n"
 "- 蛋白质结构分析  \n"
 "- 表达模式分析  \n"
@@ -272,7 +272,7 @@ msgid ""
 "**Molecular Interactions**: - Protein-protein interactions - Drug-target "
 "interactions - Pathway analysis - Functional annotation"
 msgstr ""
-"**分子相互作用**：  \n"
+"**分子相互作用**\\ ：  \n"
 "- 蛋白质-蛋白质相互作用  \n"
 "- 药物-靶点相互作用  \n"
 "- 通路分析  \n"
@@ -294,7 +294,7 @@ msgid ""
 "**Literature Search**: - PubMed, Europe PMC, and Semantic Scholar - Citation"
 " analysis and trend detection"
 msgstr ""
-"**文献检索**：  \n"
+"**文献检索**\\ ：  \n"
 "- PubMed、Europe PMC 和 Semantic Scholar  \n"
 "- 引文分析与趋势检测"
 
@@ -304,7 +304,7 @@ msgid ""
 "**Content Analysis**: - Abstract summarization - Key finding extraction - "
 "Gap identification"
 msgstr ""
-"**内容分析**：  \n"
+"**内容分析**\\ ：  \n"
 "- 摘要概述  \n"
 "- 关键发现提取  \n"
 "- 差距识别"
@@ -325,7 +325,7 @@ msgid ""
 "**Clinical Trials**: - ClinicalTrials.gov searches - Trial status and "
 "results analysis - Patient population assessment"
 msgstr ""
-"**临床试验**：  \n"
+"**临床试验**\\ ：  \n"
 "- ClinicalTrials.gov 搜索  \n"
 "- 试验状态和结果分析  \n"
 "- 患者群体评估"
@@ -335,7 +335,7 @@ msgstr ""
 msgid ""
 "**Regulatory Information**: - FDA drug approvals - Safety warnings and "
 "adverse events - Labeling information"
-msgstr "**监管信息**：- FDA 药品批准 - 安全警告和不良事件 - 标签信息"
+msgstr "**监管信息**\\ ：- FDA 药品批准 - 安全警告和不良事件 - 标签信息"
 
 #: ../../guide/building_ai_scientists/chatgpt_api.rst:282
 #: 70bd225c477a4a5ab4964f6b4a8ab76e
@@ -353,7 +353,7 @@ msgid ""
 "**Hypothesis-Driven Research**: 1. Formulate research hypothesis 2. Design "
 "experimental approach 3. Gather supporting evidence 4. Validate findings 5. "
 "Generate conclusions"
-msgstr "**假设驱动的研究**：1. 制定研究假设 2. 设计实验方案 3. 收集支持证据 4. 验证研究结果 5. 得出结论"
+msgstr "**假设驱动的研究**\\ ：1. 制定研究假设 2. 设计实验方案 3. 收集支持证据 4. 验证研究结果 5. 得出结论"
 
 #: ../../guide/building_ai_scientists/chatgpt_api.rst:293
 #: 6b208200d4da43ada5b4fd42a7cc321b
@@ -361,7 +361,7 @@ msgid ""
 "**Comparative Analysis**: 1. Identify comparison targets 2. Gather data for "
 "each target 3. Perform comparative analysis 4. Identify differences and "
 "similarities 5. Draw conclusions"
-msgstr "**比较分析**：1. 确定比较对象 2. 收集各对象的数据 3. 进行比较分析 4. 识别差异与相似点 5. 得出结论"
+msgstr "**比较分析**\\ ：1. 确定比较对象 2. 收集各对象的数据 3. 进行比较分析 4. 识别差异与相似点 5. 得出结论"
 
 #: ../../guide/building_ai_scientists/chatgpt_api.rst:301
 #: ac946fa1d7bf4e3ebcfda0143c80ea7d
@@ -386,23 +386,23 @@ msgstr "高级配置"
 #: ../../guide/building_ai_scientists/chatgpt_api.rst:334
 #: 6a4ee1171722437a92b7e55206e8e269
 msgid "**Batch Processing**: Handle multiple research tasks efficiently:"
-msgstr "**批量处理**：高效处理多个研究任务："
+msgstr "**批量处理**\\ ：高效处理多个研究任务："
 
 #: ../../guide/building_ai_scientists/chatgpt_api.rst:345
 #: 626485effb4f4dd3bb1fcd7e39faf46e
 msgid ""
 "**Periodic Tool Discovery**: Re-run the finder on intermediate results:"
-msgstr "**周期性工具发现**：对中间结果重新运行查找器："
+msgstr "**周期性工具发现**\\ ：对中间结果重新运行查找器："
 
 #: ../../guide/building_ai_scientists/chatgpt_api.rst:359
 #: 49bef60a73cc4564891b8bbe218cf84a
 msgid "**Custom Tool Sets**: Load specific tools for focused research:"
-msgstr "**自定义工具集**：加载特定工具以进行重点研究："
+msgstr "**自定义工具集**\\ ：加载特定工具以进行重点研究："
 
 #: ../../guide/building_ai_scientists/chatgpt_api.rst:371
 #: b7ec1c703f7c449aad71e105d72cf908
 msgid "**Full Example (All Steps Combined)**:"
-msgstr "**完整示例（所有步骤合并）**："
+msgstr "**完整示例（所有步骤合并）**\\ ："
 
 #: ../../guide/building_ai_scientists/chatgpt_api.rst:450
 #: 5fd4cdbb233c41239609622d26ed761c
@@ -421,7 +421,7 @@ msgid ""
 " API key has function calling access - Check your OpenAI account billing "
 "status"
 msgstr ""
-"**API 密钥错误**：  \n"
+"**API 密钥错误**\\ ：  \n"
 "- 确保已正确设置 `OPENAI_API_KEY`  \n"
 "- 验证您的 API 密钥是否具有函数调用权限  \n"
 "- 检查您的 OpenAI 账户计费状态"
@@ -432,7 +432,7 @@ msgid ""
 "**Tool Not Found**: - Use the tool finder to discover available tools - "
 "Verify tool names match exactly - Check if tools require specific API keys"
 msgstr ""
-"**未找到工具**：  \n"
+"**未找到工具**\\ ：  \n"
 "- 使用工具查找器发现可用工具  \n"
 "- 核实工具名称是否完全匹配  \n"
 "- 检查工具是否需要特定的API密钥"
@@ -444,7 +444,7 @@ msgid ""
 "`tu.tool_specification(\"tool_name\")` - Ensure JSON arguments are properly "
 "formatted - Handle missing required parameters gracefully"
 msgstr ""
-"**函数调用错误**：  \n"
+"**函数调用错误**\\ ：  \n"
 "- 使用 `tu.tool_specification(\"tool_name\")` 检查工具参数结构  \n"
 "- 确保 JSON 参数格式正确  \n"
 "- 优雅处理缺失的必填参数"
@@ -456,7 +456,7 @@ msgid ""
 "list - Use `Tool_Finder_Keyword` instead of `Tool_Finder_LLM` for faster "
 "discovery - Implement timeout handling for long-running tools"
 msgstr ""
-"**性能问题**：  \n"
+"**性能问题**\\ ：  \n"
 "- 限制添加到功能列表中的工具数量  \n"
 "- 使用 `Tool_Finder_Keyword` 替代 `Tool_Finder_LLM` 以加快发现速度  \n"
 "- 对长时间运行的工具实现超时处理"
@@ -464,7 +464,7 @@ msgstr ""
 #: ../../guide/building_ai_scientists/chatgpt_api.rst:475
 #: f20fbc48ab254ccb96e6e5048623a196
 msgid "**Debug Mode**:"
-msgstr "**调试模式**："
+msgstr "**调试模式**\\ ："
 
 #: ../../guide/building_ai_scientists/chatgpt_api.rst:484
 #: 29518ba3515f4065a339b93339459678
@@ -476,35 +476,35 @@ msgstr "提示"
 msgid ""
 "**Tool Selection**: Start with the tool finder, then add discovered tools "
 "incrementally."
-msgstr "**工具选择**：从工具查找器开始，然后逐步添加发现的工具。"
+msgstr "**工具选择**\\ ：从工具查找器开始，然后逐步添加发现的工具。"
 
 #: ../../guide/building_ai_scientists/chatgpt_api.rst:488
 #: f65ae29953e34b46b499d85d473540bc
 msgid ""
 "**Error Handling**: Always wrap tool execution in try-catch blocks for "
 "production use."
-msgstr "**错误处理**：在生产环境中，始终将工具执行代码包裹在 try-catch 块中。"
+msgstr "**错误处理**\\ ：在生产环境中，始终将工具执行代码包裹在 try-catch 块中。"
 
 #: ../../guide/building_ai_scientists/chatgpt_api.rst:490
 #: bd53d0aa2a484d2fb36ceeda04d2a296
 msgid ""
 "**Prompt Engineering**: Customize the system prompt for domain-specific "
 "research tasks."
-msgstr "**提示工程**：为特定领域的研究任务定制系统提示。"
+msgstr "**提示工程**\\ ：为特定领域的研究任务定制系统提示。"
 
 #: ../../guide/building_ai_scientists/chatgpt_api.rst:492
 #: 954cf41627254488b287da877b9e7ea2
 msgid ""
 "**Batch Processing**: Use the pattern for processing multiple queries "
 "efficiently."
-msgstr "**批量处理**：使用该模式高效处理多个查询。"
+msgstr "**批量处理**\\ ：使用该模式高效处理多个查询。"
 
 #: ../../guide/building_ai_scientists/chatgpt_api.rst:494
 #: c44adf8eb6624d2a8f332045c94c0a06
 msgid ""
 "**Rate Limiting**: Implement delays between API calls if you hit OpenAI rate"
 " limits."
-msgstr "**速率限制**：如果达到 OpenAI 速率限制，请在 API 调用之间实施延迟。"
+msgstr "**速率限制**\\ ：如果达到 OpenAI 速率限制，请在 API 调用之间实施延迟。"
 
 #: ../../guide/building_ai_scientists/chatgpt_api.rst:497
 #: 33e54f6e9e5943e4895ecd8fe1e2fffe
@@ -512,7 +512,7 @@ msgid ""
 "**Start Simple**: Begin with basic research queries to understand the "
 "integration, then progress to complex multi-step workflows as you become "
 "familiar with the capabilities."
-msgstr "**从简开始**：先从基础的研究查询入手，了解集成的基本情况，随着对功能的熟悉，再逐步推进到复杂的多步骤工作流程。"
+msgstr "**从简开始**\\ ：先从基础的研究查询入手，了解集成的基本情况，随着对功能的熟悉，再逐步推进到复杂的多步骤工作流程。"
 
 #: ../../guide/building_ai_scientists/chatgpt_api.rst:500
 #: 64acf2b22ba5403eb5ba4eadba869027
@@ -520,4 +520,4 @@ msgid ""
 "**Function Calling**: ChatGPT API provides a powerful programmatic interface"
 " for scientific research, enabling both interactive exploration and "
 "automated batch processing of research tasks."
-msgstr "**函数调用**：ChatGPT API 提供了强大的编程接口，支持科学研究中的交互式探索和自动化批量处理研究任务。"
+msgstr "**函数调用**\\ ：ChatGPT API 提供了强大的编程接口，支持科学研究中的交互式探索和自动化批量处理研究任务。"

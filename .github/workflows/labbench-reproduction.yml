@@ -9,6 +9,11 @@ on:
     paths:
       - 'examples/benchmarks/labbench/**'
       - '.github/workflows/labbench-reproduction.yml'
+
+# Least privilege: these jobs only read the repo. An explicit block stops the
+# GITHUB_TOKEN from inheriting the repository's broader default scopes.
+permissions:
+  contents: read
 jobs:
   offline-tests:
     runs-on: ubuntu-latest

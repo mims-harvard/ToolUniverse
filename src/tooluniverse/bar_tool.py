@@ -62,6 +62,7 @@ class BARTool(BaseTool):
     """
     Tool for querying the BAR (Bio-Analytic Resource for Plant Biology),
     dispatched by fields.operation:
+
       - "get_gene_info"        : gene position, strand, aliases, annotation
       - "get_rnaseq_expression" : RNA-seq expression (bulk or single-cell
                                   cluster means) for a gene

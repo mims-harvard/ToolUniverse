@@ -119,7 +119,7 @@ msgid ""
 "``'./tool_relationship_graph.json'``"
 msgstr ""
 ":py:class:`str) path` 用于写入生成的图形 JSON（默认值为 "
-"``'./tool_relationship_graph.json'``）"
+"``'./tool_relationship_graph.json'``\\ ）"
 
 #: 80f0181d69804dfcb3b217580adc338f of
 #: tooluniverse.compose_scripts.tool_graph_generation

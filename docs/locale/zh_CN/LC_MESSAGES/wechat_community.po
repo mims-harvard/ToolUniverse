@@ -36,7 +36,7 @@ msgid ""
 "<https://aiscientist.tools/wechat>`_ to get the latest WeChat QR code for"
 " joining our community."
 msgstr ""
-"**微信二维码**：访问 `https://aiscientist.tools/wechat "
+"**微信二维码**\\ ：访问 `https://aiscientist.tools/wechat "
 "<https://aiscientist.tools/wechat>`_ 获取最新的微信二维码加入我们的社区。"
 
 #: ../../wechat_community.rst:9 46fa4a47445c4751a6ecf7ba22b810b2
@@ -53,7 +53,7 @@ msgid ""
 "<https://join.slack.com/t/tooluniversehq/shared_invite/zt-4hbw8ff4y-"
 "AaMwpTbkvbjWsnmMqHmQYA>`_"
 msgstr ""
-"**Slack**：`加入我们的Slack社区 "
+"**Slack**\\ ：`加入我们的Slack社区 "
 "<https://join.slack.com/t/tooluniversehq/shared_invite/zt-4hbw8ff4y-"
 "AaMwpTbkvbjWsnmMqHmQYA>`_"
 
@@ -62,7 +62,7 @@ msgid ""
 "**GitHub Discussions**: `GitHub Discussions <https://github.com/mims-"
 "harvard/ToolUniverse/discussions>`_"
 msgstr ""
-"**GitHub讨论**：`GitHub讨论 <https://github.com/mims-"
+"**GitHub讨论**\\ ：`GitHub讨论 <https://github.com/mims-"
 "harvard/ToolUniverse/discussions>`_"
 
 #: ../../wechat_community.rst:15 57c2198d7b8146388ab81c69667a8a9f
@@ -70,12 +70,12 @@ msgid ""
 "**LinkedIn**: `Follow us on LinkedIn <https://www.linkedin.com/in"
 "/tooluniverse-at-harvard-b9aa88385/>`_"
 msgstr ""
-"**LinkedIn**：`在LinkedIn上关注我们 <https://www.linkedin.com/in"
+"**LinkedIn**\\ ：`在LinkedIn上关注我们 <https://www.linkedin.com/in"
 "/tooluniverse-at-harvard-b9aa88385/>`_"
 
 #: ../../wechat_community.rst:16 bcc56791b6d7452eb82ebd49dc9b09fe
-msgid "**X (Twitter)**: `Follow us on X <https://x.com/ScientistTools>`_"
-msgstr "**X (Twitter)**：`在X上关注我们 <https://x.com/ScientistTools>`_"
+msgid "**X (Twitter)**: `Follow us on X <https://x.com/GaoShanghua>`_"
+msgstr "**X (Twitter)**\\ ：`在X上关注我们 <https://x.com/GaoShanghua>`_"
 
 #: ../../wechat_community.rst:18 0a513401b1eb4b4088fb926705f04c51
 msgid "We look forward to welcoming you to our community!"

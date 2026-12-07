@@ -12,6 +12,100 @@ current_dir = os.path.dirname(os.path.abspath(__file__))
 
 default_tool_files = {
     "special_tools": os.path.join(current_dir, "data", "special_tools.json"),
+    # Cell Atlas Approximations - cross-species single-cell reference atlases (~30 organisms)
+    "cell_atlas_approx": os.path.join(
+        current_dir, "data", "cell_atlas_approx_tools.json"
+    ),
+    # mSigPortal - NCI/DCEG mutational-signature reference data (COSMIC SBS/DBS/ID/CN/SV)
+    "msigportal": os.path.join(current_dir, "data", "msigportal_tools.json"),
+    # PED - Protein Ensemble Database (conformational ensembles of IDPs)
+    "ped": os.path.join(current_dir, "data", "ped_tools.json"),
+    # ESM Metagenomic Atlas - ESMFold-predicted metagenomic structures
+    "esm_atlas": os.path.join(current_dir, "data", "esm_atlas_tools.json"),
+    # CTS-Lite - batch chemical/metabolite identifier reconciliation (Fiehn Lab)
+    "cts_lite": os.path.join(current_dir, "data", "cts_lite_tools.json"),
+    # AIRR Data Commons - immune receptor repertoire repositories (iReceptor/VDJServer)
+    "airr_adc": os.path.join(current_dir, "data", "airr_adc_tools.json"),
+    # JensenLab DISEASES - per-channel gene-disease evidence (text-mining z-score, knowledge, GWAS)
+    "jensenlab_diseases": os.path.join(
+        current_dir, "data", "jensenlab_diseases_tools.json"
+    ),
+    # MoNA (MassBank of North America) - aggregated MS/MS spectra with spring-filter search
+    "mona": os.path.join(current_dir, "data", "mona_tools.json"),
+    # eggNOG - orthologous groups (COG/KOG/arCOG) with per-OG GO/KEGG/Pfam annotation
+    "eggnog": os.path.join(current_dir, "data", "eggnog_tools.json"),
+    # GA4GH refget - reference sequence retrieval by MD5 checksum (ENA refget server)
+    "refget": os.path.join(current_dir, "data", "refget_tools.json"),
+    # PHI-base - curated pathogen-host interaction / virulence genes (cached CSV)
+    "phibase": os.path.join(current_dir, "data", "phibase_tools.json"),
+    # CoV-Spectrum (open LAPIS) - SARS-CoV-2 lineage prevalence and mutations
+    "cov_spectrum": os.path.join(current_dir, "data", "cov_spectrum_tools.json"),
+    # IDC - NCI Imaging Data Commons (cancer-imaging catalogue, metadata only)
+    "idc": os.path.join(current_dir, "data", "idc_tools.json"),
+    # Cell Model Passports - Sanger donor/tumour annotation + omics datafile inventory
+    "cell_model_passports": os.path.join(
+        current_dir, "data", "cell_model_passports_tools.json"
+    ),
+    # dbPTM - experimentally verified PTM sites with literature references
+    "dbptm": os.path.join(current_dir, "data", "dbptm_tools.json"),
+    # Open Reaction Database - organic-synthesis reaction datasets and compound search
+    "ord_reactions": os.path.join(current_dir, "data", "ord_reactions_tools.json"),
+    # UNICEF Data Warehouse (SDMX) - global child/maternal health statistics
+    "unicef_sdmx": os.path.join(current_dir, "data", "unicef_sdmx_tools.json"),
+    # L1000FWD lookup - signature gene content and drug->pert_id resolution
+    "l1000fwd_lookup": os.path.join(
+        current_dir, "data", "l1000fwd_lookup_tools.json"
+    ),
+    # CORUM - curated experimental mammalian protein complexes
+    "corum": os.path.join(current_dir, "data", "corum_tools.json"),
+    # hu.MAP 3.0 - proteome-wide predicted human protein complexes
+    "humap3": os.path.join(current_dir, "data", "humap3_tools.json"),
+    # LncBook 2.0 - human lncRNA knowledgebase (NGDC/CNCB)
+    "lncbook": os.path.join(current_dir, "data", "lncbook_tools.json"),
+    # EBRAINS Human Brain Atlas (siibra-api) - parcellations and brain regions
+    "ebrains_atlas": os.path.join(current_dir, "data", "ebrains_atlas_tools.json"),
+    # Global Names Verifier - scientific name reconciliation across 100+ sources
+    "globalnames": os.path.join(current_dir, "data", "globalnames_tools.json"),
+    # BRCA Exchange - curated germline BRCA1/2 variants with ENIGMA classification
+    "brca_exchange": os.path.join(current_dir, "data", "brca_exchange_tools.json"),
+    # HAGR - Human Ageing Genomic Resources (AnAge, CellAge, DrugAge)
+    "hagr": os.path.join(current_dir, "data", "hagr_tools.json"),
+    # RxNav nomenclature - approximate/fuzzy drug-name match + spelling suggestions
+    "rxnav_nomenclature": os.path.join(
+        current_dir, "data", "rxnav_nomenclature_tools.json"
+    ),
+    # ModelArchive - computed/theoretical macromolecular structure models
+    "modelarchive": os.path.join(current_dir, "data", "modelarchive_tools.json"),
+    # NCBI Pathogen Detection AMR - MicroBIGG-E elements + AMRFinderPlus reference catalog
+    "ncbi_pathogen_amr": os.path.join(
+        current_dir, "data", "ncbi_pathogen_amr_tools.json"
+    ),
+    # AFND - Allele Frequency Net Database (HLA allele frequencies by population)
+    "afnd": os.path.join(current_dir, "data", "afnd_tools.json"),
+    # Gramene - plant comparative genomics (genes, species across ~130 genomes)
+    "gramene": os.path.join(current_dir, "data", "gramene_tools.json"),
+    # MetaNetX / MNXref - metabolite/reaction/compartment ID reconciliation
+    "metanetx": os.path.join(current_dir, "data", "metanetx_tools.json"),
+    # FactorBook - ENCODE TF ChIP-seq peaks, datasets and de-novo motifs
+    "factorbook": os.path.join(current_dir, "data", "factorbook_tools.json"),
+    # EPA SRS - US EPA Substance Registry Services
+    "epa_srs": os.path.join(current_dir, "data", "epa_srs_tools.json"),
+    # NIEHS ICE - Integrated Chemical Environment curated toxicology/bioactivity
+    "niehs_ice": os.path.join(current_dir, "data", "niehs_ice_tools.json"),
+    # PanelApp Australia - Australian Genomics gene panels (separate instance)
+    "panelapp_australia": os.path.join(
+        current_dir, "data", "panelapp_australia_tools.json"
+    ),
+    # Disbiome - curated microbe-disease abundance associations
+    "disbiome": os.path.join(current_dir, "data", "disbiome_tools.json"),
+    # BugSigDB - published differential microbial-abundance signatures
+    "bugsigdb": os.path.join(current_dir, "data", "bugsigdb_tools.json"),
+    # ThaleMine - TAIR-curated Arabidopsis gene knowledge (InterMine)
+    "thalemine": os.path.join(current_dir, "data", "thalemine_tools.json"),
+    # OpenCell - proteome-scale localization + IP-MS interactome (CZ Biohub)
+    "opencell": os.path.join(current_dir, "data", "opencell_tools.json"),
+    # COCONUT - COlleCtion of Open NatUral producTs (open NP structures)
+    "coconut": os.path.join(current_dir, "data", "coconut_tools.json"),
     "tooluniverse_page": os.path.join(
         current_dir, "data", "tooluniverse_page_tools.json"
     ),
@@ -237,6 +331,9 @@ default_tool_files = {
     "protein_ph_linkage": os.path.join(
         current_dir, "data", "protein_ph_linkage_tools.json"
     ),
+    "protein_design_context": os.path.join(
+        current_dir, "data", "protein_design_context_tools.json"
+    ),
     "protein_similarity_local": os.path.join(
         current_dir, "data", "protein_similarity_local_tools.json"
     ),
@@ -334,7 +431,7 @@ default_tool_files = {
     "variant_fraction": os.path.join(
         current_dir, "data", "variant_fraction_tools.json"
     ),
-    # Executed notebook reader — surface authoritative analysis outputs
+    # Notebook reader — review a notebook the user names (not a source of answers)
     "executed_notebook": os.path.join(
         current_dir, "data", "executed_notebook_tools.json"
     ),
@@ -401,6 +498,9 @@ default_tool_files = {
     ),
     "mcp_auto_loader_agingresearch": os.path.join(
         current_dir, "data", "mcp_auto_loader_agingresearch.json"
+    ),
+    "mcp_auto_loader_deepdna": os.path.join(
+        current_dir, "data", "mcp_auto_loader_deepdna.json"
     ),
     "cryoet": os.path.join(current_dir, "data", "cryoet_tools.json"),
     "esm": os.path.join(current_dir, "data", "esm_tools.json"),
@@ -673,6 +773,8 @@ default_tool_files = {
     ),
     # PubMLST - MLST/cgMLST schemes, sequence-type profiles and sequence typing
     "pubmlst": os.path.join(current_dir, "data", "pubmlst_tools.json"),
+    # BGSU RNA 3D Hub - representative RNA 3D structure sets and the RNA 3D Motif Atlas
+    "rna3dhub": os.path.join(current_dir, "data", "rna3dhub_tools.json"),
     # Orphadata - Orphanet rare disease cross-references, epidemiology, phenotypes
     "orphadata": os.path.join(current_dir, "data", "orphadata_tools.json"),
     # SCXA - EBI Single Cell Expression Atlas (scRNA-seq experiments, gene expression)

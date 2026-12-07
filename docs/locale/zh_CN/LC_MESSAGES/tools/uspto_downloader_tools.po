@@ -29,9 +29,9 @@ msgid ""
 "**Configuration File**: ``remote_tools/uspto_downloader_tools.json`` **Tool "
 "Type**: Remote **Tools Count**: 3"
 msgstr ""
-"**配置文件**：``remote_tools/uspto_downloader_tools.json``  \n"
-"**工具类型**：远程  \n"
-"**工具数量**：3"
+"**配置文件**\\ ：``remote_tools/uspto_downloader_tools.json``  \n"
+"**工具类型**\\ ：远程  \n"
+"**工具数量**\\ ：3"
 
 #: ../../tools/uspto_downloader_tools.rst:8 6710b39bf6a14589bd83dd6fe86aeb9f
 msgid ""
@@ -45,7 +45,7 @@ msgstr "可用工具"
 
 #: ../../tools/uspto_downloader_tools.rst:14 8cf9e59e719b406a99e9a23e3ec669c9
 msgid "**get_abstract_from_patent_app_number** (Type: RemoteTool)"
-msgstr "**get_abstract_from_patent_app_number**（类型：RemoteTool）"
+msgstr "**get_abstract_from_patent_app_number**\\ （类型：RemoteTool）"
 
 #: ../../tools/uspto_downloader_tools.rst:16 6d2152ab937245bdb28d32d4cec17a0e
 msgid ""
@@ -65,20 +65,20 @@ msgstr "**工具信息：**"
 
 #: ../../tools/uspto_downloader_tools.rst:22 d4eb7dc29b6b46f197a5fe17ce9314b2
 msgid "**Name**: ``get_abstract_from_patent_app_number``"
-msgstr "**名称**：``get_abstract_from_patent_app_number``"
+msgstr "**名称**\\ ：``get_abstract_from_patent_app_number``"
 
 #: ../../tools/uspto_downloader_tools.rst:23
 #: ../../tools/uspto_downloader_tools.rst:54
 #: ../../tools/uspto_downloader_tools.rst:85 ac26b345154a4d1980dab3eaadfed23c
 #: c21961cbb0374954b8accf3773dc01cd f448fe8a41344036aa9816884971a2b9
 msgid "**Type**: ``RemoteTool``"
-msgstr "**类型**：``RemoteTool``"
+msgstr "**类型**\\ ：``RemoteTool``"
 
 #: ../../tools/uspto_downloader_tools.rst:24 ad3009d7f0284d038c38d7c4298455d5
 msgid ""
 "**Description**: Returns the abstract (ABST) text for a given patent "
 "application number."
-msgstr "**描述**：返回指定专利申请号的摘要（ABST）文本。"
+msgstr "**描述**\\ ：返回指定专利申请号的摘要（ABST）文本。"
 
 #: ../../tools/uspto_downloader_tools.rst:26
 #: ../../tools/uspto_downloader_tools.rst:57
@@ -94,7 +94,7 @@ msgstr "**参数：**"
 msgid ""
 "``applicationNumberText`` (string) (required) The USPTO application number "
 "(e.g. \"19113417\")."
-msgstr "``applicationNumberText``（字符串）（必填）USPTO 申请编号（例如：\"19113417\"）。"
+msgstr "``applicationNumberText``\\ （字符串）（必填）USPTO 申请编号（例如：\"19113417\"）。"
 
 #: ../../tools/uspto_downloader_tools.rst:31
 #: ../../tools/uspto_downloader_tools.rst:62
@@ -105,7 +105,7 @@ msgstr "**示例用法：**"
 
 #: ../../tools/uspto_downloader_tools.rst:45 9e5a3cd0538b415f899f4cdccdc69007
 msgid "**get_claims_from_patent_app_number** (Type: RemoteTool)"
-msgstr "**get_claims_from_patent_app_number**（类型：RemoteTool）"
+msgstr "**get_claims_from_patent_app_number**\\ （类型：RemoteTool）"
 
 #: ../../tools/uspto_downloader_tools.rst:47 bc8b179732984874b9b79e99cc605f22
 msgid "Returns the claims (CLM) text for a given patent application number."
@@ -123,11 +123,11 @@ msgstr "**名称**: ``get_claims_from_patent_app_number``"
 msgid ""
 "**Description**: Returns the claims (CLM) text for a given patent "
 "application number."
-msgstr "**描述**：返回指定专利申请号的权利要求（CLM）文本。"
+msgstr "**描述**\\ ：返回指定专利申请号的权利要求（CLM）文本。"
 
 #: ../../tools/uspto_downloader_tools.rst:76 c6099ef8410c47bbbfd025596f7a789f
 msgid "**get_full_text_from_patent_app_number** (Type: RemoteTool)"
-msgstr "**get_full_text_from_patent_app_number**（类型：RemoteTool）"
+msgstr "**get_full_text_from_patent_app_number**\\ （类型：RemoteTool）"
 
 #: ../../tools/uspto_downloader_tools.rst:78 28ff9a62d1f6432b9e9d144adfcde8a6
 msgid ""
@@ -146,7 +146,7 @@ msgstr "**名称**: ``get_full_text_from_patent_app_number``"
 msgid ""
 "**Description**: Returns the full application text for a given patent "
 "application number."
-msgstr "**描述**：返回指定专利申请号的完整申请文本。"
+msgstr "**描述**\\ ：返回指定专利申请号的完整申请文本。"
 
 #: ../../tools/uspto_downloader_tools.rst:107 52ef417825794de19c0ed8c9cf5748da
 msgid "Navigation"

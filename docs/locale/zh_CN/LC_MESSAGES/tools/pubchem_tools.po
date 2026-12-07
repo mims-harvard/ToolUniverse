@@ -28,13 +28,13 @@ msgstr "PubChem 工具"
 msgid ""
 "**Configuration File**: ``pubchem_tools.json`` **Tool Type**: Local "
 "**Tools Count**: 9"
-msgstr "**配置文件**: ``pubchem_tools.json`` **工具类型**: 本地 **工具数量**: 9"
+msgstr "**配置文件**: ``pubchem_tools.json`` **\\ 工具类型**: 本地 **\\ 工具数量**: 9"
 
 #: ../../tools/pubchem_tools.rst:8 40ac3d882a9b49a7a12c486e8cfd56a3
 msgid ""
 "This page contains all tools defined in the ``pubchem_tools.json`` "
 "configuration file."
-msgstr "本页面包含在``pubchem_tools.json``配置文件中定义的所有工具。"
+msgstr "本页面包含在``pubchem_tools.json``\\ 配置文件中定义的所有工具。"
 
 #: ../../tools/pubchem_tools.rst:11 ba3e0d7f07f44d48be40d3833645fece
 msgid "Available Tools"
@@ -42,7 +42,7 @@ msgstr "可用工具"
 
 #: ../../tools/pubchem_tools.rst:14 45a803a8b51047c58c81e082143351cf
 msgid "**PubChem_get_CID_by_SMILES** (Type: PubChemRESTTool)"
-msgstr "**PubChem_get_CID_by_SMILES**（类型：PubChemRESTTool）"
+msgstr "**PubChem_get_CID_by_SMILES**\\ （类型：PubChemRESTTool）"
 
 #: ../../tools/pubchem_tools.rst:16 a716fdcb49ec4a9cbd1d85d5cfc7bfea
 msgid "Retrieve corresponding CID list by SMILES string."
@@ -85,7 +85,7 @@ msgstr "**类型**: ``PubChemRESTTool``"
 
 #: ../../tools/pubchem_tools.rst:24 02bdf27e19254662829067263bec1385
 msgid "**Description**: Retrieve corresponding CID list by SMILES string."
-msgstr "**描述**：通过SMILES字符串检索对应的CID列表。"
+msgstr "**描述**\\ ：通过SMILES字符串检索对应的CID列表。"
 
 #: ../../tools/pubchem_tools.rst:26 ../../tools/pubchem_tools.rst:57
 #: ../../tools/pubchem_tools.rst:88 ../../tools/pubchem_tools.rst:119
@@ -103,7 +103,7 @@ msgstr "**参数：**"
 msgid ""
 "``smiles`` (string) (required) SMILES expression (e.g., "
 "\"CC(=O)OC1=CC=CC=C1C(=O)O\" corresponds to aspirin)."
-msgstr "``smiles``（字符串）（必填）SMILES 表达式（例如：\"CC(=O)OC1=CC=CC=C1C(=O)O\" 对应于阿司匹林）。"
+msgstr "``smiles``\\ （字符串）（必填）SMILES 表达式（例如：\"CC(=O)OC1=CC=CC=C1C(=O)O\" 对应于阿司匹林）。"
 
 #: ../../tools/pubchem_tools.rst:31 ../../tools/pubchem_tools.rst:62
 #: ../../tools/pubchem_tools.rst:93 ../../tools/pubchem_tools.rst:127
@@ -119,7 +119,7 @@ msgstr "**示例用法：**"
 
 #: ../../tools/pubchem_tools.rst:45 d9df1d631b024f64ac10cb9fb1e9f931
 msgid "**PubChem_get_CID_by_compound_name** (Type: PubChemRESTTool)"
-msgstr "**PubChem_get_CID_by_compound_name**（类型：PubChemRESTTool）"
+msgstr "**PubChem_get_CID_by_compound_name**\\ （类型：PubChemRESTTool）"
 
 #: ../../tools/pubchem_tools.rst:47 f1c8742544944f168338e2317765a82e
 msgid "Retrieve corresponding CID list (IdentifierList) by chemical name."
@@ -137,17 +137,17 @@ msgstr "**名称**: ``PubChem_get_CID_by_compound_name``"
 msgid ""
 "**Description**: Retrieve corresponding CID list (IdentifierList) by "
 "chemical name."
-msgstr "**描述**：通过化学名称获取对应的CID列表（IdentifierList）。"
+msgstr "**描述**\\ ：通过化学名称获取对应的CID列表（IdentifierList）。"
 
 #: ../../tools/pubchem_tools.rst:59 476b4c7eca094587b9557c70b112a82f
 msgid ""
 "``name`` (string) (required) Chemical name (e.g., \"Aspirin\" or IUPAC "
 "name)."
-msgstr "``name``（字符串）（必填）化学名称（例如：“阿司匹林”或IUPAC名称）。"
+msgstr "``name``\\ （字符串）（必填）化学名称（例如：“阿司匹林”或IUPAC名称）。"
 
 #: ../../tools/pubchem_tools.rst:76 a81ce2c36a604f8aae4fac1ea1ba7d4b
 msgid "**PubChem_get_associated_patents_by_CID** (Type: PubChemRESTTool)"
-msgstr "**PubChem_get_associated_patents_by_CID**（类型：PubChemRESTTool）"
+msgstr "**PubChem_get_associated_patents_by_CID**\\ （类型：PubChemRESTTool）"
 
 #: ../../tools/pubchem_tools.rst:78 428fbb44036e4e43ba9bdafc46ae5055
 msgid "Get a list of patents associated with a specific compound CID."
@@ -159,24 +159,24 @@ msgstr "PubChem_get_associated_patents_by_CID 工具规格说明"
 
 #: ../../tools/pubchem_tools.rst:84 118531a2d55049aca73a67555b5bed33
 msgid "**Name**: ``PubChem_get_associated_patents_by_CID``"
-msgstr "**名称**：``PubChem_get_associated_patents_by_CID``"
+msgstr "**名称**\\ ：``PubChem_get_associated_patents_by_CID``"
 
 #: ../../tools/pubchem_tools.rst:86 91f86554ecd24286b52cc8e4d67e7bc7
 msgid ""
 "**Description**: Get a list of patents associated with a specific "
 "compound CID."
-msgstr "**描述**：获取与特定化合物CID相关的专利列表。"
+msgstr "**描述**\\ ：获取与特定化合物CID相关的专利列表。"
 
 #: ../../tools/pubchem_tools.rst:90 ../../tools/pubchem_tools.rst:156
 #: 38357e1522d54378b94c1b34baebddcf 96353574e59b4e69bc763c6d27610a40
 msgid ""
 "``cid`` (integer) (required) PubChem compound ID to query, e.g., 2244 "
 "(Aspirin)."
-msgstr "``cid``（整数）（必填）用于查询的PubChem化合物ID，例如2244（阿司匹林）。"
+msgstr "``cid``\\ （整数）（必填）用于查询的PubChem化合物ID，例如2244（阿司匹林）。"
 
 #: ../../tools/pubchem_tools.rst:107 3a43130058714d77ac97245ba5895285
 msgid "**PubChem_get_compound_2D_image_by_CID** (Type: PubChemRESTTool)"
-msgstr "**PubChem_get_compound_2D_image_by_CID**（类型：PubChemRESTTool）"
+msgstr "**PubChem_get_compound_2D_image_by_CID**\\ （类型：PubChemRESTTool）"
 
 #: ../../tools/pubchem_tools.rst:109 c4a2dae18f5448efa232178ba64e23be
 msgid "Get 2D structure image (PNG format) of compound by CID."
@@ -188,26 +188,26 @@ msgstr "PubChem_get_compound_2D_image_by_CID 工具规格说明"
 
 #: ../../tools/pubchem_tools.rst:115 cf6a9ad18b2f444c92d988e692c4961d
 msgid "**Name**: ``PubChem_get_compound_2D_image_by_CID``"
-msgstr "**名称**：``PubChem_get_compound_2D_image_by_CID``"
+msgstr "**名称**\\ ：``PubChem_get_compound_2D_image_by_CID``"
 
 #: ../../tools/pubchem_tools.rst:117 65d95c1d62fa43529281920541314745
 msgid "**Description**: Get 2D structure image (PNG format) of compound by CID."
-msgstr "**描述**：通过CID获取化合物的二维结构图像（PNG格式）。"
+msgstr "**描述**\\ ：通过CID获取化合物的二维结构图像（PNG格式）。"
 
 #: ../../tools/pubchem_tools.rst:121 0bf026d3434e4761ac611cb48e88aeba
 msgid "``cid`` (integer) (required) Compound ID to get image for, e.g., 2244."
-msgstr "``cid``（整数）（必填）用于获取图像的化合物ID，例如 2244。"
+msgstr "``cid``\\ （整数）（必填）用于获取图像的化合物ID，例如 2244。"
 
 #: ../../tools/pubchem_tools.rst:124 b56ca680642b45729aecf259ae65b4dd
 #, fuzzy
 msgid ""
 "``image_size`` (string) (required) Optional parameter, image size, like "
 "\"200x200\" (default)."
-msgstr "``image_size``（字符串）（可选）可选参数，图像尺寸，例如 \"200x200\"（默认值）。"
+msgstr "``image_size``\\ （字符串）（可选）可选参数，图像尺寸，例如 \"200x200\"（默认值）。"
 
 #: ../../tools/pubchem_tools.rst:142 158fbcb79ca3447aa87a8c7049dc23e8
 msgid "**PubChem_get_compound_properties_by_CID** (Type: PubChemRESTTool)"
-msgstr "**PubChem_get_compound_properties_by_CID**（类型：PubChemRESTTool）"
+msgstr "**PubChem_get_compound_properties_by_CID**\\ （类型：PubChemRESTTool）"
 
 #: ../../tools/pubchem_tools.rst:144 8e33c7b4437044159128ec9a8c3052e4
 msgid ""
@@ -227,11 +227,11 @@ msgstr "**名称**: ``PubChem_get_compound_properties_by_CID``"
 msgid ""
 "**Description**: Get a set of specified molecular properties through CID "
 "(Compound ID), such as molecular weight, IUPAC name, Canonical SMILES."
-msgstr "**描述**：通过CID（化合物ID）获取一组指定的分子属性，例如分子量、IUPAC名称、规范SMILES。"
+msgstr "**描述**\\ ：通过CID（化合物ID）获取一组指定的分子属性，例如分子量、IUPAC名称、规范SMILES。"
 
 #: ../../tools/pubchem_tools.rst:173 62767be7cca649e1a1d9b8ce771b206a
 msgid "**PubChem_get_compound_synonyms_by_CID** (Type: PubChemRESTTool)"
-msgstr "**PubChem_get_compound_synonyms_by_CID**（类型：PubChemREST工具）"
+msgstr "**PubChem_get_compound_synonyms_by_CID**\\ （类型：PubChemREST工具）"
 
 #: ../../tools/pubchem_tools.rst:175 46d2577d6c784b558fe5c25e02bd7ec6
 msgid "Get complete list of synonyms for compound by CID."
@@ -247,17 +247,17 @@ msgstr "**名称**: ``PubChem_get_compound_synonyms_by_CID``"
 
 #: ../../tools/pubchem_tools.rst:183 2a55fa373de9470daa78ce1d525c5820
 msgid "**Description**: Get complete list of synonyms for compound by CID."
-msgstr "**描述**：获取化合物CID的完整同义词列表。"
+msgstr "**描述**\\ ：获取化合物CID的完整同义词列表。"
 
 #: ../../tools/pubchem_tools.rst:187 1f178fa9205e4c7ca2da93b7968b0d91
 msgid ""
 "``cid`` (integer) (required) Compound ID to query synonyms for, e.g., "
 "2244."
-msgstr "``cid``（整数）（必填）用于查询化合物的同义词，例如 2244。"
+msgstr "``cid``\\ （整数）（必填）用于查询化合物的同义词，例如 2244。"
 
 #: ../../tools/pubchem_tools.rst:204 4794c8be6ca24936ae7148f3a064bd20
 msgid "**PubChem_get_compound_xrefs_by_CID** (Type: PubChemRESTTool)"
-msgstr "**PubChem_get_compound_xrefs_by_CID**（类型：PubChemREST工具）"
+msgstr "**PubChem_get_compound_xrefs_by_CID**\\ （类型：PubChemREST工具）"
 
 #: ../../tools/pubchem_tools.rst:206 0ee3808dc17e4529be8ec4ce2f392e55
 msgid ""
@@ -277,25 +277,25 @@ msgstr "**名称**: ``PubChem_get_compound_xrefs_by_CID``"
 msgid ""
 "**Description**: Get external references (XRefs) for compound by CID, "
 "including links to ChEBI, DrugBank, KEGG, etc."
-msgstr "**描述**：通过CID获取化合物的外部参考（XRefs），包括链接到ChEBI、DrugBank、KEGG等。"
+msgstr "**描述**\\ ：通过CID获取化合物的外部参考（XRefs），包括链接到ChEBI、DrugBank、KEGG等。"
 
 #: ../../tools/pubchem_tools.rst:218 4bbc402abc5e410490fed8be6904ee8e
 msgid ""
 "``cid`` (integer) (required) Compound ID to query external references "
 "for, e.g., 2244."
-msgstr "``cid``（整数）（必填）用于查询外部引用的化合物ID，例如：2244。"
+msgstr "``cid``\\ （整数）（必填）用于查询外部引用的化合物ID，例如：2244。"
 
 #: ../../tools/pubchem_tools.rst:221 9e61c1dba27e48fc9454dc43398556a2
 msgid ""
 "``xref_types`` (array) (required) List of external database types to "
 "query, e.g., [\"RegistryID\", \"RN\", \"PubMedID\"]."
 msgstr ""
-"``xref_types``（数组）（必填）要查询的外部数据库类型列表，例如：[\"RegistryID\", \"RN\", "
+"``xref_types``\\ （数组）（必填）要查询的外部数据库类型列表，例如：[\"RegistryID\", \"RN\", "
 "\"PubMedID\"]。"
 
 #: ../../tools/pubchem_tools.rst:239 ceb00ec0fee144bb9cc32fc7069b778d
 msgid "**PubChem_search_compounds_by_similarity** (Type: PubChemRESTTool)"
-msgstr "**PubChem_search_compounds_by_similarity**（类型：PubChemRESTTool）"
+msgstr "**PubChem_search_compounds_by_similarity**\\ （类型：PubChemRESTTool）"
 
 #: ../../tools/pubchem_tools.rst:241 363912a0494349a98304a41901084759
 msgid ""
@@ -309,29 +309,29 @@ msgstr "PubChem_search_compounds_by_similarity 工具规格说明"
 
 #: ../../tools/pubchem_tools.rst:247 02e4765bef6f4ce4903b686c99a2174b
 msgid "**Name**: ``PubChem_search_compounds_by_similarity``"
-msgstr "**名称**：``PubChem_search_compounds_by_similarity``"
+msgstr "**名称**\\ ：``PubChem_search_compounds_by_similarity``"
 
 #: ../../tools/pubchem_tools.rst:249 c77fb0600e724cdab7e9497f77f2f674
 msgid ""
 "**Description**: Search by similarity (Tanimoto coefficient), returns CID"
 " list of compounds with similarity above threshold to given SMILES "
 "molecule, returns no more than 10 CIDs (MaxRecords=10)"
-msgstr "**描述**：通过相似度（Tanimoto系数）进行搜索，返回与给定SMILES分子相似度高于阈值的化合物CID列表，最多返回10个CID（MaxRecords=10）"
+msgstr "**描述**\\ ：通过相似度（Tanimoto系数）进行搜索，返回与给定SMILES分子相似度高于阈值的化合物CID列表，最多返回10个CID（MaxRecords=10）"
 
 #: ../../tools/pubchem_tools.rst:253 cfa7a083b0f9461c9d541d1b029b2c49
 msgid "``smiles`` (string) (required) SMILES expression of target molecule."
-msgstr "``smiles``（字符串）（必填）目标分子的SMILES表达式。"
+msgstr "``smiles``\\ （字符串）（必填）目标分子的SMILES表达式。"
 
 #: ../../tools/pubchem_tools.rst:256 e1f7d0e5af804f138fc5363fa7040863
 #, fuzzy, python-format
 msgid ""
 "``threshold`` (number) (required) Similarity threshold (between 0 and 1),"
 " e.g., 0.9 means 90% similarity."
-msgstr "``threshold``（数字）（可选）相似度阈值（介于0和1之间），例如，0.9表示90%的相似度。"
+msgstr "``threshold``\\ （数字）（可选）相似度阈值（介于0和1之间），例如，0.9表示90%的相似度。"
 
 #: ../../tools/pubchem_tools.rst:274 c77fe7c66ced45569a749a94847a9279
 msgid "**PubChem_search_compounds_by_substructure** (Type: PubChemRESTTool)"
-msgstr "**PubChem_按子结构搜索化合物**（类型：PubChemRESTTool）"
+msgstr "**PubChem_按子结构搜索化合物**\\ （类型：PubChemRESTTool）"
 
 #: ../../tools/pubchem_tools.rst:276 59294cf7941c428cb55165ce439e1a72
 msgid ""
@@ -345,19 +345,19 @@ msgstr "PubChem_按子结构搜索化合物 工具规范"
 
 #: ../../tools/pubchem_tools.rst:282 46e2e29538e442fc839f54ecb212cec3
 msgid "**Name**: ``PubChem_search_compounds_by_substructure``"
-msgstr "**名称**：``PubChem_search_compounds_by_substructure``"
+msgstr "**名称**\\ ：``PubChem_search_compounds_by_substructure``"
 
 #: ../../tools/pubchem_tools.rst:284 86b50c74a7c1491f804f35950a1e1f29
 msgid ""
 "**Description**: Search for all CIDs in PubChem that contain the given "
 "substructure (SMILES)."
-msgstr "**描述**：在PubChem中搜索包含指定子结构（SMILES）的所有CID。"
+msgstr "**描述**\\ ：在PubChem中搜索包含指定子结构（SMILES）的所有CID。"
 
 #: ../../tools/pubchem_tools.rst:288 0d6b35dbaa7b4203816b463fa41e3d13
 msgid ""
 "``smiles`` (string) (required) SMILES of substructure (e.g., \"c1ccccc1\""
 " corresponds to benzene ring)."
-msgstr "``smiles``（字符串）（必填）子结构的SMILES表示（例如，“c1ccccc1”对应苯环）。"
+msgstr "``smiles``\\ （字符串）（必填）子结构的SMILES表示（例如，“c1ccccc1”对应苯环）。"
 
 #: ../../tools/pubchem_tools.rst:305 e875a149f97141fbb3d68fb91c89feea
 msgid "Navigation"

@@ -259,14 +259,14 @@ msgstr "**问：搜索工具和全文工具有什么区别？**"
 msgid ""
 "**Search tools**: Return multiple results with title, URL, summary "
 "(200-2,500 chars each)"
-msgstr "**搜索工具**：返回多个结果，包括标题、URL、摘要（每个摘要 200-2500 字符）"
+msgstr "**搜索工具**\\ ：返回多个结果，包括标题、URL、摘要（每个摘要 200-2500 字符）"
 
 #: ../../guide/clinical_guidelines_tools.rst:176
 #: b38f0033cdde476ba747ef0a91235680
 msgid ""
 "**Full-text tools**: Extract complete guideline content (5,000-20,000+ "
 "chars) from a single URL"
-msgstr "**全文工具**：从单个URL中提取完整的指南内容（5,000至20,000+字符）"
+msgstr "**全文工具**\\ ：从单个URL中提取完整的指南内容（5,000至20,000+字符）"
 
 #: ../../guide/clinical_guidelines_tools.rst:178
 #: b1749b74c19f4838946887257c632066
@@ -306,22 +306,22 @@ msgstr "**问：哪些工具返回的内容最完整？**"
 #: ../../guide/clinical_guidelines_tools.rst:189
 #: 3f1c490ac73c4c0db4a07127d390fe2c
 msgid "**NICE search**: 300-2,500 char summaries"
-msgstr "**NICE 搜索**：300-2,500 字符摘要"
+msgstr "**NICE 搜索**\\ ：300-2,500 字符摘要"
 
 #: ../../guide/clinical_guidelines_tools.rst:190
 #: 32ba58cb051641f9a561212081515354
 msgid "**NICE full-text**: 5,000-20,000+ char complete guidelines"
-msgstr "**NICE 全文**：5,000-20,000+ 字完整指南"
+msgstr "**NICE 全文**\\ ：5,000-20,000+ 字完整指南"
 
 #: ../../guide/clinical_guidelines_tools.rst:191
 #: c55314429d334035890657e6fe2c1fd2
 msgid "**PubMed**: 200-2,000 char abstracts"
-msgstr "**PubMed**：200-2,000 字摘要"
+msgstr "**PubMed**\\ ：200-2,000 字摘要"
 
 #: ../../guide/clinical_guidelines_tools.rst:192
 #: 0a8f1389ab3944f786a4eaee21d2dcb1
 msgid "**WHO full-text**: 1,500+ chars + PDF links"
-msgstr "**WHO全文**：1,500+ 字符 + PDF链接"
+msgstr "**WHO全文**\\ ：1,500+ 字符 + PDF链接"
 
 #: ../../guide/clinical_guidelines_tools.rst:194
 #: 27b09908339441fea240cd1190ca4abb
@@ -346,7 +346,7 @@ msgstr "``title``: 指南标题"
 #: ../../guide/clinical_guidelines_tools.rst:214
 #: b8555a58a7fa469bb1a91faf3b04b018
 msgid "``url``: Direct link to guideline"
-msgstr "``url``：指南的直接链接"
+msgstr "``url``\\ ：指南的直接链接"
 
 #: ../../guide/clinical_guidelines_tools.rst:215
 #: 49cf8689bc154d5fbf56dcef303ba953
@@ -359,7 +359,7 @@ msgstr "``summary``/``abstract``/``description``: 内容摘要（200-2500字符�
 msgid ""
 "Tool-specific: ``pmid``, ``doi``, ``authors``, ``date``, ``cited_by_count``,"
 " etc."
-msgstr "工具特定：``pmid``、``doi``、``authors``、``date``、``cited_by_count``等。"
+msgstr "工具特定：``pmid``\\ 、``doi``\\ 、``authors``\\ 、``date``\\ 、``cited_by_count``\\ 等。"
 
 #: ../../guide/clinical_guidelines_tools.rst:218
 #: 520a5ba7689d4432a03dbc5eac65e8c2
@@ -374,22 +374,22 @@ msgstr "``full_text``: 完整指南（5,000-20,000+ 字符）"
 #: ../../guide/clinical_guidelines_tools.rst:221
 #: 99f3ded2ee6e408ea5364c43049d2be5
 msgid "``full_text_length``: Character count"
-msgstr "``full_text_length``：字符计数"
+msgstr "``full_text_length``\\ ：字符计数"
 
 #: ../../guide/clinical_guidelines_tools.rst:222
 #: eba02f03a2f3458392cdf19e4fa3c378
 msgid "``sections_count``: Number of sections"
-msgstr "``sections_count``：章节数"
+msgstr "``sections_count``\\ ：章节数"
 
 #: ../../guide/clinical_guidelines_tools.rst:223
 #: 0753e925c2464f4b8244e16935f03afa
 msgid "``recommendations``: List of recommendations"
-msgstr "``recommendations``：建议列表"
+msgstr "``recommendations``\\ ：建议列表"
 
 #: ../../guide/clinical_guidelines_tools.rst:224
 #: fb71385b8457417abc9311fe3f266cb9
 msgid "``recommendations_count``: Count"
-msgstr "``recommendations_count``：计数"
+msgstr "``recommendations_count``\\ ：计数"
 
 #: ../../guide/clinical_guidelines_tools.rst:225
 #: ../../guide/clinical_guidelines_tools.rst:236
@@ -401,7 +401,7 @@ msgstr "``metadata``: 出版信息"
 #: ../../guide/clinical_guidelines_tools.rst:237
 #: 396ee080633844a1bfa4443029706b1a 6732e58575d14e838712dd9e07b0548d
 msgid "``success``: Boolean status"
-msgstr "``success``：布尔值状态"
+msgstr "``success``\\ ：布尔值状态"
 
 #: ../../guide/clinical_guidelines_tools.rst:228
 #: 70efbf9d3d7941adb218a62d5484a1a2
@@ -411,7 +411,7 @@ msgstr "**WHO 全文返回：**"
 #: ../../guide/clinical_guidelines_tools.rst:230
 #: ffa534ab5da64b699617d5f5311635b8
 msgid "``overview``: Overview section"
-msgstr "``overview``：概述部分"
+msgstr "``overview``\\ ：概述部分"
 
 #: ../../guide/clinical_guidelines_tools.rst:231
 #: eb94eed7545f42d1a125edb8dc7e4586
@@ -421,22 +421,22 @@ msgstr "``main_content``: 主内容"
 #: ../../guide/clinical_guidelines_tools.rst:232
 #: 3b05c69e056a43d1a393e92e43fb6237
 msgid "``content_length``: Character count"
-msgstr "``content_length``：字符计数"
+msgstr "``content_length``\\ ：字符计数"
 
 #: ../../guide/clinical_guidelines_tools.rst:233
 #: e258bebb8293421ca5159f1e2233965d
 msgid "``has_pdf``: Boolean"
-msgstr "``has_pdf``：布尔值"
+msgstr "``has_pdf``\\ ：布尔值"
 
 #: ../../guide/clinical_guidelines_tools.rst:234
 #: 23fd9104110041adadc6092802fa9621
 msgid "``pdf_download_url``: PDF link (if available)"
-msgstr "``pdf_download_url``：PDF 链接（如果可用）"
+msgstr "``pdf_download_url``\\ ：PDF 链接（如果可用）"
 
 #: ../../guide/clinical_guidelines_tools.rst:235
 #: 128b569ab3ad4204b0f878af8444c803
 msgid "``key_facts``: List of key facts"
-msgstr "``key_facts``：关键事实列表"
+msgstr "``key_facts``\\ ：关键事实列表"
 
 #: ../../guide/clinical_guidelines_tools.rst:240
 #: ef6d748b9ee74661bdcba6eb32fd4cb8

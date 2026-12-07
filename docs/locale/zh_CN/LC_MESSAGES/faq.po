@@ -76,13 +76,13 @@ msgstr "需要更多帮助？"
 #: ../../faq.rst:49 1ad2cb0497134ad78096a620feb3623a
 #, fuzzy
 msgid "**Troubleshooting**: :doc:`help/troubleshooting`"
-msgstr "**故障排除**：:doc:`troubleshooting`"
+msgstr "**故障排除**\\ ：:doc:`troubleshooting`"
 
 #: ../../faq.rst:50 ff1d64b529ca418ab1165062de4f206b
 msgid ""
 "**GitHub Issues**: `Report problems <https://github.com/mims-"
 "harvard/ToolUniverse/issues>`_"
 msgstr ""
-"**GitHub Issues**：`报告问题 <https://github.com/mims-"
+"**GitHub Issues**\\ ：`报告问题 <https://github.com/mims-"
 "harvard/ToolUniverse/issues>`_"
 

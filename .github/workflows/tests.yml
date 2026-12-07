@@ -6,6 +6,11 @@ on:
   pull_request:
     branches: [ main ]
 
+# Least privilege: these jobs only read the repo. An explicit block stops the
+# GITHUB_TOKEN from inheriting the repository's broader default scopes.
+permissions:
+  contents: read
+
 jobs:
   wheel-compatibility:
     name: Wheel smoke test (Python ${{ matrix.python-version }})
@@ -164,6 +169,7 @@ jobs:
       # ATLAS is dropped rather than replaced because it is one implementation
       # of the BLAS/LAPACK interface this list already installs via
       # `libblas-dev liblapack-dev`.
+
       - name: Install system dependencies
         run: |
           sudo apt-get update

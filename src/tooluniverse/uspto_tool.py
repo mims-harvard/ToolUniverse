@@ -6,6 +6,7 @@ from urllib3.util.retry import Retry
 from .base_tool import BaseTool
 from .tool_registry import register_tool
 from dotenv import load_dotenv, find_dotenv
+from .utils import error_payload, hoist_error
 
 load_dotenv(find_dotenv(usecwd=True))
 
@@ -232,10 +233,7 @@ class USPTOOpenDataPortalTool(BaseTool):
                 query_params["q"] = query_params["query"]
                 del query_params["query"]
             else:
-                return {
-                    "status": "error",
-                    "data": {"error": "Missing required parameter 'query'."},
-                }
+                return error_payload("Missing required parameter 'query'.")
 
             if query_params.get("exact_match", False):
                 query_params["q"] = f'"{query_params["q"]}"'
@@ -300,9 +298,6 @@ class USPTOOpenDataPortalTool(BaseTool):
             hint = self._http_error_hint(status_code)
             if hint:
                 error_data["hint"] = hint
-            return {"status": "error", "data": error_data}
+            return hoist_error(error_data)
         except requests.exceptions.RequestException as e:
-            return {
-                "status": "error",
-                "data": {"error": "API request failed", "details": str(e)},
-            }
+            return error_payload("API request failed", details=str(e))

@@ -69,11 +69,11 @@ msgid ""
 "world applications"
 msgstr ""
 "主要优势：\n"
-"- **标准化集成**：连接至任何兼容MCP的AI助手  \n"
-"- **科学工具访问**：直接访问1000+科学工具  \n"
-"- **智能发现**：AI驱动的工具搜索与推荐  \n"
-"- **安全通信**：标准化协议确保工具执行安全  \n"
-"- **生产级准备**：高性能架构适用于实际应用"
+"- **标准化集成**\\ ：连接至任何兼容MCP的AI助手  \n"
+"- **科学工具访问**\\ ：直接访问1000+科学工具  \n"
+"- **智能发现**\\ ：AI驱动的工具搜索与推荐  \n"
+"- **安全通信**\\ ：标准化协议确保工具执行安全  \n"
+"- **生产级准备**\\ ：高性能架构适用于实际应用"
 
 #: ../../guide/mcp_support.rst:21 8a9323d950a24db4b123815b90fef580
 msgid "MCP Architecture Overview"
@@ -181,7 +181,7 @@ msgstr ""
 msgid ""
 "Make sure your client surfaces ``notifications/log`` (FastMCP ``ctx.info``) "
 "messages to display the streamed output."
-msgstr "确保您的客户端将``notifications/log``（FastMCP ``ctx.info``）消息展示出来，以显示流式输出。"
+msgstr "确保您的客户端将``notifications/log``\\ （FastMCP ``ctx.info``\\ ）消息展示出来，以显示流式输出。"
 
 #: ../../guide/mcp_support.rst:200 6a72bbb6aa514359bf46c9d54e8f011c
 msgid "Claude Desktop stdio registration (example):"
@@ -201,7 +201,7 @@ msgstr "ToolUniverse MCP 服务器支持多种传输协议："
 
 #: ../../guide/mcp_support.rst:221 91f8b6329dab4459bc37f321ae869974
 msgid "**HTTP Transport** (Default)"
-msgstr "**HTTP 传输**（默认）"
+msgstr "**HTTP 传输**\\ （默认）"
 
 #: ../../guide/mcp_support.rst:222 7ca2cf74039c422497c56a07a64b5d92
 msgid "Best for web-based applications and remote access"
@@ -259,7 +259,7 @@ msgid ""
 ":ref:`tool-specific-loading`, and :ref:`type-based-filtering`."
 msgstr ""
 "配置通过 MCP 服务器可用的工具。有关详细的配置选项，包括基于类别的加载、特定工具的加载以及基于类型的过滤，请参见 :ref:`category-"
-"based-loading`、:ref:`tool-specific-loading` 和 :ref:`type-based-filtering`。"
+"based-loading`、:ref:`tool-specific-loading` 和 :ref:`type-based-filtering`\\ 。"
 
 #: ../../guide/mcp_support.rst:242 6b059d9acb8643089eddefc97e5425f6
 msgid "Advanced Configuration"
@@ -276,13 +276,13 @@ msgid ""
 "FileSaveHook, see :ref:`hook-configuration`."
 msgstr ""
 "为 MCP 服务器启用智能输出处理钩子。有关包括 SummarizationHook 和 FileSaveHook 在内的完整钩子配置，请参见 "
-":ref:`hook-configuration`。"
+":ref:`hook-configuration`\\ 。"
 
 #: ../../guide/mcp_support.rst:250 20babdcd6cf74745b8f3f45ea704b5b5
 msgid ""
 "**Detailed Guide**: :doc:`hooks/server_stdio_hooks` - Complete hook "
 "integration tutorial"
-msgstr "**详细指南**：:doc:`hooks/server_stdio_hooks` - 完整的钩子集成教程"
+msgstr "**详细指南**\\ ：:doc:`hooks/server_stdio_hooks` - 完整的钩子集成教程"
 
 #: ../../guide/mcp_support.rst:253 04fb78767b7c4322ac08375683fb6a78
 msgid "Performance Tuning"
@@ -292,7 +292,7 @@ msgstr "性能调优"
 msgid ""
 "Optimize server performance for your use case. For detailed performance "
 "configuration options, see :ref:`server-configuration`."
-msgstr "针对您的使用场景优化服务器性能。有关详细的性能配置选项，请参见 :ref:`server-configuration`。"
+msgstr "针对您的使用场景优化服务器性能。有关详细的性能配置选项，请参见 :ref:`server-configuration`\\ 。"
 
 #: ../../guide/mcp_support.rst:258 ../../guide/mcp_support.rst:426
 #: 1dd4d1e2af7542c5ad15aecdb74ca076 c80323f6276b443fb3d22f35a63220eb
@@ -322,7 +322,7 @@ msgid ""
 "For complete Claude Desktop integration, see "
 ":doc:`building_ai_scientists/claude_desktop`"
 msgstr ""
-"有关完整的 Claude Desktop 集成，请参见 :doc:`building_ai_scientists/claude_desktop`。"
+"有关完整的 Claude Desktop 集成，请参见 :doc:`building_ai_scientists/claude_desktop`\\ 。"
 
 #: ../../guide/mcp_support.rst:270 5a05a5f3c1c84936889610cfdee57446
 msgid ""
@@ -346,7 +346,7 @@ msgstr "将 ToolUniverse 连接到 ChatGPT API，实现程序化的 AI 科学家
 #: ../../guide/mcp_support.rst:278 5369c33e88924550be97d7ed751caf3a
 msgid ""
 "For ChatGPT API integration, see :doc:`building_ai_scientists/chatgpt_api`"
-msgstr "有关 ChatGPT API 集成，请参见 :doc:`building_ai_scientists/chatgpt_api`。"
+msgstr "有关 ChatGPT API 集成，请参见 :doc:`building_ai_scientists/chatgpt_api`\\ 。"
 
 #: ../../guide/mcp_support.rst:281 8d90a0acba87444d89b3232f2b830236
 msgid "Gemini CLI"
@@ -426,7 +426,7 @@ msgid ""
 "For detailed tool discovery methods and examples, see :ref:`mcp-server-"
 "integration`."
 msgstr ""
-"MCP 客户端可以通过标准 MCP 协议发现可用工具。有关详细的工具发现方法和示例，请参见 :ref:`mcp-server-integration`。"
+"MCP 客户端可以通过标准 MCP 协议发现可用工具。有关详细的工具发现方法和示例，请参见 :ref:`mcp-server-integration`\\ 。"
 
 #: ../../guide/mcp_support.rst:323 906ef32b9cba4a0581d9f0257a6d903b
 msgid "Tool Execution"
@@ -437,7 +437,7 @@ msgid ""
 "Execute tools through the MCP protocol. For comprehensive tool execution "
 "patterns and MCP client examples, see :ref:`mcp-client-integration`."
 msgstr ""
-"通过 MCP 协议执行工具。有关完整的工具执行模式和 MCP 客户端示例，请参见 :ref:`mcp-client-integration`。"
+"通过 MCP 协议执行工具。有关完整的工具执行模式和 MCP 客户端示例，请参见 :ref:`mcp-client-integration`\\ 。"
 
 #: ../../guide/mcp_support.rst:328 ea066914e6f843579c7ba8fba9769fe0
 msgid "Error Handling"
@@ -448,7 +448,7 @@ msgid ""
 "MCP provides standardized error handling. For detailed error handling "
 "patterns and troubleshooting, see :ref:`error-handling-validation`."
 msgstr ""
-"MCP 提供了标准化的错误处理。有关详细的错误处理模式和故障排除，请参见 :ref:`error-handling-validation`。"
+"MCP 提供了标准化的错误处理。有关详细的错误处理模式和故障排除，请参见 :ref:`error-handling-validation`\\ 。"
 
 #: ../../guide/mcp_support.rst:333 271e30b304ec42468e05a36dc69d9b44
 msgid "MCP Server Management"
@@ -462,7 +462,7 @@ msgstr "服务器状态"
 msgid ""
 "Monitor MCP server status and health. For server management commands and "
 "status monitoring, see :ref:`discovery-commands`."
-msgstr "监控 MCP 服务器状态和健康状况。有关服务器管理命令和状态监控，请参见 :ref:`discovery-commands`。"
+msgstr "监控 MCP 服务器状态和健康状况。有关服务器管理命令和状态监控，请参见 :ref:`discovery-commands`\\ 。"
 
 #: ../../guide/mcp_support.rst:341 71f829a7004245cfa9664c255339e579
 msgid "Logging and Debugging"
@@ -474,7 +474,7 @@ msgid ""
 "configuration and debugging options, see :ref:`tooluniverse-logging-"
 "configuration`."
 msgstr ""
-"启用全面日志记录以便调试。有关详细的日志配置和调试选项，请参见 :ref:`tooluniverse-logging-configuration`。"
+"启用全面日志记录以便调试。有关详细的日志配置和调试选项，请参见 :ref:`tooluniverse-logging-configuration`\\ 。"
 
 #: ../../guide/mcp_support.rst:346 201f976f18d24268a2f18f45670ddf22
 msgid "Performance Monitoring"
@@ -484,7 +484,7 @@ msgstr "性能监控"
 msgid ""
 "Monitor MCP server performance. For performance monitoring and optimization,"
 " see :ref:`performance-optimization`."
-msgstr "监控 MCP 服务器性能。有关性能监控与优化，请参见 :ref:`performance-optimization`。"
+msgstr "监控 MCP 服务器性能。有关性能监控与优化，请参见 :ref:`performance-optimization`\\ 。"
 
 #: ../../guide/mcp_support.rst:351 e10c4324d097489ca83d9ec217128679
 msgid "Troubleshooting"
@@ -560,7 +560,7 @@ msgstr "使用特定工具类别，而非加载所有工具"
 
 #: ../../guide/mcp_support.rst:376 edacc34273204e7191ef82aa46b66f30
 msgid "For comprehensive troubleshooting guide, see :ref:`troubleshooting`."
-msgstr "有关全面的故障排除指南，请参见：:ref:`troubleshooting`。"
+msgstr "有关全面的故障排除指南，请参见：:ref:`troubleshooting`\\ 。"
 
 #: ../../guide/mcp_support.rst:379 e055da01f3d74e64b41fd526b7be311d
 msgid "Debug Commands"
@@ -570,7 +570,7 @@ msgstr "调试命令"
 msgid ""
 "Useful debugging commands and validation methods. For complete debugging "
 "command reference, see :ref:`discovery-commands`."
-msgstr "有用的调试命令和验证方法。有关完整的调试命令参考，请参见 :ref:`discovery-commands`。"
+msgstr "有用的调试命令和验证方法。有关完整的调试命令参考，请参见 :ref:`discovery-commands`\\ 。"
 
 #: ../../guide/mcp_support.rst:384 953e90c1db6b4c49b2c36fec2003fa79
 msgid "Best Practices"
@@ -640,7 +640,7 @@ msgstr "为关键部署保留备份配置"
 msgid ""
 "For detailed best practices and production deployment guidance, see "
 ":ref:`performance-optimization`."
-msgstr "有关详细的最佳实践和生产环境部署指导，请参见 :ref:`performance-optimization`。"
+msgstr "有关详细的最佳实践和生产环境部署指导，请参见 :ref:`performance-optimization`\\ 。"
 
 #: ../../guide/mcp_support.rst:413 4abe34ab54984528aa92020087df6473
 msgid "Related Documentation"
@@ -854,25 +854,25 @@ msgstr "关键要点："
 
 #: ../../guide/mcp_support.rst:487 498b871d1a8945a6aa93dbb3fb416706
 msgid "**Easy Integration**: Simple setup with major AI scientists"
-msgstr "**轻松集成**：与主要AI科学家简单设置"
+msgstr "**轻松集成**\\ ：与主要AI科学家简单设置"
 
 #: ../../guide/mcp_support.rst:488 a262bbdedd5b40e484ccc3fc08425764
 msgid "**Comprehensive Tools**: Access to 649+ scientific tools through MCP"
-msgstr "**综合工具**：通过MCP访问649+种科学工具"
+msgstr "**综合工具**\\ ：通过MCP访问649+种科学工具"
 
 #: ../../guide/mcp_support.rst:489 35056a6ac74d4e478abb967abe4a0f7b
 msgid ""
 "**Flexible Configuration**: Multiple transport options and tool selection"
-msgstr "**灵活配置**：多种传输选项与工具选择"
+msgstr "**灵活配置**\\ ：多种传输选项与工具选择"
 
 #: ../../guide/mcp_support.rst:490 551179a46d3e47d49699a309c7199c21
 msgid "**Production Ready**: High-performance, secure, and reliable"
-msgstr "**生产就绪**：高性能、安全且可靠"
+msgstr "**生产就绪**\\ ：高性能、安全且可靠"
 
 #: ../../guide/mcp_support.rst:491 ed84ca48e23a4fa78a1ed14939d0d69e
 msgid ""
 "**Extensive Documentation**: Complete guides for all major AI platforms"
-msgstr "**详尽文档**：涵盖所有主要AI平台的完整指南"
+msgstr "**详尽文档**\\ ：涵盖所有主要AI平台的完整指南"
 
 #: ../../guide/mcp_support.rst:493 83947ecf52d34392b5b0dceff5db9797
 msgid ""

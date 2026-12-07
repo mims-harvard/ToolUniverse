@@ -887,11 +887,12 @@
     "return_schema": {
       "oneOf": [
         {
-          "description": "Gene record (symbol mode) or list of genes in region (region mode).",
+          "description": "Gene record (symbol mode) or list of genes in region (region mode). `not` pins `type: object` so this branch still admits the non-object shapes its own `type` names: a bare `{\"required\": [...]}` is vacuously true for an array, a null or a scalar, so `not` made every one of those invalid. Measured 2026-11-28.",
           "not": {
             "required": [
               "error"
-            ]
+            ],
+            "type": "object"
           },
           "properties": {
             "rgd_id": {

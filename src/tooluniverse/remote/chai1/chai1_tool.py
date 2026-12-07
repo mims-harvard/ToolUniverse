@@ -23,6 +23,46 @@ PROVIDER_DIR = os.path.dirname(os.path.abspath(__file__))
 MAX_FASTA_BYTES = 256 * 1024
 MAX_STRUCTURE_BYTES = 32 * 1024 * 1024
 
+# The envelope this provider's VRAM reserve was MEASURED at, and the manifest
+# says out loud that it is not a ceiling: "768 is the top of the measured
+# ladder, not the top of the model: crops 1024, 1536 and 2048 exist and are
+# unmeasured here, and they will be higher still." Nothing enforced it. 256 KB
+# of FASTA admits a quarter of a million residues against a figure measured at
+# crop 768, and the pool's admission gate reserves from that figure.
+#
+# The axis is chai-lab's CROP, not the residue count: the measured rungs are
+# 9.55 / 11.87 / 14.53 / 20.81 GiB at crops 256 / 384 / 512 / 768, so a request
+# one residue over 768 pads into crop 1024 and leaves the declared budget
+# behind in one step. 2048 is where chai-lab itself refuses.
+MEASURED_TOKENS_TOTAL = 768
+MAX_TOKENS_TOTAL = int(
+    os.environ.get("TOOLUNIVERSE_CHAI1_MAX_TOKENS") or MEASURED_TOKENS_TOTAL
+)
+_POLYMER_HEADERS = ("protein", "rna", "dna")
+
+
+def _polymer_tokens(fasta: str) -> int:
+    """Polymer residues across a chai-lab FASTA's protein, rna and dna records.
+
+    Ligand records carry SMILES rather than residues and are not counted: chai
+    tokenises a ligand per atom, which this cannot know without a chemistry
+    parse, and a ligand is small beside the 256-token steps between crops. That
+    is a stated limit of this check, not an assumption that ligands are free.
+    """
+    total = 0
+    counting = False
+    for line in fasta.splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        if line.startswith(">"):
+            kind = line[1:].split("|", 1)[0].strip().lower()
+            counting = kind in _POLYMER_HEADERS
+            continue
+        if counting:
+            total += len(line)
+    return total
+
 
 def _worker():
     from tooluniverse.remote_resident import backend
@@ -209,6 +249,21 @@ class Chai1FoldTool:
             return {"error": "'fasta' must be a chai-lab FASTA beginning with '>'."}
         if len(fasta.encode("utf-8")) > MAX_FASTA_BYTES:
             return {"error": f"'fasta' exceeds {MAX_FASTA_BYTES} bytes."}
+
+        tokens = _polymer_tokens(fasta)
+        if tokens > MAX_TOKENS_TOTAL:
+            return {
+                "error": (
+                    f"{tokens} polymer residues exceeds this server's "
+                    f"{MAX_TOKENS_TOTAL} limit, which is the crop the "
+                    f"provider's 20.81 GiB VRAM reserve was measured at. One "
+                    f"residue more pads into chai-lab's next crop (1024), "
+                    f"which is unmeasured here and higher still, so a longer "
+                    f"request needs the reserve re-measured rather than this "
+                    f"limit raised. Set TOOLUNIVERSE_CHAI1_MAX_TOKENS once you "
+                    f"have measured, and raise vram_budget_gb with it."
+                )
+            }
 
         options = {}
         for name, (low, high, default) in self._BOUNDS.items():

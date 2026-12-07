@@ -475,3 +475,261 @@ class MARRVELOmimTool(BaseTool):
             "data": results,
             "metadata": metadata,
         }
+
+
+# Model-organism taxon IDs that MARRVEL's DIOPT ortholog integration maps a
+# human gene onto, with a human-readable name. DIOPT (DRSC Integrative Ortholog
+# Prediction Tool) covers yeasts that the Alliance of Genome Resources does not,
+# so these are listed explicitly rather than looked up elsewhere.
+_DIOPT_TAXA = {
+    4896: "Schizosaccharomyces pombe (fission yeast)",
+    4932: "Saccharomyces cerevisiae (budding yeast)",
+    6239: "Caenorhabditis elegans (worm)",
+    7227: "Drosophila melanogaster (fly)",
+    7955: "Danio rerio (zebrafish)",
+    8364: "Xenopus tropicalis (frog)",
+    10090: "Mus musculus (mouse)",
+    10116: "Rattus norvegicus (rat)",
+}
+
+
+def _normalize_phenotypes(raw: Any) -> List[Dict[str, Any]]:
+    """Flatten a MARRVEL/DIOPT phenotype list to {id, name, evidence}."""
+    out: List[Dict[str, Any]] = []
+    if not isinstance(raw, list):
+        return out
+    for item in raw:
+        if not isinstance(item, dict):
+            continue
+        ontology = item.get("ontology") or {}
+        if not isinstance(ontology, dict):
+            ontology = {}
+        out.append(
+            {
+                "id": item.get("id") or ontology.get("id"),
+                "name": ontology.get("name"),
+                "evidence": item.get("evidence"),
+            }
+        )
+    return out
+
+
+@register_tool("MARRVELDioptOrthologTool")
+class MARRVELDioptOrthologTool(BaseTool):
+    """DIOPT orthologs of a human gene across model organisms, with their
+    model-organism phenotypes, via MARRVEL."""
+
+    def __init__(self, tool_config: Dict[str, Any]):
+        super().__init__(tool_config)
+        self.timeout = tool_config.get("fields", {}).get("timeout", 30)
+
+    def _resolve_entrez_id(
+        self, symbol: str
+    ) -> Tuple[Optional[int], Optional[str], Optional[Dict[str, Any]]]:
+        """Resolve an HGNC symbol to its Entrez gene ID via MARRVEL's gene
+        endpoint, retrying once through HGNC for a retired symbol/alias.
+
+        Returns ``(entrez_id, resolved_symbol, error_or_empty_response)``. The
+        third element is a complete response dict either for a hard error or for
+        a clean not-found (status success, empty data); in both cases the caller
+        returns it unchanged.
+        """
+
+        def fetch(
+            sym: str,
+        ) -> Tuple[Optional[Dict[str, Any]], Optional[Dict[str, Any]]]:
+            url = f"{MARRVEL_BASE}/gene/taxonId/{HUMAN_TAXON}/symbol/{sym}"
+            try:
+                resp = requests.get(
+                    url, headers={"Accept": "application/json"}, timeout=self.timeout
+                )
+                if resp.status_code == 404:
+                    return None, None
+                resp.raise_for_status()
+                rec = resp.json()
+            except requests.exceptions.Timeout:
+                return None, {
+                    "status": "error",
+                    "error": f"MARRVEL request timed out after {self.timeout}s",
+                }
+            except requests.exceptions.RequestException as e:
+                return None, {
+                    "status": "error",
+                    "error": f"MARRVEL request failed: {e}",
+                }
+            except ValueError:
+                return None, {
+                    "status": "error",
+                    "error": "MARRVEL returned a non-JSON response",
+                }
+            if not isinstance(rec, dict) or not rec:
+                return None, None
+            return rec, None
+
+        rec, err = fetch(symbol)
+        if err:
+            return None, None, err
+        resolved: Optional[str] = None
+        if rec is None:
+            outcome, candidate, candidates = _hgnc_lookup(symbol)
+            if outcome == "resolved" and candidate:
+                retried, retry_err = fetch(candidate)
+                if retried is not None and not retry_err:
+                    rec, resolved = retried, candidate
+            if rec is None:
+                return (
+                    None,
+                    None,
+                    {
+                        "status": "success",
+                        "data": {},
+                        "metadata": {
+                            "total_results": 0,
+                            "query_symbol": symbol,
+                            "note": _not_found_note(symbol, outcome, candidates),
+                            "transport_security": "unencrypted_http_upstream",
+                        },
+                    },
+                )
+        entrez_id = rec.get("entrezId")
+        if not isinstance(entrez_id, int):
+            return (
+                None,
+                None,
+                {
+                    "status": "error",
+                    "error": "MARRVEL did not return an Entrez gene ID for this symbol",
+                },
+            )
+        return entrez_id, resolved, None
+
+    def _fetch_orthologs(
+        self, entrez_id: int
+    ) -> Tuple[Optional[List[Any]], Optional[Dict[str, Any]]]:
+        url = f"{MARRVEL_BASE}/diopt/ortholog/gene/entrezId/{entrez_id}"
+        try:
+            resp = requests.get(
+                url, headers={"Accept": "application/json"}, timeout=self.timeout
+            )
+            resp.raise_for_status()
+            data = resp.json()
+        except requests.exceptions.Timeout:
+            return None, {
+                "status": "error",
+                "error": f"MARRVEL request timed out after {self.timeout}s",
+            }
+        except requests.exceptions.RequestException as e:
+            return None, {"status": "error", "error": f"MARRVEL request failed: {e}"}
+        except ValueError:
+            return None, {
+                "status": "error",
+                "error": "MARRVEL returned a non-JSON response",
+            }
+        if not isinstance(data, list):
+            return None, {
+                "status": "error",
+                "error": "MARRVEL returned an unexpected DIOPT ortholog shape",
+            }
+        return data, None
+
+    def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
+        entrez_arg = arguments.get("entrez_id")
+        query_symbol: Optional[str] = None
+        resolved: Optional[str] = None
+
+        if entrez_arg is not None:
+            try:
+                entrez_id = int(entrez_arg)
+            except (TypeError, ValueError):
+                return {"status": "error", "error": "'entrez_id' must be an integer"}
+        else:
+            symbol, argument_error = _resolve_symbol(arguments)
+            if argument_error:
+                return argument_error
+            assert symbol is not None
+            query_symbol = symbol
+            entrez_id, resolved, early = self._resolve_entrez_id(symbol)
+            if early is not None:
+                return early
+            assert entrez_id is not None
+
+        orthologs, err = self._fetch_orthologs(entrez_id)
+        if err:
+            return err
+        assert orthologs is not None
+
+        normalized: List[Dict[str, Any]] = []
+        organisms_present = set()
+        for o in orthologs:
+            if not isinstance(o, dict):
+                continue
+            gene2 = o.get("gene2") or {}
+            if not isinstance(gene2, dict):
+                gene2 = {}
+            taxon = o.get("taxonId2")
+            organisms_present.add(taxon)
+            phenotypes = _normalize_phenotypes(gene2.get("phenotypes"))
+            impc = _normalize_phenotypes(gene2.get("impcPhenotypes"))
+            gos = gene2.get("gos")
+            normalized.append(
+                {
+                    "organism_taxon_id": taxon,
+                    "organism": _DIOPT_TAXA.get(taxon, f"taxon:{taxon}"),
+                    "ortholog_symbol": gene2.get("symbol"),
+                    "ortholog_entrez_id": gene2.get("entrezId"),
+                    "ortholog_uniprot_id": gene2.get("uniprotKBId"),
+                    "diopt_score": o.get("score"),
+                    "confidence": o.get("confidence"),
+                    "best_score": o.get("bestScore"),
+                    "best_score_reverse": o.get("bestScoreRev"),
+                    "phenotypes": phenotypes,
+                    "phenotype_count": len(phenotypes),
+                    "impc_phenotypes": impc,
+                    "go_term_count": len(gos) if isinstance(gos, list) else 0,
+                }
+            )
+
+        organisms = sorted(
+            {
+                _DIOPT_TAXA.get(t, f"taxon:{t}")
+                for t in organisms_present
+                if t is not None
+            }
+        )
+        metadata: Dict[str, Any] = {
+            "total_results": len(normalized),
+            "human_entrez_id": entrez_id,
+            "organisms": organisms,
+            "source": "MARRVEL / DIOPT (DRSC Integrative Ortholog Prediction Tool)",
+            "transport_security": "unencrypted_http_upstream",
+            "note": (
+                "diopt_score is the number of ortholog-prediction algorithms (of "
+                "~18 in DIOPT) that call this pairing; confidence is DIOPT's "
+                "high/moderate/low tier; best_score/best_score_reverse flag the "
+                "reciprocal best hit. phenotypes are the model organism's own "
+                "phenotype-ontology terms. GO annotations are counted only here "
+                "(go_term_count) and not returned in full -- use a dedicated GO "
+                "tool for those. Unlike Alliance_get_gene_orthologs (needs a "
+                "member-prefixed gene ID, omits yeast and returns no phenotype "
+                "terms), this covers budding/fission yeast and bundles each "
+                "ortholog's phenotypes for rare-disease model selection."
+            ),
+        }
+        if query_symbol:
+            metadata["query_symbol"] = query_symbol
+        if resolved:
+            metadata["resolved_symbol"] = resolved
+            metadata["resolved_note"] = _substitution_note(query_symbol, resolved)
+
+        return {
+            "status": "success",
+            "data": {
+                "human_symbol": (orthologs[0].get("gene1") or {}).get("symbol")
+                if orthologs and isinstance(orthologs[0], dict)
+                else (resolved or query_symbol),
+                "human_entrez_id": entrez_id,
+                "ortholog_count": len(normalized),
+                "orthologs": normalized,
+            },
+            "metadata": metadata,
+        }

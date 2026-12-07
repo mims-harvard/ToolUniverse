@@ -1,7 +1,7 @@
 """
 ToolUniverse Tools
 
-Type-safe Python interface to 2900 scientific tools.
+Type-safe Python interface to 3017 scientific tools.
 Each tool is in its own module for minimal import overhead.
 
 Usage:
@@ -47,9 +47,14 @@ from .ADMETAI_predict_solubility_lipophilicity_hydration import (
 from .ADMETAI_predict_stress_response import ADMETAI_predict_stress_response
 from .ADMETAI_predict_toxicity import ADMETAI_predict_toxicity
 from .ADMETAnalyzerAgent import ADMETAnalyzerAgent
+from .AFND_search_hla_allele_frequencies import AFND_search_hla_allele_frequencies
 from .AHA_ACC_get_guideline import AHA_ACC_get_guideline
 from .AHA_ACC_search_guidelines import AHA_ACC_search_guidelines
 from .AHA_list_guidelines import AHA_list_guidelines
+from .AIRR_count_repertoires import AIRR_count_repertoires
+from .AIRR_get_service_info import AIRR_get_service_info
+from .AIRR_search_rearrangements import AIRR_search_rearrangements
+from .AIRR_search_repertoires import AIRR_search_repertoires
 from .AMPSphere_get_amp import AMPSphere_get_amp
 from .AMPSphere_get_amp_coprediction import AMPSphere_get_amp_coprediction
 from .AMPSphere_get_amp_distributions import AMPSphere_get_amp_distributions
@@ -127,6 +132,9 @@ from .BMRB_search_chemical_shifts import BMRB_search_chemical_shifts
 from .BOLDSystems_get_record import BOLDSystems_get_record
 from .BOLDSystems_search_by_bin import BOLDSystems_search_by_bin
 from .BOLDSystems_search_by_taxon import BOLDSystems_search_by_taxon
+from .BRCAExchange_get_variant import BRCAExchange_get_variant
+from .BRCAExchange_get_variant_counts import BRCAExchange_get_variant_counts
+from .BRCAExchange_search_variants import BRCAExchange_search_variants
 from .BRENDA_get_enzyme_info import BRENDA_get_enzyme_info
 from .BRENDA_get_enzyme_kinetics import BRENDA_get_enzyme_kinetics
 from .BRENDA_get_inhibitors import BRENDA_get_inhibitors
@@ -209,6 +217,8 @@ from .Bioregistry_search_registries import Bioregistry_search_registries
 from .BridgeDb_attributes import BridgeDb_attributes
 from .BridgeDb_search import BridgeDb_search
 from .BridgeDb_xrefs import BridgeDb_xrefs
+from .BugSigDB_list_conditions import BugSigDB_list_conditions
+from .BugSigDB_search_signatures import BugSigDB_search_signatures
 from .CADD_get_position_scores import CADD_get_position_scores
 from .CADD_get_range_scores import CADD_get_range_scores
 from .CADD_get_variant_score import CADD_get_variant_score
@@ -226,10 +236,15 @@ from .CELLxGENE_get_gene_metadata import CELLxGENE_get_gene_metadata
 from .CELLxGENE_get_presence_matrix import CELLxGENE_get_presence_matrix
 from .CMA_Guidelines_Search import CMA_Guidelines_Search
 from .CMSOpenPayments_search_payments import CMSOpenPayments_search_payments
+from .COCONUT_get_compound import COCONUT_get_compound
+from .COCONUT_search_compounds import COCONUT_search_compounds
 from .COD_get_structure import COD_get_structure
 from .COD_search_structures import COD_search_structures
 from .CORE_get_fulltext_snippets import CORE_get_fulltext_snippets
 from .CORE_search_papers import CORE_search_papers
+from .CORUM_get_complex import CORUM_get_complex
+from .CORUM_get_similar_complexes import CORUM_get_similar_complexes
+from .CORUM_search_complexes import CORUM_search_complexes
 from .COSMIC_get_mutations_by_gene import COSMIC_get_mutations_by_gene
 from .COSMIC_search_mutations import COSMIC_search_mutations
 from .CPIC_get_alleles import CPIC_get_alleles
@@ -253,6 +268,7 @@ from .CTFPHC_search_guidelines import CTFPHC_search_guidelines
 from .CTIS_get_trial import CTIS_get_trial
 from .CTIS_search_trials import CTIS_search_trials
 from .CTIS_search_trials_filtered import CTIS_search_trials_filtered
+from .CTSLite_match_compounds import CTSLite_match_compounds
 from .CallAgent import CallAgent
 from .CancerPPD2_search_peptides import CancerPPD2_search_peptides
 from .CancerPrognosis_get_gene_expression import CancerPrognosis_get_gene_expression
@@ -262,10 +278,25 @@ from .CancerPrognosis_search_studies import CancerPrognosis_search_studies
 from .CancerVar_classify_variant import CancerVar_classify_variant
 from .Carbon_A_get_benchmark_genome import Carbon_A_get_benchmark_genome
 from .Carbon_A_list_benchmark_genomes import Carbon_A_list_benchmark_genomes
+from .CellAtlasApprox_average_expression import CellAtlasApprox_average_expression
+from .CellAtlasApprox_celltype_organs import CellAtlasApprox_celltype_organs
+from .CellAtlasApprox_data_sources import CellAtlasApprox_data_sources
+from .CellAtlasApprox_fraction_detected import CellAtlasApprox_fraction_detected
+from .CellAtlasApprox_highest_measurement import CellAtlasApprox_highest_measurement
+from .CellAtlasApprox_list_celltypes import CellAtlasApprox_list_celltypes
+from .CellAtlasApprox_list_organisms import CellAtlasApprox_list_organisms
+from .CellAtlasApprox_list_organs import CellAtlasApprox_list_organs
+from .CellAtlasApprox_marker_genes import CellAtlasApprox_marker_genes
 from .CellMarker_list_cell_types import CellMarker_list_cell_types
 from .CellMarker_search_by_cell_type import CellMarker_search_by_cell_type
 from .CellMarker_search_by_gene import CellMarker_search_by_gene
 from .CellMarker_search_cancer_markers import CellMarker_search_cancer_markers
+from .CellModelPassports_get_model_datafiles import (
+    CellModelPassports_get_model_datafiles,
+)
+from .CellModelPassports_get_sample_annotation import (
+    CellModelPassports_get_sample_annotation,
+)
 from .CellPainting_get_screen_plates import CellPainting_get_screen_plates
 from .CellPainting_get_well_data import CellPainting_get_well_data
 from .CellPainting_search_screens import CellPainting_search_screens
@@ -359,6 +390,8 @@ from .ClusPro_submit_peptide_docking import ClusPro_submit_peptide_docking
 from .CoL_get_children import CoL_get_children
 from .CoL_get_taxon import CoL_get_taxon
 from .CoL_search_species import CoL_search_species
+from .CoVSpectrum_aggregate_prevalence import CoVSpectrum_aggregate_prevalence
+from .CoVSpectrum_lineage_mutations import CoVSpectrum_lineage_mutations
 from .CodeQualityAnalyzer import CodeQualityAnalyzer
 from .CodonUsage_get_optimal_codons import CodonUsage_get_optimal_codons
 from .CodonUsage_get_table import CodonUsage_get_table
@@ -464,6 +497,9 @@ from .DisGeNET_search_disease import DisGeNET_search_disease
 from .DisGeNET_search_gene import DisGeNET_search_gene
 from .DisProt_get_entry import DisProt_get_entry
 from .DisProt_search import DisProt_search
+from .Disbiome_list_diseases import Disbiome_list_diseases
+from .Disbiome_list_organisms import Disbiome_list_organisms
+from .Disbiome_search_experiments import Disbiome_search_experiments
 from .DiseaseAnalyzerAgent import DiseaseAnalyzerAgent
 from .DiseaseNames_search import DiseaseNames_search
 from .DiseaseOntology_get_parents import DiseaseOntology_get_parents
@@ -528,6 +564,9 @@ from .EBI_predict_membrane_topology import EBI_predict_membrane_topology
 from .EBI_profile_search import EBI_profile_search
 from .EBI_scan_pfam_domains import EBI_scan_pfam_domains
 from .EBI_translate_sequence import EBI_translate_sequence
+from .EBRAINS_atlas_get_region import EBRAINS_atlas_get_region
+from .EBRAINS_atlas_list_parcellations import EBRAINS_atlas_list_parcellations
+from .EBRAINS_atlas_search_regions import EBRAINS_atlas_search_regions
 from .EGA_get_dataset import EGA_get_dataset
 from .EGA_get_study import EGA_get_study
 from .EGA_get_study_datasets import EGA_get_study_datasets
@@ -574,6 +613,8 @@ from .EOL_get_collection import EOL_get_collection
 from .EOL_get_hierarchy_entry import EOL_get_hierarchy_entry
 from .EOL_get_page import EOL_get_page
 from .EOL_search_species import EOL_search_species
+from .EPA_SRS_get_substance_by_cas import EPA_SRS_get_substance_by_cas
+from .EPA_SRS_search_substance_by_name import EPA_SRS_search_substance_by_name
 from .EPA_get_tri_facility_chemical_releases import (
     EPA_get_tri_facility_chemical_releases,
 )
@@ -589,6 +630,9 @@ from .EPMC_get_text_mined_annotations import EPMC_get_text_mined_annotations
 from .ERDDAP_get_dataset_info import ERDDAP_get_dataset_info
 from .ERDDAP_search_datasets import ERDDAP_search_datasets
 from .ESM2_score_missense_variant import ESM2_score_missense_variant
+from .ESMAtlas_get_confidence import ESMAtlas_get_confidence
+from .ESMAtlas_get_sequence import ESMAtlas_get_sequence
+from .ESMAtlas_get_structure import ESMAtlas_get_structure
 from .ESMFold_predict_structure import ESMFold_predict_structure
 from .ESM_describe_sae_feature import ESM_describe_sae_feature
 from .ESM_explain_variant_mechanism import ESM_explain_variant_mechanism
@@ -1112,6 +1156,9 @@ from .FHIRTerminology_expand_valueset import FHIRTerminology_expand_valueset
 from .FHIRTerminology_lookup_code import FHIRTerminology_lookup_code
 from .FPbase_get_protein import FPbase_get_protein
 from .FPbase_search_by_spectrum import FPbase_search_by_spectrum
+from .FactorBook_get_peak_motifs import FactorBook_get_peak_motifs
+from .FactorBook_get_tf_peaks_in_region import FactorBook_get_tf_peaks_in_region
+from .FactorBook_list_tf_datasets import FactorBook_list_tf_datasets
 from .Fatcat_search_scholar import Fatcat_search_scholar
 from .Figshare_get_article import Figshare_get_article
 from .Figshare_search_articles import Figshare_search_articles
@@ -1121,6 +1168,7 @@ from .FinnGen_get_phenotype import FinnGen_get_phenotype
 from .FinnGen_get_region_associations import FinnGen_get_region_associations
 from .FinnGen_get_variant_finemapping import FinnGen_get_variant_finemapping
 from .FinnGen_list_phenotypes import FinnGen_list_phenotypes
+from .FinnGen_phewas_by_variant import FinnGen_phewas_by_variant
 from .FlyBase_get_gene import FlyBase_get_gene
 from .FlyBase_get_gene_alleles import FlyBase_get_gene_alleles
 from .FlyBase_get_gene_disease_models import FlyBase_get_gene_disease_models
@@ -1239,12 +1287,16 @@ from .GenomeNexus_get_canonical_transcript import GenomeNexus_get_canonical_tran
 from .GitHub_get_repository import GitHub_get_repository
 from .GitHub_get_user_profile import GitHub_get_user_profile
 from .GitHub_search_repositories import GitHub_search_repositories
+from .GlobalNames_data_sources import GlobalNames_data_sources
+from .GlobalNames_verify import GlobalNames_verify
 from .GlyGen_get_glycan import GlyGen_get_glycan
 from .GlyGen_get_glycoprotein import GlyGen_get_glycoprotein
 from .GlyGen_get_site import GlyGen_get_site
 from .GlyGen_search_glycans import GlyGen_search_glycans
 from .GlyGen_search_glycoproteins import GlyGen_search_glycoproteins
 from .GoaT_get_species import GoaT_get_species
+from .Gramene_search_genes import Gramene_search_genes
+from .Gramene_search_species import Gramene_search_species
 from .GtoPdb_get_interactions import GtoPdb_get_interactions
 from .GtoPdb_get_ligand_properties import GtoPdb_get_ligand_properties
 from .GtoPdb_search_ligands import GtoPdb_search_ligands
@@ -1252,6 +1304,9 @@ from .GtoPdb_search_targets import GtoPdb_search_targets
 from .GxA_get_experiment_expression import GxA_get_experiment_expression
 from .GxA_get_experiment_info import GxA_get_experiment_info
 from .GxA_list_experiments import GxA_list_experiments
+from .HAGR_AnAge_get_species import HAGR_AnAge_get_species
+from .HAGR_CellAge_get_gene import HAGR_CellAge_get_gene
+from .HAGR_DrugAge_search_compound import HAGR_DrugAge_search_compound
 from .HAL_search_archive import HAL_search_archive
 from .HCPCS_search import HCPCS_search
 from .HFInference_classify_image import HFInference_classify_image
@@ -1336,6 +1391,9 @@ from .ICD10_search_codes import ICD10_search_codes
 from .ICD11_browse_hierarchy import ICD11_browse_hierarchy
 from .ICD11_get_entity import ICD11_get_entity
 from .ICD11_search_diseases import ICD11_search_diseases
+from .IDC_get_cohort_counts import IDC_get_cohort_counts
+from .IDC_get_cohort_manifest import IDC_get_cohort_manifest
+from .IDC_list_collections import IDC_list_collections
 from .IDR_get_image_map_annotations import IDR_get_image_map_annotations
 from .IDR_get_study import IDR_get_study
 from .IDR_get_study_datasets import IDR_get_study_datasets
@@ -1412,6 +1470,11 @@ from .InterVar_classify_variant import InterVar_classify_variant
 from .JASPAR_get_transcription_factors import JASPAR_get_transcription_factors
 from .JPLHorizons_get_body_data import JPLHorizons_get_body_data
 from .JPLHorizons_lookup_object import JPLHorizons_lookup_object
+from .JensenLabDISEASES_get_disease_genes import JensenLabDISEASES_get_disease_genes
+from .JensenLabDISEASES_get_gene_diseases import JensenLabDISEASES_get_gene_diseases
+from .JensenLabDISEASES_search_textmining_genes import (
+    JensenLabDISEASES_search_textmining_genes,
+)
 from .KEGG_convert_ids import KEGG_convert_ids
 from .KEGG_find_compound import KEGG_find_compound
 from .KEGG_get_brite_hierarchy import KEGG_get_brite_hierarchy
@@ -1439,6 +1502,8 @@ from .KLIFS_get_structures import KLIFS_get_structures
 from .KLIFS_get_structures_by_pdb import KLIFS_get_structures_by_pdb
 from .KLIFS_list_kinases import KLIFS_list_kinases
 from .KeywordExtractorAgent import KeywordExtractorAgent
+from .L1000FWD_get_signature import L1000FWD_get_signature
+from .L1000FWD_resolve_drug import L1000FWD_resolve_drug
 from .L1000FWD_sig_search import L1000FWD_sig_search
 from .LDlink_get_proxies import LDlink_get_proxies
 from .LINCS_list_libraries import LINCS_list_libraries
@@ -1473,10 +1538,14 @@ from .LiteratureContextReviewer import LiteratureContextReviewer
 from .LiteratureSearchTool import LiteratureSearchTool
 from .LiteratureSynthesisAgent import LiteratureSynthesisAgent
 from .LiverTox_get_drug import LiverTox_get_drug
+from .LncBook_get_lncrna_genes import LncBook_get_lncrna_genes
+from .LncBook_resolve_transcript_id import LncBook_resolve_transcript_id
+from .LncBook_search_entities import LncBook_search_entities
 from .MAGICapp_get_guideline import MAGICapp_get_guideline
 from .MAGICapp_get_recommendations import MAGICapp_get_recommendations
 from .MAGICapp_get_sections import MAGICapp_get_sections
 from .MAGICapp_list_guidelines import MAGICapp_list_guidelines
+from .MARRVEL_get_diopt_orthologs import MARRVEL_get_diopt_orthologs
 from .MARRVEL_get_gene import MARRVEL_get_gene
 from .MARRVEL_get_omim_phenotypes import MARRVEL_get_omim_phenotypes
 from .MCSA_get_entry import MCSA_get_entry
@@ -1561,6 +1630,9 @@ from .MetaCyc_get_compound import MetaCyc_get_compound
 from .MetaCyc_get_pathway import MetaCyc_get_pathway
 from .MetaCyc_get_reaction import MetaCyc_get_reaction
 from .MetaCyc_search_pathways import MetaCyc_search_pathways
+from .MetaNetX_map_compartment import MetaNetX_map_compartment
+from .MetaNetX_map_metabolite import MetaNetX_map_metabolite
+from .MetaNetX_map_reaction import MetaNetX_map_reaction
 from .MetaboAnalyst_biomarker_enrichment import MetaboAnalyst_biomarker_enrichment
 from .MetaboAnalyst_get_pathway_library import MetaboAnalyst_get_pathway_library
 from .MetaboAnalyst_name_to_id import MetaboAnalyst_name_to_id
@@ -1587,8 +1659,14 @@ from .MetabolomicsWorkbench_search_compound_by_name import (
     MetabolomicsWorkbench_search_compound_by_name,
 )
 from .MethodologyRigorReviewer import MethodologyRigorReviewer
+from .MoNA_count_spectra import MoNA_count_spectra
+from .MoNA_get_spectrum import MoNA_get_spectrum
+from .MoNA_search_spectra import MoNA_search_spectra
 from .MobiDB_get_consensus import MobiDB_get_consensus
 from .MobiDB_get_protein import MobiDB_get_protein
+from .ModelArchive_get_model import ModelArchive_get_model
+from .ModelArchive_get_model_file import ModelArchive_get_model_file
+from .ModelArchive_list_models import ModelArchive_list_models
 from .ModelDB_get_celltype import ModelDB_get_celltype
 from .ModelDB_get_model import ModelDB_get_model
 from .ModelDB_get_paper import ModelDB_get_paper
@@ -1673,6 +1751,8 @@ from .NCBIVariation_spdi_equivalents import NCBIVariation_spdi_equivalents
 from .NCBIVariation_spdi_to_hgvs import NCBIVariation_spdi_to_hgvs
 from .NCBIVariation_spdi_to_rsids import NCBIVariation_spdi_to_rsids
 from .NCBIVariation_vcf_to_spdi import NCBIVariation_vcf_to_spdi
+from .NCBI_AMR_reference_gene_lookup import NCBI_AMR_reference_gene_lookup
+from .NCBI_MicroBIGGE_search_amr_elements import NCBI_MicroBIGGE_search_amr_elements
 from .NCBI_SRA_get_download_urls import NCBI_SRA_get_download_urls
 from .NCBI_SRA_get_run_info import NCBI_SRA_get_run_info
 from .NCBI_SRA_link_to_biosample import NCBI_SRA_link_to_biosample
@@ -1704,6 +1784,7 @@ from .NEB_Tm_list_polymerases import NEB_Tm_list_polymerases
 from .NHANES_download_and_parse import NHANES_download_and_parse
 from .NICE_Clinical_Guidelines_Search import NICE_Clinical_Guidelines_Search
 from .NICE_Guideline_Full_Text import NICE_Guideline_Full_Text
+from .NIEHS_ICE_search_chemical import NIEHS_ICE_search_chemical
 from .NIHDSLD_get_label import NIHDSLD_get_label
 from .NIHDSLD_search_products import NIHDSLD_search_products
 from .NIHReporter_get_project import NIHReporter_get_project
@@ -1772,6 +1853,8 @@ from .ORCID_get_peer_reviews import ORCID_get_peer_reviews
 from .ORCID_get_profile import ORCID_get_profile
 from .ORCID_get_works import ORCID_get_works
 from .ORCID_search_researchers import ORCID_search_researchers
+from .ORD_find_reactions_by_compound import ORD_find_reactions_by_compound
+from .ORD_list_datasets import ORD_list_datasets
 from .OSDR_get_study import OSDR_get_study
 from .OSDR_list_files import OSDR_list_files
 from .OSDR_search_studies import OSDR_search_studies
@@ -1810,6 +1893,9 @@ from .OpenAIRE_search_publications import OpenAIRE_search_publications
 from .OpenAlex_Guidelines_Search import OpenAlex_Guidelines_Search
 from .OpenCRAVAT_annotate_variant import OpenCRAVAT_annotate_variant
 from .OpenCRAVAT_list_annotators import OpenCRAVAT_list_annotators
+from .OpenCell_get_cell_line import OpenCell_get_cell_line
+from .OpenCell_get_interactors import OpenCell_get_interactors
+from .OpenCell_search_target import OpenCell_search_target
 from .OpenCitations_get_citation_count import OpenCitations_get_citation_count
 from .OpenCitations_get_citations import OpenCitations_get_citations
 from .OpenCitations_get_references import OpenCitations_get_references
@@ -1836,6 +1922,7 @@ from .OpenFDA_search_drug_ndc import OpenFDA_search_drug_ndc
 from .OpenFDA_search_drug_shortages import OpenFDA_search_drug_shortages
 from .OpenFDA_search_food_adverse_events import OpenFDA_search_food_adverse_events
 from .OpenFDA_search_food_enforcement import OpenFDA_search_food_enforcement
+from .OpenFDA_search_tobacco_problems import OpenFDA_search_tobacco_problems
 from .OpenFoodFacts_filter_products_by_tags import OpenFoodFacts_filter_products_by_tags
 from .OpenFoodFacts_get_product import OpenFoodFacts_get_product
 from .OpenFoodFacts_search_products import OpenFoodFacts_search_products
@@ -2142,11 +2229,17 @@ from .PDC_get_quant_data_matrix import PDC_get_quant_data_matrix
 from .PDC_get_study_summary import PDC_get_study_summary
 from .PDC_list_programs import PDC_list_programs
 from .PDC_search_studies import PDC_search_studies
+from .PED_get_ensemble import PED_get_ensemble
+from .PED_get_entry import PED_get_entry
+from .PED_search_entries import PED_search_entries
 from .PEPlife2_search_peptides import PEPlife2_search_peptides
 from .PGSCatalog_get_performance_metrics import PGSCatalog_get_performance_metrics
 from .PGSCatalog_get_score import PGSCatalog_get_score
 from .PGSCatalog_get_scores_by_trait import PGSCatalog_get_scores_by_trait
 from .PGSCatalog_search_traits import PGSCatalog_search_traits
+from .PHIbase_get_entry import PHIbase_get_entry
+from .PHIbase_search_by_gene import PHIbase_search_by_gene
+from .PHIbase_search_by_pathogen import PHIbase_search_by_pathogen
 from .PKAI_predict_sidechain_pka import PKAI_predict_sidechain_pka
 from .PMC_search_papers import PMC_search_papers
 from .POWO_get_taxon import POWO_get_taxon
@@ -2162,6 +2255,9 @@ from .PROSITE_scan_sequence import PROSITE_scan_sequence
 from .PROSITE_search import PROSITE_search
 from .PackageAnalyzer import PackageAnalyzer
 from .Paleobiology_get_fossils import Paleobiology_get_fossils
+from .PanelAppAustralia_get_gene_panels import PanelAppAustralia_get_gene_panels
+from .PanelAppAustralia_get_panel import PanelAppAustralia_get_panel
+from .PanelAppAustralia_search_panels import PanelAppAustralia_search_panels
 from .PanelApp_get_panel import PanelApp_get_panel
 from .PanelApp_search_genes import PanelApp_search_genes
 from .PanelApp_search_panels import PanelApp_search_panels
@@ -2254,6 +2350,7 @@ from .ProteinSimilarity_search_structure_local import (
 )
 from .Protein_MSA_inspect import Protein_MSA_inspect
 from .Protein_calculate_pH_linkage import Protein_calculate_pH_linkage
+from .Protein_compare_receptor_context import Protein_compare_receptor_context
 from .ProteinsPlus_analyze_binding_site_similarity import (
     ProteinsPlus_analyze_binding_site_similarity,
 )
@@ -2367,6 +2464,10 @@ from .RGD_get_strain_annotations import RGD_get_strain_annotations
 from .RGD_resolve_symbol_or_region import RGD_resolve_symbol_or_region
 from .RGD_search_genes import RGD_search_genes
 from .RGD_search_strains import RGD_search_strains
+from .RNA3DHub_get_motif import RNA3DHub_get_motif
+from .RNA3DHub_get_representative_set import RNA3DHub_get_representative_set
+from .RNA3DHub_get_structure_loops import RNA3DHub_get_structure_loops
+from .RNA3DHub_list_motifs import RNA3DHub_list_motifs
 from .RNAcentral_get_by_accession import RNAcentral_get_by_accession
 from .RNAcentral_get_genome_locations import RNAcentral_get_genome_locations
 from .RNAcentral_get_region_ncRNAs import RNAcentral_get_region_ncRNAs
@@ -2431,6 +2532,9 @@ from .Reactome_map_uniprot_to_pathways import Reactome_map_uniprot_to_pathways
 from .Reactome_map_uniprot_to_reactions import Reactome_map_uniprot_to_reactions
 from .Reactome_query_by_ids import Reactome_query_by_ids
 from .ReferenceInfoAnalyzer import ReferenceInfoAnalyzer
+from .Refget_get_metadata import Refget_get_metadata
+from .Refget_get_sequence import Refget_get_sequence
+from .Refget_service_info import Refget_service_info
 from .RegulomeDB_query_variant import RegulomeDB_query_variant
 from .Replicate_get_prediction import Replicate_get_prediction
 from .Replicate_run_prediction import Replicate_run_prediction
@@ -2456,6 +2560,8 @@ from .RxClass_get_class_hierarchy import RxClass_get_class_hierarchy
 from .RxClass_get_class_members import RxClass_get_class_members
 from .RxClass_get_disease_relations import RxClass_get_disease_relations
 from .RxClass_get_drug_classes import RxClass_get_drug_classes
+from .RxNav_approximate_match import RxNav_approximate_match
+from .RxNav_spelling_suggestions import RxNav_spelling_suggestions
 from .RxNorm_find_rxcui import RxNorm_find_rxcui
 from .RxNorm_get_drug_info import RxNorm_get_drug_info
 from .RxNorm_get_drug_names import RxNorm_get_drug_names
@@ -2619,6 +2725,8 @@ from .Tark_get_mane_transcripts import Tark_get_mane_transcripts
 from .Tark_get_transcript import Tark_get_transcript
 from .TestCaseGenerator import TestCaseGenerator
 from .TestResultsAnalyzer import TestResultsAnalyzer
+from .ThaleMine_get_gene import ThaleMine_get_gene
+from .ThaleMine_get_gene_publications import ThaleMine_get_gene_publications
 from .TheraSAbDab_get_all_therapeutics import TheraSAbDab_get_all_therapeutics
 from .TheraSAbDab_get_therapeutic_sequences import TheraSAbDab_get_therapeutic_sequences
 from .TheraSAbDab_search_by_target import TheraSAbDab_search_by_target
@@ -2640,6 +2748,7 @@ from .ToolOutputSummarizer import ToolOutputSummarizer
 from .ToolQualityEvaluator import ToolQualityEvaluator
 from .ToolRelationshipDetector import ToolRelationshipDetector
 from .ToolUniverse_get_usage_tips import ToolUniverse_get_usage_tips
+from .ToolUniverse_report_problem import ToolUniverse_report_problem
 from .Tool_Finder import Tool_Finder
 from .Tool_Finder_Keyword import Tool_Finder_Keyword
 from .Tool_Finder_LLM import Tool_Finder_LLM
@@ -2657,6 +2766,9 @@ from .UCSC_get_track import UCSC_get_track
 from .UCSC_list_tracks import UCSC_list_tracks
 from .UCSC_search import UCSC_search
 from .UKBTOPMed_phewas_by_variant import UKBTOPMed_phewas_by_variant
+from .UNICEF_get_data import UNICEF_get_data
+from .UNICEF_get_dimensions import UNICEF_get_dimensions
+from .UNICEF_list_dataflows import UNICEF_list_dataflows
 from .USCensus_get_population import USCensus_get_population
 from .USDA_plants_get_characteristics import USDA_plants_get_characteristics
 from .USDA_plants_get_invasive_status import USDA_plants_get_invasive_status
@@ -2698,6 +2810,9 @@ from .UniProt_get_disease_variants_by_accession import (
     UniProt_get_disease_variants_by_accession,
 )
 from .UniProt_get_entry_by_accession import UniProt_get_entry_by_accession
+from .UniProt_get_enzyme_kinetics_by_accession import (
+    UniProt_get_enzyme_kinetics_by_accession,
+)
 from .UniProt_get_features_by_accession import UniProt_get_features_by_accession
 from .UniProt_get_function_by_accession import UniProt_get_function_by_accession
 from .UniProt_get_isoform_ids_by_accession import UniProt_get_isoform_ids_by_accession
@@ -2862,6 +2977,8 @@ from .civic_search_variants import civic_search_variants
 from .clinical_trial_ae_severity_test import clinical_trial_ae_severity_test
 from .coding_variant_fraction import coding_variant_fraction
 from .convert_to_markdown import convert_to_markdown
+from .dbPTM_get_protein_ptm_sites import dbPTM_get_protein_ptm_sites
+from .dbPTM_list_ptm_types import dbPTM_list_ptm_types
 from .dbfetch_fetch_batch import dbfetch_fetch_batch
 from .dbfetch_fetch_entry import dbfetch_fetch_entry
 from .dbfetch_list_databases import dbfetch_list_databases
@@ -2938,6 +3055,10 @@ from .ebi_get_entry import ebi_get_entry
 from .ebi_list_domains import ebi_list_domains
 from .ebi_search_domain import ebi_search_domain
 from .ebi_search_with_facets import ebi_search_with_facets
+from .eggNOG_get_orthologous_group_annotations import (
+    eggNOG_get_orthologous_group_annotations,
+)
+from .eggNOG_get_orthologous_group_summary import eggNOG_get_orthologous_group_summary
 from .embedding_database_add import embedding_database_add
 from .embedding_database_create import embedding_database_create
 from .embedding_database_search import embedding_database_search
@@ -3310,6 +3431,9 @@ from .health_disparities_get_county_rankings_info import (
 )
 from .health_disparities_get_svi_info import health_disparities_get_svi_info
 from .humanbase_ppi_analysis import humanbase_ppi_analysis
+from .humap3_get_complex import humap3_get_complex
+from .humap3_get_complexes_by_gene import humap3_get_complexes_by_gene
+from .humap3_get_complexes_by_protein import humap3_get_complexes_by_protein
 from .iCite_get_publications import iCite_get_publications
 from .iCite_search_publications import iCite_search_publications
 from .iDigBio_get_record import iDigBio_get_record
@@ -3360,6 +3484,9 @@ from .kegg_list_organisms import kegg_list_organisms
 from .kegg_search_pathway import kegg_search_pathway
 from .list_tools import list_tools
 from .loinc_search_codes import loinc_search_codes
+from .mSigPortal_get_signature_etiology import mSigPortal_get_signature_etiology
+from .mSigPortal_get_signature_profile import mSigPortal_get_signature_profile
+from .mSigPortal_list_signature_sets import mSigPortal_list_signature_sets
 from .mcp_auto_loader_boltz import mcp_auto_loader_boltz
 from .mcp_auto_loader_esm import mcp_auto_loader_esm
 from .mcp_auto_loader_expert_feedback import mcp_auto_loader_expert_feedback
@@ -3485,9 +3612,14 @@ __all__ = [
     "ADMETAI_predict_stress_response",
     "ADMETAI_predict_toxicity",
     "ADMETAnalyzerAgent",
+    "AFND_search_hla_allele_frequencies",
     "AHA_ACC_get_guideline",
     "AHA_ACC_search_guidelines",
     "AHA_list_guidelines",
+    "AIRR_count_repertoires",
+    "AIRR_get_service_info",
+    "AIRR_search_rearrangements",
+    "AIRR_search_repertoires",
     "AMPSphere_get_amp",
     "AMPSphere_get_amp_coprediction",
     "AMPSphere_get_amp_distributions",
@@ -3559,6 +3691,9 @@ __all__ = [
     "BOLDSystems_get_record",
     "BOLDSystems_search_by_bin",
     "BOLDSystems_search_by_taxon",
+    "BRCAExchange_get_variant",
+    "BRCAExchange_get_variant_counts",
+    "BRCAExchange_search_variants",
     "BRENDA_get_enzyme_info",
     "BRENDA_get_enzyme_kinetics",
     "BRENDA_get_inhibitors",
@@ -3641,6 +3776,8 @@ __all__ = [
     "BridgeDb_attributes",
     "BridgeDb_search",
     "BridgeDb_xrefs",
+    "BugSigDB_list_conditions",
+    "BugSigDB_search_signatures",
     "CADD_get_position_scores",
     "CADD_get_range_scores",
     "CADD_get_variant_score",
@@ -3658,10 +3795,15 @@ __all__ = [
     "CELLxGENE_get_presence_matrix",
     "CMA_Guidelines_Search",
     "CMSOpenPayments_search_payments",
+    "COCONUT_get_compound",
+    "COCONUT_search_compounds",
     "COD_get_structure",
     "COD_search_structures",
     "CORE_get_fulltext_snippets",
     "CORE_search_papers",
+    "CORUM_get_complex",
+    "CORUM_get_similar_complexes",
+    "CORUM_search_complexes",
     "COSMIC_get_mutations_by_gene",
     "COSMIC_search_mutations",
     "CPIC_get_alleles",
@@ -3685,6 +3827,7 @@ __all__ = [
     "CTIS_get_trial",
     "CTIS_search_trials",
     "CTIS_search_trials_filtered",
+    "CTSLite_match_compounds",
     "CallAgent",
     "CancerPPD2_search_peptides",
     "CancerPrognosis_get_gene_expression",
@@ -3694,10 +3837,21 @@ __all__ = [
     "CancerVar_classify_variant",
     "Carbon_A_get_benchmark_genome",
     "Carbon_A_list_benchmark_genomes",
+    "CellAtlasApprox_average_expression",
+    "CellAtlasApprox_celltype_organs",
+    "CellAtlasApprox_data_sources",
+    "CellAtlasApprox_fraction_detected",
+    "CellAtlasApprox_highest_measurement",
+    "CellAtlasApprox_list_celltypes",
+    "CellAtlasApprox_list_organisms",
+    "CellAtlasApprox_list_organs",
+    "CellAtlasApprox_marker_genes",
     "CellMarker_list_cell_types",
     "CellMarker_search_by_cell_type",
     "CellMarker_search_by_gene",
     "CellMarker_search_cancer_markers",
+    "CellModelPassports_get_model_datafiles",
+    "CellModelPassports_get_sample_annotation",
     "CellPainting_get_screen_plates",
     "CellPainting_get_well_data",
     "CellPainting_search_screens",
@@ -3789,6 +3943,8 @@ __all__ = [
     "CoL_get_children",
     "CoL_get_taxon",
     "CoL_search_species",
+    "CoVSpectrum_aggregate_prevalence",
+    "CoVSpectrum_lineage_mutations",
     "CodeQualityAnalyzer",
     "CodonUsage_get_optimal_codons",
     "CodonUsage_get_table",
@@ -3894,6 +4050,9 @@ __all__ = [
     "DisGeNET_search_gene",
     "DisProt_get_entry",
     "DisProt_search",
+    "Disbiome_list_diseases",
+    "Disbiome_list_organisms",
+    "Disbiome_search_experiments",
     "DiseaseAnalyzerAgent",
     "DiseaseNames_search",
     "DiseaseOntology_get_parents",
@@ -3956,6 +4115,9 @@ __all__ = [
     "EBI_profile_search",
     "EBI_scan_pfam_domains",
     "EBI_translate_sequence",
+    "EBRAINS_atlas_get_region",
+    "EBRAINS_atlas_list_parcellations",
+    "EBRAINS_atlas_search_regions",
     "EGA_get_dataset",
     "EGA_get_study",
     "EGA_get_study_datasets",
@@ -4002,6 +4164,8 @@ __all__ = [
     "EOL_get_hierarchy_entry",
     "EOL_get_page",
     "EOL_search_species",
+    "EPA_SRS_get_substance_by_cas",
+    "EPA_SRS_search_substance_by_name",
     "EPA_get_tri_facility_chemical_releases",
     "EPA_search_frs_facilities",
     "EPA_search_tri_facilities",
@@ -4015,6 +4179,9 @@ __all__ = [
     "ERDDAP_get_dataset_info",
     "ERDDAP_search_datasets",
     "ESM2_score_missense_variant",
+    "ESMAtlas_get_confidence",
+    "ESMAtlas_get_sequence",
+    "ESMAtlas_get_structure",
     "ESMFold_predict_structure",
     "ESM_describe_sae_feature",
     "ESM_explain_variant_mechanism",
@@ -4320,6 +4487,9 @@ __all__ = [
     "FHIRTerminology_lookup_code",
     "FPbase_get_protein",
     "FPbase_search_by_spectrum",
+    "FactorBook_get_peak_motifs",
+    "FactorBook_get_tf_peaks_in_region",
+    "FactorBook_list_tf_datasets",
     "Fatcat_search_scholar",
     "Figshare_get_article",
     "Figshare_search_articles",
@@ -4329,6 +4499,7 @@ __all__ = [
     "FinnGen_get_region_associations",
     "FinnGen_get_variant_finemapping",
     "FinnGen_list_phenotypes",
+    "FinnGen_phewas_by_variant",
     "FlyBase_get_gene",
     "FlyBase_get_gene_alleles",
     "FlyBase_get_gene_disease_models",
@@ -4445,12 +4616,16 @@ __all__ = [
     "GitHub_get_repository",
     "GitHub_get_user_profile",
     "GitHub_search_repositories",
+    "GlobalNames_data_sources",
+    "GlobalNames_verify",
     "GlyGen_get_glycan",
     "GlyGen_get_glycoprotein",
     "GlyGen_get_site",
     "GlyGen_search_glycans",
     "GlyGen_search_glycoproteins",
     "GoaT_get_species",
+    "Gramene_search_genes",
+    "Gramene_search_species",
     "GtoPdb_get_interactions",
     "GtoPdb_get_ligand_properties",
     "GtoPdb_search_ligands",
@@ -4458,6 +4633,9 @@ __all__ = [
     "GxA_get_experiment_expression",
     "GxA_get_experiment_info",
     "GxA_list_experiments",
+    "HAGR_AnAge_get_species",
+    "HAGR_CellAge_get_gene",
+    "HAGR_DrugAge_search_compound",
     "HAL_search_archive",
     "HCPCS_search",
     "HFInference_classify_image",
@@ -4532,6 +4710,9 @@ __all__ = [
     "ICD11_browse_hierarchy",
     "ICD11_get_entity",
     "ICD11_search_diseases",
+    "IDC_get_cohort_counts",
+    "IDC_get_cohort_manifest",
+    "IDC_list_collections",
     "IDR_get_image_map_annotations",
     "IDR_get_study",
     "IDR_get_study_datasets",
@@ -4606,6 +4787,9 @@ __all__ = [
     "JASPAR_get_transcription_factors",
     "JPLHorizons_get_body_data",
     "JPLHorizons_lookup_object",
+    "JensenLabDISEASES_get_disease_genes",
+    "JensenLabDISEASES_get_gene_diseases",
+    "JensenLabDISEASES_search_textmining_genes",
     "KEGG_convert_ids",
     "KEGG_find_compound",
     "KEGG_get_brite_hierarchy",
@@ -4633,6 +4817,8 @@ __all__ = [
     "KLIFS_get_structures_by_pdb",
     "KLIFS_list_kinases",
     "KeywordExtractorAgent",
+    "L1000FWD_get_signature",
+    "L1000FWD_resolve_drug",
     "L1000FWD_sig_search",
     "LDlink_get_proxies",
     "LINCS_list_libraries",
@@ -4667,10 +4853,14 @@ __all__ = [
     "LiteratureSearchTool",
     "LiteratureSynthesisAgent",
     "LiverTox_get_drug",
+    "LncBook_get_lncrna_genes",
+    "LncBook_resolve_transcript_id",
+    "LncBook_search_entities",
     "MAGICapp_get_guideline",
     "MAGICapp_get_recommendations",
     "MAGICapp_get_sections",
     "MAGICapp_list_guidelines",
+    "MARRVEL_get_diopt_orthologs",
     "MARRVEL_get_gene",
     "MARRVEL_get_omim_phenotypes",
     "MCSA_get_entry",
@@ -4753,6 +4943,9 @@ __all__ = [
     "MetaCyc_get_pathway",
     "MetaCyc_get_reaction",
     "MetaCyc_search_pathways",
+    "MetaNetX_map_compartment",
+    "MetaNetX_map_metabolite",
+    "MetaNetX_map_reaction",
     "MetaboAnalyst_biomarker_enrichment",
     "MetaboAnalyst_get_pathway_library",
     "MetaboAnalyst_name_to_id",
@@ -4769,8 +4962,14 @@ __all__ = [
     "MetabolomicsWorkbench_search_by_mz",
     "MetabolomicsWorkbench_search_compound_by_name",
     "MethodologyRigorReviewer",
+    "MoNA_count_spectra",
+    "MoNA_get_spectrum",
+    "MoNA_search_spectra",
     "MobiDB_get_consensus",
     "MobiDB_get_protein",
+    "ModelArchive_get_model",
+    "ModelArchive_get_model_file",
+    "ModelArchive_list_models",
     "ModelDB_get_celltype",
     "ModelDB_get_model",
     "ModelDB_get_paper",
@@ -4851,6 +5050,8 @@ __all__ = [
     "NCBIVariation_spdi_to_hgvs",
     "NCBIVariation_spdi_to_rsids",
     "NCBIVariation_vcf_to_spdi",
+    "NCBI_AMR_reference_gene_lookup",
+    "NCBI_MicroBIGGE_search_amr_elements",
     "NCBI_SRA_get_download_urls",
     "NCBI_SRA_get_run_info",
     "NCBI_SRA_link_to_biosample",
@@ -4882,6 +5083,7 @@ __all__ = [
     "NHANES_download_and_parse",
     "NICE_Clinical_Guidelines_Search",
     "NICE_Guideline_Full_Text",
+    "NIEHS_ICE_search_chemical",
     "NIHDSLD_get_label",
     "NIHDSLD_search_products",
     "NIHReporter_get_project",
@@ -4950,6 +5152,8 @@ __all__ = [
     "ORCID_get_profile",
     "ORCID_get_works",
     "ORCID_search_researchers",
+    "ORD_find_reactions_by_compound",
+    "ORD_list_datasets",
     "OSDR_get_study",
     "OSDR_list_files",
     "OSDR_search_studies",
@@ -4982,6 +5186,9 @@ __all__ = [
     "OpenAlex_Guidelines_Search",
     "OpenCRAVAT_annotate_variant",
     "OpenCRAVAT_list_annotators",
+    "OpenCell_get_cell_line",
+    "OpenCell_get_interactors",
+    "OpenCell_search_target",
     "OpenCitations_get_citation_count",
     "OpenCitations_get_citations",
     "OpenCitations_get_references",
@@ -5006,6 +5213,7 @@ __all__ = [
     "OpenFDA_search_drug_shortages",
     "OpenFDA_search_food_adverse_events",
     "OpenFDA_search_food_enforcement",
+    "OpenFDA_search_tobacco_problems",
     "OpenFoodFacts_filter_products_by_tags",
     "OpenFoodFacts_get_product",
     "OpenFoodFacts_search_products",
@@ -5184,11 +5392,17 @@ __all__ = [
     "PDC_get_study_summary",
     "PDC_list_programs",
     "PDC_search_studies",
+    "PED_get_ensemble",
+    "PED_get_entry",
+    "PED_search_entries",
     "PEPlife2_search_peptides",
     "PGSCatalog_get_performance_metrics",
     "PGSCatalog_get_score",
     "PGSCatalog_get_scores_by_trait",
     "PGSCatalog_search_traits",
+    "PHIbase_get_entry",
+    "PHIbase_search_by_gene",
+    "PHIbase_search_by_pathogen",
     "PKAI_predict_sidechain_pka",
     "PMC_search_papers",
     "POWO_get_taxon",
@@ -5204,6 +5418,9 @@ __all__ = [
     "PROSITE_search",
     "PackageAnalyzer",
     "Paleobiology_get_fossils",
+    "PanelAppAustralia_get_gene_panels",
+    "PanelAppAustralia_get_panel",
+    "PanelAppAustralia_search_panels",
     "PanelApp_get_panel",
     "PanelApp_search_genes",
     "PanelApp_search_panels",
@@ -5288,6 +5505,7 @@ __all__ = [
     "ProteinSimilarity_search_structure_local",
     "Protein_MSA_inspect",
     "Protein_calculate_pH_linkage",
+    "Protein_compare_receptor_context",
     "ProteinsPlus_analyze_binding_site_similarity",
     "ProteinsPlus_generate_interaction_diagram",
     "ProteinsPlus_predict_binding_sites",
@@ -5383,6 +5601,10 @@ __all__ = [
     "RGD_resolve_symbol_or_region",
     "RGD_search_genes",
     "RGD_search_strains",
+    "RNA3DHub_get_motif",
+    "RNA3DHub_get_representative_set",
+    "RNA3DHub_get_structure_loops",
+    "RNA3DHub_list_motifs",
     "RNAcentral_get_by_accession",
     "RNAcentral_get_genome_locations",
     "RNAcentral_get_region_ncRNAs",
@@ -5433,6 +5655,9 @@ __all__ = [
     "Reactome_map_uniprot_to_reactions",
     "Reactome_query_by_ids",
     "ReferenceInfoAnalyzer",
+    "Refget_get_metadata",
+    "Refget_get_sequence",
+    "Refget_service_info",
     "RegulomeDB_query_variant",
     "Replicate_get_prediction",
     "Replicate_run_prediction",
@@ -5458,6 +5683,8 @@ __all__ = [
     "RxClass_get_class_members",
     "RxClass_get_disease_relations",
     "RxClass_get_drug_classes",
+    "RxNav_approximate_match",
+    "RxNav_spelling_suggestions",
     "RxNorm_find_rxcui",
     "RxNorm_get_drug_info",
     "RxNorm_get_drug_names",
@@ -5619,6 +5846,8 @@ __all__ = [
     "Tark_get_transcript",
     "TestCaseGenerator",
     "TestResultsAnalyzer",
+    "ThaleMine_get_gene",
+    "ThaleMine_get_gene_publications",
     "TheraSAbDab_get_all_therapeutics",
     "TheraSAbDab_get_therapeutic_sequences",
     "TheraSAbDab_search_by_target",
@@ -5640,6 +5869,7 @@ __all__ = [
     "ToolQualityEvaluator",
     "ToolRelationshipDetector",
     "ToolUniverse_get_usage_tips",
+    "ToolUniverse_report_problem",
     "Tool_Finder",
     "Tool_Finder_Keyword",
     "Tool_Finder_LLM",
@@ -5657,6 +5887,9 @@ __all__ = [
     "UCSC_list_tracks",
     "UCSC_search",
     "UKBTOPMed_phewas_by_variant",
+    "UNICEF_get_data",
+    "UNICEF_get_dimensions",
+    "UNICEF_list_dataflows",
     "USCensus_get_population",
     "USDA_plants_get_characteristics",
     "USDA_plants_get_invasive_status",
@@ -5694,6 +5927,7 @@ __all__ = [
     "UniProt_get_alternative_names_by_accession",
     "UniProt_get_disease_variants_by_accession",
     "UniProt_get_entry_by_accession",
+    "UniProt_get_enzyme_kinetics_by_accession",
     "UniProt_get_features_by_accession",
     "UniProt_get_function_by_accession",
     "UniProt_get_isoform_ids_by_accession",
@@ -5844,6 +6078,8 @@ __all__ = [
     "clinical_trial_ae_severity_test",
     "coding_variant_fraction",
     "convert_to_markdown",
+    "dbPTM_get_protein_ptm_sites",
+    "dbPTM_list_ptm_types",
     "dbfetch_fetch_batch",
     "dbfetch_fetch_entry",
     "dbfetch_list_databases",
@@ -5892,6 +6128,8 @@ __all__ = [
     "ebi_list_domains",
     "ebi_search_domain",
     "ebi_search_with_facets",
+    "eggNOG_get_orthologous_group_annotations",
+    "eggNOG_get_orthologous_group_summary",
     "embedding_database_add",
     "embedding_database_create",
     "embedding_database_search",
@@ -6222,6 +6460,9 @@ __all__ = [
     "health_disparities_get_county_rankings_info",
     "health_disparities_get_svi_info",
     "humanbase_ppi_analysis",
+    "humap3_get_complex",
+    "humap3_get_complexes_by_gene",
+    "humap3_get_complexes_by_protein",
     "iCite_get_publications",
     "iCite_search_publications",
     "iDigBio_get_record",
@@ -6272,6 +6513,9 @@ __all__ = [
     "kegg_search_pathway",
     "list_tools",
     "loinc_search_codes",
+    "mSigPortal_get_signature_etiology",
+    "mSigPortal_get_signature_profile",
+    "mSigPortal_list_signature_sets",
     "mcp_auto_loader_boltz",
     "mcp_auto_loader_esm",
     "mcp_auto_loader_expert_feedback",

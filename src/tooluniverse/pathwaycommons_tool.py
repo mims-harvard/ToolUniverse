@@ -46,6 +46,7 @@ class PathwayCommonsTool(BaseTool):
     Tool for querying Pathway Commons (PC2) unified pathway/interaction database.
 
     Supported operations:
+
     - search: Search for pathways, interactions, or molecular entities by gene/keyword
     - get_pathway: Get pathway details by URI
     - get_neighborhood: Get interaction neighborhood for a gene (SIF format)

@@ -2,6 +2,7 @@
 ESM3 / ESMC Tool
 
 Provides access to EvolutionaryScale protein language models:
+
   - ESMC (300m/600m): fast protein sequence embeddings
   - ESM3 (open/small): sequence generation, structure prediction, sequence scoring
 

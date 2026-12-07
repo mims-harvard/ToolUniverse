@@ -295,6 +295,7 @@ class gnomADGraphQLQueryTool(gnomADGraphQLTool):
     Generic gnomAD GraphQL tool driven by JSON config.
 
     Config fields supported:
+
     - fields.query_schema: GraphQL query string
     - fields.variable_map: map tool argument names -> GraphQL variable names
     - fields.default_variables: default GraphQL variable values

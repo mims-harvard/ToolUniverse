@@ -552,5 +552,177 @@
         }
       }
     }
+  },
+  {
+    "name": "FinnGen_phewas_by_variant",
+    "description": "Phenome-wide association scan (PheWAS) for a single variant across all 2,470 FinnGen disease endpoints - the inverse of a GWAS. Given an rsID or a GRCh38 chr:pos:ref:alt variant, returns every FinnGen phenotype associated with it, sorted by ascending p-value, with beta, p-value (and mlogp for underflow), minor allele frequency in cases and controls, and case/control counts. Use for Finnish-ancestry replication and pleiotropy assessment, complementing the BioBankJapan/UKBTOPMed/TPMI variant-PheWAS tools. FinnGen is a Finnish population genomics study of 486,367 participants; no authentication required. Paginate with metadata.next_offset while has_more is true.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "rsid": {
+          "type": "string",
+          "description": "dbSNP rsID, e.g. 'rs7903146'. Auto-resolved to GRCh38 coordinates via Ensembl. Provide this OR 'variant'."
+        },
+        "variant": {
+          "type": "string",
+          "description": "Variant as chr:pos:ref:alt or chr-pos-ref-alt in GRCh38, e.g. '10:112998590:C:T'. Provide this OR 'rsid'. A bare rsID is also accepted here."
+        },
+        "limit": {
+          "type": "integer",
+          "default": 20,
+          "description": "Maximum number of phenotype associations to return (sorted by ascending p-value)."
+        },
+        "offset": {
+          "type": "integer",
+          "default": 0,
+          "minimum": 0,
+          "description": "Zero-based offset into filtered, p-value-sorted associations. Continue with metadata.next_offset while has_more is true."
+        },
+        "max_pval": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Optional: only return associations with p-value <= this threshold (e.g. 5e-8 for genome-wide significance)."
+        }
+      },
+      "required": []
+    },
+    "fields": {
+      "endpoint_type": "phewas_by_variant"
+    },
+    "type": "FinnGenTool",
+    "test_examples": [
+      {
+        "rsid": "rs7903146",
+        "max_pval": 5e-08
+      },
+      {
+        "variant": "10:112998590:C:T",
+        "limit": 10
+      }
+    ],
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "variant": {
+              "type": "string"
+            },
+            "rsids": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "associations": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "phenocode": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "phenostring": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Human-readable phenotype name"
+                  },
+                  "category": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "pval": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "mlogp": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "description": "-log10(p-value); kept when pval underflows to 0"
+                  },
+                  "beta": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "sebeta": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "maf": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "description": "Minor allele frequency"
+                  },
+                  "maf_case": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "maf_control": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "n_case": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "n_control": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "n_sample": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "description": "Total sample size (quantitative endpoints)"
+                  }
+                }
+              }
+            }
+          },
+          "required": [
+            "variant"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "error"
+          ]
+        }
+      ]
+    }
   }
 ]
