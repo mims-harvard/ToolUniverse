@@ -660,6 +660,54 @@
     ]
   },
   {
+    "name": "PUBMLST_ACCESS_SECRET",
+    "requirement": "required",
+    "type": "secret",
+    "domain": "Pathogens & Microbiology",
+    "register_url": "https://bigsdb.readthedocs.io/en/latest/rest.html#authentication",
+    "purpose": "PubMLST OAuth 1.0a access token secret used to sign the session-token request.",
+    "without": "PubMLST_type_sequence is unavailable; the read-only PubMLST tools still work.",
+    "used_by": [
+      "pubmlst_tools.json"
+    ]
+  },
+  {
+    "name": "PUBMLST_ACCESS_TOKEN",
+    "requirement": "required",
+    "type": "secret",
+    "domain": "Pathogens & Microbiology",
+    "register_url": "https://bigsdb.readthedocs.io/en/latest/rest.html#authentication",
+    "purpose": "PubMLST OAuth 1.0a access token from the one-time browser authorization step; exchanged for a 12-hour session token.",
+    "without": "PubMLST_type_sequence is unavailable; the read-only PubMLST tools still work.",
+    "used_by": [
+      "pubmlst_tools.json"
+    ]
+  },
+  {
+    "name": "PUBMLST_CONSUMER_KEY",
+    "requirement": "required",
+    "type": "secret",
+    "domain": "Pathogens & Microbiology",
+    "register_url": "https://bigsdb.readthedocs.io/en/latest/rest.html#authentication",
+    "purpose": "PubMLST OAuth 1.0a consumer key identifying the client for signed sequence queries.",
+    "without": "PubMLST_type_sequence is unavailable; the read-only PubMLST tools still work.",
+    "used_by": [
+      "pubmlst_tools.json"
+    ]
+  },
+  {
+    "name": "PUBMLST_CONSUMER_SECRET",
+    "requirement": "required",
+    "type": "secret",
+    "domain": "Pathogens & Microbiology",
+    "register_url": "https://bigsdb.readthedocs.io/en/latest/rest.html#authentication",
+    "purpose": "PubMLST OAuth 1.0a consumer secret used to sign requests.",
+    "without": "PubMLST_type_sequence is unavailable; the read-only PubMLST tools still work.",
+    "used_by": [
+      "pubmlst_tools.json"
+    ]
+  },
+  {
     "name": "REPLICATE_API_TOKEN",
     "requirement": "required",
     "type": "secret",
