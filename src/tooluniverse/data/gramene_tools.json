@@ -1,0 +1,170 @@
+[
+  {
+    "name": "Gramene_search_genes",
+    "description": "Search plant genes across ~130 reference crop genomes in Gramene (rice, maize, wheat, sorghum, Arabidopsis, soybean, grape, etc.), a Global Core Biodata Resource built on Ensembl Plants. Query by gene symbol, name, or ID; optionally restrict to one species with its NCBI taxon id (e.g., 39947 = Oryza sativa). Returns full gene records with biotype, genomic location, assembly map, and cross-references (UniProt, RAP-DB, etc.). Covers plant genomes not served by ToolUniverse's vertebrate Ensembl/NCBI tools. Example: query 'waxy', taxon_id 39947.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "description": "Gene symbol, name, description keyword, or gene ID (e.g., 'waxy', 'LEAFY', 'Os06g0133000')."
+        },
+        "taxon_id": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Optional NCBI taxonomy id to restrict results to one species (e.g., 39947 for Oryza sativa, 4577 for Zea mays). Omit to search all plant genomes."
+        },
+        "rows": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Maximum number of gene records to return (1-200, default 10)."
+        },
+        "start": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Zero-based offset for pagination (default 0)."
+        }
+      },
+      "required": [
+        "query"
+      ]
+    },
+    "fields": {
+      "operation": "search_genes"
+    },
+    "type": "GrameneTool",
+    "test_examples": [
+      {
+        "query": "waxy",
+        "taxon_id": 39947
+      },
+      {
+        "query": "LEAFY",
+        "rows": 5
+      }
+    ],
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "success"
+            },
+            "count": {
+              "type": "integer"
+            },
+            "data": {
+              "type": "array"
+            }
+          },
+          "required": [
+            "status",
+            "data"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "error"
+            },
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "status",
+            "error"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "Gramene_search_species",
+    "description": "Resolve plant species and taxonomy metadata in Gramene. Search by scientific name, common name, or synonym (e.g., 'Oryza', 'maize', 'rice'); omit the query to list available genomes. Returns NCBI taxon id, Gramene system_name (used by other Gramene queries), gene count per genome, NCBI lineage, synonyms, and the Plant Reactome species prefix. Use to find which plant genomes Gramene carries and to map a species to its taxon id before a gene search. Example: query 'Oryza'.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Species scientific name, common name, or synonym (e.g., 'Oryza', 'maize'). Omit to list genomes."
+        },
+        "rows": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Maximum number of species records to return (1-200, default 10)."
+        },
+        "start": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Zero-based offset for pagination (default 0)."
+        }
+      },
+      "required": []
+    },
+    "fields": {
+      "operation": "search_species"
+    },
+    "type": "GrameneTool",
+    "test_examples": [
+      {
+        "query": "Oryza"
+      },
+      {
+        "query": "maize"
+      }
+    ],
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "success"
+            },
+            "count": {
+              "type": "integer"
+            },
+            "data": {
+              "type": "array"
+            }
+          },
+          "required": [
+            "status",
+            "data"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "error"
+            },
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "status",
+            "error"
+          ]
+        }
+      ]
+    }
+  }
+]

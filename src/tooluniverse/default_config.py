@@ -12,6 +12,22 @@ current_dir = os.path.dirname(os.path.abspath(__file__))
 
 default_tool_files = {
     "special_tools": os.path.join(current_dir, "data", "special_tools.json"),
+    # AFND - Allele Frequency Net Database (HLA allele frequencies by population)
+    "afnd": os.path.join(current_dir, "data", "afnd_tools.json"),
+    # Gramene - plant comparative genomics (genes, species across ~130 genomes)
+    "gramene": os.path.join(current_dir, "data", "gramene_tools.json"),
+    # MetaNetX / MNXref - metabolite/reaction/compartment ID reconciliation
+    "metanetx": os.path.join(current_dir, "data", "metanetx_tools.json"),
+    # FactorBook - ENCODE TF ChIP-seq peaks, datasets and de-novo motifs
+    "factorbook": os.path.join(current_dir, "data", "factorbook_tools.json"),
+    # EPA SRS - US EPA Substance Registry Services
+    "epa_srs": os.path.join(current_dir, "data", "epa_srs_tools.json"),
+    # NIEHS ICE - Integrated Chemical Environment curated toxicology/bioactivity
+    "niehs_ice": os.path.join(current_dir, "data", "niehs_ice_tools.json"),
+    # PanelApp Australia - Australian Genomics gene panels (separate instance)
+    "panelapp_australia": os.path.join(
+        current_dir, "data", "panelapp_australia_tools.json"
+    ),
     # Disbiome - curated microbe-disease abundance associations
     "disbiome": os.path.join(current_dir, "data", "disbiome_tools.json"),
     # BugSigDB - published differential microbial-abundance signatures
