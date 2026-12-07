@@ -1,7 +1,7 @@
 """
 ToolUniverse Tools
 
-Type-safe Python interface to 2906 scientific tools.
+Type-safe Python interface to 2918 scientific tools.
 Each tool is in its own module for minimal import overhead.
 
 Usage:
@@ -209,6 +209,8 @@ from .Bioregistry_search_registries import Bioregistry_search_registries
 from .BridgeDb_attributes import BridgeDb_attributes
 from .BridgeDb_search import BridgeDb_search
 from .BridgeDb_xrefs import BridgeDb_xrefs
+from .BugSigDB_list_conditions import BugSigDB_list_conditions
+from .BugSigDB_search_signatures import BugSigDB_search_signatures
 from .CADD_get_position_scores import CADD_get_position_scores
 from .CADD_get_range_scores import CADD_get_range_scores
 from .CADD_get_variant_score import CADD_get_variant_score
@@ -226,6 +228,8 @@ from .CELLxGENE_get_gene_metadata import CELLxGENE_get_gene_metadata
 from .CELLxGENE_get_presence_matrix import CELLxGENE_get_presence_matrix
 from .CMA_Guidelines_Search import CMA_Guidelines_Search
 from .CMSOpenPayments_search_payments import CMSOpenPayments_search_payments
+from .COCONUT_get_compound import COCONUT_get_compound
+from .COCONUT_search_compounds import COCONUT_search_compounds
 from .COD_get_structure import COD_get_structure
 from .COD_search_structures import COD_search_structures
 from .CORE_get_fulltext_snippets import CORE_get_fulltext_snippets
@@ -464,6 +468,9 @@ from .DisGeNET_search_disease import DisGeNET_search_disease
 from .DisGeNET_search_gene import DisGeNET_search_gene
 from .DisProt_get_entry import DisProt_get_entry
 from .DisProt_search import DisProt_search
+from .Disbiome_list_diseases import Disbiome_list_diseases
+from .Disbiome_list_organisms import Disbiome_list_organisms
+from .Disbiome_search_experiments import Disbiome_search_experiments
 from .DiseaseAnalyzerAgent import DiseaseAnalyzerAgent
 from .DiseaseNames_search import DiseaseNames_search
 from .DiseaseOntology_get_parents import DiseaseOntology_get_parents
@@ -1810,6 +1817,9 @@ from .OpenAIRE_search_publications import OpenAIRE_search_publications
 from .OpenAlex_Guidelines_Search import OpenAlex_Guidelines_Search
 from .OpenCRAVAT_annotate_variant import OpenCRAVAT_annotate_variant
 from .OpenCRAVAT_list_annotators import OpenCRAVAT_list_annotators
+from .OpenCell_get_cell_line import OpenCell_get_cell_line
+from .OpenCell_get_interactors import OpenCell_get_interactors
+from .OpenCell_search_target import OpenCell_search_target
 from .OpenCitations_get_citation_count import OpenCitations_get_citation_count
 from .OpenCitations_get_citations import OpenCitations_get_citations
 from .OpenCitations_get_references import OpenCitations_get_references
@@ -2624,6 +2634,8 @@ from .Tark_get_mane_transcripts import Tark_get_mane_transcripts
 from .Tark_get_transcript import Tark_get_transcript
 from .TestCaseGenerator import TestCaseGenerator
 from .TestResultsAnalyzer import TestResultsAnalyzer
+from .ThaleMine_get_gene import ThaleMine_get_gene
+from .ThaleMine_get_gene_publications import ThaleMine_get_gene_publications
 from .TheraSAbDab_get_all_therapeutics import TheraSAbDab_get_all_therapeutics
 from .TheraSAbDab_get_therapeutic_sequences import TheraSAbDab_get_therapeutic_sequences
 from .TheraSAbDab_search_by_target import TheraSAbDab_search_by_target
@@ -3647,6 +3659,8 @@ __all__ = [
     "BridgeDb_attributes",
     "BridgeDb_search",
     "BridgeDb_xrefs",
+    "BugSigDB_list_conditions",
+    "BugSigDB_search_signatures",
     "CADD_get_position_scores",
     "CADD_get_range_scores",
     "CADD_get_variant_score",
@@ -3664,6 +3678,8 @@ __all__ = [
     "CELLxGENE_get_presence_matrix",
     "CMA_Guidelines_Search",
     "CMSOpenPayments_search_payments",
+    "COCONUT_get_compound",
+    "COCONUT_search_compounds",
     "COD_get_structure",
     "COD_search_structures",
     "CORE_get_fulltext_snippets",
@@ -3900,6 +3916,9 @@ __all__ = [
     "DisGeNET_search_gene",
     "DisProt_get_entry",
     "DisProt_search",
+    "Disbiome_list_diseases",
+    "Disbiome_list_organisms",
+    "Disbiome_search_experiments",
     "DiseaseAnalyzerAgent",
     "DiseaseNames_search",
     "DiseaseOntology_get_parents",
@@ -4988,6 +5007,9 @@ __all__ = [
     "OpenAlex_Guidelines_Search",
     "OpenCRAVAT_annotate_variant",
     "OpenCRAVAT_list_annotators",
+    "OpenCell_get_cell_line",
+    "OpenCell_get_interactors",
+    "OpenCell_search_target",
     "OpenCitations_get_citation_count",
     "OpenCitations_get_citations",
     "OpenCitations_get_references",
@@ -5630,6 +5652,8 @@ __all__ = [
     "Tark_get_transcript",
     "TestCaseGenerator",
     "TestResultsAnalyzer",
+    "ThaleMine_get_gene",
+    "ThaleMine_get_gene_publications",
     "TheraSAbDab_get_all_therapeutics",
     "TheraSAbDab_get_therapeutic_sequences",
     "TheraSAbDab_search_by_target",

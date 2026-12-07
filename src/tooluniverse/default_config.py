@@ -12,6 +12,16 @@ current_dir = os.path.dirname(os.path.abspath(__file__))
 
 default_tool_files = {
     "special_tools": os.path.join(current_dir, "data", "special_tools.json"),
+    # Disbiome - curated microbe-disease abundance associations
+    "disbiome": os.path.join(current_dir, "data", "disbiome_tools.json"),
+    # BugSigDB - published differential microbial-abundance signatures
+    "bugsigdb": os.path.join(current_dir, "data", "bugsigdb_tools.json"),
+    # ThaleMine - TAIR-curated Arabidopsis gene knowledge (InterMine)
+    "thalemine": os.path.join(current_dir, "data", "thalemine_tools.json"),
+    # OpenCell - proteome-scale localization + IP-MS interactome (CZ Biohub)
+    "opencell": os.path.join(current_dir, "data", "opencell_tools.json"),
+    # COCONUT - COlleCtion of Open NatUral producTs (open NP structures)
+    "coconut": os.path.join(current_dir, "data", "coconut_tools.json"),
     "tooluniverse_page": os.path.join(
         current_dir, "data", "tooluniverse_page_tools.json"
     ),
