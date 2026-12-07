@@ -1,7 +1,7 @@
 """
 ToolUniverse Tools
 
-Type-safe Python interface to 2934 scientific tools.
+Type-safe Python interface to 2945 scientific tools.
 Each tool is in its own module for minimal import overhead.
 
 Usage:
@@ -1267,6 +1267,9 @@ from .GtoPdb_search_targets import GtoPdb_search_targets
 from .GxA_get_experiment_expression import GxA_get_experiment_expression
 from .GxA_get_experiment_info import GxA_get_experiment_info
 from .GxA_list_experiments import GxA_list_experiments
+from .HAGR_AnAge_get_species import HAGR_AnAge_get_species
+from .HAGR_CellAge_get_gene import HAGR_CellAge_get_gene
+from .HAGR_DrugAge_search_compound import HAGR_DrugAge_search_compound
 from .HAL_search_archive import HAL_search_archive
 from .HCPCS_search import HCPCS_search
 from .HFInference_classify_image import HFInference_classify_image
@@ -1608,6 +1611,9 @@ from .MetabolomicsWorkbench_search_compound_by_name import (
 from .MethodologyRigorReviewer import MethodologyRigorReviewer
 from .MobiDB_get_consensus import MobiDB_get_consensus
 from .MobiDB_get_protein import MobiDB_get_protein
+from .ModelArchive_get_model import ModelArchive_get_model
+from .ModelArchive_get_model_file import ModelArchive_get_model_file
+from .ModelArchive_list_models import ModelArchive_list_models
 from .ModelDB_get_celltype import ModelDB_get_celltype
 from .ModelDB_get_model import ModelDB_get_model
 from .ModelDB_get_paper import ModelDB_get_paper
@@ -1692,6 +1698,8 @@ from .NCBIVariation_spdi_equivalents import NCBIVariation_spdi_equivalents
 from .NCBIVariation_spdi_to_hgvs import NCBIVariation_spdi_to_hgvs
 from .NCBIVariation_spdi_to_rsids import NCBIVariation_spdi_to_rsids
 from .NCBIVariation_vcf_to_spdi import NCBIVariation_vcf_to_spdi
+from .NCBI_AMR_reference_gene_lookup import NCBI_AMR_reference_gene_lookup
+from .NCBI_MicroBIGGE_search_amr_elements import NCBI_MicroBIGGE_search_amr_elements
 from .NCBI_SRA_get_download_urls import NCBI_SRA_get_download_urls
 from .NCBI_SRA_get_run_info import NCBI_SRA_get_run_info
 from .NCBI_SRA_link_to_biosample import NCBI_SRA_link_to_biosample
@@ -2487,6 +2495,8 @@ from .RxClass_get_class_hierarchy import RxClass_get_class_hierarchy
 from .RxClass_get_class_members import RxClass_get_class_members
 from .RxClass_get_disease_relations import RxClass_get_disease_relations
 from .RxClass_get_drug_classes import RxClass_get_drug_classes
+from .RxNav_approximate_match import RxNav_approximate_match
+from .RxNav_spelling_suggestions import RxNav_spelling_suggestions
 from .RxNorm_find_rxcui import RxNorm_find_rxcui
 from .RxNorm_get_drug_info import RxNorm_get_drug_info
 from .RxNorm_get_drug_names import RxNorm_get_drug_names
@@ -2732,6 +2742,9 @@ from .UniProt_get_disease_variants_by_accession import (
     UniProt_get_disease_variants_by_accession,
 )
 from .UniProt_get_entry_by_accession import UniProt_get_entry_by_accession
+from .UniProt_get_enzyme_kinetics_by_accession import (
+    UniProt_get_enzyme_kinetics_by_accession,
+)
 from .UniProt_get_features_by_accession import UniProt_get_features_by_accession
 from .UniProt_get_function_by_accession import UniProt_get_function_by_accession
 from .UniProt_get_isoform_ids_by_accession import UniProt_get_isoform_ids_by_accession
@@ -4507,6 +4520,9 @@ __all__ = [
     "GxA_get_experiment_expression",
     "GxA_get_experiment_info",
     "GxA_list_experiments",
+    "HAGR_AnAge_get_species",
+    "HAGR_CellAge_get_gene",
+    "HAGR_DrugAge_search_compound",
     "HAL_search_archive",
     "HCPCS_search",
     "HFInference_classify_image",
@@ -4824,6 +4840,9 @@ __all__ = [
     "MethodologyRigorReviewer",
     "MobiDB_get_consensus",
     "MobiDB_get_protein",
+    "ModelArchive_get_model",
+    "ModelArchive_get_model_file",
+    "ModelArchive_list_models",
     "ModelDB_get_celltype",
     "ModelDB_get_model",
     "ModelDB_get_paper",
@@ -4904,6 +4923,8 @@ __all__ = [
     "NCBIVariation_spdi_to_hgvs",
     "NCBIVariation_spdi_to_rsids",
     "NCBIVariation_vcf_to_spdi",
+    "NCBI_AMR_reference_gene_lookup",
+    "NCBI_MicroBIGGE_search_amr_elements",
     "NCBI_SRA_get_download_urls",
     "NCBI_SRA_get_run_info",
     "NCBI_SRA_link_to_biosample",
@@ -5523,6 +5544,8 @@ __all__ = [
     "RxClass_get_class_members",
     "RxClass_get_disease_relations",
     "RxClass_get_drug_classes",
+    "RxNav_approximate_match",
+    "RxNav_spelling_suggestions",
     "RxNorm_find_rxcui",
     "RxNorm_get_drug_info",
     "RxNorm_get_drug_names",
@@ -5762,6 +5785,7 @@ __all__ = [
     "UniProt_get_alternative_names_by_accession",
     "UniProt_get_disease_variants_by_accession",
     "UniProt_get_entry_by_accession",
+    "UniProt_get_enzyme_kinetics_by_accession",
     "UniProt_get_features_by_accession",
     "UniProt_get_function_by_accession",
     "UniProt_get_isoform_ids_by_accession",

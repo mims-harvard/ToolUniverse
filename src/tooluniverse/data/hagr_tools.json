@@ -1,0 +1,152 @@
+[
+  {
+    "name": "HAGR_AnAge_get_species",
+    "type": "HAGRTool",
+    "fields": {
+      "operation": "anage_species"
+    },
+    "description": "Get the ageing and longevity profile of an animal species from AnAge (HAGR, genomics.senescence.info). Returns the full AnAge record: maximum longevity (yrs), full taxonomy, and life-history traits (adult/birth weight, metabolic rate, maturity, gestation, growth rate, mortality-rate doubling time). Match by binomial name (e.g. 'Homo sapiens', max longevity 122.5 yrs) or by a common-name substring. The AnAge dataset is downloaded once over HTTPS and cached in-process; filtering is client-side. No API key required.",
+    "parameter": {
+      "type": "object",
+      "required": ["species"],
+      "properties": {
+        "species": {
+          "type": "string",
+          "description": "Binomial scientific name (e.g. 'Homo sapiens', 'Mus musculus') or a common-name substring (e.g. 'naked mole-rat')."
+        }
+      }
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["status", "records"],
+          "properties": {
+            "status": {"const": "success"},
+            "matched_by": {"type": "string", "description": "'binomial' or 'common_name'."},
+            "match_count": {"type": "integer"},
+            "records": {
+              "type": "array",
+              "description": "Matching AnAge records; each dict preserves every AnAge column (HAGRID, Kingdom..Species, Common name, Maximum longevity (yrs), weights, metabolic rate, IMR, MRDT, Source, Data quality, etc.). Empty cells are null.",
+              "items": {"type": "object"}
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["status", "error"],
+          "properties": {
+            "status": {"const": "error"},
+            "error": {"type": "string"}
+          }
+        }
+      ]
+    },
+    "test_examples": [
+      {"species": "Homo sapiens"},
+      {"species": "Mus musculus"},
+      {"species": "naked mole-rat"}
+    ]
+  },
+  {
+    "name": "HAGR_CellAge_get_gene",
+    "type": "HAGRTool",
+    "fields": {
+      "operation": "cellage_gene"
+    },
+    "description": "Get cellular-senescence annotations for a human gene from CellAge (HAGR, genomics.senescence.info) -- genes experimentally shown to regulate cellular senescence. Returns one record per curated experiment, each with Entrez ID, gene name, whether tested in a cancer cell line, type of senescence (Replicative / Stress-induced / Oncogene-induced / Unclear), senescence effect (Induces / Inhibits / Unclear), and the supporting PubMed reference. Example: TP53, CDKN2A, CDKN1A. Dataset downloaded once over HTTPS and cached in-process; matching is client-side on exact gene symbol. No API key required.",
+    "parameter": {
+      "type": "object",
+      "required": ["symbol"],
+      "properties": {
+        "symbol": {
+          "type": "string",
+          "description": "Human gene symbol (case-insensitive), e.g. 'TP53', 'CDKN2A', 'CDKN1A'."
+        }
+      }
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["status", "records"],
+          "properties": {
+            "status": {"const": "success"},
+            "symbol": {"type": "string"},
+            "match_count": {"type": "integer"},
+            "records": {
+              "type": "array",
+              "description": "Matching CellAge rows; each preserves all columns: 'Entrez ID', 'Gene symbol', 'Gene name', 'Cancer Cell', 'Type of senescence', 'Senescence Effect', 'Reference'.",
+              "items": {"type": "object"}
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["status", "error"],
+          "properties": {
+            "status": {"const": "error"},
+            "error": {"type": "string"}
+          }
+        }
+      ]
+    },
+    "test_examples": [
+      {"symbol": "TP53"},
+      {"symbol": "CDKN2A"},
+      {"symbol": "CDKN1A"}
+    ]
+  },
+  {
+    "name": "HAGR_DrugAge_search_compound",
+    "type": "HAGRTool",
+    "fields": {
+      "operation": "drugage_compound"
+    },
+    "description": "Search DrugAge (HAGR, genomics.senescence.info) for lifespan-extension experiments involving a compound. DrugAge catalogues drugs/compounds reported to extend lifespan in model organisms. Returns one record per experiment, each preserving all DrugAge columns: compound_name, species, strain, dosage, age_at_initiation, treatment_duration, avg/max lifespan change percent and significance, gender, weight change, ITP flag, pubmed_id. Matching is a case-insensitive substring on compound_name (e.g. 'rapamycin', 'metformin'). Dataset downloaded once over HTTPS and cached in-process; filtering is client-side. Results are capped at 'limit' (default 200, max 1000). No API key required.",
+    "parameter": {
+      "type": "object",
+      "required": ["compound"],
+      "properties": {
+        "compound": {
+          "type": "string",
+          "description": "Compound name or substring (case-insensitive), e.g. 'rapamycin', 'metformin', 'resveratrol'."
+        },
+        "limit": {
+          "type": ["integer", "null"],
+          "description": "Max matching records to return (1-1000, default 200)."
+        }
+      }
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["status", "records"],
+          "properties": {
+            "status": {"const": "success"},
+            "total_matches": {"type": "integer", "description": "Total matches before the limit cap."},
+            "returned": {"type": "integer"},
+            "truncated": {"type": "boolean", "description": "True if total_matches exceeded limit."},
+            "records": {
+              "type": "array",
+              "items": {"type": "object"}
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["status", "error"],
+          "properties": {
+            "status": {"const": "error"},
+            "error": {"type": "string"}
+          }
+        }
+      ]
+    },
+    "test_examples": [
+      {"compound": "rapamycin"},
+      {"compound": "metformin", "limit": 50}
+    ]
+  }
+]
