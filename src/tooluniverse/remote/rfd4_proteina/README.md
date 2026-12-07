@@ -77,12 +77,165 @@ What survives the noise is the first-request cost, because the differences are
 far larger than the spread: compilation cost 83 s more up front and BioIR
 125 s more, and neither visibly repaid it within four requests at this size.
 That is a reason to measure before enabling one, not a finding that they lose.
-CUDA graph capture is capped at 511 tokens and upstream's own figures -- 22-55 s
-for a cold length bucket against 3-28 s warm -- were measured on an H100 across
-a range of sizes. A crossover at larger designs is likely and nobody has
-measured where. Upstream's default is therefore left alone, the backend is a
-per-request argument, and anyone deploying at a size that matters to them
-should run the same four requests at that size before choosing.
+CUDA graph capture is capped at 511 tokens -- `cuda_graph_max_tokens: 511` in
+upstream's shipped `inference.yaml`, "graph requests under 512 tokens; longer
+ones run the trunk eagerly" -- and upstream's own figures (22-55 s for a cold
+length bucket against 3-28 s warm) were measured on an H100 across a range of
+sizes. Upstream's default is therefore left alone, the backend is a per-request
+argument, and anyone deploying at a size that matters to them should run the
+same four requests at that size before choosing.
+
+The question that table left open -- where the crossover at larger designs is
+-- has since been measured, on a quiet host, and the answer is in the next
+section along with the reason it matters for the VRAM budget.
+
+## The VRAM envelope (re-measured 2026-12-05)
+
+This provider shipped `vram_budget_gb = 6.0`, derived from a single
+100-residue rung, with a manifest comment saying in as many words that it was
+"NOT a measured ceiling for long inputs". Nothing failed on that admission. The
+ladder now reaches 1024 residues, which is as far as upstream's compiled buckets
+go and therefore the ceiling on the `native` backend -- see below for why that
+is not a ceiling on `bioir`. Peak reserved, one
+design per request, `thinking_medium`, ascending in a worker nothing larger had
+touched:
+
+| residues | native | pos | bioir | pos | delta | CUDA graph |
+|---:|---:|:--|---:|:--|---:|:--|
+| 100 | 1.90 GiB | 1st | 2.73 GiB | 3rd | +0.83 | captured |
+| 200 | 2.26 | 1st | 3.22 | 1st | +0.96 | captured |
+| 400 | 4.00 | 2nd | 5.21 | 2nd | +1.21 | captured |
+| 512 | 4.67 | 1st | 5.91 | 1st | +1.24 | off |
+| 670 | 8.33 | 3rd | — | | | off |
+| 768 | 7.49 | 2nd | 10.06 | 1st | +2.57 | off |
+| 1024 | 13.43 | 1st | **15.92** | 2nd | +2.49 | off |
+
+`pos` is which request of its worker each reading was, and it is part of the
+reading rather than bookkeeping. The worker calls
+`torch.cuda.reset_peak_memory_stats()` before each request, so a figure is that
+request's high-water mark and not the worker's whole life — but the reset
+rebases on what the allocator already holds, so a later request still carries
+pools cached for earlier shapes.
+
+The native column falls between 670 and 768, which is not an error in it: every
+request is padded up to the smallest `compile_lengths` bucket that fits, so 670
+and 768 are the same shape and both run at `I=768`. The 8.33 was a third request
+in its worker and the 7.49 a second, so the 0.84 GiB between them is the caching
+allocator carrying pools forward from earlier shapes rather than anything about
+length. That number is worth keeping: it is this ladder's own noise floor, and
+it is why a budget is taken from the later requests rather than the cleanest one
+(STANDARD's rule, measured on Boltz-2 as 4.31 → 5.15 → 5.54). The 15.92 is
+likewise a second request, so it is an upper bound on live need — the right side
+to err on for a gate that reserves from the declaration.
+
+**The budget is now 15.92 GiB**, the worst measured corner. The old 6.0 was not
+a margin above the measurements -- it was under the real cost from 400 residues
+up, 2.33 GiB under at 670 and 9.92 GiB under at the worst corner, a factor of
+2.65. On a shared card that gap is the admission gate reserving 6.0 and letting
+a co-tenant in beside a provider about to take two thirds of the pool.
+
+The reasoning error worth naming is the one the old comment made out loud: *"the
+budget is deliberately above the largest observation rather than fitted to it"*.
+That is true at 100 residues, where 6.0 does sit above 1.90. It mistakes slack
+at one input size for a margin along the length axis, and the length axis eats
+it by the 670-residue rung.
+
+### Why the budget is read off the bioir column
+
+`inference_backend` is a per-request argument, so the caller picks the column
+and a budget may only be read off the dearer one. bioir is dearer at every
+length measured on both, and the surcharge **grows with length** — 0.83 GiB at
+100 residues against 2.49 at 1024, three times as much. That is the fact the
+budget rests on: the delta cannot be carried up from the cheap rungs.
+
+What the surcharge *is* remains unattributed, and the way that was established
+is worth keeping. upstream captures a CUDA graph only under 512 tokens
+(`cuda_graph_max_tokens: 511`, "longer ones run the trunk eagerly"), so a
+retained graph pool is the obvious explanation for a bioir surcharge. The rung
+that tests it is the one either side of the cap, and it does not support it:
+
+| | 400 residues | 512 residues |
+|---|---:|---:|
+| native | 4.00 | 4.67 |
+| bioir | 5.21 | 5.91 |
+| delta | +1.21 (graph on) | +1.24 (graph **off**) |
+
+Those are also the two cleanest comparisons available — 400 is a second request
+on both backends, 512 a *first* request on both — so unlike the 768 and 1024
+deltas the 0.03 GiB between them is not hiding inside the 0.84 GiB of allocator
+noise. Turning graph capture off changes nothing measurable. The surcharge is
+BioIR's trunk costing more than torch's at the same shape and widening with it;
+the graph pool is not a distinguishable part of it at these sizes. An
+explanation read out of a config file is a hypothesis, and the only reason this
+one is known to be wrong is that a rung was measured at the boundary it
+predicted a step at.
+
+### Which backend the 1024 ceiling actually binds
+
+1024 is upstream's largest `compile_lengths` bucket. On the **native** backend
+it is an enforced refusal, exercised directly against
+`rfproteina.datapipes.schema.base.BatchedDataSample.get_max_lengths`:
+
+```
+I=1024 -> ok
+I=1025 -> ValueError: Sample dimension I=1025 exceeds the largest bucket 1024.
+          Add a bucket >= 1025 (at inference, a longer value in
+          `compile_lengths`) to run an input this long.
+```
+
+It does **not** bind bioir. `generate.py` sets `compile_lengths = None` when the
+backend is bioir -- "BioIR pads inside its trunk and takes no buckets" -- so the
+bucket check never runs and `I=2048` passes it. The native axis is therefore
+closed: the budget covers every length upstream will serve. On bioir the budget
+covers every length that was measured, and a longer bioir design runs outside
+it. **That is the open gap**, stated here rather than papered over, because
+bounding it needs the designed length and `MAX_INPUT_BYTES` cannot stand in:
+the smoke file encodes a 100-residue design in 2.5 KB, since a de novo contig
+is a single pseudo-residue (`_entity_poly_seq.mon_id  100-100`). The length
+lives in the input mmCIF's annotations, so the bound needs a reader in the
+model's environment.
+
+### The replicate axis is flat, and its name does not tell you that
+
+`num_replicates` reads like a batch dimension. Measured, it is not one: 100
+residues at 1 replicate and at 8 both peak at **1.89 GiB**, because the designs
+run in sequence -- eight of them in 122.8 s against 65.4 s for the first alone,
+about 15 s each warm. It multiplies the wall clock and not the card, so it does
+not enter the budget, and `MAX_REPLICATES` is 8, which is the corner that was
+measured.
+
+### The crossover the backend table left open
+
+Wall clock from the same runs, host load average 2.00-3.22 across the session
+against the 30-70 the table above was taken under. Request order is given
+because the first request of a worker carries warm-up:
+
+| residues | native | bioir | bioir / native | CUDA graph | clean pair? |
+|---:|---:|---:|---:|:--|:--|
+| 200 | 150.4 s (1st) | 89.2 s (1st) | **0.59** | captured | yes |
+| 400 | 231.0 s (2nd) | 119.1 s (2nd) | **0.52** | captured | yes |
+| 512 | 321.2 s (1st) | 278.1 s (1st) | **0.87** | off | yes |
+| 768 | 525.4 s (2nd) | 571.6 s (1st) | 1.09 | off | no |
+| 1024 | 1086.3 s (1st) | 956.0 s (2nd) | 0.88 | off | no |
+
+**The crossover is at the graph cap, and it is visible in the three clean
+pairs alone**: 0.59 and 0.52 while upstream captures a graph, 0.87 the moment
+it stops at 512 tokens. Above that bioir is roughly par — the one place it
+measured *slower* than native, 1.09 at 768, is a mixed pair and inside the
+noise, so "par, not a win" is the claim these runs support rather than "slower".
+
+This is the useful shape of the result: the 511-token cap produces a clear step
+in **wall clock** and no measurable step at all in **VRAM**. So the graph is
+doing something, and what it is doing is not holding the surcharge the previous
+section looked for. Anyone choosing `bioir` for speed should know the reason to
+do so disappears above 512 tokens, while the VRAM it costs does not.
+
+One observation is recorded without a diagnosis. On the first 1024-residue
+bioir attempt, with a cold BioIR/Triton kernel cache, upstream logged
+"Generation complete!" after 957 s and the worker had sent no reply 43 minutes
+later. It did not reproduce on a warm cache -- the same corner then returned in
+956.0 s, the figure above. `request_timeout_s` is what bounds that case today,
+at 7200 s.
 
 ## What residency buys, and what it does not
 
