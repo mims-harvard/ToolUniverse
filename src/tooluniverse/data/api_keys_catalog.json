@@ -104,7 +104,8 @@
     "purpose": "Retrieve protein\u2013protein and genetic interaction networks.",
     "without": "BioGRID tools are blocked without it. The key is free.",
     "used_by": [
-      "biogrid_tools.json"
+      "biogrid_tools.json",
+      "biogridorcs_tools.json"
     ]
   },
   {
@@ -524,6 +525,18 @@
       "pubmed_tools.json",
       "pubtator3_ext_tools.json",
       "unified_guideline_tools.json"
+    ]
+  },
+  {
+    "name": "NEUPRINT_TOKEN",
+    "requirement": "required",
+    "type": "secret",
+    "domain": "Models & Infrastructure",
+    "register_url": "https://neuprint.janelia.org",
+    "purpose": "Personal neuPrint (Janelia FlyEM) bearer token authorizing connectome graph queries (neuron search and connectivity). Obtained from the signed-in account page at https://neuprint.janelia.org/account.",
+    "without": "NeuPrint_find_neurons and NeuPrint_get_connectivity are unavailable; the public NeuPrint_list_datasets and NeuPrint_get_version tools still work.",
+    "used_by": [
+      "neuprint_tools.json"
     ]
   },
   {
