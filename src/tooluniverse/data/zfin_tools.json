@@ -390,7 +390,11 @@
               "pubmed_publications": {
                 "type": "array",
                 "items": {
-                  "type": "string"
+                  "type": [
+                    "null",
+                    "string"
+                  ],
+                  "description": "Measured 2026-11-28 against the tool's own test_examples: an element was null (ZFIN_get_gene_phenotypes examples 1 and 2)."
                 },
                 "description": "PubMed curies behind the annotations"
               },

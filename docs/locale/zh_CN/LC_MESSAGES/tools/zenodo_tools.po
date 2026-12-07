@@ -29,9 +29,9 @@ msgid ""
 "**Configuration File**: ``zenodo_tools.json`` **Tool Type**: Local "
 "**Tools Count**: 1"
 msgstr ""
-"**配置文件**：``zenodo_tools.json``  \n"
-"**工具类型**：本地  \n"
-"**工具数量**：1"
+"**配置文件**\\ ：``zenodo_tools.json``  \n"
+"**工具类型**\\ ：本地  \n"
+"**工具数量**\\ ：1"
 
 #: ../../tools/zenodo_tools.rst:8 fc79f946ed3245408d5ae3e5c06e8c6e
 msgid ""
@@ -45,7 +45,7 @@ msgstr "可用工具"
 
 #: ../../tools/zenodo_tools.rst:14 64a1f501af01418fa8613f27a9720ae4
 msgid "**Zenodo_search_records** (Type: ZenodoTool)"
-msgstr "**Zenodo_search_records**（类型：Zenodo工具）"
+msgstr "**Zenodo_search_records**\\ （类型：Zenodo工具）"
 
 #: ../../tools/zenodo_tools.rst:16 213255580dff490185747d56986cc23d
 msgid ""
@@ -63,11 +63,11 @@ msgstr "**工具信息：**"
 
 #: ../../tools/zenodo_tools.rst:22 852ba1fea31843388805b3732e9da08c
 msgid "**Name**: ``Zenodo_search_records``"
-msgstr "**名称**：``Zenodo_search_records``"
+msgstr "**名称**\\ ：``Zenodo_search_records``"
 
 #: ../../tools/zenodo_tools.rst:23 7b8ec4b23cf940ed94ea23842a1e8728
 msgid "**Type**: ``ZenodoTool``"
-msgstr "**类型**：``ZenodoTool``"
+msgstr "**类型**\\ ：``ZenodoTool``"
 
 #: ../../tools/zenodo_tools.rst:24 cbbf38c2e8ac40c1b509c9646876c808
 msgid ""
@@ -76,7 +76,7 @@ msgid ""
 " from all fields of science, including papers, datasets, software, and "
 "more."
 msgstr ""
-"**描述**：在 Zenodo 中搜索研究数据、出版物和数据集。Zenodo "
+"**描述**\\ ：在 Zenodo 中搜索研究数据、出版物和数据集。Zenodo "
 "是一个开放获取的存储库，托管来自各个科学领域的研究成果，包括论文、数据集、软件等。"
 
 #: ../../tools/zenodo_tools.rst:26 bee176e4df164c89841a3a8514a0aa38
@@ -88,20 +88,20 @@ msgid ""
 "``query`` (string) (required) Free text search query for Zenodo records. "
 "Use keywords to search across titles, descriptions, authors, and other "
 "metadata."
-msgstr "``query``（字符串）（必填）用于Zenodo记录的自由文本搜索查询。使用关键词在标题、描述、作者及其他元数据中进行搜索。"
+msgstr "``query``\\ （字符串）（必填）用于Zenodo记录的自由文本搜索查询。使用关键词在标题、描述、作者及其他元数据中进行搜索。"
 
 #: ../../tools/zenodo_tools.rst:31 97f4ec6adb8244bf9e8c1677ff3923ad
 #, fuzzy
 msgid ""
 "``max_results`` (integer) (required) Maximum number of results to return."
 " Must be between 1 and 200."
-msgstr "``max_results``（整数）（可选）返回的最大结果数。必须介于1到200之间。"
+msgstr "``max_results``\\ （整数）（可选）返回的最大结果数。必须介于1到200之间。"
 
 #: ../../tools/zenodo_tools.rst:34 51ff924db9a647d6a6d870a13a6215ae
 msgid ""
 "``community`` (string) (optional) Optional community slug to filter "
 "results by specific research community (e.g., 'zenodo', 'ecfunded')."
-msgstr "``community``（字符串）（可选）可选的社区标识符，用于按特定研究社区筛选结果（例如，‘zenodo’、‘ecfunded’）。"
+msgstr "``community``\\ （字符串）（可选）可选的社区标识符，用于按特定研究社区筛选结果（例如，‘zenodo’、‘ecfunded’）。"
 
 #: ../../tools/zenodo_tools.rst:37 58782b350ccf46b8a8572d42ba76067e
 msgid "**Example Usage:**"

@@ -144,12 +144,12 @@ msgid ""
 "equal to"
 msgstr ""
 "**可用运算符：**  \n"
-"- `>`：大于  \n"
-"- `>=`：大于或等于  \n"
-"- `<`：小于  \n"
-"- `<=`：小于或等于  \n"
-"- `==`：等于  \n"
-"- `!=`：不等于"
+"- `>`\\ ：大于  \n"
+"- `>=`\\ ：大于或等于  \n"
+"- `<`\\ ：小于  \n"
+"- `<=`\\ ：小于或等于  \n"
+"- `==`\\ ：等于  \n"
+"- `!=`\\ ：不等于"
 
 #: ../../guide/hooks/hook_configuration.rst:219
 #: 6b236746b0ba4dc8827f1f2534b42af5
@@ -219,22 +219,22 @@ msgstr "**配置管理**"
 #: ../../guide/hooks/hook_configuration.rst:321
 #: 07781d7561f6498091a480b04ad6c488
 msgid "**Start Simple**: Use `hook_type` for basic needs"
-msgstr "**从简单开始**：使用 `hook_type` 满足基本需求"
+msgstr "**从简单开始**\\ ：使用 `hook_type` 满足基本需求"
 
 #: ../../guide/hooks/hook_configuration.rst:322
 #: 645d80c556be4fe78dd273cd31f8bc1a
 msgid "**Gradual Complexity**: Add `hook_config` for specific requirements"
-msgstr "**逐步复杂化**：添加 `hook_config` 以满足特定需求"
+msgstr "**逐步复杂化**\\ ：添加 `hook_config` 以满足特定需求"
 
 #: ../../guide/hooks/hook_configuration.rst:323
 #: 36c7b55646f14027b208437a49f0c79b
 msgid "**Test Incrementally**: Test each configuration change"
-msgstr "**逐步测试**：测试每项配置更改"
+msgstr "**逐步测试**\\ ：测试每项配置更改"
 
 #: ../../guide/hooks/hook_configuration.rst:324
 #: bd71aed709bf45c58a7853a83a235f7e
 msgid "**Document Settings**: Keep track of custom configurations"
-msgstr "**文档设置**：记录自定义配置"
+msgstr "**文档设置**\\ ：记录自定义配置"
 
 #: ../../guide/hooks/hook_configuration.rst:326
 #: 15c237fb9d064a7f94734b2e1d536c34
@@ -244,22 +244,22 @@ msgstr "**性能优化提示**"
 #: ../../guide/hooks/hook_configuration.rst:328
 #: ad2f95f566b34de3b3ce0e81ba16ea4f
 msgid "**Use Tool-Specific Hooks**: More efficient than global hooks"
-msgstr "**使用特定工具的挂钩**：比全局挂钩更高效"
+msgstr "**使用特定工具的挂钩**\\ ：比全局挂钩更高效"
 
 #: ../../guide/hooks/hook_configuration.rst:329
 #: dba2d7b6bcc0433da05c6070521db0c7
 msgid "**Set Appropriate Thresholds**: Avoid unnecessary processing"
-msgstr "**设置适当的阈值**：避免不必要的处理"
+msgstr "**设置适当的阈值**\\ ：避免不必要的处理"
 
 #: ../../guide/hooks/hook_configuration.rst:330
 #: e996df5f2416470e88fc116157339fac
 msgid "**Enable Caching**: Reduce redundant operations"
-msgstr "**启用缓存**：减少冗余操作"
+msgstr "**启用缓存**\\ ：减少冗余操作"
 
 #: ../../guide/hooks/hook_configuration.rst:331
 #: 49dfb0b4606344e9b28a590ccc57b947
 msgid "**Monitor Resource Usage**: Track memory and disk usage"
-msgstr "**监控资源使用情况**：跟踪内存和磁盘使用情况"
+msgstr "**监控资源使用情况**\\ ：跟踪内存和磁盘使用情况"
 
 #: ../../guide/hooks/hook_configuration.rst:333
 #: db5b1c9b3bd24306b3130faeea2c958d
@@ -269,22 +269,22 @@ msgstr "**错误处理**"
 #: ../../guide/hooks/hook_configuration.rst:335
 #: 9870450d405f47b8aef22571500650b5
 msgid "**Validate Configurations**: Check JSON syntax and structure"
-msgstr "**验证配置**：检查 JSON 语法和结构"
+msgstr "**验证配置**\\ ：检查 JSON 语法和结构"
 
 #: ../../guide/hooks/hook_configuration.rst:336
 #: d21262c1872344d3baf2a087cb0f5b82
 msgid "**Handle Missing Tools**: Ensure required tools are available"
-msgstr "**处理缺失工具**：确保所需工具可用"
+msgstr "**处理缺失工具**\\ ：确保所需工具可用"
 
 #: ../../guide/hooks/hook_configuration.rst:337
 #: e3af001886294d0a8f8499703e54d3c9
 msgid "**Graceful Degradation**: Provide fallback options"
-msgstr "**优雅降级**：提供后备选项"
+msgstr "**优雅降级**\\ ：提供后备选项"
 
 #: ../../guide/hooks/hook_configuration.rst:338
 #: 089234df7ae34ccd9881be5f90fb2878
 msgid "**Logging**: Enable detailed logging for debugging"
-msgstr "**日志记录**：启用详细日志以便调试"
+msgstr "**日志记录**\\ ：启用详细日志以便调试"
 
 #: ../../guide/hooks/hook_configuration.rst:340
 #: c9b395fbb279420a8204d0044491d8f9
@@ -294,22 +294,22 @@ msgstr "**安全注意事项**"
 #: ../../guide/hooks/hook_configuration.rst:342
 #: 4bffa07e094b425faf1c06bdaa26d80b
 msgid "**File Permissions**: Ensure proper file access controls"
-msgstr "**文件权限**：确保适当的文件访问控制"
+msgstr "**文件权限**\\ ：确保适当的文件访问控制"
 
 #: ../../guide/hooks/hook_configuration.rst:343
 #: 3d617a6ef3f94f1ab44603571075fe55
 msgid "**Temporary Files**: Use secure temporary directories"
-msgstr "**临时文件**：使用安全的临时目录"
+msgstr "**临时文件**\\ ：使用安全的临时目录"
 
 #: ../../guide/hooks/hook_configuration.rst:344
 #: 0d66e7e989054389b8cf9da2a8beba1e
 msgid "**Data Privacy**: Consider sensitive data handling"
-msgstr "**数据隐私**：考虑敏感数据的处理"
+msgstr "**数据隐私**\\ ：考虑敏感数据的处理"
 
 #: ../../guide/hooks/hook_configuration.rst:345
 #: 1272464896714c90857922e200aee459
 msgid "**Cleanup**: Regular cleanup of temporary files"
-msgstr "**清理**：定期清理临时文件"
+msgstr "**清理**\\ ：定期清理临时文件"
 
 #: ../../guide/hooks/hook_configuration.rst:348
 #: b60c5469f64d44e59e250cce1f14f259

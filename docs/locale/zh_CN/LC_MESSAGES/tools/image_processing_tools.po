@@ -29,13 +29,13 @@ msgid ""
 "**Configuration File**: ``packages/image_processing_tools.json`` **Tool "
 "Type**: Local **Tools Count**: 3"
 msgstr ""
-"**配置文件**: ``packages/image_processing_tools.json`` **工具类型**: 本地 **工具数量**: 3"
+"**配置文件**: ``packages/image_processing_tools.json`` **\\ 工具类型**: 本地 **\\ 工具数量**: 3"
 
 #: ../../tools/image_processing_tools.rst:8 90bd89caf67d4bc4887ed47043986ff0
 msgid ""
 "This page contains all tools defined in the ``image_processing_tools.json`` "
 "configuration file."
-msgstr "此页面包含在``image_processing_tools.json``配置文件中定义的所有工具。"
+msgstr "此页面包含在``image_processing_tools.json``\\ 配置文件中定义的所有工具。"
 
 #: ../../tools/image_processing_tools.rst:11 f42894671cb046d38a54b46145cd7af3
 msgid "Available Tools"
@@ -43,7 +43,7 @@ msgstr "可用工具"
 
 #: ../../tools/image_processing_tools.rst:14 1b11459db4a949ab89986c2f18e43a4f
 msgid "**get_albumentations_info** (Type: PackageTool)"
-msgstr "**get_albumentations_info**（类型：PackageTool）"
+msgstr "**get_albumentations_info**\\ （类型：PackageTool）"
 
 #: ../../tools/image_processing_tools.rst:16 a04e7411a7f44faabe3522f284e2d4b8
 msgid ""
@@ -80,7 +80,7 @@ msgstr "**类型**: ``PackageTool``"
 msgid ""
 "**Description**: Get information about the albumentations package. Fast "
 "image augmentation library"
-msgstr "**描述**：获取有关 albumentations 包的信息。高效的图像增强库"
+msgstr "**描述**\\ ：获取有关 albumentations 包的信息。高效的图像增强库"
 
 #: ../../tools/image_processing_tools.rst:26
 #: ../../tools/image_processing_tools.rst:55
@@ -105,7 +105,7 @@ msgstr "**示例用法：**"
 
 #: ../../tools/image_processing_tools.rst:43 b1fb67823f41473594f42ebe25e47af4
 msgid "**get_imageio_info** (Type: PackageTool)"
-msgstr "**get_imageio_info**（类型：PackageTool）"
+msgstr "**get_imageio_info**\\ （类型：PackageTool）"
 
 #: ../../tools/image_processing_tools.rst:45 2c43517783304b5aa9df2a60884e9bc4
 msgid ""
@@ -125,11 +125,11 @@ msgstr "**名称**: ``get_imageio_info``"
 msgid ""
 "**Description**: Get information about the imageio package. Python library "
 "for reading and writing image data"
-msgstr "**描述**：获取有关 imageio 包的信息。Python 库用于读取和写入图像数据"
+msgstr "**描述**\\ ：获取有关 imageio 包的信息。Python 库用于读取和写入图像数据"
 
 #: ../../tools/image_processing_tools.rst:72 fdb7b61e04454ef0980949150e2fb11b
 msgid "**get_pillow_info** (Type: PackageTool)"
-msgstr "**get_pillow_info**（类型：PackageTool）"
+msgstr "**get_pillow_info**\\ （类型：PackageTool）"
 
 #: ../../tools/image_processing_tools.rst:74 3a8821c183814eb389682d15a66102c9
 msgid "Get information about the pillow package. Python Imaging Library fork"
@@ -141,13 +141,13 @@ msgstr "get_pillow_info 工具规格说明"
 
 #: ../../tools/image_processing_tools.rst:80 c742e4a329654a488c3853782a9f897d
 msgid "**Name**: ``get_pillow_info``"
-msgstr "**名称**：``get_pillow_info``"
+msgstr "**名称**\\ ：``get_pillow_info``"
 
 #: ../../tools/image_processing_tools.rst:82 1bb3c4cde79849e9b8bb0f38bf8c1a99
 msgid ""
 "**Description**: Get information about the pillow package. Python Imaging "
 "Library fork"
-msgstr "**描述**：获取有关 Pillow 包的信息。Python Imaging Library 的分支版本"
+msgstr "**描述**\\ ：获取有关 Pillow 包的信息。Python Imaging Library 的分支版本"
 
 #: ../../tools/image_processing_tools.rst:101 6a1a9cc1f2c24da2bfb896be262cd02b
 msgid "Navigation"

@@ -161,23 +161,23 @@ msgstr "输入格式"
 msgid ""
 "The tool expects patient level TPM gene expression data in **pickle format**"
 " (`.pkl` file) containing a pandas DataFrame with:"
-msgstr "该工具要求患者级别的TPM基因表达数据以**pickle格式**（`.pkl`文件）提供，其中包含一个pandas DataFrame："
+msgstr "该工具要求患者级别的TPM基因表达数据以**pickle格式**\\ （`.pkl`\\ 文件）提供，其中包含一个pandas DataFrame："
 
 #: ../../tools/remote/immune_compass.md:94 3dcd2469a2e74713a88ec4b14b98e290
 msgid "**Rows**: Samples/patients"
-msgstr "**行**：样本/患者"
+msgstr "**行**\\ ：样本/患者"
 
 #: ../../tools/remote/immune_compass.md:95 f09c115a7b754809b0d11c567fcd146f
 msgid "**Columns**: Genes (standard gene symbols like \"CD274\", \"PDCD1\", \"CTLA4\")"
-msgstr "**列**：基因（标准基因符号，例如 \"CD274\"、\"PDCD1\"、\"CTLA4\"）"
+msgstr "**列**\\ ：基因（标准基因符号，例如 \"CD274\"、\"PDCD1\"、\"CTLA4\"）"
 
 #: ../../tools/remote/immune_compass.md:96 9d92d973034b4289b9690e53779f4b2c
 msgid "**Values**: Normalized expression in TPM (Transcripts Per Million)"
-msgstr "**数值**：以TPM（每百万转录本数）归一化的表达量"
+msgstr "**数值**\\ ：以TPM（每百万转录本数）归一化的表达量"
 
 #: ../../tools/remote/immune_compass.md:97 6c551f092cbe4b069970fc4c3f631319
 msgid "**Minimum**: ~100 genes recommended for reliable predictions"
-msgstr "**最少**：建议使用约100个基因以确保预测的可靠性"
+msgstr "**最少**\\ ：建议使用约100个基因以确保预测的可靠性"
 
 #: ../../tools/remote/immune_compass.md:99 b246ccb3f8d9494bb45dfb8fd9bb433f
 msgid ""
@@ -200,20 +200,20 @@ msgstr "**输出字段：**"
 #: ../../tools/remote/immune_compass.md:131 b0c844e8e586469590fcf01f99a8b403
 msgid ""
 "`is_responder` (bool): True if predicted responder (probability ≥ threshold)"
-msgstr "`is_responder`（bool）：如果预测为响应者（概率 ≥ 阈值），则为 True"
+msgstr "`is_responder`\\ （bool）：如果预测为响应者（概率 ≥ 阈值），则为 True"
 
 #: ../../tools/remote/immune_compass.md:132 e54e1876c46542949482b37c6c4536ef
 msgid ""
 "`top_concepts` (list): Ranked immune cell concepts with importance scores"
-msgstr "`top_concepts`（列表）：按重要性评分排序的免疫细胞概念"
+msgstr "`top_concepts`\\ （列表）：按重要性评分排序的免疫细胞概念"
 
 #: ../../tools/remote/immune_compass.md:133 1fef247f2fe94de9948811d8d21f0b34
 msgid "`context_info` (list): Human-readable analysis summary"
-msgstr "`context_info`（列表）：可读性强的分析摘要"
+msgstr "`context_info`\\ （列表）：可读性强的分析摘要"
 
 #: ../../tools/remote/immune_compass.md:134 e05ccaf3041e4dd88d36d19f4a67dc42
 msgid "`error` (optional): Error description if prediction failed"
-msgstr "`error`（可选）：预测失败时的错误描述"
+msgstr "`error`\\ （可选）：预测失败时的错误描述"
 
 #: ../../tools/remote/immune_compass.md:136 15de5e6ab2e341bf86344b7c44ebf9d7
 msgid "Running the MCP Server"
@@ -233,19 +233,19 @@ msgstr "服务器以以下默认设置运行："
 
 #: ../../tools/remote/immune_compass.md:154 c2c9db4796a44778b1a4b8b3cd0979cf
 msgid "**Host**: `0.0.0.0` (accepts connections from any IP)"
-msgstr "**主机**：`0.0.0.0`（接受来自任意 IP 的连接）"
+msgstr "**主机**\\ ：`0.0.0.0`\\ （接受来自任意 IP 的连接）"
 
 #: ../../tools/remote/immune_compass.md:155 a498896484b3426fb44a76043a0d4ae0
 msgid "**Port**: `7003` (configured to avoid conflicts)"
-msgstr "**端口**：`7003`（已配置以避免冲突）"
+msgstr "**端口**\\ ：`7003`\\ （已配置以避免冲突）"
 
 #: ../../tools/remote/immune_compass.md:156 6fe8a24634414b9eb8ad0e5a6cd3af21
 msgid "**Transport**: `streamable-http`"
-msgstr "**传输**：`streamable-http`"
+msgstr "**传输**\\ ：`streamable-http`"
 
 #: ../../tools/remote/immune_compass.md:157 897884cdfe31456cac94d0ded5e59e1a
 msgid "**Mode**: Stateless HTTP"
-msgstr "**模式**：无状态 HTTP"
+msgstr "**模式**\\ ：无状态 HTTP"
 
 #: ../../tools/remote/immune_compass.md:159 50e4bc55918e4fffaaa4db7e56ddd112
 msgid "3. Server Logs"
@@ -281,7 +281,7 @@ msgstr "`gene_expression_data_path` (str)：包含TPM表达数据的pickle文件
 msgid ""
 "`threshold` (float): Probability threshold for responder classification "
 "(0.0-1.0)"
-msgstr "`threshold`（浮点数）：用于响应者分类的概率阈值（0.0-1.0）"
+msgstr "`threshold`\\ （浮点数）：用于响应者分类的概率阈值（0.0-1.0）"
 
 #: ../../tools/remote/immune_compass.md:187 9e5a3c3e1a244ff88debf6a620b354a7
 msgid "Default: 0.5 (balanced sensitivity/specificity)"
@@ -297,7 +297,7 @@ msgstr "较高的数值（约0.7）：较高的特异性"
 
 #: ../../tools/remote/immune_compass.md:190 f086c79f55e045f798f564a7ce796b9e
 msgid "`root_path` (str, optional): Custom path to model checkpoint directory"
-msgstr "`root_path`（字符串，可选）：自定义模型检查点目录路径"
+msgstr "`root_path`\\ （字符串，可选）：自定义模型检查点目录路径"
 
 #: ../../tools/remote/immune_compass.md:193 9d7abc518478419ea414b79d1b749124
 msgid "Troubleshooting"
@@ -352,16 +352,16 @@ msgid ""
 "**COMPASS Paper**: [Generalizable AI predicts immunotherapy outcomes across "
 "cancers and treatments](https://github.com/mims-harvard/COMPASS)"
 msgstr ""
-"**COMPASS 论文**：[通用型人工智能预测不同癌症及治疗中的免疫疗法效果](https://github.com/mims-"
+"**COMPASS 论文**\\ ：[通用型人工智能预测不同癌症及治疗中的免疫疗法效果](https://github.com/mims-"
 "harvard/COMPASS)"
 
 #: ../../tools/remote/immune_compass.md:223 ab073df404aa4fb4bd4063a13cb146a0
 msgid "**Project Website**: https://www.immuno-compass.com/"
-msgstr "**项目网站**：https://www.immuno-compass.com/"
+msgstr "**项目网站**\\ ：https://www.immuno-compass.com/"
 
 #: ../../tools/remote/immune_compass.md:224 c38e71fe7c5441ffa480bcb2c2a594b4
 msgid "**GitHub Repository**: https://github.com/mims-harvard/COMPASS"
-msgstr "**GitHub 仓库**：https://github.com/mims-harvard/COMPASS"
+msgstr "**GitHub 仓库**\\ ：https://github.com/mims-harvard/COMPASS"
 
 #: ../../tools/remote/immune_compass.md:225 1a6a1b52443f468a8b278e7eeb4699d8
 msgid "**Documentation**: https://compass.readthedocs.io/"

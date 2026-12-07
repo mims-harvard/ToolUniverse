@@ -293,7 +293,43 @@
   {
     "name": "PubMLST_type_sequence",
     "type": "PubMLSTTool",
-    "description": "Type a DNA sequence against a PubMLST scheme: find the exact allele match at each locus and, when every locus matches and the combination is defined, the sequence type (ST) and fields such as clonal complex. The sequence can be one locus or a FASTA of assembly contigs (raw DNA or FASTA text). Set partial_matches=true to also get the closest allele, identity and mismatches for loci with no exact match (novel alleles). Example: database='pubmlst_neisseria_seqdef', scheme_id=1, sequence=<7 MLST loci of an isolate> gives ST 11, ST-11 complex.",
+    "description": "Type a DNA sequence against a PubMLST scheme: find the exact allele match at each locus and, when every locus matches and the combination is defined, the sequence type (ST) and fields such as clonal complex. The sequence can be one locus or a FASTA of assembly contigs (raw DNA or FASTA text). Set partial_matches=true to also get the closest allele, identity and mismatches for loci with no exact match (novel alleles). Needs PubMLST authentication: since 2026-11-28 PubMLST answers sequence queries only over OAuth 1.0a, which this tool signs for you once you set PUBMLST_CONSUMER_KEY, PUBMLST_CONSUMER_SECRET, PUBMLST_ACCESS_TOKEN and PUBMLST_ACCESS_SECRET -- a PubMLST personal API key obtained once from your account profile plus a one-time browser authorization step (https://bigsdb.readthedocs.io/en/latest/rest.html#authentication). Without them this tool is unavailable. The read-only tools need no account: PubMLST_get_profile gives the alleles and clonal complex of a sequence type you already know (database='pubmlst_neisseria_seqdef', scheme_id=1, st=11 gives the ST-11 complex profile).",
+    "required_api_keys": [
+      "PUBMLST_CONSUMER_KEY",
+      "PUBMLST_CONSUMER_SECRET",
+      "PUBMLST_ACCESS_TOKEN",
+      "PUBMLST_ACCESS_SECRET"
+    ],
+    "api_key_info": {
+      "PUBMLST_CONSUMER_KEY": {
+        "domain": "Pathogens & Microbiology",
+        "type": "secret",
+        "register_url": "https://bigsdb.readthedocs.io/en/latest/rest.html#authentication",
+        "purpose": "PubMLST OAuth 1.0a consumer key identifying the client for signed sequence queries.",
+        "without": "PubMLST_type_sequence is unavailable; the read-only PubMLST tools still work."
+      },
+      "PUBMLST_CONSUMER_SECRET": {
+        "domain": "Pathogens & Microbiology",
+        "type": "secret",
+        "register_url": "https://bigsdb.readthedocs.io/en/latest/rest.html#authentication",
+        "purpose": "PubMLST OAuth 1.0a consumer secret used to sign requests.",
+        "without": "PubMLST_type_sequence is unavailable; the read-only PubMLST tools still work."
+      },
+      "PUBMLST_ACCESS_TOKEN": {
+        "domain": "Pathogens & Microbiology",
+        "type": "secret",
+        "register_url": "https://bigsdb.readthedocs.io/en/latest/rest.html#authentication",
+        "purpose": "PubMLST OAuth 1.0a access token from the one-time browser authorization step; exchanged for a 12-hour session token.",
+        "without": "PubMLST_type_sequence is unavailable; the read-only PubMLST tools still work."
+      },
+      "PUBMLST_ACCESS_SECRET": {
+        "domain": "Pathogens & Microbiology",
+        "type": "secret",
+        "register_url": "https://bigsdb.readthedocs.io/en/latest/rest.html#authentication",
+        "purpose": "PubMLST OAuth 1.0a access token secret used to sign the session-token request.",
+        "without": "PubMLST_type_sequence is unavailable; the read-only PubMLST tools still work."
+      }
+    },
     "fields": {
       "operation": "type_sequence"
     },

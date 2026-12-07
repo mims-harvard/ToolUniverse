@@ -5,6 +5,7 @@ from typing import Any, Dict, Optional
 from urllib.parse import parse_qs, urlparse
 from .base_tool import BaseTool, ToolError
 from .tool_registry import register_tool
+from .utils import error_payload
 
 
 # Common-name / scientific-name shortcuts for the handful of model organisms
@@ -398,6 +399,69 @@ class UniProtRESTTool(BaseTool):
                                 "note": note,
                             }
                         )
+            return result
+
+        elif extract_path == "kinetic_parameters":
+            # Pull the enzyme-kinetics content out of UniProtKB's
+            # BIOPHYSICOCHEMICAL PROPERTIES comment(s): Michaelis constants
+            # (KM), maximum velocities (Vmax), the free-text kinetic note, and
+            # the pH / temperature optima. Km and Vmax objects are returned
+            # intact, so the substrate/enzyme context, unit, value and the full
+            # ECO/PubMed evidence list are preserved rather than flattened away.
+            # Absorption and redox-potential sub-fields of the same comment are
+            # not kinetics and are intentionally not returned here.
+            def _texts(block):
+                return (block or {}).get("texts", []) if isinstance(block, dict) else []
+
+            result = []
+            for comment in data.get("comments", []):
+                if comment.get("commentType") != "BIOPHYSICOCHEMICAL PROPERTIES":
+                    continue
+                kinetics = comment.get("kineticParameters", {}) or {}
+                michaelis = kinetics.get("michaelisConstants", []) or []
+                velocities = kinetics.get("maximumVelocities", []) or []
+                kinetic_note = _texts(kinetics.get("note"))
+                ph_dependence = _texts(comment.get("phDependence"))
+                temperature_dependence = _texts(comment.get("temperatureDependence"))
+                if not any(
+                    [
+                        michaelis,
+                        velocities,
+                        kinetic_note,
+                        ph_dependence,
+                        temperature_dependence,
+                    ]
+                ):
+                    # This comment carries only non-kinetic properties
+                    # (e.g. absorption/redox); skip it.
+                    continue
+                if legacy_values:
+                    for mc in michaelis:
+                        substrate = mc.get("substrate")
+                        line = f"KM={mc.get('constant')} {mc.get('unit')}"
+                        if substrate:
+                            line += f" for {substrate}"
+                        result.append(line)
+                    for mv in velocities:
+                        enzyme = mv.get("enzyme")
+                        line = f"Vmax={mv.get('velocity')} {mv.get('unit')}"
+                        if enzyme:
+                            line += f" ({enzyme})"
+                        result.append(line)
+                    for text in kinetic_note + ph_dependence + temperature_dependence:
+                        if text.get("value"):
+                            result.append(text["value"])
+                else:
+                    result.append(
+                        {
+                            "molecule": comment.get("molecule"),
+                            "michaelis_constants": michaelis,
+                            "maximum_velocities": velocities,
+                            "kinetic_note": kinetic_note,
+                            "ph_dependence": ph_dependence,
+                            "temperature_dependence": temperature_dependence,
+                        }
+                    )
             return result
 
         elif extract_path == "features[?(@.type=='VARIANT')]":
@@ -813,10 +877,7 @@ class UniProtRESTTool(BaseTool):
             job_id = job_data.get("jobId")
 
             if not job_id:
-                return {
-                    "status": "error",
-                    "data": {"error": "Failed to get job ID from UniProt ID mapping"},
-                }
+                return error_payload("Failed to get job ID from UniProt ID mapping")
 
             # Step 2: Poll for job completion
             status_url = f"https://rest.uniprot.org/idmapping/status/{job_id}"
@@ -985,20 +1046,11 @@ class UniProtRESTTool(BaseTool):
             return {"status": "success", "data": result_data}
 
         except requests.exceptions.Timeout:
-            return {
-                "status": "error",
-                "data": {"error": "Request to UniProt API timed out"},
-            }
+            return error_payload("Request to UniProt API timed out")
         except requests.exceptions.RequestException as e:
-            return {
-                "status": "error",
-                "data": {"error": f"Request to UniProt API failed: {e}"},
-            }
+            return error_payload(f"Request to UniProt API failed: {e}")
         except ValueError as e:
-            return {
-                "status": "error",
-                "data": {"error": f"Failed to parse JSON response: {e}"},
-            }
+            return error_payload(f"Failed to parse JSON response: {e}")
 
     def _handle_uniref_search(self, arguments: Dict[str, Any]) -> Any:
         """Handle UniRef search queries"""

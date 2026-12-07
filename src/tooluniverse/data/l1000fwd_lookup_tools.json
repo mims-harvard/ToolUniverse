@@ -1,0 +1,109 @@
+[
+  {
+    "name": "L1000FWD_get_signature",
+    "type": "L1000FWDLookupTool",
+    "description": "Retrieve the content of one named LINCS L1000 perturbation signature from the keyless L1000FWD API (maayanlab.cloud/L1000FWD). Given an L1000 sig_id (CMap-style, e.g. 'CPC014_VCAP_6H:BRD-K53972329-001-01-3:10', as returned by L1000FWD_sig_search), returns its top up- and down-regulated gene symbols plus perturbation metadata: cell line, perturbagen name, BRD pert_id, dose (uM), and time (h). Complements L1000FWD_sig_search, which ranks sig_ids by connectivity but does not return the genes behind them.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "sig_id": {
+          "type": "string",
+          "description": "L1000 signature identifier (CMap-style), e.g. 'CPC014_VCAP_6H:BRD-K53972329-001-01-3:10'. Obtain from L1000FWD_sig_search results."
+        }
+      },
+      "required": ["sig_id"]
+    },
+    "fields": {"operation": "get_signature"},
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "success"},
+            "data": {
+              "type": "object",
+              "properties": {
+                "sig_id": {"type": ["string", "null"], "description": "Signature identifier."},
+                "cell_line": {"type": ["string", "null"], "description": "Cell line the perturbation was applied to."},
+                "perturbagen": {"type": ["string", "null"], "description": "Perturbagen name/description."},
+                "pert_id": {"type": ["string", "null"], "description": "LINCS BRD perturbagen identifier."},
+                "dose": {"type": ["number", "string", "null"], "description": "Perturbation dose in uM."},
+                "time": {"type": ["number", "string", "null"], "description": "Perturbation duration in hours."},
+                "up_genes": {"type": ["array", "null"], "items": {"type": "string"}, "description": "Top up-regulated gene symbols."},
+                "down_genes": {"type": ["array", "null"], "items": {"type": "string"}, "description": "Top down-regulated gene symbols."},
+                "combined_genes": {"type": ["array", "null"], "items": {"type": "string"}, "description": "Combined characteristic gene set."},
+                "distil_id": {"type": ["array", "null"], "items": {"type": "string"}, "description": "Replicate (level-4) sample ids aggregated into this signature."},
+                "batch": {"type": ["string", "null"], "description": "Profiling batch."},
+                "pvalue": {"type": ["number", "null"], "description": "Signature replicate-consistency p-value."},
+                "mean_cosine_dist_centered_by_batch": {"type": ["number", "null"], "description": "Mean cosine distance across replicates, batch-centered."}
+              }
+            }
+          },
+          "required": ["status", "data"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "error"},
+            "error": {"type": "string"}
+          },
+          "required": ["status", "error"]
+        }
+      ]
+    },
+    "test_examples": [
+      {"sig_id": "CPC014_VCAP_6H:BRD-K53972329-001-01-3:10"},
+      {"sig_id": "ERG005_VCAP_48H:BRD-A61304759-001-01-0:1"}
+    ]
+  },
+  {
+    "name": "L1000FWD_resolve_drug",
+    "type": "L1000FWDLookupTool",
+    "description": "Resolve a drug or compound name to its LINCS L1000 perturbagen (BRD) identifier(s) via the keyless L1000FWD API (maayanlab.cloud/L1000FWD). Matching is case-insensitive substring over L1000 perturbagen names, so one query can return several records (e.g. 'trichostatin' -> two BRD ids). Returns an array of {name, pert_id}; an empty array means no L1000 perturbagen matched. Use the pert_id to link a drug to the signatures it produced.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "drug_name": {
+          "type": "string",
+          "description": "Drug/compound name or fragment, e.g. 'vorinostat', 'imatinib', 'trichostatin'."
+        }
+      },
+      "required": ["drug_name"]
+    },
+    "fields": {"operation": "resolve_drug"},
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "success"},
+            "data": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {"type": ["string", "null"], "description": "Matched L1000 perturbagen name."},
+                  "pert_id": {"type": ["string", "null"], "description": "LINCS BRD perturbagen identifier."}
+                }
+              }
+            },
+            "metadata": {"type": "object"}
+          },
+          "required": ["status", "data"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "error"},
+            "error": {"type": "string"}
+          },
+          "required": ["status", "error"]
+        }
+      ]
+    },
+    "test_examples": [
+      {"drug_name": "vorinostat"},
+      {"drug_name": "trichostatin"}
+    ]
+  }
+]

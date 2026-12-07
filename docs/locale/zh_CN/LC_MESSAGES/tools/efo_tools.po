@@ -29,9 +29,9 @@ msgid ""
 "**Configuration File**: ``efo_tools.json`` **Tool Type**: Local **Tools "
 "Count**: 1"
 msgstr ""
-"**配置文件**：``efo_tools.json``  \n"
-"**工具类型**：本地  \n"
-"**工具数量**：1"
+"**配置文件**\\ ：``efo_tools.json``  \n"
+"**工具类型**\\ ：本地  \n"
+"**工具数量**\\ ：1"
 
 #: ../../tools/efo_tools.rst:8 8086c484b4ac409faa025e4f42e7eaa8
 msgid ""
@@ -45,7 +45,7 @@ msgstr "可用工具"
 
 #: ../../tools/efo_tools.rst:14 cd95017300d740c3a06e444bbd7b7eac
 msgid "**OSL_get_efo_id_by_disease_name** (Type: EFOTool)"
-msgstr "**OSL_get_efo_id_by_disease_name**（类型：EFOTool）"
+msgstr "**OSL_get_efo_id_by_disease_name**\\ （类型：EFOTool）"
 
 #: ../../tools/efo_tools.rst:16 21975bd7a39142cc8f7e210bcb30977e
 msgid ""
@@ -63,17 +63,17 @@ msgstr "**工具信息：**"
 
 #: ../../tools/efo_tools.rst:22 41fc1c18a6314d069d6d0bca19665cac
 msgid "**Name**: ``OSL_get_efo_id_by_disease_name``"
-msgstr "**名称**：``OSL_get_efo_id_by_disease_name``"
+msgstr "**名称**\\ ：``OSL_get_efo_id_by_disease_name``"
 
 #: ../../tools/efo_tools.rst:23 5f5a280c3cae49288251ec73b8b0a4c4
 msgid "**Type**: ``EFOTool``"
-msgstr "**类型**：``EFOTool``"
+msgstr "**类型**\\ ：``EFOTool``"
 
 #: ../../tools/efo_tools.rst:24 74d723bcd77246df8f67f8b433cc4241
 msgid ""
 "**Description**: Tool to lookup Experimental Factor Ontology (EFO) IDs for "
 "diseases via the EMBL-EBI OLS API."
-msgstr "**描述**：通过EMBL-EBI OLS API查询疾病的实验因子本体（EFO）ID的工具。"
+msgstr "**描述**\\ ：通过EMBL-EBI OLS API查询疾病的实验因子本体（EFO）ID的工具。"
 
 #: ../../tools/efo_tools.rst:26 63dd28722f4b489f94d78035cd2175d4
 msgid "**Parameters:**"
@@ -83,7 +83,7 @@ msgstr "**参数：**"
 msgid ""
 "``disease`` (string) (required) Search query for diseases. Provide the "
 "disease name to lookup the corresponding EFO ID."
-msgstr "``disease``（字符串）（必填）用于查询疾病的搜索参数。请提供疾病名称以查找对应的EFO ID。"
+msgstr "``disease``\\ （字符串）（必填）用于查询疾病的搜索参数。请提供疾病名称以查找对应的EFO ID。"
 
 #: ../../tools/efo_tools.rst:31 22deaa6cd1e642529a6dc6a793b825dd
 msgid "**Example Usage:**"

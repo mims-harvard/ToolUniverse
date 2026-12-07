@@ -29,7 +29,7 @@ from typing import Dict, Any, List
 from .base_tool import BaseTool
 from .tool_registry import register_tool
 from .ebi_alignment_tool import (
-    _DEFAULT_EMAIL,
+    _contact_email,
     _guarded_run,
     _poll,
     _result,
@@ -79,7 +79,7 @@ def _run_job(
     service: str, params: Dict[str, Any], timeout: int
 ) -> Dict[str, Any]:
     """Submit, poll, and fetch a job. Returns {'text': ...} or an error dict."""
-    params.setdefault("email", _DEFAULT_EMAIL)
+    params.setdefault("email", _contact_email())
     job_id, error = _submit(service, params, timeout)
     if error:
         return {"status": "error", "error": error}

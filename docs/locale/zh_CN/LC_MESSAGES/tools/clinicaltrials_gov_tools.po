@@ -29,9 +29,9 @@ msgid ""
 "**Configuration File**: ``clinicaltrials_gov_tools.json`` **Tool Type**: "
 "Local **Tools Count**: 10"
 msgstr ""
-"**配置文件**：``clinicaltrials_gov_tools.json``  \n"
-"**工具类型**：本地  \n"
-"**工具数量**：10"
+"**配置文件**\\ ：``clinicaltrials_gov_tools.json``  \n"
+"**工具类型**\\ ：本地  \n"
+"**工具数量**\\ ：10"
 
 #: ../../tools/clinicaltrials_gov_tools.rst:8 f49751c29f93473c9d8ccf55b3ff0666
 msgid ""
@@ -47,7 +47,7 @@ msgstr "可用工具"
 msgid ""
 "**extract_clinical_trial_adverse_events** (Type: "
 "ClinicalTrialsDetailsTool)"
-msgstr "**extract_clinical_trial_adverse_events**（类型：ClinicalTrialsDetailsTool）"
+msgstr "**extract_clinical_trial_adverse_events**\\ （类型：ClinicalTrialsDetailsTool）"
 
 #: ../../tools/clinicaltrials_gov_tools.rst:16 ada3c645e397479580bb51776c6915a9
 msgid ""
@@ -79,7 +79,7 @@ msgstr "**工具信息：**"
 
 #: ../../tools/clinicaltrials_gov_tools.rst:22 5ebbe900a77d4e3391172399d78de261
 msgid "**Name**: ``extract_clinical_trial_adverse_events``"
-msgstr "**名称**：``extract_clinical_trial_adverse_events``"
+msgstr "**名称**\\ ：``extract_clinical_trial_adverse_events``"
 
 #: ../../tools/clinicaltrials_gov_tools.rst:23
 #: ../../tools/clinicaltrials_gov_tools.rst:60
@@ -96,13 +96,13 @@ msgstr "**名称**：``extract_clinical_trial_adverse_events``"
 #: b4a0df54d53340a5b467966e944e4871 c1ff0eac65bf43a59e5332315d71420b
 #: da763922955d4c198b1068da8ca8041c
 msgid "**Type**: ``ClinicalTrialsDetailsTool``"
-msgstr "**类型**：``ClinicalTrialsDetailsTool``"
+msgstr "**类型**\\ ：``ClinicalTrialsDetailsTool``"
 
 #: ../../tools/clinicaltrials_gov_tools.rst:24 e909d205235045958d0411b89cfa2105
 msgid ""
 "**Description**: Extracts detailed adverse event results from "
 "clinicaltrials.gov, using their NCT IDs."
-msgstr "**描述**：根据临床试验注册号（NCT ID）从 clinicaltrials.gov 提取详细的不良事件结果。"
+msgstr "**描述**\\ ：根据临床试验注册号（NCT ID）从 clinicaltrials.gov 提取详细的不良事件结果。"
 
 #: ../../tools/clinicaltrials_gov_tools.rst:26
 #: ../../tools/clinicaltrials_gov_tools.rst:63
@@ -140,7 +140,7 @@ msgstr "**参数：**"
 msgid ""
 "``nct_ids`` (array) (required) List of NCT IDs of the clinical trials "
 "(e.g., ['NCT04852770', 'NCT01728545'])."
-msgstr "``nct_ids``（数组）（可选）临床试验的 NCT ID 列表（例如：['NCT04852770', 'NCT01728545']）。"
+msgstr "``nct_ids``\\ （数组）（可选）临床试验的 NCT ID 列表（例如：['NCT04852770', 'NCT01728545']）。"
 
 #: ../../tools/clinicaltrials_gov_tools.rst:31 3ff8203057cc45a7984856091f7b13f2
 msgid ""
@@ -149,7 +149,7 @@ msgid ""
 "matched only if the input exactly matches their terms (case agnostic). If"
 " not specified, all adverse events will be returned. By default, all "
 "adverse events will be returned."
-msgstr "``organ_systems``（数组）（可选）用于筛选不良事件的器官或器官系统列表（具体文本请参见枚举）。仅当输入与术语完全匹配（不区分大小写）时，不良事件才会被匹配。如果未指定，将返回所有不良事件。默认情况下，将返回所有不良事件。"
+msgstr "``organ_systems``\\ （数组）（可选）用于筛选不良事件的器官或器官系统列表（具体文本请参见枚举）。仅当输入与术语完全匹配（不区分大小写）时，不良事件才会被匹配。如果未指定，将返回所有不良事件。默认情况下，将返回所有不良事件。"
 
 #: ../../tools/clinicaltrials_gov_tools.rst:34 eb1a86a978144cafbe3861d58ee90212
 msgid ""
@@ -164,7 +164,7 @@ msgid ""
 "return any results, this parameter should be set to 'serious' for sanity "
 "check. By default, the value is set to 'serious', i.e. the tool will "
 "extract all serious adverse events."
-msgstr "``adverse_event_type``（字符串）（可选）要提取的不良事件类型。选项包括“serious”（仅提取严重不良事件）、“other”（仅提取非严重不良事件）、“all”（提取所有不良事件），或特定事件名称，例如“nausea”（恶心）、“neutropenia”（中性粒细胞减少症）、“epilepsy”（癫痫）（基于MedDRA）。对于特定事件名称，只要输入与其术语部分匹配（不区分大小写），就会匹配相关的不良事件。建议查询特定的不良事件名称，因为通常记录了大量不良事件。如果查询特定事件名称未返回任何结果，应将此参数设置为“serious”以进行合理性检查。默认情况下，该值设置为“serious”，即工具将提取所有严重不良事件。"
+msgstr "``adverse_event_type``\\ （字符串）（可选）要提取的不良事件类型。选项包括“serious”（仅提取严重不良事件）、“other”（仅提取非严重不良事件）、“all”（提取所有不良事件），或特定事件名称，例如“nausea”（恶心）、“neutropenia”（中性粒细胞减少症）、“epilepsy”（癫痫）（基于MedDRA）。对于特定事件名称，只要输入与其术语部分匹配（不区分大小写），就会匹配相关的不良事件。建议查询特定的不良事件名称，因为通常记录了大量不良事件。如果查询特定事件名称未返回任何结果，应将此参数设置为“serious”以进行合理性检查。默认情况下，该值设置为“serious”，即工具将提取所有严重不良事件。"
 
 #: ../../tools/clinicaltrials_gov_tools.rst:37
 #: ../../tools/clinicaltrials_gov_tools.rst:71
@@ -186,7 +186,7 @@ msgstr "**示例用法：**"
 
 #: ../../tools/clinicaltrials_gov_tools.rst:51 765ffbc597814df48dec5dc4091cbd61
 msgid "**extract_clinical_trial_outcomes** (Type: ClinicalTrialsDetailsTool)"
-msgstr "**extract_clinical_trial_outcomes**（类型：ClinicalTrialsDetailsTool）"
+msgstr "**extract_clinical_trial_outcomes**\\ （类型：ClinicalTrialsDetailsTool）"
 
 #: ../../tools/clinicaltrials_gov_tools.rst:53 17b713571b37496891d2d46df99534ac
 msgid ""
@@ -207,7 +207,7 @@ msgid ""
 "**Description**: Extracts detailed trial outcome results (e.g., overall "
 "survival months, p-values, etc.) from clinicaltrials.gov, using their NCT"
 " IDs."
-msgstr "**描述**：根据临床试验注册号（NCT ID）从 clinicaltrials.gov 提取详细的试验结果数据（例如，总生存期（月）、p 值等）。"
+msgstr "**描述**\\ ：根据临床试验注册号（NCT ID）从 clinicaltrials.gov 提取详细的试验结果数据（例如，总生存期（月）、p 值等）。"
 
 #: ../../tools/clinicaltrials_gov_tools.rst:68 c4889f355ed7450fa44507028d26a81e
 msgid ""
@@ -223,7 +223,7 @@ msgid ""
 "check. By default, the value is set to 'primary', i.e. the tool will "
 "extract all primary outcome results."
 msgstr ""
-"``outcome_measure``（字符串）（可选）要提取的结果指标。示例值包括“primary”（仅主要结果）、“secondary”（仅次要结果）、“all”（所有结果），或特定指标名称，例如“survival”（生存）、“overall"
+"``outcome_measure``\\ （字符串）（可选）要提取的结果指标。示例值包括“primary”（仅主要结果）、“secondary”（仅次要结果）、“all”（所有结果），或特定指标名称，例如“survival”（生存）、“overall"
 " "
 "survival”（总体生存）。对于特定指标名称，只要输入部分匹配其标题或描述（不区分大小写），结果指标就会被匹配。建议在获取结果指标概览（“primary”）后查询特定指标名称。如果查询特定指标名称未返回任何结果，应将此参数设置为“primary”以进行检查。默认情况下，该值设置为“primary”，即工具将提取所有主要结果指标。"
 
@@ -231,7 +231,7 @@ msgstr ""
 msgid ""
 "**get_clinical_trial_conditions_and_interventions** (Type: "
 "ClinicalTrialsDetailsTool)"
-msgstr "**get_clinical_trial_conditions_and_interventions**（类型：ClinicalTrialsDetailsTool）"
+msgstr "**get_clinical_trial_conditions_and_interventions**\\ （类型：ClinicalTrialsDetailsTool）"
 
 #: ../../tools/clinicaltrials_gov_tools.rst:87 a1a8141cbb4745f58095ac8eaecb6c41
 msgid ""
@@ -252,18 +252,18 @@ msgid ""
 "**Description**: Retrieves the list of conditions or diseases and the "
 "interventions and arm groups that the clinical trials are focused on, "
 "using their NCT IDs."
-msgstr "**描述**：根据临床试验的NCT编号，检索试验所关注的疾病或病症列表，以及相关的干预措施和试验组信息。"
+msgstr "**描述**\\ ：根据临床试验的NCT编号，检索试验所关注的疾病或病症列表，以及相关的干预措施和试验组信息。"
 
 #: ../../tools/clinicaltrials_gov_tools.rst:102
 #: 9ce320deef234e6ea6576c3604f52c5f
 #, fuzzy
 msgid "``condition_and_intervention`` (string) (required) Placeholder."
-msgstr "``condition_and_intervention``（字符串）（可选）占位符。"
+msgstr "``condition_and_intervention``\\ （字符串）（可选）占位符。"
 
 #: ../../tools/clinicaltrials_gov_tools.rst:120
 #: 6d2cb6e92b4540a28adb337207b6ab3f
 msgid "**get_clinical_trial_descriptions** (Type: ClinicalTrialsDetailsTool)"
-msgstr "**get_clinical_trial_descriptions**（类型：ClinicalTrialsDetailsTool）"
+msgstr "**get_clinical_trial_descriptions**\\ （类型：ClinicalTrialsDetailsTool）"
 
 #: ../../tools/clinicaltrials_gov_tools.rst:122
 #: aad935ac399e45efb5824235a7439dbf
@@ -286,7 +286,7 @@ msgstr "**名称**: ``get_clinical_trial_descriptions``"
 msgid ""
 "**Description**: Retrieves detailed identification information for "
 "trials, including titles, phases, and descriptions, using their NCT IDs."
-msgstr "**描述**：根据试验的 NCT ID 获取详细的识别信息，包括标题、阶段和描述。"
+msgstr "**描述**\\ ：根据试验的 NCT ID 获取详细的识别信息，包括标题、阶段和描述。"
 
 #: ../../tools/clinicaltrials_gov_tools.rst:137
 #: 8d85216bbe4043c4b38cc370e773fdbb
@@ -296,7 +296,7 @@ msgid ""
 " Options are 'brief' for brief descriptions or 'full' for full "
 "descriptions."
 msgstr ""
-"``description_type``（字符串）（可选）指定要检索的信息类型。选项包括 'brief' 表示简要描述，或 'full' "
+"``description_type``\\ （字符串）（可选）指定要检索的信息类型。选项包括 'brief' 表示简要描述，或 'full' "
 "表示完整描述。"
 
 #: ../../tools/clinicaltrials_gov_tools.rst:155
@@ -304,7 +304,7 @@ msgstr ""
 msgid ""
 "**get_clinical_trial_eligibility_criteria** (Type: "
 "ClinicalTrialsDetailsTool)"
-msgstr "**get_clinical_trial_eligibility_criteria**（类型：ClinicalTrialsDetailsTool）"
+msgstr "**get_clinical_trial_eligibility_criteria**\\ （类型：ClinicalTrialsDetailsTool）"
 
 #: ../../tools/clinicaltrials_gov_tools.rst:157
 #: 428e2f878476496f83d5f30bd21dd135
@@ -327,18 +327,18 @@ msgstr "**名称**: ``get_clinical_trial_eligibility_criteria``"
 msgid ""
 "**Description**: Retrieves the eligibility criteria for the clinical "
 "trials, using their NCT IDs."
-msgstr "**描述**：根据临床试验的 NCT ID 获取其资格标准。"
+msgstr "**描述**\\ ：根据临床试验的 NCT ID 获取其资格标准。"
 
 #: ../../tools/clinicaltrials_gov_tools.rst:172
 #: dbeb2adce2fd4fcbad17bec99337f828
 #, fuzzy
 msgid "``eligibility_criteria`` (string) (required) Placeholder."
-msgstr "``eligibility_criteria``（字符串）（可选）占位符。"
+msgstr "``eligibility_criteria``\\ （字符串）（可选）占位符。"
 
 #: ../../tools/clinicaltrials_gov_tools.rst:190
 #: 7f4e9c135fb54954a6754694a996c50c
 msgid "**get_clinical_trial_locations** (Type: ClinicalTrialsDetailsTool)"
-msgstr "**get_clinical_trial_locations**（类型：ClinicalTrialsDetailsTool）"
+msgstr "**get_clinical_trial_locations**\\ （类型：ClinicalTrialsDetailsTool）"
 
 #: ../../tools/clinicaltrials_gov_tools.rst:192
 #: b622d8463c984fbe85788384e885b41a
@@ -361,18 +361,18 @@ msgstr "**名称**: ``get_clinical_trial_locations``"
 msgid ""
 "**Description**: Retrieves the locations where the clinical trials are "
 "being conducted, using their NCT IDs."
-msgstr "**描述**：根据NCT编号获取临床试验的开展地点。"
+msgstr "**描述**\\ ：根据NCT编号获取临床试验的开展地点。"
 
 #: ../../tools/clinicaltrials_gov_tools.rst:207
 #: 45d093aed70946c580f2a1ac91cfe127
 #, fuzzy
 msgid "``location`` (string) (required) Placeholder."
-msgstr "``location``（字符串）（可选）占位符。"
+msgstr "``location``\\ （字符串）（可选）占位符。"
 
 #: ../../tools/clinicaltrials_gov_tools.rst:225
 #: 5c6e63d211c94635b99af478fb85c956
 msgid "**get_clinical_trial_outcome_measures** (Type: ClinicalTrialsDetailsTool)"
-msgstr "**get_clinical_trial_outcome_measures**（类型：ClinicalTrialsDetailsTool）"
+msgstr "**get_clinical_trial_outcome_measures**\\ （类型：ClinicalTrialsDetailsTool）"
 
 #: ../../tools/clinicaltrials_gov_tools.rst:227
 #: 79948708c82645229813f3d9e81e455e
@@ -395,7 +395,7 @@ msgstr "**名称**: ``get_clinical_trial_outcome_measures``"
 msgid ""
 "**Description**: Retrieves the outcome measures for the clinical trials, "
 "using their NCT IDs."
-msgstr "**描述**：使用临床试验的NCT编号检索其结果指标。"
+msgstr "**描述**\\ ：使用临床试验的NCT编号检索其结果指标。"
 
 #: ../../tools/clinicaltrials_gov_tools.rst:242
 #: 80154e1a79304082a15139c4d062f946
@@ -404,13 +404,13 @@ msgid ""
 "primary, secondary, or all outcome measures. Options are 'primary', "
 "'secondary', or 'all'. Default is 'primary'."
 msgstr ""
-"``outcome_measures``（字符串）（可选）决定是否检索主要、次要或所有结局指标。选项包括 "
+"``outcome_measures``\\ （字符串）（可选）决定是否检索主要、次要或所有结局指标。选项包括 "
 "'primary'、'secondary' 或 'all'。默认值为 'primary'。"
 
 #: ../../tools/clinicaltrials_gov_tools.rst:259
 #: bb2cd51763354a8b8891cd389d028664
 msgid "**get_clinical_trial_references** (Type: ClinicalTrialsDetailsTool)"
-msgstr "**get_clinical_trial_references**（类型：ClinicalTrialsDetailsTool）"
+msgstr "**get_clinical_trial_references**\\ （类型：ClinicalTrialsDetailsTool）"
 
 #: ../../tools/clinicaltrials_gov_tools.rst:261
 #: 9218c7655768430aac4543dd5153f865
@@ -426,25 +426,25 @@ msgstr "get_clinical_trial_references 工具规格说明"
 #: ../../tools/clinicaltrials_gov_tools.rst:267
 #: c3070d5e33ef4137b1d0d838910bac7c
 msgid "**Name**: ``get_clinical_trial_references``"
-msgstr "**名称**：``get_clinical_trial_references``"
+msgstr "**名称**\\ ：``get_clinical_trial_references``"
 
 #: ../../tools/clinicaltrials_gov_tools.rst:269
 #: 24a85753c6244335970639b70e13147d
 msgid ""
 "**Description**: Retrieves the references (if any) for the clinical "
 "trials, using their NCT IDs."
-msgstr "**描述**：使用临床试验的 NCT ID 检索其参考文献（如有）。"
+msgstr "**描述**\\ ：使用临床试验的 NCT ID 检索其参考文献（如有）。"
 
 #: ../../tools/clinicaltrials_gov_tools.rst:276
 #: e8d0476923d445cd85ddc20f2cd180d4
 #, fuzzy
 msgid "``references`` (string) (required) Placeholder."
-msgstr "``references``（字符串）（可选）占位符。"
+msgstr "``references``\\ （字符串）（可选）占位符。"
 
 #: ../../tools/clinicaltrials_gov_tools.rst:294
 #: 7e0a56bd0d5b43ad819c6a065a228a19
 msgid "**get_clinical_trial_status_and_dates** (Type: ClinicalTrialsDetailsTool)"
-msgstr "**get_clinical_trial_status_and_dates**（类型：ClinicalTrialsDetailsTool）"
+msgstr "**get_clinical_trial_status_and_dates**\\ （类型：ClinicalTrialsDetailsTool）"
 
 #: ../../tools/clinicaltrials_gov_tools.rst:296
 #: 8253b36d487c4dbba559ee410f3d222a
@@ -460,25 +460,25 @@ msgstr "get_clinical_trial_status_and_dates 工具规格说明"
 #: ../../tools/clinicaltrials_gov_tools.rst:302
 #: ad7fe8881f184749ad67822ee74bc57b
 msgid "**Name**: ``get_clinical_trial_status_and_dates``"
-msgstr "**名称**：``get_clinical_trial_status_and_dates``"
+msgstr "**名称**\\ ：``get_clinical_trial_status_and_dates``"
 
 #: ../../tools/clinicaltrials_gov_tools.rst:304
 #: 79d3697ce6b14f329385ced362fc9669
 msgid ""
 "**Description**: Retrieves trial status and start and completion dates, "
 "using their NCT IDs."
-msgstr "**描述**：使用其 NCT ID 检索试验状态及开始和完成日期。"
+msgstr "**描述**\\ ：使用其 NCT ID 检索试验状态及开始和完成日期。"
 
 #: ../../tools/clinicaltrials_gov_tools.rst:311
 #: a30b939edef144bb86b184486fb285c6
 #, fuzzy
 msgid "``status_and_date`` (string) (required) Placeholder."
-msgstr "``status_and_date``（字符串）（可选）占位符。"
+msgstr "``status_and_date``\\ （字符串）（可选）占位符。"
 
 #: ../../tools/clinicaltrials_gov_tools.rst:329
 #: d0e992eb5cc5439da710c13955100ebf
 msgid "**search_clinical_trials** (Type: ClinicalTrialsSearchTool)"
-msgstr "**search_clinical_trials**（类型：ClinicalTrialsSearchTool）"
+msgstr "**search_clinical_trials**\\ （类型：ClinicalTrialsSearchTool）"
 
 #: ../../tools/clinicaltrials_gov_tools.rst:331
 #: d2b49dab1f1d427ea1ef98c205ebbf41
@@ -494,12 +494,12 @@ msgstr "search_clinical_trials 工具规格说明"
 #: ../../tools/clinicaltrials_gov_tools.rst:337
 #: 2f9cf9ecfe4d44f281a978b2b5085a74
 msgid "**Name**: ``search_clinical_trials``"
-msgstr "**名称**：``search_clinical_trials``"
+msgstr "**名称**\\ ：``search_clinical_trials``"
 
 #: ../../tools/clinicaltrials_gov_tools.rst:338
 #: 81b6160955f04f2083f3b167535450b0
 msgid "**Type**: ``ClinicalTrialsSearchTool``"
-msgstr "**类型**：``ClinicalTrialsSearchTool``"
+msgstr "**类型**\\ ：``ClinicalTrialsSearchTool``"
 
 #: ../../tools/clinicaltrials_gov_tools.rst:339
 #: 19656a167f9b4a0ea3ed27fe1085b98d
@@ -517,7 +517,7 @@ msgid ""
 "next query. Note that currently the search is limited to trials beyond "
 "phase 1."
 msgstr ""
-"**描述**：根据标题、疾病状况、干预措施、结局指标和状态，在 clinicaltrials.gov 上搜索注册的临床试验。返回包含每个试验的 "
+"**描述**\\ ：根据标题、疾病状况、干预措施、结局指标和状态，在 clinicaltrials.gov 上搜索注册的临床试验。返回包含每个试验的 "
 "NCT ID 及描述的分页研究列表。您可以使用这些 NCT ID，调用 'get_clinical_trials_*' "
 "工具获取特定研究中具体方案字段的详细信息，或使用 'extract_clinical_trials_efficacy/safety' "
 "工具获取特定研究的疗效或不良事件结果。若需查看下一页结果，可将本工具上一次输出中的 'nextPageToken' 值作为下一次查询的 "
@@ -530,7 +530,7 @@ msgid ""
 "Essie expression syntax (e.g., 'lung cancer', '(head OR neck) AND pain "
 "AND NOT \"back pain\"')."
 msgstr ""
-"``condition``（字符串）（可选） 使用 Essie 表达式语法查询病症或疾病（例如，'lung cancer'，'(head OR "
+"``condition``\\ （字符串）（可选） 使用 Essie 表达式语法查询病症或疾病（例如，'lung cancer'，'(head OR "
 "neck) AND pain AND NOT \"back pain\"'）。"
 
 #: ../../tools/clinicaltrials_gov_tools.rst:346
@@ -540,7 +540,7 @@ msgid ""
 "using Essie expression syntax (e.g., 'chemotherapy', 'immunotherapy', "
 "'olaparib', 'combination therapy')."
 msgstr ""
-"``intervention``（字符串）（可选） 使用 Essie "
+"``intervention``\\ （字符串）（可选） 使用 Essie "
 "表达式语法查询干预/治疗（例如，‘化疗’、‘免疫治疗’、‘奥拉帕利’、‘联合治疗’）。"
 
 #: ../../tools/clinicaltrials_gov_tools.rst:349
@@ -553,7 +553,7 @@ msgid ""
 " to search for all other protocol fields, including but not limited to "
 "title, outcome measures, status, phase, location, etc."
 msgstr ""
-"``query_term``（字符串）（可选） "
+"``query_term``\\ （字符串）（可选） "
 "使用Essie表达式语法查询“其他术语”（例如，'combination'、'AREA[LastUpdatePostDate]RANGE[2023-01-15,MAX]'、'Phase"
 " II'）。可用于搜索所有其他协议字段，包括但不限于标题、结果指标、状态、阶段、地点等。"
 
@@ -562,7 +562,7 @@ msgstr ""
 msgid ""
 "``pageSize`` (integer) (optional) Maximum number of studies to return per"
 " page (default 10, max 1000)."
-msgstr "``pageSize``（整数）（可选）每页返回的最大研究数量（默认值为10，最大值为1000）。"
+msgstr "``pageSize``\\ （整数）（可选）每页返回的最大研究数量（默认值为10，最大值为1000）。"
 
 #: ../../tools/clinicaltrials_gov_tools.rst:355
 #: c33d6d55bfba4307b856e91365634d90
@@ -574,8 +574,8 @@ msgid ""
 " nextPageToken. This token can then be used as a parameter in the "
 "subsequent API request to retrieve the next set of data."
 msgstr ""
-"``pageToken``（字符串）（可选）用于获取下一页结果的令牌，取自前一次响应中的 `nextPageToken` "
-"字段。首次请求时无需指定该参数。当您首次调用支持分页的 API 时，响应中会包含一个 `nextPageToken`。该令牌可作为后续 API "
+"``pageToken``\\ （字符串）（可选）用于获取下一页结果的令牌，取自前一次响应中的 `nextPageToken` "
+"字段。首次请求时无需指定该参数。当您首次调用支持分页的 API 时，响应中会包含一个 `nextPageToken`\\ 。该令牌可作为后续 API "
 "请求的参数，用于获取下一批数据。"
 
 #: ../../tools/clinicaltrials_gov_tools.rst:372

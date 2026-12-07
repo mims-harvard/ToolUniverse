@@ -1,0 +1,98 @@
+name: A tool or skill problem or suggestion
+description: A ToolUniverse tool or skill failed, returned a wrong answer, does not match its own description, or could be improved.
+title: "<tool or skill>: <what went wrong>"
+labels: ["tool"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Before filing:** most tool failures are not defects here. A rate
+        limit, an anti-bot wall, an upstream outage, a missing API key or a
+        rejected argument are not ours to fix, and an issue for one of those
+        will be closed without a change.
+
+        `ToolUniverse_report_problem` tells you which kind you have and fills
+        this form in for you:
+
+        ```
+        tu report <tool name>            # reproduces the call and classifies it
+        tu report --skill <skill name>   # feedback about a skill
+        tu report <tool> --kind suggestion --note "..."   # an improvement idea
+        ```
+
+        A suggestion (a tool or skill that works but is awkward or could be
+        better) is welcome too -- it skips the "is this a defect" check and
+        goes straight to a report, as long as you describe it.
+
+        or from an agent:
+
+        ```python
+        tu.run({"name": "ToolUniverse_report_problem",
+                "arguments": {"tool_name": "<tool>", "failure": result}})
+        ```
+
+        It masks credentials, email addresses and home directories before it
+        builds the report. If you are pasting by hand, check for those
+        yourself — an issue is public.
+
+  - type: input
+    id: tool
+    attributes:
+      label: Tool or skill
+      description: >
+        The exact tool name (as `tu list` or `tu grep` prints it) or the skill
+        name. One subject per issue.
+      placeholder: UniProt_get_entry_by_accession
+    validations:
+      required: true
+
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What kind of problem is it?
+      options:
+        - It returned an error
+        - It succeeded and the answer is wrong
+        - The reply does not match the tool's declared return_schema
+        - The description, parameters or example are wrong
+        - A tool or skill works but is awkward or could be better (a suggestion)
+        - Something else
+    validations:
+      required: true
+
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: >
+        The call, what came back, and what the tool's own description led you
+        to expect instead. `ToolUniverse_report_problem` fills this with the
+        call, the reply, your version, platform and a fingerprint.
+      render: markdown
+    validations:
+      required: true
+
+  - type: input
+    id: fingerprint
+    attributes:
+      label: Fingerprint (optional)
+      description: >
+        The `fingerprint` from `ToolUniverse_report_problem`. It is stable
+        across callers, so it tells us whether this is the same failure
+        someone else already reported.
+      placeholder: a857e81b993d
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Please confirm
+      options:
+        - label: >
+            I checked that this is not a rate limit, an anti-bot wall, an
+            upstream outage, a missing API key, or an argument the tool
+            rejected before calling out.
+          required: true
+        - label: >
+            There are no credentials, API keys, access tokens or email
+            addresses in what I pasted.
+          required: true

@@ -29,9 +29,9 @@ msgid ""
 "**Configuration File**: ``opentarget_tools.json`` **Tool Type**: Local "
 "**Tools Count**: 53"
 msgstr ""
-"**配置文件**：``opentarget_tools.json``  \n"
-"**工具类型**：本地  \n"
-"**工具数量**：53"
+"**配置文件**\\ ：``opentarget_tools.json``  \n"
+"**工具类型**\\ ：本地  \n"
+"**工具数量**\\ ：53"
 
 #: ../../tools/opentarget_tools.rst:8 8303d34a7a6d4629b4431aa6f6778fd7
 msgid ""
@@ -45,7 +45,7 @@ msgstr "可用工具"
 
 #: ../../tools/opentarget_tools.rst:14 8b3b608fa6ba4801a02f198a9cdf6a34
 msgid "**OpenTargets_drug_pharmacogenomics_data** (Type: OpenTarget)"
-msgstr "**OpenTargets_药物药物基因组学数据**（类型：OpenTarget）"
+msgstr "**OpenTargets_药物药物基因组学数据**\\ （类型：OpenTarget）"
 
 #: ../../tools/opentarget_tools.rst:16 5ed2459020114c3aab25fa3488f722cb
 msgid ""
@@ -115,7 +115,7 @@ msgstr "**工具信息：**"
 
 #: ../../tools/opentarget_tools.rst:22 3141b8f2cf9d4bf0b9dd64c8ea751317
 msgid "**Name**: ``OpenTargets_drug_pharmacogenomics_data``"
-msgstr "**名称**：``OpenTargets_drug_pharmacogenomics_data``"
+msgstr "**名称**\\ ：``OpenTargets_drug_pharmacogenomics_data``"
 
 #: ../../tools/opentarget_tools.rst:23 ../../tools/opentarget_tools.rst:57
 #: ../../tools/opentarget_tools.rst:88 ../../tools/opentarget_tools.rst:119
@@ -169,13 +169,13 @@ msgstr "**名称**：``OpenTargets_drug_pharmacogenomics_data``"
 #: f21cb841428344e280ae9a0739ab3e76 f2f2f772c77841d68e930009f4baa093
 #: fcaf436257e14ae0be1232cdc0d7af32 fdafa04e688843df9bb7d33315b618ea
 msgid "**Type**: ``OpenTarget``"
-msgstr "**类型**：``OpenTarget``"
+msgstr "**类型**\\ ：``OpenTarget``"
 
 #: ../../tools/opentarget_tools.rst:24 08296c85319544f8b43c48c5e1a4f4b2
 msgid ""
 "**Description**: Retrieve pharmacogenomics data for a specific drug, "
 "including evidence levels and genotype annotations."
-msgstr "**描述**：检索特定药物的药物基因组学数据，包括证据级别和基因型注释。"
+msgstr "**描述**\\ ：检索特定药物的药物基因组学数据，包括证据级别和基因型注释。"
 
 #: ../../tools/opentarget_tools.rst:26 ../../tools/opentarget_tools.rst:60
 #: ../../tools/opentarget_tools.rst:91 ../../tools/opentarget_tools.rst:122
@@ -248,11 +248,11 @@ msgstr "**参数：**"
 #: ea5f73b239db4f4aa4897d5f3f55e689 eeef62516d554634b772e3b8abb03fa2
 #, fuzzy
 msgid "``chemblId`` (string) (required) The ChEMBL ID of the drug."
-msgstr "``chemblId``（字符串）（可选）药物的 ChEMBL ID。"
+msgstr "``chemblId``\\ （字符串）（可选）药物的 ChEMBL ID。"
 
 #: ../../tools/opentarget_tools.rst:31 2a338286ccd347b99f0f1c7b646e52e3
 msgid "``page`` (object) (optional) Pagination options."
-msgstr "``page``（对象）（可选）分页选项。"
+msgstr "``page``\\ （对象）（可选）分页选项。"
 
 #: ../../tools/opentarget_tools.rst:34 ../../tools/opentarget_tools.rst:65
 #: ../../tools/opentarget_tools.rst:96 ../../tools/opentarget_tools.rst:130
@@ -314,7 +314,7 @@ msgstr "**示例用法：**"
 msgid ""
 "**OpenTargets_get_approved_indications_by_drug_chemblId** (Type: "
 "OpenTarget)"
-msgstr "**OpenTargets_get_approved_indications_by_drug_chemblId**（类型：OpenTarget）"
+msgstr "**OpenTargets_get_approved_indications_by_drug_chemblId**\\ （类型：OpenTarget）"
 
 #: ../../tools/opentarget_tools.rst:50 4757edbf820842b3a5bcd7a1d4832cfd
 msgid ""
@@ -334,13 +334,13 @@ msgstr "**名称**: ``OpenTargets_get_approved_indications_by_drug_chemblId``"
 msgid ""
 "**Description**: Retrieve detailed information about multiple drugs using"
 " a list of ChEMBL IDs."
-msgstr "**描述**：使用一组 ChEMBL ID 检索多个药物的详细信息。"
+msgstr "**描述**\\ ：使用一组 ChEMBL ID 检索多个药物的详细信息。"
 
 #: ../../tools/opentarget_tools.rst:79 949e1839fe2045159bb1fcff481cbf3f
 msgid ""
 "**OpenTargets_get_associated_diseases_by_drug_chemblId** (Type: "
 "OpenTarget)"
-msgstr "**OpenTargets_get_associated_diseases_by_drug_chemblId**（类型：OpenTarget）"
+msgstr "**OpenTargets_get_associated_diseases_by_drug_chemblId**\\ （类型：OpenTarget）"
 
 #: ../../tools/opentarget_tools.rst:81 7fefd733a4e5481098fa88166a2f717a
 msgid ""
@@ -360,11 +360,11 @@ msgstr "**名称**: ``OpenTargets_get_associated_diseases_by_drug_chemblId``"
 msgid ""
 "**Description**: Retrieve the list of diseases associated with a specific"
 " drug chemblId based on clinical trial data or post-marketed drugs."
-msgstr "**描述**：根据临床试验数据或上市后药物信息，检索与特定药物的 chemblId 相关的疾病列表。"
+msgstr "**描述**\\ ：根据临床试验数据或上市后药物信息，检索与特定药物的 chemblId 相关的疾病列表。"
 
 #: ../../tools/opentarget_tools.rst:110 eaa72ecf026a481b9c475c51be153996
 msgid "**OpenTargets_get_associated_drugs_by_disease_efoId** (Type: OpenTarget)"
-msgstr "**OpenTargets_get_associated_drugs_by_disease_efoId**（类型：OpenTarget）"
+msgstr "**OpenTargets_get_associated_drugs_by_disease_efoId**\\ （类型：OpenTarget）"
 
 #: ../../tools/opentarget_tools.rst:112 ea273bbc32f14ed793fec2acb2c4df35
 msgid "Retrieve known drugs associated with a specific disease by disease efoId."
@@ -382,7 +382,7 @@ msgstr "**名称**: ``OpenTargets_get_associated_drugs_by_disease_efoId``"
 msgid ""
 "**Description**: Retrieve known drugs associated with a specific disease "
 "by disease efoId."
-msgstr "**描述**：通过疾病的 efoId 检索与特定疾病相关的已知药物。"
+msgstr "**描述**\\ ：通过疾病的 efoId 检索与特定疾病相关的已知药物。"
 
 #: ../../tools/opentarget_tools.rst:124 ../../tools/opentarget_tools.rst:352
 #: ../../tools/opentarget_tools.rst:383 ../../tools/opentarget_tools.rst:414
@@ -394,20 +394,20 @@ msgstr "**描述**：通过疾病的 efoId 检索与特定疾病相关的已知�
 #: e4024e35e5bb4213840557208db24757 eb2916b050f44f74a30d4279053bd288
 #, fuzzy
 msgid "``efoId`` (string) (required) The EFO ID of the disease."
-msgstr "``efoId``（字符串）（可选）疾病的 EFO 编号。"
+msgstr "``efoId``\\ （字符串）（可选）疾病的 EFO 编号。"
 
 #: ../../tools/opentarget_tools.rst:127 e1c4cae761c440eb872af7ecc2342d6f
 #, fuzzy
 msgid ""
 "``size`` (integer) (required) Number of entries to fetch, recomanding a "
 "large number to avoid missing drugs."
-msgstr "``size``（整数）（可选）要获取的条目数量，建议设置较大数值以避免遗漏药物。"
+msgstr "``size``\\ （整数）（可选）要获取的条目数量，建议设置较大数值以避免遗漏药物。"
 
 #: ../../tools/opentarget_tools.rst:145 40ff9bffe6134ccab55247b6738fe23c
 msgid ""
 "**OpenTargets_get_associated_drugs_by_target_ensemblID** (Type: "
 "OpenTarget)"
-msgstr "**OpenTargets_通过目标EnsemblID获取相关药物**（类型：OpenTarget）"
+msgstr "**OpenTargets_通过目标EnsemblID获取相关药物**\\ （类型：OpenTarget）"
 
 #: ../../tools/opentarget_tools.rst:147 6649a4f0a91a46b6bac21aaaf9e46f6b
 msgid ""
@@ -421,14 +421,14 @@ msgstr "OpenTargets_get_associated_drugs_by_target_ensemblID 工具规格说明"
 
 #: ../../tools/opentarget_tools.rst:153 1984d4db04ac4852bcc9a4e28cc8b476
 msgid "**Name**: ``OpenTargets_get_associated_drugs_by_target_ensemblID``"
-msgstr "**名称**：``OpenTargets_get_associated_drugs_by_target_ensemblID``"
+msgstr "**名称**\\ ：``OpenTargets_get_associated_drugs_by_target_ensemblID``"
 
 #: ../../tools/opentarget_tools.rst:155 9d25b6396a1f46c292089bc869cd41b9
 msgid ""
 "**Description**: Get known drugs and information (e.g. id, name, MoA) "
 "associated with a specific target ensemblID, including clinical trial "
 "phase and mechanism of action of the drugs."
-msgstr "**描述**：获取与特定靶点ensemblID相关的已知药物及其信息（例如ID、名称、作用机制），包括药物的临床试验阶段和作用机制。"
+msgstr "**描述**\\ ：获取与特定靶点ensemblID相关的已知药物及其信息（例如ID、名称、作用机制），包括药物的临床试验阶段和作用机制。"
 
 #: ../../tools/opentarget_tools.rst:159 ../../tools/opentarget_tools.rst:290
 #: ../../tools/opentarget_tools.rst:1292 ../../tools/opentarget_tools.rst:1323
@@ -440,22 +440,22 @@ msgstr "**描述**：获取与特定靶点ensemblID相关的已知药物及其�
 #: af8d46981e7945729425dd3583a671c0 d3af5c16adda4926818884afa5974ebe
 #, fuzzy
 msgid "``ensemblId`` (string) (required) The Ensembl ID of the target."
-msgstr "``ensemblId``（字符串）（可选）目标的Ensembl ID。"
+msgstr "``ensemblId``\\ （字符串）（可选）目标的Ensembl ID。"
 
 #: ../../tools/opentarget_tools.rst:162 2281dc58c3f14cd6a2ada0bda4373f5c
 #, fuzzy
 msgid "``size`` (integer) (required) Number of entries to fetch."
-msgstr "``size``（整数）（可选）要获取的条目数量。"
+msgstr "``size``\\ （整数）（可选）要获取的条目数量。"
 
 #: ../../tools/opentarget_tools.rst:165 693c4fd7e6a94f9290d5fd8b93dc8e83
 msgid "``cursor`` (string) (optional) Cursor for pagination."
-msgstr "``cursor``（字符串）（可选）用于分页的游标。"
+msgstr "``cursor``\\ （字符串）（可选）用于分页的游标。"
 
 #: ../../tools/opentarget_tools.rst:183 10003c68e36041808ba52e19b7063720
 msgid ""
 "**OpenTargets_get_associated_phenotypes_by_disease_efoId** (Type: "
 "OpenTarget)"
-msgstr "**OpenTargets_根据疾病EFO ID获取相关表型**（类型：OpenTarget）"
+msgstr "**OpenTargets_根据疾病EFO ID获取相关表型**\\ （类型：OpenTarget）"
 
 #: ../../tools/opentarget_tools.rst:185 ee1ea3a3a0484dbf96e7ddd894c3ce72
 msgid "Find HPO phenotypes asosciated with the specified disease efoId."
@@ -467,24 +467,24 @@ msgstr "OpenTargets_根据疾病EFO ID获取相关表型工具规范"
 
 #: ../../tools/opentarget_tools.rst:191 555961e1fc754d2599afdadcd72fec80
 msgid "**Name**: ``OpenTargets_get_associated_phenotypes_by_disease_efoId``"
-msgstr "**名称**：``OpenTargets_get_associated_phenotypes_by_disease_efoId``"
+msgstr "**名称**\\ ：``OpenTargets_get_associated_phenotypes_by_disease_efoId``"
 
 #: ../../tools/opentarget_tools.rst:193 0ae9cd260b4f4acca9960013d3ba99ce
 msgid ""
 "**Description**: Find HPO phenotypes asosciated with the specified "
 "disease efoId."
-msgstr "**描述**：查找与指定疾病 efoId 相关的 HPO 表型。"
+msgstr "**描述**\\ ：查找与指定疾病 efoId 相关的 HPO 表型。"
 
 #: ../../tools/opentarget_tools.rst:197 ../../tools/opentarget_tools.rst:228
 #: ../../tools/opentarget_tools.rst:1735 e0540c03768c418cb137b90ea2bd5b5e
 #: e1daa54a9014457c8459fd5ea31ecb03 fd04883b29d54ad6a2af84a1e7f8ede4
 #, fuzzy
 msgid "``efoId`` (string) (required) The efoId of a disease or phenotype."
-msgstr "``efoId``（字符串）（可选）疾病或表型的 efoId。"
+msgstr "``efoId``\\ （字符串）（可选）疾病或表型的 efoId。"
 
 #: ../../tools/opentarget_tools.rst:214 75e16cf335c74f6f9239200719cba8e6
 msgid "**OpenTargets_get_associated_targets_by_disease_efoId** (Type: OpenTarget)"
-msgstr "**OpenTargets_get_associated_targets_by_disease_efoId**（类型：OpenTarget）"
+msgstr "**OpenTargets_get_associated_targets_by_disease_efoId**\\ （类型：OpenTarget）"
 
 #: ../../tools/opentarget_tools.rst:216 05dc77241b5f4c459c6a410f90225527
 msgid ""
@@ -498,17 +498,17 @@ msgstr "OpenTargets_通过疾病EFO ID获取相关靶点工具规格说明"
 
 #: ../../tools/opentarget_tools.rst:222 ff1fbcb332114b46b206840d71dd415f
 msgid "**Name**: ``OpenTargets_get_associated_targets_by_disease_efoId``"
-msgstr "**名称**：``OpenTargets_get_associated_targets_by_disease_efoId``"
+msgstr "**名称**\\ ：``OpenTargets_get_associated_targets_by_disease_efoId``"
 
 #: ../../tools/opentarget_tools.rst:224 5dfe487279624ca3bdd88cb94ced1c72
 msgid ""
 "**Description**: Find targets associated with a specific disease or "
 "phenotype based on efoId."
-msgstr "**描述**：根据 efoId 查找与特定疾病或表型相关的靶点。"
+msgstr "**描述**\\ ：根据 efoId 查找与特定疾病或表型相关的靶点。"
 
 #: ../../tools/opentarget_tools.rst:245 4358e2de597f4c5e9f8355c6941425ec
 msgid "**OpenTargets_get_associated_targets_by_drug_chemblId** (Type: OpenTarget)"
-msgstr "**OpenTargets_get_associated_targets_by_drug_chemblId**（类型：OpenTarget）"
+msgstr "**OpenTargets_get_associated_targets_by_drug_chemblId**\\ （类型：OpenTarget）"
 
 #: ../../tools/opentarget_tools.rst:247 cc89515199f7474a809ab98e6e3ad8de
 msgid ""
@@ -522,19 +522,19 @@ msgstr "OpenTargets_get_associated_targets_by_drug_chemblId 工具规格说明"
 
 #: ../../tools/opentarget_tools.rst:253 b993e411835c4f778e1bc6f463548b6f
 msgid "**Name**: ``OpenTargets_get_associated_targets_by_drug_chemblId``"
-msgstr "**名称**：``OpenTargets_get_associated_targets_by_drug_chemblId``"
+msgstr "**名称**\\ ：``OpenTargets_get_associated_targets_by_drug_chemblId``"
 
 #: ../../tools/opentarget_tools.rst:255 50fb76e8777a496191a1065759d4cf02
 msgid ""
 "**Description**: Retrieve the list of targets linked to a specific drug "
 "chemblId based on its mechanism of action."
-msgstr "**描述**：根据药物的作用机制，检索与特定药物 chemblId 相关联的靶点列表。"
+msgstr "**描述**\\ ：根据药物的作用机制，检索与特定药物 chemblId 相关联的靶点列表。"
 
 #: ../../tools/opentarget_tools.rst:276 4e773779045e4a8882511e0e4a8df457
 msgid ""
 "**OpenTargets_get_biological_mouse_models_by_ensemblID** (Type: "
 "OpenTarget)"
-msgstr "**OpenTargets_get_biological_mouse_models_by_ensemblID**（类型：OpenTarget）"
+msgstr "**OpenTargets_get_biological_mouse_models_by_ensemblID**\\ （类型：OpenTarget）"
 
 #: ../../tools/opentarget_tools.rst:278 102d1dffb4764e2d963418b84f6c170f
 msgid ""
@@ -548,17 +548,17 @@ msgstr "OpenTargets_get_biological_mouse_models_by_ensemblID 工具规格说明"
 
 #: ../../tools/opentarget_tools.rst:284 331b0f0f6eee4174a03f5660fcc43bc0
 msgid "**Name**: ``OpenTargets_get_biological_mouse_models_by_ensemblID``"
-msgstr "**名称**：``OpenTargets_get_biological_mouse_models_by_ensemblID``"
+msgstr "**名称**\\ ：``OpenTargets_get_biological_mouse_models_by_ensemblID``"
 
 #: ../../tools/opentarget_tools.rst:286 bb242028e4434490a2fe187d3a3b6ef5
 msgid ""
 "**Description**: Retrieve biological mouse models, including allelic "
 "compositions and genetic backgrounds, for a specific target."
-msgstr "**描述**：检索生物小鼠模型，包括等位基因组成和遗传背景，针对特定靶标。"
+msgstr "**描述**\\ ：检索生物小鼠模型，包括等位基因组成和遗传背景，针对特定靶标。"
 
 #: ../../tools/opentarget_tools.rst:307 e9b977d6a74040dba054220731a67e52
 msgid "**OpenTargets_get_chemical_probes_by_target_ensemblID** (Type: OpenTarget)"
-msgstr "**OpenTargets_通过目标Ensembl ID获取化学探针**（类型：OpenTarget）"
+msgstr "**OpenTargets_通过目标Ensembl ID获取化学探针**\\ （类型：OpenTarget）"
 
 #: ../../tools/opentarget_tools.rst:309 b6b42cae4a3f4b3780487978a64ebeb8
 msgid ""
@@ -572,24 +572,24 @@ msgstr "OpenTargets_get_chemical_probes_by_target_ensemblID 工具规格说明"
 
 #: ../../tools/opentarget_tools.rst:315 e17232c7419347188d5b07c104b1bf23
 msgid "**Name**: ``OpenTargets_get_chemical_probes_by_target_ensemblID``"
-msgstr "**名称**：``OpenTargets_get_chemical_probes_by_target_ensemblID``"
+msgstr "**名称**\\ ：``OpenTargets_get_chemical_probes_by_target_ensemblID``"
 
 #: ../../tools/opentarget_tools.rst:317 a97fb06b563a49cdb762dc0e34b733fb
 msgid ""
 "**Description**: Retrieve chemical probes associated with a specific "
 "target using its ensemblID."
-msgstr "**描述**：使用目标的 ensemblID 检索与之相关的化学探针。"
+msgstr "**描述**\\ ：使用目标的 ensemblID 检索与之相关的化学探针。"
 
 #: ../../tools/opentarget_tools.rst:321 f0c67ec7d83148ea8e287ae5b2608932
 #, fuzzy
 msgid ""
 "``ensemblId`` (string) (required) The Ensembl ID of the target for which "
 "to retrieve chemical probes."
-msgstr "``ensemblId``（字符串）（可选）用于检索化学探针的目标的Ensembl ID。"
+msgstr "``ensemblId``\\ （字符串）（可选）用于检索化学探针的目标的Ensembl ID。"
 
 #: ../../tools/opentarget_tools.rst:338 0ee9da2fcef2421f8a940b42d1ebc4d6
 msgid "**OpenTargets_get_disease_ancestors_parents_by_efoId** (Type: OpenTarget)"
-msgstr "**OpenTargets_get_disease_ancestors_parents_by_efoId**（类型：OpenTarget）"
+msgstr "**OpenTargets_get_disease_ancestors_parents_by_efoId**\\ （类型：OpenTarget）"
 
 #: ../../tools/opentarget_tools.rst:340 306bd01904ff438a9ae436ec36544044
 msgid ""
@@ -603,19 +603,19 @@ msgstr "OpenTargets_get_disease_ancestors_parents_by_efoId 工具规格说明"
 
 #: ../../tools/opentarget_tools.rst:346 cb6f6ef52df64d2b890ea42ab3ab5961
 msgid "**Name**: ``OpenTargets_get_disease_ancestors_parents_by_efoId``"
-msgstr "**名称**：``OpenTargets_get_disease_ancestors_parents_by_efoId``"
+msgstr "**名称**\\ ：``OpenTargets_get_disease_ancestors_parents_by_efoId``"
 
 #: ../../tools/opentarget_tools.rst:348 4b0b83d653724f3f8d0554b72b21919d
 msgid ""
 "**Description**: Retrieve the disease ancestors and parents in the "
 "ontology using the disease EFO ID."
-msgstr "**描述**：使用疾病 EFO ID 检索本体中的疾病祖先和父节点。"
+msgstr "**描述**\\ ：使用疾病 EFO ID 检索本体中的疾病祖先和父节点。"
 
 #: ../../tools/opentarget_tools.rst:369 37564407c4704a68a08368c1a89817ea
 msgid ""
 "**OpenTargets_get_disease_descendants_children_by_efoId** (Type: "
 "OpenTarget)"
-msgstr "**OpenTargets_get_disease_descendants_children_by_efoId**（类型：OpenTarget）"
+msgstr "**OpenTargets_get_disease_descendants_children_by_efoId**\\ （类型：OpenTarget）"
 
 #: ../../tools/opentarget_tools.rst:371 df1190713e674c5ab39579582e38f967
 msgid ""
@@ -629,17 +629,17 @@ msgstr "OpenTargets_get_disease_descendants_children_by_efoId 工具规范"
 
 #: ../../tools/opentarget_tools.rst:377 f2858a4586dd46bdb20b1cf849efa555
 msgid "**Name**: ``OpenTargets_get_disease_descendants_children_by_efoId``"
-msgstr "**名称**：``OpenTargets_get_disease_descendants_children_by_efoId``"
+msgstr "**名称**\\ ：``OpenTargets_get_disease_descendants_children_by_efoId``"
 
 #: ../../tools/opentarget_tools.rst:379 f37f245f7ddc4a45ad87141ccceae0f5
 msgid ""
 "**Description**: Retrieve the disease descendants and children in the "
 "ontology using the disease EFO ID."
-msgstr "**描述**：使用疾病 EFO ID 检索本体中的疾病后代和子类。"
+msgstr "**描述**\\ ：使用疾病 EFO ID 检索本体中的疾病后代和子类。"
 
 #: ../../tools/opentarget_tools.rst:400 5f46599735514b699c22a62fe75ee5fe
 msgid "**OpenTargets_get_disease_description_by_efoId** (Type: OpenTarget)"
-msgstr "**OpenTargets_get_disease_description_by_efoId**（类型：OpenTarget）"
+msgstr "**OpenTargets_get_disease_description_by_efoId**\\ （类型：OpenTarget）"
 
 #: ../../tools/opentarget_tools.rst:402 8c3e16f52ab74d839406f24a06e5f3bc
 msgid ""
@@ -653,18 +653,18 @@ msgstr "OpenTargets_get_disease_description_by_efoId 工具规格说明"
 
 #: ../../tools/opentarget_tools.rst:408 df9662cbd0084614aea955c4a4ed384d
 msgid "**Name**: ``OpenTargets_get_disease_description_by_efoId``"
-msgstr "**名称**：``OpenTargets_get_disease_description_by_efoId``"
+msgstr "**名称**\\ ：``OpenTargets_get_disease_description_by_efoId``"
 
 #: ../../tools/opentarget_tools.rst:410 25da1c26052a4bccb1ab07f09c5c735a
 msgid ""
 "**Description**: Retrieve disease description, name, database cros "
 "references, obsolete terms, and whether it's a therapeutic area, all "
 "using the specified efoId."
-msgstr "**描述**：使用指定的 efoId 检索疾病描述、名称、数据库交叉引用、废弃术语及是否属于治疗领域。"
+msgstr "**描述**\\ ：使用指定的 efoId 检索疾病描述、名称、数据库交叉引用、废弃术语及是否属于治疗领域。"
 
 #: ../../tools/opentarget_tools.rst:431 e05e2330dce24cccb448bef717eb9731
 msgid "**OpenTargets_get_disease_id_description_by_name** (Type: OpenTarget)"
-msgstr "**OpenTargets_get_disease_id_description_by_name**（类型：OpenTarget）"
+msgstr "**OpenTargets_get_disease_id_description_by_name**\\ （类型：OpenTarget）"
 
 #: ../../tools/opentarget_tools.rst:433 b6bfaab84b06446e8492d1cc082a2509
 msgid "Retrieve the efoId and additional details of a disease based on its name."
@@ -676,22 +676,22 @@ msgstr "OpenTargets_get_disease_id_description_by_name 工具规范"
 
 #: ../../tools/opentarget_tools.rst:439 411977ff6a0c46828dd7440b8afbac7e
 msgid "**Name**: ``OpenTargets_get_disease_id_description_by_name``"
-msgstr "**名称**：``OpenTargets_get_disease_id_description_by_name``"
+msgstr "**名称**\\ ：``OpenTargets_get_disease_id_description_by_name``"
 
 #: ../../tools/opentarget_tools.rst:441 2470323318944130a502e3b00c2891f8
 msgid ""
 "**Description**: Retrieve the efoId and additional details of a disease "
 "based on its name."
-msgstr "**描述**：根据疾病名称检索其efoId及其他详细信息。"
+msgstr "**描述**\\ ：根据疾病名称检索其efoId及其他详细信息。"
 
 #: ../../tools/opentarget_tools.rst:445 eb659590fdba48ca9c90a861baa30b3e
 #, fuzzy
 msgid "``diseaseName`` (string) (required) The name of the disease to search for."
-msgstr "``diseaseName``（字符串）（可选）要搜索的疾病名称。"
+msgstr "``diseaseName``\\ （字符串）（可选）要搜索的疾病名称。"
 
 #: ../../tools/opentarget_tools.rst:462 599ecd81aec148dea4285f9d3e8d3842
 msgid "**OpenTargets_get_disease_locations_by_efoId** (Type: OpenTarget)"
-msgstr "**OpenTargets_get_disease_locations_by_efoId**（类型：OpenTarget）"
+msgstr "**OpenTargets_get_disease_locations_by_efoId**\\ （类型：OpenTarget）"
 
 #: ../../tools/opentarget_tools.rst:464 64845dac9fab417fbab88a2b3f0ac953
 msgid ""
@@ -705,17 +705,17 @@ msgstr "OpenTargets_get_disease_locations_by_efoId 工具规格说明"
 
 #: ../../tools/opentarget_tools.rst:470 dcab6e5677494f1d95b8de1d03cc9f66
 msgid "**Name**: ``OpenTargets_get_disease_locations_by_efoId``"
-msgstr "**名称**：``OpenTargets_get_disease_locations_by_efoId``"
+msgstr "**名称**\\ ：``OpenTargets_get_disease_locations_by_efoId``"
 
 #: ../../tools/opentarget_tools.rst:472 a7fcb30f61354c48af455b527b1e3f15
 msgid ""
 "**Description**: Retrieve the disease's direct location and indirect "
 "location disease terms and IDs using the disease EFO ID."
-msgstr "**描述**：使用疾病的 EFO ID 检索疾病的直接位置和间接位置的疾病术语及其 ID。"
+msgstr "**描述**\\ ：使用疾病的 EFO ID 检索疾病的直接位置和间接位置的疾病术语及其 ID。"
 
 #: ../../tools/opentarget_tools.rst:493 25ea7c4a91784861a1f796bbb796d9ba
 msgid "**OpenTargets_get_disease_synonyms_by_efoId** (Type: OpenTarget)"
-msgstr "**OpenTargets_get_disease_synonyms_by_efoId**（类型：OpenTarget）"
+msgstr "**OpenTargets_get_disease_synonyms_by_efoId**\\ （类型：OpenTarget）"
 
 #: ../../tools/opentarget_tools.rst:495 a8888c919d1f4d769790f3947f12d28a
 msgid "Retrieve disease synonyms by its EFO ID."
@@ -727,15 +727,15 @@ msgstr "OpenTargets_get_disease_synonyms_by_efoId 工具规格说明"
 
 #: ../../tools/opentarget_tools.rst:501 b07bc8d96c314b27aea02db37d6bbad3
 msgid "**Name**: ``OpenTargets_get_disease_synonyms_by_efoId``"
-msgstr "**名称**：``OpenTargets_get_disease_synonyms_by_efoId``"
+msgstr "**名称**\\ ：``OpenTargets_get_disease_synonyms_by_efoId``"
 
 #: ../../tools/opentarget_tools.rst:503 cee4652c7daa4636952ca404ca242b8c
 msgid "**Description**: Retrieve disease synonyms by its EFO ID."
-msgstr "**描述**：通过其 EFO ID 检索疾病同义词。"
+msgstr "**描述**\\ ：通过其 EFO ID 检索疾病同义词。"
 
 #: ../../tools/opentarget_tools.rst:524 2981791f63e44cb882b8b2006c3fd314
 msgid "**OpenTargets_get_disease_therapeutic_areas_by_efoId** (Type: OpenTarget)"
-msgstr "**OpenTargets_get_disease_therapeutic_areas_by_efoId**（类型：OpenTarget）"
+msgstr "**OpenTargets_get_disease_therapeutic_areas_by_efoId**\\ （类型：OpenTarget）"
 
 #: ../../tools/opentarget_tools.rst:526 0e29db9288334d969f0472caf78d3bca
 msgid "Retrieve the therapeutic areas associated with a specific disease efoId."
@@ -747,19 +747,19 @@ msgstr "OpenTargets_get_disease_therapeutic_areas_by_efoId 工具规格说明"
 
 #: ../../tools/opentarget_tools.rst:532 354d88b518eb4c69b030b8a7862fded7
 msgid "**Name**: ``OpenTargets_get_disease_therapeutic_areas_by_efoId``"
-msgstr "**名称**：``OpenTargets_get_disease_therapeutic_areas_by_efoId``"
+msgstr "**名称**\\ ：``OpenTargets_get_disease_therapeutic_areas_by_efoId``"
 
 #: ../../tools/opentarget_tools.rst:534 9768721fec0b4eefa651b1858fd2f8c5
 msgid ""
 "**Description**: Retrieve the therapeutic areas associated with a "
 "specific disease efoId."
-msgstr "**描述**：检索与特定疾病 efoId 相关的治疗领域。"
+msgstr "**描述**\\ ：检索与特定疾病 efoId 相关的治疗领域。"
 
 #: ../../tools/opentarget_tools.rst:555 f9bbaef4acbe4da88f886fb0ff1f0536
 msgid ""
 "**OpenTargets_get_diseases_phenotypes_by_target_ensembl** (Type: "
 "OpenTarget)"
-msgstr "**OpenTargets_通过目标Ensembl获取疾病表型**（类型：OpenTarget）"
+msgstr "**OpenTargets_通过目标Ensembl获取疾病表型**\\ （类型：OpenTarget）"
 
 #: ../../tools/opentarget_tools.rst:557 cfd0fae673684d53a577f36c45c8a0b9
 msgid ""
@@ -773,24 +773,24 @@ msgstr "OpenTargets_get_diseases_phenotypes_by_target_ensembl 工具规格说明
 
 #: ../../tools/opentarget_tools.rst:563 2edd8115e68e4ae1bda0aa2077174409
 msgid "**Name**: ``OpenTargets_get_diseases_phenotypes_by_target_ensembl``"
-msgstr "**名称**：``OpenTargets_get_diseases_phenotypes_by_target_ensembl``"
+msgstr "**名称**\\ ：``OpenTargets_get_diseases_phenotypes_by_target_ensembl``"
 
 #: ../../tools/opentarget_tools.rst:565 549914626a1d4e59a56fc2bacfee44e8
 msgid ""
 "**Description**: Find diseases or phenotypes associated with a specific "
 "target using ensemblId."
-msgstr "**描述**：使用 ensemblId 查找与特定靶点相关的疾病或表型。"
+msgstr "**描述**\\ ：使用 ensemblId 查找与特定靶点相关的疾病或表型。"
 
 #: ../../tools/opentarget_tools.rst:569 ../../tools/opentarget_tools.rst:1574
 #: ../../tools/opentarget_tools.rst:1738 38f692c5b09c4fe9a241ee265a697253
 #: b58dacfe6ad14527be166acc4908773e b66f701c052746e29aefa15d8a82d9b0
 #, fuzzy
 msgid "``ensemblId`` (string) (required) The ensemblId of a target."
-msgstr "``ensemblId``（字符串）（可选）目标的 ensemblId。"
+msgstr "``ensemblId``\\ （字符串）（可选）目标的 ensemblId。"
 
 #: ../../tools/opentarget_tools.rst:586 6282327d3d8d43ccab1687a4c26332a3
 msgid "**OpenTargets_get_drug_adverse_events_by_chemblId** (Type: OpenTarget)"
-msgstr "**OpenTargets_get_drug_adverse_events_by_chemblId**（类型：OpenTarget）"
+msgstr "**OpenTargets_get_drug_adverse_events_by_chemblId**\\ （类型：OpenTarget）"
 
 #: ../../tools/opentarget_tools.rst:588 136ff39058594e85b7bd9fb972e5a4de
 msgid "Retrieve significant adverse events reported for a specific drug chemblId."
@@ -802,21 +802,21 @@ msgstr "OpenTargets_get_drug_adverse_events_by_chemblId 工具规格说明"
 
 #: ../../tools/opentarget_tools.rst:594 ec8f8ca9a5ca478f9aebd3ff89f407db
 msgid "**Name**: ``OpenTargets_get_drug_adverse_events_by_chemblId``"
-msgstr "**名称**：``OpenTargets_get_drug_adverse_events_by_chemblId``"
+msgstr "**名称**\\ ：``OpenTargets_get_drug_adverse_events_by_chemblId``"
 
 #: ../../tools/opentarget_tools.rst:596 41991f42b41646229b06fa5d53e34d3c
 msgid ""
 "**Description**: Retrieve significant adverse events reported for a "
 "specific drug chemblId."
-msgstr "**描述**：检索针对特定药物 chemblId 报告的重要不良事件。"
+msgstr "**描述**\\ ：检索针对特定药物 chemblId 报告的重要不良事件。"
 
 #: ../../tools/opentarget_tools.rst:603 36d08020c8694c95ab50a235ed89a2b1
 msgid "``page`` (object) (optional) Pagination settings."
-msgstr "``page``（对象）（可选）分页设置。"
+msgstr "``page``\\ （对象）（可选）分页设置。"
 
 #: ../../tools/opentarget_tools.rst:620 876171816da64b7b8838c97bf4e15f20
 msgid "**OpenTargets_get_drug_approval_status_by_chemblId** (Type: OpenTarget)"
-msgstr "**OpenTargets_get_drug_approval_status_by_chemblId**（类型：OpenTarget）"
+msgstr "**OpenTargets_get_drug_approval_status_by_chemblId**\\ （类型：OpenTarget）"
 
 #: ../../tools/opentarget_tools.rst:622 2da67e2faf38416f8c4f0a45c196c84c
 msgid "Retrieve the approval status of a specific drug chemblId."
@@ -828,17 +828,17 @@ msgstr "OpenTargets_get_drug_approval_status_by_chemblId 工具规格说明"
 
 #: ../../tools/opentarget_tools.rst:628 f01ce51bbdd34898bfbf23f7b3dbaeea
 msgid "**Name**: ``OpenTargets_get_drug_approval_status_by_chemblId``"
-msgstr "**名称**：``OpenTargets_get_drug_approval_status_by_chemblId``"
+msgstr "**名称**\\ ：``OpenTargets_get_drug_approval_status_by_chemblId``"
 
 #: ../../tools/opentarget_tools.rst:630 68effa79125b4c09a92c8f63b776fc44
 msgid "**Description**: Retrieve the approval status of a specific drug chemblId."
-msgstr "**描述**：获取特定药物 chemblId 的审批状态。"
+msgstr "**描述**\\ ：获取特定药物 chemblId 的审批状态。"
 
 #: ../../tools/opentarget_tools.rst:651 f6be5bf3b8254bb1980e86ac317e73a6
 msgid ""
 "**OpenTargets_get_drug_chembId_by_generic_name** (Type: "
 "OpentargetToolDrugNameMatch)"
-msgstr "**OpenTargets_get_drug_chembId_by_generic_name**（类型：OpentargetToolDrugNameMatch）"
+msgstr "**OpenTargets_get_drug_chembId_by_generic_name**\\ （类型：OpentargetToolDrugNameMatch）"
 
 #: ../../tools/opentarget_tools.rst:653 ../../tools/opentarget_tools.rst:715
 #: 07da17a6d8c44b978d25a11c32b9cd2f 328c30fe36264346ad658691c988bf7f
@@ -851,30 +851,30 @@ msgstr "OpenTargets_get_drug_chembId_by_generic_name 工具规格说明"
 
 #: ../../tools/opentarget_tools.rst:659 3b82e271664d4769beeda2442916de24
 msgid "**Name**: ``OpenTargets_get_drug_chembId_by_generic_name``"
-msgstr "**名称**：``OpenTargets_get_drug_chembId_by_generic_name``"
+msgstr "**名称**\\ ：``OpenTargets_get_drug_chembId_by_generic_name``"
 
 #: ../../tools/opentarget_tools.rst:660 ../../tools/opentarget_tools.rst:722
 #: 288b6e9c8465464e815aaebaaa38077a fad9b6944a284680b70aa4f74c977591
 msgid "**Type**: ``OpentargetToolDrugNameMatch``"
-msgstr "**类型**：``OpentargetToolDrugNameMatch``"
+msgstr "**类型**\\ ：``OpentargetToolDrugNameMatch``"
 
 #: ../../tools/opentarget_tools.rst:661 ../../tools/opentarget_tools.rst:723
 #: 00745753268b4040b3eb5d29fbd6c59e 6f9abf3acc3842f49bf752ae97bba137
 msgid ""
 "**Description**: Fetch the drug chemblId and description based on the "
 "drug generic name."
-msgstr "**描述**：根据药物通用名获取药物的chemblId和描述信息。"
+msgstr "**描述**\\ ：根据药物通用名获取药物的chemblId和描述信息。"
 
 #: ../../tools/opentarget_tools.rst:665 04d4d5cb1d9b45c38ddb56f7d2a0beb0
 #, fuzzy
 msgid ""
 "``drugName`` (string) (required) The generic name of the drug for which "
 "the ID is required."
-msgstr "``drugName``（字符串）（可选）需要获取ID的药物通用名称。"
+msgstr "``drugName``\\ （字符串）（可选）需要获取ID的药物通用名称。"
 
 #: ../../tools/opentarget_tools.rst:682 3119eabdbe1c4255a2895ef6c85abf92
 msgid "**OpenTargets_get_drug_description_by_chemblId** (Type: OpenTarget)"
-msgstr "**OpenTargets_get_drug_description_by_chemblId**（类型：OpenTarget）"
+msgstr "**OpenTargets_get_drug_description_by_chemblId**\\ （类型：OpenTarget）"
 
 #: ../../tools/opentarget_tools.rst:684 c16bc499de1047438300020fffac9470
 msgid ""
@@ -894,13 +894,13 @@ msgstr "**名称**: ``OpenTargets_get_drug_description_by_chemblId``"
 msgid ""
 "**Description**: Get drug name, year of first approval, type, cross "
 "references, and max clinical trial phase based on specified chemblId."
-msgstr "**描述**：根据指定的chemblId获取药物名称、首次批准年份、类型、交叉引用以及最高临床试验阶段。"
+msgstr "**描述**\\ ：根据指定的chemblId获取药物名称、首次批准年份、类型、交叉引用以及最高临床试验阶段。"
 
 #: ../../tools/opentarget_tools.rst:713 db3ebe7f5e1a48a5ae6ec43cfc59dd8b
 msgid ""
 "**OpenTargets_get_drug_id_description_by_name** (Type: "
 "OpentargetToolDrugNameMatch)"
-msgstr "**OpenTargets_get_drug_id_description_by_name**（类型：OpentargetToolDrugNameMatch）"
+msgstr "**OpenTargets_get_drug_id_description_by_name**\\ （类型：OpentargetToolDrugNameMatch）"
 
 #: ../../tools/opentarget_tools.rst 40c67e8154334d3cad0dbffbf7c9abca
 msgid "OpenTargets_get_drug_id_description_by_name tool specification"
@@ -915,11 +915,11 @@ msgstr "**名称**: ``OpenTargets_get_drug_id_description_by_name``"
 msgid ""
 "``drugName`` (string) (required) The name of the drug for which the ID is"
 " required."
-msgstr "``drugName``（字符串）（可选）需要获取其ID的药物名称。"
+msgstr "``drugName``\\ （字符串）（可选）需要获取其ID的药物名称。"
 
 #: ../../tools/opentarget_tools.rst:744 452e042a2b04407f8723f853efeb69cf
 msgid "**OpenTargets_get_drug_indications_by_chemblId** (Type: OpenTarget)"
-msgstr "**OpenTargets_get_drug_indications_by_chemblId**（类型：OpenTarget）"
+msgstr "**OpenTargets_get_drug_indications_by_chemblId**\\ （类型：OpenTarget）"
 
 #: ../../tools/opentarget_tools.rst:746 517796ac8e1d430ab587231ef7f99315
 msgid ""
@@ -939,20 +939,20 @@ msgstr "**名称**: ``OpenTargets_get_drug_indications_by_chemblId``"
 msgid ""
 "**Description**: Fetch indications (treatable phenotypes/diseases) for a "
 "given drug chemblId."
-msgstr "**描述**：获取指定药物的化合物ChEMBL ID对应的可治疗表型/疾病信息。"
+msgstr "**描述**\\ ：获取指定药物的化合物ChEMBL ID对应的可治疗表型/疾病信息。"
 
 #: ../../tools/opentarget_tools.rst:758 95b9e01fbf3d4055944855d6f63f231e
 #, fuzzy
 msgid ""
 "``chemblId`` (string) (required) The chemblId of the drug for which to "
 "retrieve treatable phenotypes information."
-msgstr "``chemblId``（字符串）（可选）用于检索可治疗表型信息的药物的 chemblId。"
+msgstr "``chemblId``\\ （字符串）（可选）用于检索可治疗表型信息的药物的 chemblId。"
 
 #: ../../tools/opentarget_tools.rst:775 eaaacbd4a05a44fc8ea0a02d240dcc27
 msgid ""
 "**OpenTargets_get_drug_mechanisms_of_action_by_chemblId** (Type: "
 "OpenTarget)"
-msgstr "**OpenTargets_get_drug_mechanisms_of_action_by_chemblId**（类型：OpenTarget）"
+msgstr "**OpenTargets_get_drug_mechanisms_of_action_by_chemblId**\\ （类型：OpenTarget）"
 
 #: ../../tools/opentarget_tools.rst:777 9640bd3325224c0797d007467692a8bd
 msgid ""
@@ -972,11 +972,11 @@ msgstr "**名称**: ``OpenTargets_get_drug_mechanisms_of_action_by_chemblId``"
 msgid ""
 "**Description**: Retrieve the mechanisms of action associated with a "
 "specific drug using chemblId."
-msgstr "**描述**：使用 chemblId 获取与特定药物相关的作用机制。"
+msgstr "**描述**\\ ：使用 chemblId 获取与特定药物相关的作用机制。"
 
 #: ../../tools/opentarget_tools.rst:806 d93c79fa9e314ada8c1f7137dc331dde
 msgid "**OpenTargets_get_drug_synonyms_by_chemblId** (Type: OpenTarget)"
-msgstr "**OpenTargets_get_drug_synonyms_by_chemblId**（类型：OpenTarget）"
+msgstr "**OpenTargets_get_drug_synonyms_by_chemblId**\\ （类型：OpenTarget）"
 
 #: ../../tools/opentarget_tools.rst:808 4bc6f18ced144dc2aab5dde7260cece4
 msgid "Retrieve the synonyms associated with a specific drug chemblId."
@@ -994,11 +994,11 @@ msgstr "**名称**: ``OpenTargets_get_drug_synonyms_by_chemblId``"
 msgid ""
 "**Description**: Retrieve the synonyms associated with a specific drug "
 "chemblId."
-msgstr "**描述**：检索与特定药物的 chemblId 相关的同义词。"
+msgstr "**描述**\\ ：检索与特定药物的 chemblId 相关的同义词。"
 
 #: ../../tools/opentarget_tools.rst:837 bc3c1d80335d49bcb232fbcba4a5ebf3
 msgid "**OpenTargets_get_drug_trade_names_by_chemblId** (Type: OpenTarget)"
-msgstr "**OpenTargets_get_drug_trade_names_by_chemblId**（类型：OpenTarget）"
+msgstr "**OpenTargets_get_drug_trade_names_by_chemblId**\\ （类型：OpenTarget）"
 
 #: ../../tools/opentarget_tools.rst:839 37c3ae8f4af3494f900359f8df649c4f
 msgid "Retrieve the trade names associated with a specific drug chemblId."
@@ -1016,11 +1016,11 @@ msgstr "**名称**: ``OpenTargets_get_drug_trade_names_by_chemblId``"
 msgid ""
 "**Description**: Retrieve the trade names associated with a specific drug"
 " chemblId."
-msgstr "**描述**：检索与特定药物的 chemblId 相关联的商品名。"
+msgstr "**描述**\\ ：检索与特定药物的 chemblId 相关联的商品名。"
 
 #: ../../tools/opentarget_tools.rst:868 d7c2969af47445089c20015bbcaed8ec
 msgid "**OpenTargets_get_drug_warnings_by_chemblId** (Type: OpenTarget)"
-msgstr "**OpenTargets_get_drug_warnings_by_chemblId**（类型：OpenTarget）"
+msgstr "**OpenTargets_get_drug_warnings_by_chemblId**\\ （类型：OpenTarget）"
 
 #: ../../tools/opentarget_tools.rst:870 3242fbbb262148ecae2aeae6218369cf
 msgid "Retrieve warnings for a specific drug using ChEMBL ID."
@@ -1036,13 +1036,13 @@ msgstr "**名称**: ``OpenTargets_get_drug_warnings_by_chemblId``"
 
 #: ../../tools/opentarget_tools.rst:878 316745b3d5b4468ca9164aa0019b485e
 msgid "**Description**: Retrieve warnings for a specific drug using ChEMBL ID."
-msgstr "**描述**：使用 ChEMBL ID 检索特定药物的警告信息。"
+msgstr "**描述**\\ ：使用 ChEMBL ID 检索特定药物的警告信息。"
 
 #: ../../tools/opentarget_tools.rst:899 a1351617828540e283ae3ab07dab573e
 msgid ""
 "**OpenTargets_get_drug_withdrawn_blackbox_status_by_chemblId** (Type: "
 "OpenTarget)"
-msgstr "**OpenTargets_get_drug_withdrawn_blackbox_status_by_chemblId**（类型：OpenTarget）"
+msgstr "**OpenTargets_get_drug_withdrawn_blackbox_status_by_chemblId**\\ （类型：OpenTarget）"
 
 #: ../../tools/opentarget_tools.rst:901 0cdb359ad43f4680b1c8be512f8edf9f
 msgid ""
@@ -1064,16 +1064,16 @@ msgstr "**名称**: ``OpenTargets_get_drug_withdrawn_blackbox_status_by_chemblId
 msgid ""
 "**Description**: Find withdrawn and black-box warning statuses for a "
 "specific drug by chemblId."
-msgstr "**描述**：通过 chemblId 查询特定药物的撤回状态和黑框警告状态。"
+msgstr "**描述**\\ ：通过 chemblId 查询特定药物的撤回状态和黑框警告状态。"
 
 #: ../../tools/opentarget_tools.rst:913 43b9e86d164944b3ab63b27d6544b3c8
 #, fuzzy
 msgid "``chemblId`` (array) (required) The chemblId of a drug."
-msgstr "``chemblId``（数组）（可选）药物的chemblId。"
+msgstr "``chemblId``\\ （数组）（可选）药物的chemblId。"
 
 #: ../../tools/opentarget_tools.rst:930 19f55ca4b1e848ae8d9fd072e696f470
 msgid "**OpenTargets_get_gene_ontology_terms_by_goID** (Type: OpenTarget)"
-msgstr "**OpenTargets_get_gene_ontology_terms_by_goID**（类型：OpenTarget）"
+msgstr "**OpenTargets_get_gene_ontology_terms_by_goID**\\ （类型：OpenTarget）"
 
 #: ../../tools/opentarget_tools.rst:932 8f6e7d8457ea414c908bf7dc379ae38a
 msgid "Retrieve Gene Ontology terms based on a list of GO IDs."
@@ -1089,18 +1089,18 @@ msgstr "**名称**: ``OpenTargets_get_gene_ontology_terms_by_goID``"
 
 #: ../../tools/opentarget_tools.rst:940 e596aa69c14f45d29aafd5d958ad82c2
 msgid "**Description**: Retrieve Gene Ontology terms based on a list of GO IDs."
-msgstr "**描述**：根据GO ID列表检索基因本体（Gene Ontology）术语。"
+msgstr "**描述**\\ ：根据GO ID列表检索基因本体（Gene Ontology）术语。"
 
 #: ../../tools/opentarget_tools.rst:944 aadc71c1879f4c1b9aaeae071d8dfd1e
 #, fuzzy
 msgid ""
 "``goIds`` (array) (required) A list of Gene Ontology (GO) IDs to fetch "
 "the corresponding terms."
-msgstr "``goIds``（数组）（可选）用于获取对应术语的基因本体（GO）ID列表。"
+msgstr "``goIds``\\ （数组）（可选）用于获取对应术语的基因本体（GO）ID列表。"
 
 #: ../../tools/opentarget_tools.rst:961 d93ccd95f7c5460e8070cee494554c64
 msgid "**OpenTargets_get_known_drugs_by_drug_chemblId** (Type: OpenTarget)"
-msgstr "**OpenTargets_get_known_drugs_by_drug_chemblId**（类型：OpenTarget）"
+msgstr "**OpenTargets_get_known_drugs_by_drug_chemblId**\\ （类型：OpenTarget）"
 
 #: ../../tools/opentarget_tools.rst:963 b0a5bebf5a78483893aacaaed5c16c22
 msgid ""
@@ -1120,13 +1120,13 @@ msgstr "**名称**: ``OpenTargets_get_known_drugs_by_drug_chemblId``"
 msgid ""
 "**Description**: Get a list of known drugs and associated information "
 "using the specified chemblId."
-msgstr "**描述**：使用指定的chemblId获取已知药物及其相关信息的列表。"
+msgstr "**描述**\\ ：使用指定的chemblId获取已知药物及其相关信息的列表。"
 
 #: ../../tools/opentarget_tools.rst:992 9d45b2936cf143fe9b254b0897bd0086
 msgid ""
 "**OpenTargets_get_parent_child_molecules_by_drug_chembl_ID** (Type: "
 "OpenTarget)"
-msgstr "**OpenTargets_get_parent_child_molecules_by_drug_chembl_ID**（类型：OpenTarget）"
+msgstr "**OpenTargets_get_parent_child_molecules_by_drug_chembl_ID**\\ （类型：OpenTarget）"
 
 #: ../../tools/opentarget_tools.rst:994 7117ca5d46da40e9961067db260d8d5e
 msgid "Get parent and child molecules of specified drug chemblId."
@@ -1146,11 +1146,11 @@ msgstr "**名称**: ``OpenTargets_get_parent_child_molecules_by_drug_chembl_ID``
 msgid ""
 "**Description**: Get parent and child molecules of specified drug "
 "chemblId."
-msgstr "**描述**：获取指定药物 chemblId 的父分子和子分子。"
+msgstr "**描述**\\ ：获取指定药物 chemblId 的父分子和子分子。"
 
 #: ../../tools/opentarget_tools.rst:1023 6a56f6cdc7f64a05aa1b5d4e459b06f9
 msgid "**OpenTargets_get_publications_by_disease_efoId** (Type: OpenTarget)"
-msgstr "**OpenTargets_get_publications_by_disease_efoId**（类型：OpenTarget）"
+msgstr "**OpenTargets_get_publications_by_disease_efoId**\\ （类型：OpenTarget）"
 
 #: ../../tools/opentarget_tools.rst:1025 432819d2580944b9a4f597659b47c244
 msgid ""
@@ -1170,12 +1170,12 @@ msgstr "**名称**: ``OpenTargets_get_publications_by_disease_efoId``"
 msgid ""
 "**Description**: Retrieve publications related to a disease efoId, "
 "including PubMed IDs and publication dates."
-msgstr "**描述**：检索与疾病 efoId 相关的出版物，包括 PubMed ID 和出版日期。"
+msgstr "**描述**\\ ：检索与疾病 efoId 相关的出版物，包括 PubMed ID 和出版日期。"
 
 #: ../../tools/opentarget_tools.rst:1037 935265f265e549beac4d1d21eeacbb74
 #, fuzzy
 msgid "``entityId`` (string) (required) The ID of the entity (efoId)."
-msgstr "``entityId``（字符串）（可选）实体的ID（efoId）。"
+msgstr "``entityId``\\ （字符串）（可选）实体的ID（efoId）。"
 
 #: ../../tools/opentarget_tools.rst:1040 ../../tools/opentarget_tools.rst:1086
 #: ../../tools/opentarget_tools.rst:1132 830811a0100d4bd394d9e789ad6eb2cc
@@ -1183,35 +1183,35 @@ msgstr "``entityId``（字符串）（可选）实体的ID（efoId）。"
 msgid ""
 "``additionalIds`` (array) (optional) List of additional IDs to include in"
 " the search."
-msgstr "``additionalIds``（数组）（可选）要在搜索中包含的附加ID列表。"
+msgstr "``additionalIds``\\ （数组）（可选）要在搜索中包含的附加ID列表。"
 
 #: ../../tools/opentarget_tools.rst:1043 ../../tools/opentarget_tools.rst:1089
 #: ../../tools/opentarget_tools.rst:1135 c89ad596e0204c9c8fd23c01cb23afc2
 #: df208dcac27f4328bcccc9454f7ba1c9 ec6bd248bf1a48dbacce5c9b1fe6ba24
 msgid "``startYear`` (integer) (optional) Year at the lower end of the filter."
-msgstr "``startYear``（整数）（可选）过滤器下限年份。"
+msgstr "``startYear``\\ （整数）（可选）过滤器下限年份。"
 
 #: ../../tools/opentarget_tools.rst:1046 ../../tools/opentarget_tools.rst:1092
 #: ../../tools/opentarget_tools.rst:1138 0a047b608f48427ca26b54590371b564
 #: 674175ae379949c5b643b452eed486e2 ed164d3f6c6e44c28cc5d0e8c7f6275f
 msgid "``startMonth`` (integer) (optional) Month at the lower end of the filter."
-msgstr "``startMonth``（整数）（可选）过滤器下限的月份。"
+msgstr "``startMonth``\\ （整数）（可选）过滤器下限的月份。"
 
 #: ../../tools/opentarget_tools.rst:1049 ../../tools/opentarget_tools.rst:1095
 #: ../../tools/opentarget_tools.rst:1141 1ba2a4250ec14fc4946da67c4cf012b1
 #: 8dddf62da73749a4b985bd82d4c3c2bf a219b76f537f47afa78593136ce78eea
 msgid "``endYear`` (integer) (optional) Year at the higher end of the filter."
-msgstr "``endYear``（整数）（可选）筛选器高端的年份。"
+msgstr "``endYear``\\ （整数）（可选）筛选器高端的年份。"
 
 #: ../../tools/opentarget_tools.rst:1052 ../../tools/opentarget_tools.rst:1098
 #: ../../tools/opentarget_tools.rst:1144 294908c6a071400aac533a522f78b7ae
 #: 41a3f67ce0184fae84a24ed1423461d3 4741d6ebf7104a0f95072da381c7c533
 msgid "``endMonth`` (integer) (optional) Month at the higher end of the filter."
-msgstr "``endMonth``（整数）（可选）筛选器上限的月份。"
+msgstr "``endMonth``\\ （整数）（可选）筛选器上限的月份。"
 
 #: ../../tools/opentarget_tools.rst:1069 aa01a547c9154bf9a30c95996283590e
 msgid "**OpenTargets_get_publications_by_drug_chemblId** (Type: OpenTarget)"
-msgstr "**OpenTargets_get_publications_by_drug_chemblId**（类型：OpenTarget）"
+msgstr "**OpenTargets_get_publications_by_drug_chemblId**\\ （类型：OpenTarget）"
 
 #: ../../tools/opentarget_tools.rst:1071 b3648e39ba434ca4833dda48ce1fbe70
 msgid ""
@@ -1231,16 +1231,16 @@ msgstr "**名称**: ``OpenTargets_get_publications_by_drug_chemblId``"
 msgid ""
 "**Description**: Retrieve publications related to a drug chemblId, "
 "including PubMed IDs and publication dates."
-msgstr "**描述**：检索与药物 chemblId 相关的出版物，包括 PubMed ID 和出版日期。"
+msgstr "**描述**\\ ：检索与药物 chemblId 相关的出版物，包括 PubMed ID 和出版日期。"
 
 #: ../../tools/opentarget_tools.rst:1083 841fd53f3f42460eaeb57aed0bffcaf8
 #, fuzzy
 msgid "``entityId`` (string) (required) The ID of the entity (chemblId)."
-msgstr "``entityId``（字符串）（可选）实体的ID（chemblId）。"
+msgstr "``entityId``\\ （字符串）（可选）实体的ID（chemblId）。"
 
 #: ../../tools/opentarget_tools.rst:1115 06726b50bd0848f3bb660b692b84066c
 msgid "**OpenTargets_get_publications_by_target_ensemblID** (Type: OpenTarget)"
-msgstr "**OpenTargets_get_publications_by_target_ensemblID**（类型：OpenTarget）"
+msgstr "**OpenTargets_get_publications_by_target_ensemblID**\\ （类型：OpenTarget）"
 
 #: ../../tools/opentarget_tools.rst:1117 fce4fdc0fe3e4d13925dc4a009e76aa1
 msgid ""
@@ -1260,16 +1260,16 @@ msgstr "**名称**: ``OpenTargets_get_publications_by_target_ensemblID``"
 msgid ""
 "**Description**: Retrieve publications related to a target ensemblID, "
 "including PubMed IDs and publication dates."
-msgstr "**描述**：检索与目标ensemblID相关的出版物，包括PubMed ID和出版日期。"
+msgstr "**描述**\\ ：检索与目标ensemblID相关的出版物，包括PubMed ID和出版日期。"
 
 #: ../../tools/opentarget_tools.rst:1129 483f54aca6064ab0903b60dfb62270b6
 #, fuzzy
 msgid "``entityId`` (string) (required) The ID of the entity (ensemblID)."
-msgstr "``entityId``（字符串）（可选）实体的ID（ensemblID）。"
+msgstr "``entityId``\\ （字符串）（可选）实体的ID（ensemblID）。"
 
 #: ../../tools/opentarget_tools.rst:1161 a785bbd03bee41368f3aaeb0a1753acd
 msgid "**OpenTargets_get_similar_entities_by_disease_efoId** (Type: OpenTarget)"
-msgstr "**OpenTargets_get_similar_entities_by_disease_efoId**（类型：OpenTarget）"
+msgstr "**OpenTargets_get_similar_entities_by_disease_efoId**\\ （类型：OpenTarget）"
 
 #: ../../tools/opentarget_tools.rst:1163 2e3948c0286c40098b80ed1fc806d926
 msgid ""
@@ -1289,7 +1289,7 @@ msgstr "**名称**: ``OpenTargets_get_similar_entities_by_disease_efoId``"
 msgid ""
 "**Description**: Retrieve similar entities for a given disease efoId "
 "using a model trained with PubMed."
-msgstr "**描述**：使用基于PubMed训练的模型，根据给定疾病的efoId检索相似实体。"
+msgstr "**描述**\\ ：使用基于PubMed训练的模型，根据给定疾病的efoId检索相似实体。"
 
 #: ../../tools/opentarget_tools.rst:1178 ../../tools/opentarget_tools.rst:1217
 #: ../../tools/opentarget_tools.rst:1256 1bd439ea56194d2c8233225ee966d667
@@ -1298,18 +1298,18 @@ msgstr "**描述**：使用基于PubMed训练的模型，根据给定疾病的ef
 msgid ""
 "``threshold`` (number) (required) Threshold similarity between 0 and 1. "
 "Only results above threshold are returned."
-msgstr "``threshold``（数字）（可选）介于 0 到 1 之间的阈值相似度。仅返回高于该阈值的结果。"
+msgstr "``threshold``\\ （数字）（可选）介于 0 到 1 之间的阈值相似度。仅返回高于该阈值的结果。"
 
 #: ../../tools/opentarget_tools.rst:1181 ../../tools/opentarget_tools.rst:1220
 #: ../../tools/opentarget_tools.rst:1259 34b8991a57f44a3f8260379c54e5beeb
 #: b604ee647f19426ca8af485845286d83 fc877556f386400e99001bc109322b7c
 #, fuzzy
 msgid "``size`` (integer) (required) Number of similar entities to fetch."
-msgstr "``size``（整数）（可选）要获取的相似实体数量。"
+msgstr "``size``\\ （整数）（可选）要获取的相似实体数量。"
 
 #: ../../tools/opentarget_tools.rst:1200 817574cef0a941ec9900556170d1e4c7
 msgid "**OpenTargets_get_similar_entities_by_drug_chemblId** (Type: OpenTarget)"
-msgstr "**OpenTargets_get_similar_entities_by_drug_chemblId**（类型：OpenTarget）"
+msgstr "**OpenTargets_get_similar_entities_by_drug_chemblId**\\ （类型：OpenTarget）"
 
 #: ../../tools/opentarget_tools.rst:1202 caa45411e1904aaca8f0a2ff78316bf1
 msgid ""
@@ -1329,18 +1329,18 @@ msgstr "**名称**: ``OpenTargets_get_similar_entities_by_drug_chemblId``"
 msgid ""
 "**Description**: Retrieve similar entities for a given drug chemblId "
 "using a model trained with PubMed."
-msgstr "**描述**：使用基于PubMed训练的模型，检索与指定药物chemblId相似的实体。"
+msgstr "**描述**\\ ：使用基于PubMed训练的模型，检索与指定药物chemblId相似的实体。"
 
 #: ../../tools/opentarget_tools.rst:1214 94ac2dedb5794d1596c86116d0b955e1
 #, fuzzy
 msgid "``chemblId`` (string) (required) The chemblId of the disease."
-msgstr "``chemblId``（字符串）（可选）疾病的 chemblId。"
+msgstr "``chemblId``\\ （字符串）（可选）疾病的 chemblId。"
 
 #: ../../tools/opentarget_tools.rst:1239 507d033ea211468c8b50783c86318fe6
 msgid ""
 "**OpenTargets_get_similar_entities_by_target_ensemblID** (Type: "
 "OpenTarget)"
-msgstr "**OpenTargets_get_similar_entities_by_target_ensemblID**（类型：OpenTarget）"
+msgstr "**OpenTargets_get_similar_entities_by_target_ensemblID**\\ （类型：OpenTarget）"
 
 #: ../../tools/opentarget_tools.rst:1241 7ea137e98bcf46fabc85554967b4aa9e
 msgid ""
@@ -1360,16 +1360,16 @@ msgstr "**名称**: ``OpenTargets_get_similar_entities_by_target_ensemblID``"
 msgid ""
 "**Description**: Retrieve similar entities for a given target ensemblID "
 "using a model trained with PubMed."
-msgstr "**描述**：使用基于PubMed训练的模型，为指定的目标ensemblID检索相似实体。"
+msgstr "**描述**\\ ：使用基于PubMed训练的模型，为指定的目标ensemblID检索相似实体。"
 
 #: ../../tools/opentarget_tools.rst:1253 0039b29f2c984a779117e13ab42a5c51
 #, fuzzy
 msgid "``ensemblId`` (string) (required) The ensemblID of the disease."
-msgstr "``ensemblId``（字符串）（可选）疾病的 ensemblID。"
+msgstr "``ensemblId``\\ （字符串）（可选）疾病的 ensemblID。"
 
 #: ../../tools/opentarget_tools.rst:1278 921fbbe6152f429c8175a86702408b73
 msgid "**OpenTargets_get_target_classes_by_ensemblID** (Type: OpenTarget)"
-msgstr "**OpenTargets_get_target_classes_by_ensemblID**（类型：OpenTarget）"
+msgstr "**OpenTargets_get_target_classes_by_ensemblID**\\ （类型：OpenTarget）"
 
 #: ../../tools/opentarget_tools.rst:1280 97fafcbeabbc410ea638dcb8990fcd3c
 msgid "Retrieve the target classes associated with a specific target ensemblID."
@@ -1387,11 +1387,11 @@ msgstr "**名称**: ``OpenTargets_get_target_classes_by_ensemblID``"
 msgid ""
 "**Description**: Retrieve the target classes associated with a specific "
 "target ensemblID."
-msgstr "**描述**：检索与特定目标ensemblID关联的目标类。"
+msgstr "**描述**\\ ：检索与特定目标ensemblID关联的目标类。"
 
 #: ../../tools/opentarget_tools.rst:1309 2e7aacb579464b3f98365d9418e5df15
 msgid "**OpenTargets_get_target_constraint_info_by_ensemblID** (Type: OpenTarget)"
-msgstr "**OpenTargets_get_target_constraint_info_by_ensemblID**（类型：OpenTarget）"
+msgstr "**OpenTargets_get_target_constraint_info_by_ensemblID**\\ （类型：OpenTarget）"
 
 #: ../../tools/opentarget_tools.rst:1311 19043866ffff4cdb8fdb6aaf99d96aef
 msgid ""
@@ -1411,13 +1411,13 @@ msgstr "**名称**: ``OpenTargets_get_target_constraint_info_by_ensemblID``"
 msgid ""
 "**Description**: Retrieve genetic constraint information for a specific "
 "target ensemblID, including expected and observed values, and scores."
-msgstr "**描述**：检索特定目标的ensemblID的遗传约束信息，包括预期值、观察值和评分。"
+msgstr "**描述**\\ ：检索特定目标的ensemblID的遗传约束信息，包括预期值、观察值和评分。"
 
 #: ../../tools/opentarget_tools.rst:1340 36d6b8122873446eacd3837d706c6778
 msgid ""
 "**OpenTargets_get_target_enabling_packages_by_ensemblID** (Type: "
 "OpenTarget)"
-msgstr "**OpenTargets_get_target_enabling_packages_by_ensemblID**（类型：OpenTarget）"
+msgstr "**OpenTargets_get_target_enabling_packages_by_ensemblID**\\ （类型：OpenTarget）"
 
 #: ../../tools/opentarget_tools.rst:1342 d25599791d1a40978e5b9dbe9b75111a
 msgid ""
@@ -1437,11 +1437,11 @@ msgstr "**名称**: ``OpenTargets_get_target_enabling_packages_by_ensemblID``"
 msgid ""
 "**Description**: Retrieve the Target Enabling Packages (TEP) associated "
 "with a specific target ensemblID."
-msgstr "**描述**：检索与特定目标ensemblID关联的目标启用包（Target Enabling Packages, TEP）。"
+msgstr "**描述**\\ ：检索与特定目标ensemblID关联的目标启用包（Target Enabling Packages, TEP）。"
 
 #: ../../tools/opentarget_tools.rst:1371 305fb067970441a69da3c578ddb574c4
 msgid "**OpenTargets_get_target_gene_ontology_by_ensemblID** (Type: OpenTarget)"
-msgstr "**OpenTargets_get_target_gene_ontology_by_ensemblID**（类型：OpenTarget）"
+msgstr "**OpenTargets_get_target_gene_ontology_by_ensemblID**\\ （类型：OpenTarget）"
 
 #: ../../tools/opentarget_tools.rst:1373 2c0801ea40e54088956eed1e871fa2ce
 msgid "Retrieve Gene Ontology annotations for a specific target by Ensembl ID."
@@ -1459,20 +1459,20 @@ msgstr "**名称**: ``OpenTargets_get_target_gene_ontology_by_ensemblID``"
 msgid ""
 "**Description**: Retrieve Gene Ontology annotations for a specific target"
 " by Ensembl ID."
-msgstr "**描述**：通过Ensembl ID检索特定目标的基因本体注释。"
+msgstr "**描述**\\ ：通过Ensembl ID检索特定目标的基因本体注释。"
 
 #: ../../tools/opentarget_tools.rst:1385 f1fd6ca87c0349bfa687700a1cf69a8a
 #, fuzzy
 msgid ""
 "``ensemblId`` (string) (required) The Ensembl ID of the target for which "
 "to retrieve Gene Ontology annotations."
-msgstr "``ensemblId``（字符串）（可选）用于检索基因本体（Gene Ontology）注释的目标的 Ensembl ID。"
+msgstr "``ensemblId``\\ （字符串）（可选）用于检索基因本体（Gene Ontology）注释的目标的 Ensembl ID。"
 
 #: ../../tools/opentarget_tools.rst:1402 05c62bd43a6942c5bb932330a30ac69b
 msgid ""
 "**OpenTargets_get_target_genomic_location_by_ensemblID** (Type: "
 "OpenTarget)"
-msgstr "**OpenTargets_get_target_genomic_location_by_ensemblID**（类型：OpenTarget）"
+msgstr "**OpenTargets_get_target_genomic_location_by_ensemblID**\\ （类型：OpenTarget）"
 
 #: ../../tools/opentarget_tools.rst:1404 626d21a9ce464a7aa13825e02e5e9d10
 msgid ""
@@ -1492,18 +1492,18 @@ msgstr "**名称**: ``OpenTargets_get_target_genomic_location_by_ensemblID``"
 msgid ""
 "**Description**: Retrieve genomic location data for a specific target, "
 "including chromosome, start, end, and strand."
-msgstr "**描述**：检索特定目标的基因组位置信息，包括染色体、起始位置、结束位置和链方向。"
+msgstr "**描述**\\ ：检索特定目标的基因组位置信息，包括染色体、起始位置、结束位置和链方向。"
 
 #: ../../tools/opentarget_tools.rst:1416 7065944b0f144d999d28c5dc1b0d6e90
 #, fuzzy
 msgid ""
 "``ensemblId`` (string) (required) The Ensembl ID of the target for which "
 "to retrieve genomic location information."
-msgstr "``ensemblId``（字符串）（可选）目标的 Ensembl ID，用于检索其基因组位置信息。"
+msgstr "``ensemblId``\\ （字符串）（可选）目标的 Ensembl ID，用于检索其基因组位置信息。"
 
 #: ../../tools/opentarget_tools.rst:1433 6ddd2c7132aa407290ab893a0bfb0f20
 msgid "**OpenTargets_get_target_homologues_by_ensemblID** (Type: OpenTarget)"
-msgstr "**OpenTargets_get_target_homologues_by_ensemblID**（类型：OpenTarget）"
+msgstr "**OpenTargets_get_target_homologues_by_ensemblID**\\ （类型：OpenTarget）"
 
 #: ../../tools/opentarget_tools.rst:1435 59812499a8a1412586797367f3c141a4
 msgid "Fetch homologues for a specific target by Ensembl ID."
@@ -1519,18 +1519,18 @@ msgstr "**名称**: ``OpenTargets_get_target_homologues_by_ensemblID``"
 
 #: ../../tools/opentarget_tools.rst:1443 b0c3ae13ba9247cf9a6288b10fd44446
 msgid "**Description**: Fetch homologues for a specific target by Ensembl ID."
-msgstr "**描述**：通过Ensembl ID获取特定目标的同源基因。"
+msgstr "**描述**\\ ：通过Ensembl ID获取特定目标的同源基因。"
 
 #: ../../tools/opentarget_tools.rst:1447 f579416a090f4221b2e5e96302aa2a22
 #, fuzzy
 msgid ""
 "``ensemblId`` (string) (required) The Ensembl ID of the target for which "
 "to retrieve homologues."
-msgstr "``ensemblId``（字符串）（可选）用于检索同源基因的目标 Ensembl ID。"
+msgstr "``ensemblId``\\ （字符串）（可选）用于检索同源基因的目标 Ensembl ID。"
 
 #: ../../tools/opentarget_tools.rst:1464 c1223c49d06a41e799850790f1ff18f6
 msgid "**OpenTargets_get_target_id_description_by_name** (Type: OpenTarget)"
-msgstr "**OpenTargets_get_target_id_description_by_name**（类型：OpenTarget）"
+msgstr "**OpenTargets_get_target_id_description_by_name**\\ （类型：OpenTarget）"
 
 #: ../../tools/opentarget_tools.rst:1466 78c95ab727824e68852bdc8344ead3ca
 msgid "Get the ensemblId and description based on the target name."
@@ -1548,18 +1548,18 @@ msgstr "**名称**: ``OpenTargets_get_target_id_description_by_name``"
 msgid ""
 "**Description**: Get the ensemblId and description based on the target "
 "name."
-msgstr "**描述**：根据目标名称获取ensemblId和描述。"
+msgstr "**描述**\\ ：根据目标名称获取ensemblId和描述。"
 
 #: ../../tools/opentarget_tools.rst:1478 be712f83bf9a4f038c6d0b7c5626d493
 #, fuzzy
 msgid ""
 "``targetName`` (string) (required) The name of the target for which the "
 "ID is required."
-msgstr "``targetName``（字符串）（可选）目标的名称，用于指定所需的 ID。"
+msgstr "``targetName``\\ （字符串）（可选）目标的名称，用于指定所需的 ID。"
 
 #: ../../tools/opentarget_tools.rst:1495 e8fbec8bc8c0489d8542c715c924a485
 msgid "**OpenTargets_get_target_interactions_by_ensemblID** (Type: OpenTarget)"
-msgstr "**OpenTargets_get_target_interactions_by_ensemblID**（类型：OpenTarget）"
+msgstr "**OpenTargets_get_target_interactions_by_ensemblID**\\ （类型：OpenTarget）"
 
 #: ../../tools/opentarget_tools.rst:1497 aa9ba0a14a974e6c8208570ca2b8026c
 msgid ""
@@ -1579,15 +1579,15 @@ msgstr "**名称**: ``OpenTargets_get_target_interactions_by_ensemblID``"
 msgid ""
 "**Description**: Retrieve interaction data for a specific target "
 "ensemblID, including interaction partners and evidence."
-msgstr "**描述**：检索特定目标ensemblID的交互数据，包括交互伙伴和证据。"
+msgstr "**描述**\\ ：检索特定目标ensemblID的交互数据，包括交互伙伴和证据。"
 
 #: ../../tools/opentarget_tools.rst:1512 8dd15181c25b44018392a9505564563d
 msgid "``page`` (object) (optional) Pagination parameters."
-msgstr "``page``（对象）（可选）分页参数。"
+msgstr "``page``\\ （对象）（可选）分页参数。"
 
 #: ../../tools/opentarget_tools.rst:1529 129b64d331c946e8a073ed61ef361a68
 msgid "**OpenTargets_get_target_safety_profile_by_ensemblID** (Type: OpenTarget)"
-msgstr "**OpenTargets_get_target_safety_profile_by_ensemblID**（类型：OpenTarget）"
+msgstr "**OpenTargets_get_target_safety_profile_by_ensemblID**\\ （类型：OpenTarget）"
 
 #: ../../tools/opentarget_tools.rst:1531 372fdf6d79ae43f68b7b6f45466e9569
 msgid "Retrieve known target safety liabilities for a specific target Ensembl ID."
@@ -1605,20 +1605,20 @@ msgstr "**名称**: ``OpenTargets_get_target_safety_profile_by_ensemblID``"
 msgid ""
 "**Description**: Retrieve known target safety liabilities for a specific "
 "target Ensembl ID."
-msgstr "**描述**：检索特定目标 Ensembl ID 的已知目标安全性责任。"
+msgstr "**描述**\\ ：检索特定目标 Ensembl ID 的已知目标安全性责任。"
 
 #: ../../tools/opentarget_tools.rst:1543 dd722012203744159134ccfd8cde4d58
 #, fuzzy
 msgid ""
 "``ensemblId`` (string) (required) The Ensembl ID of the target for which "
 "to retrieve safety liabilities."
-msgstr "``ensemblId``（字符串）（可选）用于检索安全性风险的目标的 Ensembl ID。"
+msgstr "``ensemblId``\\ （字符串）（可选）用于检索安全性风险的目标的 Ensembl ID。"
 
 #: ../../tools/opentarget_tools.rst:1560 b309752a4429420abb56903d3f5ed729
 msgid ""
 "**OpenTargets_get_target_subcellular_locations_by_ensemblID** (Type: "
 "OpenTarget)"
-msgstr "**OpenTargets_get_target_subcellular_locations_by_ensemblID**（类型：OpenTarget）"
+msgstr "**OpenTargets_get_target_subcellular_locations_by_ensemblID**\\ （类型：OpenTarget）"
 
 #: ../../tools/opentarget_tools.rst:1562 3805b199f4f044038e14d81a5466802d
 msgid ""
@@ -1640,11 +1640,11 @@ msgstr "**名称**: ``OpenTargets_get_target_subcellular_locations_by_ensemblID`
 msgid ""
 "**Description**: Retrieve information about subcellular locations for a "
 "specific target ensemblID."
-msgstr "**描述**：检索特定目标的ensemblID对应的亚细胞位置信息。"
+msgstr "**描述**\\ ：检索特定目标的ensemblID对应的亚细胞位置信息。"
 
 #: ../../tools/opentarget_tools.rst:1591 5db282791b9d4b0392ffdecc7fbd64ba
 msgid "**OpenTargets_get_target_synonyms_by_ensemblID** (Type: OpenTarget)"
-msgstr "**OpenTargets_get_target_synonyms_by_ensemblID**（类型：OpenTarget）"
+msgstr "**OpenTargets_get_target_synonyms_by_ensemblID**\\ （类型：OpenTarget）"
 
 #: ../../tools/opentarget_tools.rst:1593 66ae08ce4e6648b8a3647002b353a87f
 msgid ""
@@ -1664,11 +1664,11 @@ msgstr "**名称**: ``OpenTargets_get_target_synonyms_by_ensemblID``"
 msgid ""
 "**Description**: Retrieve synonyms for specified target, including "
 "alternative names and symbols, using given ensemblID."
-msgstr "**描述**：使用指定的ensemblID检索目标的同义词，包括替代名称和符号。"
+msgstr "**描述**\\ ：使用指定的ensemblID检索目标的同义词，包括替代名称和符号。"
 
 #: ../../tools/opentarget_tools.rst:1622 6c1b6ef4d3e640f088a4a31d610e7feb
 msgid "**OpenTargets_get_target_tractability_by_ensemblID** (Type: OpenTarget)"
-msgstr "**OpenTargets_get_target_tractability_by_ensemblID**（类型：OpenTarget）"
+msgstr "**OpenTargets_get_target_tractability_by_ensemblID**\\ （类型：OpenTarget）"
 
 #: ../../tools/opentarget_tools.rst:1624 e3e193663fb547b3aa80f1b22511c764
 msgid ""
@@ -1688,11 +1688,11 @@ msgstr "**名称**: ``OpenTargets_get_target_tractability_by_ensemblID``"
 msgid ""
 "**Description**: Retrieve tractability assessments, including modality "
 "and values, for a specific target ensembl ID."
-msgstr "**描述**：检索特定目标 Ensembl ID 的可追溯性评估，包括模式和数值。"
+msgstr "**描述**\\ ：检索特定目标 Ensembl ID 的可追溯性评估，包括模式和数值。"
 
 #: ../../tools/opentarget_tools.rst:1653 6a4f764967f547f8a073cfe7081733ef
 msgid "**OpenTargets_multi_entity_search_by_query_string** (Type: OpenTarget)"
-msgstr "**OpenTargets_multi_entity_search_by_query_string**（类型：OpenTarget）"
+msgstr "**OpenTargets_multi_entity_search_by_query_string**\\ （类型：OpenTarget）"
 
 #: ../../tools/opentarget_tools.rst:1655 6dddad22a3d94ed7a68b9ba78047b143
 msgid ""
@@ -1712,7 +1712,7 @@ msgstr "**名称**: ``OpenTargets_multi_entity_search_by_query_string``"
 msgid ""
 "**Description**: Perform a multi-entity search based on a query string, "
 "filtering by entity names and pagination settings."
-msgstr "**描述**：根据查询字符串执行多实体搜索，并通过实体名称和分页设置进行过滤。"
+msgstr "**描述**\\ ：根据查询字符串执行多实体搜索，并通过实体名称和分页设置进行过滤。"
 
 #: ../../tools/opentarget_tools.rst:1667 ../../tools/opentarget_tools.rst:1704
 #: 22734df93a434723ad9fd9c64726a3b2 fcd31f77c50a4b19a8c484f4fe5f8217
@@ -1720,21 +1720,21 @@ msgstr "**描述**：根据查询字符串执行多实体搜索，并通过实�
 msgid ""
 "``queryString`` (string) (required) The search string for querying "
 "information."
-msgstr "``queryString``（字符串）（可选）用于查询信息的搜索字符串。"
+msgstr "``queryString``\\ （字符串）（可选）用于查询信息的搜索字符串。"
 
 #: ../../tools/opentarget_tools.rst:1670 5bf0d5b9755442ecb8ccd804be2767a4
 msgid ""
 "``entityNames`` (array) (optional) List of entity names to search for "
 "(e.g., target, disease, drug)."
-msgstr "``entityNames``（数组）（可选）要搜索的实体名称列表（例如：目标、疾病、药物）。"
+msgstr "``entityNames``\\ （数组）（可选）要搜索的实体名称列表（例如：目标、疾病、药物）。"
 
 #: ../../tools/opentarget_tools.rst:1673 fdbd9e68e72d4b2c904e5070dcf89d65
 msgid "``page`` (object) (optional) Pagination settings with index and size."
-msgstr "``page``（对象）（可选）包含索引和大小的分页设置。"
+msgstr "``page``\\ （对象）（可选）包含索引和大小的分页设置。"
 
 #: ../../tools/opentarget_tools.rst:1690 16b93046050849269b847a366eced6e7
 msgid "**OpenTargets_search_category_counts_by_query_string** (Type: OpenTarget)"
-msgstr "**OpenTargets_search_category_counts_by_query_string**（类型：OpenTarget）"
+msgstr "**OpenTargets_search_category_counts_by_query_string**\\ （类型：OpenTarget）"
 
 #: ../../tools/opentarget_tools.rst:1692 56d875aaeed54cfe87b4abec1479eb73
 msgid ""
@@ -1754,11 +1754,11 @@ msgstr "**名称**: ``OpenTargets_search_category_counts_by_query_string``"
 msgid ""
 "**Description**: Get the count of entries in each entity category "
 "(disease, target, drug) based on a query string."
-msgstr "**描述**：根据查询字符串获取每个实体类别（疾病、靶点、药物）的条目数量。"
+msgstr "**描述**\\ ：根据查询字符串获取每个实体类别（疾病、靶点、药物）的条目数量。"
 
 #: ../../tools/opentarget_tools.rst:1721 238cd501cefb4bc3bc90c875773733fb
 msgid "**OpenTargets_target_disease_evidence** (Type: OpenTarget)"
-msgstr "**OpenTargets_target_disease_evidence**（类型：OpenTarget）"
+msgstr "**OpenTargets_target_disease_evidence**\\ （类型：OpenTarget）"
 
 #: ../../tools/opentarget_tools.rst:1723 af10b6ea092c4435aa60f7daafc01a4e
 msgid ""
@@ -1778,7 +1778,7 @@ msgstr "**名称**: ``OpenTargets_target_disease_evidence``"
 msgid ""
 "**Description**: Explore evidence that supports a specific target-disease"
 " association. Input is disease efoId and target ensemblID."
-msgstr "**描述**：探索支持特定靶点与疾病关联的证据。输入内容为疾病的 efoId 和靶点的 ensemblID。"
+msgstr "**描述**\\ ：探索支持特定靶点与疾病关联的证据。输入内容为疾病的 efoId 和靶点的 ensemblID。"
 
 #: ../../tools/opentarget_tools.rst:1756 4fe4116de4f34940aed9f24e841a8055
 msgid "Navigation"

@@ -296,7 +296,7 @@ msgstr "主要特性："
 msgid ""
 "🔬 **Scientific Tool Integration**: Native access to 350+ specialized tools "
 "covering"
-msgstr "🔬 **科学工具集成**：原生支持350+专业工具，涵盖"
+msgstr "🔬 **科学工具集成**\\ ：原生支持350+专业工具，涵盖"
 
 #: beae235bd74644fe81522bc338647d33 of tooluniverse.smcp.SMCP:16
 msgid ""
@@ -308,7 +308,7 @@ msgstr "科学数据库、文献检索、临床数据、基因组学、蛋白质
 msgid ""
 "🧠 **AI-Powered Tool Discovery**: Multi-tiered intelligent search system "
 "using:"
-msgstr "🧠 **AI驱动的工具发现**：采用多层次智能搜索系统，使用："
+msgstr "🧠 **AI驱动的工具发现**\\ ：采用多层次智能搜索系统，使用："
 
 #: 7b6d4b3dbbb6411d8dfa178348c70ee4 of tooluniverse.smcp.SMCP:20
 msgid ""
@@ -328,11 +328,11 @@ msgstr "关键词搜索：作为可靠备选方案的简单文本匹配"
 msgid ""
 "📡 **Full MCP Protocol Support**: Complete implementation of MCP "
 "specification with:"
-msgstr "📡 **完整的 MCP 协议支持**：全面实现 MCP 规范，包含："
+msgstr "📡 **完整的 MCP 协议支持**\\ ：全面实现 MCP 规范，包含："
 
 #: 7b40c78bb9e14fc79907591ae854ca2a of tooluniverse.smcp.SMCP:25
 msgid "Standard methods (tools/list, tools/call, resources/*, prompts/*)"
-msgstr "标准方法（tools/list、tools/call、resources/*、prompts/*）"
+msgstr "标准方法（tools/list、tools/call、resources/*、prompts/*\\ ）"
 
 #: 0ae3b5c1a42f4bd7adea64ec6bf52f05 of tooluniverse.smcp.SMCP:27
 msgid "Multi-transport support (stdio, HTTP, SSE)"
@@ -345,7 +345,7 @@ msgstr "符合 JSON-RPC 2.0 标准并具备完善的错误处理机制"
 #: a2ecb5eec7594331ab13de834f215940 of tooluniverse.smcp.SMCP:30
 msgid ""
 "⚡ **High-Performance Architecture**: Production-ready features including:"
-msgstr "⚡ **高性能架构**：具备生产环境准备的功能，包括："
+msgstr "⚡ **高性能架构**\\ ：具备生产环境准备的功能，包括："
 
 #: 5d909293317348eda0ca1122356524c5 of tooluniverse.smcp.SMCP:31
 msgid "Configurable thread pools for concurrent tool execution"
@@ -366,7 +366,7 @@ msgstr "全面的错误处理与恢复"
 #: 941d111edd8e49d7966ac7d36404f9de of tooluniverse.smcp.SMCP:36
 msgid ""
 "🔧 **Developer-Friendly**: Simplified configuration and deployment with:"
-msgstr "🔧 **开发者友好**：简化的配置与部署，具备以下特点："
+msgstr "🔧 **开发者友好**\\ ：简化的配置与部署，具备以下特点："
 
 #: 2e4b78b8c6c84ef98b8b51aab691cd67 of tooluniverse.smcp.SMCP:37
 msgid "Sensible defaults for scientific computing"
@@ -919,12 +919,12 @@ msgid ""
 " Response format - 'detailed' or 'mcp_standard' (default: 'detailed')"
 msgstr ""
 "请求参数包含：  \n"
-"- **query**（必填）：所需功能的自然语言描述  \n"
-"- **categories**（可选）：用于筛选结果的工具类别列表  \n"
-"- **limit**（可选）：返回的工具最大数量（默认值：10）  \n"
-"- **use_advanced_search**（可选）：是否使用AI搜索（默认值：True）  \n"
-"- **search_method**（可选）：指定的搜索方法 - 'auto'、'llm'、'embedding'、'keyword'（默认值：'auto'）  \n"
-"- **format**（可选）：响应格式 - 'detailed' 或 'mcp_standard'（默认值：'detailed'）"
+"- **query**\\ （必填）：所需功能的自然语言描述  \n"
+"- **categories**\\ （可选）：用于筛选结果的工具类别列表  \n"
+"- **limit**\\ （可选）：返回的工具最大数量（默认值：10）  \n"
+"- **use_advanced_search**\\ （可选）：是否使用AI搜索（默认值：True）  \n"
+"- **search_method**\\ （可选）：指定的搜索方法 - 'auto'、'llm'、'embedding'、'keyword'（默认值：'auto'）  \n"
+"- **format**\\ （可选）：响应格式 - 'detailed' 或 'mcp_standard'（默认值：'detailed'）"
 
 #: 445163e8a977466ebb64563fbbee76a4 92f07f96cbfa40a38e334165a8d23d1f
 #: a3b953b7003545b79cce8862d3525ea3 f282c89fa971478588e39ada3eb496c2 of
@@ -1254,14 +1254,14 @@ msgstr ""
 msgid ""
 "**Tool Loading Assessment**: Check if ToolUniverse already has tools loaded "
 "to avoid unnecessary reloading and potential conflicts"
-msgstr "**工具加载评估**：检查 ToolUniverse 是否已加载工具，以避免不必要的重新加载和潜在的冲突"
+msgstr "**工具加载评估**\\ ：检查 ToolUniverse 是否已加载工具，以避免不必要的重新加载和潜在的冲突"
 
 #: ef720b17f6ff4369a8e6cb59deb50f36 of
 #: tooluniverse.smcp.SMCP._setup_smcp_tools:17
 msgid ""
 "**Category Validation**: If specific categories are requested, validate them"
 " against available categories and provide helpful feedback for invalid ones"
-msgstr "**类别验证**：如果请求了特定类别，请将其与可用类别进行验证，并为无效类别提供有用的反馈"
+msgstr "**类别验证**\\ ：如果请求了特定类别，请将其与可用类别进行验证，并为无效类别提供有用的反馈"
 
 #: fcb823f350c84f7ca00f08870156532f of
 #: tooluniverse.smcp.SMCP._setup_smcp_tools:20
@@ -1270,7 +1270,7 @@ msgid ""
 "Category-specific loading for focused deployments - Full loading for "
 "comprehensive access - Graceful fallback when category loading fails"
 msgstr ""
-"**工具加载策略**：使用最适合的方法加载工具：  \n"
+"**工具加载策略**\\ ：使用最适合的方法加载工具：  \n"
 "- 按类别加载以实现针对性部署  \n"
 "- 全量加载以提供全面访问  \n"
 "- 当类别加载失败时，采用优雅的回退机制"
@@ -1280,19 +1280,19 @@ msgstr ""
 msgid ""
 "**Tool Exposure**: Convert loaded ToolUniverse tools to MCP format with "
 "proper schema transformation and execution wrapping"
-msgstr "**工具暴露**：将加载的 ToolUniverse 工具转换为 MCP 格式，并进行适当的架构转换和执行封装"
+msgstr "**工具暴露**\\ ：将加载的 ToolUniverse 工具转换为 MCP 格式，并进行适当的架构转换和执行封装"
 
 #: 132611097f6341feb76983d287d40489 of
 #: tooluniverse.smcp.SMCP._setup_smcp_tools:28
 msgid ""
 "**Search Setup**: Initialize multi-tiered search capabilities including AI-"
 "powered and fallback methods"
-msgstr "**搜索设置**：初始化多层次搜索功能，包括人工智能驱动的搜索方法和备用方法"
+msgstr "**搜索设置**\\ ：初始化多层次搜索功能，包括人工智能驱动的搜索方法和备用方法"
 
 #: 184237f730c24deebf3bcf1acc61eb8a of
 #: tooluniverse.smcp.SMCP._setup_smcp_tools:31
 msgid "**Utility Registration**: Add server management and diagnostic tools"
-msgstr "**实用工具注册**：添加服务器管理和诊断工具"
+msgstr "**实用工具注册**\\ ：添加服务器管理和诊断工具"
 
 #: 628815ad9386483cafdec549df1b20e9 of
 #: tooluniverse.smcp.SMCP._setup_smcp_tools:34
@@ -1307,7 +1307,7 @@ msgid ""
 "preserve existing configuration. This supports scenarios where users pre-"
 "configure ToolUniverse instances."
 msgstr ""
-"**已加载检查**：如果 ToolUniverse 已经包含加载的工具（len(all_tools) > "
+"**已加载检查**\\ ：如果 ToolUniverse 已经包含加载的工具（len(all_tools) > "
 "0），则跳过加载阶段，以防止重复加载并保留现有配置。这支持用户预先配置 ToolUniverse 实例的场景。"
 
 #: 656dcec0709342ec9bd0089cdbf6c005 of
@@ -1318,7 +1318,7 @@ msgid ""
 "categories with suggestions - Load only valid categories to optimize "
 "performance - Fall back to full loading if no valid categories remain"
 msgstr ""
-"**类别特定加载**：当指定了 tool_categories 时：  \n"
+"**类别特定加载**\\ ：当指定了 tool_categories 时：  \n"
 "- 验证每个类别是否属于可用工具类别  \n"
 "- 对无效类别记录警告日志并提供建议  \n"
 "- 仅加载有效类别以优化性能  \n"
@@ -1330,14 +1330,14 @@ msgid ""
 "**Full Loading (Default)**: When auto_expose_tools=True and no specific "
 "categories are requested, load all available tools to provide comprehensive "
 "functionality."
-msgstr "**完全加载（默认）**：当 auto_expose_tools=True 且未请求特定类别时，将加载所有可用工具以提供全面的功能。"
+msgstr "**完全加载（默认）**\\ ：当 auto_expose_tools=True 且未请求特定类别时，将加载所有可用工具以提供全面的功能。"
 
 #: 532669ca7fa848b6ac23a22e0183cd37 of
 #: tooluniverse.smcp.SMCP._setup_smcp_tools:51
 msgid ""
 "**Graceful Fallback**: If category-specific loading fails for any reason, "
 "automatically fall back to loading all tools to ensure basic functionality."
-msgstr "**优雅降级**：如果因任何原因导致类别特定加载失败，将自动回退到加载所有工具，以确保基本功能正常运行。"
+msgstr "**优雅降级**\\ ：如果因任何原因导致类别特定加载失败，将自动回退到加载所有工具，以确保基本功能正常运行。"
 
 #: 58846f02418c48ee8763abcac8788763 of
 #: tooluniverse.smcp.SMCP._setup_smcp_tools:56
@@ -1351,7 +1351,7 @@ msgid ""
 "compatible format - Handle complex parameter types and validation rules - "
 "Preserve documentation and examples where available"
 msgstr ""
-"**模式转换**：  \n"
+"**模式转换**\\ ：  \n"
 "- 将 ToolUniverse 参数模式转换为 MCP 兼容格式  \n"
 "- 处理复杂参数类型和验证规则  \n"
 "- 保留可用的文档和示例"
@@ -1363,7 +1363,7 @@ msgid ""
 " tools - Implement proper error handling and result formatting - Use thread "
 "pool execution to prevent blocking"
 msgstr ""
-"**执行封装**：  \n"
+"**执行封装**\\ ：  \n"
 "- 为同步的 ToolUniverse 工具创建异步封装  \n"
 "- 实现正确的错误处理和结果格式化  \n"
 "- 使用线程池执行以防止阻塞"
@@ -1375,7 +1375,7 @@ msgid ""
 "that shouldn't be exposed - Track exposed tools to prevent duplicates - "
 "Handle tool conversion failures gracefully without stopping entire process"
 msgstr ""
-"**安全机制**：  \n"
+"**安全机制**\\ ：  \n"
 "- 跳过不应暴露的元工具（MCPAutoLoaderTool、MCPClientTool）  \n"
 "- 跟踪已暴露的工具以防止重复  \n"
 "- 优雅地处理工具转换失败，避免中断整个流程"
@@ -1396,10 +1396,10 @@ msgid ""
 "(Secondary): Embedding-based similarity search 3. **Keyword Search** "
 "(Fallback): Simple text matching, always available"
 msgstr ""
-"**多层次搜索架构**：  \n"
-"1. **ToolFinderLLM**（主层）：基于LLM的成本优化AI语义理解  \n"
-"2. **Tool_RAG**（次层）：基于嵌入的相似性搜索  \n"
-"3. **关键词搜索**（备用层）：简单的文本匹配，始终可用"
+"**多层次搜索架构**\\ ：  \n"
+"1. **ToolFinderLLM**\\ （主层）：基于LLM的成本优化AI语义理解  \n"
+"2. **Tool_RAG**\\ （次层）：基于嵌入的相似性搜索  \n"
+"3. **关键词搜索**\\ （备用层）：简单的文本匹配，始终可用"
 
 #: bfeb92df69a145ccb13544d9a1f8c514 of
 #: tooluniverse.smcp.SMCP._setup_smcp_tools:79
@@ -1409,7 +1409,7 @@ msgid ""
 "- Configure search capabilities based on what's available - Provide clear "
 "feedback about search capabilities"
 msgstr ""
-"**初始化过程**：  \n"
+"**初始化过程**\\ ：  \n"
 "- 检查已加载工具中是否包含高级搜索工具  \n"
 "- 如果尚未加载搜索工具，则尝试加载  \n"
 "- 根据可用工具配置搜索功能  \n"
@@ -1423,7 +1423,7 @@ msgid ""
 "intelligent tool discovery - Tool_RAG: Embedding-based semantic search - "
 "Supporting utilities and configuration tools"
 msgstr ""
-"**搜索工具加载**：尝试加载 tool_finder_llm 和 tool_finder 分类，包括：  \n"
+"**搜索工具加载**\\ ：尝试加载 tool_finder_llm 和 tool_finder 分类，包括：  \n"
 "- ToolFinderLLM：基于LLM的成本优化智能工具发现  \n"
 "- Tool_RAG：基于嵌入的语义搜索  \n"
 "- 支持性工具和配置工具"
@@ -1435,7 +1435,7 @@ msgid ""
 "available alternatives - Continue with valid categories only - Fall back to "
 "full loading if no valid categories"
 msgstr ""
-"**类别验证错误**：  \n"
+"**类别验证错误**\\ ：  \n"
 "- 记录具体的无效类别，并提供可用的替代选项  \n"
 "- 仅继续处理有效类别  \n"
 "- 如果没有有效类别，则回退到完整加载"
@@ -1447,7 +1447,7 @@ msgid ""
 "Continue setup process with already loaded tools - Ensure server remains "
 "functional even with partial failures"
 msgstr ""
-"**工具加载错误**：  \n"
+"**工具加载错误**\\ ：  \n"
 "- 记录详细的错误信息以便调试  \n"
 "- 使用已加载的工具继续完成设置过程  \n"
 "- 确保即使发生部分故障，服务器仍保持正常运行"
@@ -1459,7 +1459,7 @@ msgid ""
 "dependencies - Fall back to simpler search methods automatically - Log "
 "informative messages about search capabilities"
 msgstr ""
-"**搜索设置错误**：  \n"
+"**搜索设置错误**\\ ：  \n"
 "- 优雅地处理缺失的搜索工具依赖项  \n"
 "- 自动回退到更简单的搜索方法  \n"
 "- 记录有关搜索功能的详细信息日志"
@@ -1471,7 +1471,7 @@ msgid ""
 "without stopping process - Log specific tool errors for debugging - Continue"
 " with remaining tools to maximize functionality"
 msgstr ""
-"**工具暴露错误**：  \n"
+"**工具暴露错误**\\ ：  \n"
 "- 处理单个工具转换失败时不中断流程  \n"
 "- 记录具体工具错误以便调试  \n"
 "- 继续处理剩余工具以最大化功能"
@@ -1487,24 +1487,24 @@ msgstr "性能注意事项："
 #: feb24b04ab1c41e3a225745166c4d097 of
 #: tooluniverse.smcp.SMCP._setup_smcp_tools:115
 msgid "**Lazy Loading**: Only load tools when needed to minimize startup time"
-msgstr "**延迟加载**：仅在需要时加载工具，以最小化启动时间"
+msgstr "**延迟加载**\\ ：仅在需要时加载工具，以最小化启动时间"
 
 #: a55d2788bfff4d5eaca544d1dff6b771 of
 #: tooluniverse.smcp.SMCP._setup_smcp_tools:116
 msgid ""
 "**Efficient Validation**: Quick category checks before expensive operations"
-msgstr "**高效验证**：在执行高成本操作之前快速进行类别检查"
+msgstr "**高效验证**\\ ：在执行高成本操作之前快速进行类别检查"
 
 #: 382e661aa4374740af0772490afd0e53 of
 #: tooluniverse.smcp.SMCP._setup_smcp_tools:117
 msgid ""
 "**Parallel Processing**: Use thread pools for tool conversion where possible"
-msgstr "**并行处理**：尽可能使用线程池进行工具转换"
+msgstr "**并行处理**\\ ：尽可能使用线程池进行工具转换"
 
 #: 91b87f393b8d4d75b85771e5aaea3005 of
 #: tooluniverse.smcp.SMCP._setup_smcp_tools:118
 msgid "**Memory Management**: Efficient tool representation and storage"
-msgstr "**内存管理**：高效的工具表示与存储"
+msgstr "**内存管理**\\ ：高效的工具表示与存储"
 
 #: 07fb5caebe974f6b996879c5833179a1 of
 #: tooluniverse.smcp.SMCP._setup_smcp_tools:121
@@ -1578,27 +1578,27 @@ msgstr ""
 #: 38e25ba5b755417f994ccf0b0ce01dd5 of
 #: tooluniverse.smcp.SMCP._expose_tooluniverse_tools:10
 msgid "**Tool Inventory**: Enumerate all loaded ToolUniverse tools"
-msgstr "**工具清单**：列举所有已加载的 ToolUniverse 工具"
+msgstr "**工具清单**\\ ：列举所有已加载的 ToolUniverse 工具"
 
 #: 2e4a331d9dd1408bb8468299d25fef4f of
 #: tooluniverse.smcp.SMCP._expose_tooluniverse_tools:11
 msgid "**Type Filtering**: Skip meta-tools that shouldn't be exposed"
-msgstr "**类型过滤**：跳过不应公开的元工具"
+msgstr "**类型过滤**\\ ：跳过不应公开的元工具"
 
 #: 815a6c59f38b43639c472a7f684556fb of
 #: tooluniverse.smcp.SMCP._expose_tooluniverse_tools:12
 msgid "**Schema Conversion**: Transform ToolUniverse schemas to MCP format"
-msgstr "**模式转换**：将ToolUniverse模式转换为MCP格式"
+msgstr "**模式转换**\\ ：将ToolUniverse模式转换为MCP格式"
 
 #: 40fc0507cf534e01833fe4bb294a1f9c of
 #: tooluniverse.smcp.SMCP._expose_tooluniverse_tools:13
 msgid "**Function Wrapping**: Create async wrappers for tool execution"
-msgstr "**函数包装**：为工具执行创建异步包装器"
+msgstr "**函数包装**\\ ：为工具执行创建异步包装器"
 
 #: 51fa7b2654df47308ca95077d735d7ab of
 #: tooluniverse.smcp.SMCP._expose_tooluniverse_tools:14
 msgid "**Registration**: Register tools with FastMCP framework"
-msgstr "**注册**：使用 FastMCP 框架注册工具"
+msgstr "**注册**\\ ：使用 FastMCP 框架注册工具"
 
 #: f2a037bd85554874888389fc3279d24a of
 #: tooluniverse.smcp.SMCP._expose_tooluniverse_tools:17
@@ -1685,22 +1685,22 @@ msgstr ""
 msgid ""
 "**JSON Arguments**: All tools accept a single 'arguments' parameter "
 "containing JSON-encoded tool parameters"
-msgstr "**JSON 参数**：所有工具均接受一个名为“arguments”的参数，其中包含 JSON 编码的工具参数"
+msgstr "**JSON 参数**\\ ：所有工具均接受一个名为“arguments”的参数，其中包含 JSON 编码的工具参数"
 
 #: d614a5c18e004e119e71cdb6a74c8a66 of
 #: tooluniverse.smcp.SMCP._expose_tooluniverse_tools:49
 msgid "**Async Execution**: Tools run in thread pool to prevent blocking"
-msgstr "**异步执行**：工具在线程池中运行以防止阻塞"
+msgstr "**异步执行**\\ ：工具在线程池中运行以防止阻塞"
 
 #: 9836862aa0954ebc8dd24a21b054a5c8 of
 #: tooluniverse.smcp.SMCP._expose_tooluniverse_tools:50
 msgid "**Error Handling**: Comprehensive error catching and reporting"
-msgstr "**错误处理**：全面的错误捕获与报告"
+msgstr "**错误处理**\\ ：全面的错误捕获与报告"
 
 #: 1f698210d2c2422fb2f5b98ae3e1b37e of
 #: tooluniverse.smcp.SMCP._expose_tooluniverse_tools:51
 msgid "**Type Safety**: Proper argument parsing and validation"
-msgstr "**类型安全**：正确的参数解析与验证"
+msgstr "**类型安全**\\ ：正确的参数解析与验证"
 
 #: 93beed7579c14fd6a50b706993fd4ee3 of
 #: tooluniverse.smcp.SMCP._expose_tooluniverse_tools:54
@@ -1937,17 +1937,17 @@ msgstr ""
 #: e01ba27f8dd045cd927a518b9f35f231 of
 #: tooluniverse.smcp.SMCP._add_search_tools:48
 msgid "**Preference**: ToolFinderLLM (most intelligent, cost-optimized)"
-msgstr "**偏好**：ToolFinderLLM（最智能、成本优化）"
+msgstr "**偏好**\\ ：ToolFinderLLM（最智能、成本优化）"
 
 #: bae25397eb344eac9f599d3acceee89c of
 #: tooluniverse.smcp.SMCP._add_search_tools:49
 msgid "**Fallback**: Tool_RAG (semantic similarity)"
-msgstr "**回退**：Tool_RAG（语义相似性）"
+msgstr "**回退**\\ ：Tool_RAG（语义相似性）"
 
 #: 59f99967a91d4db3b60817b7409407bd of
 #: tooluniverse.smcp.SMCP._add_search_tools:50
 msgid "**Final**: Simple keyword matching (always works)"
-msgstr "**最终**：简单的关键词匹配（始终有效）"
+msgstr "**最终**\\ ：简单的关键词匹配（始终有效）"
 
 #: 4aecf6c7667a4867a245918dba5f59d2 of
 #: tooluniverse.smcp.SMCP._add_search_tools:53
@@ -3105,19 +3105,19 @@ msgstr "服务器启动过程："
 #: 9dab7ad116254b88a8c93b61bfc8b8f5 of tooluniverse.smcp.SMCP.run_simple:47
 msgid ""
 "**Initialization Summary**: Displays server configuration and capabilities"
-msgstr "**初始化摘要**：显示服务器配置和功能"
+msgstr "**初始化摘要**\\ ：显示服务器配置和功能"
 
 #: 41cee02bd0484f009c739604d0c36fd2 of tooluniverse.smcp.SMCP.run_simple:48
 msgid "**Transport Setup**: Configures selected communication method"
-msgstr "**传输设置**：配置所选的通信方式"
+msgstr "**传输设置**\\ ：配置所选的通信方式"
 
 #: 02abd6258b4f4bed8618376215a98e51 of tooluniverse.smcp.SMCP.run_simple:49
 msgid "**Service Start**: Begins listening for client connections"
-msgstr "**服务启动**：开始监听客户端连接"
+msgstr "**服务启动**\\ ：开始监听客户端连接"
 
 #: 75f894500ceb4c9788a2cf8ba4a3660b of tooluniverse.smcp.SMCP.run_simple:50
 msgid "**Graceful Shutdown**: Handles interrupts and cleanup"
-msgstr "**优雅关闭**：处理中断和清理"
+msgstr "**优雅关闭**\\ ：处理中断和清理"
 
 #: c99696749870440a96e033c95cc06a0a of tooluniverse.smcp.SMCP.run_simple:53
 msgid "Deployment Scenarios:"
@@ -3177,19 +3177,19 @@ msgstr ""
 
 #: 6de0d9de71bc4408b799c43a4603253a of tooluniverse.smcp.SMCP.run_simple:90
 msgid "**KeyboardInterrupt**: Graceful shutdown on Ctrl+C"
-msgstr "**KeyboardInterrupt**：按下 Ctrl+C 时的优雅关闭"
+msgstr "**KeyboardInterrupt**\\ ：按下 Ctrl+C 时的优雅关闭"
 
 #: c86bfaea2da443b3ade2006b0e40867f of tooluniverse.smcp.SMCP.run_simple:91
 msgid "**Port in Use**: Clear error message with suggestions"
-msgstr "**端口正在使用**：清晰的错误信息及建议"
+msgstr "**端口正在使用**\\ ：清晰的错误信息及建议"
 
 #: 3949346cedf4483d9e19610790bf4a66 of tooluniverse.smcp.SMCP.run_simple:92
 msgid "**Transport Errors**: Detailed debugging information"
-msgstr "**传输错误**：详细调试信息"
+msgstr "**传输错误**\\ ：详细调试信息"
 
 #: db6fe6294ad44fe997ec1b265847283c of tooluniverse.smcp.SMCP.run_simple:93
 msgid "**Cleanup**: Automatic resource cleanup on exit"
-msgstr "**清理**：退出时自动进行资源清理"
+msgstr "**清理**\\ ：退出时自动进行资源清理"
 
 #: e203a1da41884f7884a522d41717b205 of tooluniverse.smcp.SMCP.run_simple:96
 msgid "Logging Output:"
@@ -3408,24 +3408,24 @@ msgstr "使用此功能的优势："
 #: 964219172ef24b37abce037c223a90b2 of tooluniverse.smcp.create_smcp_server:94
 msgid ""
 "**Simplified Setup**: Reduces boilerplate code for common configurations"
-msgstr "**简化设置**：减少常见配置的样板代码"
+msgstr "**简化设置**\\ ：减少常见配置的样板代码"
 
 #: a123f84493ec43c88c11cc4fba86b805 of tooluniverse.smcp.create_smcp_server:95
 msgid "**Best Practices**: Applies recommended settings automatically"
-msgstr "**最佳实践**：自动应用推荐设置"
+msgstr "**最佳实践**\\ ：自动应用推荐设置"
 
 #: 4da1816a281c40998e0db9dd0607c0cc of tooluniverse.smcp.create_smcp_server:96
 msgid "**Consistent Naming**: Encourages good server naming conventions"
-msgstr "**一致性命名**：鼓励采用良好的服务器命名规范"
+msgstr "**一致性命名**\\ ：鼓励采用良好的服务器命名规范"
 
 #: 5e09271108f743a0a0f6f5f939d90b4e of tooluniverse.smcp.create_smcp_server:97
 msgid ""
 "**Future-Proof**: Will include new recommended defaults in future versions"
-msgstr "**面向未来**：将在未来版本中包含新的推荐默认值"
+msgstr "**面向未来**\\ ：将在未来版本中包含新的推荐默认值"
 
 #: db2796d6af43404aa0fd7567f3ee9099 of tooluniverse.smcp.create_smcp_server:98
 msgid "**Documentation**: Provides clear examples and guidance"
-msgstr "**文档**：提供清晰的示例和指导"
+msgstr "**文档**\\ ：提供清晰的示例和指导"
 
 #: ae5abfb0342f400bb3707211ff2d7211 of
 #: tooluniverse.smcp.create_smcp_server:101

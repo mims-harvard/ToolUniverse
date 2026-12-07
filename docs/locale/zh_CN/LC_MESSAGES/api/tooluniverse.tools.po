@@ -25894,11 +25894,6 @@ msgstr ""
 msgid "get_htmd_info"
 msgstr ""
 
-#: ../../api/tooluniverse.tools.rst:4595 0fea9e0a1bbd49da8428194c64de85ff
-msgstr ""
-
-msgstr ""
-
 #: ../../api/tooluniverse.tools.rst:4604 5a8ad305eea64718ad3f032b0a67364d
 msgid "tooluniverse.tools.get\\_igraph\\_info module"
 msgstr ""

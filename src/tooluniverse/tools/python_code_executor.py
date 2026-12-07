@@ -14,7 +14,6 @@ def python_code_executor(
     timeout: Optional[int] = 30,
     return_variable: Optional[str] = "result",
     dependencies: Optional[list[str]] = None,
-    auto_install_dependencies: Optional[bool] = False,
     require_confirmation: Optional[bool] = True,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
@@ -36,8 +35,6 @@ def python_code_executor(
         Variable name to extract as result from the executed code
     dependencies : list[str]
         List of exact Python distribution package names, as accepted by pip, that the...
-    auto_install_dependencies : bool
-        Whether to automatically install missing dependencies without user confirmation
     require_confirmation : bool
         Whether to require user confirmation before installing packages
     stream_callback : Callable, optional
@@ -62,7 +59,6 @@ def python_code_executor(
             "timeout": timeout,
             "return_variable": return_variable,
             "dependencies": dependencies,
-            "auto_install_dependencies": auto_install_dependencies,
             "require_confirmation": require_confirmation,
         }.items()
         if v is not None

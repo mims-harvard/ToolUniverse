@@ -43,7 +43,7 @@ def http(monkeypatch):
     calls = []
 
     def fake(method):
-        def call(url, json=None, timeout=None):
+        def call(url, json=None, timeout=None, headers=None, params=None, cookies=None):
             calls.append((method, url, json))
             path = url.replace(P.PUBMLST_BASE_URL + "/", "")
             if (method, path) not in routes:
@@ -65,6 +65,33 @@ def http(monkeypatch):
 
 def _run(name, arguments):
     return P.PubMLSTTool(CONFIGS[name]).run(arguments)
+
+
+@pytest.fixture
+def signed(http, monkeypatch):
+    """A sequence query needs OAuth: set the four credentials and serve the
+    session-token exchange, so the test exercises the signed POST itself."""
+    for name in (
+        "PUBMLST_CONSUMER_KEY",
+        "PUBMLST_CONSUMER_SECRET",
+        "PUBMLST_ACCESS_TOKEN",
+        "PUBMLST_ACCESS_SECRET",
+    ):
+        monkeypatch.setenv(name, "test-" + name.lower())
+    http(
+        "GET",
+        "db/pubmlst_neisseria_seqdef/oauth/get_session_token",
+        {"oauth_token": "session-token", "oauth_token_secret": "session-secret"},
+    )
+    return http
+
+
+def _post_body(route):
+    """The json body of the first recorded POST (the signed sequence query)."""
+    for method, _url, body in route.calls:
+        if method == "POST":
+            return body
+    raise AssertionError("no POST was recorded")
 
 
 def test_every_tool_names_its_operation():
@@ -248,9 +275,9 @@ def test_database_name_is_quoted_in_the_url(http):
     assert result["status"] == "success" and result["data"] == []
 
 
-def test_type_sequence_assigns_st11_from_seven_loci(http):
+def test_type_sequence_assigns_st11_from_seven_loci(signed):
     fasta = (FIXTURES / "neisseria_st11_mlst_loci.fasta").read_text()
-    http(
+    signed(
         "POST",
         "db/pubmlst_neisseria_seqdef/schemes/1/sequence",
         _load("type_st11.json"),
@@ -264,13 +291,12 @@ def test_type_sequence_assigns_st11_from_seven_loci(http):
     assert result["data"]["exact_matches"]["abcZ"] == ["2"]
     assert result["metadata"]["loci_matched"] == 7
     assert "partial_matches" not in result["data"]
-    method, _, body = http.calls[0]
-    assert method == "POST" and body == {"sequence": fasta.strip()}
+    assert _post_body(signed) == {"sequence": fasta.strip()}
 
 
-def test_type_sequence_says_why_an_empty_answer_is_empty(http):
+def test_type_sequence_says_why_an_empty_answer_is_empty(signed):
     """PubMLST answers {} for a novel allele; that is not a failed call."""
-    http(
+    signed(
         "POST",
         "db/pubmlst_neisseria_seqdef/schemes/1/sequence",
         _load("type_abcz_1snp_exact.json"),
@@ -284,8 +310,8 @@ def test_type_sequence_says_why_an_empty_answer_is_empty(http):
     assert "partial_matches=true" in result["metadata"]["note"]
 
 
-def test_type_sequence_partial_matches_keep_only_hits_and_drop_sequences(http):
-    http(
+def test_type_sequence_partial_matches_keep_only_hits_and_drop_sequences(signed):
+    signed(
         "POST",
         "db/pubmlst_neisseria_seqdef/schemes/1/sequence",
         _load("type_abcz_1snp_partial.json"),
@@ -305,7 +331,25 @@ def test_type_sequence_partial_matches_keep_only_hits_and_drop_sequences(http):
     assert "sequence" not in partial["abcZ"]
     assert "flanking_sequence" not in partial["abcZ"]
     assert "No sequence type assigned" in result["metadata"]["note"]
-    assert http.calls[0][2]["partial_matches"] == 1
+    assert _post_body(signed)["partial_matches"] == 1
+
+
+def test_type_sequence_without_credentials_is_gated(http, monkeypatch):
+    """With no OAuth credentials the query is refused before any HTTP call."""
+    for name in (
+        "PUBMLST_CONSUMER_KEY",
+        "PUBMLST_CONSUMER_SECRET",
+        "PUBMLST_ACCESS_TOKEN",
+        "PUBMLST_ACCESS_SECRET",
+    ):
+        monkeypatch.delenv(name, raising=False)
+    result = _run(
+        "PubMLST_type_sequence",
+        {"database": "pubmlst_neisseria_seqdef", "sequence": "ACGT" * 40},
+    )
+    assert result["status"] == "error"
+    assert "PUBMLST_CONSUMER_KEY" in result["error"]
+    assert http.calls == []
 
 
 def test_type_sequence_requires_a_sequence(http):

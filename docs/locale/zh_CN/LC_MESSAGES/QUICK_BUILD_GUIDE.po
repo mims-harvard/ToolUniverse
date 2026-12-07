@@ -30,7 +30,7 @@ msgstr "✨ 一键生成中英文文档"
 
 #: ../../QUICK_BUILD_GUIDE.md:5 94398bb5503b4f8398d22ba171e0d196
 msgid "现在 `quick_doc_build.sh` 和 `quick_doc_build_cn.sh` 脚本会**自动构建中英文两个版本**！"
-msgstr "现在 `quick_doc_build.sh` 和 `quick_doc_build_cn.sh` 脚本会**自动生成中英文两个版本**！"
+msgstr "现在 `quick_doc_build.sh` 和 `quick_doc_build_cn.sh` 脚本会**自动生成中英文两个版本**\\ ！"
 
 #: ../../QUICK_BUILD_GUIDE.md:7 1a45989432f144c7aeabecd9df3bca97
 msgid "📝 使用方法"
@@ -150,7 +150,7 @@ msgstr ""
 
 #: ../../QUICK_BUILD_GUIDE.md:132 3bfdd749673945439a7cde9aa994ef49
 msgid "每次运行脚本时，如果包含中文（`zh_CN`），会自动："
-msgstr "每次运行脚本时，如果包含中文（`zh_CN`），将自动："
+msgstr "每次运行脚本时，如果包含中文（`zh_CN`\\ ），将自动："
 
 #: ../../QUICK_BUILD_GUIDE.md:133 b15a93bcae3f4dd4b1c33a6afcc82254
 msgid "提取最新的可翻译文本 → `_build/gettext/`"
@@ -324,13 +324,13 @@ msgstr ""
 "   ```\n"
 "\n"
 "4. 访问本地开发环境：\n"
-"   打开浏览器并访问 `http://localhost:3000`。\n"
+"   打开浏览器并访问 `http://localhost:3000`\\ 。\n"
 "\n"
 "## 配置指南\n"
 "\n"
 "### 添加新语言\n"
 "\n"
-"1. 在 `src/locales` 目录下创建一个新的语言文件，例如 `fr.json`。\n"
+"1. 在 `src/locales` 目录下创建一个新的语言文件，例如 `fr.json`\\ 。\n"
 "2. 根据以下格式添加翻译内容：\n"
 "   ```json\n"
 "   {\n"

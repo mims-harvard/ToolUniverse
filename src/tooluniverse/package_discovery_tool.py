@@ -5,6 +5,7 @@ import time
 from typing import Dict, Any, List
 from .base_tool import BaseTool
 from .tool_registry import register_tool
+from .utils import hoist_error
 
 
 @register_tool("DynamicPackageDiscovery")
@@ -219,4 +220,4 @@ class DynamicPackageDiscovery(BaseTool):
                 "recommendation": None,
             }
 
-            return {"status": "error", "data": error_result}
+            return hoist_error(error_result)

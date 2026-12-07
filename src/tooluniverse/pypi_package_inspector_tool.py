@@ -6,6 +6,7 @@ from datetime import datetime, timedelta
 from typing import Dict, Any
 from .tool_registry import register_tool
 from .base_tool import BaseTool
+from .utils import error_payload
 
 
 # @register_tool(
@@ -527,10 +528,7 @@ class PyPIPackageInspector(BaseTool):
         try:
             package_name = arguments.get("package_name", "").strip()
             if not package_name:
-                return {
-                    "status": "error",
-                    "data": {"error": "package_name is required"},
-                }
+                return error_payload("package_name is required")
 
             include_github = arguments.get("include_github", True)
             include_downloads = arguments.get("include_downloads", True)
@@ -542,13 +540,7 @@ class PyPIPackageInspector(BaseTool):
             pypi_data = self._get_pypi_metadata(package_name)
 
             if "error" in pypi_data:
-                return {
-                    "status": "error",
-                    "data": {
-                        "error": pypi_data["error"],
-                        "package_name": package_name,
-                    },
-                }
+                return error_payload(pypi_data["error"], package_name=package_name)
 
             # Step 2: Get download statistics
             downloads = {}
@@ -589,10 +581,4 @@ class PyPIPackageInspector(BaseTool):
             return {"status": "success", "data": result}
 
         except Exception as e:
-            return {
-                "status": "error",
-                "data": {
-                    "error": str(e),
-                    "package_name": arguments.get("package_name", ""),
-                },
-            }
+            return error_payload(str(e), package_name=arguments.get("package_name", ""))

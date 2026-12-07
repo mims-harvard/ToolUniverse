@@ -29,9 +29,9 @@ msgid ""
 "**Configuration File**: ``hpa_tools.json`` **Tool Type**: Local **Tools "
 "Count**: 13"
 msgstr ""
-"**配置文件**：``hpa_tools.json``  \n"
-"**工具类型**：本地  \n"
-"**工具数量**：13"
+"**配置文件**\\ ：``hpa_tools.json``  \n"
+"**工具类型**\\ ：本地  \n"
+"**工具数量**\\ ：13"
 
 #: ../../tools/hpa_tools.rst:8 98da416d5af04b49b4e8e11f4fd46a56
 msgid ""
@@ -47,7 +47,7 @@ msgstr "可用工具"
 msgid ""
 "**HPA_get_biological_processes_by_gene** (Type: "
 "HPAGetBiologicalProcessTool)"
-msgstr "**HPA_get_biological_processes_by_gene**（类型：HPAGetBiologicalProcessTool）"
+msgstr "**HPA_get_biological_processes_by_gene**\\ （类型：HPAGetBiologicalProcessTool）"
 
 #: ../../tools/hpa_tools.rst:16 61e8830991374adab14562437f647735
 msgid ""
@@ -77,17 +77,17 @@ msgstr "**工具信息：**"
 
 #: ../../tools/hpa_tools.rst:22 4908cecc0226402899ea3f19d887bb58
 msgid "**Name**: ``HPA_get_biological_processes_by_gene``"
-msgstr "**名称**：``HPA_get_biological_processes_by_gene``"
+msgstr "**名称**\\ ：``HPA_get_biological_processes_by_gene``"
 
 #: ../../tools/hpa_tools.rst:23 412dd99d567049d8a4d46ad775eb9145
 msgid "**Type**: ``HPAGetBiologicalProcessTool``"
-msgstr "**类型**：``HPAGetBiologicalProcessTool``"
+msgstr "**类型**\\ ：``HPAGetBiologicalProcessTool``"
 
 #: ../../tools/hpa_tools.rst:24 39ff38c75bab42a29410b677ad277353
 msgid ""
 "**Description**: Get biological process information for a gene, with "
 "special focus on key processes like apoptosis, cell cycle, etc."
-msgstr "**描述**：获取基因的生物学过程信息，重点关注诸如细胞凋亡、细胞周期等关键过程。"
+msgstr "**描述**\\ ：获取基因的生物学过程信息，重点关注诸如细胞凋亡、细胞周期等关键过程。"
 
 #: ../../tools/hpa_tools.rst:26 ../../tools/hpa_tools.rst:61
 #: ../../tools/hpa_tools.rst:92 ../../tools/hpa_tools.rst:127
@@ -109,7 +109,7 @@ msgstr "**参数：**"
 msgid ""
 "``gene_name`` (string) (required) Gene name or gene symbol, e.g., 'TP53',"
 " 'CDK1', 'CASP3', etc."
-msgstr "``gene_name``（字符串）（必填项）基因名称或基因符号，例如：'TP53'、'CDK1'、'CASP3' 等。"
+msgstr "``gene_name``\\ （字符串）（必填项）基因名称或基因符号，例如：'TP53'、'CDK1'、'CASP3' 等。"
 
 #: ../../tools/hpa_tools.rst:31 e7cfdcfc488b493dad47e35f1c80d860
 #, fuzzy
@@ -117,7 +117,7 @@ msgid ""
 "``filter_processes`` (boolean) (required) Whether to filter and focus on "
 "specific biological processes (apoptosis, cell cycle, transcription "
 "regulation, etc.), defaults to true."
-msgstr "``filter_processes``（布尔值）（可选）是否筛选并专注于特定的生物学过程（如细胞凋亡、细胞周期、转录调控等），默认为 true。"
+msgstr "``filter_processes``\\ （布尔值）（可选）是否筛选并专注于特定的生物学过程（如细胞凋亡、细胞周期、转录调控等），默认为 true。"
 
 #: ../../tools/hpa_tools.rst:34 ../../tools/hpa_tools.rst:66
 #: ../../tools/hpa_tools.rst:100 ../../tools/hpa_tools.rst:141
@@ -137,7 +137,7 @@ msgstr "**示例用法：**"
 
 #: ../../tools/hpa_tools.rst:49 6ddb754959624038a178dd278d6978b5
 msgid "**HPA_get_cancer_prognostics_by_gene** (Type: HPAGetCancerPrognosticsTool)"
-msgstr "**HPA_get_cancer_prognostics_by_gene**（类型：HPAGetCancerPrognosticsTool）"
+msgstr "**HPA_get_cancer_prognostics_by_gene**\\ （类型：HPAGetCancerPrognosticsTool）"
 
 #: ../../tools/hpa_tools.rst:51 ac67191d535c49908c2befbdeaa97835
 msgid ""
@@ -162,21 +162,21 @@ msgid ""
 "**Description**: Retrieve prognostic value of a gene across various "
 "cancer types, indicating if its expression level correlates with patient "
 "survival outcomes."
-msgstr "**描述**：检索某基因在多种癌症类型中的预后价值，指示其表达水平是否与患者生存结果相关联。"
+msgstr "**描述**\\ ：检索某基因在多种癌症类型中的预后价值，指示其表达水平是否与患者生存结果相关联。"
 
 #: ../../tools/hpa_tools.rst:63 d4ca06c9bf454330bc58fc431909d1b2
 msgid ""
 "``ensembl_id`` (string) (required) Ensembl Gene ID of the gene to check, "
 "e.g., 'ENSG00000141510' for TP53, 'ENSG00000012048' for BRCA1."
 msgstr ""
-"``ensembl_id``（字符串）（必填）要检查的基因的 Ensembl 基因 ID，例如：TP53 的 "
+"``ensembl_id``\\ （字符串）（必填）要检查的基因的 Ensembl 基因 ID，例如：TP53 的 "
 "'ENSG00000141510'，BRCA1 的 'ENSG00000012048'。"
 
 #: ../../tools/hpa_tools.rst:80 f781b6b2ba744c638460cf930e107892
 msgid ""
 "**HPA_get_comparative_expression_by_gene_and_cellline** (Type: "
 "HPAGetComparativeExpressionTool)"
-msgstr "**HPA_get_comparative_expression_by_gene_and_cellline**（类型：HPAGetComparativeExpressionTool）"
+msgstr "**HPA_get_comparative_expression_by_gene_and_cellline**\\ （类型：HPAGetComparativeExpressionTool）"
 
 #: ../../tools/hpa_tools.rst:82 35a880c7dfaf4abf9f65272899955977
 msgid ""
@@ -201,26 +201,26 @@ msgid ""
 "**Description**: Compare the expression level differences of a gene "
 "between a specific cell line and healthy tissues using gene name and cell"
 " line name."
-msgstr "**描述**：使用基因名称和细胞系名称比较特定细胞系与健康组织之间的基因表达水平差异。"
+msgstr "**描述**\\ ：使用基因名称和细胞系名称比较特定细胞系与健康组织之间的基因表达水平差异。"
 
 #: ../../tools/hpa_tools.rst:94 768301403bc7433f987d337b45aab8f2
 msgid ""
 "``gene_name`` (string) (required) Gene name or gene symbol, e.g., 'TP53',"
 " 'BRCA1', 'EGFR', etc."
-msgstr "``gene_name``（字符串）（必填）基因名称或基因符号，例如：'TP53'、'BRCA1'、'EGFR' 等。"
+msgstr "``gene_name``\\ （字符串）（必填）基因名称或基因符号，例如：'TP53'、'BRCA1'、'EGFR' 等。"
 
 #: ../../tools/hpa_tools.rst:97 07b0b120a14d4528b7246819dd4cc6af
 msgid ""
 "``cell_line`` (string) (required) Cell line name, supported cell lines "
 "include: ishikawa, hela, mcf7, a549, hepg2, jurkat, pc3, rh30, siha, "
 "u251."
-msgstr "``cell_line``（字符串）（必填）细胞系名称，支持的细胞系包括：ishikawa、hela、mcf7、a549、hepg2、jurkat、pc3、rh30、siha、u251。"
+msgstr "``cell_line``\\ （字符串）（必填）细胞系名称，支持的细胞系包括：ishikawa、hela、mcf7、a549、hepg2、jurkat、pc3、rh30、siha、u251。"
 
 #: ../../tools/hpa_tools.rst:115 1204b5021c524092898bbb15b7378c57
 msgid ""
 "**HPA_get_comprehensive_gene_details_by_ensembl_id** (Type: "
 "HPAGetGenePageDetailsTool)"
-msgstr "**HPA_get_comprehensive_gene_details_by_ensembl_id**（类型：HPAGetGenePageDetailsTool）"
+msgstr "**HPA_get_comprehensive_gene_details_by_ensembl_id**\\ （类型：HPAGetGenePageDetailsTool）"
 
 #: ../../tools/hpa_tools.rst:117 c1bdd716685b4d0ba943f431f8258bf6
 msgid ""
@@ -234,11 +234,11 @@ msgstr "HPA_get_comprehensive_gene_details_by_ensembl_id 工具规格说明"
 
 #: ../../tools/hpa_tools.rst:123 95fb03595ce74a40ac8d2e0477001ae0
 msgid "**Name**: ``HPA_get_comprehensive_gene_details_by_ensembl_id``"
-msgstr "**名称**：``HPA_get_comprehensive_gene_details_by_ensembl_id``"
+msgstr "**名称**\\ ：``HPA_get_comprehensive_gene_details_by_ensembl_id``"
 
 #: ../../tools/hpa_tools.rst:124 a91244bc70b440cb9f9a1b30eae81580
 msgid "**Type**: ``HPAGetGenePageDetailsTool``"
-msgstr "**类型**：``HPAGetGenePageDetailsTool``"
+msgstr "**类型**\\ ：``HPAGetGenePageDetailsTool``"
 
 #: ../../tools/hpa_tools.rst:125 05c58bcead6749d6944fc46959327f87
 msgid ""
@@ -246,7 +246,7 @@ msgid ""
 "Ensembl Gene ID, including image URLs, antibody data, protein expression,"
 " and comprehensive information. This is the core tool for retrieving all "
 "images (tissue immunohistochemistry, subcellular immunofluorescence)."
-msgstr "**描述**：通过Ensembl基因ID从基因页面获取详细的深入信息，包括图像URL、抗体数据、蛋白质表达及综合信息。这是检索所有图像（组织免疫组化、亚细胞免疫荧光）的核心工具。"
+msgstr "**描述**\\ ：通过Ensembl基因ID从基因页面获取详细的深入信息，包括图像URL、抗体数据、蛋白质表达及综合信息。这是检索所有图像（组织免疫组化、亚细胞免疫荧光）的核心工具。"
 
 #: ../../tools/hpa_tools.rst:129 c7bd75135fb548f39d2aebd2824f9b10
 msgid ""
@@ -254,7 +254,7 @@ msgid ""
 "'ENSG00000064787' (BCAS1), 'ENSG00000141510' (TP53), etc. Usually "
 "obtained through HPA_search_genes_by_query tool."
 msgstr ""
-"``ensembl_id``（字符串）（必填）Ensembl基因ID，例如 "
+"``ensembl_id``\\ （字符串）（必填）Ensembl基因ID，例如 "
 "'ENSG00000064787'（BCAS1）、'ENSG00000141510'（TP53）等。通常通过HPA_search_genes_by_query工具获取。"
 
 #: ../../tools/hpa_tools.rst:132 2744012792dc452c9331f456a095ebe5
@@ -263,7 +263,7 @@ msgid ""
 "``include_images`` (boolean) (required) Whether to include image URL "
 "information (immunofluorescence, cell line images, etc.), defaults to "
 "true."
-msgstr "``include_images``（布尔值）（可选）是否包含图像URL信息（免疫荧光、细胞系图像等），默认为true。"
+msgstr "``include_images``\\ （布尔值）（可选）是否包含图像URL信息（免疫荧光、细胞系图像等），默认为true。"
 
 #: ../../tools/hpa_tools.rst:135 3ebf17d247e24f8684eb6d8ef605e4ec
 #, fuzzy
@@ -271,7 +271,7 @@ msgid ""
 "``include_antibodies`` (boolean) (required) Whether to include detailed "
 "antibody information (validation status, Western blot data, etc.), "
 "defaults to true."
-msgstr "``include_antibodies``（布尔值）（可选）是否包含详细的抗体信息（验证状态、西方印迹数据等），默认为 true。"
+msgstr "``include_antibodies``\\ （布尔值）（可选）是否包含详细的抗体信息（验证状态、西方印迹数据等），默认为 true。"
 
 #: ../../tools/hpa_tools.rst:138 4aa93c45d2ff4696b4dbc57d9eb5a25b
 #, fuzzy
@@ -279,13 +279,13 @@ msgid ""
 "``include_expression`` (boolean) (required) Whether to include detailed "
 "expression data (tissue specificity, subcellular localization, etc.), "
 "defaults to true."
-msgstr "``include_expression``（布尔型）（可选）是否包含详细的表达数据（组织特异性、亚细胞定位等），默认为 true。"
+msgstr "``include_expression``\\ （布尔型）（可选）是否包含详细的表达数据（组织特异性、亚细胞定位等），默认为 true。"
 
 #: ../../tools/hpa_tools.rst:158 810fb8d4958445f8ae7ac201da8441f9
 msgid ""
 "**HPA_get_contextual_biological_process_analysis** (Type: "
 "HPAGetContextualBiologicalProcessTool)"
-msgstr "**HPA_get_contextual_biological_process_analysis**（类型：HPAGetContextualBiologicalProcessTool）"
+msgstr "**HPA_get_contextual_biological_process_analysis**\\ （类型：HPAGetContextualBiologicalProcessTool）"
 
 #: ../../tools/hpa_tools.rst:160 da5cefe5d00f4b1c99eb2f8581065a82
 msgid ""
@@ -299,36 +299,36 @@ msgstr "HPA_get_contextual_biological_process_analysis 工具规格说明"
 
 #: ../../tools/hpa_tools.rst:166 e3fdf22a51274c3abb60dfbceefadf01
 msgid "**Name**: ``HPA_get_contextual_biological_process_analysis``"
-msgstr "**名称**：``HPA_get_contextual_biological_process_analysis``"
+msgstr "**名称**\\ ：``HPA_get_contextual_biological_process_analysis``"
 
 #: ../../tools/hpa_tools.rst:167 a4f4a54fd8cf41918077792973130936
 msgid "**Type**: ``HPAGetContextualBiologicalProcessTool``"
-msgstr "**类型**：``HPAGetContextualBiologicalProcessTool``"
+msgstr "**类型**\\ ：``HPAGetContextualBiologicalProcessTool``"
 
 #: ../../tools/hpa_tools.rst:168 867f83d424d44222a8345ec6509675ac
 msgid ""
 "**Description**: Analyze a gene's biological processes in the context of "
 "a specific tissue or cell line by integrating functional annotation with "
 "expression data to determine functional relevance."
-msgstr "**描述**：通过将功能注释与表达数据整合，分析基因在特定组织或细胞系中的生物过程，以确定其功能相关性。"
+msgstr "**描述**\\ ：通过将功能注释与表达数据整合，分析基因在特定组织或细胞系中的生物过程，以确定其功能相关性。"
 
 #: ../../tools/hpa_tools.rst:172 75e0c446e0c54c3a826f03850133a8e1
 msgid ""
 "``gene_name`` (string) (required) Gene name or symbol, e.g., 'TP53', "
 "'EGFR', 'BRCA1'."
-msgstr "``gene_name``（字符串）（必填）基因名称或符号，例如 'TP53'、'EGFR'、'BRCA1'。"
+msgstr "``gene_name``\\ （字符串）（必填）基因名称或符号，例如 'TP53'、'EGFR'、'BRCA1'。"
 
 #: ../../tools/hpa_tools.rst:175 8b32fdc555264690b14058b42dd11cd3
 msgid ""
 "``context_name`` (string) (required) Name of the tissue or cell line to "
 "provide context, e.g., 'brain', 'liver', 'hela', 'mcf7'."
-msgstr "``context_name``（字符串）（必填）用于提供上下文的组织或细胞系名称，例如，‘brain’、‘liver’、‘hela’、‘mcf7’。"
+msgstr "``context_name``\\ （字符串）（必填）用于提供上下文的组织或细胞系名称，例如，‘brain’、‘liver’、‘hela’、‘mcf7’。"
 
 #: ../../tools/hpa_tools.rst:193 6f4f59c5653c42a7b9b27cc76247b432
 msgid ""
 "**HPA_get_disease_expression_by_gene_tissue_disease** (Type: "
 "HPAGetDiseaseExpressionTool)"
-msgstr "**HPA_get_disease_expression_by_gene_tissue_disease**（类型：HPAGetDiseaseExpressionTool）"
+msgstr "**HPA_get_disease_expression_by_gene_tissue_disease**\\ （类型：HPAGetDiseaseExpressionTool）"
 
 #: ../../tools/hpa_tools.rst:195 0c5de2b926f84390bc4f1f3356e915c0
 msgid ""
@@ -342,31 +342,31 @@ msgstr "HPA_get_disease_expression_by_gene_tissue_disease 工具规格说明"
 
 #: ../../tools/hpa_tools.rst:201 05a79ae9686d40399d24596d90ebf6c6
 msgid "**Name**: ``HPA_get_disease_expression_by_gene_tissue_disease``"
-msgstr "**名称**：``HPA_get_disease_expression_by_gene_tissue_disease``"
+msgstr "**名称**\\ ：``HPA_get_disease_expression_by_gene_tissue_disease``"
 
 #: ../../tools/hpa_tools.rst:202 481d6532aa6941c1bb066a854aa26f2c
 msgid "**Type**: ``HPAGetDiseaseExpressionTool``"
-msgstr "**类型**：``HPAGetDiseaseExpressionTool``"
+msgstr "**类型**\\ ：``HPAGetDiseaseExpressionTool``"
 
 #: ../../tools/hpa_tools.rst:203 2fc1a8081d2f465abbbacd70fe76161a
 msgid ""
 "**Description**: Compare the expression level of a gene in specific "
 "disease state versus healthy state using gene name, tissue type, and "
 "disease name."
-msgstr "**描述**：使用基因名称、组织类型和疾病名称比较特定疾病状态与健康状态下基因的表达水平。"
+msgstr "**描述**\\ ：使用基因名称、组织类型和疾病名称比较特定疾病状态与健康状态下基因的表达水平。"
 
 #: ../../tools/hpa_tools.rst:207 9e3d21bdd4ca4ceea7f40bc3668c7544
 msgid ""
 "``gene_name`` (string) (required) Gene name or gene symbol, e.g., 'TP53',"
 " 'BRCA1', 'KRAS', etc."
-msgstr "``gene_name``（字符串）（必填）基因名称或基因符号，例如 'TP53'、'BRCA1'、'KRAS' 等。"
+msgstr "``gene_name``\\ （字符串）（必填）基因名称或基因符号，例如 'TP53'、'BRCA1'、'KRAS' 等。"
 
 #: ../../tools/hpa_tools.rst:210 cf5b033d6f85440a933f2d7988e2b392
 #, fuzzy
 msgid ""
 "``tissue_type`` (string) (required) Tissue type, e.g., 'brain', 'breast',"
 " 'colon', 'lung', etc., optional parameter."
-msgstr "``tissue_type``（字符串）（可选）组织类型，例如“brain”（脑）、“breast”（乳腺）、“colon”（结肠）、“lung”（肺）等，可选参数。"
+msgstr "``tissue_type``\\ （字符串）（可选）组织类型，例如“brain”（脑）、“breast”（乳腺）、“colon”（结肠）、“lung”（肺）等，可选参数。"
 
 #: ../../tools/hpa_tools.rst:213 6a368b8e81cd47aba9880dc940271d11
 msgid ""
@@ -374,11 +374,11 @@ msgid ""
 "include: brain_cancer, breast_cancer, colon_cancer, lung_cancer, "
 "liver_cancer, prostate_cancer, kidney_cancer, pancreatic_cancer, "
 "stomach_cancer, ovarian_cancer."
-msgstr "``disease_name``（字符串）（必填）疾病名称，支持的疾病包括：脑癌、乳腺癌、结肠癌、肺癌、肝癌、前列腺癌、肾癌、胰腺癌、胃癌、卵巢癌。"
+msgstr "``disease_name``\\ （字符串）（必填）疾病名称，支持的疾病包括：脑癌、乳腺癌、结肠癌、肺癌、肝癌、前列腺癌、肾癌、胰腺癌、胃癌、卵巢癌。"
 
 #: ../../tools/hpa_tools.rst:232 726457ea52cd408fa33980b6b05699bd
 msgid "**HPA_get_gene_basic_info_by_ensembl_id** (Type: HPAGetGeneJSONTool)"
-msgstr "**HPA_get_gene_basic_info_by_ensembl_id**（类型：HPAGetGeneJSONTool）"
+msgstr "**HPA_get_gene_basic_info_by_ensembl_id**\\ （类型：HPAGetGeneJSONTool）"
 
 #: ../../tools/hpa_tools.rst:234 0eb1577f1919463aaf4cb2d8d28737ad
 msgid ""
@@ -392,18 +392,18 @@ msgstr "HPA_get_gene_basic_info_by_ensembl_id 工具规格说明"
 
 #: ../../tools/hpa_tools.rst:240 124bb8f92d8b4a71bd28b09aa87afcb7
 msgid "**Name**: ``HPA_get_gene_basic_info_by_ensembl_id``"
-msgstr "**名称**：``HPA_get_gene_basic_info_by_ensembl_id``"
+msgstr "**名称**\\ ：``HPA_get_gene_basic_info_by_ensembl_id``"
 
 #: ../../tools/hpa_tools.rst:241 bf2412c7258347948a245506ec225f48
 msgid "**Type**: ``HPAGetGeneJSONTool``"
-msgstr "**类型**：``HPAGetGeneJSONTool``"
+msgstr "**类型**\\ ：``HPAGetGeneJSONTool``"
 
 #: ../../tools/hpa_tools.rst:242 b0a407af406a4e0daa207249fc182ba6
 msgid ""
 "**Description**: Get gene basic information and expression data from "
 "Human Protein Atlas using Ensembl Gene ID. Enhanced version now uses "
 "efficient JSON API."
-msgstr "**描述**：通过Ensembl基因ID从人类蛋白质图谱获取基因基本信息和表达数据。增强版现采用高效的JSON接口。"
+msgstr "**描述**\\ ：通过Ensembl基因ID从人类蛋白质图谱获取基因基本信息和表达数据。增强版现采用高效的JSON接口。"
 
 #: ../../tools/hpa_tools.rst:246 ../../tools/hpa_tools.rst:277
 #: 315a511114f04a95a1b3f7241459633c f168942fa5c24eb5a3c51d96faf93ee0
@@ -411,12 +411,12 @@ msgid ""
 "``ensembl_id`` (string) (required) Ensembl Gene ID, e.g., "
 "'ENSG00000134057', 'ENSG00000141510', etc."
 msgstr ""
-"``ensembl_id``（字符串）（必填）Ensembl基因ID，例如 'ENSG00000134057'、'ENSG00000141510'"
+"``ensembl_id``\\ （字符串）（必填）Ensembl基因ID，例如 'ENSG00000134057'、'ENSG00000141510'"
 " 等。"
 
 #: ../../tools/hpa_tools.rst:263 6b19c1e4bcb94c829fde382021f1d08c
 msgid "**HPA_get_gene_tsv_data_by_ensembl_id** (Type: HPAGetGeneXMLTool)"
-msgstr "**HPA_get_gene_tsv_data_by_ensembl_id**（类型：HPAGetGeneXMLTool）"
+msgstr "**HPA_get_gene_tsv_data_by_ensembl_id**\\ （类型：HPAGetGeneXMLTool）"
 
 #: ../../tools/hpa_tools.rst:265 6042534a331b48fd8f28b083ed3d5874
 msgid ""
@@ -430,23 +430,23 @@ msgstr "HPA_get_gene_tsv_data_by_ensembl_id 工具规格说明"
 
 #: ../../tools/hpa_tools.rst:271 a025d66f6a8c439ab67d035696495a9f
 msgid "**Name**: ``HPA_get_gene_tsv_data_by_ensembl_id``"
-msgstr "**名称**：``HPA_get_gene_tsv_data_by_ensembl_id``"
+msgstr "**名称**\\ ：``HPA_get_gene_tsv_data_by_ensembl_id``"
 
 #: ../../tools/hpa_tools.rst:272 ce5ba8079a0d4aa4ae2c4d43b73c561f
 msgid "**Type**: ``HPAGetGeneXMLTool``"
-msgstr "**类型**：``HPAGetGeneXMLTool``"
+msgstr "**类型**\\ ：``HPAGetGeneXMLTool``"
 
 #: ../../tools/hpa_tools.rst:273 3b352df5b1fc4ac9b577a98a5bdf8ff0
 msgid ""
 "**Description**: Get detailed gene data in TSV format from Human Protein "
 "Atlas using Ensembl Gene ID (backward compatibility tool)."
-msgstr "**描述**：使用Ensembl基因ID（向后兼容工具）从人类蛋白质图谱获取详细的基因数据，格式为TSV。"
+msgstr "**描述**\\ ：使用Ensembl基因ID（向后兼容工具）从人类蛋白质图谱获取详细的基因数据，格式为TSV。"
 
 #: ../../tools/hpa_tools.rst:294 7cc043989614422e9320b033c15b93ee
 msgid ""
 "**HPA_get_protein_interactions_by_gene** (Type: "
 "HPAGetProteinInteractionsTool)"
-msgstr "**HPA_get_protein_interactions_by_gene**（类型：HPAGetProteinInteractionsTool）"
+msgstr "**HPA_get_protein_interactions_by_gene**\\ （类型：HPAGetProteinInteractionsTool）"
 
 #: ../../tools/hpa_tools.rst:296 ac27f0b442d047efad9f443d8f3e1d72
 msgid ""
@@ -460,29 +460,29 @@ msgstr "HPA_get_protein_interactions_by_gene 工具规格说明"
 
 #: ../../tools/hpa_tools.rst:302 68b5841779b64e02b83555a33fb6ccae
 msgid "**Name**: ``HPA_get_protein_interactions_by_gene``"
-msgstr "**名称**：``HPA_get_protein_interactions_by_gene``"
+msgstr "**名称**\\ ：``HPA_get_protein_interactions_by_gene``"
 
 #: ../../tools/hpa_tools.rst:303 2d2b3b0a30f04ac581d4bf2e56ec179a
 msgid "**Type**: ``HPAGetProteinInteractionsTool``"
-msgstr "**类型**：``HPAGetProteinInteractionsTool``"
+msgstr "**类型**\\ ：``HPAGetProteinInteractionsTool``"
 
 #: ../../tools/hpa_tools.rst:304 795ee601d8e6486cb653e8ac5fa9c2fe
 msgid ""
 "**Description**: Fetch known protein-protein interaction partners for a "
 "given gene from Human Protein Atlas database."
-msgstr "**描述**：从人类蛋白质图谱数据库获取指定基因的已知蛋白质-蛋白质相互作用伙伴。"
+msgstr "**描述**\\ ：从人类蛋白质图谱数据库获取指定基因的已知蛋白质-蛋白质相互作用伙伴。"
 
 #: ../../tools/hpa_tools.rst:308 351876af8f6343a4b2d3f493a6ae9920
 msgid ""
 "``gene_name`` (string) (required) Official gene symbol, e.g., 'EGFR', "
 "'TP53', 'BRCA1', etc."
-msgstr "``gene_name``（字符串）（必填）官方基因符号，例如 'EGFR'、'TP53'、'BRCA1' 等。"
+msgstr "``gene_name``\\ （字符串）（必填）官方基因符号，例如 'EGFR'、'TP53'、'BRCA1' 等。"
 
 #: ../../tools/hpa_tools.rst:325 bcb60ab9ef7e4f999e8001e1000c2b13
 msgid ""
 "**HPA_get_rna_expression_by_source** (Type: "
 "HPAGetRnaExpressionBySourceTool)"
-msgstr "**HPA_get_rna_expression_by_source**（类型：HPAGetRnaExpressionBySourceTool）"
+msgstr "**HPA_get_rna_expression_by_source**\\ （类型：HPAGetRnaExpressionBySourceTool）"
 
 #: ../../tools/hpa_tools.rst:327 188a5555418e498999bc235307cb7363
 msgid ""
@@ -496,11 +496,11 @@ msgstr "HPA_get_rna_expression_by_source 工具规格说明"
 
 #: ../../tools/hpa_tools.rst:333 058988cbdb534e478008ecf6a0253eac
 msgid "**Name**: ``HPA_get_rna_expression_by_source``"
-msgstr "**名称**：``HPA_get_rna_expression_by_source``"
+msgstr "**名称**\\ ：``HPA_get_rna_expression_by_source``"
 
 #: ../../tools/hpa_tools.rst:334 c753293018ac48c2bdc8fab300029e72
 msgid "**Type**: ``HPAGetRnaExpressionBySourceTool``"
-msgstr "**类型**：``HPAGetRnaExpressionBySourceTool``"
+msgstr "**类型**\\ ：``HPAGetRnaExpressionBySourceTool``"
 
 #: ../../tools/hpa_tools.rst:335 d362ff1d9d9f4919a11abb8221376ee0
 msgid ""
@@ -509,20 +509,20 @@ msgid ""
 "blood, brain, and single_cell source types with comprehensive source "
 "mappings."
 msgstr ""
-"**描述**：使用优化的 columns 参数获取特定生物来源中基因的 RNA "
+"**描述**\\ ：使用优化的 columns 参数获取特定生物来源中基因的 RNA "
 "表达水平（nTPM）。支持组织、血液、大脑和单细胞等来源类型，提供全面的来源映射。"
 
 #: ../../tools/hpa_tools.rst:339 9c4d4038daea467db5abc529caebde41
 msgid ""
 "``gene_name`` (string) (required) Gene name or gene symbol, e.g., 'GFAP',"
 " 'TP53', 'BRCA1', etc."
-msgstr "``gene_name``（字符串）（必填）基因名称或基因符号，例如 'GFAP'、'TP53'、'BRCA1' 等。"
+msgstr "``gene_name``\\ （字符串）（必填）基因名称或基因符号，例如 'GFAP'、'TP53'、'BRCA1' 等。"
 
 #: ../../tools/hpa_tools.rst:342 6fd86ce2ce3340859cce52c555cd0bb4
 msgid ""
 "``source_type`` (string) (required) The type of biological source. Choose"
 " from: 'tissue', 'blood', 'brain', 'single_cell'."
-msgstr "``source_type``（字符串）（必填）生物来源的类型。可选值包括：‘tissue’（组织）、‘blood’（血液）、‘brain’（大脑）、‘single_cell’（单细胞）。"
+msgstr "``source_type``\\ （字符串）（必填）生物来源的类型。可选值包括：‘tissue’（组织）、‘blood’（血液）、‘brain’（大脑）、‘single_cell’（单细胞）。"
 
 #: ../../tools/hpa_tools.rst:345 0c2a3cbbdc9a457ba4ec56e3584cd085
 msgid ""
@@ -530,13 +530,13 @@ msgid ""
 "source, e.g., 'liver', 'heart_muscle', 't_cell', 'hepatocytes', "
 "'cerebellum'. Must be a valid name from the comprehensive HPA columns "
 "mapping."
-msgstr "``source_name``（字符串）（必填）生物来源的具体名称，例如“liver”、“heart_muscle”、“t_cell”、“hepatocytes”、“cerebellum”。必须是综合HPA列映射中的有效名称。"
+msgstr "``source_name``\\ （字符串）（必填）生物来源的具体名称，例如“liver”、“heart_muscle”、“t_cell”、“hepatocytes”、“cerebellum”。必须是综合HPA列映射中的有效名称。"
 
 #: ../../tools/hpa_tools.rst:364 1af7fc41e5de471cbb96da0ee197ee8b
 msgid ""
 "**HPA_get_rna_expression_in_specific_tissues** (Type: "
 "HPAGetRnaExpressionByTissueTool)"
-msgstr "**HPA_get_rna_expression_in_specific_tissues**（类型：HPAGetRnaExpressionByTissueTool）"
+msgstr "**HPA_get_rna_expression_in_specific_tissues**\\ （类型：HPAGetRnaExpressionByTissueTool）"
 
 #: ../../tools/hpa_tools.rst:366 cb77c3c7f0904162a378afd992086865
 msgid ""
@@ -550,23 +550,23 @@ msgstr "HPA_get_rna_expression_in_specific_tissues 工具规格说明"
 
 #: ../../tools/hpa_tools.rst:372 b61557596e8f42a4bf9c33f87827c35d
 msgid "**Name**: ``HPA_get_rna_expression_in_specific_tissues``"
-msgstr "**名称**：``HPA_get_rna_expression_in_specific_tissues``"
+msgstr "**名称**\\ ：``HPA_get_rna_expression_in_specific_tissues``"
 
 #: ../../tools/hpa_tools.rst:373 a7439c5d608146a89724bb8cc13273a8
 msgid "**Type**: ``HPAGetRnaExpressionByTissueTool``"
-msgstr "**类型**：``HPAGetRnaExpressionByTissueTool``"
+msgstr "**类型**\\ ：``HPAGetRnaExpressionByTissueTool``"
 
 #: ../../tools/hpa_tools.rst:374 592e3907eb4147169ba854111a26d48d
 msgid ""
 "**Description**: Query RNA expression levels (nTPM) for a specific gene "
 "in one or more user-specified tissues with precise tissue matching."
-msgstr "**描述**：查询特定基因在一个或多个用户指定组织中的RNA表达水平（nTPM），实现精确的组织匹配。"
+msgstr "**描述**\\ ：查询特定基因在一个或多个用户指定组织中的RNA表达水平（nTPM），实现精确的组织匹配。"
 
 #: ../../tools/hpa_tools.rst:378 9e5a1579845a4b41a3fc481f580da956
 msgid ""
 "``ensembl_id`` (string) (required) Ensembl Gene ID for the gene, e.g., "
 "'ENSG00000141510' for TP53."
-msgstr "``ensembl_id``（字符串）（必填）基因的Ensembl基因ID，例如，TP53的ID为“ENSG00000141510”。"
+msgstr "``ensembl_id``\\ （字符串）（必填）基因的Ensembl基因ID，例如，TP53的ID为“ENSG00000141510”。"
 
 #: ../../tools/hpa_tools.rst:381 a0cf6f47c2fb48e8ad4598ee87eae6bf
 msgid ""
@@ -574,12 +574,12 @@ msgid ""
 "['brain', 'liver', 'heart muscle', 'kidney']. Case-insensitive matching "
 "is supported."
 msgstr ""
-"``tissue_names``（数组）（必填）查询的组织名称列表，例如 ['brain', 'liver', 'heart muscle', "
+"``tissue_names``\\ （数组）（必填）查询的组织名称列表，例如 ['brain', 'liver', 'heart muscle', "
 "'kidney']。支持不区分大小写的匹配。"
 
 #: ../../tools/hpa_tools.rst:399 7f6fcad0c5ac4c0e8c3c8f6cabfc7844
 msgid "**HPA_get_subcellular_location** (Type: HPAGetSubcellularLocationTool)"
-msgstr "**HPA_get_subcellular_location**（类型：HPAGetSubcellularLocationTool）"
+msgstr "**HPA_get_subcellular_location**\\ （类型：HPAGetSubcellularLocationTool）"
 
 #: ../../tools/hpa_tools.rst:401 421e72717c854ad0b34e849a83052104
 msgid ""
@@ -593,28 +593,28 @@ msgstr "HPA_get_subcellular_location 工具规范"
 
 #: ../../tools/hpa_tools.rst:407 0f05d51da4424de7a99d0c05b501db99
 msgid "**Name**: ``HPA_get_subcellular_location``"
-msgstr "**名称**：``HPA_get_subcellular_location``"
+msgstr "**名称**\\ ：``HPA_get_subcellular_location``"
 
 #: ../../tools/hpa_tools.rst:408 010f99ea3d734cc48d327f3ed444eba8
 msgid "**Type**: ``HPAGetSubcellularLocationTool``"
-msgstr "**类型**：``HPAGetSubcellularLocationTool``"
+msgstr "**类型**\\ ：``HPAGetSubcellularLocationTool``"
 
 #: ../../tools/hpa_tools.rst:409 4a1fdbe7d1d343c89a5579b22d33726d
 msgid ""
 "**Description**: Get annotated subcellular locations for a protein using "
 "optimized columns parameter. Retrieves both main and additional "
 "subcellular locations efficiently."
-msgstr "**描述**：使用优化的 columns 参数获取蛋白质的注释亚细胞定位。高效检索主要及附加的亚细胞定位信息。"
+msgstr "**描述**\\ ：使用优化的 columns 参数获取蛋白质的注释亚细胞定位。高效检索主要及附加的亚细胞定位信息。"
 
 #: ../../tools/hpa_tools.rst:413 0510d6fb15e2413ea2bc4d7e828c89bb
 msgid ""
 "``gene_name`` (string) (required) Gene name or gene symbol, e.g., "
 "'CCNB1', 'TP53', 'EGFR', etc."
-msgstr "``gene_name``（字符串）（必填）基因名称或基因符号，例如 'CCNB1'、'TP53'、'EGFR' 等。"
+msgstr "``gene_name``\\ （字符串）（必填）基因名称或基因符号，例如 'CCNB1'、'TP53'、'EGFR' 等。"
 
 #: ../../tools/hpa_tools.rst:430 be6f5c3a482449c9a42c1711276bfd13
 msgid "**HPA_search_genes_by_query** (Type: HPASearchGenesTool)"
-msgstr "**HPA_search_genes_by_query**（类型：HPASearchGenesTool）"
+msgstr "**HPA_search_genes_by_query**\\ （类型：HPASearchGenesTool）"
 
 #: ../../tools/hpa_tools.rst:432 c5d3e14481fb4af18b50d72910048923
 msgid ""
@@ -628,24 +628,24 @@ msgstr "HPA_search_genes_by_query 工具规格说明"
 
 #: ../../tools/hpa_tools.rst:438 d59f8504aa4f47898fe2851d4abf2c22
 msgid "**Name**: ``HPA_search_genes_by_query``"
-msgstr "**名称**：``HPA_search_genes_by_query``"
+msgstr "**名称**\\ ：``HPA_search_genes_by_query``"
 
 #: ../../tools/hpa_tools.rst:439 239b9083e2c94734b7c23a134e002e36
 msgid "**Type**: ``HPASearchGenesTool``"
-msgstr "**类型**：``HPASearchGenesTool``"
+msgstr "**类型**\\ ：``HPASearchGenesTool``"
 
 #: ../../tools/hpa_tools.rst:440 ce34f900abcf478e895d9b78da0785d5
 msgid ""
 "**Description**: Search for matching genes by gene name, keywords, or "
 "cell line names and return Ensembl ID list. This is the entry tool for "
 "many HPA query workflows."
-msgstr "**描述**：通过基因名称、关键词或细胞系名称搜索匹配基因，并返回Ensembl ID列表。该工具是多个HPA查询工作流程的入口。"
+msgstr "**描述**\\ ：通过基因名称、关键词或细胞系名称搜索匹配基因，并返回Ensembl ID列表。该工具是多个HPA查询工作流程的入口。"
 
 #: ../../tools/hpa_tools.rst:444 fa1d4a048a674aa39290628ee701c576
 msgid ""
 "``search_query`` (string) (required) Gene name, alias, keyword, or cell "
 "line name to search for, e.g., 'EGFR', 'TP53', or 'MCF7'."
-msgstr "``search_query``（字符串）（必填）用于搜索的基因名称、别名、关键词或细胞系名称，例如“EGFR”、“TP53”或“MCF7”。"
+msgstr "``search_query``\\ （字符串）（必填）用于搜索的基因名称、别名、关键词或细胞系名称，例如“EGFR”、“TP53”或“MCF7”。"
 
 #: ../../tools/hpa_tools.rst:461 ff097fae509f4b559ca1e81b88b73c76
 msgid "Navigation"

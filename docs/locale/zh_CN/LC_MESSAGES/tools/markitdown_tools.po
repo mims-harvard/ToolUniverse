@@ -28,13 +28,13 @@ msgstr "Markitdown 工具"
 msgid ""
 "**Configuration File**: ``markitdown_tools.json`` **Tool Type**: Local "
 "**Tools Count**: 1"
-msgstr "**配置文件**: ``markitdown_tools.json`` **工具类型**: 本地 **工具数量**: 1"
+msgstr "**配置文件**: ``markitdown_tools.json`` **\\ 工具类型**: 本地 **\\ 工具数量**: 1"
 
 #: ../../tools/markitdown_tools.rst:8 a37ec0ef21044be496f0dc98c4831288
 msgid ""
 "This page contains all tools defined in the ``markitdown_tools.json`` "
 "configuration file."
-msgstr "本页面包含在``markitdown_tools.json``配置文件中定义的所有工具。"
+msgstr "本页面包含在``markitdown_tools.json``\\ 配置文件中定义的所有工具。"
 
 #: ../../tools/markitdown_tools.rst:11 75e20d84d63342c1adcd64a52bc8757d
 msgid "Available Tools"
@@ -42,7 +42,7 @@ msgstr "可用工具"
 
 #: ../../tools/markitdown_tools.rst:14 6e081fbbd8724298ae16648a74142760
 msgid "**convert_to_markdown** (Type: MarkItDownTool)"
-msgstr "**convert_to_markdown**（类型：MarkItDownTool）"
+msgstr "**convert_to_markdown**\\ （类型：MarkItDownTool）"
 
 #: ../../tools/markitdown_tools.rst:16 882ba2dc000d4b009c8812d2212b280a
 msgid ""
@@ -70,7 +70,7 @@ msgstr "**类型**: ``MarkItDownTool``"
 msgid ""
 "**Description**: Convert a resource described by an http:, https:, file: or "
 "data: URI to markdown."
-msgstr "**描述**：将由 http:、https:、file: 或 data: URI 描述的资源转换为 Markdown。"
+msgstr "**描述**\\ ：将由 http:、https:、file: 或 data: URI 描述的资源转换为 Markdown。"
 
 #: ../../tools/markitdown_tools.rst:26 3ab00032150443359580add955892172
 msgid "**Parameters:**"
@@ -80,15 +80,15 @@ msgstr "**参数：**"
 msgid ""
 "``uri`` (string) (required) URI of the resource to convert (supports http:, "
 "https:, file:, data: URIs)"
-msgstr "``uri``（字符串）（必需）要转换的资源的URI（支持http:、https:、file:、data: URI）"
+msgstr "``uri``\\ （字符串）（必需）要转换的资源的URI（支持http:、https:、file:、data: URI）"
 
 #: ../../tools/markitdown_tools.rst:31 2ad527be3d284dd3b8db9b6792c3773e
 msgid "``output_path`` (string) (optional) Optional output file path"
-msgstr "``output_path``（字符串）（可选）可选的输出文件路径"
+msgstr "``output_path``\\ （字符串）（可选）可选的输出文件路径"
 
 #: ../../tools/markitdown_tools.rst:34 72b6049478fe42828e12568c2872b6a6
 msgid "``enable_plugins`` (boolean) (optional) Enable 3rd-party plugins"
-msgstr "``enable_plugins``（布尔值）（可选）启用第三方插件"
+msgstr "``enable_plugins``\\ （布尔值）（可选）启用第三方插件"
 
 #: ../../tools/markitdown_tools.rst:37 5c284bdb895a43b481dcb5cdd35cb382
 msgid "**Example Usage:**"

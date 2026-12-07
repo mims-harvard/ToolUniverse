@@ -85,6 +85,7 @@ class IEDBPredictionTool(BaseTool):
     Tool for predicting peptide-MHC binding using IEDB Analysis Resource.
 
     Supported operations:
+
     - predict_mhci: Predict MHC class I binding (CD8+ T cell epitopes)
     - predict_mhcii: Predict MHC class II binding (CD4+ T cell epitopes)
     - predict_processing: MHC-I binding chained with proteasomal cleavage

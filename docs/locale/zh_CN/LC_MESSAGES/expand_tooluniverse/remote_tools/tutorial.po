@@ -40,7 +40,7 @@ msgstr ""
 msgid ""
 "💡 **Self-Use**: This tutorial covers using remote tools in your own "
 "projects."
-msgstr "💡 **自用**：本教程涵盖在您自己的项目中使用远程工具。"
+msgstr "💡 **自用**\\ ：本教程涵盖在您自己的项目中使用远程工具。"
 
 #: ../../expand_tooluniverse/remote_tools/tutorial.rst:9
 #: bd0d445e345348bf8983f64681b3126a
@@ -49,7 +49,7 @@ msgid ""
 "ToolUniverse repository, see :doc:`../contributing/remote_tools` for "
 "additional steps."
 msgstr ""
-"🚀 **贡献**：如果您希望向 ToolUniverse 仓库贡献远程工具，请参阅 "
+"🚀 **贡献**\\ ：如果您希望向 ToolUniverse 仓库贡献远程工具，请参阅 "
 ":doc:`../contributing/remote_tools` 了解更多步骤。"
 
 #: ../../expand_tooluniverse/remote_tools/tutorial.rst:12
@@ -67,22 +67,22 @@ msgstr "远程工具允许您集成运行在不同服务器上的外部服务、
 #: ../../expand_tooluniverse/remote_tools/tutorial.rst:16
 #: d2fc4fa6baeb496da70aef5b93a5ed4b
 msgid "**Scalability**: Offload heavy computation to dedicated servers"
-msgstr "**可扩展性**：将繁重的计算任务卸载到专用服务器"
+msgstr "**可扩展性**\\ ：将繁重的计算任务卸载到专用服务器"
 
 #: ../../expand_tooluniverse/remote_tools/tutorial.rst:17
 #: dc8a383faf6844bab16cca4b3e5e9b1a
 msgid "**Integration**: Connect with existing systems and services"
-msgstr "**集成**：与现有系统和服务连接"
+msgstr "**集成**\\ ：与现有系统和服务连接"
 
 #: ../../expand_tooluniverse/remote_tools/tutorial.rst:18
 #: b1221fc894ba44939f62169d611c11b4
 msgid "**Flexibility**: Use tools in different programming languages"
-msgstr "**灵活性**：使用不同编程语言的工具"
+msgstr "**灵活性**\\ ：使用不同编程语言的工具"
 
 #: ../../expand_tooluniverse/remote_tools/tutorial.rst:19
 #: 7d3a915c4ce142509caeea39c689f170
 msgid "**Isolation**: Keep sensitive operations separate"
-msgstr "**隔离**：将敏感操作分开进行"
+msgstr "**隔离**\\ ：将敏感操作分开进行"
 
 #: ../../expand_tooluniverse/remote_tools/tutorial.rst:21
 #: 0f718ee4a0d54aa68c84a9327c2e166c
@@ -290,21 +290,21 @@ msgstr "现在您可以集成远程工具："
 msgid ""
 "🏠 **Local Tools**: :doc:`../local_tools/tutorial` - Learn about local tool "
 "development"
-msgstr "🏠 **本地工具**：:doc:`../local_tools/tutorial` - 了解本地工具开发"
+msgstr "🏠 **本地工具**\\ ：:doc:`../local_tools/tutorial` - 了解本地工具开发"
 
 #: ../../expand_tooluniverse/remote_tools/tutorial.rst:417
 #: d782704d0fd04612a58894b90017391f
 msgid ""
 "🚀 **Contributing**: :doc:`../contributing/remote_tools` - Submit your tools "
 "to ToolUniverse"
-msgstr "🚀 **贡献**：:doc:`../contributing/remote_tools` - 将您的工具提交至 ToolUniverse"
+msgstr "🚀 **贡献**\\ ：:doc:`../contributing/remote_tools` - 将您的工具提交至 ToolUniverse"
 
 #: ../../expand_tooluniverse/remote_tools/tutorial.rst:418
 #: 68052da931c7471ba047f0bc94e9bfd0
 msgid ""
 "🔧 **Advanced Patterns**: :doc:`advanced_patterns` - Advanced development "
 "patterns"
-msgstr "🔧 **高级模式**：:doc:`advanced_patterns` - 高级开发模式"
+msgstr "🔧 **高级模式**\\ ：:doc:`advanced_patterns` - 高级开发模式"
 
 #: ../../expand_tooluniverse/remote_tools/tutorial.rst:419
 #: 56eb2a09d90140ff82811dd2818985e6
@@ -312,7 +312,7 @@ msgid ""
 "🤖 **AI Integration**: :doc:`../guide/building_ai_scientists/mcp_integration`"
 " - Connect with AI assistants"
 msgstr ""
-"🤖 **AI集成**：:doc:`../guide/building_ai_scientists/mcp_integration` - 与AI助手连接"
+"🤖 **AI集成**\\ ：:doc:`../guide/building_ai_scientists/mcp_integration` - 与AI助手连接"
 
 #: ../../expand_tooluniverse/remote_tools/tutorial.rst:422
 #: ae566753b65543e5af902b4cf59781d1
@@ -320,4 +320,4 @@ msgid ""
 "**Integration tip**: Start with simple REST API wrappers, then move to MCP "
 "for more complex integrations. Always implement proper error handling and "
 "monitoring!"
-msgstr "**集成提示**：从简单的REST API封装开始，然后逐步过渡到MCP以实现更复杂的集成。始终实施适当的错误处理和监控！"
+msgstr "**集成提示**\\ ：从简单的REST API封装开始，然后逐步过渡到MCP以实现更复杂的集成。始终实施适当的错误处理和监控！"

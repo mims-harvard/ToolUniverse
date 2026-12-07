@@ -225,6 +225,7 @@
               "expression_score": {
                 "type": [
                   "string",
+                  "number",
                   "null"
                 ],
                 "description": "Expression score (0-100)"

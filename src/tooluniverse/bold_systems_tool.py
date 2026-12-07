@@ -136,6 +136,7 @@ class BOLDSystemsTool(BaseTool):
     """
     Tool for querying BOLD Systems (Barcode of Life Data System) DNA barcode
     records, dispatched by fields.operation:
+
       - "search_by_taxon" : records for a genus/family/order/species, optionally
                             narrowed by country
       - "search_by_bin"   : records sharing a BIN (Barcode Index Number) cluster

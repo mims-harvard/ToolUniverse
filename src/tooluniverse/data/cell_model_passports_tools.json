@@ -1,0 +1,102 @@
+[
+  {
+    "name": "CellModelPassports_get_sample_annotation",
+    "type": "CellModelPassportsTool",
+    "description": "Get the COMPLETE donor-patient and original-tumour clinical annotation for a Sanger Cell Model Passports cancer cell-line or organoid model. Returns the full upstream sample record (~58 fields: tissue status, TNM stage, tumour grade, prior treatment, sample site, histopathology, mismatch-repair/IHC biomarker status, metastasis details) and patient record (~23 fields: species, gender, ethnicity, exposures), plus resolved tissue and cancer-type names. Complements DepMap_get_cell_line, which returns only an 8-field clinical summary. Give model_id (SIDM accession, e.g. 'SIDM00846') or model_name (e.g. 'HeLa', resolved via the API name search).",
+    "fields": {"operation": "get_sample_annotation"},
+    "parameter": {
+      "type": "object",
+      "required": [],
+      "properties": {
+        "operation": {
+          "type": "string",
+          "const": "get_sample_annotation",
+          "description": "Operation (fixed); set from config, no need to pass."
+        },
+        "model_id": {
+          "type": ["string", "null"],
+          "description": "Sanger model accession (SIDM...), e.g. 'SIDM00846' (HeLa). Use this OR model_name."
+        },
+        "model_name": {
+          "type": ["string", "null"],
+          "description": "Cell-line / organoid name to resolve via the API name search, e.g. 'HeLa', 'HCT-116'. Alternative to model_id."
+        }
+      }
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "success"},
+            "data": {"type": ["object", "null"]},
+            "message": {"type": "string"}
+          },
+          "required": ["status"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "error"},
+            "error": {"type": "string"}
+          },
+          "required": ["status", "error"]
+        }
+      ]
+    },
+    "test_examples": [
+      {"operation": "get_sample_annotation", "model_id": "SIDM00192"},
+      {"operation": "get_sample_annotation", "model_name": "HeLa"}
+    ]
+  },
+  {
+    "name": "CellModelPassports_get_model_datafiles",
+    "type": "CellModelPassportsTool",
+    "description": "List the omics data files available for a Sanger Cell Model Passports cancer cell-line or organoid model, with their download locations. Returns one entry per file (WES/WGS, RNA-seq, microarray expression, CNV, methylation, CRISPR knockout, fusions, etc.) carrying data_type, filetype, processing level, assay method, data_source and the download URL (EGA study, Sanger-COG object store, or ArrayExpress). This per-model file inventory is not provided by the DepMap tools. Give model_id (SIDM accession, e.g. 'SIDM00001') or model_name (e.g. 'MEC-1', resolved via the API name search).",
+    "fields": {"operation": "get_model_datafiles"},
+    "parameter": {
+      "type": "object",
+      "required": [],
+      "properties": {
+        "operation": {
+          "type": "string",
+          "const": "get_model_datafiles",
+          "description": "Operation (fixed); set from config, no need to pass."
+        },
+        "model_id": {
+          "type": ["string", "null"],
+          "description": "Sanger model accession (SIDM...), e.g. 'SIDM00001'. Use this OR model_name."
+        },
+        "model_name": {
+          "type": ["string", "null"],
+          "description": "Cell-line / organoid name to resolve via the API name search, e.g. 'MEC-1'. Alternative to model_id."
+        }
+      }
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "success"},
+            "data": {"type": ["object", "null"]},
+            "message": {"type": "string"}
+          },
+          "required": ["status"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "error"},
+            "error": {"type": "string"}
+          },
+          "required": ["status", "error"]
+        }
+      ]
+    },
+    "test_examples": [
+      {"operation": "get_model_datafiles", "model_id": "SIDM00001"},
+      {"operation": "get_model_datafiles", "model_name": "MEC-1"}
+    ]
+  }
+]

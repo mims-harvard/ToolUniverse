@@ -28,13 +28,13 @@ msgstr "药物发现剂"
 msgid ""
 "**Configuration File**: ``drug_discovery_agents.json`` **Tool Type**: Local "
 "**Tools Count**: 7"
-msgstr "**配置文件**: ``drug_discovery_agents.json`` **工具类型**: 本地 **工具数量**: 7"
+msgstr "**配置文件**: ``drug_discovery_agents.json`` **\\ 工具类型**: 本地 **\\ 工具数量**: 7"
 
 #: ../../tools/drug_discovery_agents.rst:8 6832e5f27f1e4669a475b597426f7d7d
 msgid ""
 "This page contains all tools defined in the ``drug_discovery_agents.json`` "
 "configuration file."
-msgstr "本页面包含在``drug_discovery_agents.json``配置文件中定义的所有工具。"
+msgstr "本页面包含在``drug_discovery_agents.json``\\ 配置文件中定义的所有工具。"
 
 #: ../../tools/drug_discovery_agents.rst:11 6a9506bdc03f4cb98d1ce6a1192313d1
 msgid "Available Tools"
@@ -42,7 +42,7 @@ msgstr "可用工具"
 
 #: ../../tools/drug_discovery_agents.rst:14 801638d5c10b49f49912bee4b354dfd0
 msgid "**ADMETAnalyzerAgent** (Type: AgenticTool)"
-msgstr "**ADMETAnalyzerAgent**（类型：AgenticTool）"
+msgstr "**ADMETAnalyzerAgent**\\ （类型：AgenticTool）"
 
 #: ../../tools/drug_discovery_agents.rst:16 469646b1b36b4eb2bddfe060604bd0df
 msgid ""
@@ -88,7 +88,7 @@ msgstr "**类型**: ``AgenticTool``"
 msgid ""
 "**Description**: AI agent that analyzes ADMET data and provides insights on "
 "drug-likeness and safety profiles"
-msgstr "**描述**：AI代理分析ADMET数据，并提供药物相似性和安全性概况的洞察"
+msgstr "**描述**\\ ：AI代理分析ADMET数据，并提供药物相似性和安全性概况的洞察"
 
 #: ../../tools/drug_discovery_agents.rst:26
 #: ../../tools/drug_discovery_agents.rst:64
@@ -107,18 +107,18 @@ msgstr "**参数：**"
 msgid ""
 "``compounds`` (string) (required) List of compounds to analyze (comma-"
 "separated)"
-msgstr "``compounds``（字符串）（必填）要分析的化合物列表（以逗号分隔）"
+msgstr "``compounds``\\ （字符串）（必填）要分析的化合物列表（以逗号分隔）"
 
 #: ../../tools/drug_discovery_agents.rst:31 b9ef8d0b5d094a0c85ae921e8e97859f
 msgid ""
 "``admet_data`` (string) (required) ADMET data from computational tools to "
 "analyze"
-msgstr "``admet_data``（字符串）（必需）来自计算工具的ADMET数据用于分析"
+msgstr "``admet_data``\\ （字符串）（必需）来自计算工具的ADMET数据用于分析"
 
 #: ../../tools/drug_discovery_agents.rst:34 7114b053df8f438cbbc4276675a15b29
 msgid ""
 "``disease_context`` (string) (optional) Disease context for ADMET evaluation"
-msgstr "``disease_context``（字符串）（可选）用于ADMET评估的疾病背景"
+msgstr "``disease_context``\\ （字符串）（可选）用于ADMET评估的疾病背景"
 
 #: ../../tools/drug_discovery_agents.rst:37
 #: ../../tools/drug_discovery_agents.rst:78
@@ -135,7 +135,7 @@ msgstr "**示例用法：**"
 
 #: ../../tools/drug_discovery_agents.rst:52 f3c465b102b2470c9e3ca6495fd949f6
 msgid "**ClinicalTrialDesignAgent** (Type: AgenticTool)"
-msgstr "**临床试验设计代理**（类型：AgenticTool）"
+msgstr "**临床试验设计代理**\\ （类型：AgenticTool）"
 
 #: ../../tools/drug_discovery_agents.rst:54 d0ca3ba754d8440483dc34c8d332a028
 msgid ""
@@ -155,29 +155,29 @@ msgstr "**名称**: ``ClinicalTrialDesignAgent``"
 msgid ""
 "**Description**: AI agent that designs clinical trial protocols based on "
 "preclinical data and regulatory requirements"
-msgstr "**描述**：基于临床前数据和监管要求设计临床试验方案的人工智能代理"
+msgstr "**描述**\\ ：基于临床前数据和监管要求设计临床试验方案的人工智能代理"
 
 #: ../../tools/drug_discovery_agents.rst:66 5970c1d138be4c18b2ee40668b51962c
 msgid "``drug_name`` (string) (required) Name of the drug candidate"
-msgstr "``drug_name``（字符串）（必填）药物候选名称"
+msgstr "``drug_name``\\ （字符串）（必填）药物候选名称"
 
 #: ../../tools/drug_discovery_agents.rst:69 53d34b001b8e42e0ad3871cab135e4a8
 msgid "``indication`` (string) (required) Disease indication"
-msgstr "``indication``（字符串）（必填）疾病适应症"
+msgstr "``indication``\\ （字符串）（必填）疾病适应症"
 
 #: ../../tools/drug_discovery_agents.rst:72 f1fae89aaa7b42f294995fffc274940b
 msgid ""
 "``preclinical_data`` (string) (optional) Preclinical efficacy and safety "
 "data"
-msgstr "``preclinical_data``（字符串）（可选）临床前疗效和安全性数据"
+msgstr "``preclinical_data``\\ （字符串）（可选）临床前疗效和安全性数据"
 
 #: ../../tools/drug_discovery_agents.rst:75 cea0bb850d7347029b396690674a9e04
 msgid "``target_population`` (string) (optional) Target patient population"
-msgstr "``target_population``（字符串）（可选）目标患者群体"
+msgstr "``target_population``\\ （字符串）（可选）目标患者群体"
 
 #: ../../tools/drug_discovery_agents.rst:93 45adeaeed81e4e57994621d9a709d1b6
 msgid "**CompoundDiscoveryAgent** (Type: AgenticTool)"
-msgstr "**化合物发现代理**（类型：AgenticTool）"
+msgstr "**化合物发现代理**\\ （类型：AgenticTool）"
 
 #: ../../tools/drug_discovery_agents.rst:95 07c335bace894c35842f1236fd101b48
 msgid ""
@@ -197,26 +197,26 @@ msgstr "**名称**: ``CompoundDiscoveryAgent``"
 msgid ""
 "**Description**: AI agent that analyzes potential drug compounds using "
 "multiple strategies and LLM reasoning"
-msgstr "**描述**：使用多种策略和大型语言模型推理分析潜在药物化合物的AI代理"
+msgstr "**描述**\\ ：使用多种策略和大型语言模型推理分析潜在药物化合物的AI代理"
 
 #: ../../tools/drug_discovery_agents.rst:107 67c36c99f0534ec0955bd47dceb5935b
 msgid "``disease_name`` (string) (required) Name of the disease"
-msgstr "``disease_name``（字符串）（必填）疾病名称"
+msgstr "``disease_name``\\ （字符串）（必填）疾病名称"
 
 #: ../../tools/drug_discovery_agents.rst:110 1a67e8903c074c4596dab554ae449f2d
 msgid ""
 "``targets`` (string) (required) List of therapeutic targets (comma-"
 "separated)"
-msgstr "``targets``（字符串）（必填）治疗靶点列表（逗号分隔）"
+msgstr "``targets``\\ （字符串）（必填）治疗靶点列表（逗号分隔）"
 
 #: ../../tools/drug_discovery_agents.rst:113 dfb5c2961d3340069bc37df7fea1d58b
 msgid ""
 "``context`` (string) (optional) Additional context or specific requirements"
-msgstr "``context``（字符串）（可选）附加上下文或具体要求"
+msgstr "``context``\\ （字符串）（可选）附加上下文或具体要求"
 
 #: ../../tools/drug_discovery_agents.rst:131 b08bd54e7abe4661a4602cbb104bdda9
 msgid "**DiseaseAnalyzerAgent** (Type: AgenticTool)"
-msgstr "**疾病分析代理**（类型：AgenticTool）"
+msgstr "**疾病分析代理**\\ （类型：AgenticTool）"
 
 #: ../../tools/drug_discovery_agents.rst:133 290fadd2eebf4547a15bcdf583e03a99
 msgid ""
@@ -236,20 +236,20 @@ msgstr "**名称**: ``DiseaseAnalyzerAgent``"
 msgid ""
 "**Description**: AI agent that analyzes disease characteristics and "
 "identifies potential therapeutic targets using LLM reasoning"
-msgstr "**描述**：利用大型语言模型推理分析疾病特征并识别潜在治疗靶点的人工智能代理"
+msgstr "**描述**\\ ：利用大型语言模型推理分析疾病特征并识别潜在治疗靶点的人工智能代理"
 
 #: ../../tools/drug_discovery_agents.rst:145 2c7c4b2d443f41e19c167a1342684f4e
 msgid "``disease_name`` (string) (required) Name of the disease to analyze"
-msgstr "``disease_name``（字符串）（必填）要分析的疾病名称"
+msgstr "``disease_name``\\ （字符串）（必填）要分析的疾病名称"
 
 #: ../../tools/drug_discovery_agents.rst:148 3e83b44cbf0c429c8c953563a0a628d2
 msgid ""
 "``context`` (string) (optional) Additional context or specific focus areas"
-msgstr "``context``（字符串）（可选）附加上下文或具体关注领域"
+msgstr "``context``\\ （字符串）（可选）附加上下文或具体关注领域"
 
 #: ../../tools/drug_discovery_agents.rst:165 68bd94e887eb4944aa3515c1d1c29179
 msgid "**DrugInteractionAnalyzerAgent** (Type: AgenticTool)"
-msgstr "**药物交互分析代理**（类型：AgenticTool）"
+msgstr "**药物交互分析代理**\\ （类型：AgenticTool）"
 
 #: ../../tools/drug_discovery_agents.rst:167 b3d903cd1bae4b6b82be4c7b3cd95d17
 msgid ""
@@ -269,23 +269,23 @@ msgstr "**名称**: ``DrugInteractionAnalyzerAgent``"
 msgid ""
 "**Description**: AI agent that analyzes drug-drug interactions and provides "
 "clinical recommendations"
-msgstr "**描述**：分析药物相互作用并提供临床建议的人工智能代理"
+msgstr "**描述**\\ ：分析药物相互作用并提供临床建议的人工智能代理"
 
 #: ../../tools/drug_discovery_agents.rst:179 ffd380716d644c0896f6ea9ddfe633b7
 msgid ""
 "``compounds`` (string) (required) List of compounds to analyze for "
 "interactions (comma-separated)"
-msgstr "``compounds``（字符串）（必填项）用于分析相互作用的化合物列表（以逗号分隔）"
+msgstr "``compounds``\\ （字符串）（必填项）用于分析相互作用的化合物列表（以逗号分隔）"
 
 #: ../../tools/drug_discovery_agents.rst:182 912b0ff9f67d458290e9e55d8ff62f06
 msgid ""
 "``patient_context`` (string) (optional) Patient context (age, comorbidities,"
 " medications, etc.)"
-msgstr "``patient_context``（字符串）（可选）患者背景（年龄、合并症、药物等）"
+msgstr "``patient_context``\\ （字符串）（可选）患者背景（年龄、合并症、药物等）"
 
 #: ../../tools/drug_discovery_agents.rst:199 64f1e02205b147efbefa170bbf44f769
 msgid "**DrugOptimizationAgent** (Type: AgenticTool)"
-msgstr "**药物优化代理**（类型：AgenticTool）"
+msgstr "**药物优化代理**\\ （类型：AgenticTool）"
 
 #: ../../tools/drug_discovery_agents.rst:201 0222f259ce344194b7f067cf6ec9af33
 msgid ""
@@ -305,29 +305,29 @@ msgstr "**名称**: ``DrugOptimizationAgent``"
 msgid ""
 "**Description**: AI agent that analyzes drug optimization strategies based "
 "on ADMET and efficacy data"
-msgstr "**描述**：基于ADMET和疗效数据分析药物优化策略的AI代理"
+msgstr "**描述**\\ ：基于ADMET和疗效数据分析药物优化策略的AI代理"
 
 #: ../../tools/drug_discovery_agents.rst:213 995975cc458b44d3b1baf90cee1dcd92
 msgid ""
 "``compounds`` (string) (required) List of compounds to optimize (comma-"
 "separated)"
-msgstr "``compounds``（字符串）（必需）要优化的化合物列表（以逗号分隔）"
+msgstr "``compounds``\\ （字符串）（必需）要优化的化合物列表（以逗号分隔）"
 
 #: ../../tools/drug_discovery_agents.rst:216 9ec4d8c396e34c3b9398173e1b691dce
 msgid "``admet_data`` (string) (optional) ADMET properties and issues"
-msgstr "``admet_data``（字符串）（可选）ADMET属性和问题"
+msgstr "``admet_data``\\ （字符串）（可选）ADMET属性和问题"
 
 #: ../../tools/drug_discovery_agents.rst:219 1669554595984aa7ba7c0f327636a915
 msgid "``efficacy_data`` (string) (optional) Efficacy and potency data"
-msgstr "``efficacy_data``（字符串）（可选）效力和效能数据"
+msgstr "``efficacy_data``\\ （字符串）（可选）效力和效能数据"
 
 #: ../../tools/drug_discovery_agents.rst:222 f66e4049f6c344938512d6552b5d02cd
 msgid "``target_profile`` (string) (optional) Target profile and requirements"
-msgstr "``target_profile``（字符串）（可选）目标配置文件及要求"
+msgstr "``target_profile``\\ （字符串）（可选）目标配置文件及要求"
 
 #: ../../tools/drug_discovery_agents.rst:239 ba1781b8e9ce40669170a0507ee52681
 msgid "**LiteratureSynthesisAgent** (Type: AgenticTool)"
-msgstr "**LiteratureSynthesisAgent**（类型：AgenticTool）"
+msgstr "**LiteratureSynthesisAgent**\\ （类型：AgenticTool）"
 
 #: ../../tools/drug_discovery_agents.rst:241 2a36b90f1e8142feb4845230c5fde890
 msgid ""
@@ -347,21 +347,21 @@ msgstr "**名称**: ``LiteratureSynthesisAgent``"
 msgid ""
 "**Description**: AI agent that synthesizes literature findings and provides "
 "evidence-based insights"
-msgstr "**描述**：合成文献研究并提供基于证据的洞察的AI代理"
+msgstr "**描述**\\ ：合成文献研究并提供基于证据的洞察的AI代理"
 
 #: ../../tools/drug_discovery_agents.rst:253 e34ca24826c84acea1df100f13754c8a
 msgid "``topic`` (string) (required) Research topic or question"
-msgstr "``topic``（字符串）（必填）研究主题或问题"
+msgstr "``topic``\\ （字符串）（必填）研究主题或问题"
 
 #: ../../tools/drug_discovery_agents.rst:256 671f4fac52ee4004bd3b17a145fec634
 msgid ""
 "``literature_data`` (string) (required) Literature findings or abstracts to "
 "synthesize"
-msgstr "``literature_data``（字符串）（必需）用于综合的文献发现或摘要"
+msgstr "``literature_data``\\ （字符串）（必需）用于综合的文献发现或摘要"
 
 #: ../../tools/drug_discovery_agents.rst:259 4572e897b9ba4818a4e29e1a9854bd28
 msgid "``focus_area`` (string) (optional) Specific focus area for synthesis"
-msgstr "``focus_area``（字符串）（可选）合成的特定关注区域"
+msgstr "``focus_area``\\ （字符串）（可选）合成的特定关注区域"
 
 #: ../../tools/drug_discovery_agents.rst:277 80e9953d9f234c3f8f31e6d4390a4889
 msgid "Navigation"

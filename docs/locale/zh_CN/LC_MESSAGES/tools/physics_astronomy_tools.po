@@ -29,9 +29,9 @@ msgid ""
 "**Configuration File**: ``packages/physics_astronomy_tools.json`` **Tool "
 "Type**: Local **Tools Count**: 5"
 msgstr ""
-"**配置文件**：``packages/physics_astronomy_tools.json``  \n"
-"**工具类型**：本地  \n"
-"**工具数量**：5"
+"**配置文件**\\ ：``packages/physics_astronomy_tools.json``  \n"
+"**工具类型**\\ ：本地  \n"
+"**工具数量**\\ ：5"
 
 #: ../../tools/physics_astronomy_tools.rst:8 3353332d7c2c4c2a90b78929bcdfae8d
 msgid ""
@@ -45,7 +45,7 @@ msgstr "可用工具"
 
 #: ../../tools/physics_astronomy_tools.rst:14 2bdd5ca509fc41bd94793045aa00dfa7
 msgid "**get_astropy_info** (Type: PackageTool)"
-msgstr "**get_astropy_info**（类型：PackageTool）"
+msgstr "**get_astropy_info**\\ （类型：PackageTool）"
 
 #: ../../tools/physics_astronomy_tools.rst:16 e8b4f8b0db714ca298e726ff5afebe6f
 msgid ""
@@ -70,7 +70,7 @@ msgstr "**工具信息：**"
 
 #: ../../tools/physics_astronomy_tools.rst:22 3fa37ee641454993adfd6d15ca24c951
 msgid "**Name**: ``get_astropy_info``"
-msgstr "**名称**：``get_astropy_info``"
+msgstr "**名称**\\ ：``get_astropy_info``"
 
 #: ../../tools/physics_astronomy_tools.rst:23
 #: ../../tools/physics_astronomy_tools.rst:52
@@ -81,13 +81,13 @@ msgstr "**名称**：``get_astropy_info``"
 #: d37a6c4b79fe4e4b80b9fd9390a56b82 d92a824b91114d09ab0298d388b8eea0
 #: e76dd0f80a924dc895be5d95beb51ce7
 msgid "**Type**: ``PackageTool``"
-msgstr "**类型**：``PackageTool``"
+msgstr "**类型**\\ ：``PackageTool``"
 
 #: ../../tools/physics_astronomy_tools.rst:24 2263595f9c534d2cb45a140438a00b71
 msgid ""
 "**Description**: Get information about the astropy package. Astronomy and "
 "astrophysics library"
-msgstr "**描述**：获取有关 astropy 软件包的信息。天文学和天体物理学库"
+msgstr "**描述**\\ ：获取有关 astropy 软件包的信息。天文学和天体物理学库"
 
 #: ../../tools/physics_astronomy_tools.rst:26
 #: ../../tools/physics_astronomy_tools.rst:55
@@ -124,7 +124,7 @@ msgstr "**示例用法：**"
 
 #: ../../tools/physics_astronomy_tools.rst:43 ac2f86877a2c43e7b536873a9c222f2a
 msgid "**get_galpy_info** (Type: PackageTool)"
-msgstr "**get_galpy_info**（类型：PackageTool）"
+msgstr "**get_galpy_info**\\ （类型：PackageTool）"
 
 #: ../../tools/physics_astronomy_tools.rst:45 0fd8b8f71af44af9ad848d61241d2da9
 msgid "Get information about the galpy package. Galactic dynamics library"
@@ -142,11 +142,11 @@ msgstr "**名称**: ``get_galpy_info``"
 msgid ""
 "**Description**: Get information about the galpy package. Galactic dynamics "
 "library"
-msgstr "**描述**：获取有关 galpy 软件包的信息。银河动力学库"
+msgstr "**描述**\\ ：获取有关 galpy 软件包的信息。银河动力学库"
 
 #: ../../tools/physics_astronomy_tools.rst:72 f59dbfc645eb43c895788cf2a05b1bc4
 msgid "**get_pyephem_info** (Type: PackageTool)"
-msgstr "**get_pyephem_info**（类型：PackageTool）"
+msgstr "**get_pyephem_info**\\ （类型：PackageTool）"
 
 #: ../../tools/physics_astronomy_tools.rst:74 6d9ca415eca74b9b82ba1efe862afcd2
 msgid ""
@@ -166,12 +166,12 @@ msgstr "**名称**: ``get_pyephem_info``"
 msgid ""
 "**Description**: Get information about the pyephem package. Astronomical "
 "computations for Python"
-msgstr "**描述**：获取有关 pyephem 包的信息。用于 Python 的天文计算"
+msgstr "**描述**\\ ：获取有关 pyephem 包的信息。用于 Python 的天文计算"
 
 #: ../../tools/physics_astronomy_tools.rst:101
 #: 891d8ed0807848b9adf0dff5d69a1eb5
 msgid "**get_qutip_info** (Type: PackageTool)"
-msgstr "**get_qutip_info**（类型：PackageTool）"
+msgstr "**get_qutip_info**\\ （类型：PackageTool）"
 
 #: ../../tools/physics_astronomy_tools.rst:103
 #: 70eef32e8e494a649b0f8cd6eee8d195
@@ -192,12 +192,12 @@ msgstr "**名称**: ``get_qutip_info``"
 msgid ""
 "**Description**: Get information about the qutip package. Quantum toolbox in"
 " Python"
-msgstr "**描述**：获取有关qutip软件包的信息。Python中的量子工具箱"
+msgstr "**描述**\\ ：获取有关qutip软件包的信息。Python中的量子工具箱"
 
 #: ../../tools/physics_astronomy_tools.rst:130
 #: a8e794aacad04252b6dd11d0fcc80290
 msgid "**get_sunpy_info** (Type: PackageTool)"
-msgstr "**get_sunpy_info**（类型：PackageTool）"
+msgstr "**get_sunpy_info**\\ （类型：PackageTool）"
 
 #: ../../tools/physics_astronomy_tools.rst:132
 #: f613c9baba434cf89131a88e861fd056
@@ -211,14 +211,14 @@ msgstr "get_sunpy_info 工具规格说明"
 #: ../../tools/physics_astronomy_tools.rst:138
 #: b014fdd9589b4421bb4168dc51eeb963
 msgid "**Name**: ``get_sunpy_info``"
-msgstr "**名称**：``get_sunpy_info``"
+msgstr "**名称**\\ ：``get_sunpy_info``"
 
 #: ../../tools/physics_astronomy_tools.rst:140
 #: 52ff35a6ed054aeba3129ce76fea8891
 msgid ""
 "**Description**: Get information about the sunpy package. Solar data "
 "analysis library"
-msgstr "**描述**：获取有关 sunpy 包的信息。太阳数据分析库"
+msgstr "**描述**\\ ：获取有关 sunpy 包的信息。太阳数据分析库"
 
 #: ../../tools/physics_astronomy_tools.rst:159
 #: d167379f928943ed8e14d47c3e935f63

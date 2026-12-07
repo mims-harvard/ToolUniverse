@@ -30,7 +30,7 @@ msgstr "✨ 一键生成中英文文档"
 
 #: ../../old_files/QUICK_BUILD_GUIDE.md:5 75e9d15b44774347932c651238b40680
 msgid "现在 `quick_doc_build.sh` 和 `quick_doc_build_cn.sh` 脚本会**自动构建中英文两个版本**！"
-msgstr "现在 `quick_doc_build.sh` 和 `quick_doc_build_cn.sh` 脚本将**自动构建中英文两个版本**！"
+msgstr "现在 `quick_doc_build.sh` 和 `quick_doc_build_cn.sh` 脚本将**自动构建中英文两个版本**\\ ！"
 
 #: ../../old_files/QUICK_BUILD_GUIDE.md:7 81f6c0547e8f4384947a8e960d85f1af
 msgid "📝 使用方法"
@@ -150,7 +150,7 @@ msgstr ""
 
 #: ../../old_files/QUICK_BUILD_GUIDE.md:132 a835949c845c4acca4ba7b3da76f9a29
 msgid "每次运行脚本时，如果包含中文（`zh_CN`），会自动："
-msgstr "每次运行脚本时，如果包含中文（`zh_CN`），将自动："
+msgstr "每次运行脚本时，如果包含中文（`zh_CN`\\ ），将自动："
 
 #: ../../old_files/QUICK_BUILD_GUIDE.md:133 c42a9dd81bba4d798347b89ec6c45f9f
 msgid "提取最新的可翻译文本 → `_build/gettext/`"

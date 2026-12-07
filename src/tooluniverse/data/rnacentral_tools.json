@@ -153,12 +153,11 @@
           "description": "The RNAcentral record",
           "additionalProperties": {
             "type": [
-              "string",
-              "number",
-              "boolean",
               "array",
-              "object",
-              "null"
+              "boolean",
+              "null",
+              "number",
+              "string"
             ],
             "additionalProperties": {
               "type": [
@@ -389,10 +388,13 @@
               ]
             }
           },
-          "required": [
-            "xrefs",
-            "publications"
-          ]
+          "description": "Neither leg is guaranteed. The tool fetches xrefs and publications separately and, by design, returns status 'success' when at least one of them answered -- `partial_errors` in the envelope names the one that did not, and the key for that leg is absent. Declaring both as required made every such partial reply fail its own schema (the weekly sweep recorded RNAcentral as schema_error on 2026-11-09, -16 and -23); it is `partial_errors`, not `required`, that tells a caller a leg is missing. Dropping `required` left this branch matching the framework's error envelope as well, so the schema could no longer tell a failure from a result (caught by test_oneof_branches_tell_an_error_from_a_result and test_return_schemas_accept_the_framework_error_envelope). `not` does that job instead, with `type: object` pinned so it still admits the non-object shapes -- the same idiom this change applies to LipidMaps, MetaboLights and RGD.",
+          "not": {
+            "type": "object",
+            "required": [
+              "error"
+            ]
+          }
         },
         {
           "type": "object",

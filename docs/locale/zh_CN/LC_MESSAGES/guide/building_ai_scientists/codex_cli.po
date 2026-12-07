@@ -50,39 +50,39 @@ msgstr ""
 #: ../../guide/building_ai_scientists/codex_cli.rst:29
 #: 2e83f5ed16cf446ba2013253e11b5f3b
 msgid "**Benefits of Codex CLI Integration**:"
-msgstr "**Codex CLI 集成的优势**："
+msgstr "**Codex CLI 集成的优势**\\ ："
 
 #: ../../guide/building_ai_scientists/codex_cli.rst:31
 #: a904d2c40c354c50be447b487d977cfa
 msgid ""
 "**Command-Line Efficiency**: Fast, scriptable scientific research workflows"
-msgstr "**命令行效率**：快速且可脚本化的科学研究工作流程"
+msgstr "**命令行效率**\\ ：快速且可脚本化的科学研究工作流程"
 
 #: ../../guide/building_ai_scientists/codex_cli.rst:32
 #: 34523edffab0407eb87c7541f3a8a1c0
 msgid ""
 "**Advanced Reasoning**: Codex's sophisticated reasoning for complex "
 "scientific problems"
-msgstr "**高级推理**：Codex 针对复杂科学问题的高级推理能力"
+msgstr "**高级推理**\\ ：Codex 针对复杂科学问题的高级推理能力"
 
 #: ../../guide/building_ai_scientists/codex_cli.rst:33
 #: 539e82c21fda438ca921165cb6262a90
 msgid ""
 "**Comprehensive Tools**: Access to 1000+ scientific tools across multiple "
 "domains"
-msgstr "**综合工具**：可访问涵盖多个领域的600多种科学工具"
+msgstr "**综合工具**\\ ：可访问涵盖多个领域的600多种科学工具"
 
 #: ../../guide/building_ai_scientists/codex_cli.rst:34
 #: cf34c4e8058b4912a4ed329d7350d447
 msgid ""
 "**Automated Execution**: Direct tool execution through natural language "
 "commands"
-msgstr "**自动执行**：通过自然语言命令直接执行工具"
+msgstr "**自动执行**\\ ：通过自然语言命令直接执行工具"
 
 #: ../../guide/building_ai_scientists/codex_cli.rst:35
 #: 86f8ea1bc56b47aaaa396281bf5aea70
 msgid "**Batch Processing**: Handle multiple research tasks efficiently"
-msgstr "**批量处理**：高效处理多个研究任务"
+msgstr "**批量处理**\\ ：高效处理多个研究任务"
 
 #: ../../guide/building_ai_scientists/codex_cli.rst:38
 #: 194a46ded55343d2a33fdcd952a42c26
@@ -92,22 +92,22 @@ msgstr "安装与设置"
 #: ../../guide/building_ai_scientists/codex_cli.rst:41
 #: 3c28fe9153524ce1a16cea17a8bbe2ba
 msgid "**Codex CLI**: Install using npm or Homebrew"
-msgstr "**Codex CLI**：通过 npm 或 Homebrew 安装"
+msgstr "**Codex CLI**\\ ：通过 npm 或 Homebrew 安装"
 
 #: ../../guide/building_ai_scientists/codex_cli.rst:42
 #: b4b15c757e5f43c1892c975d9893584d
 msgid "**Python 3.10+**: Required for ToolUniverse"
-msgstr "**Python 3.10 及以上版本**：ToolUniverse 必需"
+msgstr "**Python 3.10 及以上版本**\\ ：ToolUniverse 必需"
 
 #: ../../guide/building_ai_scientists/codex_cli.rst:43
 #: f30bc5b3cba24110996b0fa8947acb34
 msgid "**UV Package Manager**: For dependency management"
-msgstr "**UV 包管理器**：用于依赖管理"
+msgstr "**UV 包管理器**\\ ：用于依赖管理"
 
 #: ../../guide/building_ai_scientists/codex_cli.rst:44
 #: 215aa427089b4767bf0dda32896d2173
 msgid "**ChatGPT Account**: For authentication (recommended)"
-msgstr "**ChatGPT 账户**：用于身份验证（推荐）"
+msgstr "**ChatGPT 账户**\\ ：用于身份验证（推荐）"
 
 #: ../../guide/building_ai_scientists/codex_cli.rst:47
 #: f89fa472f8ae45f8a6bcfce36f8713e1
@@ -149,14 +149,14 @@ msgstr "**配置优势：**"
 msgid ""
 "``--exclude-tool-types PackageTool``: Removes package management tools to "
 "save context window space if you don't have coding needs"
-msgstr "``--exclude-tool-types PackageTool``：移除包管理工具，以节省上下文窗口空间，适用于无编码需求的情况。"
+msgstr "``--exclude-tool-types PackageTool``\\ ：移除包管理工具，以节省上下文窗口空间，适用于无编码需求的情况。"
 
 #: ../../guide/building_ai_scientists/codex_cli.rst:123
 #: 92c755ad454546378ef7c650458c65df
 msgid ""
 "``--hook-type SummarizationHook``: Provides summary of the output that is "
 "too long to fit in the context window"
-msgstr "``--hook-type SummarizationHook``：提供对超出上下文窗口长度的输出内容的摘要。"
+msgstr "``--hook-type SummarizationHook``\\ ：提供对超出上下文窗口长度的输出内容的摘要。"
 
 #: ../../guide/building_ai_scientists/codex_cli.rst:124
 #: 63b7850488854b8ba1bb5132587d7006
@@ -164,7 +164,7 @@ msgid ""
 "``AZURE_OPENAI_API_KEY`` and ``AZURE_OPENAI_ENDPOINT``: Required for "
 "SummarizationHook functionality"
 msgstr ""
-"``AZURE_OPENAI_API_KEY`` 和 ``AZURE_OPENAI_ENDPOINT``：SummarizationHook "
+"``AZURE_OPENAI_API_KEY`` 和 ``AZURE_OPENAI_ENDPOINT``\\ ：SummarizationHook "
 "功能所必需的参数"
 
 #: ../../guide/building_ai_scientists/codex_cli.rst:127
@@ -180,7 +180,7 @@ msgstr "**使用 ChatGPT 登录（推荐）：**"
 #: ../../guide/building_ai_scientists/codex_cli.rst:135
 #: a5bbc2bfde1b4f88acd880fa8efe7e72
 msgid "Select **Sign in with ChatGPT** when prompted."
-msgstr "在提示时选择**使用 ChatGPT 登录**。"
+msgstr "在提示时选择**使用 ChatGPT 登录**\\ 。"
 
 #: ../../guide/building_ai_scientists/codex_cli.rst:137
 #: 53a3a90a1d1c4a29bcfdbbaa5bdd80b2
@@ -205,13 +205,13 @@ msgstr ""
 #: ../../guide/building_ai_scientists/codex_cli.rst:149
 #: 5a605899531b42f8be267edf87626b45
 msgid "**Create AGENTS.md file** in your project root:"
-msgstr "在项目根目录中**创建 AGENTS.md 文件**："
+msgstr "在项目根目录中**创建 AGENTS.md 文件**\\ ："
 
 #: ../../guide/building_ai_scientists/codex_cli.rst:155
 #: fdf2fd0c45554081a1acb6c278a369ef
 msgid "**Add ToolUniverse-specific context**:"
 msgstr ""
-"**添加与 ToolUniverse 相关的特定内容**：\n"
+"**添加与 ToolUniverse 相关的特定内容**\\ ：\n"
 "\n"
 "上下文：技术文档"
 
@@ -433,24 +433,24 @@ msgstr "**常见问题：**"
 msgid ""
 "**MCP Server Not Loading**: Check ToolUniverse installation path and UV "
 "installation"
-msgstr "**MCP 服务器未加载**：请检查 ToolUniverse 安装路径及 UV 安装情况"
+msgstr "**MCP 服务器未加载**\\ ：请检查 ToolUniverse 安装路径及 UV 安装情况"
 
 #: ../../guide/building_ai_scientists/codex_cli.rst:297
 #: 62a08459e4214df199214801532fdb36
 msgid ""
 "**No Tools Discovered**: Verify MCP server is working and tool filters "
 "aren't too restrictive"
-msgstr "**未发现工具**：请确认 MCP 服务器正常运行且工具筛选条件不过于严格。"
+msgstr "**未发现工具**\\ ：请确认 MCP 服务器正常运行且工具筛选条件不过于严格。"
 
 #: ../../guide/building_ai_scientists/codex_cli.rst:298
 #: 0fbc020981c94e409e0c72d1246526e2
 msgid "**Tools Not Executing**: Check API keys and network connectivity"
-msgstr "**工具未执行**：请检查 API 密钥和网络连接情况。"
+msgstr "**工具未执行**\\ ：请检查 API 密钥和网络连接情况。"
 
 #: ../../guide/building_ai_scientists/codex_cli.rst:299
 #: d695e9ab391943f2a6c33b41c0105e3e
 msgid "**Authentication Issues**: Ensure ChatGPT sign-in or valid API key"
-msgstr "**身份验证问题**：确保 ChatGPT 登录或有效的 API 密钥"
+msgstr "**身份验证问题**\\ ：确保 ChatGPT 登录或有效的 API 密钥"
 
 #: ../../guide/building_ai_scientists/codex_cli.rst:301
 #: 8e82c63930284ad9b6840378b9ac935e
@@ -460,17 +460,17 @@ msgstr "**调试命令：**"
 #: ../../guide/building_ai_scientists/codex_cli.rst:303
 #: 4202fe4b53fb49e19bfff278464bd237
 msgid "``DEBUG=true codex``: Run with detailed logging"
-msgstr "``DEBUG=true codex``：以详细日志模式运行"
+msgstr "``DEBUG=true codex``\\ ：以详细日志模式运行"
 
 #: ../../guide/building_ai_scientists/codex_cli.rst:304
 #: c4fb72ec95b749ea9cac2f457489738f
 msgid "``codex --help``: Show all available options"
-msgstr "``codex --help``：显示所有可用选项"
+msgstr "``codex --help``\\ ：显示所有可用选项"
 
 #: ../../guide/building_ai_scientists/codex_cli.rst:305
 #: cc1e899fde574c189c3dfaf36a409e9d
 msgid "``/mcp``: Show MCP server status (if available)"
-msgstr "``/mcp``：显示 MCP 服务器状态（如可用）"
+msgstr "``/mcp``\\ ：显示 MCP 服务器状态（如可用）"
 
 #: ../../guide/building_ai_scientists/codex_cli.rst:308
 #: e4d75652ff554e0e93978ebf36227db1

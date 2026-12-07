@@ -96,7 +96,7 @@ msgstr "🔧 开发安装"
 
 #: ../../installation.rst:58 6073f6d619af4a7d8f64fca8995d0d00
 msgid "**Best for**: Contributors, custom modifications"
-msgstr "**最适合**：贡献者、自定义修改"
+msgstr "**最适合**\\ ：贡献者、自定义修改"
 
 #: ../../installation.rst:60 cff1c18bf825444b9187f28228fbf289
 msgid "**Clone and Install from Source (Recommended with uv)**"
@@ -121,7 +121,7 @@ msgstr "🐳 容器安装"
 
 #: ../../installation.rst:106 09ae55ca5e334423930ecd257d829b89
 msgid "**Best for**: Isolated environments, CI/CD"
-msgstr "**最适合**：隔离环境、CI/CD"
+msgstr "**最适合**\\ ：隔离环境、CI/CD"
 
 #: ../../installation.rst:108 74433fe0a8e940d5a648712b5e56ffde
 msgid "**Docker Installation**"
@@ -248,7 +248,7 @@ msgstr "🔧 开发安装"
 
 #: ../../installation.rst:58 6073f6d619af4a7d8f64fca8995d0d00
 msgid "**Best for**: Contributors, custom modifications"
-msgstr "**最适合**：贡献者、自定义修改"
+msgstr "**最适合**\\ ：贡献者、自定义修改"
 
 #: ../../installation.rst:60 cff1c18bf825444b9187f28228fbf289
 msgid "**Clone and Install from Source (Recommended with uv)**"
@@ -273,7 +273,7 @@ msgstr "🐳 容器安装"
 
 #: ../../installation.rst:106 09ae55ca5e334423930ecd257d829b89
 msgid "**Best for**: Isolated environments, CI/CD"
-msgstr "**最佳用途**：隔离环境，CI/CD"
+msgstr "**最佳用途**\\ ：隔离环境，CI/CD"
 
 #: ../../installation.rst:108 74433fe0a8e940d5a648712b5e56ffde
 msgid "**Docker Installation**"

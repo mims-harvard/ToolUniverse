@@ -145,7 +145,7 @@
   {
     "name": "Sequence_gc_content",
     "type": "SequenceAnalyzeTool",
-    "description": "Calculate GC content of a DNA or RNA sequence. Reports GC count, GC fraction, GC percentage, and full nucleotide composition. Ambiguous bases (N) are excluded from the denominator. Useful for primer design, genome characterization, and codon usage analysis.",
+    "description": "Calculate GC content of a DNA or RNA sequence. Reports GC count, GC fraction, GC percentage, and full nucleotide composition. Ambiguous bases (N) are excluded from the denominator. Line breaks and spaces (wrapped FASTA) are ignored; input with non-nucleotide characters, such as a protein, returns an error. Useful for primer design, genome characterization, and codon usage analysis.",
     "parameter": {
       "type": "object",
       "properties": {

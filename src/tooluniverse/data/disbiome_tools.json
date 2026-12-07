@@ -1,0 +1,224 @@
+[
+  {
+    "name": "Disbiome_search_experiments",
+    "type": "DisbiomeTool",
+    "description": "Search Disbiome for published microbe-disease association experiments, filtered by disease and/or organism (at least one required; case-insensitive substring match). Each experiment names one organism reported 'Elevated' or 'Reduced' in a disease, with detection method, sample and host. Example: disease='Autism', organism='Lactobacillus'. Note: Disbiome's API returns whole collections, so filtering is client-side.",
+    "parameter": {
+      "type": "object",
+      "required": [],
+      "properties": {
+        "operation": {
+          "type": "string",
+          "const": "search_experiments",
+          "description": "Operation (fixed)."
+        },
+        "disease": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Disease name to match, e.g. 'Autism', 'Crohn's Disease'. Use Disbiome_list_diseases to discover valid names."
+        },
+        "organism": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Organism/taxon name to match, e.g. 'Lactobacillus'. Use Disbiome_list_organisms to discover valid names."
+        },
+        "limit": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Max experiments to return (default 50)."
+        }
+      }
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "success"
+            },
+            "data": {
+              "type": "array"
+            },
+            "metadata": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "status",
+            "data"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "error"
+            },
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "status",
+            "error"
+          ]
+        }
+      ]
+    },
+    "test_examples": [
+      {
+        "operation": "search_experiments",
+        "disease": "Autism",
+        "organism": "Lactobacillus"
+      }
+    ],
+    "fields": {
+      "operation": "search_experiments"
+    }
+  },
+  {
+    "name": "Disbiome_list_diseases",
+    "type": "DisbiomeTool",
+    "description": "List the diseases curated in Disbiome (name, MedDRA id/level, stage). Optional 'search' filters by case-insensitive substring on the disease name. Use to discover valid disease names for Disbiome_search_experiments. Example: search='cancer'.",
+    "parameter": {
+      "type": "object",
+      "required": [],
+      "properties": {
+        "operation": {
+          "type": "string",
+          "const": "list_diseases",
+          "description": "Operation (fixed)."
+        },
+        "search": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional substring filter on disease name."
+        }
+      }
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "success"
+            },
+            "data": {
+              "type": "array"
+            },
+            "metadata": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "status",
+            "data"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "error"
+            },
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "status",
+            "error"
+          ]
+        }
+      ]
+    },
+    "test_examples": [
+      {
+        "operation": "list_diseases",
+        "search": "Autism"
+      }
+    ],
+    "fields": {
+      "operation": "list_diseases"
+    }
+  },
+  {
+    "name": "Disbiome_list_organisms",
+    "type": "DisbiomeTool",
+    "description": "List the organisms (microbial taxa) curated in Disbiome (name, scientific name, NCBI taxon id, SILVA accession). Optional 'search' filters by case-insensitive substring on the organism name. Use to discover valid organism names for Disbiome_search_experiments. Example: search='Lactobacillus'.",
+    "parameter": {
+      "type": "object",
+      "required": [],
+      "properties": {
+        "operation": {
+          "type": "string",
+          "const": "list_organisms",
+          "description": "Operation (fixed)."
+        },
+        "search": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional substring filter on organism name."
+        }
+      }
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "success"
+            },
+            "data": {
+              "type": "array"
+            },
+            "metadata": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "status",
+            "data"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "error"
+            },
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "status",
+            "error"
+          ]
+        }
+      ]
+    },
+    "test_examples": [
+      {
+        "operation": "list_organisms",
+        "search": "Lactobacillus"
+      }
+    ],
+    "fields": {
+      "operation": "list_organisms"
+    }
+  }
+]

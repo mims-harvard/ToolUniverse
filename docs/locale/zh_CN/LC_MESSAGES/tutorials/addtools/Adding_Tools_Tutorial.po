@@ -115,7 +115,7 @@ msgid ""
 "ToolUniverse supports **automatic tool discovery** through decorators. When "
 "you add a new tool, it's automatically registered and available without "
 "needing to manually edit core files."
-msgstr "ToolUniverse 现在通过装饰器支持**自动工具发现**功能。添加新工具时，系统会自动注册并使其可用，无需手动编辑核心文件。"
+msgstr "ToolUniverse 现在通过装饰器支持**自动工具发现**\\ 功能。添加新工具时，系统会自动注册并使其可用，无需手动编辑核心文件。"
 
 #: ../../tutorials/addtools/Adding_Tools_Tutorial.md:23
 #: f8bee48abcfc490e8ca4afb5c2fbd8e7
@@ -155,12 +155,12 @@ msgstr "变更内容"
 #: ../../tutorials/addtools/Adding_Tools_Tutorial.md:31
 #: b2da19e2ce39493ea0137977a701aacf
 msgid "❌ **Before**: Manual imports and mappings in `execute_function.py`"
-msgstr "❌ **之前**：在 `execute_function.py` 中的手动导入和映射"
+msgstr "❌ **之前**\\ ：在 `execute_function.py` 中的手动导入和映射"
 
 #: ../../tutorials/addtools/Adding_Tools_Tutorial.md:32
 #: b0644fc0a49145b2b4363109ce6ac2ea
 msgid "✅ **Now**: Simple decorator registration with auto-discovery"
-msgstr "✅ **现在**：使用自动发现功能进行简单的装饰器注册"
+msgstr "✅ **现在**\\ ：使用自动发现功能进行简单的装饰器注册"
 
 #: ../../tutorials/addtools/Adding_Tools_Tutorial.md:34
 #: 02d947c93def41b188c7e6e6da4a5ea5
@@ -223,12 +223,12 @@ msgstr "✅ 使用 autoflake 进行 **导入清理**"
 #: ../../tutorials/addtools/Adding_Tools_Tutorial.md:75
 #: 80767901a58047a0a1e2d4788f4af1cb
 msgid "✅ **File validation** (YAML, TOML, AST checks)"
-msgstr "✅ **文件验证**（YAML、TOML、AST 检查）"
+msgstr "✅ **文件验证**\\ （YAML、TOML、AST 检查）"
 
 #: ../../tutorials/addtools/Adding_Tools_Tutorial.md:76
 #: 71fe606401d64e5c9ae940eefe3151e9
 msgid "✅ **Runs on every commit** to ensure code quality"
-msgstr "✅ **在每次提交时运行**，以确保代码质量"
+msgstr "✅ **在每次提交时运行**\\ ，以确保代码质量"
 
 #: ../../tutorials/addtools/Adding_Tools_Tutorial.md:78
 #: 4304da801b0c4015aa0525b05feed642
@@ -292,7 +292,7 @@ msgstr "1. 创建您的工具文件"
 #: 3ddf5ecff4074b86b73620530e4adb5a
 msgid ""
 "Create a new Python file ending with `_tool.py` (e.g., `weather_tool.py`):"
-msgstr "创建一个以 `_tool.py` 结尾的新 Python 文件（例如，`weather_tool.py`）："
+msgstr "创建一个以 `_tool.py` 结尾的新 Python 文件（例如，`weather_tool.py`\\ ）："
 
 #: ../../tutorials/addtools/Adding_Tools_Tutorial.md:224
 #: 65ffec0767eb40a797d475c7adabf7bf
@@ -361,22 +361,22 @@ msgstr "必填字段"
 #: ../../tutorials/addtools/Adding_Tools_Tutorial.md:340
 #: 5dcbc976bf0e4357abd8c2b64e930526
 msgid "`name`: Unique identifier for your tool"
-msgstr "`name`：您的工具的唯一标识符"
+msgstr "`name`\\ ：您的工具的唯一标识符"
 
 #: ../../tutorials/addtools/Adding_Tools_Tutorial.md:341
 #: 8f5e830679d240b6a9c311f810f151ea
 msgid "`type`: Class name (must match decorator parameter)"
-msgstr "`type`：类名（必须与装饰器参数匹配）"
+msgstr "`type`\\ ：类名（必须与装饰器参数匹配）"
 
 #: ../../tutorials/addtools/Adding_Tools_Tutorial.md:342
 #: e3f7a5c0418a4d00a7eb5d1deea9324f
 msgid "`description`: Human-readable description"
-msgstr "`description`：人类可读的描述"
+msgstr "`description`\\ ：人类可读的描述"
 
 #: ../../tutorials/addtools/Adding_Tools_Tutorial.md:343
 #: 83f5f2d76de048c8b09e1434f6e6b767
 msgid "`parameter`: JSON Schema defining input parameters"
-msgstr "`parameter`：定义输入参数的 JSON Schema"
+msgstr "`parameter`\\ ：定义输入参数的 JSON Schema"
 
 #: ../../tutorials/addtools/Adding_Tools_Tutorial.md:345
 #: dfc477fb958f416dab01e2c4f699b7e2
@@ -386,22 +386,22 @@ msgstr "可选字段"
 #: ../../tutorials/addtools/Adding_Tools_Tutorial.md:346
 #: 20aad1a0375a43429f810ada7779644b
 msgid "`settings`: Tool-specific configuration"
-msgstr "`settings`：工具特定配置"
+msgstr "`settings`\\ ：工具特定配置"
 
 #: ../../tutorials/addtools/Adding_Tools_Tutorial.md:347
 #: 8e7ebc66a41f4610b023156423f2033b
 msgid "`version`: Tool version"
-msgstr "`version`：工具版本"
+msgstr "`version`\\ ：工具版本"
 
 #: ../../tutorials/addtools/Adding_Tools_Tutorial.md:348
 #: bde37101cbff46b5929710c64edf8e0c
 msgid "`tags`: Categorization tags"
-msgstr "`tags`：分类标签"
+msgstr "`tags`\\ ：分类标签"
 
 #: ../../tutorials/addtools/Adding_Tools_Tutorial.md:349
 #: 73425d93603842acaad13068f7de43e5
 msgid "`examples`: Usage examples"
-msgstr "`examples`：使用示例"
+msgstr "`examples`\\ ：使用示例"
 
 #: ../../tutorials/addtools/Adding_Tools_Tutorial.md:351
 #: d646ff0cc0114d1798c320043666d007
@@ -531,7 +531,7 @@ msgstr "将您的工具文件命名为以 `_tool.py` 结尾"
 #: ../../tutorials/addtools/Adding_Tools_Tutorial.md:738
 #: 46e36d3f27f44ffe8d06d08617514843
 msgid "Use descriptive names: `weather_tool.py`, `database_tool.py`"
-msgstr "使用描述性名称：`weather_tool.py`、`database_tool.py`"
+msgstr "使用描述性名称：`weather_tool.py`\\ 、`database_tool.py`"
 
 #: ../../tutorials/addtools/Adding_Tools_Tutorial.md:740
 #: ff0a27d6a6044230bc18c936f5e2c3c8
@@ -578,8 +578,8 @@ msgstr "未找到工具"
 #: da8270384d884ba8b5196c9ba131f286
 msgid "**Problem**: Your tool isn't being discovered **Solutions**:"
 msgstr ""
-"**问题**：您的工具未被发现  \n"
-"**解决方案**："
+"**问题**\\ ：您的工具未被发现  \n"
+"**解决方案**\\ ："
 
 #: ../../tutorials/addtools/Adding_Tools_Tutorial.md:821
 #: 2d2a170761024dfcaaf732d79887ef89
@@ -605,8 +605,8 @@ msgstr "导入错误"
 #: 846206cd704d492bbd0989985c8ea664
 msgid "**Problem**: Module import fails during auto-discovery **Solutions**:"
 msgstr ""
-"**问题**：模块导入在自动发现过程中失败  \n"
-"**解决方案**："
+"**问题**\\ ：模块导入在自动发现过程中失败  \n"
+"**解决方案**\\ ："
 
 #: ../../tutorials/addtools/Adding_Tools_Tutorial.md:831
 #: 9f1fea4664014906984deb8bcd89b918
@@ -632,8 +632,8 @@ msgstr "配置问题"
 #: 175b79673bfc4a85872b5c0ca61818d9
 msgid "**Problem**: Tool config not loading properly **Solutions**:"
 msgstr ""
-"**问题**：工具配置未能正确加载  \n"
-"**解决方案**："
+"**问题**\\ ：工具配置未能正确加载  \n"
+"**解决方案**\\ ："
 
 #: ../../tutorials/addtools/Adding_Tools_Tutorial.md:843
 #: 96b0bcd9c99a4276abad2e7a4dc5558f
@@ -659,8 +659,8 @@ msgstr "运行时错误"
 #: 8dede1346219460dbde05cc5c439ab5a
 msgid "**Problem**: Tool fails during execution **Solutions**:"
 msgstr ""
-"**问题**：工具执行过程中失败  \n"
-"**解决方案**："
+"**问题**\\ ：工具执行过程中失败  \n"
+"**解决方案**\\ ："
 
 #: ../../tutorials/addtools/Adding_Tools_Tutorial.md:855
 #: e47b45fa805e41fbbc57d03b3cc81fdd
@@ -696,27 +696,27 @@ msgstr "后续步骤"
 #: 5d6d66ec55b54924a14315aa8387de24
 msgid ""
 "**Start Simple**: Begin with a basic tool using the quick start example"
-msgstr "**从简开始**：使用快速入门示例，从基础工具入手"
+msgstr "**从简开始**\\ ：使用快速入门示例，从基础工具入手"
 
 #: ../../tutorials/addtools/Adding_Tools_Tutorial.md:894
 #: 2f8d8a677e594da4b5e981bf0cb1e7f8
 msgid "**Add Complexity**: Gradually add more features and configuration"
-msgstr "**增加复杂度**：逐步添加更多功能和配置"
+msgstr "**增加复杂度**\\ ：逐步添加更多功能和配置"
 
 #: ../../tutorials/addtools/Adding_Tools_Tutorial.md:895
 #: 158a29c9ea3540e2bfacedfc7155d447
 msgid "**Test Thoroughly**: Create test cases for different scenarios"
-msgstr "**彻底测试**：为不同场景创建测试用例"
+msgstr "**彻底测试**\\ ：为不同场景创建测试用例"
 
 #: ../../tutorials/addtools/Adding_Tools_Tutorial.md:896
 #: 753bb0e33cbf41439d1f02f78490fa94
 msgid "**Document**: Add clear descriptions and examples"
-msgstr "**文档**：添加清晰的描述和示例"
+msgstr "**文档**\\ ：添加清晰的描述和示例"
 
 #: ../../tutorials/addtools/Adding_Tools_Tutorial.md:897
 #: bed0bcd2626a4276a9647b9c7e97a37c
 msgid "**Share**: Consider contributing useful tools back to the community"
-msgstr "**分享**：考虑将有用的工具贡献回社区"
+msgstr "**分享**\\ ：考虑将有用的工具贡献回社区"
 
 #: ../../tutorials/addtools/Adding_Tools_Tutorial.md:899
 #: 652bb71f95924739a1e724a458c0898e

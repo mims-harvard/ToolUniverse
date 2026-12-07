@@ -28,13 +28,13 @@ msgstr "巅峰工具"
 msgid ""
 "**Configuration File**: ``remote_tools/pinnacle_tools.json`` **Tool "
 "Type**: Remote **Tools Count**: 1"
-msgstr "**配置文件**: ``remote_tools/pinnacle_tools.json`` **工具类型**: 远程 **工具数量**: 1"
+msgstr "**配置文件**: ``remote_tools/pinnacle_tools.json`` **\\ 工具类型**: 远程 **\\ 工具数量**: 1"
 
 #: ../../tools/pinnacle_tools.rst:8 35959dafc8c44346990cc9b995fe4a09
 msgid ""
 "This page contains all tools defined in the ``pinnacle_tools.json`` "
 "configuration file."
-msgstr "此页面包含在``pinnacle_tools.json``配置文件中定义的所有工具。"
+msgstr "此页面包含在``pinnacle_tools.json``\\ 配置文件中定义的所有工具。"
 
 #: ../../tools/pinnacle_tools.rst:11 7277d2ba7ab14abe9942aab7ce3fb573
 msgid "Available Tools"
@@ -42,7 +42,7 @@ msgstr "可用工具"
 
 #: ../../tools/pinnacle_tools.rst:14 b3f0d77f2d3442edba7f17188a09bb52
 msgid "**run_pinnacle_ppi_retrieval** (Type: RemoteTool)"
-msgstr "**运行_pinnacle_ppi_检索**（类型：远程工具）"
+msgstr "**运行_pinnacle_ppi_检索**\\ （类型：远程工具）"
 
 #: ../../tools/pinnacle_tools.rst:16 d297e096b0424734b17e2fb7729bd09a
 msgid ""
@@ -95,7 +95,7 @@ msgid ""
 "'NK cells'; Tissue types: 'liver', 'heart', 'brain', 'immune'. The tool "
 "performs intelligent matching to find the best available match."
 msgstr ""
-"``cell_type``（字符串）（必填）目标细胞类型，用于嵌入检索。支持灵活的命名方式：标准格式：'b_cell'、'hepatocyte'、'cardiomyocyte'；替代格式：'B-cell'、'T"
+"``cell_type``\\ （字符串）（必填）目标细胞类型，用于嵌入检索。支持灵活的命名方式：标准格式：'b_cell'、'hepatocyte'、'cardiomyocyte'；替代格式：'B-cell'、'T"
 " cell'、'NK "
 "cells'；组织类型：'liver'、'heart'、'brain'、'immune'。该工具会执行智能匹配以找到最佳可用匹配项。"
 
@@ -105,7 +105,7 @@ msgid ""
 "``embed_path`` (string) (required) Path to the PINNACLE embeddings file "
 "(.pth format). If None, uses "
 "PINNACLE_DATA_PATH/pinnacle_embeds/ppi_embed_dict.pth."
-msgstr "``embed_path``（字符串）（可选）指定PINNACLE嵌入文件的路径（.pth格式）。如果为None，则使用PINNACLE_DATA_PATH/pinnacle_embeds/ppi_embed_dict.pth。"
+msgstr "``embed_path``\\ （字符串）（可选）指定PINNACLE嵌入文件的路径（.pth格式）。如果为None，则使用PINNACLE_DATA_PATH/pinnacle_embeds/ppi_embed_dict.pth。"
 
 #: ../../tools/pinnacle_tools.rst:34 f0b5c4bf114441dbb396b1138506c5b2
 msgid "**Example Usage:**"

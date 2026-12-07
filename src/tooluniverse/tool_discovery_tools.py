@@ -6,6 +6,7 @@ These tools provide efficient ways to discover, list, and explore tools
 while minimizing context window usage through progressive disclosure.
 
 Key Features:
+
 - Progressive disclosure: Start with minimal info (names), get details
   when needed
 - Agent-friendly: Simple text search (no regex required), natural
@@ -14,21 +15,28 @@ Key Features:
 - Reduced tool calls: Combined search+detail tools minimize overhead
 
 Tool Categories:
-1. Listing Tools: list_tools (unified tool with multiple modes)
+
+1. Listing Tools: ``list_tools`` (unified tool with multiple modes)
+
    - Use for initial exploration and overview
    - Modes: names, basic, categories, by_category, summary, custom
-2. Search Tools: grep_tools, find_tools
+
+2. Search Tools: ``grep_tools``, ``find_tools``
+
    - Use for finding relevant tools
-3. Definition Tools: get_tool_info
+
+3. Definition Tools: ``get_tool_info``
+
    - Use for getting detailed information about specific tools
    - Supports description or full definition, single or batch
 
 Recommended Workflow:
-1. Start with list_tools(mode="names") or list_tools(mode="categories")
-2. Use find_tools (for natural language) or grep_tools
+
+1. Start with ``list_tools(mode="names")`` or ``list_tools(mode="categories")``
+2. Use ``find_tools`` (for natural language) or ``grep_tools``
    (for keywords) to find relevant tools
-3. Use get_tool_info to get full details
-4. Execute tools using execute_tool
+3. Use ``get_tool_info`` to get full details
+4. Execute tools using ``execute_tool``
 """
 
 import json
@@ -86,6 +94,7 @@ class GrepToolsTool(BaseTool):
 
         Args:
             arguments (dict): Dictionary containing:
+
                 - pattern (str): Search pattern (text or regex)
                 - field (str, optional): Field to search in: "name",
                   "description", "type", "category" (default: "name")
@@ -250,6 +259,7 @@ class ListToolsTool(BaseTool):
 
         Args:
             arguments (dict): Dictionary containing:
+
                 - mode (str, optional, default="names"): Output mode
                   - "names": Return only tool names (default, recommended for large tool sets)
                   - "basic": Return name + description (warning: can return very large payloads)
@@ -781,6 +791,7 @@ class GetToolInfoTool(BaseTool):
 
         Args:
             arguments (dict): Dictionary containing:
+
                 - tool_names (str | list): Single tool name (string) or list of tool names
                 - detail_level (str, optional): "description" or "full". Default: "full"
                   - "description": Returns only the description field (complete, not truncated)
@@ -946,9 +957,11 @@ class ExecuteToolTool(BaseTool):
 
         Args:
             arguments (dict): Dictionary containing:
+
                 - tool_name (str): Name of the tool to execute
                 - arguments (dict|str): Arguments to pass to the tool.
                   Accepts:
+
                   1) JSON object/dict: {"param1": "value1", "param2": 5}
                   2) JSON string that parses to object:
                      "{\"param1\": \"value1\", \"param2\": 5}"

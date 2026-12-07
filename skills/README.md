@@ -1,6 +1,6 @@
 # ToolUniverse Skills
 
-229 skills for AI agents: 153 research skills, 11 for setup and access, 63 that install a GPU-backed model on this machine, and 2 for developing ToolUniverse itself. Skills are automatically available — just ask naturally.
+232 skills for AI agents: 155 research skills, 11 for setup and access, 64 that install a GPU-backed model on this machine, and 2 for developing ToolUniverse itself. Skills are automatically available — just ask naturally.
 
 ```
 "Find the E. coli K-12 genome"           → tooluniverse-sequence-retrieval
@@ -17,7 +17,7 @@ npx skills add mims-harvard/ToolUniverse
 
 ## All Skills
 
-### Research Skills (153)
+### Research Skills (155)
 
 | Skill | Description |
 |-------|-------------|
@@ -145,6 +145,7 @@ npx skills add mims-harvard/ToolUniverse
 | `tooluniverse-proteomics-data-retrieval` | Find and retrieve proteomics datasets from MassIVE, ProteomeXchange, PRIDE Archive, and the NCI Proteomics Data... |
 | `tooluniverse-rare-disease-diagnosis` | Rare disease differential diagnosis from patient phenotype — HPO term matching to candidate diseases (Orphanet,... |
 | `tooluniverse-rare-disease-genomics` | Rare disease genomics — disease identification (Orphanet), causative gene discovery, gene-disease validity... |
+| `tooluniverse-reaction-engineering` | Chemical reaction engineering — reactor sizing, rate laws, Arrhenius corrections |
 | `tooluniverse-regulatory-genomics` | Transcription factor binding, cis-regulatory elements (cCREs), chromatin accessibility, and regulatory... |
 | `tooluniverse-regulatory-variant-analysis` | Non-coding/regulatory variant interpretation — GWAS association lookup, eQTL evidence (GTEx), chromatin state... |
 | `tooluniverse-residue-functional-mechanism-interpretation` | Given a set of residues in a protein, explain WHY they are functionally critical by combining structural... |
@@ -164,6 +165,7 @@ npx skills add mims-harvard/ToolUniverse
 | `tooluniverse-stem-cell-organoid` | Stem cell, iPSC, and organoid research — pluripotency markers, differentiation protocol pathways, lineage... |
 | `tooluniverse-structural-proteomics` | Structural biology plus proteomics integration for drug target validation |
 | `tooluniverse-structural-variant-analysis` | Structural variant (SV) clinical interpretation: deletions, duplications, inversions, translocations, complex... |
+| `tooluniverse-structure-figure` | Render publication-quality static molecular structure figures with PyMOL — ray-traced PNGs, colour by chain/secondary structure/B-factor/pLDDT, binding-site highlight, ligand display, superposition with RMSD |
 | `tooluniverse-synthetic-biology-parts` | Look up synthetic biology genetic parts (promoters, RBS, CDS/genes, terminators, reporters, composite devices)... |
 | `tooluniverse-systems-biology` | Systems biology and pathway analysis integrating Reactome, KEGG, WikiPathways, BioCarta, NCI-Nature Pathway... |
 | `tooluniverse-target-research` | Comprehensive drug-target intelligence — tissue expression (GTEx, HPA), pathways, protein interactions... |
@@ -193,7 +195,7 @@ Connecting to ToolUniverse, adding database logins, publishing a tool, and shari
 | `tooluniverse-share-computer` | Share tools that live on this computer (the user's own Python function, script or notebook code, a model, a... |
 | `tooluniverse-use-shared-computer` | Use tools that run on a colleague's computer (for example models on their lab GPU) or tools other scientists... |
 
-### Remote Tool Setup (63)
+### Remote Tool Setup (64)
 
 Installing and registering a GPU-backed model provider on this machine.
 
@@ -210,6 +212,7 @@ Installing and registering a GPU-backed model provider on this machine.
 | `setup-boltzgen-remote-tool` | Set up, launch, validate, and troubleshoot the BoltzGen ToolUniverse remote tool and optionally relay it... |
 | `setup-borzoi-remote-tool` | Set up, launch, validate, and troubleshoot the Borzoi ToolUniverse remote tool and optionally relay it through... |
 | `setup-borzoi_calico-remote-tool` | Set up, launch, validate, and troubleshoot the calico/borzoi variant-scoring (SAD/logSAD/D2/logD2) ToolUniverse... |
+| `setup-carbonx-remote-tool` | Set up, launch, validate, and troubleshoot the Carbon-X ToolUniverse remote tool and optionally relay it through... |
 | `setup-cell2location-remote-tool` | Set up, launch, validate, and troubleshoot the cell2location ToolUniverse remote tool and optionally relay it... |
 | `setup-cellrank-remote-tool` | Set up, launch, validate, and troubleshoot the CellRank ToolUniverse remote tool and optionally relay it... |
 | `setup-celltypist-remote-tool` | Set up, launch, validate, and troubleshoot the CellTypist ToolUniverse remote tool and optionally relay it... |

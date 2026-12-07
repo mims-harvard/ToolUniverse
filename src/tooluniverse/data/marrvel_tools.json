@@ -277,5 +277,124 @@
             }
             ]
         }
+    },
+    {
+        "name": "MARRVEL_get_diopt_orthologs",
+        "description": "List a human gene's orthologs across model organisms via MARRVEL's DIOPT (DRSC Integrative Ortholog Prediction Tool) integration, each bundled with that organism's own phenotype-ontology terms. Covers fly, worm, zebrafish, frog, mouse, rat AND budding/fission yeast. For each ortholog returns the DIOPT score (number of ~18 prediction algorithms agreeing), confidence tier (high/moderate/low), reciprocal-best-hit flags, UniProt ID and the model-organism phenotypes. Use to pick a model organism for a rare-disease candidate gene. Accepts an HGNC symbol (retired symbols/aliases resolved once via HGNC and disclosed in metadata) or a numeric Entrez gene ID. Differs from Alliance_get_gene_orthologs, which needs a member-prefixed gene ID, excludes yeast and returns no phenotype terms. GO terms are counted (go_term_count) but not returned in full. MARRVEL serves this over unencrypted HTTP; metadata states that.",
+        "parameter": {
+            "type": "object",
+            "properties": {
+                "symbol": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "minLength": 1,
+                    "description": "HGNC gene symbol, e.g. 'PINK1', 'CFTR'. Alternative to entrez_id."
+                },
+                "gene_symbol": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "minLength": 1,
+                    "description": "Alias for symbol. Multiple supplied aliases must agree."
+                },
+                "gene": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "minLength": 1,
+                    "description": "Alias for symbol. Multiple supplied aliases must agree."
+                },
+                "entrez_id": {
+                    "type": [
+                        "integer",
+                        "null"
+                    ],
+                    "description": "Human NCBI Entrez gene ID, e.g. 1080 for CFTR. Alternative to symbol; skips symbol resolution."
+                }
+            },
+            "required": []
+        },
+        "fields": {
+            "timeout": 30
+        },
+        "type": "MARRVELDioptOrthologTool",
+        "test_examples": [
+            {
+                "symbol": "CFTR"
+            },
+            {
+                "symbol": "PINK1"
+            },
+            {
+                "entrez_id": 1080
+            }
+        ],
+        "return_schema": {
+            "oneOf": [
+                {
+                    "type": "object",
+                    "not": {
+                        "required": [
+                            "error"
+                        ]
+                    },
+                    "description": "DIOPT orthologs with model-organism phenotypes",
+                    "properties": {
+                        "status": {
+                            "const": "success"
+                        },
+                        "data": {
+                            "type": "object",
+                            "properties": {
+                                "human_symbol": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "human_entrez_id": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ]
+                                },
+                                "ortholog_count": {
+                                    "type": "integer"
+                                },
+                                "orthologs": {
+                                    "type": "array",
+                                    "description": "Per-ortholog records: organism, ortholog_symbol, diopt_score, confidence, best_score, phenotypes[]"
+                                }
+                            }
+                        },
+                        "metadata": {
+                            "type": "object"
+                        }
+                    },
+                    "required": [
+                        "status",
+                        "data"
+                    ]
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "status": {
+                            "const": "error"
+                        },
+                        "error": {
+                            "type": "string"
+                        }
+                    },
+                    "required": [
+                        "error"
+                    ]
+                }
+            ]
+        }
     }
 ]

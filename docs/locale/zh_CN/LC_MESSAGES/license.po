@@ -198,9 +198,9 @@ msgstr "对于超出此许可证范围的许可问题或权限，请联系："
 
 #: ../../license.rst:111 1c0c56f644184950945989a168ca2a31
 msgid "**Email**: shanghuagao@gmail.com"
-msgstr "**邮箱**：shanghuagao@gmail.com"
+msgstr "**邮箱**\\ ：shanghuagao@gmail.com"
 
 #: ../../license.rst:112 5a12ada68da34ba59c5b0ad45f875d35
 msgid "**GitHub**: https://github.com/mims-harvard/TxAgent"
-msgstr "**GitHub**：https://github.com/mims-harvard/TxAgent"
+msgstr "**GitHub**\\ ：https://github.com/mims-harvard/TxAgent"
 

@@ -61,22 +61,22 @@ msgstr "ToolUniverse 工具是科学数据库、API、机器学习模型和数�
 msgid ""
 "**Standardized Input/Output**: All tools accept structured parameters and "
 "return consistent JSON responses"
-msgstr "**标准化输入/输出**：所有工具都接受结构化参数并返回一致的 JSON 响应"
+msgstr "**标准化输入/输出**\\ ：所有工具都接受结构化参数并返回一致的 JSON 响应"
 
 #: ../../expand_tooluniverse/comprehensive_tool_guide.rst:22
 #: 2c58df75b1f14966b16cc5f40bc05bb1
 msgid "**Error Handling**: Unified error reporting across all tools"
-msgstr "**错误处理**：所有工具的统一错误报告"
+msgstr "**错误处理**\\ ：所有工具的统一错误报告"
 
 #: ../../expand_tooluniverse/comprehensive_tool_guide.rst:23
 #: bf13bbc4d71b46c7a0780e17154e6504
 msgid "**Documentation**: Self-describing with clear parameter specifications"
-msgstr "**文档**：具有清晰参数规范的自描述"
+msgstr "**文档**\\ ：具有清晰参数规范的自描述"
 
 #: ../../expand_tooluniverse/comprehensive_tool_guide.rst:24
 #: c0865ef2f81e4e42b972a10fee7eff29
 msgid "**Testing**: Comprehensive test coverage for reliability"
-msgstr "**测试**：全面的测试覆盖以确保可靠性"
+msgstr "**测试**\\ ：全面的测试覆盖以确保可靠性"
 
 #: ../../expand_tooluniverse/comprehensive_tool_guide.rst:28
 #: 32237d196d594a7b83a2b4d5997f49e8
@@ -136,8 +136,8 @@ msgid ""
 "- ✅ **File validation** (YAML, TOML, AST checks) - ✅ **Runs on every "
 "commit** to ensure code quality"
 msgstr ""
-"**预提交优势：** - ✅ **使用 Black 自动代码格式化** - ✅ **使用 flake8 和 ruff 进行代码检查** - ✅ **使用"
-" autoflake 进行导入清理** - ✅ **文件验证**（YAML、TOML、AST 检查） - ✅ **在每次提交时运行**以确保代码质量"
+"**预提交优势：** - ✅ **\\ 使用 Black 自动代码格式化** - ✅ **\\ 使用 flake8 和 ruff 进行代码检查** - ✅ **\\ 使用"
+" autoflake 进行导入清理** - ✅ **\\ 文件验证**\\ （YAML、TOML、AST 检查） - ✅ **\\ 在每次提交时运行**\\ 以确保代码质量"
 
 #: ../../expand_tooluniverse/comprehensive_tool_guide.rst:96
 #: 1f19ad953d7343f88def22798d7dcb80
@@ -163,7 +163,7 @@ msgid ""
 "computations - See :doc:`local_tool_registration` for detailed "
 "implementation Tutorial"
 msgstr ""
-"**本地工具**（推荐大多数场景使用）：  \n"
+"**本地工具**\\ （推荐大多数场景使用）：  \n"
 "- 在同一进程中运行的 Python 类  \n"
 "- 适用于：API 封装、数据处理、简单计算  \n"
 "- 详见 :doc:`local_tool_registration` 获取详细实现教程"
@@ -176,7 +176,7 @@ msgid ""
 "systems - See :doc:`remote_tool_registration` for detailed implementation "
 "Tutorial"
 msgstr ""
-"**远程工具**（针对特殊情况）：  \n"
+"**远程工具**\\ （针对特殊情况）：  \n"
 "- 通过 MCP 或 REST API 访问的外部服务  \n"
 "- 适用于：微服务、云端 AI 服务、现有系统  \n"
 "- 详见 :doc:`remote_tool_registration` 获取详细实现教程"
@@ -190,22 +190,22 @@ msgstr "2.2 研究您的数据源"
 #: e7080d32a6454f498368ab8e87d131ab
 msgid ""
 "**API Documentation**: Understand endpoints, rate limits, authentication"
-msgstr "**API 文档**：了解端点、速率限制、身份验证"
+msgstr "**API 文档**\\ ：了解端点、速率限制、身份验证"
 
 #: ../../expand_tooluniverse/comprehensive_tool_guide.rst:117
 #: 38063f5bf29242eba48cb161e9d61d2a
 msgid "**Data Format**: Study response structures and data types"
-msgstr "**数据格式**：研究响应结构和数据类型"
+msgstr "**数据格式**\\ ：研究响应结构和数据类型"
 
 #: ../../expand_tooluniverse/comprehensive_tool_guide.rst:118
 #: 18716074e6cf48e487248101e1d9fd2a
 msgid "**Error Conditions**: Identify common error scenarios"
-msgstr "**错误情况**：识别常见错误场景"
+msgstr "**错误情况**\\ ：识别常见错误场景"
 
 #: ../../expand_tooluniverse/comprehensive_tool_guide.rst:119
 #: 33674bf24d974522b49d61ce74df19ab
 msgid "**Usage Patterns**: How researchers typically use this data"
-msgstr "**使用模式**：研究人员通常如何使用这些数据"
+msgstr "**使用模式**\\ ：研究人员通常如何使用这些数据"
 
 #: ../../expand_tooluniverse/comprehensive_tool_guide.rst:121
 #: 65037e082a324265acafcc0217956984
@@ -240,7 +240,7 @@ msgid ""
 "organization - Tool class implementation with BaseTool inheritance - "
 "Configuration and parameter handling - Testing and validation"
 msgstr ""
-"**对于本地工具：** 请参考完整的教程 :doc:`local_tool_registration`，内容包括：  \n"
+"**对于本地工具：** 请参考完整的教程 :doc:`local_tool_registration`\\ ，内容包括：  \n"
 "- 目录结构和文件组织  \n"
 "- 使用 BaseTool 继承实现工具类  \n"
 "- 配置和参数处理  \n"
@@ -254,7 +254,7 @@ msgid ""
 "configuration - REST API wrapper patterns - Authentication and security - "
 "Performance optimization"
 msgstr ""
-"**对于远程工具：** 请参阅详细教程 :doc:`remote_tool_registration`，内容包括：  \n"
+"**对于远程工具：** 请参阅详细教程 :doc:`remote_tool_registration`\\ ，内容包括：  \n"
 "- MCP 服务器的设置与配置  \n"
 "- REST API 包装模式  \n"
 "- 身份验证与安全性  \n"
@@ -269,31 +269,31 @@ msgstr "**社区贡献的关键要求：**"
 #: 1c5e2cd855ca41a4aeca5348df5f6a11
 msgid ""
 "**Inherit from BaseTool**: All contributed tools must inherit from BaseTool"
-msgstr "**继承自 BaseTool**：所有贡献的工具都必须继承自 BaseTool"
+msgstr "**继承自 BaseTool**\\ ：所有贡献的工具都必须继承自 BaseTool"
 
 #: ../../expand_tooluniverse/comprehensive_tool_guide.rst:149
 #: e66456fabd2642b296136d55399fab96
 msgid ""
 "**Comprehensive Documentation**: Include detailed docstrings with examples"
-msgstr "**全面文档**：包含带有示例的详细文档字符串"
+msgstr "**全面文档**\\ ：包含带有示例的详细文档字符串"
 
 #: ../../expand_tooluniverse/comprehensive_tool_guide.rst:150
 #: dc754e5e2fb245d1b817b359fd543c09
 msgid "**Error Handling**: Implement robust error handling and validation"
-msgstr "**错误处理**：实施健壮的错误处理和验证"
+msgstr "**错误处理**\\ ：实施健壮的错误处理和验证"
 
 #: ../../expand_tooluniverse/comprehensive_tool_guide.rst:151
 #: 5bda757a711343ccb499e63ba987cdb7
 msgid ""
 "**Consistent API**: Follow ToolUniverse conventions for parameters and "
 "responses"
-msgstr "**一致的 API**：遵循 ToolUniverse 对参数和响应的约定"
+msgstr "**一致的 API**\\ ：遵循 ToolUniverse 对参数和响应的约定"
 
 #: ../../expand_tooluniverse/comprehensive_tool_guide.rst:152
 #: bbfd901a2b4b4c99b85aa0e4dcb14d1e
 msgid ""
 "**Scientific Focus**: Design interfaces that are intuitive for researchers"
-msgstr "**科学重点**：设计直观且适合研究人员使用的界面"
+msgstr "**科学重点**\\ ：设计直观且适合研究人员使用的界面"
 
 #: ../../expand_tooluniverse/comprehensive_tool_guide.rst:154
 #: c28668efc81e41b083ce485ce561beba
@@ -372,28 +372,28 @@ msgstr "**关键测试要求：**"
 msgid ""
 "**>90% Test Coverage**: All contributed tools must have comprehensive test "
 "coverage"
-msgstr "**>90% 测试覆盖率**：所有提交的工具必须具备全面的测试覆盖率"
+msgstr "**>90% 测试覆盖率**\\ ：所有提交的工具必须具备全面的测试覆盖率"
 
 #: ../../expand_tooluniverse/comprehensive_tool_guide.rst:183
 #: bda89ca703054b9cb7502ede993aa0cd
 msgid ""
 "**Unit Tests**: Test all public methods with various inputs and edge cases"
-msgstr "**单元测试**：使用各种输入和边界情况测试所有公共方法"
+msgstr "**单元测试**\\ ：使用各种输入和边界情况测试所有公共方法"
 
 #: ../../expand_tooluniverse/comprehensive_tool_guide.rst:184
 #: 4520ffb597794b47a09c4e5054c9d031
 msgid "**Integration Tests**: Verify tool works correctly within ToolUniverse"
-msgstr "**集成测试**：验证工具在 ToolUniverse 中的正确运行"
+msgstr "**集成测试**\\ ：验证工具在 ToolUniverse 中的正确运行"
 
 #: ../../expand_tooluniverse/comprehensive_tool_guide.rst:185
 #: a36cc32ea45f446e8c37007d4c747fd6
 msgid "**Error Testing**: Test all error conditions and input validation"
-msgstr "**错误测试**：测试所有错误情况和输入验证"
+msgstr "**错误测试**\\ ：测试所有错误情况和输入验证"
 
 #: ../../expand_tooluniverse/comprehensive_tool_guide.rst:186
 #: dc67564e92fa4366a450fca8968e4299
 msgid "**Mock External APIs**: Use mocks for external service calls in tests"
-msgstr "**模拟外部 API**：在测试中使用模拟来替代外部服务调用"
+msgstr "**模拟外部 API**\\ ：在测试中使用模拟来替代外部服务调用"
 
 #: ../../expand_tooluniverse/comprehensive_tool_guide.rst:188
 #: f095a5efe720494aa49009350b575337
@@ -417,7 +417,7 @@ msgid ""
 "structures - Fixture creation patterns - Mocking strategies for external "
 "APIs - Coverage reporting setup"
 msgstr ""
-"有关详细的测试示例和模板，请参见 :doc:`local_tool_registration`，其中包括：  \n"
+"有关详细的测试示例和模板，请参见 :doc:`local_tool_registration`\\ ，其中包括：  \n"
 "- 完整的测试文件结构  \n"
 "- 夹具创建模式  \n"
 "- 外部 API 的模拟策略  \n"
@@ -435,7 +435,7 @@ msgid ""
 "detailed requirements and examples are covered in "
 ":doc:`local_tool_registration`."
 msgstr ""
-"所有贡献的工具必须符合 ToolUniverse 的代码质量标准。详细的要求和示例请参见 :doc:`local_tool_registration`。"
+"所有贡献的工具必须符合 ToolUniverse 的代码质量标准。详细的要求和示例请参见 :doc:`local_tool_registration`\\ 。"
 
 #: ../../expand_tooluniverse/comprehensive_tool_guide.rst:206
 #: adf80b5a712249759e4dfa1e9cc5da67
@@ -457,18 +457,18 @@ msgid ""
 " test coverage"
 msgstr ""
 "**必需标准：**  \n"
-"- **代码格式**：使用 Black 格式化（行宽限制为 88 字符）  \n"
-"- **代码检查**：通过 flake8 检查且无警告  \n"
-"- **类型注解**：所有函数必须具备完整的类型注解  \n"
-"- **文档编写**：采用 Google 风格的文档字符串，包含示例  \n"
-"- **测试覆盖率**：测试覆盖率超过 90%"
+"- **代码格式**\\ ：使用 Black 格式化（行宽限制为 88 字符）  \n"
+"- **代码检查**\\ ：通过 flake8 检查且无警告  \n"
+"- **类型注解**\\ ：所有函数必须具备完整的类型注解  \n"
+"- **文档编写**\\ ：采用 Google 风格的文档字符串，包含示例  \n"
+"- **测试覆盖率**\\ ：测试覆盖率超过 90%"
 
 #: ../../expand_tooluniverse/comprehensive_tool_guide.rst:232
 #: e531e50435d44224929926ecf7e87be6
 msgid ""
 "For detailed code examples and documentation templates, see "
 ":doc:`local_tool_registration`."
-msgstr "有关详细的代码示例和文档模板，请参见 :doc:`local_tool_registration`。"
+msgstr "有关详细的代码示例和文档模板，请参见 :doc:`local_tool_registration`\\ 。"
 
 #: ../../expand_tooluniverse/comprehensive_tool_guide.rst:235
 #: 86e0825bdd4f42d2901242b5b47ad55b
@@ -488,14 +488,14 @@ msgstr "工具注册由 ToolUniverse 自动处理，当工具放置在正确的�
 msgid ""
 "**Local Tools**: See :doc:`local_tool_registration` for automatic discovery "
 "patterns"
-msgstr "**本地工具**：参见 :doc:`local_tool_registration` 了解自动发现模式"
+msgstr "**本地工具**\\ ：参见 :doc:`local_tool_registration` 了解自动发现模式"
 
 #: ../../expand_tooluniverse/comprehensive_tool_guide.rst:240
 #: c762959c67cd4588864d8f9e626fb736
 msgid ""
 "**Remote Tools**: See :doc:`remote_tool_registration` for MCP and REST API "
 "registration"
-msgstr "**远程工具**：有关 MCP 和 REST API 注册，请参见 :doc:`remote_tool_registration`。"
+msgstr "**远程工具**\\ ：有关 MCP 和 REST API 注册，请参见 :doc:`remote_tool_registration`\\ 。"
 
 #: ../../expand_tooluniverse/comprehensive_tool_guide.rst:242
 #: e3851959ff994f2dbd6723b1d3e3478e
@@ -513,7 +513,7 @@ msgid ""
 "Contributors must provide comprehensive documentation for their tools. The "
 "detailed documentation patterns and requirements are covered in "
 ":doc:`local_tool_registration`."
-msgstr "贡献者必须为其工具提供全面的文档。详细的文档模式和要求请参见 :doc:`local_tool_registration`。"
+msgstr "贡献者必须为其工具提供全面的文档。详细的文档模式和要求请参见 :doc:`local_tool_registration`\\ 。"
 
 #: ../../expand_tooluniverse/comprehensive_tool_guide.rst:268
 #: cc051542f49b49c4a6b8e5df09cf0645
@@ -525,28 +525,28 @@ msgstr "**必需的文档组成部分：**"
 msgid ""
 "**Comprehensive Docstrings**: All public methods must have detailed Google-"
 "style docstrings"
-msgstr "**完整的文档字符串**：所有公共方法必须包含详细的 Google 风格文档字符串"
+msgstr "**完整的文档字符串**\\ ：所有公共方法必须包含详细的 Google 风格文档字符串"
 
 #: ../../expand_tooluniverse/comprehensive_tool_guide.rst:271
 #: ddac833cc4204f8ab66aa5259e403034
 msgid ""
 "**Usage Examples**: Include practical examples in docstrings showing real-"
 "world usage"
-msgstr "**使用示例**：在文档字符串中包含展示实际应用的示例"
+msgstr "**使用示例**\\ ：在文档字符串中包含展示实际应用的示例"
 
 #: ../../expand_tooluniverse/comprehensive_tool_guide.rst:272
 #: 6775c1f0bb95429d90c46b3e3cdec8f3
 msgid ""
 "**API Documentation**: Create RST documentation files for Sphinx if "
 "contributing to core"
-msgstr "**API 文档**：如果参与核心开发，请创建用于 Sphinx 的 RST 文档文件"
+msgstr "**API 文档**\\ ：如果参与核心开发，请创建用于 Sphinx 的 RST 文档文件"
 
 #: ../../expand_tooluniverse/comprehensive_tool_guide.rst:273
 #: e1f49b327a0c4a7d9886cb8811822b47
 msgid ""
 "**README Updates**: Update relevant documentation to mention your tool's "
 "capabilities"
-msgstr "**README 更新**：更新相关文档以说明您的工具功能"
+msgstr "**README 更新**\\ ：更新相关文档以说明您的工具功能"
 
 #: ../../expand_tooluniverse/comprehensive_tool_guide.rst:275
 #: bd996f07d24541d6b83b475233c7aeaf
@@ -568,7 +568,7 @@ msgid ""
 ":doc:`local_tool_registration` which includes complete documentation "
 "patterns and Sphinx integration examples."
 msgstr ""
-"有关详细的文档模板和示例，请参见 :doc:`local_tool_registration`，其中包含完整的文档模式和 Sphinx 集成示例。"
+"有关详细的文档模板和示例，请参见 :doc:`local_tool_registration`\\ ，其中包含完整的文档模式和 Sphinx 集成示例。"
 
 #: ../../expand_tooluniverse/comprehensive_tool_guide.rst:284
 #: f94d833649694058be797cdea80e144b
@@ -597,10 +597,10 @@ msgid ""
 "are properly handled"
 msgstr ""
 "**集成测试要求：**  \n"
-"- **工具发现**：验证工具能被 ToolUniverse 自动发现  \n"
-"- **API 合规性**：确保工具方法通过 ToolUniverse 接口正常工作  \n"
-"- **响应格式**：验证响应结构符合标准化要求  \n"
-"- **错误处理**：测试错误情况是否得到妥善处理"
+"- **工具发现**\\ ：验证工具能被 ToolUniverse 自动发现  \n"
+"- **API 合规性**\\ ：确保工具方法通过 ToolUniverse 接口正常工作  \n"
+"- **响应格式**\\ ：验证响应结构符合标准化要求  \n"
+"- **错误处理**\\ ：测试错误情况是否得到妥善处理"
 
 #: ../../expand_tooluniverse/comprehensive_tool_guide.rst:320
 #: 3f9c5d0250c74640826442eec3a3bb3c
@@ -699,11 +699,11 @@ msgid ""
 "``refactor``: Code refactoring"
 msgstr ""
 "**提交信息格式：**  \n"
-"- ``feat``：新工具或新功能  \n"
-"- ``fix``：错误修复  \n"
-"- ``docs``：文档更新  \n"
-"- ``test``：测试新增  \n"
-"- ``refactor``：代码重构"
+"- ``feat``\\ ：新工具或新功能  \n"
+"- ``fix``\\ ：错误修复  \n"
+"- ``docs``\\ ：文档更新  \n"
+"- ``test``\\ ：测试新增  \n"
+"- ``refactor``\\ ：代码重构"
 
 #: ../../expand_tooluniverse/comprehensive_tool_guide.rst:395
 #: f18c6c6dfa8049bcab575c53ac8efd0c
@@ -994,10 +994,10 @@ msgid ""
 "your tools based on user feedback"
 msgstr ""
 "**关键要点：**  \n"
-"1. **质量优先**：专注于稳健、经过充分测试且文档完善的工具  \n"
-"2. **用户体验**：设计科学家易于使用的直观 API  \n"
-"3. **社区**：积极与社区互动，获取反馈与支持  \n"
-"4. **持续改进**：根据用户反馈维护并提升工具性能"
+"1. **质量优先**\\ ：专注于稳健、经过充分测试且文档完善的工具  \n"
+"2. **用户体验**\\ ：设计科学家易于使用的直观 API  \n"
+"3. **社区**\\ ：积极与社区互动，获取反馈与支持  \n"
+"4. **持续改进**\\ ：根据用户反馈维护并提升工具性能"
 
 #: ../../expand_tooluniverse/comprehensive_tool_guide.rst:766
 #: 4ce70427966a4ae8bd4941aed3c5036c

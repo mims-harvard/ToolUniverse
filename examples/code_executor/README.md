@@ -61,7 +61,6 @@ result = tu.run({
     "arguments": {
         "script_path": "my_script.py",
         "dependencies": ["requests", "pandas"],
-        "auto_install_dependencies": False,  # Require user confirmation
         "require_confirmation": True,
         "timeout": 30
     }
@@ -71,7 +70,7 @@ result = tu.run({
 if result.get("requires_confirmation"):
     print(f"Missing packages: {result['missing_packages']}")
     print(f"Install command: {result['install_command']}")
-    # User can then run the install command or set auto_install_dependencies=True
+    # The user can run the install command, or the administrator can enable the tool_config opt-in
 ```
 
 ## Security Features
@@ -140,8 +139,8 @@ The simple demo shows:
 - `working_directory`: Working directory for script execution
 - `env_vars`: Environment variables to set for script execution
 - **NEW**: `dependencies`: List of Python packages that the script depends on
-- **NEW**: `auto_install_dependencies`: Whether to automatically install missing dependencies (default: false)
 - **NEW**: `require_confirmation`: Whether to require user confirmation before installing packages (default: true)
+- `auto_install_dependencies` is not a call parameter: missing dependencies are installed automatically only when the server administrator sets it to `true` in the tool configuration
 
 ## Error Handling
 

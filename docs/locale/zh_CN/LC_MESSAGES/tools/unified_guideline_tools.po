@@ -29,13 +29,13 @@ msgstr "统一指南工具"
 msgid ""
 "**Configuration File**: ``unified_guideline_tools.json`` **Tool Type**: "
 "Local **Tools Count**: 10"
-msgstr "**配置文件**：``unified_guideline_tools.json`` **工具类型**：本地 **工具数量**：8"
+msgstr "**配置文件**\\ ：``unified_guideline_tools.json`` **\\ 工具类型**\\ ：本地 **\\ 工具数量**\\ ：8"
 
 #: ../../tools/unified_guideline_tools.rst:8 aa07551c06c84c75aa50512628de7d29
 msgid ""
 "This page contains all tools defined in the ``unified_guideline_tools.json``"
 " configuration file."
-msgstr "此页面包含在``unified_guideline_tools.json``配置文件中定义的所有工具。"
+msgstr "此页面包含在``unified_guideline_tools.json``\\ 配置文件中定义的所有工具。"
 
 #: ../../tools/unified_guideline_tools.rst:11 6aad741c653a4305a880538150f2225d
 msgid "Available Tools"
@@ -44,7 +44,7 @@ msgstr "可用工具"
 #: ../../tools/unified_guideline_tools.rst:14 554612a6add841dd86b8a5aedbd484ec
 #, fuzzy
 msgid "**CMA_Guidelines_Search** (Type: CMAGuidelinesTool)"
-msgstr "**WHO_Guidelines_Search**（类型：WHOGuidelinesTool）"
+msgstr "**WHO_Guidelines_Search**\\ （类型：WHOGuidelinesTool）"
 
 #: ../../tools/unified_guideline_tools.rst:16 7168b57cbf3d4826aa8df801f5362732
 msgid ""
@@ -93,7 +93,7 @@ msgid ""
 "**Description**: Search Canadian Medical Association (CMA) Infobase "
 "guidelines. Contains over 1200 evidence-based clinical practice guidelines "
 "developed or endorsed by Canadian healthcare organizations."
-msgstr "**描述**：搜索加拿大医学协会 (CMA) Infobase 指南。包含由加拿大医疗机构制定或认可的超过1200项循证临床实践指南。"
+msgstr "**描述**\\ ：搜索加拿大医学协会 (CMA) Infobase 指南。包含由加拿大医疗机构制定或认可的超过1200项循证临床实践指南。"
 
 #: ../../tools/unified_guideline_tools.rst:26
 #: ../../tools/unified_guideline_tools.rst:61
@@ -119,7 +119,7 @@ msgid ""
 "``query`` (string) (required) Medical condition, treatment, or clinical "
 "topic to search for in CMA guidelines (e.g., 'diabetes management', "
 "'hypertension treatment', 'cancer screening')"
-msgstr "``query``（字符串）（必填）需要搜索指南的医疗状况或临床主题（例如：“糖尿病管理”、“高血压治疗”、“癌症筛查”）"
+msgstr "``query``\\ （字符串）（必填）需要搜索指南的医疗状况或临床主题（例如：“糖尿病管理”、“高血压治疗”、“癌症筛查”）"
 
 #: ../../tools/unified_guideline_tools.rst:31
 #: ../../tools/unified_guideline_tools.rst:66
@@ -136,7 +136,7 @@ msgstr "``query``（字符串）（必填）需要搜索指南的医疗状况或
 msgid ""
 "``limit`` (integer) (required) Maximum number of guidelines to return "
 "(default: 10)"
-msgstr "``limit``（整数）（可选）返回的指南最大数量（默认值：10）"
+msgstr "``limit``\\ （整数）（可选）返回的指南最大数量（默认值：10）"
 
 #: ../../tools/unified_guideline_tools.rst:34
 #: ../../tools/unified_guideline_tools.rst:69
@@ -158,7 +158,7 @@ msgstr "**示例用法：**"
 
 #: ../../tools/unified_guideline_tools.rst:49 74e88625a6a041d89602a99d2e3ec5f0
 msgid "**EuropePMC_Guidelines_Search** (Type: EuropePMCGuidelinesTool)"
-msgstr "**EuropePMC_Guidelines_Search**（类型：EuropePMCGuidelinesTool）"
+msgstr "**EuropePMC_Guidelines_Search**\\ （类型：EuropePMCGuidelinesTool）"
 
 #: ../../tools/unified_guideline_tools.rst:51 c07238ddea0a4dc0acb98db0bb75116c
 msgid ""
@@ -185,7 +185,7 @@ msgid ""
 "archive of life sciences literature, including clinical practice guidelines "
 "from international sources."
 msgstr ""
-"**描述**：在 Europe PMC 中搜索临床指南和循证推荐。Europe PMC "
+"**描述**\\ ：在 Europe PMC 中搜索临床指南和循证推荐。Europe PMC "
 "提供免费的生命科学文献综合档案访问权限，其中包括来自国际来源的临床实践指南。"
 
 #: ../../tools/unified_guideline_tools.rst:63 b0869f3c3b2e487290e532f0b7777f74
@@ -193,12 +193,12 @@ msgid ""
 "``query`` (string) (required) Medical condition, treatment, or clinical "
 "topic to search for (e.g., 'diabetes', 'cardiovascular disease', 'mental "
 "health')"
-msgstr "``query``（字符串）（必填）要搜索的医疗状况、治疗方法或临床主题（例如，“糖尿病”、“心血管疾病”、“心理健康”）"
+msgstr "``query``\\ （字符串）（必填）要搜索的医疗状况、治疗方法或临床主题（例如，“糖尿病”、“心血管疾病”、“心理健康”）"
 
 #: ../../tools/unified_guideline_tools.rst:84 9e2107dd4e124c7386ae11caf52a88e0
 #, fuzzy
 msgid "**GIN_Guidelines_Search** (Type: GINGuidelinesTool)"
-msgstr "**WHO_Guidelines_Search**（类型：WHOGuidelinesTool）"
+msgstr "**WHO_Guidelines_Search**\\ （类型：WHOGuidelinesTool）"
 
 #: ../../tools/unified_guideline_tools.rst:86 5c6dbd7eb03844fe91b2c9bb60d85687
 msgid ""
@@ -226,7 +226,7 @@ msgid ""
 "**Description**: Search Guidelines International Network (GIN) guidelines "
 "database. GIN maintains the world's largest database of clinical guidelines "
 "with over 6400 guidelines from various organizations worldwide."
-msgstr "**描述**：搜索指南国际网络（GIN）指南数据库。GIN维护着全球最大的临床指南数据库，包含来自世界各地多个组织的超过6400条指南。"
+msgstr "**描述**\\ ：搜索指南国际网络（GIN）指南数据库。GIN维护着全球最大的临床指南数据库，包含来自世界各地多个组织的超过6400条指南。"
 
 #: ../../tools/unified_guideline_tools.rst:98 0a17c84430734ce893dddef891d4583a
 #, fuzzy
@@ -234,12 +234,12 @@ msgid ""
 "``query`` (string) (required) Medical condition, treatment, or clinical "
 "topic to search for in GIN guidelines (e.g., 'diabetes management', "
 "'hypertension treatment', 'cancer screening')"
-msgstr "``query``（字符串）（必填）需要搜索指南的医疗状况或临床主题（例如：“糖尿病管理”、“高血压治疗”、“癌症筛查”）"
+msgstr "``query``\\ （字符串）（必填）需要搜索指南的医疗状况或临床主题（例如：“糖尿病管理”、“高血压治疗”、“癌症筛查”）"
 
 #: ../../tools/unified_guideline_tools.rst:119
 #: a6edacc9e2fa4aef931305ef5c0ecfda
 msgid "**NICE_Clinical_Guidelines_Search** (Type: NICEWebScrapingTool)"
-msgstr "**NICE_Clinical_Guidelines_Search**（类型：NICE网页抓取工具）"
+msgstr "**NICE_Clinical_Guidelines_Search**\\ （类型：NICE网页抓取工具）"
 
 #: ../../tools/unified_guideline_tools.rst:121
 #: 1336cdc3096f470ab762f3dacd2780ae
@@ -270,7 +270,7 @@ msgid ""
 " access to official NICE guidelines covering diagnosis, treatment, and care "
 "pathways for various medical conditions."
 msgstr ""
-"**描述**：搜索NICE（英国国家健康与护理卓越研究所）的临床指南和循证建议。提供访问官方NICE指南的途径，涵盖各种医疗状况的诊断、治疗和护理路径。"
+"**描述**\\ ：搜索NICE（英国国家健康与护理卓越研究所）的临床指南和循证建议。提供访问官方NICE指南的途径，涵盖各种医疗状况的诊断、治疗和护理路径。"
 
 #: ../../tools/unified_guideline_tools.rst:133
 #: 04f110b2dc734c49a4c94c7502ce4fa4
@@ -278,7 +278,7 @@ msgid ""
 "``query`` (string) (required) Medical condition, treatment, or clinical "
 "topic to search for in NICE guidelines (e.g., 'diabetes', 'hypertension', "
 "'cancer screening')"
-msgstr "``query``（字符串）（必填）要在NICE指南中搜索的医学状况、治疗方法或临床主题（例如，“糖尿病”、“高血压”、“癌症筛查”）"
+msgstr "``query``\\ （字符串）（必填）要在NICE指南中搜索的医学状况、治疗方法或临床主题（例如，“糖尿病”、“高血压”、“癌症筛查”）"
 
 #: ../../tools/unified_guideline_tools.rst:136
 #: 4b1e9c05676b49819176ab72bcf013e9
@@ -286,12 +286,12 @@ msgstr "``query``（字符串）（必填）要在NICE指南中搜索的医学�
 msgid ""
 "``limit`` (integer) (required) Maximum number of clinical guidelines to "
 "return (default: 10)"
-msgstr "``limit``（整数）（可选）返回的临床指南最大数量（默认值：10）"
+msgstr "``limit``\\ （整数）（可选）返回的临床指南最大数量（默认值：10）"
 
 #: ../../tools/unified_guideline_tools.rst:154
 #: 44c643ffaf1941eca0000b5e693622c5
 msgid "**NICE_Guideline_Full_Text** (Type: NICEGuidelineFullTextTool)"
-msgstr "**NICE_Guideline_Full_Text**（类型：NICEGuidelineFullTextTool）"
+msgstr "**NICE_Guideline_Full_Text**\\ （类型：NICEGuidelineFullTextTool）"
 
 #: ../../tools/unified_guideline_tools.rst:156
 #: 987e096ca6fb492b9a0942d5abedd775
@@ -322,7 +322,7 @@ msgid ""
 "recommendations, and complete guideline text. Use this after finding a "
 "guideline with NICE_Clinical_Guidelines_Search to get the full content."
 msgstr ""
-"**描述**：从NICE临床指南页面获取完整的全文内容。输入一个NICE指南的URL，提取所有章节、建议和完整的指南文本。在使用NICE_Clinical_Guidelines_Search查找到指南后，可使用此功能获取完整内容。"
+"**描述**\\ ：从NICE临床指南页面获取完整的全文内容。输入一个NICE指南的URL，提取所有章节、建议和完整的指南文本。在使用NICE_Clinical_Guidelines_Search查找到指南后，可使用此功能获取完整内容。"
 
 #: ../../tools/unified_guideline_tools.rst:168
 #: a3ceaa8c3bde4b62849702b2b28f0f4b
@@ -331,13 +331,13 @@ msgid ""
 "'https://www.nice.org.uk/guidance/ng28'). Must be a valid NICE guideline "
 "URL."
 msgstr ""
-"``url``（字符串）（必填）NICE 指南页面的完整 "
+"``url``\\ （字符串）（必填）NICE 指南页面的完整 "
 "URL（例如：'https://www.nice.org.uk/guidance/ng28'）。必须是有效的 NICE 指南 URL。"
 
 #: ../../tools/unified_guideline_tools.rst:185
 #: d4e6ca7a71e045ccba9555e3f3aa9df6
 msgid "**OpenAlex_Guidelines_Search** (Type: OpenAlexGuidelinesTool)"
-msgstr "**OpenAlex_Guidelines_Search**（类型：OpenAlexGuidelinesTool）"
+msgstr "**OpenAlex_Guidelines_Search**\\ （类型：OpenAlexGuidelinesTool）"
 
 #: ../../tools/unified_guideline_tools.rst:187
 #: 1dc3ce6b3bc744528c34b3ef53204c02
@@ -367,7 +367,7 @@ msgid ""
 "scholarly database. Provides access to a comprehensive collection of "
 "guidelines from various sources worldwide, with citation metrics and "
 "institutional affiliations."
-msgstr "**描述**：使用 OpenAlex 学术数据库搜索临床实践指南。提供来自全球各类来源的指南的全面集合，并附有引用指标和机构关联信息。"
+msgstr "**描述**\\ ：使用 OpenAlex 学术数据库搜索临床实践指南。提供来自全球各类来源的指南的全面集合，并附有引用指标和机构关联信息。"
 
 #: ../../tools/unified_guideline_tools.rst:199
 #: e4736c0083b64a2ab0c46aa91224a284
@@ -375,7 +375,7 @@ msgid ""
 "``query`` (string) (required) Medical condition or clinical topic to search "
 "for guidelines (e.g., 'diabetes management', 'hypertension treatment', "
 "'cancer screening')"
-msgstr "``query``（字符串）（必填）需要搜索指南的医疗状况或临床主题（例如：“糖尿病管理”、“高血压治疗”、“癌症筛查”）"
+msgstr "``query``\\ （字符串）（必填）需要搜索指南的医疗状况或临床主题（例如：“糖尿病管理”、“高血压治疗”、“癌症筛查”）"
 
 #: ../../tools/unified_guideline_tools.rst:205
 #: e06b9ad4599048ee91cda3c4f6c29124
@@ -383,7 +383,7 @@ msgstr "``query``（字符串）（必填）需要搜索指南的医疗状况或
 msgid ""
 "``year_from`` (integer) (required) Filter for guidelines published from this"
 " year onwards (optional)"
-msgstr "``year_from``（整数）（可选）筛选从该年份起发布的指南（可选）"
+msgstr "``year_from``\\ （整数）（可选）筛选从该年份起发布的指南（可选）"
 
 #: ../../tools/unified_guideline_tools.rst:208
 #: 65728d408f594b86b488b341bd6d8771
@@ -391,12 +391,12 @@ msgstr "``year_from``（整数）（可选）筛选从该年份起发布的指�
 msgid ""
 "``year_to`` (integer) (required) Filter for guidelines published up to this "
 "year (optional)"
-msgstr "``year_to``（整数）（可选）用于筛选发布至该年份的指南（可选）"
+msgstr "``year_to``\\ （整数）（可选）用于筛选发布至该年份的指南（可选）"
 
 #: ../../tools/unified_guideline_tools.rst:228
 #: 8593694b32914b3387ca62053d19369a
 msgid "**PubMed_Guidelines_Search** (Type: PubMedGuidelinesTool)"
-msgstr "**PubMed_指南_搜索**（类型：PubMed指南工具）"
+msgstr "**PubMed_指南_搜索**\\ （类型：PubMed指南工具）"
 
 #: ../../tools/unified_guideline_tools.rst:230
 #: 395dc566cbd54f3e92f472ed1899da9d
@@ -427,7 +427,7 @@ msgid ""
 "guideline and practice guideline publication types. Provides access to high-"
 "quality, evidence-based clinical guidelines from medical journals worldwide."
 msgstr ""
-"**描述**：使用NCBI "
+"**描述**\\ ：使用NCBI "
 "E-utilities在PubMed中搜索同行评审的临床实践指南。筛选结果以获取指南和实践指南类型的出版物。提供来自全球医学期刊的高质量、循证的临床指南。"
 
 #: ../../tools/unified_guideline_tools.rst:242
@@ -436,7 +436,7 @@ msgid ""
 "``query`` (string) (required) Medical condition, treatment, or clinical "
 "topic to search for (e.g., 'diabetes', 'hypertension management', 'cancer "
 "treatment')"
-msgstr "``query``（字符串）（必填）要搜索的医疗状况、治疗方法或临床主题（例如，“糖尿病”、“高血压管理”、“癌症治疗”）"
+msgstr "``query``\\ （字符串）（必填）要搜索的医疗状况、治疗方法或临床主题（例如，“糖尿病”、“高血压管理”、“癌症治疗”）"
 
 #: ../../tools/unified_guideline_tools.rst:248
 #: a935716e106f451694175e3b001515d4
@@ -445,13 +445,13 @@ msgid ""
 "``api_key`` (string) (required) Optional NCBI API key for higher rate "
 "limits. Get your free key at https://www.ncbi.nlm.nih.gov/account/"
 msgstr ""
-"``api_key``（字符串）（可选）可选的 NCBI API 密钥，用于提高速率限制。您可以在 "
+"``api_key``\\ （字符串）（可选）可选的 NCBI API 密钥，用于提高速率限制。您可以在 "
 "https://www.ncbi.nlm.nih.gov/account/ 免费获取密钥。"
 
 #: ../../tools/unified_guideline_tools.rst:267
 #: c8d4afbde0b04acdaf004104b2ffadb4
 msgid "**TRIP_Database_Guidelines_Search** (Type: TRIPDatabaseTool)"
-msgstr "**TRIP_Database_Guidelines_Search**（类型：TRIPDatabaseTool）"
+msgstr "**TRIP_Database_Guidelines_Search**\\ （类型：TRIPDatabaseTool）"
 
 #: ../../tools/unified_guideline_tools.rst:269
 #: f5d860d1e2c94438bea38ffe30a4e53c
@@ -482,7 +482,7 @@ msgid ""
 "engine that focuses on high-quality evidence-based content, particularly "
 "clinical guidelines from reputable sources worldwide."
 msgstr ""
-"**描述**：搜索 TRIP 数据库（将研究转化为实践）以获取循证临床指南。TRIP "
+"**描述**\\ ：搜索 TRIP 数据库（将研究转化为实践）以获取循证临床指南。TRIP "
 "是一个专注于高质量循证内容的专业临床搜索引擎，特别是来自全球权威来源的临床指南。"
 
 #: ../../tools/unified_guideline_tools.rst:281
@@ -491,7 +491,7 @@ msgid ""
 "``query`` (string) (required) Medical condition, treatment, or clinical "
 "question (e.g., 'diabetes management', 'stroke prevention', 'antibiotic "
 "therapy')"
-msgstr "``query``（字符串）（必填）医疗状况、治疗方法或临床问题（例如：“糖尿病管理”、“中风预防”、“抗生素治疗”）"
+msgstr "``query``\\ （字符串）（必填）医疗状况、治疗方法或临床问题（例如：“糖尿病管理”、“中风预防”、“抗生素治疗”）"
 
 #: ../../tools/unified_guideline_tools.rst:287
 #: 7953b6f9c1ce4b74af621729f7fbcc4a
@@ -501,13 +501,13 @@ msgid ""
 "'guideline'). Options include 'guideline', 'systematic-review', 'evidence-"
 "based-synopses'"
 msgstr ""
-"``search_type``（字符串）（可选）要搜索的内容类型（默认值：'guideline'）。选项包括 "
+"``search_type``\\ （字符串）（可选）要搜索的内容类型（默认值：'guideline'）。选项包括 "
 "'guideline'、'systematic-review'、'evidence-based-synopses'"
 
 #: ../../tools/unified_guideline_tools.rst:306
 #: 48062efb5d5e45c8aaf424e963d1e727
 msgid "**WHO_Guideline_Full_Text** (Type: WHOGuidelineFullTextTool)"
-msgstr "**WHO_Guideline_Full_Text**（类型：WHOGuidelineFullTextTool）"
+msgstr "**WHO_Guideline_Full_Text**\\ （类型：WHOGuidelineFullTextTool）"
 
 #: ../../tools/unified_guideline_tools.rst:308
 #: 57a20a1d9b674fa88c56bba1a69d7eb2
@@ -538,7 +538,7 @@ msgid ""
 " finds PDF download links. Use this after finding a guideline with "
 "WHO_Guidelines_Search to get the full content or PDF link."
 msgstr ""
-"**描述**：从WHO（世界卫生组织）指南发布页面获取完整的文本内容。提取可用的网页内容并查找PDF下载链接。在使用WHO_Guidelines_Search找到指南后，使用此功能获取完整内容或PDF链接。"
+"**描述**\\ ：从WHO（世界卫生组织）指南发布页面获取完整的文本内容。提取可用的网页内容并查找PDF下载链接。在使用WHO_Guidelines_Search找到指南后，使用此功能获取完整内容或PDF链接。"
 
 #: ../../tools/unified_guideline_tools.rst:320
 #: 981731157ff7452aafb43352826148e3
@@ -547,12 +547,12 @@ msgid ""
 "'https://www.who.int/publications/i/item/9789240113879'). Must be a valid "
 "WHO publication URL."
 msgstr ""
-"``url``（字符串）（必填）WHO出版物页面的完整URL（例如，'https://www.who.int/publications/i/item/9789240113879'）。必须是有效的WHO出版物URL。"
+"``url``\\ （字符串）（必填）WHO出版物页面的完整URL（例如，'https://www.who.int/publications/i/item/9789240113879'）。必须是有效的WHO出版物URL。"
 
 #: ../../tools/unified_guideline_tools.rst:337
 #: cb524b8eecff406e92f00248c241610a
 msgid "**WHO_Guidelines_Search** (Type: WHOGuidelinesTool)"
-msgstr "**WHO_Guidelines_Search**（类型：WHOGuidelinesTool）"
+msgstr "**WHO_Guidelines_Search**\\ （类型：WHOGuidelinesTool）"
 
 #: ../../tools/unified_guideline_tools.rst:339
 #: 9382905a25fa44609e84cfc3c507f211
@@ -581,7 +581,7 @@ msgid ""
 "**Description**: Search WHO (World Health Organization) official clinical "
 "guidelines and health recommendations. Provides access to authoritative "
 "global health guidelines published by WHO."
-msgstr "**描述**：搜索WHO（世界卫生组织）官方临床指南和健康建议。提供访问WHO发布的权威全球健康指南的途径。"
+msgstr "**描述**\\ ：搜索WHO（世界卫生组织）官方临床指南和健康建议。提供访问WHO发布的权威全球健康指南的途径。"
 
 #: ../../tools/unified_guideline_tools.rst:351
 #: e1e3145830db4e02840ab3e350437ba1
@@ -590,7 +590,7 @@ msgid ""
 " search for in WHO guidelines (e.g., 'malaria', 'HIV', 'diabetes', "
 "'tuberculosis')"
 msgstr ""
-"``query``（字符串）（必填）要在 WHO 指南中搜索的医学状况、疾病或健康主题（例如：“疟疾”、“艾滋病”、“糖尿病”、“结核病”）"
+"``query``\\ （字符串）（必填）要在 WHO 指南中搜索的医学状况、疾病或健康主题（例如：“疟疾”、“艾滋病”、“糖尿病”、“结核病”）"
 
 #: ../../tools/unified_guideline_tools.rst:372
 #: d611f46ef0a543a9ac10361695f4388b

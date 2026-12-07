@@ -29,9 +29,9 @@ msgid ""
 "**Configuration File**: ``adverse_event_tools.json`` **Tool Type**: Local "
 "**Tools Count**: 3"
 msgstr ""
-"**配置文件**：``adverse_event_tools.json``  \n"
-"**工具类型**：本地  \n"
-"**工具数量**：3"
+"**配置文件**\\ ：``adverse_event_tools.json``  \n"
+"**工具类型**\\ ：本地  \n"
+"**工具数量**\\ ：3"
 
 #: ../../tools/adverse_event_tools.rst:8 30488457e9a84077b766043e05a97897
 msgid ""
@@ -45,7 +45,7 @@ msgstr "可用工具"
 
 #: ../../tools/adverse_event_tools.rst:14 f6637054d018424cbc342f70091cd7d3
 msgid "**AdverseEventICDMapper** (Type: AgenticTool)"
-msgstr "**AdverseEventICDMapper**（类型：AgenticTool）"
+msgstr "**AdverseEventICDMapper**\\ （类型：AgenticTool）"
 
 #: ../../tools/adverse_event_tools.rst:16 70041a6fd42842e6b212f9b7b72f7327
 msgid ""
@@ -66,21 +66,21 @@ msgstr "**工具信息：**"
 
 #: ../../tools/adverse_event_tools.rst:22 6054bca77a44456b9af61012b00d5e9c
 msgid "**Name**: ``AdverseEventICDMapper``"
-msgstr "**名称**：``AdverseEventICDMapper``"
+msgstr "**名称**\\ ：``AdverseEventICDMapper``"
 
 #: ../../tools/adverse_event_tools.rst:23
 #: ../../tools/adverse_event_tools.rst:54
 #: ../../tools/adverse_event_tools.rst:89 3b36f5922cc94cb7b431b0c9db4524ae
 #: d4bfa3b091944b758c99e6a0b7a1c2f2 da7e3ce2e17a45e1a7769743c94d251d
 msgid "**Type**: ``AgenticTool``"
-msgstr "**类型**：``AgenticTool``"
+msgstr "**类型**\\ ：``AgenticTool``"
 
 #: ../../tools/adverse_event_tools.rst:24 0f271deee7e14c628ddeb5d7db82da28
 msgid ""
 "**Description**: Extracts adverse events from narrative clinical or "
 "pharmacovigilance text and maps each event to the most specific ICD-10-CM "
 "code."
-msgstr "**描述**：从叙述性临床或药物警戒文本中提取不良事件，并将每个事件映射到最具体的ICD-10-CM代码。"
+msgstr "**描述**\\ ：从叙述性临床或药物警戒文本中提取不良事件，并将每个事件映射到最具体的ICD-10-CM代码。"
 
 #: ../../tools/adverse_event_tools.rst:26
 #: ../../tools/adverse_event_tools.rst:57
@@ -93,7 +93,7 @@ msgstr "**参数：**"
 msgid ""
 "``source_text`` (string) (required) Unstructured narrative text that may "
 "mention adverse events."
-msgstr "``source_text``（字符串）（必填）可能提及不良事件的非结构化叙述文本。"
+msgstr "``source_text``\\ （字符串）（必填）可能提及不良事件的非结构化叙述文本。"
 
 #: ../../tools/adverse_event_tools.rst:31
 #: ../../tools/adverse_event_tools.rst:65
@@ -104,7 +104,7 @@ msgstr "**示例用法：**"
 
 #: ../../tools/adverse_event_tools.rst:45 88fac750107d45729187d75877e51222
 msgid "**AdverseEventPredictionQuestionGenerator** (Type: AgenticTool)"
-msgstr "**AdverseEventPredictionQuestionGenerator**（类型：AgenticTool）"
+msgstr "**AdverseEventPredictionQuestionGenerator**\\ （类型：AgenticTool）"
 
 #: ../../tools/adverse_event_tools.rst:47
 #: ../../tools/adverse_event_tools.rst:82 0fe1aa906ebc41d1ad4ac1db5efce2dc
@@ -126,26 +126,26 @@ msgstr "**名称**: ``AdverseEventPredictionQuestionGenerator``"
 msgid ""
 "**Description**: Generates a set of personalized adverse‐event prediction "
 "questions for a given disease and drug, across multiple patient subgroups."
-msgstr "**描述**：生成针对特定疾病和药物的个性化不良事件预测问题集，覆盖多个患者子群。"
+msgstr "**描述**\\ ：生成针对特定疾病和药物的个性化不良事件预测问题集，覆盖多个患者子群。"
 
 #: ../../tools/adverse_event_tools.rst:59
 #: ../../tools/adverse_event_tools.rst:94 23e6928b7ac649f08033409211356cb8
 #: c12fa821a90142f6b96fb28f90071e2f
 msgid ""
 "``disease_name`` (string) (required) The name of the disease or condition"
-msgstr "``disease_name``（字符串）（必填）疾病或病症的名称"
+msgstr "``disease_name``\\ （字符串）（必填）疾病或病症的名称"
 
 #: ../../tools/adverse_event_tools.rst:62
 #: ../../tools/adverse_event_tools.rst:97 256098e522d6442baf9b949ba30517d5
 #: 58d10aa541234960a86cb69cbc09be11
 msgid "``drug_name`` (string) (required) The name of the drug"
-msgstr "``drug_name``（字符串）（必填）药物名称"
+msgstr "``drug_name``\\ （字符串）（必填）药物名称"
 
 #: ../../tools/adverse_event_tools.rst:80 23774ae8b9534ae1b0bb9e250d46feaa
 msgid ""
 "**AdverseEventPredictionQuestionGeneratorWithContext** (Type: AgenticTool)"
 msgstr ""
-"**AdverseEventPredictionQuestionGeneratorWithContext**（类型：AgenticTool）"
+"**AdverseEventPredictionQuestionGeneratorWithContext**\\ （类型：AgenticTool）"
 
 #: ../../tools/adverse_event_tools.rst 6566fb732e104ba4b15fcec5551948ab
 msgid "AdverseEventPredictionQuestionGeneratorWithContext tool specification"
@@ -161,7 +161,7 @@ msgid ""
 "questions for a given disease and drug, incorporating additional context "
 "information such as patient medical history, clinical findings, or research "
 "data."
-msgstr "**描述**：生成一组针对特定疾病和药物的个性化不良事件预测问题，并结合患者病史、临床发现或研究数据等附加上下文信息。"
+msgstr "**描述**\\ ：生成一组针对特定疾病和药物的个性化不良事件预测问题，并结合患者病史、临床发现或研究数据等附加上下文信息。"
 
 #: ../../tools/adverse_event_tools.rst:100 7260dcf6305d48158028f3b0c6a731b1
 msgid ""
@@ -170,7 +170,7 @@ msgid ""
 "relevant background information that should inform the adverse event "
 "prediction questions"
 msgstr ""
-"``context_information``（字符串）（必填）额外的上下文信息，例如患者病史、临床发现、研究数据或其他相关背景信息，这些信息应为不良事件预测问题提供参考。"
+"``context_information``\\ （字符串）（必填）额外的上下文信息，例如患者病史、临床发现、研究数据或其他相关背景信息，这些信息应为不良事件预测问题提供参考。"
 
 #: ../../tools/adverse_event_tools.rst:119 796456a4e6a74aebaf96dd39aa1c1b29
 msgid "Navigation"

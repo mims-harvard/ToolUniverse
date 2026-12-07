@@ -29,14 +29,14 @@ msgid ""
 "**Configuration File**: ``remote_tools/expert_feedback_tools.json`` "
 "**Tool Type**: Remote **Tools Count**: 6"
 msgstr ""
-"**配置文件**: ``remote_tools/expert_feedback_tools.json`` **工具类型**: 远程 "
+"**配置文件**: ``remote_tools/expert_feedback_tools.json`` **\\ 工具类型**: 远程 "
 "**工具数量**: 6"
 
 #: ../../tools/expert_feedback_tools.rst:8 5f278562b140486e9fe7c8c23de24b63
 msgid ""
 "This page contains all tools defined in the "
 "``expert_feedback_tools.json`` configuration file."
-msgstr "此页面包含在``expert_feedback_tools.json``配置文件中定义的所有工具。"
+msgstr "此页面包含在``expert_feedback_tools.json``\\ 配置文件中定义的所有工具。"
 
 #: ../../tools/expert_feedback_tools.rst:11 89511b5eeddc4a27b894c59e78ab85b2
 msgid "Available Tools"
@@ -44,7 +44,7 @@ msgstr "可用工具"
 
 #: ../../tools/expert_feedback_tools.rst:14 46905c9d984c47af9b0c03f64a154110
 msgid "**consult_human_expert** (Type: RemoteTool)"
-msgstr "**consult_human_expert**（类型：RemoteTool）"
+msgstr "**consult_human_expert**\\ （类型：RemoteTool）"
 
 #: ../../tools/expert_feedback_tools.rst:16 2e33fbe2e88948449743a5e04e19924c
 msgid ""
@@ -90,7 +90,7 @@ msgid ""
 "requiring human judgment. This tool submits questions to human experts "
 "who can provide clinical decision support, analysis validation, treatment"
 " recommendations, and specialized opinions."
-msgstr "**描述**：对于需要人类判断的复杂科学问题，请咨询人类专家。此工具将问题提交给人类专家，他们可以提供临床决策支持、分析验证、治疗建议以及专业意见。"
+msgstr "**描述**\\ ：对于需要人类判断的复杂科学问题，请咨询人类专家。此工具将问题提交给人类专家，他们可以提供临床决策支持、分析验证、治疗建议以及专业意见。"
 
 #: ../../tools/expert_feedback_tools.rst:26
 #: ../../tools/expert_feedback_tools.rst:73
@@ -108,7 +108,7 @@ msgstr "**参数：**"
 msgid ""
 "``question`` (string) (required) The scientific question or case "
 "requiring expert consultation"
-msgstr "``question``（字符串）（必填）需要专家咨询的科学问题或案例"
+msgstr "``question``\\ （字符串）（必填）需要专家咨询的科学问题或案例"
 
 #: ../../tools/expert_feedback_tools.rst:31 d555e20405844b04bd6dc0b723a218dc
 #, fuzzy
@@ -116,26 +116,26 @@ msgid ""
 "``specialty`` (string) (required) Area of expertise needed (e.g., "
 "'cardiology', 'oncology', 'pharmacology', 'neurology', 'emergency', "
 "'general')"
-msgstr "``specialty``（字符串）（可选）所需的专业领域（例如：“心脏病学”、“肿瘤学”、“药理学”、“神经病学”、“急诊医学”、“普通医学”）"
+msgstr "``specialty``\\ （字符串）（可选）所需的专业领域（例如：“心脏病学”、“肿瘤学”、“药理学”、“神经病学”、“急诊医学”、“普通医学”）"
 
 #: ../../tools/expert_feedback_tools.rst:34 2c4a68dcbe09406c84b1eed435866864
 #, fuzzy
 msgid "``priority`` (string) (required) Request priority level"
-msgstr "``priority``（字符串）（可选）请求优先级"
+msgstr "``priority``\\ （字符串）（可选）请求优先级"
 
 #: ../../tools/expert_feedback_tools.rst:37 9fbd086b55714d9fb8f66f4e5371f48f
 #, fuzzy
 msgid ""
 "``context`` (string) (required) Additional context or background "
 "information about the case"
-msgstr "``context``（字符串）（可选）有关该案例的附加上下文或背景信息"
+msgstr "``context``\\ （字符串）（可选）有关该案例的附加上下文或背景信息"
 
 #: ../../tools/expert_feedback_tools.rst:40 3a74236037f64cc686528922efb2fc5b
 #, fuzzy
 msgid ""
 "``timeout_minutes`` (integer) (required) How long to wait for expert "
 "response (default: 5 minutes)"
-msgstr "``timeout_minutes``（整数）（可选）等待专家响应的时间长度（默认值：5分钟）"
+msgstr "``timeout_minutes``\\ （整数）（可选）等待专家响应的时间长度（默认值：5分钟）"
 
 #: ../../tools/expert_feedback_tools.rst:43
 #: ../../tools/expert_feedback_tools.rst:78
@@ -151,7 +151,7 @@ msgstr "**示例用法：**"
 
 #: ../../tools/expert_feedback_tools.rst:61 9abc2af08b634e9f963a278244652241
 msgid "**get_expert_response** (Type: RemoteTool)"
-msgstr "**get_expert_response**（类型：RemoteTool）"
+msgstr "**get_expert_response**\\ （类型：RemoteTool）"
 
 #: ../../tools/expert_feedback_tools.rst:63 9fe38568370b461b9a9f7139a30026eb
 msgid ""
@@ -165,24 +165,24 @@ msgstr "get_expert_response 工具规格说明"
 
 #: ../../tools/expert_feedback_tools.rst:69 ae6add9e725e47d291f0cdf42091ab80
 msgid "**Name**: ``get_expert_response``"
-msgstr "**名称**：``get_expert_response``"
+msgstr "**名称**\\ ：``get_expert_response``"
 
 #: ../../tools/expert_feedback_tools.rst:71 44ceb98a4c2b40e59573ab726a1691c1
 msgid ""
 "**Description**: Check if an expert response is available for a previous "
 "consultation request. Use this to retrieve responses when the initial "
 "consultation is complete."
-msgstr "**描述**：检查是否有针对先前咨询请求的专家回复。完成初次咨询后，可使用此功能检索回复内容。"
+msgstr "**描述**\\ ：检查是否有针对先前咨询请求的专家回复。完成初次咨询后，可使用此功能检索回复内容。"
 
 #: ../../tools/expert_feedback_tools.rst:75 60168e034ba6488db83e028369de3bd3
 msgid ""
 "``request_id`` (string) (required) The ID of the expert consultation "
 "request to check"
-msgstr "``request_id``（字符串）（必填）待查询的专家咨询请求的ID"
+msgstr "``request_id``\\ （字符串）（必填）待查询的专家咨询请求的ID"
 
 #: ../../tools/expert_feedback_tools.rst:92 08aee33a4cdd4ec4a190fc792630bc90
 msgid "**get_expert_status** (Type: RemoteTool)"
-msgstr "**get_expert_status**（类型：RemoteTool）"
+msgstr "**get_expert_status**\\ （类型：RemoteTool）"
 
 #: ../../tools/expert_feedback_tools.rst:94 b1bfd16a4d4e4232896892336aec4e77
 msgid ""
@@ -196,13 +196,13 @@ msgstr "get_expert_status 工具规格说明"
 
 #: ../../tools/expert_feedback_tools.rst:100 909664a9d68a4a25bdcc134ba9e88d0a
 msgid "**Name**: ``get_expert_status``"
-msgstr "**名称**：``get_expert_status``"
+msgstr "**名称**\\ ：``get_expert_status``"
 
 #: ../../tools/expert_feedback_tools.rst:102 a0eff87d4a44449aa34308943c5121ef
 msgid ""
 "**Description**: Get current status of the human expert system including "
 "availability, pending requests, and system statistics."
-msgstr "**描述**：获取人工专家系统的当前状态，包括可用性、待处理请求和系统统计信息。"
+msgstr "**描述**\\ ：获取人工专家系统的当前状态，包括可用性、待处理请求和系统统计信息。"
 
 #: ../../tools/expert_feedback_tools.rst:106
 #: ../../tools/expert_feedback_tools.rst:135
@@ -213,7 +213,7 @@ msgstr "无需参数。"
 
 #: ../../tools/expert_feedback_tools.rst:121 6d9ce854f46f4bb8b14ac1577dff8bbb
 msgid "**list_pending_expert_requests** (Type: RemoteTool)"
-msgstr "**list_pending_expert_requests**（类型：RemoteTool）"
+msgstr "**list_pending_expert_requests**\\ （类型：RemoteTool）"
 
 #: ../../tools/expert_feedback_tools.rst:123 bb75789bcbe6471e97900c5dc475be38
 msgid ""
@@ -233,11 +233,11 @@ msgstr "**名称**: ``list_pending_expert_requests``"
 msgid ""
 "**Description**: List all pending expert consultation requests (for "
 "expert use to see waiting questions)."
-msgstr "**描述**：列出所有待处理的专家咨询请求（供专家查看未解决的问题）。"
+msgstr "**描述**\\ ：列出所有待处理的专家咨询请求（供专家查看未解决的问题）。"
 
 #: ../../tools/expert_feedback_tools.rst:150 e7cc8b3e2a0b47b7b9da7f2d0cbeea89
 msgid "**mcp_auto_loader_human_expert** (Type: RemoteTool)"
-msgstr "**mcp_auto_loader_human_expert**（类型：RemoteTool）"
+msgstr "**mcp_auto_loader_human_expert**\\ （类型：RemoteTool）"
 
 #: ../../tools/expert_feedback_tools.rst:152 3ed4d1827820494899c536df0c7c5f11
 msgid ""
@@ -260,12 +260,12 @@ msgid ""
 "ToolUniverse tools for expert consultation in complex scientific "
 "decisions requiring human judgment."
 msgstr ""
-"**描述**：自动发现并加载来自 Human Expert MCP 服务器的所有工具。可将发现的工具注册为独立的 ToolUniverse "
+"**描述**\\ ：自动发现并加载来自 Human Expert MCP 服务器的所有工具。可将发现的工具注册为独立的 ToolUniverse "
 "工具，用于在需要人类判断的复杂科学决策中提供专家咨询。"
 
 #: ../../tools/expert_feedback_tools.rst:179 18bdcb0a9f0c4f9bbb8a148c74575bfb
 msgid "**submit_expert_response** (Type: RemoteTool)"
-msgstr "**submit_expert_response**（类型：RemoteTool）"
+msgstr "**submit_expert_response**\\ （类型：RemoteTool）"
 
 #: ../../tools/expert_feedback_tools.rst:181 2ee8b5d37d1e4fadbd5cf87e2643a4c9
 msgid ""
@@ -285,17 +285,17 @@ msgstr "**名称**: ``submit_expert_response``"
 msgid ""
 "**Description**: Submit expert response to a consultation request (for "
 "use by human experts through the expert interface)."
-msgstr "**描述**：提交专家对咨询请求的回复（供人类专家通过专家界面使用）。"
+msgstr "**描述**\\ ：提交专家对咨询请求的回复（供人类专家通过专家界面使用）。"
 
 #: ../../tools/expert_feedback_tools.rst:193 8aeed4d4d53d4bb28e34084422919541
 msgid ""
 "``request_id`` (string) (required) The ID of the consultation request to "
 "respond to"
-msgstr "``request_id``（字符串）（必填）要响应的咨询请求的 ID"
+msgstr "``request_id``\\ （字符串）（必填）要响应的咨询请求的 ID"
 
 #: ../../tools/expert_feedback_tools.rst:196 2cf3f3a512d94a468a9323b15fdeab24
 msgid "``response`` (string) (required) The expert's response and recommendations"
-msgstr "``response``（字符串）（必填）专家的回复与建议"
+msgstr "``response``\\ （字符串）（必填）专家的回复与建议"
 
 #: ../../tools/expert_feedback_tools.rst:214 5bee7f1b26c9485195369e19f2c2cc82
 msgid "Navigation"

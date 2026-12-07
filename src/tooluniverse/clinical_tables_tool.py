@@ -273,9 +273,23 @@ class ClinicalTablesTool(BaseTool):
             extra_fields=extra_fields,
             send_df=False,
         )
-        if isinstance(result, dict) and "results" in result:
-            for row in result["results"]:
-                row["is_organization"] = is_org
+        # `is_organization` is declared in clinical_tables_tools.json and is
+        # the only thing in a row that says which registry answered -- an
+        # individual and an organisation come back with the same keys
+        # otherwise. #824 moved the payload under `data`, so this condition
+        # ("results" at the top level) stopped matching and the field was
+        # silently never stamped: declared, documented, and absent from every
+        # NPIProvider_search reply since. The only test that checked it lives
+        # in tests/tools/, which runs on workflow_dispatch alone, so nothing
+        # reported it.
+        payload = result.get("data") if isinstance(result, dict) else None
+        if not isinstance(payload, dict):
+            payload = result if isinstance(result, dict) else {}
+        rows = payload.get("results")
+        if isinstance(rows, list):
+            for row in rows:
+                if isinstance(row, dict):
+                    row["is_organization"] = is_org
         return result
 
     _OPERATION_MAP = {

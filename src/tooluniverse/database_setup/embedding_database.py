@@ -68,6 +68,7 @@ def _matches_filters(metadata: Dict, filters: Dict) -> bool:
 class EmbeddingDatabase(BaseTool):
     """
     Exposes actions:
+
       - create_from_docs
       - add_docs
       - search

@@ -15,6 +15,8 @@ Reference: Huang et al., Bioinformatics 2018
 """
 
 import requests
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
 from typing import Dict, Any
 from .base_tool import BaseTool
 from .tool_registry import register_tool
@@ -29,6 +31,7 @@ class iPTMnetTool(BaseTool):
     Tool for querying the iPTMnet PTM network database.
 
     Supported operations:
+
     - search: Search proteins by name/keyword with role and PTM type filters
     - get_ptm_sites: Get all PTM sites for a protein (phosphorylation, etc.)
     - get_proteoforms: Get proteoform records with specific PTM combinations
@@ -42,6 +45,16 @@ class iPTMnetTool(BaseTool):
         self.parameter = tool_config.get("parameter", {})
         self.required = self.parameter.get("required", [])
         self.session = requests.Session()
+        # iPTMnet's endpoints 5xx under load; retry transient failures.
+        _retry = Retry(
+            total=3,
+            status_forcelist=[429, 500, 502, 503, 504],
+            backoff_factor=0.5,
+            raise_on_status=False,
+        )
+        _adapter = HTTPAdapter(max_retries=_retry)
+        self.session.mount("https://", _adapter)
+        self.session.mount("http://", _adapter)
         self.timeout = 30
 
     def _infer_operation(self, arguments: Dict[str, Any]) -> str:

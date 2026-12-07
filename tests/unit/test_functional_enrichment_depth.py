@@ -92,7 +92,7 @@ def test_gene_to_genesets_parses_membership(monkeypatch):
         captured["params"] = params or {}
         return _FakeResponse(200, _GENEMAP_PAYLOAD)
 
-    monkeypatch.setattr("tooluniverse.enrichr_ext_tool.requests.get", fake_get)
+    tool.session.get = fake_get
 
     result = tool.run({"gene": "STAT3"})
 
@@ -125,7 +125,7 @@ def test_gene_to_genesets_caps_terms_and_includes_metadata(monkeypatch):
         captured["params"] = params or {}
         return _FakeResponse(200, _GENEMAP_PAYLOAD)
 
-    monkeypatch.setattr("tooluniverse.enrichr_ext_tool.requests.get", fake_get)
+    tool.session.get = fake_get
 
     result = tool.run(
         {"gene": "STAT3", "include_metadata": True, "max_terms_per_library": 1}
@@ -169,7 +169,7 @@ def test_gene_to_genesets_http_error_returns_error(monkeypatch):
 
         raise requests.exceptions.ConnectionError("boom")
 
-    monkeypatch.setattr("tooluniverse.enrichr_ext_tool.requests.get", fake_get)
+    tool.session.get = fake_get
 
     result = tool.run({"gene": "STAT3"})
     assert result["status"] == "error"
@@ -185,7 +185,7 @@ def test_gene_to_genesets_malformed_payload_returns_error(monkeypatch):
     def fake_get(url, params=None, timeout=None):
         return _FakeResponse(200, {"unexpected": True})
 
-    monkeypatch.setattr("tooluniverse.enrichr_ext_tool.requests.get", fake_get)
+    tool.session.get = fake_get
 
     result = tool.run({"gene": "STAT3"})
     assert result["status"] == "error"
@@ -200,7 +200,7 @@ def test_gene_to_genesets_bad_json_returns_error(monkeypatch):
     def fake_get(url, params=None, timeout=None):
         return _FakeResponse(200, raise_json=True)
 
-    monkeypatch.setattr("tooluniverse.enrichr_ext_tool.requests.get", fake_get)
+    tool.session.get = fake_get
 
     result = tool.run({"gene": "STAT3"})
     assert result["status"] == "error"
