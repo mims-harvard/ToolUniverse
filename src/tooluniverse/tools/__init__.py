@@ -1,7 +1,7 @@
 """
 ToolUniverse Tools
 
-Type-safe Python interface to 3017 scientific tools.
+Type-safe Python interface to 3024 scientific tools.
 Each tool is in its own module for minimal import overhead.
 
 Usage:
@@ -174,6 +174,9 @@ from .BindingDB_get_ligands_by_uniprots import BindingDB_get_ligands_by_uniprots
 from .BindingDB_get_targets_by_compound import BindingDB_get_targets_by_compound
 from .BindingDB_search_by_target import BindingDB_search_by_target
 from .BioBankJapan_phewas_by_variant import BioBankJapan_phewas_by_variant
+from .BioGRIDORCS_get_gene_screens import BioGRIDORCS_get_gene_screens
+from .BioGRIDORCS_get_screen import BioGRIDORCS_get_screen
+from .BioGRIDORCS_list_screens import BioGRIDORCS_list_screens
 from .BioGRID_get_chemical_interactions import BioGRID_get_chemical_interactions
 from .BioGRID_get_interactions import BioGRID_get_interactions
 from .BioGRID_get_ptms import BioGRID_get_ptms
@@ -1796,6 +1799,10 @@ from .NWS_get_active_alerts import NWS_get_active_alerts
 from .NWS_get_forecast import NWS_get_forecast
 from .NWS_get_point_metadata import NWS_get_point_metadata
 from .Network_proximity import Network_proximity
+from .NeuPrint_find_neurons import NeuPrint_find_neurons
+from .NeuPrint_get_connectivity import NeuPrint_get_connectivity
+from .NeuPrint_get_version import NeuPrint_get_version
+from .NeuPrint_list_datasets import NeuPrint_list_datasets
 from .NeuroMorpho_get_field_values import NeuroMorpho_get_field_values
 from .NeuroMorpho_get_literature import NeuroMorpho_get_literature
 from .NeuroMorpho_get_morphometry import NeuroMorpho_get_morphometry
@@ -3733,6 +3740,9 @@ __all__ = [
     "BindingDB_get_targets_by_compound",
     "BindingDB_search_by_target",
     "BioBankJapan_phewas_by_variant",
+    "BioGRIDORCS_get_gene_screens",
+    "BioGRIDORCS_get_screen",
+    "BioGRIDORCS_list_screens",
     "BioGRID_get_chemical_interactions",
     "BioGRID_get_interactions",
     "BioGRID_get_ptms",
@@ -5095,6 +5105,10 @@ __all__ = [
     "NWS_get_forecast",
     "NWS_get_point_metadata",
     "Network_proximity",
+    "NeuPrint_find_neurons",
+    "NeuPrint_get_connectivity",
+    "NeuPrint_get_version",
+    "NeuPrint_list_datasets",
     "NeuroMorpho_get_field_values",
     "NeuroMorpho_get_literature",
     "NeuroMorpho_get_morphometry",

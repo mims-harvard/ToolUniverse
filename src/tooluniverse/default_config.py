@@ -12,6 +12,10 @@ current_dir = os.path.dirname(os.path.abspath(__file__))
 
 default_tool_files = {
     "special_tools": os.path.join(current_dir, "data", "special_tools.json"),
+    # neuPrint - Janelia FlyEM EM connectome datasets, neuron search, connectivity
+    "neuprint": os.path.join(current_dir, "data", "neuprint_tools.json"),
+    # BioGRID-ORCS - CRISPR loss-of-function screens (hits, scores)
+    "biogridorcs": os.path.join(current_dir, "data", "biogridorcs_tools.json"),
     # Cell Atlas Approximations - cross-species single-cell reference atlases (~30 organisms)
     "cell_atlas_approx": os.path.join(
         current_dir, "data", "cell_atlas_approx_tools.json"
