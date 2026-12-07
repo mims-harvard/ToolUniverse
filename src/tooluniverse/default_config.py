@@ -12,6 +12,18 @@ current_dir = os.path.dirname(os.path.abspath(__file__))
 
 default_tool_files = {
     "special_tools": os.path.join(current_dir, "data", "special_tools.json"),
+    # HAGR - Human Ageing Genomic Resources (AnAge, CellAge, DrugAge)
+    "hagr": os.path.join(current_dir, "data", "hagr_tools.json"),
+    # RxNav nomenclature - approximate/fuzzy drug-name match + spelling suggestions
+    "rxnav_nomenclature": os.path.join(
+        current_dir, "data", "rxnav_nomenclature_tools.json"
+    ),
+    # ModelArchive - computed/theoretical macromolecular structure models
+    "modelarchive": os.path.join(current_dir, "data", "modelarchive_tools.json"),
+    # NCBI Pathogen Detection AMR - MicroBIGG-E elements + AMRFinderPlus reference catalog
+    "ncbi_pathogen_amr": os.path.join(
+        current_dir, "data", "ncbi_pathogen_amr_tools.json"
+    ),
     # AFND - Allele Frequency Net Database (HLA allele frequencies by population)
     "afnd": os.path.join(current_dir, "data", "afnd_tools.json"),
     # Gramene - plant comparative genomics (genes, species across ~130 genomes)
