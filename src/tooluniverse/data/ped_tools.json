@@ -1,0 +1,146 @@
+[
+  {
+    "name": "PED_search_entries",
+    "type": "PEDTool",
+    "description": "Browse the Protein Ensemble Database (PED) of deposited conformational ensembles for intrinsically disordered / flexible proteins. Optionally filter by UniProt accession (e.g. 'P04637' for p53) to find all ensembles of a protein. Returns summary rows (entry_id, title, publication_identifier). Note: the 'count' field is reliable only when a uniprot_acc filter is given; an unfiltered browse reports a fixed backend upper bound, so page with limit/offset. Use PED_get_entry for full metadata.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "uniprot_acc": {
+          "type": ["string", "null"],
+          "description": "UniProt accession to filter ensembles by (e.g. 'P04637'). Omit to browse all entries."
+        },
+        "limit": {
+          "type": ["integer", "null"],
+          "description": "Max rows to return (1-100, default 20).",
+          "default": 20
+        },
+        "offset": {
+          "type": ["integer", "null"],
+          "description": "0-based pagination offset (default 0).",
+          "default": 0
+        }
+      },
+      "required": []
+    },
+    "fields": {
+      "operation": "search_entries"
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "success"},
+            "uniprot_acc": {"type": ["string", "null"]},
+            "count": {"type": ["integer", "null"]},
+            "limit": {"type": ["integer", "null"]},
+            "offset": {"type": ["integer", "null"]},
+            "returned": {"type": "integer"},
+            "data": {"type": "array"}
+          },
+          "required": ["status", "data"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "error"},
+            "error": {"type": "string"}
+          },
+          "required": ["status", "error"]
+        }
+      ]
+    },
+    "test_examples": [
+      {"uniprot_acc": "P04637", "limit": 5},
+      {"limit": 3}
+    ]
+  },
+  {
+    "name": "PED_get_entry",
+    "type": "PEDTool",
+    "description": "Get full metadata for a Protein Ensemble Database (PED) entry by its PED ID (e.g. 'PED00001'). Returns the title, authors, publication, construct chains with UniProt mapping, PTMs and mutations, experimental procedure, ontology terms, and a summary of each conformational ensemble (ensemble_id, number of models, per-chain sequence, and a download URL). To keep the response compact, per-residue arrays and 3D coordinates are omitted here; use PED_get_ensemble for per-residue detail or fetch coordinates from the returned ensemble_pdb_url (a gzipped multi-model PDB).",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "ped_id": {
+          "type": "string",
+          "description": "PED entry identifier, e.g. 'PED00001'."
+        }
+      },
+      "required": ["ped_id"]
+    },
+    "fields": {
+      "operation": "get_entry"
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "success"},
+            "data": {"type": "object"}
+          },
+          "required": ["status", "data"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "error"},
+            "error": {"type": "string"}
+          },
+          "required": ["status", "error"]
+        }
+      ]
+    },
+    "test_examples": [
+      {"ped_id": "PED00001"},
+      {"ped_id": "PED00017"}
+    ]
+  },
+  {
+    "name": "PED_get_ensemble",
+    "type": "PEDTool",
+    "description": "Get one conformational ensemble from a Protein Ensemble Database (PED) entry by PED ID and ensemble ID (e.g. ped_id 'PED00001', ensemble_id 'e001'). Returns the number of models, whether it is CA-only, and for each chain the sequence and the per-residue annotation (residue number, name, type including PTMs). Also returns ensemble_pdb_url, a gzipped multi-model PDB of the full coordinate ensemble. Use PED_get_entry first to list the available ensemble_ids for an entry.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "ped_id": {
+          "type": "string",
+          "description": "PED entry identifier, e.g. 'PED00001'."
+        },
+        "ensemble_id": {
+          "type": "string",
+          "description": "Ensemble identifier within the entry, e.g. 'e001'."
+        }
+      },
+      "required": ["ped_id", "ensemble_id"]
+    },
+    "fields": {
+      "operation": "get_ensemble"
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "success"},
+            "data": {"type": "object"}
+          },
+          "required": ["status", "data"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "error"},
+            "error": {"type": "string"}
+          },
+          "required": ["status", "error"]
+        }
+      ]
+    },
+    "test_examples": [
+      {"ped_id": "PED00001", "ensemble_id": "e001"}
+    ]
+  }
+]

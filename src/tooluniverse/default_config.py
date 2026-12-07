@@ -12,6 +12,20 @@ current_dir = os.path.dirname(os.path.abspath(__file__))
 
 default_tool_files = {
     "special_tools": os.path.join(current_dir, "data", "special_tools.json"),
+    # Cell Atlas Approximations - cross-species single-cell reference atlases (~30 organisms)
+    "cell_atlas_approx": os.path.join(
+        current_dir, "data", "cell_atlas_approx_tools.json"
+    ),
+    # mSigPortal - NCI/DCEG mutational-signature reference data (COSMIC SBS/DBS/ID/CN/SV)
+    "msigportal": os.path.join(current_dir, "data", "msigportal_tools.json"),
+    # PED - Protein Ensemble Database (conformational ensembles of IDPs)
+    "ped": os.path.join(current_dir, "data", "ped_tools.json"),
+    # ESM Metagenomic Atlas - ESMFold-predicted metagenomic structures
+    "esm_atlas": os.path.join(current_dir, "data", "esm_atlas_tools.json"),
+    # CTS-Lite - batch chemical/metabolite identifier reconciliation (Fiehn Lab)
+    "cts_lite": os.path.join(current_dir, "data", "cts_lite_tools.json"),
+    # AIRR Data Commons - immune receptor repertoire repositories (iReceptor/VDJServer)
+    "airr_adc": os.path.join(current_dir, "data", "airr_adc_tools.json"),
     # JensenLab DISEASES - per-channel gene-disease evidence (text-mining z-score, knowledge, GWAS)
     "jensenlab_diseases": os.path.join(
         current_dir, "data", "jensenlab_diseases_tools.json"

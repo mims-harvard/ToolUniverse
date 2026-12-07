@@ -1,0 +1,91 @@
+[
+  {
+    "name": "CTSLite_match_compounds",
+    "type": "CTSLiteTool",
+    "fields": {
+      "operation": "match"
+    },
+    "description": "Batch-resolve a list of compound identifiers against PubChem via CTS-Lite (Fiehn Lab Chemical Translation Service, successor to the retired CTS). Accepts names/synonyms, InChIKeys, InChIs, SMILES, PubChem CIDs, molecular formulas, CAS numbers, or HMDB IDs (auto-detected per entry). Returns, per query, the resolved PubChem CID, InChIKey, InChI, SMILES, molecular formula, exact mass, CAS IDs, HMDB IDs, literature/patent/annotation counts, and a match_level (exact / name-variant / first-block / live PubChem). Use this for metabolomics peak-list annotation and CAS/HMDB cross-mapping; use NCICACTUS_resolve for one-at-a-time structure representations.",
+    "parameter": {
+      "type": "object",
+      "required": ["queries"],
+      "properties": {
+        "queries": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "List of compound identifier strings to resolve, one entry per element (max 200). Mixed types are allowed, e.g. ['caffeine', 'RYYVLZVUVIJVGH-UHFFFAOYSA-N', '2519', 'HMDB0001847', 'C8H10N4O2']."
+        },
+        "query_type": {
+          "type": ["string", "null"],
+          "enum": [
+            "auto",
+            "name",
+            "inchikey",
+            "inchi",
+            "smiles",
+            "formula",
+            "pubchem_id",
+            "cas",
+            "hmdb",
+            null
+          ],
+          "description": "Force every query to be read as one type instead of auto-detecting. One of: auto (default), name, inchikey, inchi, smiles, formula, pubchem_id, cas, hmdb. Omit or set 'auto' to detect each entry's type."
+        },
+        "top_hit_only": {
+          "type": ["boolean", "null"],
+          "description": "If true (default), return only the single best-ranked hit per query. Set false to return all candidate matches."
+        },
+        "first_block_matches": {
+          "type": ["boolean", "null"],
+          "description": "If true (default), an InChIKey with no exact match may match on its 14-character first block (same skeleton, different stereo/charge). Set false for exact matches only."
+        }
+      }
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "success"
+            },
+            "data": {
+              "type": "array",
+              "description": "One object per input query: query, query_type, found_match, match_level, matches (array of {identifier, inchikey, inchi, smiles, compound_name, molecular_formula, exact_mass, cas_ids, hmdb_ids, literature_count, patent_count, annotation_type_count}), and error_message.",
+              "items": {
+                "type": "object"
+              }
+            },
+            "metadata": {
+              "type": "object"
+            }
+          },
+          "required": ["status", "data"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "error"
+            },
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": ["status", "error"]
+        }
+      ]
+    },
+    "test_examples": [
+      {
+        "queries": ["caffeine", "RYYVLZVUVIJVGH-UHFFFAOYSA-N", "2519"]
+      },
+      {
+        "queries": ["HMDB0001847"],
+        "query_type": "hmdb"
+      }
+    ]
+  }
+]

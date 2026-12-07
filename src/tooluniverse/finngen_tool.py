@@ -10,12 +10,78 @@ No authentication required. Free for all use.
 Release 12 (current): 486,367 participants.
 """
 
+import re
 import requests
-from typing import Dict, Any, List
+from typing import Dict, Any, List, Optional, Tuple
 from .base_tool import BaseTool
 from .tool_registry import register_tool
 
 FINNGEN_BASE_URL = "https://r12.finngen.fi/api"
+# FinnGen is GRCh38; resolve rsIDs against the GRCh38 Ensembl REST server.
+FINNGEN_ENSEMBL_SERVER = "https://rest.ensembl.org"
+FINNGEN_UA = "Mozilla/5.0 (compatible; ToolUniverse/1.0; +https://aiscientist.tools)"
+FINNGEN_HEADERS = {"Accept": "application/json", "User-Agent": FINNGEN_UA}
+_FG_RSID_RE = re.compile(r"^rs\d+$", re.IGNORECASE)
+_FG_VARIANT_RE = re.compile(
+    r"^(?:chr)?(\w+)[:\-](\d+)[:\-]([ACGTN]+)[:\-]([ACGTN]+)$", re.IGNORECASE
+)
+
+
+def _fg_canon_variant(variant: str) -> Optional[str]:
+    """Normalize chr:pos:ref:alt / chr-pos-ref-alt to FinnGen's colon form 'chr:pos:ref:alt'."""
+    m = _FG_VARIANT_RE.match((variant or "").strip())
+    if not m:
+        return None
+    chrom, pos, ref, alt = m.groups()
+    return f"{chrom}:{pos}:{ref.upper()}:{alt.upper()}"
+
+
+def _fg_resolve_rsid(
+    rsid: str, timeout: int
+) -> Tuple[List[str], Optional[str], Dict[str, Any]]:
+    """Resolve an rsID to candidate FinnGen 'chr:pos:ref:alt' variants on GRCh38.
+
+    Multi-allelic SNPs (allele_string like 'C/G/T') yield one candidate per
+    alternate allele; the caller tries each against FinnGen in turn. Returns
+    (candidates, error_message, ensembl_record).
+    """
+    url = f"{FINNGEN_ENSEMBL_SERVER}/variation/human/{rsid}"
+    resp = requests.get(
+        url, headers={"Content-Type": "application/json"}, timeout=timeout
+    )
+    if resp.status_code == 404:
+        return [], f"rsID '{rsid}' not found in Ensembl (GRCh38)", {}
+    resp.raise_for_status()
+    payload = resp.json()
+    record = {
+        "rsid": payload.get("name") or rsid,
+        "synonyms": payload.get("synonyms") or [],
+        "most_severe_consequence": payload.get("most_severe_consequence"),
+        "minor_allele": payload.get("minor_allele"),
+        "minor_allele_frequency": payload.get("MAF"),
+        "var_class": payload.get("var_class"),
+    }
+    candidates: List[str] = []
+    for m in payload.get("mappings", []):
+        if m.get("assembly_name") != "GRCh38":
+            continue
+        alleles = (m.get("allele_string") or "").split("/")
+        chrom = m.get("seq_region_name")
+        pos = m.get("start")
+        if len(alleles) < 2 or not chrom or not pos:
+            continue
+        ref = alleles[0]
+        for alt in alleles[1:]:
+            cand = f"{chrom}:{pos}:{ref}:{alt}"
+            if cand not in candidates:
+                candidates.append(cand)
+    if not candidates:
+        return (
+            [],
+            f"rsID '{rsid}' has no GRCh38 mapping with a clear ref/alt allele",
+            record,
+        )
+    return candidates, None, record
 
 
 def _phenotype_row(record: dict) -> dict:
@@ -97,6 +163,7 @@ class FinnGenTool(BaseTool):
             "get_phenotype": self._get_phenotype,
             "get_variant_finemapping": self._get_variant_finemapping,
             "get_region_associations": self._get_region_associations,
+            "phewas_by_variant": self._phewas_by_variant,
         }
         handler = dispatch_map.get(self.endpoint_type)
         if not handler:
@@ -275,6 +342,162 @@ class FinnGenTool(BaseTool):
                 "total_association_rows": len(data.get("results") or []),
                 "regions_with_association": matched,
                 "regions_without_association": len(parsed_regions) - matched,
+            },
+        }
+
+    def _phewas_by_variant(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
+        """Phenome-wide scan: every FinnGen phenotype associated with a variant.
+
+        The inverse of a GWAS -- fix a variant, scan all 2,470 FinnGen disease
+        endpoints -- for Finnish-ancestry replication and pleiotropy. FinnGen's
+        /api/variant/<v> answers one `results` row per phenotype in the same
+        response the fine-mapping tool reads `regions` from; this surfaces those
+        rows sorted by significance.
+        """
+        warnings: List[str] = []
+        resolved_variant: Dict[str, Any] = {}
+        variant = (arguments.get("variant") or "").strip()
+        rsid = (arguments.get("rsid") or "").strip()
+
+        # A bare rsID passed in the variant slot is still an rsID.
+        if not rsid and _FG_RSID_RE.match(variant):
+            rsid, variant = variant, ""
+
+        candidates: List[str] = []
+        if rsid:
+            if not _FG_RSID_RE.match(rsid):
+                return {
+                    "status": "error",
+                    "error": f"Invalid rsID '{rsid}' (expected e.g. rs7903146)",
+                }
+            candidates, err, record = _fg_resolve_rsid(rsid, self.timeout)
+            if record:
+                resolved_variant = record
+            if err:
+                return {"status": "error", "error": err}
+            warnings.append(
+                f"Resolved {rsid} to {len(candidates)} candidate variant(s) on "
+                f"GRCh38 via Ensembl: {', '.join(candidates)}"
+            )
+        elif variant:
+            canonical = _fg_canon_variant(variant)
+            if not canonical:
+                return {
+                    "status": "error",
+                    "error": (
+                        f"Invalid variant '{variant}'. Expected chr:pos:ref:alt "
+                        "(e.g. 10:112998590:C:T) in GRCh38, or an rsID."
+                    ),
+                }
+            candidates = [canonical]
+        else:
+            return {
+                "status": "error",
+                "error": "Provide either 'rsid' (e.g. rs7903146) or 'variant' (chr:pos:ref:alt, GRCh38)",
+            }
+
+        try:
+            limit = min(max(int(arguments.get("limit", 20)), 1), 1000)
+            offset = max(int(arguments.get("offset", 0)), 0)
+        except (TypeError, ValueError):
+            return {
+                "status": "error",
+                "error": "Parameters 'limit' and 'offset' must be integers.",
+            }
+        max_pval = arguments.get("max_pval")
+
+        # Try each candidate (multi-allelic rsIDs yield several); use the one
+        # present in FinnGen. Absent variants answer 404.
+        data = None
+        chosen = candidates[0]
+        for cand in candidates:
+            resp = requests.get(
+                f"{FINNGEN_BASE_URL}/variant/{cand}",
+                headers=FINNGEN_HEADERS,
+                timeout=self.timeout,
+            )
+            if resp.status_code == 404:
+                continue
+            resp.raise_for_status()
+            payload = resp.json()
+            if isinstance(payload, dict) and payload.get("results"):
+                data = payload
+                chosen = cand
+                break
+
+        if data is None:
+            tried = ", ".join(candidates)
+            return {
+                "status": "success",
+                "data": {"variant": candidates[0], "associations": []},
+                "metadata": {
+                    "source": "FinnGen r12",
+                    "build": "GRCh38",
+                    "total_associations": 0,
+                    "note": f"Variant not present in FinnGen (GRCh38); tried {tried}",
+                    "resolved_variant": resolved_variant or None,
+                    "warnings": warnings,
+                },
+            }
+
+        associations = [
+            {
+                "phenocode": r.get("phenocode"),
+                "phenostring": r.get("phenostring"),
+                "category": r.get("category"),
+                "pval": r.get("pval"),
+                "mlogp": r.get("mlogp"),
+                "beta": r.get("beta"),
+                "sebeta": r.get("sebeta"),
+                "maf": r.get("maf"),
+                "maf_case": r.get("maf_case"),
+                "maf_control": r.get("maf_control"),
+                "n_case": r.get("n_case"),
+                "n_control": r.get("n_control"),
+                "n_sample": r.get("n_sample"),
+            }
+            for r in data.get("results", [])
+            if isinstance(r, dict) and r.get("phenocode")
+        ]
+        if max_pval is not None:
+            associations = [
+                a
+                for a in associations
+                if isinstance(a["pval"], (int, float)) and a["pval"] <= max_pval
+            ]
+        associations.sort(
+            key=lambda a: a["pval"] if isinstance(a["pval"], (int, float)) else 1.0
+        )
+        total = len(associations)
+        page = associations[offset : offset + limit]
+        has_more = offset + len(page) < total
+
+        vmeta = data.get("variant", {}) if isinstance(data, dict) else {}
+        annotation = vmeta.get("annotation") if isinstance(vmeta, dict) else None
+        rsids = annotation.get("rsids") if isinstance(annotation, dict) else None
+        dash = chosen.replace(":", "-")
+
+        return {
+            "status": "success",
+            "data": {
+                "variant": vmeta.get("varid") or chosen,
+                "rsids": rsids,
+                "associations": page,
+            },
+            "metadata": {
+                "source": "FinnGen r12 (486,367 Finns, 2,470 endpoints)",
+                "ancestry": "Finnish",
+                "build": "GRCh38",
+                "total_associations": total,
+                "returned": len(page),
+                "limit": limit,
+                "offset": offset,
+                "has_more": has_more,
+                "truncated": len(page) < total,
+                "next_offset": offset + len(page) if has_more else None,
+                "variant_url": f"https://r12.finngen.fi/variant/{dash}",
+                "resolved_variant": resolved_variant or None,
+                "warnings": warnings,
             },
         }
 

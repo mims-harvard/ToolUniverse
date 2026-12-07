@@ -1,0 +1,139 @@
+[
+  {
+    "name": "ESMAtlas_get_structure",
+    "type": "ESMAtlasTool",
+    "description": "Fetch an ESMFold-predicted 3D structure from the ESM Metagenomic Atlas (over 600M metagenomic protein structures) by its MGnify protein ID (e.g. 'MGYP000911143359'). Returns the coordinates as PDB (default) or mmCIF text. Use this for MGnify/metagenomic proteins that have no experimental structure or UniProt/AlphaFold entry. For folding an arbitrary sequence of your own use ESMFold_predict_structure; to search the Atlas by structure use the Foldseek tools.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "mgnify_id": {
+          "type": "string",
+          "description": "MGnify protein identifier, e.g. 'MGYP000911143359'."
+        },
+        "format": {
+          "type": ["string", "null"],
+          "description": "Structure format: 'pdb' (default) or 'mmcif'.",
+          "default": "pdb"
+        }
+      },
+      "required": ["mgnify_id"]
+    },
+    "fields": {
+      "operation": "get_structure"
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "success"},
+            "mgnify_id": {"type": "string"},
+            "format": {"type": "string"},
+            "structure": {"type": "string"}
+          },
+          "required": ["status", "structure"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "error"},
+            "error": {"type": "string"}
+          },
+          "required": ["status", "error"]
+        }
+      ]
+    },
+    "test_examples": [
+      {"mgnify_id": "MGYP000911143359", "format": "pdb"}
+    ]
+  },
+  {
+    "name": "ESMAtlas_get_confidence",
+    "type": "ESMAtlasTool",
+    "description": "Get the per-residue confidence of an ESM Metagenomic Atlas prediction by MGnify protein ID (e.g. 'MGYP000911143359'). Returns the per-residue pLDDT array, the mean pLDDT, and the global pTM score. The predicted aligned error (PAE) matrix is large and omitted by default; set include_pae to true to include it. Pair with ESMAtlas_get_structure for the coordinates.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "mgnify_id": {
+          "type": "string",
+          "description": "MGnify protein identifier, e.g. 'MGYP000911143359'."
+        },
+        "include_pae": {
+          "type": ["boolean", "null"],
+          "description": "Include the full predicted aligned error (PAE) matrix (large). Default false.",
+          "default": false
+        }
+      },
+      "required": ["mgnify_id"]
+    },
+    "fields": {
+      "operation": "get_confidence"
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "success"},
+            "data": {"type": "object"}
+          },
+          "required": ["status", "data"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "error"},
+            "error": {"type": "string"}
+          },
+          "required": ["status", "error"]
+        }
+      ]
+    },
+    "test_examples": [
+      {"mgnify_id": "MGYP000911143359"}
+    ]
+  },
+  {
+    "name": "ESMAtlas_get_sequence",
+    "type": "ESMAtlasTool",
+    "description": "Get the amino-acid sequence of an ESM Metagenomic Atlas / MGnify protein by its MGnify protein ID (e.g. 'MGYP000911143359'). Returns the sequence string and its length. Useful to recover the sequence behind an Atlas structure hit (e.g. from a Foldseek search against the ESM Atlas database).",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "mgnify_id": {
+          "type": "string",
+          "description": "MGnify protein identifier, e.g. 'MGYP000911143359'."
+        }
+      },
+      "required": ["mgnify_id"]
+    },
+    "fields": {
+      "operation": "get_sequence"
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "success"},
+            "mgnify_id": {"type": "string"},
+            "sequence": {"type": ["string", "null"]},
+            "length": {"type": "integer"}
+          },
+          "required": ["status", "sequence"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "error"},
+            "error": {"type": "string"}
+          },
+          "required": ["status", "error"]
+        }
+      ]
+    },
+    "test_examples": [
+      {"mgnify_id": "MGYP000911143359"}
+    ]
+  }
+]

@@ -1,7 +1,7 @@
 """
 ToolUniverse Tools
 
-Type-safe Python interface to 2993 scientific tools.
+Type-safe Python interface to 3017 scientific tools.
 Each tool is in its own module for minimal import overhead.
 
 Usage:
@@ -51,6 +51,10 @@ from .AFND_search_hla_allele_frequencies import AFND_search_hla_allele_frequenci
 from .AHA_ACC_get_guideline import AHA_ACC_get_guideline
 from .AHA_ACC_search_guidelines import AHA_ACC_search_guidelines
 from .AHA_list_guidelines import AHA_list_guidelines
+from .AIRR_count_repertoires import AIRR_count_repertoires
+from .AIRR_get_service_info import AIRR_get_service_info
+from .AIRR_search_rearrangements import AIRR_search_rearrangements
+from .AIRR_search_repertoires import AIRR_search_repertoires
 from .AMPSphere_get_amp import AMPSphere_get_amp
 from .AMPSphere_get_amp_coprediction import AMPSphere_get_amp_coprediction
 from .AMPSphere_get_amp_distributions import AMPSphere_get_amp_distributions
@@ -264,6 +268,7 @@ from .CTFPHC_search_guidelines import CTFPHC_search_guidelines
 from .CTIS_get_trial import CTIS_get_trial
 from .CTIS_search_trials import CTIS_search_trials
 from .CTIS_search_trials_filtered import CTIS_search_trials_filtered
+from .CTSLite_match_compounds import CTSLite_match_compounds
 from .CallAgent import CallAgent
 from .CancerPPD2_search_peptides import CancerPPD2_search_peptides
 from .CancerPrognosis_get_gene_expression import CancerPrognosis_get_gene_expression
@@ -273,6 +278,15 @@ from .CancerPrognosis_search_studies import CancerPrognosis_search_studies
 from .CancerVar_classify_variant import CancerVar_classify_variant
 from .Carbon_A_get_benchmark_genome import Carbon_A_get_benchmark_genome
 from .Carbon_A_list_benchmark_genomes import Carbon_A_list_benchmark_genomes
+from .CellAtlasApprox_average_expression import CellAtlasApprox_average_expression
+from .CellAtlasApprox_celltype_organs import CellAtlasApprox_celltype_organs
+from .CellAtlasApprox_data_sources import CellAtlasApprox_data_sources
+from .CellAtlasApprox_fraction_detected import CellAtlasApprox_fraction_detected
+from .CellAtlasApprox_highest_measurement import CellAtlasApprox_highest_measurement
+from .CellAtlasApprox_list_celltypes import CellAtlasApprox_list_celltypes
+from .CellAtlasApprox_list_organisms import CellAtlasApprox_list_organisms
+from .CellAtlasApprox_list_organs import CellAtlasApprox_list_organs
+from .CellAtlasApprox_marker_genes import CellAtlasApprox_marker_genes
 from .CellMarker_list_cell_types import CellMarker_list_cell_types
 from .CellMarker_search_by_cell_type import CellMarker_search_by_cell_type
 from .CellMarker_search_by_gene import CellMarker_search_by_gene
@@ -616,6 +630,9 @@ from .EPMC_get_text_mined_annotations import EPMC_get_text_mined_annotations
 from .ERDDAP_get_dataset_info import ERDDAP_get_dataset_info
 from .ERDDAP_search_datasets import ERDDAP_search_datasets
 from .ESM2_score_missense_variant import ESM2_score_missense_variant
+from .ESMAtlas_get_confidence import ESMAtlas_get_confidence
+from .ESMAtlas_get_sequence import ESMAtlas_get_sequence
+from .ESMAtlas_get_structure import ESMAtlas_get_structure
 from .ESMFold_predict_structure import ESMFold_predict_structure
 from .ESM_describe_sae_feature import ESM_describe_sae_feature
 from .ESM_explain_variant_mechanism import ESM_explain_variant_mechanism
@@ -1151,6 +1168,7 @@ from .FinnGen_get_phenotype import FinnGen_get_phenotype
 from .FinnGen_get_region_associations import FinnGen_get_region_associations
 from .FinnGen_get_variant_finemapping import FinnGen_get_variant_finemapping
 from .FinnGen_list_phenotypes import FinnGen_list_phenotypes
+from .FinnGen_phewas_by_variant import FinnGen_phewas_by_variant
 from .FlyBase_get_gene import FlyBase_get_gene
 from .FlyBase_get_gene_alleles import FlyBase_get_gene_alleles
 from .FlyBase_get_gene_disease_models import FlyBase_get_gene_disease_models
@@ -2211,6 +2229,9 @@ from .PDC_get_quant_data_matrix import PDC_get_quant_data_matrix
 from .PDC_get_study_summary import PDC_get_study_summary
 from .PDC_list_programs import PDC_list_programs
 from .PDC_search_studies import PDC_search_studies
+from .PED_get_ensemble import PED_get_ensemble
+from .PED_get_entry import PED_get_entry
+from .PED_search_entries import PED_search_entries
 from .PEPlife2_search_peptides import PEPlife2_search_peptides
 from .PGSCatalog_get_performance_metrics import PGSCatalog_get_performance_metrics
 from .PGSCatalog_get_score import PGSCatalog_get_score
@@ -3463,6 +3484,9 @@ from .kegg_list_organisms import kegg_list_organisms
 from .kegg_search_pathway import kegg_search_pathway
 from .list_tools import list_tools
 from .loinc_search_codes import loinc_search_codes
+from .mSigPortal_get_signature_etiology import mSigPortal_get_signature_etiology
+from .mSigPortal_get_signature_profile import mSigPortal_get_signature_profile
+from .mSigPortal_list_signature_sets import mSigPortal_list_signature_sets
 from .mcp_auto_loader_boltz import mcp_auto_loader_boltz
 from .mcp_auto_loader_esm import mcp_auto_loader_esm
 from .mcp_auto_loader_expert_feedback import mcp_auto_loader_expert_feedback
@@ -3592,6 +3616,10 @@ __all__ = [
     "AHA_ACC_get_guideline",
     "AHA_ACC_search_guidelines",
     "AHA_list_guidelines",
+    "AIRR_count_repertoires",
+    "AIRR_get_service_info",
+    "AIRR_search_rearrangements",
+    "AIRR_search_repertoires",
     "AMPSphere_get_amp",
     "AMPSphere_get_amp_coprediction",
     "AMPSphere_get_amp_distributions",
@@ -3799,6 +3827,7 @@ __all__ = [
     "CTIS_get_trial",
     "CTIS_search_trials",
     "CTIS_search_trials_filtered",
+    "CTSLite_match_compounds",
     "CallAgent",
     "CancerPPD2_search_peptides",
     "CancerPrognosis_get_gene_expression",
@@ -3808,6 +3837,15 @@ __all__ = [
     "CancerVar_classify_variant",
     "Carbon_A_get_benchmark_genome",
     "Carbon_A_list_benchmark_genomes",
+    "CellAtlasApprox_average_expression",
+    "CellAtlasApprox_celltype_organs",
+    "CellAtlasApprox_data_sources",
+    "CellAtlasApprox_fraction_detected",
+    "CellAtlasApprox_highest_measurement",
+    "CellAtlasApprox_list_celltypes",
+    "CellAtlasApprox_list_organisms",
+    "CellAtlasApprox_list_organs",
+    "CellAtlasApprox_marker_genes",
     "CellMarker_list_cell_types",
     "CellMarker_search_by_cell_type",
     "CellMarker_search_by_gene",
@@ -4141,6 +4179,9 @@ __all__ = [
     "ERDDAP_get_dataset_info",
     "ERDDAP_search_datasets",
     "ESM2_score_missense_variant",
+    "ESMAtlas_get_confidence",
+    "ESMAtlas_get_sequence",
+    "ESMAtlas_get_structure",
     "ESMFold_predict_structure",
     "ESM_describe_sae_feature",
     "ESM_explain_variant_mechanism",
@@ -4458,6 +4499,7 @@ __all__ = [
     "FinnGen_get_region_associations",
     "FinnGen_get_variant_finemapping",
     "FinnGen_list_phenotypes",
+    "FinnGen_phewas_by_variant",
     "FlyBase_get_gene",
     "FlyBase_get_gene_alleles",
     "FlyBase_get_gene_disease_models",
@@ -5350,6 +5392,9 @@ __all__ = [
     "PDC_get_study_summary",
     "PDC_list_programs",
     "PDC_search_studies",
+    "PED_get_ensemble",
+    "PED_get_entry",
+    "PED_search_entries",
     "PEPlife2_search_peptides",
     "PGSCatalog_get_performance_metrics",
     "PGSCatalog_get_score",
@@ -6468,6 +6513,9 @@ __all__ = [
     "kegg_search_pathway",
     "list_tools",
     "loinc_search_codes",
+    "mSigPortal_get_signature_etiology",
+    "mSigPortal_get_signature_profile",
+    "mSigPortal_list_signature_sets",
     "mcp_auto_loader_boltz",
     "mcp_auto_loader_esm",
     "mcp_auto_loader_expert_feedback",
