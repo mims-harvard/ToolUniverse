@@ -1,7 +1,7 @@
 """
 ToolUniverse Tools
 
-Type-safe Python interface to 2945 scientific tools.
+Type-safe Python interface to 2964 scientific tools.
 Each tool is in its own module for minimal import overhead.
 
 Usage:
@@ -128,6 +128,9 @@ from .BMRB_search_chemical_shifts import BMRB_search_chemical_shifts
 from .BOLDSystems_get_record import BOLDSystems_get_record
 from .BOLDSystems_search_by_bin import BOLDSystems_search_by_bin
 from .BOLDSystems_search_by_taxon import BOLDSystems_search_by_taxon
+from .BRCAExchange_get_variant import BRCAExchange_get_variant
+from .BRCAExchange_get_variant_counts import BRCAExchange_get_variant_counts
+from .BRCAExchange_search_variants import BRCAExchange_search_variants
 from .BRENDA_get_enzyme_info import BRENDA_get_enzyme_info
 from .BRENDA_get_enzyme_kinetics import BRENDA_get_enzyme_kinetics
 from .BRENDA_get_inhibitors import BRENDA_get_inhibitors
@@ -235,6 +238,9 @@ from .COD_get_structure import COD_get_structure
 from .COD_search_structures import COD_search_structures
 from .CORE_get_fulltext_snippets import CORE_get_fulltext_snippets
 from .CORE_search_papers import CORE_search_papers
+from .CORUM_get_complex import CORUM_get_complex
+from .CORUM_get_similar_complexes import CORUM_get_similar_complexes
+from .CORUM_search_complexes import CORUM_search_complexes
 from .COSMIC_get_mutations_by_gene import COSMIC_get_mutations_by_gene
 from .COSMIC_search_mutations import COSMIC_search_mutations
 from .CPIC_get_alleles import CPIC_get_alleles
@@ -536,6 +542,9 @@ from .EBI_predict_membrane_topology import EBI_predict_membrane_topology
 from .EBI_profile_search import EBI_profile_search
 from .EBI_scan_pfam_domains import EBI_scan_pfam_domains
 from .EBI_translate_sequence import EBI_translate_sequence
+from .EBRAINS_atlas_get_region import EBRAINS_atlas_get_region
+from .EBRAINS_atlas_list_parcellations import EBRAINS_atlas_list_parcellations
+from .EBRAINS_atlas_search_regions import EBRAINS_atlas_search_regions
 from .EGA_get_dataset import EGA_get_dataset
 from .EGA_get_study import EGA_get_study
 from .EGA_get_study_datasets import EGA_get_study_datasets
@@ -1252,6 +1261,8 @@ from .GenomeNexus_get_canonical_transcript import GenomeNexus_get_canonical_tran
 from .GitHub_get_repository import GitHub_get_repository
 from .GitHub_get_user_profile import GitHub_get_user_profile
 from .GitHub_search_repositories import GitHub_search_repositories
+from .GlobalNames_data_sources import GlobalNames_data_sources
+from .GlobalNames_verify import GlobalNames_verify
 from .GlyGen_get_glycan import GlyGen_get_glycan
 from .GlyGen_get_glycoprotein import GlyGen_get_glycoprotein
 from .GlyGen_get_site import GlyGen_get_site
@@ -1457,6 +1468,8 @@ from .KLIFS_get_structures import KLIFS_get_structures
 from .KLIFS_get_structures_by_pdb import KLIFS_get_structures_by_pdb
 from .KLIFS_list_kinases import KLIFS_list_kinases
 from .KeywordExtractorAgent import KeywordExtractorAgent
+from .L1000FWD_get_signature import L1000FWD_get_signature
+from .L1000FWD_resolve_drug import L1000FWD_resolve_drug
 from .L1000FWD_sig_search import L1000FWD_sig_search
 from .LDlink_get_proxies import LDlink_get_proxies
 from .LINCS_list_libraries import LINCS_list_libraries
@@ -1491,6 +1504,9 @@ from .LiteratureContextReviewer import LiteratureContextReviewer
 from .LiteratureSearchTool import LiteratureSearchTool
 from .LiteratureSynthesisAgent import LiteratureSynthesisAgent
 from .LiverTox_get_drug import LiverTox_get_drug
+from .LncBook_get_lncrna_genes import LncBook_get_lncrna_genes
+from .LncBook_resolve_transcript_id import LncBook_resolve_transcript_id
+from .LncBook_search_entities import LncBook_search_entities
 from .MAGICapp_get_guideline import MAGICapp_get_guideline
 from .MAGICapp_get_recommendations import MAGICapp_get_recommendations
 from .MAGICapp_get_sections import MAGICapp_get_sections
@@ -3357,6 +3373,9 @@ from .health_disparities_get_county_rankings_info import (
 )
 from .health_disparities_get_svi_info import health_disparities_get_svi_info
 from .humanbase_ppi_analysis import humanbase_ppi_analysis
+from .humap3_get_complex import humap3_get_complex
+from .humap3_get_complexes_by_gene import humap3_get_complexes_by_gene
+from .humap3_get_complexes_by_protein import humap3_get_complexes_by_protein
 from .iCite_get_publications import iCite_get_publications
 from .iCite_search_publications import iCite_search_publications
 from .iDigBio_get_record import iDigBio_get_record
@@ -3607,6 +3626,9 @@ __all__ = [
     "BOLDSystems_get_record",
     "BOLDSystems_search_by_bin",
     "BOLDSystems_search_by_taxon",
+    "BRCAExchange_get_variant",
+    "BRCAExchange_get_variant_counts",
+    "BRCAExchange_search_variants",
     "BRENDA_get_enzyme_info",
     "BRENDA_get_enzyme_kinetics",
     "BRENDA_get_inhibitors",
@@ -3714,6 +3736,9 @@ __all__ = [
     "COD_search_structures",
     "CORE_get_fulltext_snippets",
     "CORE_search_papers",
+    "CORUM_get_complex",
+    "CORUM_get_similar_complexes",
+    "CORUM_search_complexes",
     "COSMIC_get_mutations_by_gene",
     "COSMIC_search_mutations",
     "CPIC_get_alleles",
@@ -4011,6 +4036,9 @@ __all__ = [
     "EBI_profile_search",
     "EBI_scan_pfam_domains",
     "EBI_translate_sequence",
+    "EBRAINS_atlas_get_region",
+    "EBRAINS_atlas_list_parcellations",
+    "EBRAINS_atlas_search_regions",
     "EGA_get_dataset",
     "EGA_get_study",
     "EGA_get_study_datasets",
@@ -4505,6 +4533,8 @@ __all__ = [
     "GitHub_get_repository",
     "GitHub_get_user_profile",
     "GitHub_search_repositories",
+    "GlobalNames_data_sources",
+    "GlobalNames_verify",
     "GlyGen_get_glycan",
     "GlyGen_get_glycoprotein",
     "GlyGen_get_site",
@@ -4698,6 +4728,8 @@ __all__ = [
     "KLIFS_get_structures_by_pdb",
     "KLIFS_list_kinases",
     "KeywordExtractorAgent",
+    "L1000FWD_get_signature",
+    "L1000FWD_resolve_drug",
     "L1000FWD_sig_search",
     "LDlink_get_proxies",
     "LINCS_list_libraries",
@@ -4732,6 +4764,9 @@ __all__ = [
     "LiteratureSearchTool",
     "LiteratureSynthesisAgent",
     "LiverTox_get_drug",
+    "LncBook_get_lncrna_genes",
+    "LncBook_resolve_transcript_id",
+    "LncBook_search_entities",
     "MAGICapp_get_guideline",
     "MAGICapp_get_recommendations",
     "MAGICapp_get_sections",
@@ -6314,6 +6349,9 @@ __all__ = [
     "health_disparities_get_county_rankings_info",
     "health_disparities_get_svi_info",
     "humanbase_ppi_analysis",
+    "humap3_get_complex",
+    "humap3_get_complexes_by_gene",
+    "humap3_get_complexes_by_protein",
     "iCite_get_publications",
     "iCite_search_publications",
     "iDigBio_get_record",

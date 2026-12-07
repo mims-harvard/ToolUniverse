@@ -1,0 +1,74 @@
+[
+  {
+    "name": "EBRAINS_atlas_list_parcellations",
+    "description": "List brain parcellation maps in the EBRAINS multilevel atlas (siibra-api). Returns an object with 'items' (each with @id, name, modality, datasets) plus total/page/size/pages. Covers human Julich-Brain cytoarchitecture, Allen Mouse CCF, Waxholm rat, DiFuMo, HarvardOxford and more. Use an item's @id as parcellation_id for EBRAINS_atlas_search_regions. No authentication required.",
+    "type": "EBRAINSAtlasTool",
+    "fields": {"operation": "list_parcellations"},
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "size": {"type": ["integer", "null"], "description": "Page size (max items per page; default server value if omitted)."},
+        "page": {"type": ["integer", "null"], "description": "1-based page number for pagination."}
+      },
+      "required": []
+    },
+    "return_schema": {
+      "oneOf": [
+        {"type": "object", "properties": {"status": {"const": "success"}, "data": {"type": "object"}}, "required": ["status", "data"]},
+        {"type": "object", "properties": {"status": {"const": "error"}, "error": {"type": "string"}}, "required": ["status", "error"]}
+      ]
+    },
+    "test_examples": [
+      {"size": 50}
+    ]
+  },
+  {
+    "name": "EBRAINS_atlas_search_regions",
+    "description": "Search brain regions within one EBRAINS parcellation map (siibra-api). Give parcellation_id (an @id from EBRAINS_atlas_list_parcellations) and optionally 'find' to filter by a region-name substring (e.g. 'hippocampus', 'area 44'). Returns an object with 'items' (each region's @id and name) plus pagination. Omit 'find' to list all regions. No authentication required.",
+    "type": "EBRAINSAtlasTool",
+    "fields": {"operation": "search_regions"},
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "parcellation_id": {"type": "string", "description": "Parcellation @id, e.g. 'minds/core/parcellationatlas/v1.0.0/94c1125b-b87e-45e4-901c-00daee7f2579-300' (Julich-Brain v3.0.3)."},
+        "find": {"type": ["string", "null"], "description": "Region-name substring filter, e.g. 'hippocampus'. Omit to list all regions."},
+        "size": {"type": ["integer", "null"], "description": "Page size."},
+        "page": {"type": ["integer", "null"], "description": "1-based page number."}
+      },
+      "required": ["parcellation_id"]
+    },
+    "return_schema": {
+      "oneOf": [
+        {"type": "object", "properties": {"status": {"const": "success"}, "data": {"type": "object"}}, "required": ["status", "data"]},
+        {"type": "object", "properties": {"status": {"const": "error"}, "error": {"type": "string"}}, "required": ["status", "error"]}
+      ]
+    },
+    "test_examples": [
+      {"parcellation_id": "minds/core/parcellationatlas/v1.0.0/94c1125b-b87e-45e4-901c-00daee7f2579-300", "find": "hippocampus", "size": 50}
+    ]
+  },
+  {
+    "name": "EBRAINS_atlas_get_region",
+    "description": "Get the detailed record for one brain region in an EBRAINS parcellation (siibra-api). Give region_id (the region name or @id, e.g. 'CA1 (Hippocampus)') and its parcellation_id. Returns the openMINDS region object: name, @id, display color, parent region(s) (hasParent), version and annotation metadata. Use after EBRAINS_atlas_search_regions. No authentication required.",
+    "type": "EBRAINSAtlasTool",
+    "fields": {"operation": "get_region"},
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "region_id": {"type": "string", "description": "Region name or @id, e.g. 'CA1 (Hippocampus)'."},
+        "parcellation_id": {"type": "string", "description": "Parcellation @id the region belongs to."},
+        "space_id": {"type": ["string", "null"], "description": "Optional reference-space @id to resolve region location in that space."}
+      },
+      "required": ["region_id", "parcellation_id"]
+    },
+    "return_schema": {
+      "oneOf": [
+        {"type": "object", "properties": {"status": {"const": "success"}, "data": {"type": "object"}}, "required": ["status", "data"]},
+        {"type": "object", "properties": {"status": {"const": "error"}, "error": {"type": "string"}}, "required": ["status", "error"]}
+      ]
+    },
+    "test_examples": [
+      {"region_id": "CA1 (Hippocampus)", "parcellation_id": "minds/core/parcellationatlas/v1.0.0/94c1125b-b87e-45e4-901c-00daee7f2579-300"}
+    ]
+  }
+]
