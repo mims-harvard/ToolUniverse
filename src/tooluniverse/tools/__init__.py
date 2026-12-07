@@ -1,7 +1,7 @@
 """
 ToolUniverse Tools
 
-Type-safe Python interface to 2964 scientific tools.
+Type-safe Python interface to 2978 scientific tools.
 Each tool is in its own module for minimal import overhead.
 
 Usage:
@@ -277,6 +277,12 @@ from .CellMarker_list_cell_types import CellMarker_list_cell_types
 from .CellMarker_search_by_cell_type import CellMarker_search_by_cell_type
 from .CellMarker_search_by_gene import CellMarker_search_by_gene
 from .CellMarker_search_cancer_markers import CellMarker_search_cancer_markers
+from .CellModelPassports_get_model_datafiles import (
+    CellModelPassports_get_model_datafiles,
+)
+from .CellModelPassports_get_sample_annotation import (
+    CellModelPassports_get_sample_annotation,
+)
 from .CellPainting_get_screen_plates import CellPainting_get_screen_plates
 from .CellPainting_get_well_data import CellPainting_get_well_data
 from .CellPainting_search_screens import CellPainting_search_screens
@@ -370,6 +376,8 @@ from .ClusPro_submit_peptide_docking import ClusPro_submit_peptide_docking
 from .CoL_get_children import CoL_get_children
 from .CoL_get_taxon import CoL_get_taxon
 from .CoL_search_species import CoL_search_species
+from .CoVSpectrum_aggregate_prevalence import CoVSpectrum_aggregate_prevalence
+from .CoVSpectrum_lineage_mutations import CoVSpectrum_lineage_mutations
 from .CodeQualityAnalyzer import CodeQualityAnalyzer
 from .CodonUsage_get_optimal_codons import CodonUsage_get_optimal_codons
 from .CodonUsage_get_table import CodonUsage_get_table
@@ -1365,6 +1373,9 @@ from .ICD10_search_codes import ICD10_search_codes
 from .ICD11_browse_hierarchy import ICD11_browse_hierarchy
 from .ICD11_get_entity import ICD11_get_entity
 from .ICD11_search_diseases import ICD11_search_diseases
+from .IDC_get_cohort_counts import IDC_get_cohort_counts
+from .IDC_get_cohort_manifest import IDC_get_cohort_manifest
+from .IDC_list_collections import IDC_list_collections
 from .IDR_get_image_map_annotations import IDR_get_image_map_annotations
 from .IDR_get_study import IDR_get_study
 from .IDR_get_study_datasets import IDR_get_study_datasets
@@ -1816,6 +1827,8 @@ from .ORCID_get_peer_reviews import ORCID_get_peer_reviews
 from .ORCID_get_profile import ORCID_get_profile
 from .ORCID_get_works import ORCID_get_works
 from .ORCID_search_researchers import ORCID_search_researchers
+from .ORD_find_reactions_by_compound import ORD_find_reactions_by_compound
+from .ORD_list_datasets import ORD_list_datasets
 from .OSDR_get_study import OSDR_get_study
 from .OSDR_list_files import OSDR_list_files
 from .OSDR_search_studies import OSDR_search_studies
@@ -2717,6 +2730,9 @@ from .UCSC_get_track import UCSC_get_track
 from .UCSC_list_tracks import UCSC_list_tracks
 from .UCSC_search import UCSC_search
 from .UKBTOPMed_phewas_by_variant import UKBTOPMed_phewas_by_variant
+from .UNICEF_get_data import UNICEF_get_data
+from .UNICEF_get_dimensions import UNICEF_get_dimensions
+from .UNICEF_list_dataflows import UNICEF_list_dataflows
 from .USCensus_get_population import USCensus_get_population
 from .USDA_plants_get_characteristics import USDA_plants_get_characteristics
 from .USDA_plants_get_invasive_status import USDA_plants_get_invasive_status
@@ -2925,6 +2941,8 @@ from .civic_search_variants import civic_search_variants
 from .clinical_trial_ae_severity_test import clinical_trial_ae_severity_test
 from .coding_variant_fraction import coding_variant_fraction
 from .convert_to_markdown import convert_to_markdown
+from .dbPTM_get_protein_ptm_sites import dbPTM_get_protein_ptm_sites
+from .dbPTM_list_ptm_types import dbPTM_list_ptm_types
 from .dbfetch_fetch_batch import dbfetch_fetch_batch
 from .dbfetch_fetch_entry import dbfetch_fetch_entry
 from .dbfetch_list_databases import dbfetch_list_databases
@@ -3775,6 +3793,8 @@ __all__ = [
     "CellMarker_search_by_cell_type",
     "CellMarker_search_by_gene",
     "CellMarker_search_cancer_markers",
+    "CellModelPassports_get_model_datafiles",
+    "CellModelPassports_get_sample_annotation",
     "CellPainting_get_screen_plates",
     "CellPainting_get_well_data",
     "CellPainting_search_screens",
@@ -3866,6 +3886,8 @@ __all__ = [
     "CoL_get_children",
     "CoL_get_taxon",
     "CoL_search_species",
+    "CoVSpectrum_aggregate_prevalence",
+    "CoVSpectrum_lineage_mutations",
     "CodeQualityAnalyzer",
     "CodonUsage_get_optimal_codons",
     "CodonUsage_get_table",
@@ -4627,6 +4649,9 @@ __all__ = [
     "ICD11_browse_hierarchy",
     "ICD11_get_entity",
     "ICD11_search_diseases",
+    "IDC_get_cohort_counts",
+    "IDC_get_cohort_manifest",
+    "IDC_list_collections",
     "IDR_get_image_map_annotations",
     "IDR_get_study",
     "IDR_get_study_datasets",
@@ -5060,6 +5085,8 @@ __all__ = [
     "ORCID_get_profile",
     "ORCID_get_works",
     "ORCID_search_researchers",
+    "ORD_find_reactions_by_compound",
+    "ORD_list_datasets",
     "OSDR_get_study",
     "OSDR_list_files",
     "OSDR_search_studies",
@@ -5783,6 +5810,9 @@ __all__ = [
     "UCSC_list_tracks",
     "UCSC_search",
     "UKBTOPMed_phewas_by_variant",
+    "UNICEF_get_data",
+    "UNICEF_get_dimensions",
+    "UNICEF_list_dataflows",
     "USCensus_get_population",
     "USDA_plants_get_characteristics",
     "USDA_plants_get_invasive_status",
@@ -5971,6 +6001,8 @@ __all__ = [
     "clinical_trial_ae_severity_test",
     "coding_variant_fraction",
     "convert_to_markdown",
+    "dbPTM_get_protein_ptm_sites",
+    "dbPTM_list_ptm_types",
     "dbfetch_fetch_batch",
     "dbfetch_fetch_entry",
     "dbfetch_list_databases",
