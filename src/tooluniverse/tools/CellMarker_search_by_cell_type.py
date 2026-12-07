@@ -1,7 +1,7 @@
 """
 CellMarker_search_by_cell_type
 
-Search the CellMarker 2.0 database for marker genes of a cell-type phrase. Matching respects phra...
+Search the CellMarker 3.0 database for marker genes of a cell-type phrase. Matching respects phra...
 """
 
 from typing import Any, Optional, Callable
@@ -20,7 +20,7 @@ def CellMarker_search_by_cell_type(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Search the CellMarker 2.0 database for marker genes of a cell-type phrase. Matching respects phra...
+    Search the CellMarker 3.0 database for marker genes of a cell-type phrase. Matching respects phra...
 
     Parameters
     ----------

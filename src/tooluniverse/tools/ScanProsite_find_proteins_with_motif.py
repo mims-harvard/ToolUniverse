@@ -1,7 +1,7 @@
 """
 ScanProsite_find_proteins_with_motif
 
-Reverse PROSITE motif scan with recoverable pagination over every match present in the ScanProsit...
+Reverse PROSITE lookup via InterPro: given a PROSITE signature accession, return the UniProt prot...
 """
 
 from typing import Any, Optional, Callable
@@ -11,29 +11,26 @@ from ._shared_client import get_shared_client
 def ScanProsite_find_proteins_with_motif(
     signature_ac: str,
     db: Optional[str] = "sprot",
-    skip_frequent: Optional[bool] = True,
     max_results: Optional[int] = 50,
-    offset: Optional[int] = 0,
+    cursor: Optional[str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
 ) -> list[Any] | dict[str, Any]:
     """
-    Reverse PROSITE motif scan with recoverable pagination over every match present in the ScanProsit...
+    Reverse PROSITE lookup via InterPro: given a PROSITE signature accession, return the UniProt prot...
 
     Parameters
     ----------
     signature_ac : str
-        PROSITE signature accession starting with 'PS'. Examples: 'PS00029' (LEUCINE_...
+        PROSITE signature accession starting with 'PS'. Examples: 'PS00022' (EGF_1), ...
     db : str
-        Sequence database to search: 'sprot' = Swiss-Prot (reviewed, default), 'tremb...
-    skip_frequent : bool
-        If true (default), skip very frequent low-information signatures (SKIP-FLAG=T...
+        UniProt subset to search: 'sprot' = reviewed Swiss-Prot (default), 'trembl' =...
     max_results : int
-        Maximum response matches to return on this page (default 50, max 1000).
-    offset : int
-        Zero-based offset within matches available in this ScanProsite response.
+        Maximum proteins to return on this page (default 50, max 200).
+    cursor : str
+        Opaque forward-pagination token from a previous call's metadata.next_cursor; ...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -53,9 +50,8 @@ def ScanProsite_find_proteins_with_motif(
         for k, v in {
             "signature_ac": signature_ac,
             "db": db,
-            "skip_frequent": skip_frequent,
             "max_results": max_results,
-            "offset": offset,
+            "cursor": cursor,
         }.items()
         if v is not None
     }

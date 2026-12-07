@@ -1,7 +1,7 @@
 """
 CellMarker_search_cancer_markers
 
-Search the CellMarker 2.0 database for cancer-context marker records with complete limit/offset p...
+Search the CellMarker 3.0 database for cancer-context marker records with complete limit/offset p...
 """
 
 from typing import Any, Optional, Callable
@@ -20,7 +20,7 @@ def CellMarker_search_cancer_markers(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Search the CellMarker 2.0 database for cancer-context marker records with complete limit/offset p...
+    Search the CellMarker 3.0 database for cancer-context marker records with complete limit/offset p...
 
     Parameters
     ----------
