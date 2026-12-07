@@ -1,0 +1,102 @@
+[
+  {
+    "name": "AIRR_search_repertoires",
+    "type": "AIRRDataCommonsTool",
+    "description": "Search immune receptor repertoire (study/subject/sample) metadata in a public AIRR Data Commons repository (iReceptor Public Archive or VDJServer). Filter by species, disease, study_id, or study-title substring, or pass a raw AIRR filters object. Returns an array of AIRR-standard Repertoire records. Example: species='Homo sapiens', disease='COVID-19'. No authentication.",
+    "fields": {"operation": "search_repertoires"},
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "repository": {"type": ["string", "null"], "description": "ADC repository: 'ireceptor' (iReceptor Public Archive, default) or 'vdjserver' (VDJServer Community Data Portal)."},
+        "species": {"type": ["string", "null"], "description": "Organism label, AIRR field subject.species.label (e.g. 'Homo sapiens', 'Mus musculus'). Exact match."},
+        "disease": {"type": ["string", "null"], "description": "Diagnosis label, AIRR field subject.diagnosis.disease_diagnosis.label (e.g. 'COVID-19', 'melanoma'). Exact match."},
+        "study_id": {"type": ["string", "null"], "description": "Study accession, AIRR field study.study_id (e.g. a BioProject 'PRJNA606979'). Exact match."},
+        "study_title_contains": {"type": ["string", "null"], "description": "Case-insensitive substring match against study.study_title."},
+        "filters": {"type": ["object", "null"], "description": "Raw AIRR filters object (overrides the convenience filters above when supplied), e.g. {\"op\":\"=\",\"content\":{\"field\":\"subject.sex\",\"value\":\"male\"}}."},
+        "size": {"type": ["integer", "null"], "description": "Maximum repertoires to return (1-1000, default 10)."},
+        "from": {"type": ["integer", "null"], "description": "Zero-based offset for pagination (default 0)."}
+      },
+      "required": []
+    },
+    "return_schema": {
+      "oneOf": [
+        {"type": "object", "properties": {"status": {"const": "success"}, "data": {"type": "array"}, "metadata": {"type": "object"}}, "required": ["status", "data"]},
+        {"type": "object", "properties": {"status": {"const": "error"}, "error": {"type": "string"}}, "required": ["status", "error"]}
+      ]
+    },
+    "test_examples": [{"species": "Homo sapiens", "size": 2}]
+  },
+  {
+    "name": "AIRR_search_rearrangements",
+    "type": "AIRRDataCommonsTool",
+    "description": "Search annotated BCR/TCR rearrangement sequences in a public AIRR Data Commons repository. Requires at least one filter: repertoire_id, exact junction_aa (CDR3 amino acid), v_call/j_call substring, or a raw AIRR filters object. Returns AIRR-standard Rearrangement records (sequence, v/d/j_call, junction_aa, productive). Get repertoire_id values from AIRR_search_repertoires. No authentication.",
+    "fields": {"operation": "search_rearrangements"},
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "repository": {"type": ["string", "null"], "description": "ADC repository: 'ireceptor' (default) or 'vdjserver'. Rearrangements only exist for repertoires hosted by that repository."},
+        "repertoire_id": {"type": ["string", "null"], "description": "Repertoire identifier (AIRR field repertoire_id) from AIRR_search_repertoires. Exact match."},
+        "junction_aa": {"type": ["string", "null"], "description": "CDR3 junction amino acid sequence, AIRR field junction_aa (e.g. 'CASSLAPGATNEKLFF'). Exact match."},
+        "v_call_contains": {"type": ["string", "null"], "description": "Case-insensitive substring match against v_call (e.g. 'TRBV7', 'IGHV3')."},
+        "j_call_contains": {"type": ["string", "null"], "description": "Case-insensitive substring match against j_call (e.g. 'TRBJ2')."},
+        "filters": {"type": ["object", "null"], "description": "Raw AIRR filters object (overrides the convenience filters above when supplied)."},
+        "size": {"type": ["integer", "null"], "description": "Maximum rearrangements to return (1-1000, default 10)."},
+        "from": {"type": ["integer", "null"], "description": "Zero-based offset for pagination (default 0)."}
+      },
+      "required": []
+    },
+    "return_schema": {
+      "oneOf": [
+        {"type": "object", "properties": {"status": {"const": "success"}, "data": {"type": "array"}, "metadata": {"type": "object"}}, "required": ["status", "data"]},
+        {"type": "object", "properties": {"status": {"const": "error"}, "error": {"type": "string"}}, "required": ["status", "error"]}
+      ]
+    },
+    "test_examples": [{"repository": "vdjserver", "repertoire_id": "3781383765129162260-242ac117-0001-012", "size": 2}]
+  },
+  {
+    "name": "AIRR_count_repertoires",
+    "type": "AIRRDataCommonsTool",
+    "description": "Count repertoires grouped by any AIRR field (facet) in a public AIRR Data Commons repository, optionally restricted by species, disease, study_id, or study-title substring. Returns grouped counts (e.g. repertoires per study, per species, per disease). Example: facet='study.study_id', species='Homo sapiens'. No authentication.",
+    "fields": {"operation": "count_repertoires"},
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "facet": {"type": "string", "description": "AIRR field to group counts by, e.g. 'study.study_id', 'subject.species.label', 'subject.diagnosis.disease_diagnosis.label'."},
+        "repository": {"type": ["string", "null"], "description": "ADC repository: 'ireceptor' (default) or 'vdjserver'."},
+        "species": {"type": ["string", "null"], "description": "Restrict to this organism label (subject.species.label)."},
+        "disease": {"type": ["string", "null"], "description": "Restrict to this diagnosis label (subject.diagnosis.disease_diagnosis.label)."},
+        "study_id": {"type": ["string", "null"], "description": "Restrict to this study.study_id."},
+        "study_title_contains": {"type": ["string", "null"], "description": "Restrict to studies whose study.study_title contains this substring."},
+        "filters": {"type": ["object", "null"], "description": "Raw AIRR filters object (overrides the convenience filters above when supplied)."}
+      },
+      "required": ["facet"]
+    },
+    "return_schema": {
+      "oneOf": [
+        {"type": "object", "properties": {"status": {"const": "success"}, "data": {"type": "array"}, "metadata": {"type": "object"}}, "required": ["status", "data"]},
+        {"type": "object", "properties": {"status": {"const": "error"}, "error": {"type": "string"}}, "required": ["status", "error"]}
+      ]
+    },
+    "test_examples": [{"facet": "study.study_id", "species": "Homo sapiens"}]
+  },
+  {
+    "name": "AIRR_get_service_info",
+    "type": "AIRRDataCommonsTool",
+    "description": "Get the service information for a public AIRR Data Commons repository: repository title, ADC API version, and AIRR schema version. Useful to confirm liveness and the supported API version before querying. repository='ireceptor' (default) or 'vdjserver'. No authentication.",
+    "fields": {"operation": "get_service_info"},
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "repository": {"type": ["string", "null"], "description": "ADC repository: 'ireceptor' (iReceptor Public Archive, default) or 'vdjserver' (VDJServer Community Data Portal)."}
+      },
+      "required": []
+    },
+    "return_schema": {
+      "oneOf": [
+        {"type": "object", "properties": {"status": {"const": "success"}, "data": {"type": "object"}, "metadata": {"type": "object"}}, "required": ["status", "data"]},
+        {"type": "object", "properties": {"status": {"const": "error"}, "error": {"type": "string"}}, "required": ["status", "error"]}
+      ]
+    },
+    "test_examples": [{"repository": "ireceptor"}]
+  }
+]
