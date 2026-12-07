@@ -1,0 +1,217 @@
+[
+  {
+    "name": "GlobalNames_verify",
+    "description": "Reconcile one or more scientific (Latin) names against the Global Names Verifier, which indexes more than 100 taxonomic data sources (Catalogue of Life, NCBI, GBIF, ITIS, WoRMS, Open Tree of Life, Wikispecies, and others). For each name it returns the best match, the currently accepted name, the taxonomic status (Accepted vs. Synonym), a full classification path with ranks, the source of the match, and a match type (Exact, Fuzzy for misspellings, PartialExact). Use this as the first step of any comparative or phylogenetic analysis to resolve heterogeneous spellings and outdated synonyms to one accepted taxonomy. Example: 'Panthera leo' resolves to the accepted name Panthera leo (Linnaeus, 1758) in the Catalogue of Life with its full Eukaryota->...->Felidae->Panthera classification.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "names": {
+          "type": "string",
+          "description": "One scientific name, or several separated by a vertical bar '|'. Examples: 'Panthera leo', 'Homo sapiens|Puma concolor|Quercus rubra'. Use '|' (not comma) because taxonomic authorities contain commas. Misspelled names (e.g. 'Homo sapien') are matched fuzzily."
+        },
+        "data_sources": {
+          "type": "string",
+          "description": "Optional comma-separated list of numeric data source IDs to restrict the best match to specific sources (use GlobalNames_data_sources to look up IDs). Examples: '1' (Catalogue of Life), '11' (GBIF), '4' (NCBI), '1,11,9'. Omit to search all sources."
+        },
+        "all_matches": {
+          "type": "boolean",
+          "description": "Optional. When true, also return up to 50 alternative matches per name across the different data sources (not just the single best match). Default false."
+        }
+      },
+      "required": [
+        "names"
+      ]
+    },
+    "fields": {
+      "operation": "verify"
+    },
+    "type": "GlobalNamesTool",
+    "test_examples": [
+      {
+        "names": "Panthera leo"
+      },
+      {
+        "names": "Homo sapiens|Puma concolor|Quercus rubra"
+      },
+      {
+        "names": "Felis catus",
+        "data_sources": "1,11"
+      }
+    ],
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "query_name": {
+                "type": ["string", "null"],
+                "description": "The scientific name supplied in the query"
+              },
+              "match_type": {
+                "type": ["string", "null"],
+                "description": "Match quality: Exact, Fuzzy (misspelling), PartialExact, PartialFuzzy, or NoMatch"
+              },
+              "matched_name": {
+                "type": ["string", "null"],
+                "description": "Full matched name including authorship, as recorded in the source"
+              },
+              "matched_canonical": {
+                "type": ["string", "null"],
+                "description": "Canonical form of the matched name (no authorship)"
+              },
+              "current_name": {
+                "type": ["string", "null"],
+                "description": "Currently accepted name including authorship (follows synonymy)"
+              },
+              "current_canonical": {
+                "type": ["string", "null"],
+                "description": "Canonical form of the currently accepted name"
+              },
+              "taxonomic_status": {
+                "type": ["string", "null"],
+                "description": "Taxonomic status in the source, e.g. Accepted or Synonym"
+              },
+              "is_synonym": {
+                "type": ["boolean", "null"],
+                "description": "Whether the supplied name is a synonym of the accepted name"
+              },
+              "data_source_id": {
+                "type": ["integer", "null"],
+                "description": "Numeric ID of the data source the best match came from"
+              },
+              "data_source": {
+                "type": ["string", "null"],
+                "description": "Short title of the data source the best match came from"
+              },
+              "record_id": {
+                "type": ["string", "null"],
+                "description": "Record identifier within the data source"
+              },
+              "outlink": {
+                "type": ["string", "null"],
+                "description": "URL linking to the record in the source database"
+              },
+              "classification_path": {
+                "type": ["string", "null"],
+                "description": "Pipe-delimited classification from domain/kingdom down to the taxon"
+              },
+              "classification_ranks": {
+                "type": ["string", "null"],
+                "description": "Pipe-delimited rank names aligned with classification_path"
+              },
+              "edit_distance": {
+                "type": ["integer", "null"],
+                "description": "Edit distance between the query and matched name (0 for exact)"
+              },
+              "num_data_sources": {
+                "type": ["integer", "null"],
+                "description": "Number of data sources that contain this name"
+              },
+              "all_matches": {
+                "type": "array",
+                "description": "Alternative matches across sources (only present when all_matches=true)",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "data_source_id": {"type": ["integer", "null"]},
+                    "data_source": {"type": ["string", "null"]},
+                    "matched_canonical": {"type": ["string", "null"]},
+                    "current_canonical": {"type": ["string", "null"]},
+                    "taxonomic_status": {"type": ["string", "null"]}
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "properties": {
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "error"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "GlobalNames_data_sources",
+    "description": "List the taxonomic data sources indexed by the Global Names Verifier (more than 100 checklists including Catalogue of Life, NCBI, GBIF, ITIS, WoRMS, Open Tree of Life, Wikispecies). Returns each source's numeric ID, title, record count, curation level, and last update date. Use the returned IDs with the GlobalNames_verify 'data_sources' parameter to restrict name reconciliation to specific authorities. Optionally filter by a substring of the source title.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "description": "Optional case-insensitive substring to filter source titles. Examples: 'GBIF', 'Catalogue', 'NCBI', 'marine'. Omit to list all sources."
+        }
+      },
+      "required": []
+    },
+    "fields": {
+      "operation": "data_sources"
+    },
+    "type": "GlobalNamesTool",
+    "test_examples": [
+      {},
+      {
+        "query": "Biodiversity"
+      },
+      {
+        "query": "Catalogue"
+      }
+    ],
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": ["integer", "null"],
+                "description": "Numeric data source ID (use with GlobalNames_verify data_sources)"
+              },
+              "title": {
+                "type": ["string", "null"],
+                "description": "Full title of the data source"
+              },
+              "record_count": {
+                "type": ["integer", "null"],
+                "description": "Number of name records in the source"
+              },
+              "curation": {
+                "type": ["string", "null"],
+                "description": "Curation level: Curated, AutoCurated, or NotCurated"
+              },
+              "is_outlink_ready": {
+                "type": ["boolean", "null"],
+                "description": "Whether the source provides stable outlinks to records"
+              },
+              "updated_at": {
+                "type": ["string", "null"],
+                "description": "Date the source was last imported/updated"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "properties": {
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "error"
+          ]
+        }
+      ]
+    }
+  }
+]

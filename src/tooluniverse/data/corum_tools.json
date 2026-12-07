@@ -1,0 +1,143 @@
+[
+  {
+    "name": "CORUM_search_complexes",
+    "type": "CORUMTool",
+    "description": "Search CORUM for experimentally characterised mammalian protein complexes by gene symbol, protein name or complex name (e.g. 'BRCA1', 'proteasome', 'MRE11'). Returns paginated summary rows (complex_id, complex_name, organism, pmid, is_core). Use CORUM_get_complex with a returned complex_id for the full subunit composition. CORUM catalogues individual experimental complexes (human/mouse/rat); for the encyclopaedic EBI reference set use ComplexPortal_search_complexes.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "description": "Gene symbol, protein name or complex name to search for (e.g. 'BRCA1', 'proteasome')."
+        },
+        "size": {
+          "type": ["integer", "null"],
+          "description": "Results per page (1-100, default 20).",
+          "default": 20
+        },
+        "page": {
+          "type": ["integer", "null"],
+          "description": "1-based page number (default 1).",
+          "default": 1
+        }
+      },
+      "required": ["query"]
+    },
+    "fields": {
+      "operation": "search_complexes"
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "success"},
+            "query": {"type": "string"},
+            "total": {"type": ["integer", "null"]},
+            "page": {"type": ["integer", "null"]},
+            "size": {"type": ["integer", "null"]},
+            "pages": {"type": ["integer", "null"]},
+            "data": {"type": "array"}
+          },
+          "required": ["status", "data"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "error"},
+            "error": {"type": "string"}
+          },
+          "required": ["status", "error"]
+        }
+      ]
+    },
+    "test_examples": [
+      {"query": "BRCA1", "size": 5},
+      {"query": "proteasome"}
+    ]
+  },
+  {
+    "name": "CORUM_get_complex",
+    "type": "CORUMTool",
+    "description": "Get the complete CORUM record for a mammalian protein complex by its numeric complex_id (obtain one from CORUM_search_complexes). Returns subunit composition (UniProt accession, gene name, protein name, stoichiometry, OMIM disease links per subunit), purification methods, GO functional annotations, originating PMID, synonyms, cell line and disease comments.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "complex_id": {
+          "type": "integer",
+          "description": "CORUM numeric complex identifier (e.g. 964 for the BRCA1-RAD50-MRE11-NBS1 complex)."
+        }
+      },
+      "required": ["complex_id"]
+    },
+    "fields": {
+      "operation": "get_complex"
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "success"},
+            "data": {"type": "object"}
+          },
+          "required": ["status", "data"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "error"},
+            "error": {"type": "string"}
+          },
+          "required": ["status", "error"]
+        }
+      ]
+    },
+    "test_examples": [
+      {"complex_id": 964},
+      {"complex_id": 1}
+    ]
+  },
+  {
+    "name": "CORUM_get_similar_complexes",
+    "type": "CORUMTool",
+    "description": "Find CORUM complexes that share subunits with a given complex, by its numeric complex_id (from CORUM_search_complexes). Returns the query complex's subunit genes and a ranked list of similar complexes, each with a similarity score and its common and uncommon subunits. Useful for discovering related or overlapping mammalian complexes.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "complex_id": {
+          "type": "integer",
+          "description": "CORUM numeric complex identifier to find relatives of (e.g. 964)."
+        }
+      },
+      "required": ["complex_id"]
+    },
+    "fields": {
+      "operation": "get_similar_complexes"
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "success"},
+            "data": {"type": "object"}
+          },
+          "required": ["status", "data"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "error"},
+            "error": {"type": "string"}
+          },
+          "required": ["status", "error"]
+        }
+      ]
+    },
+    "test_examples": [
+      {"complex_id": 964},
+      {"complex_id": 433}
+    ]
+  }
+]

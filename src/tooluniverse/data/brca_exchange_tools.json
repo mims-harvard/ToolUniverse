@@ -1,0 +1,135 @@
+[
+  {
+    "name": "BRCAExchange_search_variants",
+    "description": "Search BRCA Exchange for curated germline BRCA1/BRCA2 variants by gene symbol (BRCA1, BRCA2), HGVS cDNA/protein (e.g. 'c.68_69delAG'), genomic coordinate, or synonym. Each result is the complete BRCA Exchange record, including the ENIGMA expert-panel classification (Pathogenicity_expert) that harmonises ClinVar/LOVD/BIC/gnomAD and functional-assay evidence, plus the internal 'id' for BRCAExchange_get_variant. 'count' is the total match count across all pages.",
+    "type": "BRCAExchangeTool",
+    "fields": {"operation": "search_variants"},
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "search_term": {
+          "type": "string",
+          "description": "Gene symbol, HGVS cDNA/protein string, genomic coordinate, or known synonym. Example: 'BRCA1' or 'c.68_69delAG'."
+        },
+        "page_size": {
+          "type": ["integer", "null"],
+          "description": "Results per page (1-100, default 10)."
+        },
+        "page_num": {
+          "type": ["integer", "null"],
+          "description": "Zero-based page index (default 0)."
+        },
+        "order_by": {
+          "type": ["string", "null"],
+          "description": "Field to sort by, e.g. 'Gene_Symbol' or 'Pathogenicity_expert' (optional)."
+        },
+        "direction": {
+          "type": ["string", "null"],
+          "description": "Sort direction when order_by is set: 'ascending' or 'descending' (default ascending)."
+        }
+      },
+      "required": ["search_term"]
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "success"},
+            "count": {"type": "integer"},
+            "synonym_matches": {"type": "integer"},
+            "page_num": {"type": "integer"},
+            "page_size": {"type": "integer"},
+            "returned": {"type": "integer"},
+            "variants": {"type": "array", "items": {"type": "object"}}
+          },
+          "required": ["status", "count", "variants"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "error"},
+            "error": {"type": "string"}
+          },
+          "required": ["status", "error"]
+        }
+      ]
+    },
+    "test_examples": [
+      {"search_term": "c.68_69delAG"},
+      {"search_term": "BRCA1", "page_size": 3, "order_by": "Gene_Symbol"}
+    ]
+  },
+  {
+    "name": "BRCAExchange_get_variant",
+    "description": "Fetch the complete BRCA Exchange record for one variant by its internal numeric 'id' (returned by BRCAExchange_search_variants). Returns all curated fields: ENIGMA expert classification (Pathogenicity_expert), aggregated clinical significance from each source (ClinVar, LOVD, BIC, exLOVD), HGVS nomenclature, genomic coordinates (hg37/hg38), population allele frequencies (gnomAD, ExAC, 1000 Genomes, ESP), SpliceAI scores, and published functional-assay results.",
+    "type": "BRCAExchangeTool",
+    "fields": {"operation": "get_variant"},
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "variant_id": {
+          "type": "integer",
+          "description": "Internal BRCA Exchange variant id (the 'id' field from a search result). Example: 1396149."
+        }
+      },
+      "required": ["variant_id"]
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "success"},
+            "variant": {"type": "object"}
+          },
+          "required": ["status", "variant"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "error"},
+            "error": {"type": "string"}
+          },
+          "required": ["status", "error"]
+        }
+      ]
+    },
+    "test_examples": [
+      {"variant_id": 1396149}
+    ]
+  },
+  {
+    "name": "BRCAExchange_get_variant_counts",
+    "description": "Return summary counts for the entire BRCA Exchange dataset: total curated variants, and per-gene (BRCA1, BRCA2) and ENIGMA expert-panel breakdowns of pathogenic, likely pathogenic, benign and likely benign classifications. Takes no arguments; use it for dataset-level statistics rather than per-variant lookups.",
+    "type": "BRCAExchangeTool",
+    "fields": {"operation": "get_variant_counts"},
+    "parameter": {
+      "type": "object",
+      "properties": {}
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "success"},
+            "counts": {"type": "object"}
+          },
+          "required": ["status", "counts"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "error"},
+            "error": {"type": "string"}
+          },
+          "required": ["status", "error"]
+        }
+      ]
+    },
+    "test_examples": [
+      {}
+    ]
+  }
+]

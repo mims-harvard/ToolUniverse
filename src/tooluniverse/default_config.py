@@ -12,6 +12,22 @@ current_dir = os.path.dirname(os.path.abspath(__file__))
 
 default_tool_files = {
     "special_tools": os.path.join(current_dir, "data", "special_tools.json"),
+    # L1000FWD lookup - signature gene content and drug->pert_id resolution
+    "l1000fwd_lookup": os.path.join(
+        current_dir, "data", "l1000fwd_lookup_tools.json"
+    ),
+    # CORUM - curated experimental mammalian protein complexes
+    "corum": os.path.join(current_dir, "data", "corum_tools.json"),
+    # hu.MAP 3.0 - proteome-wide predicted human protein complexes
+    "humap3": os.path.join(current_dir, "data", "humap3_tools.json"),
+    # LncBook 2.0 - human lncRNA knowledgebase (NGDC/CNCB)
+    "lncbook": os.path.join(current_dir, "data", "lncbook_tools.json"),
+    # EBRAINS Human Brain Atlas (siibra-api) - parcellations and brain regions
+    "ebrains_atlas": os.path.join(current_dir, "data", "ebrains_atlas_tools.json"),
+    # Global Names Verifier - scientific name reconciliation across 100+ sources
+    "globalnames": os.path.join(current_dir, "data", "globalnames_tools.json"),
+    # BRCA Exchange - curated germline BRCA1/2 variants with ENIGMA classification
+    "brca_exchange": os.path.join(current_dir, "data", "brca_exchange_tools.json"),
     # HAGR - Human Ageing Genomic Resources (AnAge, CellAge, DrugAge)
     "hagr": os.path.join(current_dir, "data", "hagr_tools.json"),
     # RxNav nomenclature - approximate/fuzzy drug-name match + spelling suggestions
