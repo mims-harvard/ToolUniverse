@@ -1,7 +1,7 @@
 """
 ToolUniverse Tools
 
-Type-safe Python interface to 2918 scientific tools.
+Type-safe Python interface to 2934 scientific tools.
 Each tool is in its own module for minimal import overhead.
 
 Usage:
@@ -47,6 +47,7 @@ from .ADMETAI_predict_solubility_lipophilicity_hydration import (
 from .ADMETAI_predict_stress_response import ADMETAI_predict_stress_response
 from .ADMETAI_predict_toxicity import ADMETAI_predict_toxicity
 from .ADMETAnalyzerAgent import ADMETAnalyzerAgent
+from .AFND_search_hla_allele_frequencies import AFND_search_hla_allele_frequencies
 from .AHA_ACC_get_guideline import AHA_ACC_get_guideline
 from .AHA_ACC_search_guidelines import AHA_ACC_search_guidelines
 from .AHA_list_guidelines import AHA_list_guidelines
@@ -581,6 +582,8 @@ from .EOL_get_collection import EOL_get_collection
 from .EOL_get_hierarchy_entry import EOL_get_hierarchy_entry
 from .EOL_get_page import EOL_get_page
 from .EOL_search_species import EOL_search_species
+from .EPA_SRS_get_substance_by_cas import EPA_SRS_get_substance_by_cas
+from .EPA_SRS_search_substance_by_name import EPA_SRS_search_substance_by_name
 from .EPA_get_tri_facility_chemical_releases import (
     EPA_get_tri_facility_chemical_releases,
 )
@@ -1119,6 +1122,9 @@ from .FHIRTerminology_expand_valueset import FHIRTerminology_expand_valueset
 from .FHIRTerminology_lookup_code import FHIRTerminology_lookup_code
 from .FPbase_get_protein import FPbase_get_protein
 from .FPbase_search_by_spectrum import FPbase_search_by_spectrum
+from .FactorBook_get_peak_motifs import FactorBook_get_peak_motifs
+from .FactorBook_get_tf_peaks_in_region import FactorBook_get_tf_peaks_in_region
+from .FactorBook_list_tf_datasets import FactorBook_list_tf_datasets
 from .Fatcat_search_scholar import Fatcat_search_scholar
 from .Figshare_get_article import Figshare_get_article
 from .Figshare_search_articles import Figshare_search_articles
@@ -1252,6 +1258,8 @@ from .GlyGen_get_site import GlyGen_get_site
 from .GlyGen_search_glycans import GlyGen_search_glycans
 from .GlyGen_search_glycoproteins import GlyGen_search_glycoproteins
 from .GoaT_get_species import GoaT_get_species
+from .Gramene_search_genes import Gramene_search_genes
+from .Gramene_search_species import Gramene_search_species
 from .GtoPdb_get_interactions import GtoPdb_get_interactions
 from .GtoPdb_get_ligand_properties import GtoPdb_get_ligand_properties
 from .GtoPdb_search_ligands import GtoPdb_search_ligands
@@ -1484,6 +1492,7 @@ from .MAGICapp_get_guideline import MAGICapp_get_guideline
 from .MAGICapp_get_recommendations import MAGICapp_get_recommendations
 from .MAGICapp_get_sections import MAGICapp_get_sections
 from .MAGICapp_list_guidelines import MAGICapp_list_guidelines
+from .MARRVEL_get_diopt_orthologs import MARRVEL_get_diopt_orthologs
 from .MARRVEL_get_gene import MARRVEL_get_gene
 from .MARRVEL_get_omim_phenotypes import MARRVEL_get_omim_phenotypes
 from .MCSA_get_entry import MCSA_get_entry
@@ -1568,6 +1577,9 @@ from .MetaCyc_get_compound import MetaCyc_get_compound
 from .MetaCyc_get_pathway import MetaCyc_get_pathway
 from .MetaCyc_get_reaction import MetaCyc_get_reaction
 from .MetaCyc_search_pathways import MetaCyc_search_pathways
+from .MetaNetX_map_compartment import MetaNetX_map_compartment
+from .MetaNetX_map_metabolite import MetaNetX_map_metabolite
+from .MetaNetX_map_reaction import MetaNetX_map_reaction
 from .MetaboAnalyst_biomarker_enrichment import MetaboAnalyst_biomarker_enrichment
 from .MetaboAnalyst_get_pathway_library import MetaboAnalyst_get_pathway_library
 from .MetaboAnalyst_name_to_id import MetaboAnalyst_name_to_id
@@ -1711,6 +1723,7 @@ from .NEB_Tm_list_polymerases import NEB_Tm_list_polymerases
 from .NHANES_download_and_parse import NHANES_download_and_parse
 from .NICE_Clinical_Guidelines_Search import NICE_Clinical_Guidelines_Search
 from .NICE_Guideline_Full_Text import NICE_Guideline_Full_Text
+from .NIEHS_ICE_search_chemical import NIEHS_ICE_search_chemical
 from .NIHDSLD_get_label import NIHDSLD_get_label
 from .NIHDSLD_search_products import NIHDSLD_search_products
 from .NIHReporter_get_project import NIHReporter_get_project
@@ -2172,6 +2185,9 @@ from .PROSITE_scan_sequence import PROSITE_scan_sequence
 from .PROSITE_search import PROSITE_search
 from .PackageAnalyzer import PackageAnalyzer
 from .Paleobiology_get_fossils import Paleobiology_get_fossils
+from .PanelAppAustralia_get_gene_panels import PanelAppAustralia_get_gene_panels
+from .PanelAppAustralia_get_panel import PanelAppAustralia_get_panel
+from .PanelAppAustralia_search_panels import PanelAppAustralia_search_panels
 from .PanelApp_get_panel import PanelApp_get_panel
 from .PanelApp_search_genes import PanelApp_search_genes
 from .PanelApp_search_panels import PanelApp_search_panels
@@ -3503,6 +3519,7 @@ __all__ = [
     "ADMETAI_predict_stress_response",
     "ADMETAI_predict_toxicity",
     "ADMETAnalyzerAgent",
+    "AFND_search_hla_allele_frequencies",
     "AHA_ACC_get_guideline",
     "AHA_ACC_search_guidelines",
     "AHA_list_guidelines",
@@ -4027,6 +4044,8 @@ __all__ = [
     "EOL_get_hierarchy_entry",
     "EOL_get_page",
     "EOL_search_species",
+    "EPA_SRS_get_substance_by_cas",
+    "EPA_SRS_search_substance_by_name",
     "EPA_get_tri_facility_chemical_releases",
     "EPA_search_frs_facilities",
     "EPA_search_tri_facilities",
@@ -4345,6 +4364,9 @@ __all__ = [
     "FHIRTerminology_lookup_code",
     "FPbase_get_protein",
     "FPbase_search_by_spectrum",
+    "FactorBook_get_peak_motifs",
+    "FactorBook_get_tf_peaks_in_region",
+    "FactorBook_list_tf_datasets",
     "Fatcat_search_scholar",
     "Figshare_get_article",
     "Figshare_search_articles",
@@ -4476,6 +4498,8 @@ __all__ = [
     "GlyGen_search_glycans",
     "GlyGen_search_glycoproteins",
     "GoaT_get_species",
+    "Gramene_search_genes",
+    "Gramene_search_species",
     "GtoPdb_get_interactions",
     "GtoPdb_get_ligand_properties",
     "GtoPdb_search_ligands",
@@ -4696,6 +4720,7 @@ __all__ = [
     "MAGICapp_get_recommendations",
     "MAGICapp_get_sections",
     "MAGICapp_list_guidelines",
+    "MARRVEL_get_diopt_orthologs",
     "MARRVEL_get_gene",
     "MARRVEL_get_omim_phenotypes",
     "MCSA_get_entry",
@@ -4778,6 +4803,9 @@ __all__ = [
     "MetaCyc_get_pathway",
     "MetaCyc_get_reaction",
     "MetaCyc_search_pathways",
+    "MetaNetX_map_compartment",
+    "MetaNetX_map_metabolite",
+    "MetaNetX_map_reaction",
     "MetaboAnalyst_biomarker_enrichment",
     "MetaboAnalyst_get_pathway_library",
     "MetaboAnalyst_name_to_id",
@@ -4907,6 +4935,7 @@ __all__ = [
     "NHANES_download_and_parse",
     "NICE_Clinical_Guidelines_Search",
     "NICE_Guideline_Full_Text",
+    "NIEHS_ICE_search_chemical",
     "NIHDSLD_get_label",
     "NIHDSLD_search_products",
     "NIHReporter_get_project",
@@ -5232,6 +5261,9 @@ __all__ = [
     "PROSITE_search",
     "PackageAnalyzer",
     "Paleobiology_get_fossils",
+    "PanelAppAustralia_get_gene_panels",
+    "PanelAppAustralia_get_panel",
+    "PanelAppAustralia_search_panels",
     "PanelApp_get_panel",
     "PanelApp_search_genes",
     "PanelApp_search_panels",

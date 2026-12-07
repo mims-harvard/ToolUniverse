@@ -1,0 +1,139 @@
+[
+  {
+    "name": "PanelAppAustralia_search_panels",
+    "description": "Search PanelApp Australia (panelapp-aus.org), the Australian Genomics instance of PanelApp, for curated rare-disease gene panels. This is a SEPARATE repository from Genomics England (use PanelApp_search_panels for the UK instance): different panel IDs, different expert review and different content (e.g. the Australian Mendeliome and Acute Care Genomics panels). Returns matching panels with id, name, disease_group, version and gene-count stats. The API has no server-side text filter, so matching is a client-side case-insensitive substring over name/disease_group/disease_sub_group/relevant_disorders; use the returned id with PanelAppAustralia_get_panel for the full gene list.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "operation": {"type": "string", "const": "search_panels", "description": "Operation (fixed; injected by the framework)."},
+        "search": {"type": "string", "description": "Substring to match against panel name/disease group/relevant disorders, e.g. 'mitochondrial', 'epilepsy', 'intellectual disability'."}
+      },
+      "required": ["search"]
+    },
+    "fields": {"operation": "search_panels", "timeout": 30},
+    "type": "PanelAppAustraliaTool",
+    "test_examples": [
+      {"search": "mitochondrial"},
+      {"search": "epilepsy"},
+      {"search": "intellectual disability"}
+    ],
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "not": {"required": ["error"]},
+          "description": "PanelApp Australia panel search results",
+          "properties": {
+            "status": {"const": "success"},
+            "data": {
+              "type": "object",
+              "properties": {
+                "count": {"type": "integer", "description": "Number of matching panels"},
+                "results": {"type": "array", "description": "Matching panels (verbatim panel-list records)"}
+              }
+            },
+            "metadata": {"type": "object"}
+          },
+          "required": ["status", "data"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "error"},
+            "error": {"type": "string", "description": "Error message"}
+          },
+          "required": ["error"]
+        }
+      ]
+    }
+  },
+  {
+    "name": "PanelAppAustralia_get_panel",
+    "description": "Get the full gene list and details for a specific PanelApp Australia (panelapp-aus.org) gene panel by panel ID. Returns every gene with its confidence_level (3=green/diagnostic-grade, 2=amber/borderline, 1=red/limited evidence), mode_of_inheritance, mode_of_pathogenicity, penetrance, phenotypes, evidence and publications, plus panel-level STRs and regions. This is the Australian Genomics instance (separate panel IDs from Genomics England; use PanelApp_get_panel for the UK instance). Find panel IDs with PanelAppAustralia_search_panels.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "operation": {"type": "string", "const": "get_panel", "description": "Operation (fixed; injected by the framework)."},
+        "panel_id": {"type": "integer", "description": "PanelApp Australia panel ID (e.g. 3149 for 'Achromatopsia'). Find IDs with PanelAppAustralia_search_panels."}
+      },
+      "required": ["panel_id"]
+    },
+    "fields": {"operation": "get_panel", "timeout": 30},
+    "type": "PanelAppAustraliaTool",
+    "test_examples": [
+      {"panel_id": 3149},
+      {"panel_id": 137}
+    ],
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "not": {"required": ["error"]},
+          "description": "Full PanelApp Australia panel record",
+          "properties": {
+            "status": {"const": "success"},
+            "data": {"type": "object", "description": "Verbatim panel record including genes[], strs[], regions[], stats"},
+            "metadata": {"type": "object"}
+          },
+          "required": ["status", "data"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "error"},
+            "error": {"type": "string", "description": "Error message"}
+          },
+          "required": ["error"]
+        }
+      ]
+    }
+  },
+  {
+    "name": "PanelAppAustralia_get_gene_panels",
+    "description": "Find every PanelApp Australia (panelapp-aus.org) gene panel that curates a given gene, by HGNC symbol. Returns one entry per panel the gene appears on, each with the gene's confidence_level (3=green, 2=amber, 1=red), mode_of_inheritance, phenotypes and the owning panel (id/name/version) under 'panel'. Use to find which Australian Genomics rare-disease panels include a causal gene and at what diagnostic confidence. This is the Australian instance (use PanelApp_search_genes for the Genomics England UK instance). Matching is on the exact current approved HGNC symbol.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "operation": {"type": "string", "const": "get_gene_panels", "description": "Operation (fixed; injected by the framework)."},
+        "gene_symbol": {"type": "string", "description": "Current approved HGNC gene symbol, e.g. 'PINK1', 'SCN1A', 'BRCA1'."}
+      },
+      "required": ["gene_symbol"]
+    },
+    "fields": {"operation": "get_gene_panels", "timeout": 30},
+    "type": "PanelAppAustraliaTool",
+    "test_examples": [
+      {"gene_symbol": "PINK1"},
+      {"gene_symbol": "SCN1A"},
+      {"gene_symbol": "BRCA1"}
+    ],
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "not": {"required": ["error"]},
+          "description": "Panels that curate the gene",
+          "properties": {
+            "status": {"const": "success"},
+            "data": {
+              "type": "object",
+              "properties": {
+                "count": {"type": "integer", "description": "Number of panel memberships"},
+                "results": {"type": "array", "description": "Per-panel gene membership records (verbatim), each with 'panel'"}
+              }
+            },
+            "metadata": {"type": "object"}
+          },
+          "required": ["status", "data"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "error"},
+            "error": {"type": "string", "description": "Error message"}
+          },
+          "required": ["error"]
+        }
+      ]
+    }
+  }
+]
