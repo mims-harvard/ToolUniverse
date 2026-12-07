@@ -1689,12 +1689,42 @@ def run_setup(slug_or_path: str, *, only: Optional[str] = None) -> List[StepResu
 
 
 def _provider_dir(slug: str) -> Path:
+    """Where this provider's files are, in the tree or in another package.
+
+    ``tooluniverse.remote.<slug>`` first, because that is where every provider
+    this repository ships lives and it needs no entry-point scan.  Failing
+    that, the registered deployment's own module package -- a provider
+    contributed through the ``tooluniverse.remote_deployments`` group lives in
+    another distribution entirely, and without this fallback it could be
+    listed and started but never set up, which is a worse state than not
+    being supported at all.
+    """
     import importlib.util
 
     spec = importlib.util.find_spec(f"tooluniverse.remote.{slug}")
-    if spec is None or not spec.submodule_search_locations:
-        raise ManifestError(f"no provider package for slug {slug!r}")
-    return Path(list(spec.submodule_search_locations)[0])
+    if spec is not None and spec.submodule_search_locations:
+        return Path(list(spec.submodule_search_locations)[0])
+
+    try:
+        from tooluniverse.remote_runtime import REMOTE_BY_SLUG
+
+        deployment = REMOTE_BY_SLUG.get(slug)
+    except Exception:  # noqa: BLE001 - a broken table must not mask the real message
+        deployment = None
+    if deployment is not None:
+        from tooluniverse.remote_runtime import package_spec
+
+        package = ".".join(deployment.module.split(".")[:-1])
+        # `package_spec`, not `find_spec`: find_spec RAISES for a missing
+        # parent package and only returns None for a missing top-level name.
+        spec = package_spec(package)
+        if spec is not None and spec.submodule_search_locations:
+            return Path(list(spec.submodule_search_locations)[0])
+        raise ManifestError(
+            f"provider {slug!r} is registered with module {deployment.module!r}, "
+            f"but {package!r} is not importable"
+        )
+    raise ManifestError(f"no provider package for slug {slug!r}")
 
 
 def exit_code(results: List[StepResult]) -> int:

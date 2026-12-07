@@ -781,6 +781,99 @@ Therefore:
 
 ---
 
+## 9a. A provider may ship from another distribution
+
+Numbered `9a` rather than inserted as `10`: six places outside this file --
+provider manifests and worker docstrings -- cite these sections by number, and
+renumbering would leave every one of them pointing somewhere else without a
+single test going red.
+
+`REMOTE_DEPLOYMENTS` in `remote_runtime.py` is the catalogue **this repository
+ships**. It is not the list of providers an installation can run. A package
+adds its own by declaring the entry-point group:
+
+```toml
+[project.entry-points."tooluniverse.remote_deployments"]
+my_fleet = "my_fleet.providers:deployments"
+```
+
+The named object is an iterable of `RemoteDeployment`, or a zero-argument
+callable returning one -- a callable because a contributing package often has
+to read its own configuration before it knows what it offers.
+
+**Why this exists.** A GPU fleet is deployed, versioned and tested on a
+different cadence from this package, and ToolUniverse's CI has no GPU, so the
+GPU half was never covered by it. Some of it cannot be published at all: model
+weights carry licences that forbid redistribution. None of that is a reason to
+make the open half depend on a closed one, which is the rule this follows --
+**ToolUniverse owns everything a provider needs at runtime, and the
+contributing package imports it, never the reverse.**
+
+**What already worked and needed nothing.** A contributed provider's
+`provider.toml` is found without help: `provider_manifest` resolves it from the
+deployment's **own module package**, not from `tooluniverse.remote`. Verified
+with a real separately-installed distribution -- `tu remote list` read its
+declared `vram_budget_gb = 3.25`, `tu remote setup` ran preflight against the
+real GPU and refused at its missing `[env] python`, and `tu remote check`
+reported its manifest. Only registration needed an extension point.
+
+**Two names, because they answer different questions.** `REMOTE_DEPLOYMENTS` is
+what this repository ships; `REMOTE_BY_SLUG` is what this machine can serve. A
+test that polices the shipped catalogue reads the tuple. Code that starts,
+checks or routes to a provider reads the mapping.
+
+That split is load-bearing, and it was measured rather than argued. Building the
+obvious design instead -- letting contributions grow `REMOTE_DEPLOYMENTS` -- and
+running the suite with one contributed provider installed fails five tests,
+including `test_catalog_matches_setup_skills_and_covers_all_operations` and
+`test_catalog_matches_the_runtime_deployment_table`. Those tests assert the
+catalogue's exact length and total operation count, so under that design they
+pass in CI and fail on every machine with a fleet installed: **a test whose
+answer depends on the environment, which is worse than no test.**
+
+**Four rules, each enforced in `remote_plugins.py` and each killed-mutant
+tested.**
+
+1. **The shipped catalogue wins every collision.** A contribution reusing a
+   registered slug is refused. Otherwise installing a package would be enough
+   to repoint `boltz` at another module or another port -- a supply-chain
+   rewrite wearing an extension's clothes.
+2. **A port is exclusive.** Two providers on one port do not both fail; the
+   second one's traffic reaches the first one's model, which answers it. Wrong
+   answer, no error.
+3. **A broken contribution is reported, never raised.** An entry point whose
+   import fails, or returns a string, or describes a provider with no
+   operations, is skipped -- `tu` still starts.
+4. **Nothing is dropped silently.** Every refusal carries its source and
+   reason, and `tu remote list` prints them. A provider that vanished with no
+   message is indistinguishable from one that was never installed, and the
+   operator debugs the wrong machine.
+
+**Two defects this surfaced in code that predates it**, both invisible while
+every provider lived in-tree:
+
+- **A rejected manifest rendered exactly like no manifest.** Both came back
+  `None`, so a one-key typo in a `provider.toml` removed that provider's
+  declared `vram_budget_gb` from the listing with no message anywhere -- and
+  that figure is what the admission gate reserves, so the provider would be
+  admitted as if it were free. Measured: four successive malformed manifests
+  each produced an identical silent row. `provider_manifest_or_problem` now
+  returns the reason and `tu remote list` prints `manifest rejected: ...`.
+- **`importlib.util.find_spec` raises for a missing parent package** and
+  returns `None` only for a missing top-level name -- two answers to one
+  question. Every shipped provider sits under `tooluniverse.remote`, whose
+  parent is always importable, so the asymmetry never showed until a provider
+  arrived from elsewhere, and then it surfaced as a bare `ModuleNotFoundError`
+  out of a function whose contract is to return a value. Flattened in
+  `package_spec`.
+
+**`tu remote setup` resolves a contributed provider's directory too.**
+`_provider_dir` tried `tooluniverse.remote.<slug>` and nothing else, so an
+out-of-tree provider could be listed and started but never set up. It now
+falls back to the registered deployment's module package, and says *which
+module* is unimportable when it is -- reporting "no provider package for slug"
+would send an operator looking in the wrong tree.
+
 ## 10. Choosing which kit to bring up next
 
 The thirty-six upstream kits are uniform in structure — all carry `run.sh`,

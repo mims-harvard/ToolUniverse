@@ -2877,6 +2877,8 @@ def _print_remote_check(result: dict, *, as_json: bool) -> None:
         print(f"  provider credential {credentials['name']}: {state}{suffix}")
         if credentials.get("detail"):
             print(f"    {credentials['detail']}")
+    if result.get("manifest_problem"):
+        print(f"  manifest rejected: {result['manifest_problem']}")
     manifest = result.get("manifest")
     if manifest:
         budget = manifest.get("vram_budget_gb")
@@ -2970,11 +2972,21 @@ def _print_remote_check(result: dict, *, as_json: bool) -> None:
 
 def cmd_remote_list(args: argparse.Namespace) -> None:
     """List reviewed provider entry points, and what each declares about itself."""
-    from tooluniverse.remote_runtime import REMOTE_DEPLOYMENTS, provider_manifest
+    from tooluniverse.remote_runtime import (
+        REMOTE_BY_SLUG,
+        installed_deployments,
+        plugin_problems,
+        provider_manifest_or_problem,
+    )
 
     rows = []
     seen = set()
-    for deployment in REMOTE_DEPLOYMENTS:
+    # `installed_deployments()`, not `REMOTE_DEPLOYMENTS`: this command answers
+    # "what can this machine run", and on a GPU host that includes providers
+    # contributed by other installed packages. Listing only the shipped
+    # catalogue would make a contributed provider invisible here while
+    # `tu remote start` happily ran it.
+    for deployment in installed_deployments():
         seen.add(deployment.slug)
         row = {
             "implementation": deployment.slug,
@@ -2982,8 +2994,17 @@ def cmd_remote_list(args: argparse.Namespace) -> None:
             "operations": list(deployment.operations),
             "gpu_policy": deployment.gpu_policy,
             "relay_workers": deployment.relay_workers,
+            # Which package shipped it. Two providers that behave identically
+            # but come from different places are not the same operational
+            # object -- one is covered by this repository's CI and one is not.
+            "source": "plugin" if REMOTE_BY_SLUG.is_plugin(deployment.slug) else "tooluniverse",
         }
-        manifest = provider_manifest(deployment)
+        manifest, manifest_problem = provider_manifest_or_problem(deployment)
+        if manifest_problem:
+            # A rejected manifest used to render exactly like no manifest, so
+            # a one-key typo silently took the provider's declared VRAM budget
+            # out of the listing the admission gate reserves from.
+            row["manifest_problem"] = manifest_problem
         if manifest is not None:
             row["manifest"] = {
                 "mode": manifest.mode,
@@ -3015,8 +3036,14 @@ def cmd_remote_list(args: argparse.Namespace) -> None:
             }
         )
 
+    # A contributed provider that was refused is dropped from the table. Saying
+    # so here is the whole difference between a provider that was never
+    # installed and one that is installed and unusable -- without the message
+    # an operator debugs the wrong machine.
+    refused = [{"source": p.source, "reason": p.reason} for p in plugin_problems()]
+
     if args.json:
-        print(json.dumps({"implementations": rows}, indent=2))
+        print(json.dumps({"implementations": rows, "refused": refused}, indent=2))
         return
     for row in rows:
         m = row.get("manifest")
@@ -3025,7 +3052,13 @@ def cmd_remote_list(args: argparse.Namespace) -> None:
         if m:
             budget = "" if m["vram_budget_gb"] is None else f" {m['vram_budget_gb']}GiB"
             tail += f"  {m['env_kind']}/{m['mode']}{budget}  {m['status']}"
+        if row.get("source") == "plugin":
+            tail += "  [plugin]"
         print(f"{row['implementation']:<22} {endpoint:<32} {tail}")
+        if row.get("manifest_problem"):
+            print(f"  manifest rejected: {row['manifest_problem']}")
+    for problem in refused:
+        print(f"  refused: {problem['source']}: {problem['reason']}")
 
 
 def cmd_remote_room(args):

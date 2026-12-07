@@ -25,6 +25,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from . import remote_plugins as _remote_plugins
 from .remote_resident.backend import WARM_ON_START_ENV
 
 
@@ -623,7 +624,33 @@ REMOTE_DEPLOYMENTS = (
     ),
 )
 
-REMOTE_BY_SLUG = {deployment.slug: deployment for deployment in REMOTE_DEPLOYMENTS}
+#: ``slug -> deployment`` for every provider this installation can run: the
+#: catalogue above plus any contributed by other installed packages through the
+#: ``tooluniverse.remote_deployments`` entry-point group.
+#:
+#: Two names, deliberately, because they answer different questions.
+#: ``REMOTE_DEPLOYMENTS`` is what this repository ships -- reviewed here,
+#: covered by this repository's CI, and asserted to an exact size by
+#: ``test_remote_runtime.py``.  ``REMOTE_BY_SLUG`` is what this machine can
+#: serve, which on a GPU host is a superset, and is the right answer for
+#: anything that starts, checks or routes to a provider.  So: a test that
+#: polices the shipped catalogue reads the tuple, and code that serves a
+#: request reads this mapping.  See :mod:`tooluniverse.remote_plugins`.
+REMOTE_BY_SLUG = _remote_plugins.InstalledBySlug(
+    REMOTE_DEPLOYMENTS, deployment_type=RemoteDeployment
+)
+
+
+def installed_deployments() -> tuple[RemoteDeployment, ...]:
+    """Every provider this installation can run, shipped ones first."""
+
+    return (*REMOTE_DEPLOYMENTS, *REMOTE_BY_SLUG.plugins)
+
+
+def plugin_problems() -> tuple[_remote_plugins.PluginProblem, ...]:
+    """Contributed providers that were refused, each with source and reason."""
+
+    return REMOTE_BY_SLUG.problems
 
 
 @dataclass
@@ -1059,27 +1086,74 @@ def _check_provider_credentials(
     }
 
 
+def package_spec(package: str):
+    """``find_spec(package)``, or None -- it raises for a missing PARENT.
+
+    ``importlib.util.find_spec("absent.child")`` does not return None: it
+    raises ``ModuleNotFoundError`` for ``absent``, because finding the child
+    requires importing the parent first.  Only a missing TOP-LEVEL name comes
+    back as None.  Every provider this repository ships sits under
+    ``tooluniverse.remote``, whose parent is always importable, so the
+    difference never showed until a provider arrived from another
+    distribution -- and then it surfaced as a bare ``ModuleNotFoundError``
+    out of a function whose whole contract is to return a value instead.
+    """
+
+    try:
+        return importlib.util.find_spec(package)
+    except Exception:  # noqa: BLE001 - a bad module path is an answer, not a crash
+        return None
+
+
+def provider_manifest_or_problem(deployment: RemoteDeployment):
+    """``(manifest, problem)``: the provider's ``provider.toml``, or why not.
+
+    A provider that declares no manifest and a provider whose manifest is
+    rejected are different situations, and they used to be the same answer.
+    Both came back as ``None``, so ``tu remote list`` printed a row with no
+    manifest fields either way -- and a one-key typo in a ``provider.toml``
+    made that provider's declared ``vram_budget_gb`` disappear with no
+    message anywhere.  That figure is what the admission gate reserves, so
+    the failure mode is a provider admitted as if it were free.
+
+    Measured while adding the entry-point group: four successive malformed
+    manifests (a key in the wrong section, an unknown section, a status
+    outside the enum) each produced an identical silent row.
+
+    ``problem`` is the empty string when there is nothing wrong, including
+    the ordinary case of a provider that has no manifest at all -- that is
+    not a defect, it is the state most of the catalogue was in when this
+    function was written.
+    """
+    try:
+        from tooluniverse.remote_resident import manifest as _m
+    except Exception as exc:  # noqa: BLE001 - a missing TOML parser must not fail a check
+        return None, f"cannot read manifests: {exc!r}"
+    package = ".".join(deployment.module.split(".")[:-1])
+    spec = package_spec(package)
+    if spec is None or not spec.submodule_search_locations:
+        # For a contributed provider this is the common mistake: the
+        # deployment names a module whose package is not installed, so say so
+        # rather than reporting a provider with no manifest.
+        return None, f"{package!r} is not importable, so its manifest cannot be found"
+    path = Path(list(spec.submodule_search_locations)[0]) / _m.MANIFEST_NAME
+    if not path.is_file():
+        return None, ""
+    try:
+        return _m.load(path), ""
+    except Exception as exc:  # noqa: BLE001 - returned, not raised: a bad manifest must not break a listing
+        return None, str(exc)
+
+
 def provider_manifest(deployment: RemoteDeployment):
     """The provider's ``provider.toml``, or None when it declares none yet.
 
     Providers are being moved onto that manifest one at a time; one without it
     is checked exactly as before, so this returns None rather than raising.
+    Callers that can report a malformed manifest should prefer
+    :func:`provider_manifest_or_problem`.
     """
-    try:
-        from tooluniverse.remote_resident import manifest as _m
-    except Exception:  # noqa: BLE001 - a missing TOML parser must not fail a check
-        return None
-    package = ".".join(deployment.module.split(".")[:-1])
-    spec = importlib.util.find_spec(package)
-    if spec is None or not spec.submodule_search_locations:
-        return None
-    path = Path(list(spec.submodule_search_locations)[0]) / _m.MANIFEST_NAME
-    if not path.is_file():
-        return None
-    try:
-        return _m.load(path)
-    except Exception:  # noqa: BLE001 - reported by the caller as a named problem
-        return None
+    return provider_manifest_or_problem(deployment)[0]
 
 
 _MODEL_ENV_PROBE = """
@@ -1288,7 +1362,7 @@ def check_environment(
     # environment, so `boltz` on PATH and a working CUDA tensor are properties
     # of THAT interpreter, not of the one serving MCP. Checking them here would
     # fail a deployment that is separated exactly as the manifest asks.
-    manifest = provider_manifest(deployment)
+    manifest, manifest_problem = provider_manifest_or_problem(deployment)
     model_env: dict[str, Any] | None = None
     weights: dict[str, Any] | None = None
     if manifest is not None:
@@ -1344,6 +1418,11 @@ def check_environment(
                 "path": str(manifest.path),
             }
         ),
+        # A manifest this host REJECTED is not the same as a provider that
+        # declares none, and reporting both as `"manifest": null` hid a typo
+        # that silently removed a declared vram_budget_gb -- the figure the
+        # admission gate reserves from.
+        "manifest_problem": manifest_problem,
         "weights": weights,
         "model_environment": model_env,
         "python": provider_python,
