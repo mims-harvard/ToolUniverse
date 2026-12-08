@@ -16,15 +16,16 @@ def _model_family(model_id: str) -> str:
 
 
 def is_reasoning_model(model_id: str) -> bool:
-    """True for OpenAI "reasoning" model families (o1/o3/o4/gpt-5 and their
-    variants, e.g. "o4-mini", "gpt-5-mini"). These models only support the
-    default temperature (reject any explicit value with a 400 error) and
-    take `max_completion_tokens` instead of `max_tokens`. Single source of
-    truth for both restrictions so the two checks can't drift out of sync
-    the way they previously did (temperature normalization was missing
-    "gpt-5" even though token-limit routing already had it).
+    """True for OpenAI "reasoning" model families (o1/o3/o4/gpt-5/gpt-6 and
+    their variants, e.g. "o4-mini", "gpt-5-mini", "gpt-6.2-sol"). These
+    models only support the default temperature (reject any explicit value
+    with a 400 error) and take `max_completion_tokens` instead of
+    `max_tokens`. Single source of truth for both restrictions so the two
+    checks can't drift out of sync the way they previously did (temperature
+    normalization was missing "gpt-5" even though token-limit routing
+    already had it).
     """
-    return _model_family(model_id).startswith(("gpt-5", "o1", "o3", "o4"))
+    return _model_family(model_id).startswith(("gpt-5", "gpt-6", "o1", "o3", "o4"))
 
 
 class BaseLLMClient:
@@ -198,7 +199,7 @@ class AzureOpenAIClient(BaseLLMClient):
     def _normalize_temperature(
         self, model_id: str, temperature: Optional[float]
     ) -> Optional[float]:
-        # Reasoning-style models (o-series and gpt-5 family) only support
+        # Reasoning-style models (o-series and gpt-5/gpt-6 families) only support
         # the default temperature (1) and reject any explicit value with a
         # 400 error. self._model_id defaults to "gpt-5" (see AgenticTool),
         # so is_reasoning_model() previously missing "gpt-5" meant this
