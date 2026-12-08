@@ -699,6 +699,7 @@ STATIC_LAZY_REGISTRY = {
     "RNAcentralSearchTool": "rnacentral_tool",
     "ROCAnalysisTool": "roc_analysis_tool",
     "RXNChemistryTool": "rxn_chemistry_tool",
+    "RatGTExTool": "ratgtex_tool",
     "Re3DataTool": "re3data_tool",
     "ReMapRESTTool": "remap_tool",
     "ReactomeAnalysisTool": "reactome_analysis_tool",

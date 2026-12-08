@@ -57,9 +57,7 @@ default_tool_files = {
     # UNICEF Data Warehouse (SDMX) - global child/maternal health statistics
     "unicef_sdmx": os.path.join(current_dir, "data", "unicef_sdmx_tools.json"),
     # L1000FWD lookup - signature gene content and drug->pert_id resolution
-    "l1000fwd_lookup": os.path.join(
-        current_dir, "data", "l1000fwd_lookup_tools.json"
-    ),
+    "l1000fwd_lookup": os.path.join(current_dir, "data", "l1000fwd_lookup_tools.json"),
     # CORUM - curated experimental mammalian protein complexes
     "corum": os.path.join(current_dir, "data", "corum_tools.json"),
     # hu.MAP 3.0 - proteome-wide predicted human protein complexes
@@ -1612,6 +1610,7 @@ default_tool_files = {
     "iedb_prediction": os.path.join(current_dir, "data", "iedb_prediction_tools.json"),
     # RGD - Rat Genome Database (gene info, disease/phenotype annotations, orthologs)
     "rgd": os.path.join(current_dir, "data", "rgd_tools.json"),
+    "ratgtex": os.path.join(current_dir, "data", "ratgtex_tools.json"),
     # T3DB - Toxin and Toxin-Target Database (toxin info, targets, health effects)
     "t3db": os.path.join(current_dir, "data", "t3db_tools.json"),
     # Scientific Calculators - DNA translation, molecular formula, equilibrium, enzyme kinetics, statistics
