@@ -32,6 +32,15 @@ ToolUniverse is a unified ecosystem that transforms any large language model (LL
 
 With its **AI-Tool Interaction Protocol**, ToolUniverse provides a common interface for seamless communication between LLMs and tools, ensuring compatibility across platforms such as GPT, Claude, Gemini, and open-source models.
 
+.. admonition:: Published in Nature Methods
+
+   Gao, S., Zhu, R., Sui, P. et al. ToolUniverse: an open platform for democratizing AI scientists.
+   *Nature Methods* (2026). Published online December 7, 2026.
+
+   `Read the paper <https://www.nature.com/articles/s41592-026-03412-3>`_ ·
+   `Read via SharedIt <https://rdcu.be/MM3xHCtmb6Pa>`_ ·
+   `Get the BibTeX <https://github.com/mims-harvard/ToolUniverse#citation>`_
+
 Get Started
 -----------
 
