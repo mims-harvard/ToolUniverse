@@ -621,6 +621,7 @@
   "Epidemiology_nnt": "6d4ec57e3c9662c21b91c999283e77f3",
   "Epidemiology_r0_herd": "263a65cd218797dd0bc302f629da75af",
   "Epidemiology_vaccine_coverage": "74f310e5162d31661f117511db86d016",
+  "Epidemiology_yll": "ada4a9d25f5a3ee6428174b56ff635e3",
   "EquilibriumSolver_calculate": "29b676bb49a1139dd027603eec0b4e6a",
   "EuroPMCAnnot_get_annotations_by_type": "919dbac39e7068ce0a44444346d09798",
   "EuroPMCAnnot_get_article_annotations": "feffff90cc1d92adfdcc9100492494d8",
