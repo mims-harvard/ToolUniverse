@@ -1,7 +1,7 @@
 # <img src="docs/_static/logo.png" alt="ToolUniverse Logo" height="28" style="vertical-align: middle; margin-right: 8px;" /> ToolUniverse: Democratizing AI scientists
 
 [![Documentation](https://img.shields.io/badge/Documentation-Available-green)](https://zitniklab.hms.harvard.edu/ToolUniverse/)
-[![Paper](https://img.shields.io/badge/Paper-Arxiv-blue)](https://arxiv.org/abs/2509.23426)
+[![Paper](https://img.shields.io/badge/Paper-Nature%20Methods-blue)](https://www.nature.com/articles/s41592-026-03412-3)
 [![PyPI version](https://badge.fury.io/py/tooluniverse.svg)](https://badge.fury.io/py/tooluniverse)
 [![MCP Registry](https://img.shields.io/badge/MCP_Registry-Listed-blue)](https://registry.modelcontextprotocol.io)
 [![Website](https://img.shields.io/badge/Website-aiscientist.tools-blue)](https://aiscientist.tools)
@@ -12,6 +12,10 @@
 [![PyPI Downloads](https://static.pepy.tech/personalized-badge/tooluniverse?period=total&units=INTERNATIONAL_SYSTEM&left_color=BLACK&right_color=BLACK&left_text=downloads)](https://pepy.tech/projects/tooluniverse)
 
 [//]: # (mcp-name: io.github.mims-harvard/tooluniverse)
+
+**Published in Nature Methods** · December 7, 2026
+
+[ToolUniverse: an open platform for democratizing AI scientists](https://www.nature.com/articles/s41592-026-03412-3) · [Read via SharedIt](https://rdcu.be/MM3xHCtmb6Pa)
 
 ## Install
 
@@ -155,14 +159,28 @@ https://github.com/mims-harvard/ToolUniverse/blob/main/PRIVACY.md
 
 ## Citation
 
-```
-@article{gao2025democratizingaiscientistsusing,
-      title={Democratizing AI scientists using ToolUniverse}, 
-      author={Shanghua Gao and Richard Zhu and Pengwei Sui and Zhenglun Kong and Sufian Aldogom and Yepeng Huang and Ayush Noori and Reza Shamji and Krishna Parvataneni and Theodoros Tsiligkaridis and Marinka Zitnik},
-      year={2025},
-      eprint={2509.23426},
-      archivePrefix={arXiv},
-      primaryClass={cs.AI},
-      url={https://arxiv.org/abs/2509.23426}, 
+If you use ToolUniverse in your research, please cite the published paper.
+
+Gao, S., Zhu, R., Sui, P. et al. ToolUniverse: an open platform for democratizing AI scientists. *Nature Methods* (2026). [doi:10.1038/s41592-026-03412-3](https://doi.org/10.1038/s41592-026-03412-3)
+
+```bibtex
+@article{gao2026tooluniverse,
+  title = {{ToolUniverse}: an open platform for democratizing {AI} scientists},
+  author = {Gao, Shanghua and
+            Zhu, Richard and
+            Sui, Pengwei and
+            Kong, Zhenglun and
+            Aldogom, Sufian and
+            Huang, Yepeng and
+            Noori, Ayush and
+            Shamji, Reza Munaf Abdulrasul Velji and
+            Parvataneni, Krishna and
+            Tsiligkaridis, Theodoros and
+            Zitnik, Marinka},
+  journal = {Nature Methods},
+  year = {2026},
+  month = dec,
+  doi = {10.1038/s41592-026-03412-3},
+  url = {https://doi.org/10.1038/s41592-026-03412-3}
 }
 ```
