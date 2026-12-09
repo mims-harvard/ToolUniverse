@@ -250,7 +250,7 @@ def test_every_tool_that_takes_the_route_says_when_to_pass_it():
         if "route" in t["parameter"]["properties"]
         and t["name"] != "FDA_get_drug_names_by_route"
     ]
-    assert len(routed) == 79
+    assert len(routed) == 80
     for tool in routed:
         description = tool["description"]
         assert "Pass 'route' whenever the product's form is known" in description, (

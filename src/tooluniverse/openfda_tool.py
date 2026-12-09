@@ -2876,7 +2876,7 @@ def _default_label_window(result, arguments, window=DEFAULT_LABEL_WINDOW):
                 filter_note = (
                     f"Excluded all {n_combo} multi-ingredient combination-product label(s) ({'; '.join(examples)}) "
                     f"from {len(rows)} matched records for single-ingredient query '{drug_name}' to avoid attributing "
-                    f"co-ingredient risks to '{drug_name}'. Use FDA_search_label_text or a clinical reference for "
+                    f"co-ingredient risks to '{drug_name}'. Use FDA_get_drug_label_info_by_field_value or a clinical reference for "
                     f"single-ingredient '{drug_name}'."
                 )
             elif n_unrel > 0 and not _fix5_is_class_query(q):
@@ -2891,7 +2891,7 @@ def _default_label_window(result, arguments, window=DEFAULT_LABEL_WINDOW):
                 unrelated_excluded = n_unrel
                 filter_note = (
                     f"Excluded all {n_unrel} label(s) for unrelated/excipient products ({'; '.join(examples)}) "
-                    f"that did not match '{drug_name}' as an active product. Use FDA_search_label_text or a "
+                    f"that did not match '{drug_name}' as an active product. Use FDA_get_drug_label_info_by_field_value or a "
                     f"clinical reference for '{drug_name}'."
                 )
             else:
@@ -2902,12 +2902,15 @@ def _default_label_window(result, arguments, window=DEFAULT_LABEL_WINDOW):
         deduped, dedup_removed = _fix5_dedup_rows(filtered)
         shown_rows = _fix5_route_diverse_slice(deduped, window)
 
-        # Preserve unmodified pass-through when <= window AND nothing was filtered or deduplicated
+        # Preserve unmodified pass-through for a small result (<= window) that was
+        # not filtered. Exact-name hits are returned untouched even when byte-identical
+        # manufacturer rows are present: the caller asked for this specific drug and
+        # result_count/meta.total must reconcile, so dedupe is reserved for the larger
+        # (broadened or over-window) results where the prefix is a real risk.
         if (
             len(rows) <= window
             and not combo_excluded
             and not unrelated_excluded
-            and not dedup_removed
             and filter_note is None
         ):
             return result
@@ -2942,6 +2945,11 @@ def _default_label_window(result, arguments, window=DEFAULT_LABEL_WINDOW):
             or unrelated_excluded
             or dedup_removed
         ):
+            route_hint = (
+                " When the product's form is known, call again with route to narrow to one route."
+                if len(routes) > 1
+                else ""
+            )
             out["label_window_note"] = (
                 f"Showing {len(shown_rows)} unique single-ingredient/matched label(s) selected across "
                 f"{len(rows)} matched records (excluded {combo_excluded} combination-product, "
@@ -2949,6 +2957,7 @@ def _default_label_window(result, arguments, window=DEFAULT_LABEL_WINDOW):
                 f"Routes among all matched labels: "
                 + ", ".join(f"{k} {v}" for k, v in routes.items())
                 + ". To inspect additional labels, call again with limit (up to 100) and skip."
+                + route_hint
             )
         return out
     except Exception:
