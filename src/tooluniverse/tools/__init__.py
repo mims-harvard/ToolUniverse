@@ -1,7 +1,7 @@
 """
 ToolUniverse Tools
 
-Type-safe Python interface to 3040 scientific tools.
+Type-safe Python interface to 3048 scientific tools.
 Each tool is in its own module for minimal import overhead.
 
 Usage:
@@ -2506,6 +2506,14 @@ from .ROR_match_affiliation import ROR_match_affiliation
 from .ROR_search_organizations import ROR_search_organizations
 from .RXNChemistry_predict_reaction import RXNChemistry_predict_reaction
 from .RXNChemistry_predict_retrosynthesis import RXNChemistry_predict_retrosynthesis
+from .RatGTEx_get_expression_summary import RatGTEx_get_expression_summary
+from .RatGTEx_get_gene import RatGTEx_get_gene
+from .RatGTEx_get_gene_expression import RatGTEx_get_gene_expression
+from .RatGTEx_get_independent_eqtls import RatGTEx_get_independent_eqtls
+from .RatGTEx_get_independent_xqtls import RatGTEx_get_independent_xqtls
+from .RatGTEx_get_metadata import RatGTEx_get_metadata
+from .RatGTEx_get_significant_cis_eqtls import RatGTEx_get_significant_cis_eqtls
+from .RatGTEx_list_tissues import RatGTEx_list_tissues
 from .ReMap_get_peaks_in_region import ReMap_get_peaks_in_region
 from .ReMap_get_transcription_factor_binding import (
     ReMap_get_transcription_factor_binding,
@@ -5666,6 +5674,14 @@ __all__ = [
     "ROR_search_organizations",
     "RXNChemistry_predict_reaction",
     "RXNChemistry_predict_retrosynthesis",
+    "RatGTEx_get_expression_summary",
+    "RatGTEx_get_gene",
+    "RatGTEx_get_gene_expression",
+    "RatGTEx_get_independent_eqtls",
+    "RatGTEx_get_independent_xqtls",
+    "RatGTEx_get_metadata",
+    "RatGTEx_get_significant_cis_eqtls",
+    "RatGTEx_list_tissues",
     "ReMap_get_peaks_in_region",
     "ReMap_get_transcription_factor_binding",
     "ReMap_list_datasets_for_target",

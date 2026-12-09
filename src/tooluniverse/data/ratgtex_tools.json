@@ -1,0 +1,904 @@
+[
+  {
+    "type": "RatGTExTool",
+    "name": "RatGTEx_get_metadata",
+    "description": "Get the public RatGTEx release metadata, rat reference assembly, tissue IDs, RNA modalities, and query limits. Use this before choosing tissue filters or interpreting genomic coordinates.",
+    "parameter": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "fields": {
+      "endpoint": "https://ratgtex.org/api/v4/metadata",
+      "method": "GET"
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "status",
+            "data"
+          ],
+          "properties": {
+            "status": {
+              "const": "success"
+            },
+            "data": {
+              "type": "object",
+              "properties": {
+                "dataRelease": {
+                  "type": "string"
+                },
+                "genomeAssembly": {
+                  "type": "string"
+                },
+                "species": {
+                  "type": "string"
+                },
+                "tissueIds": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "modalities": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "limits": {
+                  "type": "object"
+                }
+              },
+              "required": [
+                "dataRelease",
+                "genomeAssembly",
+                "species",
+                "tissueIds",
+                "modalities",
+                "limits"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "status",
+            "error"
+          ],
+          "properties": {
+            "status": {
+              "const": "error"
+            },
+            "error": {
+              "type": "string"
+            },
+            "status_code": {
+              "type": "integer"
+            }
+          }
+        }
+      ]
+    },
+    "test_examples": [
+      {}
+    ]
+  },
+  {
+    "type": "RatGTExTool",
+    "name": "RatGTEx_list_tissues",
+    "description": "List tissues in the public RatGTEx v4 release with RNA-seq and genotyped sample counts and the numbers of expressed genes and eGenes. Returns tissue IDs for expression and QTL filters.",
+    "parameter": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "fields": {
+      "endpoint": "https://ratgtex.org/api/v4/tissueInfo",
+      "method": "GET"
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "status",
+            "data"
+          ],
+          "properties": {
+            "status": {
+              "const": "success"
+            },
+            "data": {
+              "type": "object",
+              "properties": {
+                "tissueInfo": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                }
+              },
+              "required": [
+                "tissueInfo"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "status",
+            "error"
+          ],
+          "properties": {
+            "status": {
+              "const": "error"
+            },
+            "error": {
+              "type": "string"
+            },
+            "status_code": {
+              "type": "integer"
+            }
+          }
+        }
+      ]
+    },
+    "test_examples": [
+      {}
+    ]
+  },
+  {
+    "type": "RatGTExTool",
+    "name": "RatGTEx_get_gene",
+    "description": "Resolve rat gene symbols or RatGTEx annotation IDs to gene records and tissue-level QTL availability. Returns chromosome, strand and GRCr8 gene coordinates, plus a list of unresolved identifiers.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "gene_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[^,\\s]+$"
+          },
+          "minItems": 1,
+          "maxItems": 500,
+          "description": "Rat gene symbols or RatGTEx annotation IDs, such as Eno1 and Cd300lf."
+        }
+      },
+      "required": [
+        "gene_ids"
+      ],
+      "additionalProperties": false
+    },
+    "fields": {
+      "endpoint": "https://ratgtex.org/api/v4/gene",
+      "method": "GET",
+      "param_mapping": {
+        "gene_ids": "geneId"
+      }
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "status",
+            "data"
+          ],
+          "properties": {
+            "status": {
+              "const": "success"
+            },
+            "data": {
+              "type": "object",
+              "properties": {
+                "gene": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                },
+                "notFound": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Requested gene identifiers that did not resolve."
+                }
+              },
+              "required": [
+                "gene",
+                "notFound"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "status",
+            "error"
+          ],
+          "properties": {
+            "status": {
+              "const": "error"
+            },
+            "error": {
+              "type": "string"
+            },
+            "status_code": {
+              "type": "integer"
+            }
+          }
+        }
+      ]
+    },
+    "test_examples": [
+      {
+        "gene_ids": [
+          "Eno1",
+          "Cd300lf"
+        ]
+      }
+    ]
+  },
+  {
+    "type": "RatGTExTool",
+    "name": "RatGTEx_get_expression_summary",
+    "description": "Summarize rat gene expression by tissue in RatGTEx v4. Returns sample counts, means, medians, quartiles and ranges on the TPM or normalized scale. Use for compact cross-tissue comparison.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "gene_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[^,\\s]+$"
+          },
+          "minItems": 1,
+          "maxItems": 10,
+          "description": "Rat gene symbols or RatGTEx annotation IDs, such as Eno1."
+        },
+        "tissue_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[^,\\s]+$"
+          },
+          "minItems": 1,
+          "maxItems": 100,
+          "description": "RatGTEx tissue IDs, such as Liver or Brain. Omit to include all tissues."
+        },
+        "expression_scale": {
+          "type": "string",
+          "enum": [
+            "tpm",
+            "normalized"
+          ],
+          "default": "tpm",
+          "description": "Expression scale. TPM is transcripts per million. The normalized scale is used for QTL mapping."
+        }
+      },
+      "required": [
+        "gene_ids"
+      ],
+      "additionalProperties": false
+    },
+    "fields": {
+      "endpoint": "https://ratgtex.org/api/v4/expressionSummary",
+      "method": "GET",
+      "param_mapping": {
+        "gene_ids": "geneId",
+        "tissue_ids": "tissueId",
+        "expression_scale": "expressionScale"
+      }
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "status",
+            "data"
+          ],
+          "properties": {
+            "status": {
+              "const": "success"
+            },
+            "data": {
+              "type": "object",
+              "properties": {
+                "expressionSummary": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                },
+                "notFound": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Requested gene identifiers that did not resolve."
+                }
+              },
+              "required": [
+                "expressionSummary",
+                "notFound"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "status",
+            "error"
+          ],
+          "properties": {
+            "status": {
+              "const": "error"
+            },
+            "error": {
+              "type": "string"
+            },
+            "status_code": {
+              "type": "integer"
+            }
+          }
+        }
+      ]
+    },
+    "test_examples": [
+      {
+        "gene_ids": [
+          "Eno1"
+        ],
+        "tissue_ids": [
+          "Liver",
+          "Brain"
+        ]
+      }
+    ]
+  },
+  {
+    "type": "RatGTExTool",
+    "name": "RatGTEx_get_gene_expression",
+    "description": "Get public RatGTEx v4 per-sample expression vectors for selected rat genes and tissues. Choose TPM or normalized values and optionally include sample IDs aligned to the expression vector.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "gene_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[^,\\s]+$"
+          },
+          "minItems": 1,
+          "maxItems": 10,
+          "description": "Rat gene symbols or RatGTEx annotation IDs, such as Eno1."
+        },
+        "tissue_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[^,\\s]+$"
+          },
+          "minItems": 1,
+          "maxItems": 100,
+          "description": "RatGTEx tissue IDs, such as Liver or Brain. Omit to include all tissues."
+        },
+        "expression_scale": {
+          "type": "string",
+          "enum": [
+            "tpm",
+            "normalized"
+          ],
+          "default": "tpm",
+          "description": "Expression scale. TPM is transcripts per million. The normalized scale is used for QTL mapping."
+        },
+        "include_sample_ids": {
+          "type": "boolean",
+          "default": false,
+          "description": "Include public RatGTEx sample identifiers in expression-vector order."
+        }
+      },
+      "required": [
+        "gene_ids"
+      ],
+      "additionalProperties": false
+    },
+    "fields": {
+      "endpoint": "https://ratgtex.org/api/v4/geneExpression",
+      "method": "GET",
+      "param_mapping": {
+        "gene_ids": "geneId",
+        "tissue_ids": "tissueId",
+        "expression_scale": "expressionScale",
+        "include_sample_ids": "includeSampleIds"
+      }
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "status",
+            "data"
+          ],
+          "properties": {
+            "status": {
+              "const": "success"
+            },
+            "data": {
+              "type": "object",
+              "properties": {
+                "geneExpression": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                },
+                "notFound": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Requested gene identifiers that did not resolve."
+                }
+              },
+              "required": [
+                "geneExpression",
+                "notFound"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "status",
+            "error"
+          ],
+          "properties": {
+            "status": {
+              "const": "error"
+            },
+            "error": {
+              "type": "string"
+            },
+            "status_code": {
+              "type": "integer"
+            }
+          }
+        }
+      ]
+    },
+    "test_examples": [
+      {
+        "gene_ids": [
+          "Eno1"
+        ],
+        "tissue_ids": [
+          "Liver"
+        ],
+        "include_sample_ids": true
+      }
+    ]
+  },
+  {
+    "type": "RatGTExTool",
+    "name": "RatGTEx_get_independent_eqtls",
+    "description": "Get conditionally independent cis-eQTLs for a rat gene in RatGTEx v4. Returns GRCr8 variants with tissue, effect estimates, p-values and rank, plus pagination for the matching rows.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "gene_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[^,\\s]+$",
+          "description": "Rat gene symbol or RatGTEx annotation ID, such as Cd300lf."
+        },
+        "tissue_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[^,\\s]+$"
+          },
+          "minItems": 1,
+          "maxItems": 100,
+          "description": "RatGTEx tissue IDs, such as Liver or Brain. Omit to include all tissues."
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000,
+          "default": 100,
+          "description": "Maximum number of rows per page."
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000,
+          "default": 0,
+          "description": "Number of rows to skip. Advance by the number of rows returned while more remain."
+        }
+      },
+      "required": [
+        "gene_id"
+      ],
+      "additionalProperties": false
+    },
+    "fields": {
+      "endpoint": "https://ratgtex.org/api/v4/eqtl",
+      "method": "GET",
+      "param_mapping": {
+        "gene_id": "geneId",
+        "tissue_ids": "tissueId"
+      }
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "status",
+            "data"
+          ],
+          "properties": {
+            "status": {
+              "const": "success"
+            },
+            "data": {
+              "type": "object",
+              "properties": {
+                "eqtl": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                },
+                "pagination": {
+                  "type": "object",
+                  "required": [
+                    "total",
+                    "offset",
+                    "limit"
+                  ],
+                  "properties": {
+                    "total": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "offset": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "limit": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                }
+              },
+              "required": [
+                "eqtl",
+                "pagination"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "status",
+            "error"
+          ],
+          "properties": {
+            "status": {
+              "const": "error"
+            },
+            "error": {
+              "type": "string"
+            },
+            "status_code": {
+              "type": "integer"
+            }
+          }
+        }
+      ]
+    },
+    "test_examples": [
+      {
+        "gene_id": "Cd300lf",
+        "limit": 2
+      }
+    ]
+  },
+  {
+    "type": "RatGTExTool",
+    "name": "RatGTEx_get_significant_cis_eqtls",
+    "description": "Get significant single-tissue cis-eQTL variant–gene pairs for a rat gene in RatGTEx v4. Use tissue IDs to narrow results. Returns variant positions, p-values, effect estimates and pagination.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "gene_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[^,\\s]+$",
+          "description": "Rat gene symbol or RatGTEx annotation ID, such as Cd300lf."
+        },
+        "tissue_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[^,\\s]+$"
+          },
+          "minItems": 1,
+          "maxItems": 100,
+          "description": "RatGTEx tissue IDs, such as Liver or Brain. Omit to include all tissues."
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000,
+          "default": 100,
+          "description": "Maximum number of rows per page."
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000,
+          "default": 0,
+          "description": "Number of rows to skip. Advance by the number of rows returned while more remain."
+        }
+      },
+      "required": [
+        "gene_id"
+      ],
+      "additionalProperties": false
+    },
+    "fields": {
+      "endpoint": "https://ratgtex.org/api/v4/significantCisEqtls",
+      "method": "GET",
+      "param_mapping": {
+        "gene_id": "geneId",
+        "tissue_ids": "tissueId"
+      }
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "status",
+            "data"
+          ],
+          "properties": {
+            "status": {
+              "const": "success"
+            },
+            "data": {
+              "type": "object",
+              "properties": {
+                "significantCisEqtls": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                },
+                "pagination": {
+                  "type": "object",
+                  "required": [
+                    "total",
+                    "offset",
+                    "limit"
+                  ],
+                  "properties": {
+                    "total": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "offset": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "limit": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                }
+              },
+              "required": [
+                "significantCisEqtls",
+                "pagination"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "status",
+            "error"
+          ],
+          "properties": {
+            "status": {
+              "const": "error"
+            },
+            "error": {
+              "type": "string"
+            },
+            "status_code": {
+              "type": "integer"
+            }
+          }
+        }
+      ]
+    },
+    "test_examples": [
+      {
+        "gene_id": "Cd300lf",
+        "limit": 2
+      }
+    ]
+  },
+  {
+    "type": "RatGTExTool",
+    "name": "RatGTEx_get_independent_xqtls",
+    "description": "Get conditionally independent cis-xQTLs for a rat gene in RatGTEx v4. Filter by RNA modality, such as splicing or isoforms. Returns tissue, phenotype, variant, effect and pagination data.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "gene_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[^,\\s]+$",
+          "description": "Rat gene symbol or RatGTEx annotation ID, such as Cd300lf."
+        },
+        "tissue_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[^,\\s]+$"
+          },
+          "minItems": 1,
+          "maxItems": 100,
+          "description": "RatGTEx tissue IDs, such as Liver or Brain. Omit to include all tissues."
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000,
+          "default": 100,
+          "description": "Maximum number of rows per page."
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000,
+          "default": 0,
+          "description": "Number of rows to skip. Advance by the number of rows returned while more remain."
+        },
+        "modality": {
+          "type": "string",
+          "enum": [
+            "expression",
+            "isoforms",
+            "splicing",
+            "alt_TSS",
+            "alt_polyA",
+            "stability"
+          ],
+          "description": "RNA modality. Omit to include all modalities."
+        }
+      },
+      "required": [
+        "gene_id"
+      ],
+      "additionalProperties": false
+    },
+    "fields": {
+      "endpoint": "https://ratgtex.org/api/v4/xqtl",
+      "method": "GET",
+      "param_mapping": {
+        "gene_id": "geneId",
+        "tissue_ids": "tissueId"
+      }
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "status",
+            "data"
+          ],
+          "properties": {
+            "status": {
+              "const": "success"
+            },
+            "data": {
+              "type": "object",
+              "properties": {
+                "xqtl": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                },
+                "pagination": {
+                  "type": "object",
+                  "required": [
+                    "total",
+                    "offset",
+                    "limit"
+                  ],
+                  "properties": {
+                    "total": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "offset": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "limit": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                }
+              },
+              "required": [
+                "xqtl",
+                "pagination"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "status",
+            "error"
+          ],
+          "properties": {
+            "status": {
+              "const": "error"
+            },
+            "error": {
+              "type": "string"
+            },
+            "status_code": {
+              "type": "integer"
+            }
+          }
+        }
+      ]
+    },
+    "test_examples": [
+      {
+        "gene_id": "Cd300lf",
+        "modality": "splicing",
+        "limit": 2
+      }
+    ]
+  }
+]
