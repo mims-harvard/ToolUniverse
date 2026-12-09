@@ -215,6 +215,7 @@ STATIC_LAZY_REGISTRY = {
     "EFOTool": "efo_tool",
     "EGATool": "ega_tool",
     "ELMTool": "elm_tool",
+    "EMAMedicinesTool": "ema_medicines_tool",
     "EMDBRESTTool": "emdb_tool",
     "EMPIARTool": "empiar_tool",
     "EMoleculesTool": "emolecules_tool",

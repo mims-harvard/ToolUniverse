@@ -81,10 +81,15 @@ _PHYSIOLOGIC_BOUNDS: Dict[str, "tuple[Optional[float], float]"] = {
     "albumin": (None, 30.0),  # g/dL
     "bilirubin": (None, 1000.0),  # mg/dL
     "hdl_cholesterol": (None, 500.0),  # mg/dL
+    "height_cm": (20.0, 280.0),  # cm
     "inr": (None, 100.0),
     "sodium": (50.0, 250.0),  # mmol/L
     "systolic_bp": (None, 400.0),  # mmHg
     "total_cholesterol": (None, 3000.0),  # mg/dL
+    "weight_kg": (
+        0.2,
+        600.0,
+    ),  # kg (covers extreme preterm neonates through severe obesity)
 }
 
 
@@ -780,6 +785,525 @@ def _ascvd(a: Dict[str, Any]) -> Dict[str, Any]:
     return _ok(risk, f"10-year ASCVD risk {risk}% — {band} risk", comp, **extra)
 
 
+def _cockcroft_gault(a: Dict[str, Any]) -> Dict[str, Any]:
+    """Cockcroft-Gault Creatinine Clearance (mL/min) for renal drug dosing (Cockcroft & Gault, 1976).
+
+    When height_cm is supplied, also computes Devine Ideal Body Weight (IBW) and
+    Adjusted Body Weight (AdjBW = IBW + 0.4 * (ABW - IBW) when ABW > 1.2 * IBW)
+    and selects the standard dosing weight (ABW if ABW < IBW, AdjBW if obese
+    ABW > 1.2 * IBW, else IBW), reporting all three CrCl values transparently.
+    """
+    age = _req_number(a, "age", must_exceed=0)
+    weight_kg = _req_number(a, "weight_kg", must_exceed=0)
+    scr = _req_number(a, "creatinine", must_exceed=0)
+    female, sex_note = _resolve_sex(a)
+    height_raw = a.get("height_cm")
+
+    assumptions = []
+    if sex_note:
+        assumptions.append(sex_note)
+    caveats = []
+    if age < 18 or age > 100:
+        caveats.append(
+            f"age={age} is outside the adult validation range (18-100 years) of Cockcroft-Gault; "
+            "use Schwartz (bedside) equation for children or population-specific renal guidance."
+        )
+    if scr < 0.2:
+        caveats.append(
+            f"creatinine={scr} mg/dL is below typical routine assay quantitation limits (0.2 mg/dL) "
+            "and may overestimate CrCl in cachectic or low-muscle-mass patients."
+        )
+    elif scr > 15.0:
+        caveats.append(
+            f"creatinine={scr} mg/dL is unusually high (verify units are mg/dL, not umol/L); "
+            "Cockcroft-Gault is unreliable in unstable AKI or dialysis."
+        )
+
+    sex_factor = 0.85 if female else 1.0
+
+    def _cg(w_kg: float) -> float:
+        return round(((140.0 - age) * w_kg) / (72.0 * scr) * sex_factor, 1)
+
+    crcl_actual = _cg(weight_kg)
+    comp: Dict[str, Any] = {
+        "age": age,
+        "weight_kg": weight_kg,
+        "creatinine": scr,
+        "sex": "female" if female else "male",
+        "crcl_actual_bw": crcl_actual,
+    }
+
+    chosen_crcl = crcl_actual
+    weight_basis = "actual_body_weight"
+
+    if height_raw is not None and str(height_raw).strip() != "":
+        height_cm = _req_number(a, "height_cm", must_exceed=0)
+        height_in = height_cm / 2.54
+        inches_over_60 = max(0.0, height_in - 60.0)
+        ibw = round((45.5 if female else 50.0) + 2.3 * inches_over_60, 1)
+        crcl_ibw = _cg(ibw)
+        comp["height_cm"] = height_cm
+        comp["ibw_kg"] = ibw
+        comp["crcl_ideal_bw"] = crcl_ibw
+
+        if height_in < 60.0:
+            caveats.append(
+                f"height_cm={height_cm} (<152.4 cm / 60 in): Devine IBW formula is clamped at 60 inches."
+            )
+
+        if weight_kg < ibw:
+            chosen_crcl = crcl_actual
+            weight_basis = "actual_body_weight (actual < IBW)"
+        elif weight_kg > 1.2 * ibw:
+            adjbw = round(ibw + 0.4 * (weight_kg - ibw), 1)
+            crcl_adj = _cg(adjbw)
+            comp["adjbw_kg"] = adjbw
+            comp["crcl_adjusted_bw"] = crcl_adj
+            chosen_crcl = crcl_adj
+            weight_basis = "adjusted_body_weight (actual > 120% IBW)"
+        else:
+            chosen_crcl = crcl_ibw
+            weight_basis = "ideal_body_weight"
+    else:
+        assumptions.append(
+            "'height_cm' was not supplied; CrCl was computed using actual body weight. "
+            "Supply height_cm for obese patients to obtain IBW/AdjBW CrCl."
+        )
+
+    comp["weight_basis_used"] = weight_basis
+    if chosen_crcl >= 90:
+        band = "normal/high (>=90 mL/min)"
+    elif chosen_crcl >= 60:
+        band = "mildly reduced (60-89 mL/min)"
+    elif chosen_crcl >= 30:
+        band = "moderately reduced (30-59 mL/min; check renal dose adjustments)"
+    elif chosen_crcl >= 15:
+        band = "severely reduced (15-29 mL/min; renal dose adjustment/avoidance often required)"
+    else:
+        band = "kidney failure (<15 mL/min; check dialysis/renal contraindications)"
+
+    extra: Dict[str, Any] = {"unit": "mL/min"}
+    if caveats:
+        extra["caveats"] = caveats
+    if assumptions:
+        extra["assumptions"] = assumptions
+    return _ok(
+        chosen_crcl,
+        f"Cockcroft-Gault CrCl {chosen_crcl} mL/min ({weight_basis}) — {band}",
+        comp,
+        **extra,
+    )
+
+
+def _weight_bsa_dose(a: Dict[str, Any]) -> Dict[str, Any]:
+    """Pure arithmetic weight-based (dose_per_kg) or Mosteller BSA-based (dose_per_m2) dose calculator.
+
+    Takes only caller-supplied patient anthropometrics, target dose rate, interval,
+    and optional caps; never embeds drug-specific dosing tables.
+    """
+    weight_kg = _req_number(a, "weight_kg", must_exceed=0)
+    interval_hours = _req_number(a, "interval_hours", must_exceed=0)
+    if interval_hours > 720:
+        return {
+            "status": "error",
+            "error": "interval_hours exceeds 720 hours (30 days); verify units are hours.",
+        }
+
+    dpk = a.get("dose_per_kg")
+    dpm2 = a.get("dose_per_m2")
+    has_dpk = dpk is not None and str(dpk).strip() != ""
+    has_dpm2 = dpm2 is not None and str(dpm2).strip() != ""
+    if has_dpk and has_dpm2:
+        return {
+            "status": "error",
+            "error": "Provide either 'dose_per_kg' OR 'dose_per_m2', not both.",
+        }
+    if not has_dpk and not has_dpm2:
+        return {
+            "status": "error",
+            "error": "Provide either 'dose_per_kg' or 'dose_per_m2'.",
+        }
+
+    unit = str(a.get("dose_unit") or "mg").strip() or "mg"
+    doses_per_day = 24.0 / interval_hours
+    comp: Dict[str, Any] = {
+        "weight_kg": weight_kg,
+        "interval_hours": interval_hours,
+        "doses_per_24h": round(doses_per_day, 4),
+        "dose_unit": unit,
+    }
+
+    if has_dpk:
+        rate = _req_number(a, "dose_per_kg", must_exceed=0)
+        raw_single = weight_kg * rate
+        comp["basis"] = "weight_kg"
+        comp["dose_per_kg"] = rate
+    else:
+        height_raw = a.get("height_cm")
+        if height_raw is None or str(height_raw).strip() == "":
+            return {
+                "status": "error",
+                "error": "'height_cm' is required when using 'dose_per_m2' (Mosteller BSA).",
+            }
+        height_cm = _req_number(a, "height_cm", must_exceed=0)
+        rate = _req_number(a, "dose_per_m2", must_exceed=0)
+        bsa = math.sqrt((height_cm * weight_kg) / 3600.0)
+        raw_single = bsa * rate
+        comp["basis"] = "mosteller_bsa_m2"
+        comp["height_cm"] = height_cm
+        comp["bsa_m2"] = round(bsa, 4)
+        comp["dose_per_m2"] = rate
+
+    single = raw_single
+    capped_reasons = []
+    max_single = a.get("max_single_dose")
+    if max_single is not None and str(max_single).strip() != "":
+        cap_s = _req_number(a, "max_single_dose", must_exceed=0)
+        comp["max_single_dose"] = cap_s
+        if single > cap_s:
+            single = cap_s
+            capped_reasons.append(
+                f"single dose capped at max_single_dose ({cap_s} {unit})"
+            )
+
+    daily = single * doses_per_day
+    max_daily = a.get("max_daily_dose")
+    if max_daily is not None and str(max_daily).strip() != "":
+        cap_d = _req_number(a, "max_daily_dose", must_exceed=0)
+        comp["max_daily_dose"] = cap_d
+        if daily > cap_d:
+            daily = cap_d
+            single = daily / doses_per_day
+            capped_reasons.append(
+                f"daily dose capped at max_daily_dose ({cap_d} {unit}/day)"
+            )
+
+    single_r = round(single, 3)
+    daily_r = round(daily, 3)
+    comp["uncapped_single_dose"] = round(raw_single, 3)
+    comp["single_dose"] = single_r
+    comp["total_daily_dose"] = daily_r
+    comp["effective_dose_per_kg_per_dose"] = round(single / weight_kg, 4)
+    comp["effective_dose_per_kg_per_day"] = round(daily / weight_kg, 4)
+    if capped_reasons:
+        comp["caps_applied"] = capped_reasons
+
+    cap_note = f" [{'; '.join(capped_reasons)}]" if capped_reasons else ""
+    interp = (
+        f"Single dose: {single_r} {unit} every {interval_hours:g}h "
+        f"(total {daily_r} {unit}/24h, {comp['effective_dose_per_kg_per_day']} {unit}/kg/day){cap_note}"
+    )
+    return _ok(single_r, interp, comp, unit=unit)
+
+
+# --------------------------------------------------------------------------- #
+# Laboratory / bedside index calculators
+# --------------------------------------------------------------------------- #
+def _fib4(a: Dict[str, Any]) -> Dict[str, Any]:
+    """FIB-4 index for hepatic fibrosis (Sterling 2006).
+
+    FIB-4 = (age x AST) / (platelets x sqrt(ALT)). Pure arithmetic on the
+    caller's own labs.
+    """
+    age = _req_number(a, "age", must_exceed=0)
+    ast = _req_number(a, "ast", must_exceed=0)  # U/L
+    alt = _req_number(a, "alt", must_exceed=0)  # U/L
+    plt = _req_number(a, "platelets", must_exceed=0)  # 10^9/L
+    score = round((age * ast) / (plt * math.sqrt(alt)), 2)
+    if score < 1.45:
+        band = "low probability of advanced fibrosis (<1.45; high negative predictive value for F0-F2)"
+    elif score <= 3.25:
+        band = "indeterminate (1.45-3.25; consider elastography or further staging)"
+    else:
+        band = "high probability of advanced fibrosis (>3.25; F3-F4 likely)"
+    comp = {"age": age, "ast": ast, "alt": alt, "platelets_10e9_L": plt}
+    extra: Dict[str, Any] = {}
+    if age < 35 or age > 65:
+        extra["caveats"] = [
+            f"FIB-4's 1.45/3.25 cutoffs were derived and validated in adults aged 35-65; "
+            f"age {age:g} is outside that range. In patients >65 a higher low-risk cutoff "
+            "(about 2.0) is recommended to preserve specificity."
+        ]
+    return _ok(score, f"FIB-4 {score}: {band}", comp, **extra)
+
+
+def _apri(a: Dict[str, Any]) -> Dict[str, Any]:
+    """AST-to-Platelet Ratio Index for hepatic fibrosis (Wai 2003).
+
+    APRI = (AST / AST_upper_limit_normal) / platelets x 100.
+    """
+    ast = _req_number(a, "ast", must_exceed=0)  # U/L
+    plt = _req_number(a, "platelets", must_exceed=0)  # 10^9/L
+    uln_raw = a.get("ast_upper_limit_normal")
+    uln = (
+        _req_number(a, "ast_upper_limit_normal", must_exceed=0)
+        if uln_raw is not None and str(uln_raw).strip() != ""
+        else 40.0
+    )
+    score = round((ast / uln) / plt * 100, 3)
+    if score < 0.5:
+        band = "significant fibrosis unlikely (<0.5)"
+    elif score <= 1.5:
+        band = "indeterminate (0.5-1.5); >1.0 raises suspicion of cirrhosis"
+    else:
+        band = (
+            "significant fibrosis likely (>1.5); values >2.0 are specific for cirrhosis"
+        )
+    comp = {"ast": ast, "ast_upper_limit_normal": uln, "platelets_10e9_L": plt}
+    extra: Dict[str, Any] = {}
+    if uln_raw is None or str(uln_raw).strip() == "":
+        extra["assumptions"] = [
+            "'ast_upper_limit_normal' was not supplied; the conventional 40 U/L was used. "
+            "Supply your laboratory's AST ULN for an accurate index."
+        ]
+    return _ok(score, f"APRI {score}: {band}", comp, **extra)
+
+
+def _mean_arterial_pressure(a: Dict[str, Any]) -> Dict[str, Any]:
+    """Mean arterial pressure, MAP = (SBP + 2*DBP) / 3."""
+    sbp = _req_number(a, "systolic_bp", must_exceed=0)  # mmHg
+    dbp = _req_number(a, "diastolic_bp", must_exceed=0)  # mmHg
+    if dbp > sbp:
+        return {
+            "status": "error",
+            "error": f"diastolic_bp ({dbp:g}) cannot exceed systolic_bp ({sbp:g}); check the values.",
+        }
+    m = round((sbp + 2 * dbp) / 3.0, 1)
+    if m < 65:
+        band = "below 65 mmHg — commonly used threshold for inadequate organ perfusion"
+    elif m <= 100:
+        band = "within the usual 65-100 mmHg range"
+    else:
+        band = "above 100 mmHg"
+    return _ok(
+        m,
+        f"Mean arterial pressure {m} mmHg — {band}",
+        {"systolic_bp": sbp, "diastolic_bp": dbp},
+        unit="mmHg",
+    )
+
+
+def _corrected_calcium(a: Dict[str, Any]) -> Dict[str, Any]:
+    """Albumin-corrected total calcium (Payne 1973), in mg/dL.
+
+    corrected_Ca = measured_Ca + 0.8 * (4.0 - albumin). Assumes calcium in
+    mg/dL and albumin in g/dL.
+    """
+    ca = _req_number(a, "calcium", must_exceed=0)  # mg/dL (total)
+    alb = _req_number(a, "albumin", must_exceed=0)  # g/dL
+    corr = round(ca + 0.8 * (4.0 - alb), 2)
+    if corr < 8.5:
+        band = "below the usual reference range (<8.5 mg/dL): hypocalcemia"
+    elif corr <= 10.5:
+        band = "within the usual reference range (8.5-10.5 mg/dL)"
+    else:
+        band = "above the usual reference range (>10.5 mg/dL): hypercalcemia"
+    return _ok(
+        corr,
+        f"Albumin-corrected calcium {corr} mg/dL — {band}",
+        {"measured_calcium": ca, "albumin": alb, "normal_albumin_assumed": 4.0},
+        unit="mg/dL",
+        caveats=[
+            "The albumin-correction formula is an approximation; where calcium status "
+            "is clinically important, measure ionized calcium directly."
+        ],
+    )
+
+
+def _anion_gap(a: Dict[str, Any]) -> Dict[str, Any]:
+    """Serum anion gap = Na - (Cl + HCO3), with optional albumin correction."""
+    na = _req_number(a, "sodium", must_exceed=0)  # mmol/L
+    cl = _req_number(a, "chloride", must_exceed=0)  # mmol/L
+    hco3 = _req_number(a, "bicarbonate", must_exceed=0)  # mmol/L
+    ag = round(na - (cl + hco3), 1)
+    comp: Dict[str, Any] = {"sodium": na, "chloride": cl, "bicarbonate": hco3}
+    score = ag
+    alb_raw = a.get("albumin")
+    corrected = None
+    if alb_raw is not None and str(alb_raw).strip() != "":
+        alb = _req_number(a, "albumin", must_exceed=0)
+        corrected = round(ag + 2.5 * (4.0 - alb), 1)
+        comp["albumin"] = alb
+        comp["anion_gap_uncorrected"] = ag
+        comp["anion_gap_albumin_corrected"] = corrected
+        score = corrected
+    judged = corrected if corrected is not None else ag
+    if judged > 12:
+        band = "elevated (>12 mmol/L): high-anion-gap metabolic acidosis if acidemic (e.g. lactate, ketones, toxins, uremia)"
+    elif judged < 8:
+        band = (
+            "low (<8 mmol/L): consider hypoalbuminemia, paraproteinemia, or lab error"
+        )
+    else:
+        band = "within the usual 8-12 mmol/L range (reference range is lab-specific)"
+    label = "Albumin-corrected anion gap" if corrected is not None else "Anion gap"
+    return _ok(score, f"{label} {score} mmol/L — {band}", comp, unit="mmol/L")
+
+
+def _fena(a: Dict[str, Any]) -> Dict[str, Any]:
+    """Fractional excretion of sodium (FENa), percent.
+
+    FENa = (urine_Na * plasma_Cr) / (plasma_Na * urine_Cr) * 100.
+    """
+    una = _req_number(a, "urine_sodium", must_exceed=0)  # mmol/L
+    pna = _req_number(a, "plasma_sodium", must_exceed=0)  # mmol/L
+    ucr = _req_number(a, "urine_creatinine", must_exceed=0)  # mg/dL
+    pcr = _req_number(a, "plasma_creatinine", must_exceed=0)  # mg/dL
+    fena = round((una * pcr) / (pna * ucr) * 100, 2)
+    if fena < 1:
+        band = (
+            "<1%: pattern consistent with pre-renal azotemia (sodium avidly retained)"
+        )
+    elif fena <= 2:
+        band = "1-2%: indeterminate"
+    else:
+        band = ">2%: pattern consistent with intrinsic renal failure / acute tubular necrosis"
+    return _ok(
+        fena,
+        f"FENa {fena}% — {band}",
+        {
+            "urine_sodium": una,
+            "plasma_sodium": pna,
+            "urine_creatinine": ucr,
+            "plasma_creatinine": pcr,
+        },
+        unit="percent",
+        caveats=[
+            "FENa is interpretable only in oliguric acute kidney injury and is confounded by "
+            "diuretics and chronic kidney disease; if the patient is on a diuretic, use the "
+            "fractional excretion of urea instead."
+        ],
+    )
+
+
+def _qtc(a: Dict[str, Any]) -> Dict[str, Any]:
+    """Heart-rate-corrected QT interval (Bazett and Fridericia), in ms.
+
+    RR (s) = 60 / heart_rate. Bazett: QT / sqrt(RR). Fridericia: QT / RR**(1/3).
+    """
+    qt = _req_number(a, "qt_interval_ms", must_exceed=0)  # ms
+    hr = _req_number(a, "heart_rate", must_exceed=0)  # bpm
+    rr = 60.0 / hr
+    bazett = round(qt / math.sqrt(rr), 1)
+    fridericia = round(qt / (rr ** (1.0 / 3.0)), 1)
+    female, sex_note = _resolve_sex(a)
+    hi = 460 if female else 450
+    if bazett >= 500:
+        band = f"markedly prolonged (QTcB {bazett} ms; >=500 ms carries substantial torsades risk)"
+    elif bazett > hi:
+        band = f"prolonged (QTcB {bazett} ms; above the {hi} ms threshold for {'women' if female else 'men'})"
+    elif bazett >= (hi - 20):
+        band = f"borderline (QTcB {bazett} ms)"
+    else:
+        band = f"normal (QTcB {bazett} ms)"
+    comp = {
+        "qt_interval_ms": qt,
+        "heart_rate": hr,
+        "rr_interval_s": round(rr, 3),
+        "qtc_bazett_ms": bazett,
+        "qtc_fridericia_ms": fridericia,
+        "sex": "female" if female else "male",
+    }
+    extra: Dict[str, Any] = {"unit": "ms"}
+    caveats = [
+        "Bazett over-corrects at fast heart rates and under-corrects at slow ones; "
+        "Fridericia (also reported) is more reliable outside 60-100 bpm."
+    ]
+    if sex_note:
+        extra["assumptions"] = [sex_note]
+    extra["caveats"] = caveats
+    return _ok(bazett, f"QTc (Bazett) {bazett} ms — {band}", comp, **extra)
+
+
+# --------------------------------------------------------------------------- #
+# Additional point-based scores
+# --------------------------------------------------------------------------- #
+def _gcs(a: Dict[str, Any]) -> Dict[str, Any]:
+    """Glasgow Coma Scale, sum of eye (1-4), verbal (1-5), motor (1-6) = 3-15."""
+
+    def _component(key: str, lo: int, hi: int) -> int:
+        v = _req_number(a, key, must_exceed=0)
+        iv = int(v)
+        if iv != v or not (lo <= iv <= hi):
+            raise ValueError(f"'{key}' must be an integer in {lo}-{hi}, got {v}")
+        return iv
+
+    eye = _component("eye_response", 1, 4)
+    verbal = _component("verbal_response", 1, 5)
+    motor = _component("motor_response", 1, 6)
+    total = eye + verbal + motor
+    if total >= 13:
+        band = "mild impairment (13-15)"
+    elif total >= 9:
+        band = "moderate impairment (9-12)"
+    else:
+        band = "severe impairment (<=8); consider definitive airway protection"
+    return _ok(
+        total,
+        f"Glasgow Coma Scale {total} (E{eye} V{verbal} M{motor}) — {band}",
+        {"eye": eye, "verbal": verbal, "motor": motor},
+        max_score=15,
+    )
+
+
+def _chads2(a: Dict[str, Any]) -> Dict[str, Any]:
+    """CHADS2 stroke risk in atrial fibrillation (Gage 2001).
+
+    The older score that CHA2DS2-VASc refined; still used for comparison.
+    """
+    age = _req_number(a, "age", must_exceed=0)
+    comp = {
+        "CHF": int(_truthy(a.get("chf"))),
+        "Hypertension": int(_truthy(a.get("hypertension"))),
+        "Age>=75": 1 if age >= 75 else 0,
+        "Diabetes": int(_truthy(a.get("diabetes"))),
+        "Stroke/TIA": 2 if _truthy(a.get("stroke_history")) else 0,
+    }
+    score = sum(comp.values())
+    if score == 0:
+        interp = "Low risk (0)"
+    elif score == 1:
+        interp = "Intermediate risk (1)"
+    else:
+        interp = f"High risk ({score}) — anticoagulation generally recommended"
+    return _ok(score, interp, comp, max_score=6)
+
+
+def _perc(a: Dict[str, Any]) -> Dict[str, Any]:
+    """PERC rule for pulmonary embolism rule-out (Kline 2004).
+
+    Eight criteria; the rule is satisfied (PE can be excluded without further
+    testing) only when ALL eight are negative AND clinical pretest probability
+    is already low.
+    """
+    age = _req_number(a, "age", must_exceed=0)
+    hr = _req_number(a, "heart_rate", must_exceed=0)
+    spo2 = _req_number(a, "oxygen_saturation", must_exceed=0)  # percent
+    criteria = {
+        "age_gte_50": age >= 50,
+        "heart_rate_gte_100": hr >= 100,
+        "oxygen_saturation_lt_95": spo2 < 95,
+        "unilateral_leg_swelling": _truthy(a.get("unilateral_leg_swelling")),
+        "hemoptysis": _truthy(a.get("hemoptysis")),
+        "recent_surgery_or_trauma": _truthy(a.get("recent_surgery_or_trauma")),
+        "prior_vte": _truthy(a.get("prior_vte")),
+        "exogenous_estrogen": _truthy(a.get("exogenous_estrogen")),
+    }
+    failed = [k for k, v in criteria.items() if v]
+    score = len(failed)
+    if score == 0:
+        interp = (
+            "PERC negative (0/8): in a patient whose clinical pretest probability is already "
+            "low (<15%), PE can be excluded without D-dimer or imaging."
+        )
+    else:
+        interp = (
+            f"PERC positive ({score}/8): the rule does not apply; "
+            f"criteria met: {', '.join(failed)}. Proceed to D-dimer or imaging per pretest probability."
+        )
+    return _ok(score, interp, criteria, max_score=8)
+
+
 _DISPATCH: Dict[str, Callable[[Dict[str, Any]], Dict[str, Any]]] = {
     "cha2ds2_vasc": _cha2ds2_vasc,
     "has_bled": _has_bled,
@@ -791,6 +1315,18 @@ _DISPATCH: Dict[str, Callable[[Dict[str, Any]], Dict[str, Any]]] = {
     "meld_na": _meld_na,
     "ckd_epi": _ckd_epi,
     "ascvd": _ascvd,
+    "cockcroft_gault": _cockcroft_gault,
+    "weight_bsa_dose": _weight_bsa_dose,
+    "fib4": _fib4,
+    "apri": _apri,
+    "mean_arterial_pressure": _mean_arterial_pressure,
+    "corrected_calcium": _corrected_calcium,
+    "anion_gap": _anion_gap,
+    "fena": _fena,
+    "qtc": _qtc,
+    "gcs": _gcs,
+    "chads2": _chads2,
+    "perc": _perc,
 }
 
 

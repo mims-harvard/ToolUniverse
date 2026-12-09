@@ -16,6 +16,8 @@ default_tool_files = {
     "neuprint": os.path.join(current_dir, "data", "neuprint_tools.json"),
     # BioGRID-ORCS - CRISPR loss-of-function screens (hits, scores)
     "biogridorcs": os.path.join(current_dir, "data", "biogridorcs_tools.json"),
+    # EMA Medicines - European Medicines Agency centrally authorised EPAR catalog
+    "ema_medicines": os.path.join(current_dir, "data", "ema_medicines_tools.json"),
     # Cell Atlas Approximations - cross-species single-cell reference atlases (~30 organisms)
     "cell_atlas_approx": os.path.join(
         current_dir, "data", "cell_atlas_approx_tools.json"
