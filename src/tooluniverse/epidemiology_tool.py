@@ -414,13 +414,27 @@ class EpidemiologyTool(BaseTool):
                 losses = {}
                 for row in standard:
                     s, e = self._parse_age_group(row["age_group"])
-                    losses[(s, e)] = float(row["loss_per_death"])
+                    value = float(row["loss_per_death"])
+                    if value < 0:
+                        return {
+                            "status": "error",
+                            "error": "loss_per_death must be >= 0 (age group "
+                            f"{row['age_group']}, got {value:g}); YLL cannot be negative.",
+                        }
+                    losses[(s, e)] = value
                 points = None
             else:
-                points = sorted(
-                    (float(row["age"]), float(row["life_expectancy"]))
-                    for row in standard
-                )
+                points = []
+                for row in standard:
+                    expectancy = float(row["life_expectancy"])
+                    if expectancy < 0:
+                        return {
+                            "status": "error",
+                            "error": "life_expectancy must be >= 0 (age "
+                            f"{row['age']}, got {expectancy:g}); YLL cannot be negative.",
+                        }
+                    points.append((float(row["age"]), expectancy))
+                points.sort()
                 if len(points) < 2:
                     return {
                         "status": "error",

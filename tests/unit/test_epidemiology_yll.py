@@ -180,3 +180,34 @@ def test_reproduces_martinez_2019_table_1(tool):
     assert result["data"]["yll_total"] == pytest.approx(
         MARTINEZ_TOTAL_YLL, abs=sum(bounds)
     )
+
+
+def test_rejects_negative_standard_values(tool):
+    """A negative remaining life expectancy or loss per death is meaningless;
+    YLL cannot be negative, so both standard formats reject it. Zero stays
+    valid (a death at the reference age loses no years)."""
+    deaths = [{"age_group": "60-64", "deaths": 2}]
+
+    # loss-per-death format
+    neg_loss = run(tool, deaths=deaths, standard=[{"age_group": "60-64", "loss_per_death": -3}])
+    assert neg_loss["status"] == "error"
+    assert "loss_per_death" in neg_loss["error"]
+    zero_loss = run(tool, deaths=deaths, standard=[{"age_group": "60-64", "loss_per_death": 0}])
+    assert zero_loss["status"] == "success"
+    assert zero_loss["data"]["yll_total"] == 0.0
+
+    # life-expectancy format
+    neg_life = run(
+        tool,
+        deaths=deaths,
+        standard=[{"age": 60, "life_expectancy": -3}, {"age": 65, "life_expectancy": -3}],
+    )
+    assert neg_life["status"] == "error"
+    assert "life_expectancy" in neg_life["error"]
+    zero_life = run(
+        tool,
+        deaths=deaths,
+        standard=[{"age": 60, "life_expectancy": 0}, {"age": 65, "life_expectancy": 0}],
+    )
+    assert zero_life["status"] == "success"
+    assert zero_life["data"]["yll_total"] == 0.0
