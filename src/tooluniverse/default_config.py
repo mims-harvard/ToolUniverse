@@ -59,9 +59,7 @@ default_tool_files = {
     # UNICEF Data Warehouse (SDMX) - global child/maternal health statistics
     "unicef_sdmx": os.path.join(current_dir, "data", "unicef_sdmx_tools.json"),
     # L1000FWD lookup - signature gene content and drug->pert_id resolution
-    "l1000fwd_lookup": os.path.join(
-        current_dir, "data", "l1000fwd_lookup_tools.json"
-    ),
+    "l1000fwd_lookup": os.path.join(current_dir, "data", "l1000fwd_lookup_tools.json"),
     # CORUM - curated experimental mammalian protein complexes
     "corum": os.path.join(current_dir, "data", "corum_tools.json"),
     # hu.MAP 3.0 - proteome-wide predicted human protein complexes

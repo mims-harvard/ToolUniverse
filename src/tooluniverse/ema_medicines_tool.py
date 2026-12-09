@@ -68,7 +68,9 @@ def _load_ema_catalog(timeout: int = 30) -> tuple[List[Dict[str, Any]], Dict[str
     resp = requests.get(
         EMA_MEDICINES_JSON_URL,
         timeout=timeout,
-        headers={"User-Agent": "ToolUniverse/1.6 (https://github.com/mims-harvard/ToolUniverse)"},
+        headers={
+            "User-Agent": "ToolUniverse/1.6 (https://github.com/mims-harvard/ToolUniverse)"
+        },
     )
     resp.raise_for_status()
     payload = resp.json()
@@ -171,7 +173,10 @@ class EMAMedicinesTool(BaseTool):
         try:
             max_results = int(limit) if limit is not None else 10
         except (TypeError, ValueError):
-            return {"status": "error", "error": "'limit' must be an integer between 1 and 50"}
+            return {
+                "status": "error",
+                "error": "'limit' must be an integer between 1 and 50",
+            }
         max_results = max(1, min(max_results, 50))
 
         rows, meta = _load_ema_catalog(timeout=30)
@@ -186,7 +191,9 @@ class EMAMedicinesTool(BaseTool):
             if orphan_only and not _is_yes(row.get("orphan_medicine")):
                 continue
 
-            row_atc = _norm(row.get("atc_code_human") or row.get("atcvet_code_veterinary"))
+            row_atc = _norm(
+                row.get("atc_code_human") or row.get("atcvet_code_veterinary")
+            )
             if atc_norm and not row_atc.startswith(atc_norm):
                 continue
 
@@ -266,15 +273,17 @@ class EMAMedicinesTool(BaseTool):
                 for row in rows:
                     if (
                         _norm(row.get("active_substance")) == n_norm
-                        or _norm(row.get("international_non_proprietary_name_common_name")) == n_norm
+                        or _norm(
+                            row.get("international_non_proprietary_name_common_name")
+                        )
+                        == n_norm
                     ):
                         best = row
                         break
             if best is None:
                 for row in rows:
-                    if (
-                        n_norm in _norm(row.get("name_of_medicine"))
-                        or n_norm in _norm(row.get("active_substance"))
+                    if n_norm in _norm(row.get("name_of_medicine")) or n_norm in _norm(
+                        row.get("active_substance")
                     ):
                         best = row
                         break

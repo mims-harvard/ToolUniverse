@@ -2432,33 +2432,171 @@ def _build_section_note(sibling_map, extracted_results):
 DEFAULT_LABEL_WINDOW = 8
 _FIX5_OPENFDA_FILTER_VERSION = "fix5_v1"
 
-_FIX5_SALT_AND_FORM_WORDS = frozenset({
-    "hydrochloride", "hcl", "sodium", "potassium", "calcium", "magnesium", "zinc",
-    "sulfate", "phosphate", "bitartrate", "tartrate", "mesylate", "maleate", "succinate",
-    "fumarate", "citrate", "acetate", "besylate", "monohydrate", "dihydrate", "trihydrate",
-    "anhydrous", "napsylate", "propionate", "valerate", "dipropionate", "furoate",
-    "acetonide", "pamoate", "benzoate", "bromide", "chloride", "nitrate", "oxide",
-    "carbonate", "bicarbonate", "gluconate", "lactate", "stearate", "palmitate",
-    "estolate", "ethylsuccinate", "lactobionate", "tosylate", "xinafoate", "olamine",
-    "tromethamine", "meglumine", "disodium", "monosodium", "trisodium", "dipotassium",
-    "extended", "delayed", "sustained", "controlled", "immediate", "release",
-    "er", "xr", "sr", "cr", "dr", "oral", "intravenous", "iv", "injection", "injectable",
-    "solution", "suspension", "tablet", "tablets", "capsule", "capsules", "cream",
-    "ointment", "gel", "lotion", "patch", "spray", "drops", "syrup", "elixir", "powder",
-    "usp", "nf", "a", "b", "c", "d", "dextrose", "saline", "water", "sterile", "for",
-    "in", "of", "the", "with", "extra", "strength", "regular", "adult", "children",
-    "pediatric", "infant", "concentrate",
-})
-_FIX5_CLASS_QUERY_WORDS = frozenset({
-    "inhibitor", "inhibitors", "blocker", "blockers", "agonist", "agonists",
-    "antagonist", "antagonists", "anesthesia", "anesthetic", "anesthetics",
-    "block", "blocks", "therapy", "agent", "agents", "drug", "drugs",
-    "anticoagulant", "anticoagulants", "antibiotic", "antibiotics",
-    "analgesic", "analgesics", "steroid", "steroids", "diuretic", "diuretics",
-    "opioid", "opioids", "statin", "statins", "nsaid", "nsaids",
-    "ssri", "ssris", "snri", "snris", "acei", "arb", "arbs", "ppi", "ppis",
-    "beta", "calcium", "channel", "regional", "nerve", "oral", "topical",
-})
+_FIX5_SALT_AND_FORM_WORDS = frozenset(
+    {
+        "hydrochloride",
+        "hcl",
+        "sodium",
+        "potassium",
+        "calcium",
+        "magnesium",
+        "zinc",
+        "sulfate",
+        "phosphate",
+        "bitartrate",
+        "tartrate",
+        "mesylate",
+        "maleate",
+        "succinate",
+        "fumarate",
+        "citrate",
+        "acetate",
+        "besylate",
+        "monohydrate",
+        "dihydrate",
+        "trihydrate",
+        "anhydrous",
+        "napsylate",
+        "propionate",
+        "valerate",
+        "dipropionate",
+        "furoate",
+        "acetonide",
+        "pamoate",
+        "benzoate",
+        "bromide",
+        "chloride",
+        "nitrate",
+        "oxide",
+        "carbonate",
+        "bicarbonate",
+        "gluconate",
+        "lactate",
+        "stearate",
+        "palmitate",
+        "estolate",
+        "ethylsuccinate",
+        "lactobionate",
+        "tosylate",
+        "xinafoate",
+        "olamine",
+        "tromethamine",
+        "meglumine",
+        "disodium",
+        "monosodium",
+        "trisodium",
+        "dipotassium",
+        "extended",
+        "delayed",
+        "sustained",
+        "controlled",
+        "immediate",
+        "release",
+        "er",
+        "xr",
+        "sr",
+        "cr",
+        "dr",
+        "oral",
+        "intravenous",
+        "iv",
+        "injection",
+        "injectable",
+        "solution",
+        "suspension",
+        "tablet",
+        "tablets",
+        "capsule",
+        "capsules",
+        "cream",
+        "ointment",
+        "gel",
+        "lotion",
+        "patch",
+        "spray",
+        "drops",
+        "syrup",
+        "elixir",
+        "powder",
+        "usp",
+        "nf",
+        "a",
+        "b",
+        "c",
+        "d",
+        "dextrose",
+        "saline",
+        "water",
+        "sterile",
+        "for",
+        "in",
+        "of",
+        "the",
+        "with",
+        "extra",
+        "strength",
+        "regular",
+        "adult",
+        "children",
+        "pediatric",
+        "infant",
+        "concentrate",
+    }
+)
+_FIX5_CLASS_QUERY_WORDS = frozenset(
+    {
+        "inhibitor",
+        "inhibitors",
+        "blocker",
+        "blockers",
+        "agonist",
+        "agonists",
+        "antagonist",
+        "antagonists",
+        "anesthesia",
+        "anesthetic",
+        "anesthetics",
+        "block",
+        "blocks",
+        "therapy",
+        "agent",
+        "agents",
+        "drug",
+        "drugs",
+        "anticoagulant",
+        "anticoagulants",
+        "antibiotic",
+        "antibiotics",
+        "analgesic",
+        "analgesics",
+        "steroid",
+        "steroids",
+        "diuretic",
+        "diuretics",
+        "opioid",
+        "opioids",
+        "statin",
+        "statins",
+        "nsaid",
+        "nsaids",
+        "ssri",
+        "ssris",
+        "snri",
+        "snris",
+        "acei",
+        "arb",
+        "arbs",
+        "ppi",
+        "ppis",
+        "beta",
+        "calcium",
+        "channel",
+        "regional",
+        "nerve",
+        "oral",
+        "topical",
+    }
+)
 _FIX5_COMBO_QUERY_RE = re.compile(r"\s+(?:and|with|plus)\s+|[/+,;]", re.I)
 _FIX5_HYPHEN_COMBO_RE = re.compile(r"[a-z]{2,}-[a-z]{2,}", re.I)
 _FIX5_EXCIPIENT_BOUNDARY_RE = re.compile(
@@ -2504,7 +2642,9 @@ def _fix5_core_tokens(s):
 
 
 def _fix5_is_combo_query(q_norm):
-    return bool(_FIX5_COMBO_QUERY_RE.search(q_norm) or _FIX5_HYPHEN_COMBO_RE.search(q_norm))
+    return bool(
+        _FIX5_COMBO_QUERY_RE.search(q_norm) or _FIX5_HYPHEN_COMBO_RE.search(q_norm)
+    )
 
 
 def _fix5_is_class_query(q_norm):
@@ -2513,7 +2653,12 @@ def _fix5_is_class_query(q_norm):
         return False
     if any(t in _FIX5_CLASS_QUERY_WORDS for t in toks):
         return True
-    if len(toks) == 1 and len(toks[0]) >= 5 and toks[0].endswith("s") and not toks[0].endswith(("us", "is", "ss")):
+    if (
+        len(toks) == 1
+        and len(toks[0]) >= 5
+        and toks[0].endswith("s")
+        and not toks[0].endswith(("us", "is", "ss"))
+    ):
         return True
     return False
 
@@ -2541,7 +2686,11 @@ def _fix5_is_combo_ingredient_list(text, q_norm):
 
 
 def _fix5_product_label(row):
-    for key in ("openfda.generic_name", "openfda.brand_name", "spl_product_data_elements"):
+    for key in (
+        "openfda.generic_name",
+        "openfda.brand_name",
+        "spl_product_data_elements",
+    ):
         v = row.get(key)
         if isinstance(v, list) and v and v[0]:
             return str(v[0])[:80].strip()
@@ -2567,7 +2716,10 @@ def _fix5_classify_row(row, drug_name):
         return "unknown"
     for b in brs:
         bn = _fix5_norm(b)
-        if bn == q or (re.search(rf"\b{re.escape(q)}\b", bn) and not _fix5_is_combo_ingredient_list(bn, q)):
+        if bn == q or (
+            re.search(rf"\b{re.escape(q)}\b", bn)
+            and not _fix5_is_combo_ingredient_list(bn, q)
+        ):
             if gens and any(_fix5_is_combo_ingredient_list(g, q) for g in gens):
                 return "combo"
             return "single"
@@ -2582,14 +2734,21 @@ def _fix5_classify_row(row, drug_name):
         m = re.search(rf"\b{re.escape(q)}\b", hn)
         if not m:
             q_core = _fix5_core_tokens(q)
-            if not (q_core and all(re.search(rf"\b{re.escape(w)}", hn) for w in q_core)):
+            if not (
+                q_core and all(re.search(rf"\b{re.escape(w)}", hn) for w in q_core)
+            ):
                 return "unrelated"
             m = re.search(rf"\b{re.escape(q_core[0])}", hn)
         exc_m = _FIX5_EXCIPIENT_BOUNDARY_RE.search(hn)
-        if exc_m and m and m.start() > exc_m.start() and _fix5_core_tokens(hn[:exc_m.start()]):
+        if (
+            exc_m
+            and m
+            and m.start() > exc_m.start()
+            and _fix5_core_tokens(hn[: exc_m.start()])
+        ):
             return "unrelated"
         if m:
-            seg = hn[:min(len(hn), m.end() + 45)]
+            seg = hn[: min(len(hn), m.end() + 45)]
             for sep_re in (
                 r"([a-z0-9-]+(?:\s+[a-z0-9-]+){0,2})\s+(?:and|with)\s+([a-z0-9-]+(?:\s+[a-z0-9-]+){0,2})",
                 r"([a-z0-9-]+(?:\s+[a-z0-9-]+){0,2}),\s*([a-z0-9-]+(?:\s+[a-z0-9-]+){0,2})",
@@ -2663,7 +2822,11 @@ def _default_label_window(result, arguments, window=DEFAULT_LABEL_WINDOW):
     try:
         if not isinstance(arguments, dict) or arguments.get("limit") is not None:
             return result
-        if not isinstance(result, dict) or not isinstance(result.get("results"), list) or not result["results"]:
+        if (
+            not isinstance(result, dict)
+            or not isinstance(result.get("results"), list)
+            or not result["results"]
+        ):
             return result
         rows = result["results"]
         labels = [r for r in rows if isinstance(r, dict)]
@@ -2673,15 +2836,26 @@ def _default_label_window(result, arguments, window=DEFAULT_LABEL_WINDOW):
         )
         no_identity = sum(not _label_names(r).strip() for r in labels)
 
-        drug_name = arguments.get("drug_name") or arguments.get("generic_name") or arguments.get("medicinal_product")
+        drug_name = (
+            arguments.get("drug_name")
+            or arguments.get("generic_name")
+            or arguments.get("medicinal_product")
+        )
         q = _fix5_norm(drug_name) if isinstance(drug_name, str) else ""
         combo_excluded = 0
         unrelated_excluded = 0
         filter_note = None
 
         if q and not _fix5_is_combo_query(q):
-            cats = [_fix5_classify_row(r, drug_name) if isinstance(r, dict) else "unknown" for r in rows]
-            kept_primary = [r for r, c in zip(rows, cats) if c in ("single", "unknown", "keep_combo_query")]
+            cats = [
+                _fix5_classify_row(r, drug_name) if isinstance(r, dict) else "unknown"
+                for r in rows
+            ]
+            kept_primary = [
+                r
+                for r, c in zip(rows, cats)
+                if c in ("single", "unknown", "keep_combo_query")
+            ]
             n_combo = cats.count("combo")
             n_unrel = cats.count("unrelated")
             if kept_primary:
@@ -2689,7 +2863,13 @@ def _default_label_window(result, arguments, window=DEFAULT_LABEL_WINDOW):
                 combo_excluded = n_combo
                 unrelated_excluded = n_unrel
             elif n_combo > 0:
-                examples = list(dict.fromkeys(_fix5_product_label(r) for r, c in zip(rows, cats) if c == "combo"))[:3]
+                examples = list(
+                    dict.fromkeys(
+                        _fix5_product_label(r)
+                        for r, c in zip(rows, cats)
+                        if c == "combo"
+                    )
+                )[:3]
                 filtered = []
                 combo_excluded = n_combo
                 unrelated_excluded = n_unrel
@@ -2700,7 +2880,13 @@ def _default_label_window(result, arguments, window=DEFAULT_LABEL_WINDOW):
                     f"single-ingredient '{drug_name}'."
                 )
             elif n_unrel > 0 and not _fix5_is_class_query(q):
-                examples = list(dict.fromkeys(_fix5_product_label(r) for r, c in zip(rows, cats) if c == "unrelated"))[:3]
+                examples = list(
+                    dict.fromkeys(
+                        _fix5_product_label(r)
+                        for r, c in zip(rows, cats)
+                        if c == "unrelated"
+                    )
+                )[:3]
                 filtered = []
                 unrelated_excluded = n_unrel
                 filter_note = (
@@ -2717,13 +2903,21 @@ def _default_label_window(result, arguments, window=DEFAULT_LABEL_WINDOW):
         shown_rows = _fix5_route_diverse_slice(deduped, window)
 
         # Preserve unmodified pass-through when <= window AND nothing was filtered or deduplicated
-        if len(rows) <= window and not combo_excluded and not unrelated_excluded and not dedup_removed and filter_note is None:
+        if (
+            len(rows) <= window
+            and not combo_excluded
+            and not unrelated_excluded
+            and not dedup_removed
+            and filter_note is None
+        ):
             return result
 
         out = dict(result)
         out["results"] = shown_rows
         out["result_count"] = len(shown_rows)
-        out["duplicates_removed"] = int(result.get("duplicates_removed") or 0) + dedup_removed
+        out["duplicates_removed"] = (
+            int(result.get("duplicates_removed") or 0) + dedup_removed
+        )
         out["label_inventory"] = {
             "openfda_filter_version": _FIX5_OPENFDA_FILTER_VERSION,
             "labels_matched": len(rows),
@@ -2734,13 +2928,20 @@ def _default_label_window(result, arguments, window=DEFAULT_LABEL_WINDOW):
             "exact_duplicates_removed": dedup_removed,
             "labels_shown": len(shown_rows),
             "routes_of_all_matched_labels": routes,
-            "routes_of_shown_labels": sorted({_label_route(r) for r in shown_rows if isinstance(r, dict)}),
+            "routes_of_shown_labels": sorted(
+                {_label_route(r) for r in shown_rows if isinstance(r, dict)}
+            ),
             "labels_without_product_identity": no_identity,
         }
         if filter_note:
             out["filter_note"] = filter_note
             out["label_window_note"] = filter_note
-        elif len(rows) > len(shown_rows) or combo_excluded or unrelated_excluded or dedup_removed:
+        elif (
+            len(rows) > len(shown_rows)
+            or combo_excluded
+            or unrelated_excluded
+            or dedup_removed
+        ):
             out["label_window_note"] = (
                 f"Showing {len(shown_rows)} unique single-ingredient/matched label(s) selected across "
                 f"{len(rows)} matched records (excluded {combo_excluded} combination-product, "
@@ -2769,7 +2970,11 @@ def _attach_population_applicability(result, return_fields):
         rf = set(return_fields or ())
         if not ({"dosage_and_administration", "pediatric_use", "geriatric_use"} <= rf):
             return result
-        if not isinstance(result, dict) or not isinstance(result.get("results"), list) or not result["results"]:
+        if (
+            not isinstance(result, dict)
+            or not isinstance(result.get("results"), list)
+            or not result["results"]
+        ):
             return result
         rows = [r for r in result["results"] if isinstance(r, dict)]
         if not rows:
@@ -2803,7 +3008,9 @@ def _attach_population_applicability(result, return_fields):
         )
         all_low = all_txt.lower()
         caveat_hits = list(
-            dict.fromkeys(m.group(0).strip() for m in _POP_NOT_ESTABLISHED_RE.finditer(all_txt))
+            dict.fromkeys(
+                m.group(0).strip() for m in _POP_NOT_ESTABLISHED_RE.finditer(all_txt)
+            )
         )[:3]
 
         out = dict(result)
@@ -2813,13 +3020,27 @@ def _attach_population_applicability(result, return_fields):
             "labels_with_geriatric_use": has_ger,
             "labels_with_specific_populations": has_spec,
             "mentions_preterm_or_neonate": any(
-                w in all_low for w in ("preterm", "premature", "neonate", "neonatal", "newborn")
+                w in all_low
+                for w in ("preterm", "premature", "neonate", "neonatal", "newborn")
             ),
             "mentions_renal_adjustment": any(
-                w in all_low for w in ("renal impairment", "creatinine clearance", "crcl", "gfr", "hemodialysis")
+                w in all_low
+                for w in (
+                    "renal impairment",
+                    "creatinine clearance",
+                    "crcl",
+                    "gfr",
+                    "hemodialysis",
+                )
             ),
             "mentions_hepatic_adjustment": any(
-                w in all_low for w in ("hepatic impairment", "cirrhosis", "child-pugh", "liver disease")
+                w in all_low
+                for w in (
+                    "hepatic impairment",
+                    "cirrhosis",
+                    "child-pugh",
+                    "liver disease",
+                )
             ),
             "mentions_bronchospasm_or_asthma": any(
                 w in all_low for w in ("bronchospasm", "bronchospastic", "asthma")

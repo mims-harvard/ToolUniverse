@@ -86,7 +86,10 @@ _PHYSIOLOGIC_BOUNDS: Dict[str, "tuple[Optional[float], float]"] = {
     "sodium": (50.0, 250.0),  # mmol/L
     "systolic_bp": (None, 400.0),  # mmHg
     "total_cholesterol": (None, 3000.0),  # mg/dL
-    "weight_kg": (0.2, 600.0),  # kg (covers extreme preterm neonates through severe obesity)
+    "weight_kg": (
+        0.2,
+        600.0,
+    ),  # kg (covers extreme preterm neonates through severe obesity)
 }
 
 
@@ -959,7 +962,9 @@ def _weight_bsa_dose(a: Dict[str, Any]) -> Dict[str, Any]:
         comp["max_single_dose"] = cap_s
         if single > cap_s:
             single = cap_s
-            capped_reasons.append(f"single dose capped at max_single_dose ({cap_s} {unit})")
+            capped_reasons.append(
+                f"single dose capped at max_single_dose ({cap_s} {unit})"
+            )
 
     daily = single * doses_per_day
     max_daily = a.get("max_daily_dose")
@@ -969,7 +974,9 @@ def _weight_bsa_dose(a: Dict[str, Any]) -> Dict[str, Any]:
         if daily > cap_d:
             daily = cap_d
             single = daily / doses_per_day
-            capped_reasons.append(f"daily dose capped at max_daily_dose ({cap_d} {unit}/day)")
+            capped_reasons.append(
+                f"daily dose capped at max_daily_dose ({cap_d} {unit}/day)"
+            )
 
     single_r = round(single, 3)
     daily_r = round(daily, 3)

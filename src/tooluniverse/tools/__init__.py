@@ -1,7 +1,7 @@
 """
 ToolUniverse Tools
 
-Type-safe Python interface to 3024 scientific tools.
+Type-safe Python interface to 3029 scientific tools.
 Each tool is in its own module for minimal import overhead.
 
 Usage:
@@ -376,8 +376,10 @@ from .ClinicalCalc_ASCVD_risk import ClinicalCalc_ASCVD_risk
 from .ClinicalCalc_CHA2DS2_VASc import ClinicalCalc_CHA2DS2_VASc
 from .ClinicalCalc_CURB_65 import ClinicalCalc_CURB_65
 from .ClinicalCalc_Child_Pugh import ClinicalCalc_Child_Pugh
+from .ClinicalCalc_Cockcroft_Gault import ClinicalCalc_Cockcroft_Gault
 from .ClinicalCalc_HAS_BLED import ClinicalCalc_HAS_BLED
 from .ClinicalCalc_MELD_Na import ClinicalCalc_MELD_Na
+from .ClinicalCalc_Weight_BSA_Dose import ClinicalCalc_Weight_BSA_Dose
 from .ClinicalCalc_Wells_DVT import ClinicalCalc_Wells_DVT
 from .ClinicalCalc_Wells_PE import ClinicalCalc_Wells_PE
 from .ClinicalCalc_eGFR_CKD_EPI import ClinicalCalc_eGFR_CKD_EPI
@@ -578,6 +580,8 @@ from .ELIXIRTeSS_search_materials import ELIXIRTeSS_search_materials
 from .ELM_get_instances import ELM_get_instances
 from .ELM_get_interaction_domains import ELM_get_interaction_domains
 from .ELM_list_classes import ELM_list_classes
+from .EMA_get_medicine_details import EMA_get_medicine_details
+from .EMA_search_medicines import EMA_search_medicines
 from .EMDB_get_imaging_info import EMDB_get_imaging_info
 from .EMDB_get_map_info import EMDB_get_map_info
 from .EMDB_get_publications import EMDB_get_publications
@@ -1124,6 +1128,9 @@ from .FDA_get_safe_handling_warnings_by_drug_name import (
     FDA_get_safe_handling_warnings_by_drug_name,
 )
 from .FDA_get_safety_summary_by_drug_name import FDA_get_safety_summary_by_drug_name
+from .FDA_get_special_population_dosing_by_drug_name import (
+    FDA_get_special_population_dosing_by_drug_name,
+)
 from .FDA_get_spl_indexing_data_elements_by_drug_name import (
     FDA_get_spl_indexing_data_elements_by_drug_name,
 )
@@ -3936,8 +3943,10 @@ __all__ = [
     "ClinicalCalc_CHA2DS2_VASc",
     "ClinicalCalc_CURB_65",
     "ClinicalCalc_Child_Pugh",
+    "ClinicalCalc_Cockcroft_Gault",
     "ClinicalCalc_HAS_BLED",
     "ClinicalCalc_MELD_Na",
+    "ClinicalCalc_Weight_BSA_Dose",
     "ClinicalCalc_Wells_DVT",
     "ClinicalCalc_Wells_PE",
     "ClinicalCalc_eGFR_CKD_EPI",
@@ -4136,6 +4145,8 @@ __all__ = [
     "ELM_get_instances",
     "ELM_get_interaction_domains",
     "ELM_list_classes",
+    "EMA_get_medicine_details",
+    "EMA_search_medicines",
     "EMDB_get_imaging_info",
     "EMDB_get_map_info",
     "EMDB_get_publications",
@@ -4478,6 +4489,7 @@ __all__ = [
     "FDA_get_route_info_by_drug_name",
     "FDA_get_safe_handling_warnings_by_drug_name",
     "FDA_get_safety_summary_by_drug_name",
+    "FDA_get_special_population_dosing_by_drug_name",
     "FDA_get_spl_indexing_data_elements_by_drug_name",
     "FDA_get_spl_unclassified_section_by_drug_name",
     "FDA_get_stop_use_info_by_drug_name",
