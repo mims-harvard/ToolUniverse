@@ -33969,6 +33969,13 @@
                 },
                 "description": "Routes of administration openFDA resolved for the product, e.g. ['ORAL'] or ['EPIDURAL', 'INTRAMUSCULAR']. Travels with every label as identity, so an oral label can be told from an injectable one. Null when the label's openFDA block is unresolved."
               },
+              "effective_time": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The date this label version took effect, as YYYYMMDD, e.g. '20260429'. Every openFDA label carries it and labels are revised: a search can return a 2019 label beside a 2026 one and, without this, the two read identically. Read it before treating a warnings, dosage or interaction section as current."
+              },
               "dosage_and_administration": {
                 "type": [
                   "array",
