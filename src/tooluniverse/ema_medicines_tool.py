@@ -12,6 +12,7 @@ re-downloading the ~5 MB catalog on repeated lookups within a session.
 
 from __future__ import annotations
 
+import html
 import threading
 import time
 from typing import Any, Dict, List, Optional
@@ -34,6 +35,22 @@ _CACHE_TIME: float = 0.0
 
 def _norm(value: Any) -> str:
     return " ".join(str(value or "").strip().lower().split())
+
+
+def _unescape_entities(value: Any) -> Any:
+    """Recursively decode HTML entities (e.g. &nbsp;, &amp;) in string values.
+
+    The EMA source catalog embeds HTML entities in free-text fields such as
+    therapeutic_indication; decode them once at load so downstream consumers
+    receive plain text.
+    """
+    if isinstance(value, str):
+        return html.unescape(value).replace("\xa0", " ")
+    if isinstance(value, list):
+        return [_unescape_entities(v) for v in value]
+    if isinstance(value, dict):
+        return {k: _unescape_entities(v) for k, v in value.items()}
+    return value
 
 
 def _is_yes(value: Any) -> bool:
@@ -63,6 +80,8 @@ def _load_ema_catalog(timeout: int = 30) -> tuple[List[Dict[str, Any]], Dict[str
         meta = {"total_records": len(rows)}
     else:
         raise ValueError("Unexpected EMA JSON payload structure")
+
+    rows = [_unescape_entities(r) for r in rows]
 
     with _CACHE_LOCK:
         _CACHE_DATA = rows

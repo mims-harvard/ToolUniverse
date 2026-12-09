@@ -119,3 +119,33 @@ def test_ema_medicines_live_api():
 
     err = tool.run({"operation": "get_details"})
     assert err["status"] == "error"
+
+
+def test_ema_unescape_entities_decodes_html():
+    """EMA free text with HTML entities is decoded to plain text at load."""
+    from tooluniverse.ema_medicines_tool import _unescape_entities
+
+    assert _unescape_entities("Adults&nbsp;Prevention &amp; cure") == "Adults Prevention & cure"
+    assert _unescape_entities("plain") == "plain"
+    # non-breaking space (U+00A0) is normalised to a regular space
+    assert _unescape_entities("a\xa0b") == "a b"
+    # recurses into nested containers and leaves non-strings untouched
+    nested = _unescape_entities({"k": ["x&amp;y", 3, None]})
+    assert nested == {"k": ["x&y", 3, None]}
+
+
+def test_clinical_calculators_reject_unknown_parameters():
+    """Every clinical score locks its schema so a misspelled flag errors instead
+    of being silently scored as absent (which would change the recommendation)."""
+    import json
+    from pathlib import Path
+
+    import tooluniverse
+
+    data = Path(tooluniverse.__file__).parent / "data" / "clinical_calculators_tools.json"
+    tools = json.loads(data.read_text())
+    assert tools, "clinical_calculators_tools.json is empty"
+    for t in tools:
+        assert t["parameter"].get("additionalProperties") is False, (
+            f"{t['name']} must set additionalProperties:false to reject typo'd params"
+        )
