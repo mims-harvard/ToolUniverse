@@ -33829,5 +33829,135 @@
         }
       }
     }
+  },
+  {
+    "name": "FDA_get_special_population_dosing_by_drug_name",
+    "description": "Retrieve FDA drug-label dosing together with pediatric, geriatric, specific-population (renal/hepatic/pregnancy), contraindication, and boxed-warning sections plus a factual population_applicability summary. Use when dosing neonates, children, elders, or patients with organ impairment.",
+    "label": [
+      "DosageAndAdministration",
+      "PediatricUse",
+      "GeriatricUse",
+      "SpecificPopulations",
+      "Drug",
+      "FDA",
+      "FDADrugLabel"
+    ],
+    "type": "FDADrugLabel",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "drug_name": {
+          "type": "string",
+          "description": "The generic or brand name of the drug (e.g., 'vancomycin', 'gentamicin', 'metoprolol', 'lisinopril')."
+        },
+        "route": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional route of administration (e.g., ORAL, INTRAVENOUS, INTRAMUSCULAR, TOPICAL, OPHTHALMIC) to restrict labels to the formulation being dosed."
+        },
+        "limit": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Optional max number of records to return (omit to use single-ingredient route-diverse deduplicated top-8 window)."
+        },
+        "skip": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Optional number of records to skip for paging."
+        }
+      },
+      "required": [
+        "drug_name"
+      ]
+    },
+    "fields": {
+      "search_fields": {
+        "drug_name": [
+          "openfda.brand_name",
+          "openfda.generic_name",
+          "spl_product_data_elements"
+        ]
+      },
+      "return_fields": [
+        "dosage_and_administration",
+        "pediatric_use",
+        "geriatric_use",
+        "use_in_specific_populations",
+        "contraindications",
+        "boxed_warning"
+      ],
+      "exists": [
+        "dosage_and_administration"
+      ]
+    },
+    "test_examples": [
+      {
+        "drug_name": "vancomycin",
+        "route": "INTRAVENOUS"
+      },
+      {
+        "drug_name": "lisinopril",
+        "route": "ORAL"
+      }
+    ],
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "meta": {
+              "type": "object"
+            },
+            "results": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            },
+            "result_count": {
+              "type": "integer"
+            },
+            "population_applicability": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "results"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "error"
+            },
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "error"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "error": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "error"
+          ]
+        }
+      ]
+    }
   }
 ]

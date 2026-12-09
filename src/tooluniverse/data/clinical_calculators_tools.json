@@ -1006,5 +1006,237 @@
         }
       ]
     }
+  },
+  {
+    "name": "ClinicalCalc_Cockcroft_Gault",
+    "description": "Cockcroft-Gault creatinine clearance (CrCl, mL/min) for FDA renal drug dosing. Inputs: age, weight_kg, serum creatinine (mg/dL), sex, optional height_cm. When height_cm is given, computes Devine ideal body weight (IBW) and adjusted body weight (AdjBW) for obese patients and discloses weight basis.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "age": {
+          "type": "number",
+          "description": "Patient age in years (>0; validated in adults 18-100)."
+        },
+        "weight_kg": {
+          "type": "number",
+          "description": "Actual body weight in kilograms (>0)."
+        },
+        "creatinine": {
+          "type": "number",
+          "description": "Serum creatinine in mg/dL (>0)."
+        },
+        "sex": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Biological sex: 'female'/'f' or 'male'/'m' (case-insensitive). Preferred over 'female'."
+        },
+        "female": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "Female sex boolean (equivalent to sex='female')."
+        },
+        "height_cm": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Optional height in cm to compute Devine ideal body weight (IBW) and adjusted body weight (AdjBW) when actual weight exceeds 120% of IBW."
+        }
+      },
+      "required": [
+        "age",
+        "weight_kg",
+        "creatinine"
+      ]
+    },
+    "fields": {
+      "calculator": "cockcroft_gault"
+    },
+    "type": "ClinicalCalculatorTool",
+    "test_examples": [
+      {
+        "age": 72,
+        "weight_kg": 75,
+        "creatinine": 1.4,
+        "sex": "male",
+        "height_cm": 175
+      },
+      {
+        "age": 68,
+        "weight_kg": 95,
+        "creatinine": 1.3,
+        "sex": "female",
+        "height_cm": 160
+      }
+    ],
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "score": {
+              "type": "number"
+            },
+            "interpretation": {
+              "type": "string"
+            },
+            "components": {
+              "type": "object"
+            },
+            "unit": {
+              "type": "string"
+            },
+            "caveats": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "assumptions": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "score"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "error"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "ClinicalCalc_Weight_BSA_Dose",
+    "description": "Pure arithmetic weight-based (mg/kg) or Mosteller BSA-based (mg/m^2) dose calculator for neonatal, pediatric, or adult regimens. Computes exact single dose, doses per 24h, total daily dose, and checks optional caller-supplied single/daily dose caps. Caller supplies the target dose rate.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "weight_kg": {
+          "type": "number",
+          "description": "Patient body weight in kg (0.2-600; supports preterm neonates through adults)."
+        },
+        "interval_hours": {
+          "type": "number",
+          "description": "Dosing interval in hours (e.g., 6, 8, 12, 24, 36, 48). Must be > 0."
+        },
+        "dose_per_kg": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Dose per kg per administration (e.g., 5.0 for 5 mg/kg/dose). Mutually exclusive with dose_per_m2."
+        },
+        "dose_per_m2": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Dose per m^2 BSA per administration (requires height_cm). Mutually exclusive with dose_per_kg."
+        },
+        "height_cm": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Patient height/length in cm (required when using dose_per_m2 for Mosteller BSA)."
+        },
+        "max_single_dose": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Optional caller-supplied maximum single dose cap in the same dose_unit."
+        },
+        "max_daily_dose": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Optional caller-supplied maximum 24-hour total dose cap in the same dose_unit."
+        },
+        "dose_unit": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Unit label for the dose (default 'mg'; e.g., 'mg', 'mcg', 'units')."
+        }
+      },
+      "required": [
+        "weight_kg",
+        "interval_hours"
+      ]
+    },
+    "fields": {
+      "calculator": "weight_bsa_dose"
+    },
+    "type": "ClinicalCalculatorTool",
+    "test_examples": [
+      {
+        "weight_kg": 1.2,
+        "dose_per_kg": 5.0,
+        "interval_hours": 48,
+        "dose_unit": "mg"
+      },
+      {
+        "weight_kg": 18.0,
+        "dose_per_kg": 15.0,
+        "interval_hours": 6,
+        "max_single_dose": 1000,
+        "max_daily_dose": 4000,
+        "dose_unit": "mg"
+      }
+    ],
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "score": {
+              "type": "number"
+            },
+            "interpretation": {
+              "type": "string"
+            },
+            "components": {
+              "type": "object"
+            },
+            "unit": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "score"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "error"
+          ]
+        }
+      ]
+    }
   }
 ]

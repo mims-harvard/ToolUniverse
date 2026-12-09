@@ -81,10 +81,12 @@ _PHYSIOLOGIC_BOUNDS: Dict[str, "tuple[Optional[float], float]"] = {
     "albumin": (None, 30.0),  # g/dL
     "bilirubin": (None, 1000.0),  # mg/dL
     "hdl_cholesterol": (None, 500.0),  # mg/dL
+    "height_cm": (20.0, 280.0),  # cm
     "inr": (None, 100.0),
     "sodium": (50.0, 250.0),  # mmol/L
     "systolic_bp": (None, 400.0),  # mmHg
     "total_cholesterol": (None, 3000.0),  # mg/dL
+    "weight_kg": (0.2, 600.0),  # kg (covers extreme preterm neonates through severe obesity)
 }
 
 
@@ -780,6 +782,213 @@ def _ascvd(a: Dict[str, Any]) -> Dict[str, Any]:
     return _ok(risk, f"10-year ASCVD risk {risk}% — {band} risk", comp, **extra)
 
 
+def _cockcroft_gault(a: Dict[str, Any]) -> Dict[str, Any]:
+    """Cockcroft-Gault Creatinine Clearance (mL/min) for renal drug dosing (Cockcroft & Gault, 1976).
+
+    When height_cm is supplied, also computes Devine Ideal Body Weight (IBW) and
+    Adjusted Body Weight (AdjBW = IBW + 0.4 * (ABW - IBW) when ABW > 1.2 * IBW)
+    and selects the standard dosing weight (ABW if ABW < IBW, AdjBW if obese
+    ABW > 1.2 * IBW, else IBW), reporting all three CrCl values transparently.
+    """
+    age = _req_number(a, "age", must_exceed=0)
+    weight_kg = _req_number(a, "weight_kg", must_exceed=0)
+    scr = _req_number(a, "creatinine", must_exceed=0)
+    female, sex_note = _resolve_sex(a)
+    height_raw = a.get("height_cm")
+
+    assumptions = []
+    if sex_note:
+        assumptions.append(sex_note)
+    caveats = []
+    if age < 18 or age > 100:
+        caveats.append(
+            f"age={age} is outside the adult validation range (18-100 years) of Cockcroft-Gault; "
+            "use Schwartz (bedside) equation for children or population-specific renal guidance."
+        )
+    if scr < 0.2:
+        caveats.append(
+            f"creatinine={scr} mg/dL is below typical routine assay quantitation limits (0.2 mg/dL) "
+            "and may overestimate CrCl in cachectic or low-muscle-mass patients."
+        )
+    elif scr > 15.0:
+        caveats.append(
+            f"creatinine={scr} mg/dL is unusually high (verify units are mg/dL, not umol/L); "
+            "Cockcroft-Gault is unreliable in unstable AKI or dialysis."
+        )
+
+    sex_factor = 0.85 if female else 1.0
+
+    def _cg(w_kg: float) -> float:
+        return round(((140.0 - age) * w_kg) / (72.0 * scr) * sex_factor, 1)
+
+    crcl_actual = _cg(weight_kg)
+    comp: Dict[str, Any] = {
+        "age": age,
+        "weight_kg": weight_kg,
+        "creatinine": scr,
+        "sex": "female" if female else "male",
+        "crcl_actual_bw": crcl_actual,
+    }
+
+    chosen_crcl = crcl_actual
+    weight_basis = "actual_body_weight"
+
+    if height_raw is not None and str(height_raw).strip() != "":
+        height_cm = _req_number(a, "height_cm", must_exceed=0)
+        height_in = height_cm / 2.54
+        inches_over_60 = max(0.0, height_in - 60.0)
+        ibw = round((45.5 if female else 50.0) + 2.3 * inches_over_60, 1)
+        crcl_ibw = _cg(ibw)
+        comp["height_cm"] = height_cm
+        comp["ibw_kg"] = ibw
+        comp["crcl_ideal_bw"] = crcl_ibw
+
+        if height_in < 60.0:
+            caveats.append(
+                f"height_cm={height_cm} (<152.4 cm / 60 in): Devine IBW formula is clamped at 60 inches."
+            )
+
+        if weight_kg < ibw:
+            chosen_crcl = crcl_actual
+            weight_basis = "actual_body_weight (actual < IBW)"
+        elif weight_kg > 1.2 * ibw:
+            adjbw = round(ibw + 0.4 * (weight_kg - ibw), 1)
+            crcl_adj = _cg(adjbw)
+            comp["adjbw_kg"] = adjbw
+            comp["crcl_adjusted_bw"] = crcl_adj
+            chosen_crcl = crcl_adj
+            weight_basis = "adjusted_body_weight (actual > 120% IBW)"
+        else:
+            chosen_crcl = crcl_ibw
+            weight_basis = "ideal_body_weight"
+    else:
+        assumptions.append(
+            "'height_cm' was not supplied; CrCl was computed using actual body weight. "
+            "Supply height_cm for obese patients to obtain IBW/AdjBW CrCl."
+        )
+
+    comp["weight_basis_used"] = weight_basis
+    if chosen_crcl >= 90:
+        band = "normal/high (>=90 mL/min)"
+    elif chosen_crcl >= 60:
+        band = "mildly reduced (60-89 mL/min)"
+    elif chosen_crcl >= 30:
+        band = "moderately reduced (30-59 mL/min; check renal dose adjustments)"
+    elif chosen_crcl >= 15:
+        band = "severely reduced (15-29 mL/min; renal dose adjustment/avoidance often required)"
+    else:
+        band = "kidney failure (<15 mL/min; check dialysis/renal contraindications)"
+
+    extra: Dict[str, Any] = {"unit": "mL/min"}
+    if caveats:
+        extra["caveats"] = caveats
+    if assumptions:
+        extra["assumptions"] = assumptions
+    return _ok(
+        chosen_crcl,
+        f"Cockcroft-Gault CrCl {chosen_crcl} mL/min ({weight_basis}) — {band}",
+        comp,
+        **extra,
+    )
+
+
+def _weight_bsa_dose(a: Dict[str, Any]) -> Dict[str, Any]:
+    """Pure arithmetic weight-based (dose_per_kg) or Mosteller BSA-based (dose_per_m2) dose calculator.
+
+    Takes only caller-supplied patient anthropometrics, target dose rate, interval,
+    and optional caps; never embeds drug-specific dosing tables.
+    """
+    weight_kg = _req_number(a, "weight_kg", must_exceed=0)
+    interval_hours = _req_number(a, "interval_hours", must_exceed=0)
+    if interval_hours > 720:
+        return {
+            "status": "error",
+            "error": "interval_hours exceeds 720 hours (30 days); verify units are hours.",
+        }
+
+    dpk = a.get("dose_per_kg")
+    dpm2 = a.get("dose_per_m2")
+    has_dpk = dpk is not None and str(dpk).strip() != ""
+    has_dpm2 = dpm2 is not None and str(dpm2).strip() != ""
+    if has_dpk and has_dpm2:
+        return {
+            "status": "error",
+            "error": "Provide either 'dose_per_kg' OR 'dose_per_m2', not both.",
+        }
+    if not has_dpk and not has_dpm2:
+        return {
+            "status": "error",
+            "error": "Provide either 'dose_per_kg' or 'dose_per_m2'.",
+        }
+
+    unit = str(a.get("dose_unit") or "mg").strip() or "mg"
+    doses_per_day = 24.0 / interval_hours
+    comp: Dict[str, Any] = {
+        "weight_kg": weight_kg,
+        "interval_hours": interval_hours,
+        "doses_per_24h": round(doses_per_day, 4),
+        "dose_unit": unit,
+    }
+
+    if has_dpk:
+        rate = _req_number(a, "dose_per_kg", must_exceed=0)
+        raw_single = weight_kg * rate
+        comp["basis"] = "weight_kg"
+        comp["dose_per_kg"] = rate
+    else:
+        height_raw = a.get("height_cm")
+        if height_raw is None or str(height_raw).strip() == "":
+            return {
+                "status": "error",
+                "error": "'height_cm' is required when using 'dose_per_m2' (Mosteller BSA).",
+            }
+        height_cm = _req_number(a, "height_cm", must_exceed=0)
+        rate = _req_number(a, "dose_per_m2", must_exceed=0)
+        bsa = math.sqrt((height_cm * weight_kg) / 3600.0)
+        raw_single = bsa * rate
+        comp["basis"] = "mosteller_bsa_m2"
+        comp["height_cm"] = height_cm
+        comp["bsa_m2"] = round(bsa, 4)
+        comp["dose_per_m2"] = rate
+
+    single = raw_single
+    capped_reasons = []
+    max_single = a.get("max_single_dose")
+    if max_single is not None and str(max_single).strip() != "":
+        cap_s = _req_number(a, "max_single_dose", must_exceed=0)
+        comp["max_single_dose"] = cap_s
+        if single > cap_s:
+            single = cap_s
+            capped_reasons.append(f"single dose capped at max_single_dose ({cap_s} {unit})")
+
+    daily = single * doses_per_day
+    max_daily = a.get("max_daily_dose")
+    if max_daily is not None and str(max_daily).strip() != "":
+        cap_d = _req_number(a, "max_daily_dose", must_exceed=0)
+        comp["max_daily_dose"] = cap_d
+        if daily > cap_d:
+            daily = cap_d
+            single = daily / doses_per_day
+            capped_reasons.append(f"daily dose capped at max_daily_dose ({cap_d} {unit}/day)")
+
+    single_r = round(single, 3)
+    daily_r = round(daily, 3)
+    comp["uncapped_single_dose"] = round(raw_single, 3)
+    comp["single_dose"] = single_r
+    comp["total_daily_dose"] = daily_r
+    comp["effective_dose_per_kg_per_dose"] = round(single / weight_kg, 4)
+    comp["effective_dose_per_kg_per_day"] = round(daily / weight_kg, 4)
+    if capped_reasons:
+        comp["caps_applied"] = capped_reasons
+
+    cap_note = f" [{'; '.join(capped_reasons)}]" if capped_reasons else ""
+    interp = (
+        f"Single dose: {single_r} {unit} every {interval_hours:g}h "
+        f"(total {daily_r} {unit}/24h, {comp['effective_dose_per_kg_per_day']} {unit}/kg/day){cap_note}"
+    )
+    return _ok(single_r, interp, comp, unit=unit)
+
+
 _DISPATCH: Dict[str, Callable[[Dict[str, Any]], Dict[str, Any]]] = {
     "cha2ds2_vasc": _cha2ds2_vasc,
     "has_bled": _has_bled,
@@ -791,6 +1000,8 @@ _DISPATCH: Dict[str, Callable[[Dict[str, Any]], Dict[str, Any]]] = {
     "meld_na": _meld_na,
     "ckd_epi": _ckd_epi,
     "ascvd": _ascvd,
+    "cockcroft_gault": _cockcroft_gault,
+    "weight_bsa_dose": _weight_bsa_dose,
 }
 
 

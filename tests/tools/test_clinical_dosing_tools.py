@@ -1,0 +1,121 @@
+"""Unit and live API tests for EMA_Medicines, ClinicalCalc dosing extensions, and openFDA fix5_v1 + special-population dosing."""
+
+from __future__ import annotations
+
+import pytest
+
+from tooluniverse.clinical_calculators_tool import ClinicalCalculatorTool
+from tooluniverse.ema_medicines_tool import EMAMedicinesTool
+from tooluniverse.openfda_tool import _attach_population_applicability, _default_label_window
+
+
+def test_cockcroft_gault_normal_and_obese():
+    tool = ClinicalCalculatorTool({"fields": {"calculator": "cockcroft_gault"}})
+    # 72M, 75 kg, 175 cm (IBW=70.5 kg -> actual within 120% IBW -> IBW used), Cr 1.4
+    res = tool.run({"age": 72, "weight_kg": 75, "creatinine": 1.4, "sex": "male", "height_cm": 175})
+    assert res["status"] == "success"
+    data = res["data"]
+    assert "score" in data and data["unit"] == "mL/min"
+    assert data["components"]["ibw_kg"] == 70.5
+    assert data["components"]["weight_basis_used"] == "ideal_body_weight"
+    assert 45.0 <= data["score"] <= 52.0
+
+    # Obese female: 68F, 95 kg, 160 cm (IBW=52.4 kg, AdjBW=69.4 kg)
+    res_ob = tool.run({"age": 68, "weight_kg": 95, "creatinine": 1.3, "sex": "female", "height_cm": 160})
+    assert res_ob["status"] == "success"
+    data_ob = res_ob["data"]
+    assert data_ob["components"]["weight_basis_used"].startswith("adjusted_body_weight")
+    assert "crcl_adjusted_bw" in data_ob["components"]
+
+    # Pediatric age caveat
+    res_ped = tool.run({"age": 10, "weight_kg": 30, "creatinine": 0.6, "sex": "male"})
+    assert res_ped["status"] == "success"
+    assert "caveats" in res_ped["data"] and any("18-100" in c for c in res_ped["data"]["caveats"])
+
+
+def test_weight_bsa_dose_pure_arithmetic():
+    tool = ClinicalCalculatorTool({"fields": {"calculator": "weight_bsa_dose"}})
+    # 1.2 kg preterm neonate, 5 mg/kg q48h -> 6 mg/dose, 3 mg/24h
+    r_neo = tool.run({"weight_kg": 1.2, "dose_per_kg": 5.0, "interval_hours": 48, "dose_unit": "mg"})
+    assert r_neo["status"] == "success"
+    assert r_neo["data"]["score"] == 6.0
+    assert r_neo["data"]["components"]["total_daily_dose"] == 3.0
+    assert r_neo["data"]["components"]["doses_per_24h"] == 0.5
+
+    # Weight-based with max_single_dose cap
+    r_cap = tool.run({
+        "weight_kg": 80,
+        "dose_per_kg": 15.0,
+        "interval_hours": 6,
+        "max_single_dose": 1000,
+        "max_daily_dose": 3000,
+    })
+    assert r_cap["status"] == "success"
+    assert r_cap["data"]["score"] == 750.0  # capped to 3000/day across 4 doses
+    assert r_cap["data"]["components"]["total_daily_dose"] == 3000.0
+    assert len(r_cap["data"]["components"]["caps_applied"]) == 2
+
+    # BSA-based (Mosteller)
+    r_bsa = tool.run({"weight_kg": 70, "height_cm": 175, "dose_per_m2": 100, "interval_hours": 24})
+    assert r_bsa["status"] == "success"
+    assert 180.0 <= r_bsa["data"]["score"] <= 190.0
+    assert r_bsa["data"]["components"]["basis"] == "mosteller_bsa_m2"
+
+    # Mutually exclusive error handling (never raises)
+    r_err = tool.run({"weight_kg": 70, "dose_per_kg": 5, "dose_per_m2": 100, "interval_hours": 24})
+    assert r_err["status"] == "error"
+
+
+def test_openfda_fix5_window_and_population_applicability():
+    # 10 combos first + 2 single-ingredient labels beyond index 8 (ORAL & INTRAVENOUS)
+    rows = [
+        {"openfda.generic_name": ["METOPROLOL AND HYDROCHLOROTHIAZIDE"], "openfda.route": ["ORAL"], "dosage_and_administration": [f"combo {i}"]}
+        for i in range(10)
+    ] + [
+        {"openfda.generic_name": ["METOPROLOL TARTRATE"], "openfda.route": ["ORAL"], "dosage_and_administration": ["oral single"]},
+        {"openfda.generic_name": ["METOPROLOL TARTRATE"], "openfda.route": ["INTRAVENOUS"], "dosage_and_administration": ["iv single"]},
+        {"openfda.generic_name": ["METOPROLOL TARTRATE"], "openfda.route": ["ORAL"], "dosage_and_administration": ["oral single"]},
+    ]
+    res = _default_label_window({"results": rows, "result_count": len(rows)}, {"drug_name": "metoprolol"})
+    assert res["result_count"] == 2
+    inv = res["label_inventory"]
+    assert inv["openfda_filter_version"] == "fix5_v1"
+    assert inv["combination_products_excluded"] == 10
+    assert inv["exact_duplicates_removed"] == 1
+    assert set(inv["routes_of_shown_labels"]) == {"ORAL", "INTRAVENOUS"}
+
+    # Population applicability summary
+    pop_res = _attach_population_applicability(
+        {
+            "results": [
+                {
+                    "dosage_and_administration": ["Adult dose 5 mg once daily; renal impairment CrCl <40 mL/min start 2.5 mg."],
+                    "pediatric_use": ["Safety and effectiveness in pediatric patients have not been established."],
+                    "geriatric_use": ["No overall differences observed."],
+                    "contraindications": ["Caution in bronchospastic disease / asthma."],
+                }
+            ]
+        },
+        ["dosage_and_administration", "pediatric_use", "geriatric_use", "use_in_specific_populations"],
+    )
+    pa = pop_res["population_applicability"]
+    assert pa["labels_with_pediatric_use"] == 1
+    assert pa["mentions_renal_adjustment"] is True
+    assert pa["mentions_bronchospasm_or_asthma"] is True
+    assert len(pa["not_established_statements"]) == 1
+
+
+@pytest.mark.network
+def test_ema_medicines_live_api():
+    tool = EMAMedicinesTool({})
+    s = tool.run({"operation": "search", "query": "apixaban", "category": "Human", "limit": 5})
+    assert s["status"] == "success"
+    assert len(s["data"]) >= 1
+    assert any("eliquis" in (r.get("name_of_medicine") or "").lower() for r in s["data"])
+
+    d = tool.run({"operation": "get_details", "medicine_name": "Tryngolza"})
+    assert d["status"] == "success"
+    assert "olezarsen" in (d["data"].get("active_substance") or "").lower()
+
+    err = tool.run({"operation": "get_details"})
+    assert err["status"] == "error"
