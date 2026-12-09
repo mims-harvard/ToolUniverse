@@ -585,5 +585,168 @@
     "fields": {
       "operation": "bayesian"
     }
+  },
+  {
+    "name": "Epidemiology_yll",
+    "type": "EpidemiologyTool",
+    "description": "Calculate years of life lost (YLL), the mortality part of DALYs: deaths in each age group times the standard remaining life expectancy at that age, undiscounted and not age-weighted. Give deaths by age group and the standard as either loss per death by age group (the form of the WHO Global Health Estimates standard loss function, Table 2.1 of WHO/HSD/DDA/GHE/2026.3) or life expectancy by exact age (the form of a GBD reference life table, published by IHME on GHDx). No table is bundled; the caller supplies the values. With an exact-age table, closed groups use the midpoint age and open groups the starting age plus 2.5 years. Deaths of unspecified age are spread in proportion to deaths of known age unless unspecified_age is 'exclude'. Returns YLL by age group and in total, YLL per death and a note for every assumption.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "type": "string",
+          "enum": [
+            "yll"
+          ],
+          "description": "Operation type",
+          "default": "yll"
+        },
+        "deaths": {
+          "type": "array",
+          "description": "Deaths by age group, e.g. [{\"age_group\": \"0\", \"deaths\": 40}, {\"age_group\": \"1-4\", \"deaths\": 12}, {\"age_group\": \"85+\", \"deaths\": 900}]. Age groups must not overlap.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "age_group": {
+                "type": "string",
+                "description": "Age group such as \"0\", \"1-4\", \"60-64\" or \"85+\""
+              },
+              "deaths": {
+                "type": "number",
+                "description": "Deaths in the age group (>= 0)"
+              }
+            },
+            "required": [
+              "age_group",
+              "deaths"
+            ]
+          }
+        },
+        "standard": {
+          "type": "array",
+          "description": "The reference standard: either rows of {\"age_group\", \"loss_per_death\"} matching every age group in deaths, or rows of {\"age\", \"life_expectancy\"} by exact age (at least two), interpolated linearly.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "age_group": {
+                "type": "string",
+                "description": "Age group, for loss-per-death standards"
+              },
+              "loss_per_death": {
+                "type": "number",
+                "description": "Years lost per death in that age group"
+              },
+              "age": {
+                "type": "number",
+                "description": "Exact age, for life-table standards"
+              },
+              "life_expectancy": {
+                "type": "number",
+                "description": "Remaining life expectancy at that exact age"
+              }
+            }
+          }
+        },
+        "unspecified_age_deaths": {
+          "type": "number",
+          "description": "Deaths of unspecified age (default 0)",
+          "default": 0
+        },
+        "unspecified_age": {
+          "type": "string",
+          "enum": [
+            "redistribute",
+            "exclude"
+          ],
+          "description": "Spread deaths of unspecified age in proportion to deaths of known age, or leave them out (default redistribute)",
+          "default": "redistribute"
+        }
+      },
+      "required": [
+        "deaths",
+        "standard"
+      ]
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "data": {
+              "type": "object",
+              "properties": {
+                "yll_total": {
+                  "type": "number",
+                  "description": "Total YLL over all age groups"
+                },
+                "deaths_used": {
+                  "type": "number",
+                  "description": "Deaths counted, after any spreading of deaths of unspecified age"
+                },
+                "yll_per_death": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "description": "Average years lost per death"
+                },
+                "by_age": {
+                  "type": "array",
+                  "description": "Per age group: deaths, loss_per_death, yll and the method used for the loss value"
+                },
+                "notes": {
+                  "type": "array",
+                  "description": "Assumptions applied"
+                }
+              }
+            }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
+          }
+        },
+        {
+          "type": "object",
+          "properties": {
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "error"
+          ]
+        }
+      ]
+    },
+    "test_examples": [
+      {
+        "operation": "yll",
+        "deaths": [
+          {
+            "age_group": "0-4",
+            "deaths": 10
+          },
+          {
+            "age_group": "60-64",
+            "deaths": 100
+          }
+        ],
+        "standard": [
+          {
+            "age_group": "0-4",
+            "loss_per_death": 89.41
+          },
+          {
+            "age_group": "60-64",
+            "loss_per_death": 30.0
+          }
+        ]
+      }
+    ],
+    "fields": {
+      "operation": "yll"
+    }
   }
 ]
