@@ -1,7 +1,7 @@
 """
 ToolUniverse Tools
 
-Type-safe Python interface to 3029 scientific tools.
+Type-safe Python interface to 3039 scientific tools.
 Each tool is in its own module for minimal import overhead.
 
 Usage:
@@ -372,13 +372,23 @@ from .ClinVar_get_submitted_records import ClinVar_get_submitted_records
 from .ClinVar_get_variant_details import ClinVar_get_variant_details
 from .ClinVar_search_by_region import ClinVar_search_by_region
 from .ClinVar_search_variants import ClinVar_search_variants
+from .ClinicalCalc_APRI import ClinicalCalc_APRI
 from .ClinicalCalc_ASCVD_risk import ClinicalCalc_ASCVD_risk
+from .ClinicalCalc_Anion_Gap import ClinicalCalc_Anion_Gap
 from .ClinicalCalc_CHA2DS2_VASc import ClinicalCalc_CHA2DS2_VASc
+from .ClinicalCalc_CHADS2 import ClinicalCalc_CHADS2
 from .ClinicalCalc_CURB_65 import ClinicalCalc_CURB_65
 from .ClinicalCalc_Child_Pugh import ClinicalCalc_Child_Pugh
 from .ClinicalCalc_Cockcroft_Gault import ClinicalCalc_Cockcroft_Gault
+from .ClinicalCalc_Corrected_Calcium import ClinicalCalc_Corrected_Calcium
+from .ClinicalCalc_FENa import ClinicalCalc_FENa
+from .ClinicalCalc_FIB4 import ClinicalCalc_FIB4
+from .ClinicalCalc_GCS import ClinicalCalc_GCS
 from .ClinicalCalc_HAS_BLED import ClinicalCalc_HAS_BLED
+from .ClinicalCalc_MAP import ClinicalCalc_MAP
 from .ClinicalCalc_MELD_Na import ClinicalCalc_MELD_Na
+from .ClinicalCalc_PERC import ClinicalCalc_PERC
+from .ClinicalCalc_QTc import ClinicalCalc_QTc
 from .ClinicalCalc_Weight_BSA_Dose import ClinicalCalc_Weight_BSA_Dose
 from .ClinicalCalc_Wells_DVT import ClinicalCalc_Wells_DVT
 from .ClinicalCalc_Wells_PE import ClinicalCalc_Wells_PE
@@ -3939,13 +3949,23 @@ __all__ = [
     "ClinVar_get_variant_details",
     "ClinVar_search_by_region",
     "ClinVar_search_variants",
+    "ClinicalCalc_APRI",
     "ClinicalCalc_ASCVD_risk",
+    "ClinicalCalc_Anion_Gap",
     "ClinicalCalc_CHA2DS2_VASc",
+    "ClinicalCalc_CHADS2",
     "ClinicalCalc_CURB_65",
     "ClinicalCalc_Child_Pugh",
     "ClinicalCalc_Cockcroft_Gault",
+    "ClinicalCalc_Corrected_Calcium",
+    "ClinicalCalc_FENa",
+    "ClinicalCalc_FIB4",
+    "ClinicalCalc_GCS",
     "ClinicalCalc_HAS_BLED",
+    "ClinicalCalc_MAP",
     "ClinicalCalc_MELD_Na",
+    "ClinicalCalc_PERC",
+    "ClinicalCalc_QTc",
     "ClinicalCalc_Weight_BSA_Dose",
     "ClinicalCalc_Wells_DVT",
     "ClinicalCalc_Wells_PE",

@@ -134,6 +134,37 @@ def test_ema_unescape_entities_decodes_html():
     assert nested == {"k": ["x&y", 3, None]}
 
 
+def test_new_calculators_match_published_reference_values():
+    """Each added calculator is a published formula; pin a hand-checkable value."""
+
+    def calc(name, args):
+        return ClinicalCalculatorTool({"fields": {"calculator": name}}).run(args)
+
+    # FIB-4 = (age*AST)/(plt*sqrt(ALT)) = (60*50)/(150*sqrt(40)) = 3.16
+    assert calc("fib4", {"age": 60, "ast": 50, "alt": 40, "platelets": 150})["data"]["score"] == 3.16
+    # APRI = (AST/ULN)/plt*100 = (80/40)/150*100 = 1.333 (ULN defaults to 40)
+    assert calc("apri", {"ast": 80, "platelets": 150})["data"]["score"] == 1.333
+    # MAP = (120 + 2*80)/3 = 93.3
+    assert calc("mean_arterial_pressure", {"systolic_bp": 120, "diastolic_bp": 80})["data"]["score"] == 93.3
+    # Corrected Ca = 8.0 + 0.8*(4-2) = 9.6
+    assert calc("corrected_calcium", {"calcium": 8.0, "albumin": 2.0})["data"]["score"] == 9.6
+    # Anion gap = 140 - (100+24) = 16; albumin-corrected 2.0 -> 16 + 2.5*2 = 21
+    assert calc("anion_gap", {"sodium": 140, "chloride": 100, "bicarbonate": 24})["data"]["score"] == 16.0
+    assert calc("anion_gap", {"sodium": 140, "chloride": 100, "bicarbonate": 24, "albumin": 2.0})["data"]["score"] == 21.0
+    # FENa = (20*2)/(140*40)*100 = 0.71
+    assert calc("fena", {"urine_sodium": 20, "plasma_sodium": 140, "urine_creatinine": 40, "plasma_creatinine": 2.0})["data"]["score"] == 0.71
+    # QTc Bazett: QT 400, HR 75 -> RR 0.8 -> 400/sqrt(0.8) = 447.2
+    assert calc("qtc", {"qt_interval_ms": 400, "heart_rate": 75, "sex": "male"})["data"]["components"]["qtc_bazett_ms"] == 447.2
+    # GCS E4V5M6 = 15; out-of-range component errors
+    assert calc("gcs", {"eye_response": 4, "verbal_response": 5, "motor_response": 6})["data"]["score"] == 15
+    assert calc("gcs", {"eye_response": 7, "verbal_response": 5, "motor_response": 6})["status"] == "error"
+    # CHADS2: HTN + age>=75 + stroke(2) = 4
+    assert calc("chads2", {"age": 76, "hypertension": True, "stroke_history": True})["data"]["score"] == 4
+    # PERC: all negative -> 0 (rule-out eligible); one positive -> 1
+    assert calc("perc", {"age": 40, "heart_rate": 80, "oxygen_saturation": 98})["data"]["score"] == 0
+    assert calc("perc", {"age": 55, "heart_rate": 80, "oxygen_saturation": 98})["data"]["score"] == 1
+
+
 def test_clinical_calculators_reject_unknown_parameters():
     """Every clinical score locks its schema so a misspelled flag errors instead
     of being silently scored as absent (which would change the recommendation)."""

@@ -1250,5 +1250,904 @@
         }
       ]
     }
+  },
+  {
+    "name": "ClinicalCalc_FIB4",
+    "description": "FIB-4 index for hepatic fibrosis (Sterling 2006): (age x AST) / (platelets x sqrt(ALT)). Deterministic. <1.45 low, >3.25 high probability of advanced fibrosis. Cutoffs validated for ages 35-65.",
+    "parameter": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "age": {
+          "type": "number",
+          "description": "Patient age in years."
+        },
+        "ast": {
+          "type": "number",
+          "description": "Aspartate aminotransferase (AST) in U/L."
+        },
+        "alt": {
+          "type": "number",
+          "description": "Alanine aminotransferase (ALT) in U/L."
+        },
+        "platelets": {
+          "type": "number",
+          "description": "Platelet count in 10^9/L (i.e. x1000/uL)."
+        }
+      },
+      "required": [
+        "age",
+        "ast",
+        "alt",
+        "platelets"
+      ]
+    },
+    "fields": {
+      "calculator": "fib4"
+    },
+    "type": "ClinicalCalculatorTool",
+    "test_examples": [
+      {
+        "age": 60,
+        "ast": 50,
+        "alt": 40,
+        "platelets": 150
+      },
+      {
+        "age": 45,
+        "ast": 25,
+        "alt": 30,
+        "platelets": 250
+      }
+    ],
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "score": {
+              "type": "number"
+            },
+            "interpretation": {
+              "type": "string"
+            },
+            "components": {
+              "type": "object"
+            },
+            "caveats": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "score"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "error"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "ClinicalCalc_APRI",
+    "description": "AST-to-Platelet Ratio Index for hepatic fibrosis (Wai 2003): (AST / AST_upper_limit_normal) / platelets x 100. <0.5 fibrosis unlikely, >1.5 significant fibrosis likely, >2.0 specific for cirrhosis.",
+    "parameter": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ast": {
+          "type": "number",
+          "description": "Aspartate aminotransferase (AST) in U/L."
+        },
+        "platelets": {
+          "type": "number",
+          "description": "Platelet count in 10^9/L."
+        },
+        "ast_upper_limit_normal": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Your lab's AST upper limit of normal in U/L (default 40 if omitted)."
+        }
+      },
+      "required": [
+        "ast",
+        "platelets"
+      ]
+    },
+    "fields": {
+      "calculator": "apri"
+    },
+    "type": "ClinicalCalculatorTool",
+    "test_examples": [
+      {
+        "ast": 80,
+        "platelets": 150
+      },
+      {
+        "ast": 30,
+        "platelets": 250,
+        "ast_upper_limit_normal": 35
+      }
+    ],
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "score": {
+              "type": "number"
+            },
+            "interpretation": {
+              "type": "string"
+            },
+            "components": {
+              "type": "object"
+            },
+            "assumptions": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "score"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "error"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "ClinicalCalc_MAP",
+    "description": "Mean arterial pressure: (SBP + 2 x DBP) / 3. The commonly cited 65 mmHg threshold marks adequate organ perfusion.",
+    "parameter": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "systolic_bp": {
+          "type": "number",
+          "description": "Systolic blood pressure in mmHg."
+        },
+        "diastolic_bp": {
+          "type": "number",
+          "description": "Diastolic blood pressure in mmHg."
+        }
+      },
+      "required": [
+        "systolic_bp",
+        "diastolic_bp"
+      ]
+    },
+    "fields": {
+      "calculator": "mean_arterial_pressure"
+    },
+    "type": "ClinicalCalculatorTool",
+    "test_examples": [
+      {
+        "systolic_bp": 120,
+        "diastolic_bp": 80
+      },
+      {
+        "systolic_bp": 85,
+        "diastolic_bp": 45
+      }
+    ],
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "score": {
+              "type": "number"
+            },
+            "interpretation": {
+              "type": "string"
+            },
+            "components": {
+              "type": "object"
+            },
+            "unit": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "score"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "error"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "ClinicalCalc_Corrected_Calcium",
+    "description": "Albumin-corrected total calcium (Payne 1973): measured_Ca + 0.8 x (4.0 - albumin), in mg/dL. Corrects total calcium for hypoalbuminemia. Ionized calcium is preferred when calcium status is clinically critical.",
+    "parameter": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "calcium": {
+          "type": "number",
+          "description": "Measured total serum calcium in mg/dL."
+        },
+        "albumin": {
+          "type": "number",
+          "description": "Serum albumin in g/dL."
+        }
+      },
+      "required": [
+        "calcium",
+        "albumin"
+      ]
+    },
+    "fields": {
+      "calculator": "corrected_calcium"
+    },
+    "type": "ClinicalCalculatorTool",
+    "test_examples": [
+      {
+        "calcium": 8.0,
+        "albumin": 2.0
+      },
+      {
+        "calcium": 9.5,
+        "albumin": 4.0
+      }
+    ],
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "score": {
+              "type": "number"
+            },
+            "interpretation": {
+              "type": "string"
+            },
+            "components": {
+              "type": "object"
+            },
+            "unit": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "caveats": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "score"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "error"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "ClinicalCalc_Anion_Gap",
+    "description": "Serum anion gap: Na - (Cl + HCO3), mmol/L, with optional albumin correction (+2.5 x (4.0 - albumin)). >12 suggests a high-anion-gap metabolic acidosis when acidemic. Reference range is lab-specific.",
+    "parameter": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "sodium": {
+          "type": "number",
+          "description": "Serum sodium in mmol/L."
+        },
+        "chloride": {
+          "type": "number",
+          "description": "Serum chloride in mmol/L."
+        },
+        "bicarbonate": {
+          "type": "number",
+          "description": "Serum bicarbonate (HCO3) in mmol/L."
+        },
+        "albumin": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Serum albumin in g/dL (optional; enables albumin-corrected anion gap)."
+        }
+      },
+      "required": [
+        "sodium",
+        "chloride",
+        "bicarbonate"
+      ]
+    },
+    "fields": {
+      "calculator": "anion_gap"
+    },
+    "type": "ClinicalCalculatorTool",
+    "test_examples": [
+      {
+        "sodium": 140,
+        "chloride": 100,
+        "bicarbonate": 24
+      },
+      {
+        "sodium": 138,
+        "chloride": 100,
+        "bicarbonate": 10,
+        "albumin": 2.0
+      }
+    ],
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "score": {
+              "type": "number"
+            },
+            "interpretation": {
+              "type": "string"
+            },
+            "components": {
+              "type": "object"
+            },
+            "unit": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "score"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "error"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "ClinicalCalc_FENa",
+    "description": "Fractional excretion of sodium (FENa), percent: (urine_Na x plasma_Cr) / (plasma_Na x urine_Cr) x 100. <1% suggests pre-renal azotemia, >2% intrinsic renal failure/ATN. Interpretable only in oliguric AKI and confounded by diuretics.",
+    "parameter": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "urine_sodium": {
+          "type": "number",
+          "description": "Urine sodium in mmol/L."
+        },
+        "plasma_sodium": {
+          "type": "number",
+          "description": "Plasma sodium in mmol/L."
+        },
+        "urine_creatinine": {
+          "type": "number",
+          "description": "Urine creatinine in mg/dL."
+        },
+        "plasma_creatinine": {
+          "type": "number",
+          "description": "Plasma creatinine in mg/dL."
+        }
+      },
+      "required": [
+        "urine_sodium",
+        "plasma_sodium",
+        "urine_creatinine",
+        "plasma_creatinine"
+      ]
+    },
+    "fields": {
+      "calculator": "fena"
+    },
+    "type": "ClinicalCalculatorTool",
+    "test_examples": [
+      {
+        "urine_sodium": 20,
+        "plasma_sodium": 140,
+        "urine_creatinine": 40,
+        "plasma_creatinine": 2.0
+      },
+      {
+        "urine_sodium": 60,
+        "plasma_sodium": 138,
+        "urine_creatinine": 30,
+        "plasma_creatinine": 3.0
+      }
+    ],
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "score": {
+              "type": "number"
+            },
+            "interpretation": {
+              "type": "string"
+            },
+            "components": {
+              "type": "object"
+            },
+            "unit": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "caveats": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "score"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "error"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "ClinicalCalc_QTc",
+    "description": "Heart-rate-corrected QT interval, ms. Reports Bazett (QT/sqrt(RR)) and Fridericia (QT/RR^(1/3)); RR(s)=60/heart_rate. Prolonged if QTcB >450 ms (men) / >460 ms (women); >=500 ms carries substantial torsades risk.",
+    "parameter": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "qt_interval_ms": {
+          "type": "number",
+          "description": "Measured QT interval in milliseconds."
+        },
+        "heart_rate": {
+          "type": "number",
+          "description": "Heart rate in beats per minute."
+        },
+        "sex": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Biological sex 'male'/'female' (sets the prolongation threshold)."
+        },
+        "female": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "Female sex boolean (alternative to sex)."
+        }
+      },
+      "required": [
+        "qt_interval_ms",
+        "heart_rate"
+      ]
+    },
+    "fields": {
+      "calculator": "qtc"
+    },
+    "type": "ClinicalCalculatorTool",
+    "test_examples": [
+      {
+        "qt_interval_ms": 400,
+        "heart_rate": 75,
+        "sex": "male"
+      },
+      {
+        "qt_interval_ms": 480,
+        "heart_rate": 60,
+        "sex": "female"
+      }
+    ],
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "score": {
+              "type": "number"
+            },
+            "interpretation": {
+              "type": "string"
+            },
+            "components": {
+              "type": "object"
+            },
+            "unit": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "caveats": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": "string"
+              }
+            },
+            "assumptions": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "score"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "error"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "ClinicalCalc_GCS",
+    "description": "Glasgow Coma Scale: sum of eye (1-4), verbal (1-5), and motor (1-6) responses, total 3-15. 13-15 mild, 9-12 moderate, <=8 severe impairment.",
+    "parameter": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "eye_response": {
+          "type": "number",
+          "description": "Eye-opening response, 1-4 (1 none, 4 spontaneous)."
+        },
+        "verbal_response": {
+          "type": "number",
+          "description": "Verbal response, 1-5 (1 none, 5 oriented)."
+        },
+        "motor_response": {
+          "type": "number",
+          "description": "Motor response, 1-6 (1 none, 6 obeys commands)."
+        }
+      },
+      "required": [
+        "eye_response",
+        "verbal_response",
+        "motor_response"
+      ]
+    },
+    "fields": {
+      "calculator": "gcs"
+    },
+    "type": "ClinicalCalculatorTool",
+    "test_examples": [
+      {
+        "eye_response": 4,
+        "verbal_response": 5,
+        "motor_response": 6
+      },
+      {
+        "eye_response": 1,
+        "verbal_response": 2,
+        "motor_response": 4
+      }
+    ],
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "score": {
+              "type": "number"
+            },
+            "interpretation": {
+              "type": "string"
+            },
+            "components": {
+              "type": "object"
+            },
+            "max_score": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "score"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "error"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "ClinicalCalc_CHADS2",
+    "description": "CHADS2 stroke risk in atrial fibrillation (Gage 2001): CHF, hypertension, age>=75, diabetes (1 each), prior stroke/TIA (2). The older score refined by CHA2DS2-VASc; score 0-6.",
+    "parameter": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "age": {
+          "type": "number",
+          "description": "Patient age in years."
+        },
+        "chf": {
+          "type": "boolean",
+          "description": "Congestive heart failure."
+        },
+        "hypertension": {
+          "type": "boolean",
+          "description": "History of hypertension."
+        },
+        "diabetes": {
+          "type": "boolean",
+          "description": "Diabetes mellitus."
+        },
+        "stroke_history": {
+          "type": "boolean",
+          "description": "Prior stroke, TIA, or thromboembolism."
+        }
+      },
+      "required": [
+        "age"
+      ]
+    },
+    "fields": {
+      "calculator": "chads2"
+    },
+    "type": "ClinicalCalculatorTool",
+    "test_examples": [
+      {
+        "age": 76,
+        "hypertension": true,
+        "stroke_history": true
+      },
+      {
+        "age": 60,
+        "chf": false,
+        "hypertension": false,
+        "diabetes": false,
+        "stroke_history": false
+      }
+    ],
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "score": {
+              "type": "number"
+            },
+            "interpretation": {
+              "type": "string"
+            },
+            "components": {
+              "type": "object"
+            },
+            "max_score": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "score"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "error"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "ClinicalCalc_PERC",
+    "description": "PERC rule for pulmonary embolism rule-out (Kline 2004): 8 criteria. PE can be excluded without further testing only when ALL 8 are negative AND clinical pretest probability is already low (<15%).",
+    "parameter": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "age": {
+          "type": "number",
+          "description": "Patient age in years (criterion: >=50)."
+        },
+        "heart_rate": {
+          "type": "number",
+          "description": "Heart rate in bpm (criterion: >=100)."
+        },
+        "oxygen_saturation": {
+          "type": "number",
+          "description": "Oxygen saturation in percent on room air (criterion: <95)."
+        },
+        "unilateral_leg_swelling": {
+          "type": "boolean",
+          "description": "Unilateral leg swelling."
+        },
+        "hemoptysis": {
+          "type": "boolean",
+          "description": "Hemoptysis."
+        },
+        "recent_surgery_or_trauma": {
+          "type": "boolean",
+          "description": "Surgery or trauma requiring hospitalization in the past 4 weeks."
+        },
+        "prior_vte": {
+          "type": "boolean",
+          "description": "Prior venous thromboembolism (DVT or PE)."
+        },
+        "exogenous_estrogen": {
+          "type": "boolean",
+          "description": "Current exogenous estrogen use."
+        }
+      },
+      "required": [
+        "age",
+        "heart_rate",
+        "oxygen_saturation"
+      ]
+    },
+    "fields": {
+      "calculator": "perc"
+    },
+    "type": "ClinicalCalculatorTool",
+    "test_examples": [
+      {
+        "age": 40,
+        "heart_rate": 80,
+        "oxygen_saturation": 98
+      },
+      {
+        "age": 55,
+        "heart_rate": 110,
+        "oxygen_saturation": 93,
+        "prior_vte": true
+      }
+    ],
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "score": {
+              "type": "number"
+            },
+            "interpretation": {
+              "type": "string"
+            },
+            "components": {
+              "type": "object"
+            },
+            "max_score": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "score"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "error"
+          ]
+        }
+      ]
+    }
   }
 ]
