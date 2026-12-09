@@ -2,8 +2,10 @@
 Epidemiology Calculator Tool
 
 R0/herd immunity, NNT/NNH, diagnostic test metrics, Bayesian post-test
-probability, vaccine coverage threshold (screening method), and years of
-life lost (YLL) from deaths by age group and a caller-supplied standard.
+probability, vaccine coverage threshold (screening method), years of life
+lost (YLL) from deaths by age group and a caller-supplied standard, years
+lived with disability (YLD), disability-adjusted life years (DALY = YLL +
+YLD), and potential years of life lost (PYLL) before a reference age.
 
 No external API calls. Pure Python with stdlib math only.
 """
@@ -16,7 +18,7 @@ from .tool_registry import register_tool
 
 @register_tool("EpidemiologyTool")
 class EpidemiologyTool(BaseTool):
-    """Epidemiology calculator: R0, NNT, diagnostic tests, Bayes, vaccine coverage, YLL."""
+    """Epidemiology calculator: R0, NNT, diagnostic tests, Bayes, vaccine coverage, YLL, YLD, DALY, PYLL."""
 
     def __init__(self, tool_config: Dict[str, Any]):
         super().__init__(tool_config)
@@ -35,6 +37,9 @@ class EpidemiologyTool(BaseTool):
             "diagnostic": self._diagnostic,
             "bayesian": self._bayesian,
             "yll": self._yll,
+            "yld": self._yld,
+            "daly": self._daly,
+            "pyll": self._pyll,
         }
 
         handler = handlers.get(operation)
@@ -493,4 +498,287 @@ class EpidemiologyTool(BaseTool):
                 "YLL are undiscounted and not age-weighted; the standard is the caller's."
             ],
         }
+        return {"status": "success", "data": data}
+
+    # ------------------------------------------------------------------
+    # Years lived with disability (YLD)
+    # ------------------------------------------------------------------
+
+    def _yld(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
+        conditions = arguments.get("conditions")
+        if not conditions:
+            return {
+                "status": "error",
+                "error": "Missing required parameter: conditions",
+            }
+        if not isinstance(conditions, list):
+            return {"status": "error", "error": "conditions must be a list of rows."}
+
+        rows = []
+        total = 0.0
+        for row in conditions:
+            if not isinstance(row, dict):
+                return {
+                    "status": "error",
+                    "error": f"Each conditions row must be an object; got {row!r}.",
+                }
+            name = row.get("name")
+            dw = row.get("disability_weight")
+            if dw is None:
+                return {
+                    "status": "error",
+                    "error": 'Each conditions row needs a "disability_weight".',
+                }
+            try:
+                dw = float(dw)
+            except (TypeError, ValueError):
+                return {
+                    "status": "error",
+                    "error": f"disability_weight must be a number (got {dw!r}).",
+                }
+            if not 0.0 <= dw <= 1.0:
+                return {
+                    "status": "error",
+                    "error": f"disability_weight must be between 0 and 1 (got {dw:g}).",
+                }
+
+            prevalent = row.get("prevalent_cases")
+            incident = row.get("incident_cases")
+            duration = row.get("duration_years")
+            if prevalent is not None:
+                try:
+                    cases = float(prevalent)
+                except (TypeError, ValueError):
+                    return {
+                        "status": "error",
+                        "error": f"prevalent_cases must be a number (got {prevalent!r}).",
+                    }
+                if cases < 0:
+                    return {
+                        "status": "error",
+                        "error": "prevalent_cases must be >= 0.",
+                    }
+                yld = cases * dw
+                method = "prevalence-based: prevalent_cases x disability_weight"
+                basis = {"prevalent_cases": cases}
+            elif incident is not None:
+                if duration is None:
+                    return {
+                        "status": "error",
+                        "error": 'incidence-based YLD needs "duration_years" alongside "incident_cases".',
+                    }
+                try:
+                    cases = float(incident)
+                    dur = float(duration)
+                except (TypeError, ValueError):
+                    return {
+                        "status": "error",
+                        "error": "incident_cases and duration_years must be numbers.",
+                    }
+                if cases < 0 or dur < 0:
+                    return {
+                        "status": "error",
+                        "error": "incident_cases and duration_years must be >= 0.",
+                    }
+                yld = cases * dw * dur
+                method = "incidence-based: incident_cases x disability_weight x duration_years"
+                basis = {"incident_cases": cases, "duration_years": dur}
+            else:
+                return {
+                    "status": "error",
+                    "error": 'Each conditions row needs "prevalent_cases" (prevalence-based) '
+                    'or "incident_cases" (incidence-based).',
+                }
+
+            total += yld
+            rows.append(
+                {
+                    "name": name,
+                    "disability_weight": dw,
+                    "yld": round(yld, 4),
+                    "method": method,
+                    **basis,
+                }
+            )
+
+        data = {
+            "yld_total": round(total, 4),
+            "by_condition": rows,
+            "notes": [
+                "YLD are undiscounted and not age-weighted; the disability weights are the caller's.",
+                "Conditions are summed with no multiplicative comorbidity adjustment; "
+                "combine weights upstream if co-occurring sequelae must not be double-counted.",
+            ],
+        }
+        return {"status": "success", "data": data}
+
+    # ------------------------------------------------------------------
+    # Disability-adjusted life years (DALY = YLL + YLD)
+    # ------------------------------------------------------------------
+
+    def _daly(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
+        causes = arguments.get("causes")
+        yll_arg = arguments.get("yll")
+        yld_arg = arguments.get("yld")
+        population = arguments.get("population")
+
+        def _num(x, label):
+            try:
+                v = float(x)
+            except (TypeError, ValueError):
+                raise ValueError(f"{label} must be a number (got {x!r}).")
+            if v < 0:
+                raise ValueError(f"{label} must be >= 0 (got {v:g}).")
+            return v
+
+        rows = []
+        try:
+            if causes:
+                if not isinstance(causes, list):
+                    return {
+                        "status": "error",
+                        "error": "causes must be a list of rows.",
+                    }
+                for row in causes:
+                    if not isinstance(row, dict):
+                        return {
+                            "status": "error",
+                            "error": f"Each causes row must be an object; got {row!r}.",
+                        }
+                    yll = _num(row.get("yll", 0), "yll")
+                    yld = _num(row.get("yld", 0), "yld")
+                    rows.append(
+                        {
+                            "name": row.get("name"),
+                            "yll": yll,
+                            "yld": yld,
+                            "daly": round(yll + yld, 4),
+                        }
+                    )
+                total_yll = sum(r["yll"] for r in rows)
+                total_yld = sum(r["yld"] for r in rows)
+            else:
+                if yll_arg is None and yld_arg is None:
+                    return {
+                        "status": "error",
+                        "error": 'Provide "yll" and "yld" totals, or a "causes" list.',
+                    }
+                total_yll = _num(yll_arg if yll_arg is not None else 0, "yll")
+                total_yld = _num(yld_arg if yld_arg is not None else 0, "yld")
+            if population is not None:
+                population = _num(population, "population")
+        except ValueError as e:
+            return {"status": "error", "error": str(e)}
+
+        total = total_yll + total_yld
+        data = {
+            "daly_total": round(total, 4),
+            "yll": round(total_yll, 4),
+            "yld": round(total_yld, 4),
+            "yll_share": round(total_yll / total, 4) if total else None,
+            "yld_share": round(total_yld / total, 4) if total else None,
+            "notes": ["DALY = YLL + YLD, undiscounted and not age-weighted."],
+        }
+        if rows:
+            data["by_cause"] = rows
+        if population:
+            data["daly_per_100k"] = round(total / population * 100000, 2)
+        return {"status": "success", "data": data}
+
+    # ------------------------------------------------------------------
+    # Potential years of life lost before a reference age (PYLL)
+    # ------------------------------------------------------------------
+
+    def _pyll(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
+        deaths = arguments.get("deaths")
+        reference_age = arguments.get("reference_age", 75)
+        population = arguments.get("population")
+        if not deaths:
+            return {"status": "error", "error": "Missing required parameter: deaths"}
+        try:
+            reference_age = float(reference_age)
+        except (TypeError, ValueError):
+            return {
+                "status": "error",
+                "error": f"reference_age must be a number (got {reference_age!r}).",
+            }
+        if reference_age <= 0:
+            return {"status": "error", "error": "reference_age must be > 0."}
+        if population is not None:
+            try:
+                population = float(population)
+            except (TypeError, ValueError):
+                return {
+                    "status": "error",
+                    "error": f"population must be a number (got {population!r}).",
+                }
+            if population < 0:
+                return {"status": "error", "error": "population must be >= 0."}
+
+        groups = []
+        for row in deaths:
+            try:
+                start, end = self._parse_age_group(row["age_group"])
+                count = float(row["deaths"])
+            except (KeyError, TypeError, ValueError):
+                return {
+                    "status": "error",
+                    "error": 'Each deaths row needs "age_group" (such as "0", "1-4", '
+                    f'"85+") and a numeric "deaths"; could not read {row!r}.',
+                }
+            if count < 0:
+                return {
+                    "status": "error",
+                    "error": f"Deaths must be >= 0 (age group {row['age_group']}).",
+                }
+            groups.append((start, end, count))
+        groups.sort(key=lambda g: g[0])
+
+        rows = []
+        total_pyll = 0.0
+        deaths_before = 0.0
+        for start, end, count in groups:
+            label = self._group_label(start, end)
+            if end is None:
+                age_used = start + 2.5
+                basis = "open group: start plus 2.5 years"
+            elif start == end == 0:
+                age_used = 0.0
+                basis = "age 0"
+            else:
+                age_used = (start + end + 1) / 2
+                basis = "group midpoint"
+            years_lost = max(0.0, reference_age - age_used)
+            pyll = count * years_lost
+            if years_lost > 0:
+                deaths_before += count
+            total_pyll += pyll
+            rows.append(
+                {
+                    "age_group": label,
+                    "deaths": count,
+                    "age_used": round(age_used, 2),
+                    "years_lost_per_death": round(years_lost, 4),
+                    "pyll": round(pyll, 4),
+                    "method": basis,
+                }
+            )
+
+        data = {
+            "pyll_total": round(total_pyll, 2),
+            "reference_age": reference_age,
+            "deaths_before_reference_age": deaths_before,
+            "pyll_per_death": round(total_pyll / deaths_before, 4)
+            if deaths_before
+            else None,
+            "by_age": rows,
+            "notes": [
+                f"PYLL counts years lost before reference age {reference_age:g}; "
+                "deaths at or above it contribute 0.",
+                "Ages within a group are taken at the midpoint (open groups: start plus "
+                "2.5 years), matching the YLL operation.",
+            ],
+        }
+        if population:
+            data["pyll_rate_per_100k"] = round(total_pyll / population * 100000, 2)
         return {"status": "success", "data": data}

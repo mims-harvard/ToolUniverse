@@ -748,5 +748,397 @@
     "fields": {
       "operation": "yll"
     }
+  },
+  {
+    "name": "Epidemiology_yld",
+    "type": "EpidemiologyTool",
+    "description": "Calculate years lived with disability (YLD), the morbidity part of DALYs: for each condition the number of cases times a caller-supplied disability weight (0-1). Prevalence-based rows give prevalent_cases (YLD = prevalent_cases x disability_weight, the current GBD method); incidence-based rows give incident_cases and duration_years (YLD = incident_cases x disability_weight x duration_years). Disability weights are the caller's (for example the GBD 2019 disability-weight set); none are bundled. Undiscounted and not age-weighted. Conditions are summed with no multiplicative comorbidity adjustment. Returns YLD per condition and in total.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "type": "string",
+          "enum": [
+            "yld"
+          ],
+          "description": "Operation type",
+          "default": "yld"
+        },
+        "conditions": {
+          "type": "array",
+          "description": "Conditions/sequelae, each with a disability_weight (0-1) and either prevalent_cases or (incident_cases and duration_years), e.g. [{\"name\": \"moderate anemia\", \"prevalent_cases\": 1000, \"disability_weight\": 0.052}].",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "Condition or sequela name"
+              },
+              "disability_weight": {
+                "type": "number",
+                "description": "Disability weight between 0 (no loss) and 1 (equivalent to death)"
+              },
+              "prevalent_cases": {
+                "type": "number",
+                "description": "Prevalent cases (prevalence-based YLD)"
+              },
+              "incident_cases": {
+                "type": "number",
+                "description": "Incident cases (incidence-based YLD)"
+              },
+              "duration_years": {
+                "type": "number",
+                "description": "Average duration in years (incidence-based YLD)"
+              }
+            },
+            "required": [
+              "disability_weight"
+            ]
+          }
+        }
+      },
+      "required": [
+        "conditions"
+      ]
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "data": {
+              "type": "object",
+              "properties": {
+                "yld_total": {
+                  "type": "number",
+                  "description": "Total YLD over all conditions"
+                },
+                "by_condition": {
+                  "type": "array",
+                  "description": "Per condition: cases basis, disability_weight, yld and the method used"
+                },
+                "notes": {
+                  "type": "array",
+                  "description": "Assumptions applied"
+                }
+              }
+            }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
+          }
+        },
+        {
+          "type": "object",
+          "properties": {
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "error"
+          ]
+        }
+      ]
+    },
+    "test_examples": [
+      {
+        "operation": "yld",
+        "conditions": [
+          {
+            "name": "moderate anemia",
+            "prevalent_cases": 1000,
+            "disability_weight": 0.052
+          },
+          {
+            "name": "acute episode",
+            "incident_cases": 200,
+            "duration_years": 0.1,
+            "disability_weight": 0.2
+          }
+        ]
+      }
+    ],
+    "fields": {
+      "operation": "yld"
+    }
+  },
+  {
+    "name": "Epidemiology_daly",
+    "type": "EpidemiologyTool",
+    "description": "Combine years of life lost (YLL, mortality) and years lived with disability (YLD, morbidity) into disability-adjusted life years: DALY = YLL + YLD, undiscounted and not age-weighted. Give YLL and YLD totals, or a list of causes each with its yll and yld; both are summed. Optionally give a population to also return DALYs per 100,000. Pair with the yll and yld operations, which compute the two inputs.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "type": "string",
+          "enum": [
+            "daly"
+          ],
+          "description": "Operation type",
+          "default": "daly"
+        },
+        "yll": {
+          "type": "number",
+          "description": "Total years of life lost (use when not giving a causes list)"
+        },
+        "yld": {
+          "type": "number",
+          "description": "Total years lived with disability (use when not giving a causes list)"
+        },
+        "causes": {
+          "type": "array",
+          "description": "Per-cause breakdown, each with yll and yld, e.g. [{\"name\": \"ischemic heart disease\", \"yll\": 1000, \"yld\": 200}]. Summed to the totals.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "Cause name"
+              },
+              "yll": {
+                "type": "number",
+                "description": "Years of life lost for this cause"
+              },
+              "yld": {
+                "type": "number",
+                "description": "Years lived with disability for this cause"
+              }
+            }
+          }
+        },
+        "population": {
+          "type": "number",
+          "description": "Population, to also return DALYs per 100,000 (optional)"
+        }
+      },
+      "required": []
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "data": {
+              "type": "object",
+              "properties": {
+                "daly_total": {
+                  "type": "number",
+                  "description": "YLL + YLD"
+                },
+                "yll": {
+                  "type": "number",
+                  "description": "Total YLL used"
+                },
+                "yld": {
+                  "type": "number",
+                  "description": "Total YLD used"
+                },
+                "yll_share": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "description": "YLL as a fraction of DALYs"
+                },
+                "yld_share": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "description": "YLD as a fraction of DALYs"
+                },
+                "by_cause": {
+                  "type": "array",
+                  "description": "Per-cause YLL/YLD/DALY when a causes list is given"
+                },
+                "daly_per_100k": {
+                  "type": "number",
+                  "description": "DALYs per 100,000 when population is given"
+                },
+                "notes": {
+                  "type": "array",
+                  "description": "Assumptions applied"
+                }
+              }
+            }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
+          }
+        },
+        {
+          "type": "object",
+          "properties": {
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "error"
+          ]
+        }
+      ]
+    },
+    "test_examples": [
+      {
+        "operation": "daly",
+        "causes": [
+          {
+            "name": "cause A",
+            "yll": 1000,
+            "yld": 250
+          },
+          {
+            "name": "cause B",
+            "yll": 500,
+            "yld": 100
+          }
+        ],
+        "population": 100000
+      }
+    ],
+    "fields": {
+      "operation": "daly"
+    }
+  },
+  {
+    "name": "Epidemiology_pyll",
+    "type": "EpidemiologyTool",
+    "description": "Calculate potential years of life lost (PYLL) before a reference age: for each death below the reference age, the years from the age at death to that reference age, summed. Give deaths by age group and a reference_age (default 75; 70 and 65 are also common). Ages within a group are taken at the midpoint, open groups at start plus 2.5 years, matching the yll operation; deaths at or above the reference age contribute 0. Optionally give a population to also return PYLL per 100,000. A premature-mortality measure that needs no life table.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "type": "string",
+          "enum": [
+            "pyll"
+          ],
+          "description": "Operation type",
+          "default": "pyll"
+        },
+        "deaths": {
+          "type": "array",
+          "description": "Deaths by age group, e.g. [{\"age_group\": \"0\", \"deaths\": 40}, {\"age_group\": \"60-64\", \"deaths\": 100}]. Age groups such as \"0\", \"1-4\", \"85+\".",
+          "items": {
+            "type": "object",
+            "properties": {
+              "age_group": {
+                "type": "string",
+                "description": "Age group such as \"0\", \"1-4\", \"60-64\" or \"85+\""
+              },
+              "deaths": {
+                "type": "number",
+                "description": "Deaths in the age group (>= 0)"
+              }
+            },
+            "required": [
+              "age_group",
+              "deaths"
+            ]
+          }
+        },
+        "reference_age": {
+          "type": "number",
+          "description": "Reference age below which years are counted (default 75)",
+          "default": 75
+        },
+        "population": {
+          "type": "number",
+          "description": "Population, to also return PYLL per 100,000 (optional)"
+        }
+      },
+      "required": [
+        "deaths"
+      ]
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "data": {
+              "type": "object",
+              "properties": {
+                "pyll_total": {
+                  "type": "number",
+                  "description": "Total potential years of life lost before the reference age"
+                },
+                "reference_age": {
+                  "type": "number",
+                  "description": "Reference age used"
+                },
+                "deaths_before_reference_age": {
+                  "type": "number",
+                  "description": "Deaths counted (those below the reference age)"
+                },
+                "pyll_per_death": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "description": "Average years lost per premature death"
+                },
+                "by_age": {
+                  "type": "array",
+                  "description": "Per age group: deaths, age_used, years_lost_per_death and pyll"
+                },
+                "pyll_rate_per_100k": {
+                  "type": "number",
+                  "description": "PYLL per 100,000 when population is given"
+                },
+                "notes": {
+                  "type": "array",
+                  "description": "Assumptions applied"
+                }
+              }
+            }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
+          }
+        },
+        {
+          "type": "object",
+          "properties": {
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "error"
+          ]
+        }
+      ]
+    },
+    "test_examples": [
+      {
+        "operation": "pyll",
+        "deaths": [
+          {
+            "age_group": "0",
+            "deaths": 5
+          },
+          {
+            "age_group": "60-64",
+            "deaths": 100
+          },
+          {
+            "age_group": "85+",
+            "deaths": 300
+          }
+        ],
+        "reference_age": 75
+      }
+    ],
+    "fields": {
+      "operation": "pyll"
+    }
   }
 ]
