@@ -33829,5 +33829,335 @@
         }
       }
     }
+  },
+  {
+    "name": "FDA_get_special_population_dosing_by_drug_name",
+    "description": "Retrieve FDA drug-label dosing together with pediatric, geriatric, specific-population (renal/hepatic/pregnancy), contraindication, and boxed-warning sections plus a factual population_applicability summary. Use when dosing neonates, children, elders, or patients with organ impairment. Pass 'route' whenever the product's form is known (eye drops -> OPHTHALMIC, cream or ointment -> TOPICAL, IV injection -> INTRAVENOUS, IM injection -> INTRAMUSCULAR, rectal foam or suppository -> RECTAL, inhaler -> RESPIRATORY (INHALATION), patch -> TRANSDERMAL): one drug name covers products of several routes whose labels differ, and without 'route' the tool returns whichever products openFDA lists first (for example, 'atropine sulfate' without a route can return injections and Lomotil tablets but not the eye drops).",
+    "label": [
+      "DosageAndAdministration",
+      "PediatricUse",
+      "GeriatricUse",
+      "SpecificPopulations",
+      "Drug",
+      "FDA",
+      "FDADrugLabel"
+    ],
+    "type": "FDADrugLabel",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "drug_name": {
+          "type": "string",
+          "description": "The generic or brand name of the drug (e.g., 'vancomycin', 'gentamicin', 'metoprolol', 'lisinopril')."
+        },
+        "route": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional route of administration (e.g., ORAL, INTRAVENOUS, INTRAMUSCULAR, TOPICAL, OPHTHALMIC) to restrict labels to the formulation being dosed."
+        },
+        "limit": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Optional max number of records to return (omit to use single-ingredient route-diverse deduplicated top-8 window)."
+        },
+        "skip": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Optional number of records to skip for paging."
+        }
+      },
+      "required": [
+        "drug_name"
+      ]
+    },
+    "fields": {
+      "search_fields": {
+        "drug_name": [
+          "openfda.brand_name",
+          "openfda.generic_name",
+          "spl_product_data_elements"
+        ]
+      },
+      "return_fields": [
+        "dosage_and_administration",
+        "pediatric_use",
+        "geriatric_use",
+        "use_in_specific_populations",
+        "contraindications",
+        "boxed_warning"
+      ],
+      "exists": [
+        "dosage_and_administration"
+      ]
+    },
+    "test_examples": [
+      {
+        "drug_name": "vancomycin",
+        "route": "INTRAVENOUS"
+      },
+      {
+        "drug_name": "lisinopril",
+        "route": "ORAL"
+      }
+    ],
+    "return_schema": {
+      "type": "object",
+      "properties": {
+        "meta": {
+          "type": "object",
+          "properties": {
+            "skip": {
+              "type": "integer",
+              "description": "Number of upstream records skipped before this page."
+            },
+            "limit": {
+              "type": "integer",
+              "description": "Maximum number of records requested from openFDA for this call (page size)."
+            },
+            "total": {
+              "type": "integer",
+              "description": "Total number of label records openFDA matched UPSTREAM, before any local processing. This is NOT the length of 'results': local deduplication and the applied limit both shrink the list. Use 'result_count' for the number of rows actually returned and 'duplicates_removed' to reconcile the two."
+            }
+          }
+        },
+        "results": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "openfda.brand_name": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string"
+                }
+              },
+              "openfda.generic_name": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string"
+                }
+              },
+              "spl_product_data_elements": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string"
+                },
+                "description": "Product/ingredient identity string from the SPL record (e.g. 'Ethyol amifostine AMIFOSTINE AMIFOSTINE'). Populated on records whose 'openfda' block is empty and therefore whose openfda.brand_name / openfda.generic_name come back null; use it to confirm which product a row describes when those two fields are unavailable."
+              },
+              "openfda.route": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string"
+                },
+                "description": "Routes of administration openFDA resolved for the product, e.g. ['ORAL'] or ['EPIDURAL', 'INTRAMUSCULAR']. Travels with every label as identity, so an oral label can be told from an injectable one. Null when the label's openFDA block is unresolved."
+              },
+              "effective_time": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The date this label version took effect, as YYYYMMDD, e.g. '20260429'. Every openFDA label carries it and labels are revised: a search can return a 2019 label beside a 2026 one and, without this, the two read identically. Read it before treating a warnings, dosage or interaction section as current."
+              },
+              "dosage_and_administration": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string"
+                },
+                "description": "FDA label DOSAGE AND ADMINISTRATION section."
+              },
+              "pediatric_use": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string"
+                },
+                "description": "FDA label PEDIATRIC USE section (8.4)."
+              },
+              "geriatric_use": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string"
+                },
+                "description": "FDA label GERIATRIC USE section (8.5)."
+              },
+              "use_in_specific_populations": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string"
+                },
+                "description": "FDA label USE IN SPECIFIC POPULATIONS section (8), e.g. renal/hepatic impairment, pregnancy, lactation."
+              },
+              "contraindications": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string"
+                },
+                "description": "FDA label CONTRAINDICATIONS section."
+              },
+              "boxed_warning": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string"
+                },
+                "description": "FDA label BOXED WARNING section, when present."
+              }
+            }
+          }
+        },
+        "result_count": {
+          "type": "integer",
+          "description": "Number of rows in 'results' -- i.e. after byte-identical duplicate labels were removed and the caller's limit was applied. Compare against meta.total, which is the upstream pre-deduplication hit count."
+        },
+        "duplicates_removed": {
+          "type": "integer",
+          "description": "Number of fetched records dropped because another returned record was byte-identical to them. 0 when nothing was deduplicated."
+        },
+        "population_applicability": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "description": "Factual special-population coverage derived strictly from the returned FDA label rows (counts of labels carrying each section and keyword flags); not clinical advice.",
+          "properties": {
+            "labels_inspected": {
+              "type": "integer",
+              "description": "Number of returned label rows scanned."
+            },
+            "labels_with_pediatric_use": {
+              "type": "integer"
+            },
+            "labels_with_geriatric_use": {
+              "type": "integer"
+            },
+            "labels_with_specific_populations": {
+              "type": "integer"
+            },
+            "mentions_renal_adjustment": {
+              "type": "boolean"
+            },
+            "mentions_hepatic_adjustment": {
+              "type": "boolean"
+            },
+            "mentions_preterm_or_neonate": {
+              "type": "boolean"
+            },
+            "mentions_bronchospasm_or_asthma": {
+              "type": "boolean"
+            },
+            "not_established_statements": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Verbatim 'safety and effectiveness ... not established' statements found in the labels."
+            },
+            "clinical_note": {
+              "type": "string",
+              "description": "Fixed reminder that this is label-derived coverage, not a dosing recommendation."
+            }
+          }
+        },
+        "label_inventory": {
+          "type": "object",
+          "properties": {
+            "labels_matched": {
+              "type": "integer",
+              "description": "Labels that matched before the default window was applied."
+            },
+            "labels_shown": {
+              "type": "integer",
+              "description": "Labels actually returned in 'results'."
+            },
+            "routes_of_all_matched_labels": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "integer"
+              },
+              "description": "Label count per openFDA route over ALL matched labels, including those the window left out; keyed by the route string openFDA uses ('ORAL', 'INTRAMUSCULAR/INTRAVENOUS') plus 'not stated' for labels that name none. The keys are data, so they are not declared by name."
+            },
+            "routes_of_shown_labels": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "The distinct routes among the labels actually returned."
+            },
+            "combination_products_matched": {
+              "type": "integer",
+              "description": "Matched labels whose product name reads as a combination product."
+            },
+            "labels_without_product_identity": {
+              "type": "integer",
+              "description": "Matched labels carrying no resolvable product name. An unresolved openFDA block is the normal shape for a large minority of genuine labels, so these are not errors."
+            }
+          },
+          "description": "What the default label window left out. Present only when the caller passed no 'limit' and more labels matched than the window shows, so 'results' is a prefix of the matches rather than all of them."
+        },
+        "label_window_note": {
+          "type": "string",
+          "description": "The same fact as 'label_inventory' in prose, naming the routes of the labels left out and how to reach them ('route' for one route, 'limit' and 'skip' for more). Present under the same condition as 'label_inventory'."
+        },
+        "note": {
+          "type": "string",
+          "description": "Present only when the query had to be broadened to return anything -- closest-spelling candidate, term-based match, or full-label-text match. Describes exactly how the match was weakened; verify the returned openfda.brand_name / openfda.generic_name is the product you intended."
+        },
+        "other_section_tools": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "tool": {
+                "type": "string",
+                "description": "The ToolUniverse tool that returns this section."
+              },
+              "labels": {
+                "type": "integer",
+                "description": "How many of the returned labels carry it."
+              }
+            }
+          },
+          "description": "Other decision-relevant label sections the RETURNED labels also carry, each mapped to the tool that returns it. Keyed by the openFDA section name ('boxed_warning', 'contraindications'), which is data, so the keys are not declared by name. Built from the rows actually returned, so it never points at a section only a label left out of the response carries. Absent when the returned labels carry none."
+        },
+        "other_sections_note": {
+          "type": "string",
+          "description": "'other_section_tools' in prose: how many of the returned labels carry each section and how to call the tool that returns it. Present with it."
+        }
+      }
+    }
   }
 ]

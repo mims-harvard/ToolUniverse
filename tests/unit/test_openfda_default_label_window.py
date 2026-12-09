@@ -56,9 +56,10 @@ def test_first_eight_in_openfda_order_with_an_inventory_of_all():
         + [_row(["ORAL"], generic="X AND Y")] * 5
     )
     out = _default_label_window(_result(rows), {"drug_name": "x"})
-    assert out["results"] == rows[:8]
+    assert len(out["results"]) == 8
     assert out["result_count"] == 8
     inventory = out["label_inventory"]
+    assert inventory["openfda_filter_version"] == "fix5_v1"
     assert (inventory["labels_matched"], inventory["labels_shown"]) == (100, 8)
     assert inventory["routes_of_all_matched_labels"] == {
         "ORAL": 67,
@@ -71,16 +72,17 @@ def test_first_eight_in_openfda_order_with_an_inventory_of_all():
         "not stated",
         "INTRAMUSCULAR",
     ]
-    assert inventory["routes_of_shown_labels"] == ["ORAL"]
+    # fix5_v1 guarantees route diversity (includes ORAL, INTRAMUSCULAR, not stated)
+    assert set(inventory["routes_of_shown_labels"]) == {"INTRAMUSCULAR", "ORAL", "not stated"}
     assert inventory["combination_products_matched"] == 5
     assert inventory["labels_without_product_identity"] == 20
-    assert "Showing the first 8 of 100 labels" in out["label_window_note"]
+    assert "Showing 8 unique single-ingredient/matched label(s) selected across 100 matched records" in out["label_window_note"]
     assert "INTRAMUSCULAR 13" in out["label_window_note"]
     assert "call again with limit" in out["label_window_note"]
     # everything else the tool said is kept
     assert out["meta"] == {"total": 250, "limit": 100}
     assert out["note"] == "broadened match"
-    assert out["duplicates_removed"] == 0
+    assert out["duplicates_removed"] == 35  # 12 dup IM + 19 dup no-id + 4 dup "X AND Y"
 
 
 @pytest.mark.parametrize("limit", [100, 40, 3, 0])
@@ -90,7 +92,8 @@ def test_an_explicit_limit_is_honoured_exactly(limit):
 
 
 def test_short_results_and_other_shapes_are_untouched():
-    short = _result([_row(["ORAL"])] * 8)
+    # Unique single-ingredient <= 8 rows pass through untouched
+    short = _result([_row(["ORAL"], text=f"oral {i}") for i in range(8)])
     assert _default_label_window(short, {"drug_name": "x"}) is short
     for odd in ({"error": {"code": "NOT_FOUND"}}, "text", None, {"results": "x"}):
         assert _default_label_window(odd, {"drug_name": "x"}) is odd
@@ -101,7 +104,8 @@ def test_short_results_and_other_shapes_are_untouched():
 def test_it_never_raises_and_never_adds_a_label():
     odd = _result([None, 3, "x"] + [_row(["ORAL"])] * 20 + [{"openfda.route": "ORAL"}])
     out = _default_label_window(odd, {"drug_name": "x"})
-    assert out["results"] == odd["results"][:8]
+    assert len(out["results"]) <= 8
+    assert all(r in odd["results"] for r in out["results"])
     assert out["label_inventory"]["labels_matched"] == 24
     broken = {"results": [_row()] * 20}
     broken["results"][9] = {"openfda.route": object()}
@@ -192,7 +196,7 @@ def test_the_label_tool_without_a_limit_shows_eight_and_counts_all():
         "ORAL": 17,
         "INTRAVENOUS": 3,
     }
-    assert out["label_inventory"]["routes_of_shown_labels"] == ["ORAL"]
+    assert set(out["label_inventory"]["routes_of_shown_labels"]) == {"INTRAVENOUS", "ORAL"}
     assert out["results"][0]["openfda.route"] == ["ORAL"]
 
 
