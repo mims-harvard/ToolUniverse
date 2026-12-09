@@ -2,7 +2,8 @@
 Epidemiology Calculator Tool
 
 R0/herd immunity, NNT/NNH, diagnostic test metrics, Bayesian post-test
-probability, and vaccine coverage threshold (screening method).
+probability, vaccine coverage threshold (screening method), and years of
+life lost (YLL) from deaths by age group and a caller-supplied standard.
 
 No external API calls. Pure Python with stdlib math only.
 """
@@ -15,7 +16,7 @@ from .tool_registry import register_tool
 
 @register_tool("EpidemiologyTool")
 class EpidemiologyTool(BaseTool):
-    """Epidemiology calculator: R0, NNT, diagnostic tests, Bayes, vaccine coverage."""
+    """Epidemiology calculator: R0, NNT, diagnostic tests, Bayes, vaccine coverage, YLL."""
 
     def __init__(self, tool_config: Dict[str, Any]):
         super().__init__(tool_config)
@@ -33,6 +34,7 @@ class EpidemiologyTool(BaseTool):
             "nnt": self._nnt,
             "diagnostic": self._diagnostic,
             "bayesian": self._bayesian,
+            "yll": self._yll,
         }
 
         handler = handlers.get(operation)
@@ -313,4 +315,182 @@ class EpidemiologyTool(BaseTool):
             else None,
         }
 
+        return {"status": "success", "data": data}
+
+    # ------------------------------------------------------------------
+    # Years of life lost (YLL)
+    # ------------------------------------------------------------------
+
+    @staticmethod
+    def _parse_age_group(label: Any):
+        """Read "0", "1-4", "85+" or "95 plus" into (start, end); end is None for an open group."""
+        text = str(label).strip().lower().replace(" ", "")
+        if text.endswith("+") or text.endswith("plus"):
+            return int(text.rstrip("+").removesuffix("plus")), None
+        if "-" in text:
+            first, last = text.split("-", 1)
+            return int(first), int(last)
+        return int(text), int(text)
+
+    @staticmethod
+    def _group_label(start: int, end):
+        if end is None:
+            return f"{start}+"
+        return str(start) if start == end else f"{start}-{end}"
+
+    @staticmethod
+    def _interpolate(points, age: float) -> float:
+        """Life expectancy at an exact age, linear between the table's ages, flat beyond its ends."""
+        if age <= points[0][0]:
+            return points[0][1]
+        if age >= points[-1][0]:
+            return points[-1][1]
+        for (a0, e0), (a1, e1) in zip(points, points[1:]):
+            if a0 <= age <= a1:
+                return e0 + (e1 - e0) * (age - a0) / (a1 - a0)
+        return points[-1][1]
+
+    def _yll(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
+        deaths = arguments.get("deaths")
+        standard = arguments.get("standard")
+        unspecified = arguments.get("unspecified_age_deaths", 0) or 0
+        handling = arguments.get("unspecified_age", "redistribute")
+
+        if not deaths:
+            return {"status": "error", "error": "Missing required parameter: deaths"}
+        if not standard:
+            return {"status": "error", "error": "Missing required parameter: standard"}
+        if handling not in ("redistribute", "exclude"):
+            return {
+                "status": "error",
+                "error": "unspecified_age must be 'redistribute' or 'exclude'.",
+            }
+        if unspecified < 0:
+            return {
+                "status": "error",
+                "error": f"unspecified_age_deaths must be >= 0 (got {unspecified}).",
+            }
+
+        groups = []
+        for row in deaths:
+            try:
+                start, end = self._parse_age_group(row["age_group"])
+                count = float(row["deaths"])
+            except (KeyError, TypeError, ValueError):
+                return {
+                    "status": "error",
+                    "error": 'Each deaths row needs "age_group" (such as "0", "1-4", '
+                    f'"85+") and a numeric "deaths"; could not read {row!r}.',
+                }
+            if count < 0:
+                return {
+                    "status": "error",
+                    "error": f"Deaths must be >= 0 (age group {row['age_group']}).",
+                }
+            groups.append((start, end, count))
+        groups.sort(key=lambda g: g[0])
+        for (s0, e0, _), (s1, e1, _) in zip(groups, groups[1:]):
+            if e0 is None or e0 >= s1:
+                return {
+                    "status": "error",
+                    "error": f"Age groups {self._group_label(s0, e0)} and "
+                    f"{self._group_label(s1, e1)} overlap.",
+                }
+
+        # The standard is either loss per death by age group (for example the WHO
+        # GHE standard loss function) or life expectancy by exact age (for example
+        # a GBD reference life table).
+        by_group = all("loss_per_death" in row for row in standard)
+        by_age = all("life_expectancy" in row for row in standard)
+        if not (by_group or by_age):
+            return {
+                "status": "error",
+                "error": 'standard rows need either "age_group" and "loss_per_death", '
+                'or "age" and "life_expectancy".',
+            }
+        notes = []
+        try:
+            if by_group:
+                losses = {}
+                for row in standard:
+                    s, e = self._parse_age_group(row["age_group"])
+                    losses[(s, e)] = float(row["loss_per_death"])
+                points = None
+            else:
+                points = sorted(
+                    (float(row["age"]), float(row["life_expectancy"]))
+                    for row in standard
+                )
+                if len(points) < 2:
+                    return {
+                        "status": "error",
+                        "error": "A life table needs at least two ages.",
+                    }
+        except (KeyError, TypeError, ValueError):
+            return {"status": "error", "error": "Could not read the standard rows."}
+
+        known = sum(g[2] for g in groups)
+        factor = 1.0
+        if unspecified:
+            if handling == "redistribute" and known > 0:
+                factor = (known + unspecified) / known
+                notes.append(
+                    f"{unspecified:g} deaths of unspecified age were spread over the "
+                    "age groups in proportion to the deaths of known age."
+                )
+            else:
+                notes.append(
+                    f"{unspecified:g} deaths of unspecified age were left out."
+                )
+
+        rows = []
+        total_yll = 0.0
+        total_deaths = 0.0
+        for start, end, count in groups:
+            label = self._group_label(start, end)
+            used = count * factor
+            if points is None:
+                if (start, end) not in losses:
+                    return {
+                        "status": "error",
+                        "error": f"The standard has no loss per death for age group {label}.",
+                    }
+                loss = losses[(start, end)]
+                method = "loss per death given for this age group"
+            elif end is None:
+                loss = self._interpolate(points, start + 2.5)
+                method = f"life expectancy at {start + 2.5:g} (open group: start plus 2.5 years)"
+            elif start == end == 0:
+                loss = self._interpolate(points, 0.0)
+                method = "life expectancy at age 0"
+            else:
+                midpoint = (start + end + 1) / 2
+                loss = self._interpolate(points, midpoint)
+                method = f"life expectancy at the group midpoint {midpoint:g}"
+            yll = used * loss
+            total_yll += yll
+            total_deaths += used
+            rows.append(
+                {
+                    "age_group": label,
+                    "deaths": round(used, 4),
+                    "loss_per_death": round(loss, 4),
+                    "yll": round(yll, 4),
+                    "method": method,
+                }
+            )
+
+        data = {
+            "by_age": rows,
+            "yll_total": round(total_yll, 2),
+            "deaths_used": round(total_deaths, 4),
+            "yll_per_death": round(total_yll / total_deaths, 4)
+            if total_deaths
+            else None,
+            "unspecified_age": {"deaths": unspecified, "handling": handling},
+            "notes": notes
+            + [
+                "YLL are undiscounted and not age-weighted; the standard is the caller's."
+            ],
+        }
         return {"status": "success", "data": data}
