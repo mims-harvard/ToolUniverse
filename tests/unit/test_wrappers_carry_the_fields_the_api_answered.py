@@ -6626,8 +6626,8 @@ def test_the_fda_tools_that_hand_off_to_a_sibling_declare_the_hand_off():
         "drug_name" in ((c.get("fields") or {}).get("search_fields") or {})
         for c in _fda_label_family()
     )
-    assert gated_count == 78, (
-        f"the gate moved: {gated_count} tools search drug_name, not 78"
+    assert gated_count == 79, (
+        f"the gate moved: {gated_count} tools search drug_name, not 79"
     )
 
 

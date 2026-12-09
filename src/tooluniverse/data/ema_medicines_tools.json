@@ -1,0 +1,132 @@
+[
+  {
+    "name": "EMA_search_medicines",
+    "type": "EMAMedicinesTool",
+    "description": "Search European Medicines Agency (EMA) centrally authorised medicines by drug name, active substance (INN), therapeutic indication, or ATC code. Returns EU regulatory status, approved indications, pharmacotherapeutic group, safety flags, and EPAR URLs. Example: query='apixaban', category='Human'.",
+    "parameter": {
+      "type": "object",
+      "required": ["operation"],
+      "properties": {
+        "operation": {
+          "type": "string",
+          "const": "search",
+          "description": "Operation name (fixed: 'search')."
+        },
+        "query": {
+          "type": ["string", "null"],
+          "description": "Drug brand name, active substance/INN, therapeutic area, or indication keyword (e.g., 'apixaban', 'olezarsen', 'familial chylomicronemia'). Optional if atc_code or orphan_only is provided."
+        },
+        "atc_code": {
+          "type": ["string", "null"],
+          "description": "Optional ATC code or prefix filter (e.g., 'B01AF02' or 'C07AB')."
+        },
+        "category": {
+          "type": ["string", "null"],
+          "description": "Optional category filter: 'Human' or 'Veterinary'."
+        },
+        "medicine_status": {
+          "type": ["string", "null"],
+          "description": "Optional EMA status filter (e.g., 'Authorised', 'Withdrawn', 'Refused')."
+        },
+        "orphan_only": {
+          "type": ["boolean", "null"],
+          "description": "If true, restrict results to EU-designated orphan medicines."
+        },
+        "limit": {
+          "type": ["integer", "null"],
+          "description": "Maximum number of matching medicines to return (1-50, default 10)."
+        }
+      }
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "success"},
+            "data": {"type": "array", "items": {"type": "object"}},
+            "metadata": {"type": "object"}
+          },
+          "required": ["status", "data"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "error"},
+            "error": {"type": "string"}
+          },
+          "required": ["status", "error"]
+        }
+      ]
+    },
+    "test_examples": [
+      {
+        "operation": "search",
+        "query": "apixaban",
+        "category": "Human",
+        "limit": 5
+      },
+      {
+        "operation": "search",
+        "query": "olezarsen",
+        "category": "Human",
+        "limit": 3
+      }
+    ]
+  },
+  {
+    "name": "EMA_get_medicine_details",
+    "type": "EMAMedicinesTool",
+    "description": "Get the complete European Medicines Agency (EMA) EPAR regulatory record for a centrally authorised medicine by EMA product number (e.g., 'EMEA/H/C/002148') or medicine/substance name (e.g., 'Eliquis', 'Tryngolza'). Returns full approved therapeutic indication, ATC code, and safety metadata.",
+    "parameter": {
+      "type": "object",
+      "required": ["operation"],
+      "properties": {
+        "operation": {
+          "type": "string",
+          "const": "get_details",
+          "description": "Operation name (fixed: 'get_details')."
+        },
+        "ema_product_number": {
+          "type": ["string", "null"],
+          "description": "Official EMA product number (e.g., 'EMEA/H/C/002148'). Mutually exclusive with medicine_name."
+        },
+        "medicine_name": {
+          "type": ["string", "null"],
+          "description": "Medicine brand name or active substance/INN (e.g., 'Eliquis', 'Tryngolza', 'apixaban'). Mutually exclusive with ema_product_number."
+        }
+      }
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "success"},
+            "data": {"type": "object"},
+            "metadata": {"type": "object"}
+          },
+          "required": ["status", "data"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "error"},
+            "error": {"type": "string"}
+          },
+          "required": ["status", "error"]
+        }
+      ]
+    },
+    "test_examples": [
+      {
+        "operation": "get_details",
+        "ema_product_number": "EMEA/H/C/002148"
+      },
+      {
+        "operation": "get_details",
+        "medicine_name": "Tryngolza"
+      }
+    ]
+  }
+]

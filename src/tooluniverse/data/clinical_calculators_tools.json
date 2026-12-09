@@ -4,6 +4,7 @@
     "description": "CHA2DS2-VASc score: stroke risk in non-valvular atrial fibrillation, used to decide oral anticoagulation. Deterministic point score (0-9). Provide age plus boolean risk factors and sex. Returns score, anticoagulation interpretation, and per-component points.",
     "parameter": {
       "type": "object",
+      "additionalProperties": false,
       "properties": {
         "age": {
           "type": "number",
@@ -115,6 +116,7 @@
     "description": "HAS-BLED score: 1-year major bleeding risk in patients with atrial fibrillation on anticoagulation. Point score (0-9); >=3 indicates high risk warranting caution and review of reversible factors. Complements CHA2DS2-VASc.",
     "parameter": {
       "type": "object",
+      "additionalProperties": false,
       "properties": {
         "age": {
           "type": "number",
@@ -217,6 +219,7 @@
     "description": "CURB-65 score: community-acquired pneumonia severity and disposition (outpatient vs inpatient vs ICU). Point score (0-5) from confusion, urea, respiratory rate, blood pressure, and age >=65.",
     "parameter": {
       "type": "object",
+      "additionalProperties": false,
       "properties": {
         "age": {
           "type": "number",
@@ -305,6 +308,7 @@
     "description": "qSOFA (quick SOFA): bedside identification of patients with suspected infection at higher risk of poor outcome. Point score (0-3); >=2 is concerning for sepsis. Uses respiratory rate, mentation, and systolic blood pressure only.",
     "parameter": {
       "type": "object",
+      "additionalProperties": false,
       "properties": {
         "high_resp_rate": {
           "type": "boolean",
@@ -382,6 +386,7 @@
     "description": "Child-Pugh score and class (A/B/C): severity of chronic liver disease / cirrhosis and surgical risk. Sum (5-15) of bilirubin, albumin, INR, ascites, and encephalopathy points. Provide lab values and clinical grades.",
     "parameter": {
       "type": "object",
+      "additionalProperties": false,
       "properties": {
         "bilirubin": {
           "type": "number",
@@ -498,6 +503,7 @@
     "description": "Wells score for deep vein thrombosis (DVT) pretest probability. Sum of clinical features (minus 2 if an alternative diagnosis is as likely); score >=2 means DVT likely. Guides D-dimer vs ultrasound workup.",
     "parameter": {
       "type": "object",
+      "additionalProperties": false,
       "properties": {
         "active_cancer": {
           "type": "boolean",
@@ -595,6 +601,7 @@
     "description": "Wells score for pulmonary embolism (PE) pretest probability. Weighted score giving three-tier (low/moderate/high) and two-tier (PE unlikely <=4 / likely >4) risk to guide D-dimer vs CT pulmonary angiography.",
     "parameter": {
       "type": "object",
+      "additionalProperties": false,
       "properties": {
         "clinical_dvt": {
           "type": "boolean",
@@ -685,6 +692,7 @@
     "description": "MELD-Na score (UNOS/OPTN 2016): 90-day mortality risk in chronic liver disease and liver transplant allocation priority. Range 6-40. Uses creatinine, bilirubin, INR, and sodium (with the standard lower/upper bounds and dialysis rule).",
     "parameter": {
       "type": "object",
+      "additionalProperties": false,
       "properties": {
         "creatinine": {
           "type": "number",
@@ -778,6 +786,7 @@
     "description": "Estimated glomerular filtration rate (eGFR) by the CKD-EPI 2021 creatinine equation (race-free, Inker 2021), with CKD stage (G1-G5). Inputs: serum creatinine, age, sex. Reported in mL/min/1.73m^2. Results above 150 are reported as 'not stageable' rather than G1, and inputs outside the equation's validated range return a 'caveats' list - read it before using the value for renal dose adjustment.",
     "parameter": {
       "type": "object",
+      "additionalProperties": false,
       "properties": {
         "creatinine": {
           "type": "number",
@@ -876,6 +885,7 @@
     "description": "10-year atherosclerotic cardiovascular disease (ASCVD) risk by the 2013 ACC/AHA Pooled Cohort Equations (Goff 2013). Validated for ages 40-79. Returns risk percent and category (low/borderline/intermediate/high) used to guide statin therapy. Inputs: age, total and HDL cholesterol, systolic BP (treated or not), smoking, diabetes, sex, and race (White/African American).",
     "parameter": {
       "type": "object",
+      "additionalProperties": false,
       "properties": {
         "age": {
           "type": "number",
@@ -987,6 +997,240 @@
               "items": {
                 "type": "string"
               }
+            }
+          },
+          "required": [
+            "score"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "error"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "ClinicalCalc_Cockcroft_Gault",
+    "description": "Cockcroft-Gault creatinine clearance (CrCl, mL/min) for FDA renal drug dosing. Inputs: age, weight_kg, serum creatinine (mg/dL), sex, optional height_cm. When height_cm is given, computes Devine ideal body weight (IBW) and adjusted body weight (AdjBW) for obese patients and discloses weight basis.",
+    "parameter": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "age": {
+          "type": "number",
+          "description": "Patient age in years (>0; validated in adults 18-100)."
+        },
+        "weight_kg": {
+          "type": "number",
+          "description": "Actual body weight in kilograms (>0)."
+        },
+        "creatinine": {
+          "type": "number",
+          "description": "Serum creatinine in mg/dL (>0)."
+        },
+        "sex": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Biological sex: 'female'/'f' or 'male'/'m' (case-insensitive). Preferred over 'female'."
+        },
+        "female": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "Female sex boolean (equivalent to sex='female')."
+        },
+        "height_cm": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Optional height in cm to compute Devine ideal body weight (IBW) and adjusted body weight (AdjBW) when actual weight exceeds 120% of IBW."
+        }
+      },
+      "required": [
+        "age",
+        "weight_kg",
+        "creatinine"
+      ]
+    },
+    "fields": {
+      "calculator": "cockcroft_gault"
+    },
+    "type": "ClinicalCalculatorTool",
+    "test_examples": [
+      {
+        "age": 72,
+        "weight_kg": 75,
+        "creatinine": 1.4,
+        "sex": "male",
+        "height_cm": 175
+      },
+      {
+        "age": 68,
+        "weight_kg": 95,
+        "creatinine": 1.3,
+        "sex": "female",
+        "height_cm": 160
+      }
+    ],
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "score": {
+              "type": "number"
+            },
+            "interpretation": {
+              "type": "string"
+            },
+            "components": {
+              "type": "object"
+            },
+            "unit": {
+              "type": "string"
+            },
+            "caveats": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "assumptions": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "score"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "error"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "ClinicalCalc_Weight_BSA_Dose",
+    "description": "Pure arithmetic weight-based (mg/kg) or Mosteller BSA-based (mg/m^2) dose calculator for neonatal, pediatric, or adult regimens. Computes exact single dose, doses per 24h, total daily dose, and checks optional caller-supplied single/daily dose caps. Caller supplies the target dose rate.",
+    "parameter": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "weight_kg": {
+          "type": "number",
+          "description": "Patient body weight in kg (0.2-600; supports preterm neonates through adults)."
+        },
+        "interval_hours": {
+          "type": "number",
+          "description": "Dosing interval in hours (e.g., 6, 8, 12, 24, 36, 48). Must be > 0."
+        },
+        "dose_per_kg": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Dose per kg per administration (e.g., 5.0 for 5 mg/kg/dose). Mutually exclusive with dose_per_m2."
+        },
+        "dose_per_m2": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Dose per m^2 BSA per administration (requires height_cm). Mutually exclusive with dose_per_kg."
+        },
+        "height_cm": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Patient height/length in cm (required when using dose_per_m2 for Mosteller BSA)."
+        },
+        "max_single_dose": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Optional caller-supplied maximum single dose cap in the same dose_unit."
+        },
+        "max_daily_dose": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Optional caller-supplied maximum 24-hour total dose cap in the same dose_unit."
+        },
+        "dose_unit": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Unit label for the dose (default 'mg'; e.g., 'mg', 'mcg', 'units')."
+        }
+      },
+      "required": [
+        "weight_kg",
+        "interval_hours"
+      ]
+    },
+    "fields": {
+      "calculator": "weight_bsa_dose"
+    },
+    "type": "ClinicalCalculatorTool",
+    "test_examples": [
+      {
+        "weight_kg": 1.2,
+        "dose_per_kg": 5.0,
+        "interval_hours": 48,
+        "dose_unit": "mg"
+      },
+      {
+        "weight_kg": 18.0,
+        "dose_per_kg": 15.0,
+        "interval_hours": 6,
+        "max_single_dose": 1000,
+        "max_daily_dose": 4000,
+        "dose_unit": "mg"
+      }
+    ],
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "score": {
+              "type": "number"
+            },
+            "interpretation": {
+              "type": "string"
+            },
+            "components": {
+              "type": "object"
+            },
+            "unit": {
+              "type": "string"
             }
           },
           "required": [
