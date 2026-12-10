@@ -826,5 +826,208 @@
     "fields": {
       "operation": "chi_square"
     }
+  },
+  {
+    "name": "SolutionPrep_calculate",
+    "type": "ScientificCalculatorTool",
+    "description": "Solution-preparation chemistry. operation='dilution' solves C1*V1 = C2*V2 for the one value omitted (and reports stock volume + diluent to add); 'molarity' relates mass_g, moles, molarity, volume_l and molar_mass, filling in whatever is missing; 'buffer_ph' is Henderson-Hasselbalch (pH = pKa + log10([base]/[acid])) -- give pka and either ph or the base/acid ratio, and optionally total_concentration/volume_l/molar_mass_base/molar_mass_acid to get component moles and masses; 'concentration_convert' converts between molar (M/mM/uM/nM) and mass-per-volume (g/L, mg/mL, %%w/v, ppm, ...) units, needing molar_mass to cross between them. Pure arithmetic on the caller's numbers; %%w/v is read as g/100mL and ppm as mg/L (dilute aqueous).",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "type": "string",
+          "enum": [
+            "dilution",
+            "molarity",
+            "buffer_ph",
+            "concentration_convert"
+          ],
+          "description": "Which calculation to run",
+          "default": "dilution"
+        },
+        "c1": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "dilution: stock concentration"
+        },
+        "v1": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "dilution: stock volume"
+        },
+        "c2": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "dilution: final concentration"
+        },
+        "v2": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "dilution: final volume"
+        },
+        "mass_g": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "molarity: mass in grams"
+        },
+        "moles": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "molarity: amount in moles"
+        },
+        "molarity": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "molarity: concentration in mol/L"
+        },
+        "volume_l": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "molarity/buffer_ph: volume in litres"
+        },
+        "molar_mass": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "molarity/concentration_convert: molar mass in g/mol"
+        },
+        "pka": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "buffer_ph: acid pKa"
+        },
+        "ph": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "buffer_ph: target pH (give this or ratio)"
+        },
+        "ratio": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "buffer_ph: [conjugate base]/[acid] ratio (give this or ph)"
+        },
+        "total_concentration": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "buffer_ph: total buffer concentration (mol/L) to split into base and acid"
+        },
+        "molar_mass_base": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "buffer_ph: molar mass of the conjugate base, for its mass in grams"
+        },
+        "molar_mass_acid": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "buffer_ph: molar mass of the acid, for its mass in grams"
+        },
+        "value": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "concentration_convert: the concentration value to convert"
+        },
+        "from_unit": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "concentration_convert: source unit (M, mM, uM, nM, g/L, mg/mL, mg/L, ug/mL, ng/mL, %, %w/v, ppm)"
+        },
+        "to_unit": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "concentration_convert: target unit (same set as from_unit)"
+        }
+      },
+      "required": []
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "data": {
+              "type": "object",
+              "description": "Operation-specific results (e.g. solved c1/v1/c2/v2; moles/mass_g/molarity; ph/ratio/fractions and component moles/masses; converted result and g_per_l), plus a note."
+            }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
+          }
+        },
+        {
+          "type": "object",
+          "properties": {
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "error"
+          ]
+        }
+      ]
+    },
+    "test_examples": [
+      {
+        "operation": "dilution",
+        "c1": 1000,
+        "c2": 50,
+        "v2": 100
+      },
+      {
+        "operation": "molarity",
+        "molar_mass": 58.44,
+        "molarity": 1,
+        "volume_l": 0.5
+      },
+      {
+        "operation": "buffer_ph",
+        "pka": 7.21,
+        "ph": 7.4
+      },
+      {
+        "operation": "concentration_convert",
+        "value": 1,
+        "from_unit": "M",
+        "to_unit": "g/L",
+        "molar_mass": 58.44
+      }
+    ]
   }
 ]
