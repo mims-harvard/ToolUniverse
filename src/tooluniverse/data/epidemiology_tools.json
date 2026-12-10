@@ -1140,5 +1140,412 @@
     "fields": {
       "operation": "pyll"
     }
+  },
+  {
+    "name": "Epidemiology_association",
+    "type": "EpidemiologyTool",
+    "description": "Measures of association from a 2x2 study table (cohort or case-control). Rows are exposure (exposed / unexposed), columns are outcome (case / non-case). Returns the risk in each exposure group, the risk ratio (log/Katz CI), odds ratio (Woolf/log CI), risk difference (Wald CI), and the Pearson chi-square with its two-sided p-value. When a cell is 0 it adds 0.5 to every cell (Haldane-Anscombe) for the ratio measures unless continuity_correction is false. Pure arithmetic on the caller's counts; unlike the nnt operation (which takes two given rates), this takes the four cell counts and yields confidence intervals.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "type": "string",
+          "enum": [
+            "association"
+          ],
+          "description": "Operation type",
+          "default": "association"
+        },
+        "exposed_cases": {
+          "type": "number",
+          "description": "Cell a: exposed subjects with the outcome"
+        },
+        "exposed_noncases": {
+          "type": "number",
+          "description": "Cell b: exposed subjects without the outcome"
+        },
+        "unexposed_cases": {
+          "type": "number",
+          "description": "Cell c: unexposed subjects with the outcome"
+        },
+        "unexposed_noncases": {
+          "type": "number",
+          "description": "Cell d: unexposed subjects without the outcome"
+        },
+        "confidence": {
+          "type": "number",
+          "description": "Confidence level for the intervals (default 0.95)",
+          "default": 0.95
+        },
+        "continuity_correction": {
+          "type": "boolean",
+          "description": "Add 0.5 to every cell when one cell is 0, for the ratio measures (default true)",
+          "default": true
+        }
+      },
+      "required": [
+        "exposed_cases",
+        "exposed_noncases",
+        "unexposed_cases",
+        "unexposed_noncases"
+      ]
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "data": {
+              "type": "object",
+              "properties": {
+                "table": {
+                  "type": "object",
+                  "description": "The four cell counts used"
+                },
+                "risk_exposed": {
+                  "type": "number",
+                  "description": "Risk (incidence proportion) in the exposed"
+                },
+                "risk_unexposed": {
+                  "type": "number",
+                  "description": "Risk in the unexposed"
+                },
+                "risk_ratio": {
+                  "type": "object",
+                  "description": "estimate with ci_low and ci_high at the chosen confidence level"
+                },
+                "odds_ratio": {
+                  "type": "object",
+                  "description": "estimate with ci_low and ci_high at the chosen confidence level"
+                },
+                "risk_difference": {
+                  "type": "object",
+                  "description": "estimate with ci_low and ci_high at the chosen confidence level"
+                },
+                "chi_square": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "description": "Pearson chi-square statistic (1 df)"
+                },
+                "p_value": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "description": "Two-sided p-value from the chi-square"
+                },
+                "confidence": {
+                  "type": "number"
+                },
+                "continuity_correction_applied": {
+                  "type": "boolean",
+                  "description": "Whether the 0.5 correction was applied"
+                },
+                "notes": {
+                  "type": "array"
+                }
+              }
+            }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
+          }
+        },
+        {
+          "type": "object",
+          "properties": {
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "error"
+          ]
+        }
+      ]
+    },
+    "test_examples": [
+      {
+        "operation": "association",
+        "exposed_cases": 20,
+        "exposed_noncases": 80,
+        "unexposed_cases": 10,
+        "unexposed_noncases": 90
+      }
+    ],
+    "fields": {
+      "operation": "association"
+    }
+  },
+  {
+    "name": "Epidemiology_attributable",
+    "type": "EpidemiologyTool",
+    "description": "Attributable fractions from a relative risk. Always returns the attributable fraction in the exposed, AFe = (RR - 1) / RR. Given exposure_prevalence (the population prevalence of exposure) it also returns Levin's population attributable fraction PAF = Pe(RR-1) / (1 + Pe(RR-1)); given proportion_cases_exposed it returns Miettinen's PAF = pc(RR-1)/RR. Supply either or both. RR < 1 yields negative fractions that read as a prevented fraction. Pure arithmetic on the caller's inputs; no baseline risk is assumed.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "type": "string",
+          "enum": [
+            "attributable"
+          ],
+          "description": "Operation type",
+          "default": "attributable"
+        },
+        "relative_risk": {
+          "type": "number",
+          "description": "Relative risk (or rate ratio) of the outcome for exposed vs unexposed; must be > 0"
+        },
+        "exposure_prevalence": {
+          "type": "number",
+          "description": "Population prevalence of the exposure, Pe in [0,1], for Levin's PAF"
+        },
+        "proportion_cases_exposed": {
+          "type": "number",
+          "description": "Proportion of cases that were exposed, pc in [0,1], for Miettinen's PAF"
+        }
+      },
+      "required": [
+        "relative_risk"
+      ]
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "data": {
+              "type": "object",
+              "properties": {
+                "relative_risk": {
+                  "type": "number"
+                },
+                "attributable_fraction_exposed": {
+                  "type": "number",
+                  "description": "AFe = (RR - 1) / RR"
+                },
+                "population_attributable_fraction": {
+                  "type": "number",
+                  "description": "The PAF (method named in paf_method)"
+                },
+                "paf_method": {
+                  "type": "string",
+                  "description": "Which PAF formula populated population_attributable_fraction"
+                },
+                "population_attributable_fraction_miettinen": {
+                  "type": "number",
+                  "description": "Miettinen's PAF when proportion_cases_exposed is given"
+                },
+                "notes": {
+                  "type": "array"
+                }
+              }
+            }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
+          }
+        },
+        {
+          "type": "object",
+          "properties": {
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "error"
+          ]
+        }
+      ]
+    },
+    "test_examples": [
+      {
+        "operation": "attributable",
+        "relative_risk": 2.0,
+        "exposure_prevalence": 0.25
+      }
+    ],
+    "fields": {
+      "operation": "attributable"
+    }
+  },
+  {
+    "name": "Epidemiology_standardize",
+    "type": "EpidemiologyTool",
+    "description": "Age (or any stratum) standardization. method='direct' gives the directly standardized rate = sum(standard_i * rate_i) / sum(standard_i) from each stratum's events, population and a caller-supplied standard-population weight, with a normal-approximation CI and the crude rate. method='indirect' gives the standardized mortality/incidence ratio SMR = observed / expected, where expected = sum(reference_rate_i / per * population_i) from each stratum's study events, study population and a reference rate, with Byar's Poisson CI. The standard population and reference rates are the caller's; none are bundled. Rates are per `per` persons (default 100000).",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "type": "string",
+          "enum": [
+            "standardize"
+          ],
+          "description": "Operation type",
+          "default": "standardize"
+        },
+        "method": {
+          "type": "string",
+          "enum": [
+            "direct",
+            "indirect"
+          ],
+          "description": "'direct' standardized rate or 'indirect' SMR",
+          "default": "direct"
+        },
+        "strata": {
+          "type": "array",
+          "description": "Stratum rows. Direct: {stratum, events, population, standard}. Indirect: {stratum, events (observed), population, reference_rate}.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "stratum": {
+                "type": "string",
+                "description": "Stratum label (e.g. age group)"
+              },
+              "events": {
+                "type": "number",
+                "description": "Events (deaths/cases) in this stratum of the study population"
+              },
+              "population": {
+                "type": "number",
+                "description": "Study population in this stratum (> 0)"
+              },
+              "standard": {
+                "type": "number",
+                "description": "Standard-population weight for this stratum (direct method)"
+              },
+              "reference_rate": {
+                "type": "number",
+                "description": "Reference rate for this stratum, per `per` persons (indirect method)"
+              }
+            }
+          }
+        },
+        "observed": {
+          "type": "number",
+          "description": "Total observed events for the SMR (indirect); defaults to the sum of stratum events"
+        },
+        "confidence": {
+          "type": "number",
+          "description": "Confidence level for the interval (default 0.95)",
+          "default": 0.95
+        },
+        "per": {
+          "type": "number",
+          "description": "Rate base: rates are expressed and read per this many persons (default 100000)",
+          "default": 100000
+        }
+      },
+      "required": [
+        "strata"
+      ]
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "data": {
+              "type": "object",
+              "properties": {
+                "method": {
+                  "type": "string"
+                },
+                "per": {
+                  "type": "number"
+                },
+                "standardized_rate_per": {
+                  "type": "number",
+                  "description": "Directly standardized rate per `per` persons (direct)"
+                },
+                "standardized_rate_ci_per": {
+                  "type": "array",
+                  "description": "CI of the standardized rate per `per` persons (direct)"
+                },
+                "crude_rate_per": {
+                  "type": "number",
+                  "description": "Crude rate per `per` persons (direct)"
+                },
+                "total_events": {
+                  "type": "number"
+                },
+                "total_population": {
+                  "type": "number"
+                },
+                "observed": {
+                  "type": "number",
+                  "description": "Observed events (indirect)"
+                },
+                "expected": {
+                  "type": "number",
+                  "description": "Expected events under the reference rates (indirect)"
+                },
+                "smr": {
+                  "type": "number",
+                  "description": "Standardized mortality/incidence ratio (indirect)"
+                },
+                "smr_ci": {
+                  "type": "array",
+                  "description": "Byar's Poisson CI for the SMR (indirect)"
+                },
+                "by_stratum": {
+                  "type": "array"
+                },
+                "notes": {
+                  "type": "array"
+                }
+              }
+            }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
+          }
+        },
+        {
+          "type": "object",
+          "properties": {
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "error"
+          ]
+        }
+      ]
+    },
+    "test_examples": [
+      {
+        "operation": "standardize",
+        "method": "direct",
+        "strata": [
+          {
+            "stratum": "0-44",
+            "events": 50,
+            "population": 1000,
+            "standard": 4000
+          },
+          {
+            "stratum": "45+",
+            "events": 100,
+            "population": 1000,
+            "standard": 6000
+          }
+        ]
+      }
+    ],
+    "fields": {
+      "operation": "standardize"
+    }
   }
 ]

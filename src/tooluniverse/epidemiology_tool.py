@@ -5,7 +5,11 @@ R0/herd immunity, NNT/NNH, diagnostic test metrics, Bayesian post-test
 probability, vaccine coverage threshold (screening method), years of life
 lost (YLL) from deaths by age group and a caller-supplied standard, years
 lived with disability (YLD), disability-adjusted life years (DALY = YLL +
-YLD), and potential years of life lost (PYLL) before a reference age.
+YLD), potential years of life lost (PYLL) before a reference age, measures of
+association from a 2x2 study table (risk ratio, odds ratio and risk difference
+with confidence intervals), attributable fractions (AFe and the population
+attributable fraction), and age standardization (directly standardized rates
+and the indirectly standardized mortality/incidence ratio, SMR).
 
 No external API calls. Pure Python with stdlib math only.
 """
@@ -18,7 +22,7 @@ from .tool_registry import register_tool
 
 @register_tool("EpidemiologyTool")
 class EpidemiologyTool(BaseTool):
-    """Epidemiology calculator: R0, NNT, diagnostic tests, Bayes, vaccine coverage, YLL, YLD, DALY, PYLL."""
+    """Epidemiology calculator: R0, NNT, diagnostic tests, Bayes, vaccine coverage, YLL, YLD, DALY, PYLL, measures of association, attributable fractions, age standardization."""
 
     def __init__(self, tool_config: Dict[str, Any]):
         super().__init__(tool_config)
@@ -40,6 +44,9 @@ class EpidemiologyTool(BaseTool):
             "yld": self._yld,
             "daly": self._daly,
             "pyll": self._pyll,
+            "association": self._association,
+            "attributable": self._attributable,
+            "standardize": self._standardize,
         }
 
         handler = handlers.get(operation)
@@ -795,4 +802,475 @@ class EpidemiologyTool(BaseTool):
         }
         if population:
             data["pyll_rate_per_100k"] = round(total_pyll / population * 100000, 2)
+        return {"status": "success", "data": data}
+
+    # ------------------------------------------------------------------
+    # Normal quantile (shared by the CI calculations below)
+    # ------------------------------------------------------------------
+
+    @staticmethod
+    def _normal_quantile(p: float) -> float:
+        """Standard-normal inverse CDF via Acklam's rational approximation.
+
+        Accurate to about 1e-9 over (0, 1); depends only on the caller's
+        probability, no distributional assumption of our own.
+        """
+        if not 0.0 < p < 1.0:
+            raise ValueError("p must be in (0, 1)")
+        a = [
+            -3.969683028665376e01,
+            2.209460984245205e02,
+            -2.759285104469687e02,
+            1.383577518672690e02,
+            -3.066479806614716e01,
+            2.506628277459239e00,
+        ]
+        b = [
+            -5.447609879822406e01,
+            1.615858368580409e02,
+            -1.556989798598866e02,
+            6.680131188771972e01,
+            -1.328068155288572e01,
+        ]
+        c = [
+            -7.784894002430293e-03,
+            -3.223964580411365e-01,
+            -2.400758277161838e00,
+            -2.549732539343734e00,
+            4.374664141464968e00,
+            2.938163982698783e00,
+        ]
+        d = [
+            7.784695709041462e-03,
+            3.224671290700398e-01,
+            2.445134137142996e00,
+            3.754408661907416e00,
+        ]
+        plow, phigh = 0.02425, 1 - 0.02425
+        if p < plow:
+            q = math.sqrt(-2 * math.log(p))
+            return (
+                ((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]
+            ) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1)
+        if p <= phigh:
+            q = p - 0.5
+            r = q * q
+            return (
+                (((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5])
+                * q
+                / (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1)
+            )
+        q = math.sqrt(-2 * math.log(1 - p))
+        return -(
+            ((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]
+        ) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1)
+
+    @staticmethod
+    def _z_for_confidence(confidence: float) -> float:
+        """Two-sided normal multiplier for a confidence level (0.95 -> 1.959964)."""
+        return EpidemiologyTool._normal_quantile((1.0 + confidence) / 2.0)
+
+    # ------------------------------------------------------------------
+    # Measures of association from a 2x2 study table
+    # ------------------------------------------------------------------
+
+    def _association(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
+        cells = {
+            "exposed_cases": arguments.get("exposed_cases"),
+            "exposed_noncases": arguments.get("exposed_noncases"),
+            "unexposed_cases": arguments.get("unexposed_cases"),
+            "unexposed_noncases": arguments.get("unexposed_noncases"),
+        }
+        parsed = {}
+        for name, val in cells.items():
+            if val is None:
+                return {
+                    "status": "error",
+                    "error": f"Missing required parameter: {name}",
+                }
+            try:
+                fv = float(val)
+            except (TypeError, ValueError):
+                return {
+                    "status": "error",
+                    "error": f"{name} must be a number (got {val!r}).",
+                }
+            if fv < 0:
+                return {
+                    "status": "error",
+                    "error": f"{name} must be >= 0 (got {fv:g}).",
+                }
+            parsed[name] = fv
+        a = parsed["exposed_cases"]
+        b = parsed["exposed_noncases"]
+        c = parsed["unexposed_cases"]
+        d = parsed["unexposed_noncases"]
+
+        confidence = arguments.get("confidence", 0.95)
+        if not 0.0 < confidence < 1.0:
+            return {
+                "status": "error",
+                "error": f"confidence must be in (0, 1) (got {confidence}).",
+            }
+        correction = arguments.get("continuity_correction", True)
+
+        if (a + b) == 0 or (c + d) == 0:
+            return {
+                "status": "error",
+                "error": "Both exposure rows must have subjects (exposed total and unexposed total must be > 0).",
+            }
+
+        z = self._z_for_confidence(confidence)
+
+        risk_exposed = a / (a + b)
+        risk_unexposed = c / (c + d)
+
+        # Pearson chi-square (uncorrected) and its two-sided p-value on 1 df.
+        n = a + b + c + d
+        r1, r2, k1, k2 = a + b, c + d, a + c, b + d
+        chi2 = p_value = None
+        if r1 and r2 and k1 and k2:
+            chi2 = n * (a * d - b * c) ** 2 / (r1 * r2 * k1 * k2)
+            p_value = math.erfc(math.sqrt(chi2 / 2.0))
+
+        # Risk difference (Wald) on the observed risks.
+        rd = risk_exposed - risk_unexposed
+        se_rd = math.sqrt(
+            risk_exposed * (1 - risk_exposed) / (a + b)
+            + risk_unexposed * (1 - risk_unexposed) / (c + d)
+        )
+
+        # Ratio measures: add 0.5 to every cell when one is zero (Haldane-Anscombe).
+        zero_cell = min(a, b, c, d) == 0
+        applied = bool(correction and zero_cell)
+        aa, bb, cc, dd = (
+            (a + 0.5, b + 0.5, c + 0.5, d + 0.5) if applied else (a, b, c, d)
+        )
+
+        def _ratio_block(point, se_log):
+            return {
+                "estimate": round(point, 6),
+                "ci_low": round(math.exp(math.log(point) - z * se_log), 6),
+                "ci_high": round(math.exp(math.log(point) + z * se_log), 6),
+            }
+
+        rr_block = or_block = None
+        if aa > 0 and cc > 0:
+            rr = (aa / (aa + bb)) / (cc / (cc + dd))
+            se_lnrr = math.sqrt(1 / aa - 1 / (aa + bb) + 1 / cc - 1 / (cc + dd))
+            rr_block = _ratio_block(rr, se_lnrr)
+        if aa > 0 and bb > 0 and cc > 0 and dd > 0:
+            odds_ratio = (aa * dd) / (bb * cc)
+            se_lnor = math.sqrt(1 / aa + 1 / bb + 1 / cc + 1 / dd)
+            or_block = _ratio_block(odds_ratio, se_lnor)
+
+        notes = [
+            "2x2 table: rows are exposure (exposed/unexposed), columns are outcome (case/non-case).",
+            "Risk-ratio CI uses the log (Katz) method, odds-ratio CI the Woolf (log) method, risk-difference CI the Wald method; p-value is the Pearson chi-square on 1 df.",
+        ]
+        if applied:
+            notes.append(
+                "A zero cell was present; 0.5 was added to every cell (Haldane-Anscombe) for the ratio measures and their intervals."
+            )
+        elif zero_cell:
+            notes.append(
+                "A zero cell was present and continuity_correction was off; an undefined ratio measure is reported as null."
+            )
+
+        data = {
+            "table": {
+                "exposed_cases": a,
+                "exposed_noncases": b,
+                "unexposed_cases": c,
+                "unexposed_noncases": d,
+            },
+            "risk_exposed": round(risk_exposed, 6),
+            "risk_unexposed": round(risk_unexposed, 6),
+            "risk_ratio": rr_block,
+            "odds_ratio": or_block,
+            "risk_difference": {
+                "estimate": round(rd, 6),
+                "ci_low": round(rd - z * se_rd, 6),
+                "ci_high": round(rd + z * se_rd, 6),
+            },
+            "chi_square": round(chi2, 6) if chi2 is not None else None,
+            "p_value": round(p_value, 6) if p_value is not None else None,
+            "confidence": confidence,
+            "continuity_correction_applied": applied,
+            "notes": notes,
+        }
+        return {"status": "success", "data": data}
+
+    # ------------------------------------------------------------------
+    # Attributable fractions (AFe, population attributable fraction)
+    # ------------------------------------------------------------------
+
+    def _attributable(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
+        rr = arguments.get("relative_risk")
+        if rr is None:
+            return {
+                "status": "error",
+                "error": "Missing required parameter: relative_risk",
+            }
+        try:
+            rr = float(rr)
+        except (TypeError, ValueError):
+            return {
+                "status": "error",
+                "error": f"relative_risk must be a number (got {rr!r}).",
+            }
+        if rr <= 0:
+            return {
+                "status": "error",
+                "error": f"relative_risk must be > 0 (got {rr:g}).",
+            }
+
+        pe = arguments.get("exposure_prevalence")
+        pc = arguments.get("proportion_cases_exposed")
+        if pe is None and pc is None:
+            return {
+                "status": "error",
+                "error": 'Provide "exposure_prevalence" (population prevalence of exposure, '
+                'for Levin\'s PAF) and/or "proportion_cases_exposed" (fraction of cases '
+                "exposed, for Miettinen's PAF).",
+            }
+
+        afe = (rr - 1.0) / rr
+        data = {
+            "relative_risk": rr,
+            "attributable_fraction_exposed": round(afe, 6),
+        }
+        notes = ["Attributable fraction in the exposed = (RR - 1) / RR."]
+
+        if pe is not None:
+            try:
+                pe = float(pe)
+            except (TypeError, ValueError):
+                return {
+                    "status": "error",
+                    "error": f"exposure_prevalence must be a number (got {pe!r}).",
+                }
+            if not 0.0 <= pe <= 1.0:
+                return {
+                    "status": "error",
+                    "error": f"exposure_prevalence must be in [0, 1] (got {pe:g}).",
+                }
+            paf = pe * (rr - 1.0) / (1.0 + pe * (rr - 1.0))
+            data["population_attributable_fraction"] = round(paf, 6)
+            data["paf_method"] = "Levin (population exposure prevalence)"
+            notes.append(
+                "Levin's PAF = Pe(RR-1) / (1 + Pe(RR-1)), with Pe the population prevalence of exposure."
+            )
+
+        if pc is not None:
+            try:
+                pc = float(pc)
+            except (TypeError, ValueError):
+                return {
+                    "status": "error",
+                    "error": f"proportion_cases_exposed must be a number (got {pc!r}).",
+                }
+            if not 0.0 <= pc <= 1.0:
+                return {
+                    "status": "error",
+                    "error": f"proportion_cases_exposed must be in [0, 1] (got {pc:g}).",
+                }
+            paf_m = pc * (rr - 1.0) / rr
+            data["population_attributable_fraction_miettinen"] = round(paf_m, 6)
+            if "population_attributable_fraction" not in data:
+                data["population_attributable_fraction"] = round(paf_m, 6)
+                data["paf_method"] = "Miettinen (proportion of cases exposed)"
+            notes.append(
+                "Miettinen's PAF = pc(RR-1)/RR, with pc the proportion of cases that were exposed."
+            )
+
+        if rr < 1.0:
+            notes.append(
+                "RR < 1 marks a protective exposure; the fractions are negative and read as a prevented fraction (prevented fraction in the exposed = 1 - RR)."
+            )
+
+        data["notes"] = notes
+        return {"status": "success", "data": data}
+
+    # ------------------------------------------------------------------
+    # Age standardization (direct rate; indirect SMR)
+    # ------------------------------------------------------------------
+
+    def _standardize(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
+        method = arguments.get("method", "direct")
+        strata = arguments.get("strata")
+        confidence = arguments.get("confidence", 0.95)
+        per = arguments.get("per", 100000)
+
+        if method not in ("direct", "indirect"):
+            return {
+                "status": "error",
+                "error": "method must be 'direct' or 'indirect'.",
+            }
+        if not strata or not isinstance(strata, list):
+            return {
+                "status": "error",
+                "error": "Missing required parameter: strata (a non-empty list of stratum rows).",
+            }
+        if not 0.0 < confidence < 1.0:
+            return {
+                "status": "error",
+                "error": f"confidence must be in (0, 1) (got {confidence}).",
+            }
+        try:
+            per = float(per)
+        except (TypeError, ValueError):
+            return {"status": "error", "error": f"per must be a number (got {per!r})."}
+        if per <= 0:
+            return {"status": "error", "error": "per must be > 0."}
+
+        z = self._z_for_confidence(confidence)
+
+        if method == "direct":
+            num = den = var_num = total_events = total_pop = 0.0
+            rows = []
+            for row in strata:
+                if not isinstance(row, dict):
+                    return {
+                        "status": "error",
+                        "error": f"Each strata row must be an object; got {row!r}.",
+                    }
+                try:
+                    events = float(row["events"])
+                    population = float(row["population"])
+                    std = float(row["standard"])
+                except (KeyError, TypeError, ValueError):
+                    return {
+                        "status": "error",
+                        "error": 'Direct standardization needs "events", "population" and '
+                        f'"standard" in each stratum row; could not read {row!r}.',
+                    }
+                if events < 0 or population <= 0 or std < 0:
+                    return {
+                        "status": "error",
+                        "error": f"events must be >= 0, population > 0, standard >= 0 (stratum {row.get('stratum', '?')}).",
+                    }
+                rate = events / population
+                num += std * rate
+                den += std
+                var_num += std**2 * events / population**2
+                total_events += events
+                total_pop += population
+                rows.append(
+                    {
+                        "stratum": row.get("stratum"),
+                        "events": events,
+                        "population": population,
+                        "standard": std,
+                        "rate_per": round(rate * per, 4),
+                    }
+                )
+            if den == 0:
+                return {"status": "error", "error": "The standard weights sum to 0."}
+            asr = num / den
+            se = math.sqrt(var_num) / den
+            crude = total_events / total_pop if total_pop else None
+            data = {
+                "method": "direct",
+                "per": per,
+                "standardized_rate_per": round(asr * per, 4),
+                "standardized_rate_ci_per": [
+                    round(max(0.0, asr - z * se) * per, 4),
+                    round((asr + z * se) * per, 4),
+                ],
+                "crude_rate_per": round(crude * per, 4) if crude is not None else None,
+                "total_events": total_events,
+                "total_population": total_pop,
+                "by_stratum": rows,
+                "notes": [
+                    "Directly standardized rate = sum(standard_i * rate_i) / sum(standard_i), expressed per `per` persons.",
+                    "CI uses the normal approximation with variance sum(standard_i^2 * events_i / population_i^2) / (sum standard_i)^2.",
+                ],
+            }
+            return {"status": "success", "data": data}
+
+        # indirect / SMR
+        expected = observed_sum = 0.0
+        rows = []
+        for row in strata:
+            if not isinstance(row, dict):
+                return {
+                    "status": "error",
+                    "error": f"Each strata row must be an object; got {row!r}.",
+                }
+            try:
+                events = float(row["events"])
+                population = float(row["population"])
+                ref = float(row["reference_rate"])
+            except (KeyError, TypeError, ValueError):
+                return {
+                    "status": "error",
+                    "error": 'Indirect standardization needs "events" (observed), "population" '
+                    f'and "reference_rate" in each stratum row; could not read {row!r}.',
+                }
+            if events < 0 or population <= 0 or ref < 0:
+                return {
+                    "status": "error",
+                    "error": f"events must be >= 0, population > 0, reference_rate >= 0 (stratum {row.get('stratum', '?')}).",
+                }
+            exp_i = ref / per * population
+            expected += exp_i
+            observed_sum += events
+            rows.append(
+                {
+                    "stratum": row.get("stratum"),
+                    "events": events,
+                    "population": population,
+                    "reference_rate_per": ref,
+                    "expected": round(exp_i, 4),
+                }
+            )
+
+        observed = arguments.get("observed")
+        if observed is None:
+            observed = observed_sum
+        else:
+            try:
+                observed = float(observed)
+            except (TypeError, ValueError):
+                return {
+                    "status": "error",
+                    "error": f"observed must be a number (got {observed!r}).",
+                }
+            if observed < 0:
+                return {"status": "error", "error": "observed must be >= 0."}
+
+        if expected <= 0:
+            return {
+                "status": "error",
+                "error": "Expected count is 0; check reference_rate, population and `per`.",
+            }
+
+        smr = observed / expected
+        if observed > 0:
+            o = observed
+            lower = o * (1 - 1 / (9 * o) - z / (3 * math.sqrt(o))) ** 3 / expected
+            upper = (
+                (o + 1)
+                * (1 - 1 / (9 * (o + 1)) + z / (3 * math.sqrt(o + 1))) ** 3
+                / expected
+            )
+        else:
+            lower = 0.0
+            upper = -math.log((1.0 - confidence) / 2.0) / expected
+
+        data = {
+            "method": "indirect",
+            "per": per,
+            "observed": observed,
+            "expected": round(expected, 4),
+            "smr": round(smr, 6),
+            "smr_ci": [round(max(0.0, lower), 6), round(upper, 6)],
+            "by_stratum": rows,
+            "notes": [
+                "SMR = observed / expected, with expected = sum(reference_rate_i / per * population_i).",
+                "CI uses Byar's approximation to the exact Poisson limits.",
+                "reference_rate is read as a rate per `per` persons (default 100000).",
+            ],
+        }
         return {"status": "success", "data": data}

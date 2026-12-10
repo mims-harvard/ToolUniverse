@@ -1,7 +1,7 @@
 """
 ToolUniverse Tools
 
-Type-safe Python interface to 3051 scientific tools.
+Type-safe Python interface to 3054 scientific tools.
 Each tool is in its own module for minimal import overhead.
 
 Usage:
@@ -726,12 +726,15 @@ from .EpiGraphDB_get_mendelian_randomization import (
 from .EpiGraphDB_map_gwas_to_efo import EpiGraphDB_map_gwas_to_efo
 from .EpiGraphDB_search_gene import EpiGraphDB_search_gene
 from .EpiGraphDB_search_opengwas import EpiGraphDB_search_opengwas
+from .Epidemiology_association import Epidemiology_association
+from .Epidemiology_attributable import Epidemiology_attributable
 from .Epidemiology_bayesian import Epidemiology_bayesian
 from .Epidemiology_daly import Epidemiology_daly
 from .Epidemiology_diagnostic import Epidemiology_diagnostic
 from .Epidemiology_nnt import Epidemiology_nnt
 from .Epidemiology_pyll import Epidemiology_pyll
 from .Epidemiology_r0_herd import Epidemiology_r0_herd
+from .Epidemiology_standardize import Epidemiology_standardize
 from .Epidemiology_vaccine_coverage import Epidemiology_vaccine_coverage
 from .Epidemiology_yld import Epidemiology_yld
 from .Epidemiology_yll import Epidemiology_yll
@@ -4309,12 +4312,15 @@ __all__ = [
     "EpiGraphDB_map_gwas_to_efo",
     "EpiGraphDB_search_gene",
     "EpiGraphDB_search_opengwas",
+    "Epidemiology_association",
+    "Epidemiology_attributable",
     "Epidemiology_bayesian",
     "Epidemiology_daly",
     "Epidemiology_diagnostic",
     "Epidemiology_nnt",
     "Epidemiology_pyll",
     "Epidemiology_r0_herd",
+    "Epidemiology_standardize",
     "Epidemiology_vaccine_coverage",
     "Epidemiology_yld",
     "Epidemiology_yll",
