@@ -1,7 +1,7 @@
 """
 ToolUniverse Tools
 
-Type-safe Python interface to 3055 scientific tools.
+Type-safe Python interface to 3061 scientific tools.
 Each tool is in its own module for minimal import overhead.
 
 Usage:
@@ -2361,6 +2361,12 @@ from .PopGen_fst import PopGen_fst
 from .PopGen_haplotype_count import PopGen_haplotype_count
 from .PopGen_hwe_test import PopGen_hwe_test
 from .PopGen_inbreeding import PopGen_inbreeding
+from .PowerAnalysis_correlation import PowerAnalysis_correlation
+from .PowerAnalysis_one_mean import PowerAnalysis_one_mean
+from .PowerAnalysis_one_proportion import PowerAnalysis_one_proportion
+from .PowerAnalysis_survival import PowerAnalysis_survival
+from .PowerAnalysis_two_means import PowerAnalysis_two_means
+from .PowerAnalysis_two_proportions import PowerAnalysis_two_proportions
 from .Progenetix_cnv_search import Progenetix_cnv_search
 from .Progenetix_get_cnv_frequencies import Progenetix_get_cnv_frequencies
 from .Progenetix_list_cohorts import Progenetix_list_cohorts
@@ -5558,6 +5564,12 @@ __all__ = [
     "PopGen_haplotype_count",
     "PopGen_hwe_test",
     "PopGen_inbreeding",
+    "PowerAnalysis_correlation",
+    "PowerAnalysis_one_mean",
+    "PowerAnalysis_one_proportion",
+    "PowerAnalysis_survival",
+    "PowerAnalysis_two_means",
+    "PowerAnalysis_two_proportions",
     "Progenetix_cnv_search",
     "Progenetix_get_cnv_frequencies",
     "Progenetix_list_cohorts",

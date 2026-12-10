@@ -650,6 +650,7 @@ STATIC_LAZY_REGISTRY = {
     "PlatformRemoteTool": "platform_remote_tool",
     "PomBaseTool": "pombase_tool",
     "PopGenTool": "popgen_tool",
+    "PowerAnalysisTool": "power_analysis_tool",
     "ProblemReportTool": "problem_report_tool",
     "ProgenetixTool": "progenetix_tool",
     "ProtParamTool": "protparam_tool",

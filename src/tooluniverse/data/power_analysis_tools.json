@@ -1,0 +1,773 @@
+[
+  {
+    "name": "PowerAnalysis_two_means",
+    "type": "PowerAnalysisTool",
+    "description": "Power or required sample size for comparing two independent group means (1:1 allocation). Give the effect as effect_size (Cohen's d) or as mean_difference + sd; give power to get the sample size per group, or n to get the power. Large-sample normal approximation.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "type": "string",
+          "enum": [
+            "two_means"
+          ],
+          "description": "Operation type",
+          "default": "two_means"
+        },
+        "effect_size": {
+          "type": "number",
+          "description": "Standardized effect size Cohen's d = mean_difference / sd"
+        },
+        "mean_difference": {
+          "type": "number",
+          "description": "Difference in means (alternative to effect_size, with sd)"
+        },
+        "sd": {
+          "type": "number",
+          "description": "Common standard deviation (with mean_difference)"
+        },
+        "alpha": {
+          "type": "number",
+          "description": "Significance level (type-I error), default 0.05",
+          "default": 0.05
+        },
+        "sides": {
+          "type": "integer",
+          "enum": [
+            1,
+            2
+          ],
+          "description": "1- or 2-sided test (default 2)",
+          "default": 2
+        },
+        "n": {
+          "type": "number",
+          "description": "Sample size per group; give this to compute power (omit to solve for n from power)"
+        },
+        "power": {
+          "type": "number",
+          "description": "Desired power in (0,1); give this to compute the required sample size (omit to solve for power from n)"
+        }
+      },
+      "required": []
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "data": {
+              "type": "object",
+              "properties": {
+                "power": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "n_per_group": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "n": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "n_total": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "events": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "test": {
+                  "type": "string"
+                },
+                "notes": {
+                  "type": "array"
+                }
+              }
+            }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
+          }
+        },
+        {
+          "type": "object",
+          "properties": {
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "error"
+          ]
+        }
+      ]
+    },
+    "test_examples": [
+      {
+        "operation": "two_means",
+        "effect_size": 0.5,
+        "power": 0.8
+      }
+    ],
+    "fields": {
+      "operation": "two_means"
+    }
+  },
+  {
+    "name": "PowerAnalysis_two_proportions",
+    "type": "PowerAnalysisTool",
+    "description": "Power or required sample size for comparing two independent proportions (1:1 allocation), e.g. event rates in two arms. Give p1 and p2, then power to get n per group or n to get power. Large-sample normal approximation without continuity correction.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "type": "string",
+          "enum": [
+            "two_proportions"
+          ],
+          "description": "Operation type",
+          "default": "two_proportions"
+        },
+        "p1": {
+          "type": "number",
+          "description": "Proportion in group 1 (0-1)"
+        },
+        "p2": {
+          "type": "number",
+          "description": "Proportion in group 2 (0-1)"
+        },
+        "alpha": {
+          "type": "number",
+          "description": "Significance level (type-I error), default 0.05",
+          "default": 0.05
+        },
+        "sides": {
+          "type": "integer",
+          "enum": [
+            1,
+            2
+          ],
+          "description": "1- or 2-sided test (default 2)",
+          "default": 2
+        },
+        "n": {
+          "type": "number",
+          "description": "Sample size per group; give this to compute power (omit to solve for n from power)"
+        },
+        "power": {
+          "type": "number",
+          "description": "Desired power in (0,1); give this to compute the required sample size (omit to solve for power from n)"
+        }
+      },
+      "required": [
+        "p1",
+        "p2"
+      ]
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "data": {
+              "type": "object",
+              "properties": {
+                "power": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "n_per_group": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "n": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "n_total": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "events": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "test": {
+                  "type": "string"
+                },
+                "notes": {
+                  "type": "array"
+                }
+              }
+            }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
+          }
+        },
+        {
+          "type": "object",
+          "properties": {
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "error"
+          ]
+        }
+      ]
+    },
+    "test_examples": [
+      {
+        "operation": "two_proportions",
+        "p1": 0.5,
+        "p2": 0.3,
+        "power": 0.8
+      }
+    ],
+    "fields": {
+      "operation": "two_proportions"
+    }
+  },
+  {
+    "name": "PowerAnalysis_one_mean",
+    "type": "PowerAnalysisTool",
+    "description": "Power or required sample size for one mean vs a reference value (one-sample test). Give the effect as effect_size (Cohen's d) or mean_difference + sd, then power to get n or n to get power. Large-sample normal approximation.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "type": "string",
+          "enum": [
+            "one_mean"
+          ],
+          "description": "Operation type",
+          "default": "one_mean"
+        },
+        "effect_size": {
+          "type": "number",
+          "description": "Standardized effect size d = (mean - reference) / sd"
+        },
+        "mean_difference": {
+          "type": "number",
+          "description": "Mean minus the reference value (alternative to effect_size, with sd)"
+        },
+        "sd": {
+          "type": "number",
+          "description": "Standard deviation (with mean_difference)"
+        },
+        "alpha": {
+          "type": "number",
+          "description": "Significance level (type-I error), default 0.05",
+          "default": 0.05
+        },
+        "sides": {
+          "type": "integer",
+          "enum": [
+            1,
+            2
+          ],
+          "description": "1- or 2-sided test (default 2)",
+          "default": 2
+        },
+        "n": {
+          "type": "number",
+          "description": "Sample size; give this to compute power (omit to solve for n from power)"
+        },
+        "power": {
+          "type": "number",
+          "description": "Desired power in (0,1); give this to compute the required sample size (omit to solve for power from n)"
+        }
+      },
+      "required": []
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "data": {
+              "type": "object",
+              "properties": {
+                "power": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "n_per_group": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "n": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "n_total": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "events": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "test": {
+                  "type": "string"
+                },
+                "notes": {
+                  "type": "array"
+                }
+              }
+            }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
+          }
+        },
+        {
+          "type": "object",
+          "properties": {
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "error"
+          ]
+        }
+      ]
+    },
+    "test_examples": [
+      {
+        "operation": "one_mean",
+        "effect_size": 0.5,
+        "power": 0.8
+      }
+    ],
+    "fields": {
+      "operation": "one_mean"
+    }
+  },
+  {
+    "name": "PowerAnalysis_one_proportion",
+    "type": "PowerAnalysisTool",
+    "description": "Power or required sample size for one proportion vs a reference proportion (one-sample test). Give p0 (reference) and p1 (expected), then power to get n or n to get power. Large-sample normal approximation.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "type": "string",
+          "enum": [
+            "one_proportion"
+          ],
+          "description": "Operation type",
+          "default": "one_proportion"
+        },
+        "p0": {
+          "type": "number",
+          "description": "Reference/null proportion (0-1)"
+        },
+        "p1": {
+          "type": "number",
+          "description": "Expected/alternative proportion (0-1)"
+        },
+        "alpha": {
+          "type": "number",
+          "description": "Significance level (type-I error), default 0.05",
+          "default": 0.05
+        },
+        "sides": {
+          "type": "integer",
+          "enum": [
+            1,
+            2
+          ],
+          "description": "1- or 2-sided test (default 2)",
+          "default": 2
+        },
+        "n": {
+          "type": "number",
+          "description": "Sample size; give this to compute power (omit to solve for n from power)"
+        },
+        "power": {
+          "type": "number",
+          "description": "Desired power in (0,1); give this to compute the required sample size (omit to solve for power from n)"
+        }
+      },
+      "required": [
+        "p0",
+        "p1"
+      ]
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "data": {
+              "type": "object",
+              "properties": {
+                "power": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "n_per_group": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "n": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "n_total": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "events": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "test": {
+                  "type": "string"
+                },
+                "notes": {
+                  "type": "array"
+                }
+              }
+            }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
+          }
+        },
+        {
+          "type": "object",
+          "properties": {
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "error"
+          ]
+        }
+      ]
+    },
+    "test_examples": [
+      {
+        "operation": "one_proportion",
+        "p0": 0.5,
+        "p1": 0.65,
+        "power": 0.8
+      }
+    ],
+    "fields": {
+      "operation": "one_proportion"
+    }
+  },
+  {
+    "name": "PowerAnalysis_correlation",
+    "type": "PowerAnalysisTool",
+    "description": "Power or required sample size for testing a Pearson correlation against zero, using the Fisher z transform. Give r (expected correlation), then power to get n or n to get power.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "type": "string",
+          "enum": [
+            "correlation"
+          ],
+          "description": "Operation type",
+          "default": "correlation"
+        },
+        "r": {
+          "type": "number",
+          "description": "Expected correlation coefficient in (-1, 1), non-zero"
+        },
+        "alpha": {
+          "type": "number",
+          "description": "Significance level (type-I error), default 0.05",
+          "default": 0.05
+        },
+        "sides": {
+          "type": "integer",
+          "enum": [
+            1,
+            2
+          ],
+          "description": "1- or 2-sided test (default 2)",
+          "default": 2
+        },
+        "n": {
+          "type": "number",
+          "description": "Sample size; give this to compute power (omit to solve for n from power)"
+        },
+        "power": {
+          "type": "number",
+          "description": "Desired power in (0,1); give this to compute the required sample size (omit to solve for power from n)"
+        }
+      },
+      "required": [
+        "r"
+      ]
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "data": {
+              "type": "object",
+              "properties": {
+                "power": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "n_per_group": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "n": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "n_total": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "events": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "test": {
+                  "type": "string"
+                },
+                "notes": {
+                  "type": "array"
+                }
+              }
+            }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
+          }
+        },
+        {
+          "type": "object",
+          "properties": {
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "error"
+          ]
+        }
+      ]
+    },
+    "test_examples": [
+      {
+        "operation": "correlation",
+        "r": 0.3,
+        "power": 0.8
+      }
+    ],
+    "fields": {
+      "operation": "correlation"
+    }
+  },
+  {
+    "name": "PowerAnalysis_survival",
+    "type": "PowerAnalysisTool",
+    "description": "Power or required number of events for a two-arm log-rank (survival) comparison, by Schoenfeld's formula. Give hazard_ratio, then power to get the required number of events, or events to get power. A log-rank test is driven by events, not enrollment; give event_probability to convert required events to a total sample size.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "type": "string",
+          "enum": [
+            "survival"
+          ],
+          "description": "Operation type",
+          "default": "survival"
+        },
+        "hazard_ratio": {
+          "type": "number",
+          "description": "Hazard ratio between arms (>0, != 1)"
+        },
+        "events": {
+          "type": "number",
+          "description": "Total number of events; give this to compute power (omit to solve for events from power)"
+        },
+        "allocation_proportion": {
+          "type": "number",
+          "description": "Fraction allocated to arm 1 (default 0.5 for 1:1)",
+          "default": 0.5
+        },
+        "event_probability": {
+          "type": "number",
+          "description": "Expected fraction of subjects who have the event, to convert required events to a total sample size"
+        },
+        "alpha": {
+          "type": "number",
+          "description": "Significance level (type-I error), default 0.05",
+          "default": 0.05
+        },
+        "sides": {
+          "type": "integer",
+          "enum": [
+            1,
+            2
+          ],
+          "description": "1- or 2-sided test (default 2)",
+          "default": 2
+        },
+        "power": {
+          "type": "number",
+          "description": "Desired power in (0,1); give this to compute the required sample size (omit to solve for power from n)"
+        }
+      },
+      "required": [
+        "hazard_ratio"
+      ]
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "data": {
+              "type": "object",
+              "properties": {
+                "power": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "n_per_group": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "n": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "n_total": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "events": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "test": {
+                  "type": "string"
+                },
+                "notes": {
+                  "type": "array"
+                }
+              }
+            }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
+          }
+        },
+        {
+          "type": "object",
+          "properties": {
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "error"
+          ]
+        }
+      ]
+    },
+    "test_examples": [
+      {
+        "operation": "survival",
+        "hazard_ratio": 0.5,
+        "power": 0.8
+      }
+    ],
+    "fields": {
+      "operation": "survival"
+    }
+  }
+]
