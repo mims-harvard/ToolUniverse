@@ -1,7 +1,7 @@
 """
 ToolUniverse Tools
 
-Type-safe Python interface to 3054 scientific tools.
+Type-safe Python interface to 3055 scientific tools.
 Each tool is in its own module for minimal import overhead.
 
 Usage:
@@ -735,6 +735,7 @@ from .Epidemiology_nnt import Epidemiology_nnt
 from .Epidemiology_pyll import Epidemiology_pyll
 from .Epidemiology_r0_herd import Epidemiology_r0_herd
 from .Epidemiology_standardize import Epidemiology_standardize
+from .Epidemiology_stratified import Epidemiology_stratified
 from .Epidemiology_vaccine_coverage import Epidemiology_vaccine_coverage
 from .Epidemiology_yld import Epidemiology_yld
 from .Epidemiology_yll import Epidemiology_yll
@@ -4321,6 +4322,7 @@ __all__ = [
     "Epidemiology_pyll",
     "Epidemiology_r0_herd",
     "Epidemiology_standardize",
+    "Epidemiology_stratified",
     "Epidemiology_vaccine_coverage",
     "Epidemiology_yld",
     "Epidemiology_yll",
