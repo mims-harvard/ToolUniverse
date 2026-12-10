@@ -1629,6 +1629,10 @@ default_tool_files = {
     "diversity_analysis": os.path.join(
         current_dir, "data", "diversity_analysis_tools.json"
     ),
+    # Health economics - ICER frontier, net benefit, discounting, Markov cohort trace (local)
+    "health_economics": os.path.join(
+        current_dir, "data", "health_economics_tools.json"
+    ),
     # Sequence Analysis - Residue counting, GC content, reverse complement, stats (local + UniProt)
     "sequence_analyze": os.path.join(
         current_dir, "data", "sequence_analyze_tools.json"

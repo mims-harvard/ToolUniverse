@@ -1,0 +1,250 @@
+"""Unit tests for HealthEconomicsTool: the cost-effectiveness efficiency
+frontier (ICER, strong and extended dominance), net monetary / net health
+benefit, present-value discounting, and a cohort Markov trace. Pure
+arithmetic, no network; every value is hand-derived from the defining
+formula."""
+
+import json
+import os
+
+import pytest
+
+from tooluniverse.health_economics_tool import HealthEconomicsTool
+
+pytestmark = pytest.mark.unit
+
+DATA_DIR = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.dirname(__file__))),
+    "src",
+    "tooluniverse",
+    "data",
+)
+
+
+@pytest.fixture(scope="module")
+def configs():
+    with open(os.path.join(DATA_DIR, "health_economics_tools.json")) as fh:
+        return {c["name"]: c for c in json.load(fh)}
+
+
+def run(configs, name, op, **arguments):
+    return HealthEconomicsTool(configs[name]).run({"operation": op, **arguments})
+
+
+# ----------------------------------------------------------------------
+# ICER frontier
+# ----------------------------------------------------------------------
+
+
+def test_icer_strong_dominance_and_frontier(configs):
+    d = run(
+        configs,
+        "HealthEcon_icer",
+        "icer",
+        strategies=[
+            {"name": "A", "cost": 1000, "effect": 5},
+            {"name": "B", "cost": 2000, "effect": 6},
+            {"name": "C", "cost": 3000, "effect": 6.5},
+            {"name": "D", "cost": 2500, "effect": 5.5},
+        ],
+        wtp=1500,
+    )["data"]
+    names = [f["name"] for f in d["frontier"]]
+    assert names == ["A", "B", "C"]
+    icers = {f["name"]: f["icer_vs_previous_frontier"] for f in d["frontier"]}
+    assert icers["A"] is None
+    assert icers["B"] == pytest.approx(1000.0)  # (2000-1000)/(6-5)
+    assert icers["C"] == pytest.approx(2000.0)  # (3000-2000)/(6.5-6)
+    assert d["dominated"] == ["D"]  # higher cost, lower effect than B
+    assert d["extended_dominated"] == []
+    assert d["optimal_strategy"] == "B"  # argmax NMB at wtp=1500
+
+
+def test_icer_extended_dominance(configs):
+    d = run(
+        configs,
+        "HealthEcon_icer",
+        "icer",
+        strategies=[
+            {"name": "A", "cost": 0, "effect": 0},
+            {"name": "M", "cost": 500, "effect": 0.3},
+            {"name": "C", "cost": 1000, "effect": 1},
+        ],
+    )["data"]
+    # M's ICER vs A (1666.7) exceeds C's ICER vs M (714.3): M is extendedly dominated.
+    assert [f["name"] for f in d["frontier"]] == ["A", "C"]
+    assert d["extended_dominated"] == ["M"]
+    assert d["frontier"][1]["icer_vs_previous_frontier"] == pytest.approx(1000.0)
+
+
+def test_icer_requires_strategies(configs):
+    assert run(configs, "HealthEcon_icer", "icer", strategies=[])["status"] == "error"
+    assert (
+        run(configs, "HealthEcon_icer", "icer", strategies=[{"name": "A", "cost": 1}])[
+            "status"
+        ]
+        == "error"
+    )  # missing effect
+
+
+# ----------------------------------------------------------------------
+# Net benefit
+# ----------------------------------------------------------------------
+
+
+def test_net_benefit_single_and_incremental(configs):
+    d = run(configs, "HealthEcon_net_benefit", "net_benefit", cost=20000, effect=1.5, wtp=50000)[
+        "data"
+    ]
+    assert d["nmb"] == pytest.approx(55000.0)  # 50000*1.5 - 20000
+    assert d["nhb"] == pytest.approx(1.1)  # 1.5 - 20000/50000
+    d2 = run(
+        configs,
+        "HealthEcon_net_benefit",
+        "net_benefit",
+        cost=20000,
+        effect=1.5,
+        wtp=50000,
+        comparator_cost=10000,
+        comparator_effect=1.0,
+    )["data"]
+    assert d2["incremental_cost"] == pytest.approx(10000.0)
+    assert d2["incremental_effect"] == pytest.approx(0.5)
+    assert d2["icer"] == pytest.approx(20000.0)  # 10000/0.5
+    assert d2["incremental_nmb"] == pytest.approx(15000.0)  # 50000*0.5 - 10000
+    assert d2["cost_effective_at_wtp"] is True
+
+
+def test_net_benefit_not_cost_effective(configs):
+    # ICER 60000 > wtp 50000 -> not cost-effective, INMB negative.
+    d = run(
+        configs,
+        "HealthEcon_net_benefit",
+        "net_benefit",
+        cost=70000,
+        effect=1.5,
+        wtp=50000,
+        comparator_cost=10000,
+        comparator_effect=1.0,
+    )["data"]
+    assert d["icer"] == pytest.approx(120000.0)  # 60000/0.5
+    assert d["cost_effective_at_wtp"] is False
+
+
+def test_net_benefit_bad_wtp(configs):
+    assert (
+        run(configs, "HealthEcon_net_benefit", "net_benefit", cost=1, effect=1, wtp=0)[
+            "status"
+        ]
+        == "error"
+    )
+
+
+# ----------------------------------------------------------------------
+# Discounting
+# ----------------------------------------------------------------------
+
+
+def test_discount_present_value(configs):
+    d0 = run(configs, "HealthEcon_discount", "discount", cashflows=[1000, 1000, 1000], rate=0.03, first_period=0)[
+        "data"
+    ]
+    # 1000 + 1000/1.03 + 1000/1.03^2
+    assert d0["present_value"] == pytest.approx(2913.4697, abs=1e-3)
+    assert d0["discounted_flows"][0] == pytest.approx(1000.0)
+    d1 = run(configs, "HealthEcon_discount", "discount", cashflows=[1000, 1000, 1000], rate=0.03, first_period=1)[
+        "data"
+    ]
+    assert d1["present_value"] == pytest.approx(2828.6114, abs=1e-3)
+    # Zero rate is just the sum.
+    dz = run(configs, "HealthEcon_discount", "discount", cashflows=[5, 5, 5], rate=0.0)["data"]
+    assert dz["present_value"] == pytest.approx(15.0)
+
+
+def test_discount_bad_inputs(configs):
+    assert run(configs, "HealthEcon_discount", "discount", cashflows=[1], rate=-1)["status"] == "error"
+    assert (
+        run(configs, "HealthEcon_discount", "discount", cashflows=[1], rate=0.03, first_period=2)[
+            "status"
+        ]
+        == "error"
+    )
+
+
+# ----------------------------------------------------------------------
+# Markov cohort trace
+# ----------------------------------------------------------------------
+
+
+def test_markov_trace_undiscounted(configs):
+    d = run(
+        configs,
+        "HealthEcon_markov_trace",
+        "markov_trace",
+        transition_matrix=[[0.9, 0.1], [0, 1]],
+        initial=[1, 0],
+        state_costs=[100, 0],
+        state_utilities=[1, 0],
+        cycles=3,
+        discount_rate=0.0,
+    )["data"]
+    # Memberships 1.0, 0.9, 0.81 in the live state over 3 cycles.
+    assert d["total_discounted_cost"] == pytest.approx(271.0)  # 100+90+81
+    assert d["total_discounted_qaly"] == pytest.approx(2.71)  # 1+0.9+0.81
+
+
+def test_markov_trace_discounted_and_trace(configs):
+    d = run(
+        configs,
+        "HealthEcon_markov_trace",
+        "markov_trace",
+        transition_matrix=[[0.9, 0.1], [0, 1]],
+        initial=[1, 0],
+        state_costs=[100, 0],
+        state_utilities=[1, 0],
+        cycles=3,
+        discount_rate=0.03,
+        return_trace=True,
+    )["data"]
+    # 1 + 0.9/1.03 + 0.81/1.03^2
+    assert d["total_discounted_qaly"] == pytest.approx(2.637289, abs=1e-5)
+    assert len(d["trace"]) == 3
+    assert d["trace"][1]["distribution"][0] == pytest.approx(0.9)
+
+
+def test_markov_half_cycle_correction(configs):
+    base = dict(
+        transition_matrix=[[0.9, 0.1], [0, 1]],
+        initial=[1, 0],
+        state_costs=[100, 0],
+        state_utilities=[1, 0],
+        cycles=3,
+        discount_rate=0.0,
+    )
+    hc = run(configs, "HealthEcon_markov_trace", "markov_trace", half_cycle_correction=True, **base)[
+        "data"
+    ]
+    # First (1.0) and last (0.81) cycles weighted 0.5: 0.5*1 + 0.9 + 0.5*0.81.
+    assert hc["total_discounted_qaly"] == pytest.approx(0.5 * 1 + 0.9 + 0.5 * 0.81)
+
+
+def test_markov_bad_matrix(configs):
+    # Row does not sum to 1.
+    r = run(
+        configs,
+        "HealthEcon_markov_trace",
+        "markov_trace",
+        transition_matrix=[[0.8, 0.1], [0, 1]],
+        initial=[1, 0],
+        state_costs=[1, 0],
+        state_utilities=[1, 0],
+        cycles=2,
+    )
+    assert r["status"] == "error"
+    assert "sum" in r["error"]
+
+
+def test_unknown_operation(configs):
+    r = HealthEconomicsTool(configs["HealthEcon_icer"]).run({"operation": "nope"})
+    assert r["status"] == "error"
+    assert "available_operations" in r
