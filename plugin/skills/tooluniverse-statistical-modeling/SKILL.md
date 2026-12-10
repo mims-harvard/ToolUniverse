@@ -75,6 +75,22 @@ python skills/tooluniverse-statistical-modeling/scripts/power_analysis.py \
   --power 0.8 --alpha 0.05
 ```
 
+**Power/sample size beyond two means — use the `PowerAnalysis_*` tools.** The
+script above covers two-sample *means*; for the other standard designs, or when
+you only have an **effect size** (no pilot CSV), call the deterministic tools —
+they solve power↔n in closed form and need no scipy/statsmodels:
+
+```bash
+tu run PowerAnalysis_two_means        '{"operation":"two_means","effect_size":0.5,"power":0.80}'   # -> n per group
+tu run PowerAnalysis_two_proportions  '{"operation":"two_proportions","p1":0.5,"p2":0.3,"power":0.80}'
+tu run PowerAnalysis_one_mean         '{"operation":"one_mean","effect_size":0.5,"power":0.80}'
+tu run PowerAnalysis_one_proportion   '{"operation":"one_proportion","p0":0.5,"p1":0.65,"power":0.80}'
+tu run PowerAnalysis_correlation      '{"operation":"correlation","r":0.3,"power":0.80}'
+tu run PowerAnalysis_survival         '{"operation":"survival","hazard_ratio":0.7,"power":0.90,"event_probability":0.5}'
+```
+
+Give `power` to get the required n (omit `n`), or give `n` to get the achieved power.
+
 ---
 
 ## Workspace isolation (CRITICAL)

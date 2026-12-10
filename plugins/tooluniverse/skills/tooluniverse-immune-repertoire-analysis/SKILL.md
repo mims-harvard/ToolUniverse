@@ -56,7 +56,20 @@ Calculate diversity metrics for the repertoire:
 - **Clonality**: 1 - Pielou's evenness (higher = more clonal)
 - **Richness**: Number of unique clonotypes
 
-Generate rarefaction curves to assess whether sequencing depth is sufficient.
+**Use the `Diversity_alpha` tool** on the clone-count vector instead of
+re-implementing these — it returns Shannon, Simpson, inverse Simpson, Pielou
+evenness and richness (plus Chao1/ACE) in one deterministic call. Clonality is
+`1 - pielou_evenness` from its output. (Note: the repertoire **Gini coefficient**
+— Lorenz inequality — is a different quantity from the tool's `gini_simpson`
+(= 1 - Simpson D); compute the Lorenz-Gini separately if you report it.)
+
+```bash
+tu run Diversity_alpha '{"operation":"alpha","counts":[1200,340,55,40,22,10,5,3,2,1,1]}'
+# shannon, inverse_simpson, pielou_evenness (clonality = 1 - pielou_evenness), observed_species, chao1 ...
+```
+
+Generate rarefaction curves (`Diversity_rarefaction` on the same counts, passing
+`depths`) to assess whether sequencing depth is sufficient.
 
 ### Phase 3: V(D)J Gene Usage Analysis
 

@@ -1,6 +1,6 @@
 # ToolUniverse Skills
 
-232 skills for AI agents: 155 research skills, 11 for setup and access, 64 that install a GPU-backed model on this machine, and 2 for developing ToolUniverse itself. Skills are automatically available — just ask naturally.
+233 skills for AI agents: 156 research skills, 11 for setup and access, 64 that install a GPU-backed model on this machine, and 2 for developing ToolUniverse itself. Skills are automatically available — just ask naturally.
 
 ```
 "Find the E. coli K-12 genome"           → tooluniverse-sequence-retrieval
@@ -17,7 +17,7 @@ npx skills add mims-harvard/ToolUniverse
 
 ## All Skills
 
-### Research Skills (155)
+### Research Skills (156)
 
 | Skill | Description |
 |-------|-------------|
@@ -46,6 +46,7 @@ npx skills add mims-harvard/ToolUniverse
 | `tooluniverse-clinical-trial-protocol` | Generate a full clinical trial protocol document (ICH E6(R2)/FDA-style) for a drug or medical device, including... |
 | `tooluniverse-comparative-genomics` | Cross-species gene comparison and ortholog analysis |
 | `tooluniverse-computational-biophysics` | Solve quantitative problems in biophysics — pharmacokinetics (PK volume of distribution, clearance, half-life),... |
+| `tooluniverse-cost-effectiveness` | Health-economic / cost-effectiveness analysis — ICER frontier and dominance, net monetary/health benefit at a... |
 | `tooluniverse-crispr-screen-analysis` | Analyze CRISPR-Cas9 genetic screens — MAGeCK gene-level scores, sgRNA count QC, replicate correlation, hit... |
 | `tooluniverse-data-integration-analysis` | Integrate computed statistical results (DEGs, GWAS hits, associations) with biological context from... |
 | `tooluniverse-data-wrangling` | Universal data access patterns for downloading and parsing scientific data when ToolUniverse tools don't cover... |

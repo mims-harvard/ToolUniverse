@@ -57,6 +57,17 @@ def sample_size_logistic(p0, OR, alpha=0.05, power=0.80):
 print(f"Need N={sample_size_logistic(0.10, 1.5)} for OR=1.5 with 10% baseline prevalence")
 ```
 
+**Deterministic alternative (prefer this for the standard designs)** — the
+`PowerAnalysis_*` tools solve power↔sample-size in closed form from a
+caller-supplied effect size, so you don't hand-maintain the formula:
+
+```python
+# Two proportions (e.g. exposed vs unexposed incidence): required n per group
+execute_tool("PowerAnalysis_two_proportions", {"operation": "two_proportions", "p1": 0.15, "p2": 0.10, "power": 0.80})
+# Also: PowerAnalysis_two_means, _one_mean, _one_proportion, _correlation,
+# and PowerAnalysis_survival (Schoenfeld events for a target hazard ratio).
+```
+
 ## Step 3: Download and Prepare Data
 
 Download data programmatically. Adapt the loading code to your data source's format.
@@ -238,6 +249,40 @@ df['exposure_adj'] = adj_model.resid
 n_tests = 5  # number of exposure-outcome pairs tested
 bonferroni_threshold = 0.05 / n_tests
 ```
+
+### Deterministic epidemiology measures (ToolUniverse `Epidemiology_*`)
+
+For the standard textbook measures, the `Epidemiology_*` tools return the
+estimate **with its confidence interval** directly from counts — use them
+instead of re-deriving CIs by hand, and to cross-check the regression output:
+
+```python
+# 2x2 effect measures from a contingency table (cells a/b/c/d): RR (Katz CI),
+# OR (Woolf CI), risk difference, chi-square/p, with a zero-cell correction.
+execute_tool("Epidemiology_association", {"operation": "association", "exposed_cases": 20, "exposed_noncases": 80, "unexposed_cases": 10, "unexposed_noncases": 90})
+
+# Attributable fraction: AF in the exposed and the population (Levin / Miettinen PAF).
+execute_tool("Epidemiology_attributable", {"operation": "attributable", "relative_risk": 2.0, "exposure_prevalence": 0.25})
+
+# Mantel-Haenszel pooled OR/RR across strata (+ Breslow-Day homogeneity) —
+# the deterministic counterpart to the Step 6 per-stratum regression loop.
+execute_tool("Epidemiology_stratified", {"operation": "stratified", "strata": [
+    {"stratum": "A", "exposed_cases": 10, "exposed_noncases": 20, "unexposed_cases": 5, "unexposed_noncases": 25},
+    {"stratum": "B", "exposed_cases": 40, "exposed_noncases": 20, "unexposed_cases": 20, "unexposed_noncases": 25}]})
+
+# Direct (age-standardized rate) or indirect (SMR) standardization with CI.
+execute_tool("Epidemiology_standardize", {"operation": "standardize", "method": "direct", "strata": [
+    {"stratum": "0-44", "events": 50, "population": 1000, "standard": 4000},
+    {"stratum": "45+", "events": 100, "population": 1000, "standard": 6000}]})
+
+# Burden of disease: DALY = YLL + YLD (compute YLL and YLD first, or pass per-cause).
+execute_tool("Epidemiology_daly", {"operation": "daly", "population": 100000, "causes": [
+    {"name": "cause A", "yll": 1000, "yld": 250}, {"name": "cause B", "yll": 500, "yld": 100}]})
+```
+
+These pair naturally with the regression workflow: report the adjusted OR/HR from
+the model, and use `Epidemiology_association` / `Epidemiology_stratified` for the
+crude and Mantel-Haenszel-adjusted estimates with exact CIs as a transparent check.
 
 ## Step 7: Biological Interpretation (ToolUniverse Advantage)
 
