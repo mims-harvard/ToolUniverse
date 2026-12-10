@@ -1,0 +1,202 @@
+[
+  {
+    "name": "Diversity_alpha",
+    "type": "DiversityAnalysisTool",
+    "description": "Alpha (within-sample) diversity from a single vector of species/feature abundances. Returns observed richness, Shannon index (in nats; set base=2 for bits or base=10), Simpson's index (dominance, sum of squared proportions), Gini-Simpson (1-D), inverse Simpson, Pielou's evenness, Hill numbers q=0/1/2, and - when the counts are integer individual counts - Chao1 and bias-corrected Chao1, ACE, Fisher's alpha, Good's coverage and the singleton/doubleton totals. Pure math on your counts; no reference community assumed. Used for microbiome/16S diversity, ecological community diversity, and immune-repertoire (TCR/BCR) clonality.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "type": "string",
+          "enum": ["alpha"],
+          "description": "Operation type",
+          "default": "alpha"
+        },
+        "counts": {
+          "type": "array",
+          "items": {"type": "number"},
+          "description": "Abundances or counts for each species/feature in ONE sample (non-negative; zeros allowed and ignored). Integer individual counts unlock Chao1/ACE/Fisher-alpha/Good's coverage."
+        },
+        "base": {
+          "type": ["string", "number"],
+          "description": "Logarithm base for the Shannon index: 'e' (default, nats), 2 (bits) or 10."
+        }
+      },
+      "required": ["counts"]
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "data": {
+              "type": "object",
+              "properties": {
+                "observed_species": {"type": "number"},
+                "individuals": {"type": "number"},
+                "shannon": {"type": "number"},
+                "shannon_units": {"type": "string"},
+                "simpson_index": {"type": "number"},
+                "gini_simpson": {"type": "number"},
+                "inverse_simpson": {"type": ["number", "null"]},
+                "pielou_evenness": {"type": ["number", "null"]},
+                "hill_q0": {"type": "number"},
+                "hill_q1": {"type": "number"},
+                "hill_q2": {"type": ["number", "null"]},
+                "singletons": {"type": ["number", "null"]},
+                "doubletons": {"type": ["number", "null"]},
+                "goods_coverage": {"type": ["number", "null"]},
+                "chao1": {"type": ["number", "null"]},
+                "chao1_bias_corrected": {"type": ["number", "null"]},
+                "ace": {"type": ["number", "null"]},
+                "fisher_alpha": {"type": ["number", "null"]},
+                "note": {"type": "string"}
+              }
+            }
+          },
+          "not": {"required": ["error"]}
+        },
+        {
+          "type": "object",
+          "properties": {"error": {"type": "string"}},
+          "required": ["error"]
+        }
+      ]
+    },
+    "test_examples": [
+      {"operation": "alpha", "counts": [10, 20, 30, 40]}
+    ],
+    "fields": {"operation": "alpha"}
+  },
+  {
+    "name": "Diversity_beta",
+    "type": "DiversityAnalysisTool",
+    "description": "Beta (between-sample) diversity / dissimilarity. Give two aligned abundance vectors sample1 and sample2 to get all metrics at once (Bray-Curtis, Jaccard, Sorensen, Morisita-Horn, Canberra, Euclidean, Whittaker), or give a matrix (list of sample vectors, all the same length) plus a metric to get the full pairwise distance matrix. Jaccard/Sorensen use presence-absence; the rest use abundances. Vectors must be aligned to a common species list first. Pure math on your counts.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "type": "string",
+          "enum": ["beta"],
+          "description": "Operation type",
+          "default": "beta"
+        },
+        "sample1": {
+          "type": "array",
+          "items": {"type": "number"},
+          "description": "Abundance vector for the first sample (pairwise mode)."
+        },
+        "sample2": {
+          "type": "array",
+          "items": {"type": "number"},
+          "description": "Abundance vector for the second sample, same length and species order as sample1 (pairwise mode)."
+        },
+        "matrix": {
+          "type": "array",
+          "items": {"type": "array", "items": {"type": "number"}},
+          "description": "List of sample abundance vectors (all equal length) for a full pairwise distance matrix. Overrides sample1/sample2."
+        },
+        "metric": {
+          "type": "string",
+          "enum": ["bray_curtis", "jaccard", "sorensen", "morisita_horn", "canberra", "euclidean", "whittaker"],
+          "description": "Distance metric for matrix mode (default bray_curtis).",
+          "default": "bray_curtis"
+        },
+        "labels": {
+          "type": "array",
+          "items": {"type": "string"},
+          "description": "Optional sample labels for the distance matrix (matrix mode)."
+        }
+      },
+      "required": []
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "data": {
+              "type": "object",
+              "properties": {
+                "dissimilarities": {"type": "object"},
+                "metric": {"type": "string"},
+                "labels": {"type": "array"},
+                "distance_matrix": {"type": "array"},
+                "note": {"type": "string"}
+              }
+            }
+          },
+          "not": {"required": ["error"]}
+        },
+        {
+          "type": "object",
+          "properties": {"error": {"type": "string"}},
+          "required": ["error"]
+        }
+      ]
+    },
+    "test_examples": [
+      {"operation": "beta", "sample1": [1, 2, 3, 0], "sample2": [0, 2, 4, 1]}
+    ],
+    "fields": {"operation": "beta"}
+  },
+  {
+    "name": "Diversity_rarefaction",
+    "type": "DiversityAnalysisTool",
+    "description": "Rarefaction: the expected number of species observed if the sample were subsampled to a smaller number of individuals, by Hurlbert's exact formula (no random subsampling). Give integer counts and a single depth, or depths (a list) to trace a rarefaction curve for comparing richness at equal sampling effort. Depths above the sample total return null. Pure math on your counts.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "type": "string",
+          "enum": ["rarefaction"],
+          "description": "Operation type",
+          "default": "rarefaction"
+        },
+        "counts": {
+          "type": "array",
+          "items": {"type": "number"},
+          "description": "Integer individual counts per species/feature in ONE sample."
+        },
+        "depth": {
+          "type": "integer",
+          "description": "A single subsample size (number of individuals) to rarefy to."
+        },
+        "depths": {
+          "type": "array",
+          "items": {"type": "integer"},
+          "description": "A list of subsample sizes to produce a rarefaction curve. Overrides depth."
+        }
+      },
+      "required": ["counts"]
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "data": {
+              "type": "object",
+              "properties": {
+                "observed_species": {"type": "number"},
+                "individuals": {"type": "number"},
+                "expected_species": {"type": ["number", "null"]},
+                "rarefaction": {"type": "array"}
+              }
+            }
+          },
+          "not": {"required": ["error"]}
+        },
+        {
+          "type": "object",
+          "properties": {"error": {"type": "string"}},
+          "required": ["error"]
+        }
+      ]
+    },
+    "test_examples": [
+      {"operation": "rarefaction", "counts": [1, 1, 2], "depth": 2}
+    ],
+    "fields": {"operation": "rarefaction"}
+  }
+]

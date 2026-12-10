@@ -1625,6 +1625,10 @@ default_tool_files = {
     "epidemiology": os.path.join(current_dir, "data", "epidemiology_tools.json"),
     # Power analysis - sample size / power for means, proportions, correlation, survival (local)
     "power_analysis": os.path.join(current_dir, "data", "power_analysis_tools.json"),
+    # Diversity analysis - alpha/beta community diversity and rarefaction (local)
+    "diversity_analysis": os.path.join(
+        current_dir, "data", "diversity_analysis_tools.json"
+    ),
     # Sequence Analysis - Residue counting, GC content, reverse complement, stats (local + UniProt)
     "sequence_analyze": os.path.join(
         current_dir, "data", "sequence_analyze_tools.json"

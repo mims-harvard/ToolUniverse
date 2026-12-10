@@ -190,6 +190,7 @@ STATIC_LAZY_REGISTRY = {
     "DisbiomeTool": "disbiome_tool",
     "DiseaseOntologyTool": "disease_ontology_tool",
     "DiseaseTargetScoreTool": "graphql_tool",
+    "DiversityAnalysisTool": "diversity_analysis_tool",
     "DnDsTool": "dn_ds_tool",
     "DoseResponseTool": "dose_response_tool",
     "DrugCentralTool": "drugcentral_tool",
