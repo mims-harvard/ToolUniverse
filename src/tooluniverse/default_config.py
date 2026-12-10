@@ -1633,6 +1633,10 @@ default_tool_files = {
     "health_economics": os.path.join(
         current_dir, "data", "health_economics_tools.json"
     ),
+    # Spectral match - local MS/MS cosine, modified cosine, spectral entropy similarity (local)
+    "spectral_match": os.path.join(
+        current_dir, "data", "spectral_match_tools.json"
+    ),
     # Sequence Analysis - Residue counting, GC content, reverse complement, stats (local + UniProt)
     "sequence_analyze": os.path.join(
         current_dir, "data", "sequence_analyze_tools.json"

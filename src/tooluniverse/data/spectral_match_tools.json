@@ -1,0 +1,107 @@
+[
+  {
+    "name": "SpectralMatch_cosine",
+    "type": "SpectralMatchTool",
+    "description": "Cosine (dot-product) similarity between two MS/MS spectra, computed locally with no network call or reference library. Give two peak lists (spectrum1, spectrum2) as [[m/z, intensity], ...]; peaks are aligned within a mass tolerance (default 0.02 Da, or set tolerance_ppm) by greedy best-match, and the score is the normalized dot product of matched intensities (0-1). Returns the score, the number of matched peaks, and the matched m/z pairs. Use it to compare an experimental spectrum against any reference spectrum you already have (e.g. from MoNA_get_spectrum), an in-silico prediction, or another sample - this is the scoring primitive the library-search tools use internally.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "operation": {"type": "string", "enum": ["cosine"], "description": "Operation type", "default": "cosine"},
+        "spectrum1": {"type": "array", "items": {"type": "array", "items": {"type": "number"}}, "description": "First spectrum as a list of [m/z, intensity] peaks (also accepts {mz, intensity} objects)."},
+        "spectrum2": {"type": "array", "items": {"type": "array", "items": {"type": "number"}}, "description": "Second spectrum as a list of [m/z, intensity] peaks."},
+        "tolerance": {"type": "number", "description": "Peak-match tolerance in Da (default 0.02)."},
+        "tolerance_ppm": {"type": "number", "description": "Peak-match tolerance in ppm (overrides tolerance when given)."},
+        "intensity_power": {"type": "number", "description": "Exponent applied to intensities before scoring (default 1.0; use 0.5 for a square-root transform)."},
+        "mz_power": {"type": "number", "description": "Exponent applied to m/z as an additional weight (default 0.0 = no m/z weighting)."}
+      },
+      "required": ["spectrum1", "spectrum2"]
+    },
+    "return_schema": {
+      "oneOf": [
+        {"type": "object", "properties": {"data": {"type": "object", "properties": {
+          "score": {"type": "number"},
+          "matched_peaks": {"type": "number"},
+          "n_peaks_spectrum1": {"type": "number"},
+          "n_peaks_spectrum2": {"type": "number"},
+          "matches": {"type": "array"}
+        }}}, "not": {"required": ["error"]}},
+        {"type": "object", "properties": {"error": {"type": "string"}}, "required": ["error"]}
+      ]
+    },
+    "test_examples": [
+      {"operation": "cosine", "spectrum1": [[100, 1.0], [150, 0.5]], "spectrum2": [[100, 1.0], [150, 0.4]]}
+    ],
+    "fields": {"operation": "cosine"}
+  },
+  {
+    "name": "SpectralMatch_modified_cosine",
+    "type": "SpectralMatchTool",
+    "description": "Modified cosine similarity (GNPS molecular-networking style) between two MS/MS spectra, computed locally. Like cosine, but a fragment peak may also match a peak shifted by the precursor-mass difference (precursor_mz1 - precursor_mz2), so structurally related compounds (analogues, adducts, derivatives) score highly even when their fragments are mass-shifted. Requires precursor_mz1 and precursor_mz2 plus the two peak lists. Returns the score (0-1), matched-peak count, the precursor mass shift, and which matches were shifted. No network or reference library.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "operation": {"type": "string", "enum": ["modified_cosine"], "description": "Operation type", "default": "modified_cosine"},
+        "spectrum1": {"type": "array", "items": {"type": "array", "items": {"type": "number"}}, "description": "First spectrum as a list of [m/z, intensity] peaks."},
+        "spectrum2": {"type": "array", "items": {"type": "array", "items": {"type": "number"}}, "description": "Second spectrum as a list of [m/z, intensity] peaks."},
+        "precursor_mz1": {"type": "number", "description": "Precursor m/z of spectrum1."},
+        "precursor_mz2": {"type": "number", "description": "Precursor m/z of spectrum2."},
+        "tolerance": {"type": "number", "description": "Peak-match tolerance in Da (default 0.02)."},
+        "tolerance_ppm": {"type": "number", "description": "Peak-match tolerance in ppm (overrides tolerance when given)."},
+        "intensity_power": {"type": "number", "description": "Exponent applied to intensities before scoring (default 1.0)."},
+        "mz_power": {"type": "number", "description": "Exponent applied to m/z as an additional weight (default 0.0)."}
+      },
+      "required": ["spectrum1", "spectrum2", "precursor_mz1", "precursor_mz2"]
+    },
+    "return_schema": {
+      "oneOf": [
+        {"type": "object", "properties": {"data": {"type": "object", "properties": {
+          "score": {"type": "number"},
+          "matched_peaks": {"type": "number"},
+          "precursor_mass_shift": {"type": "number"},
+          "n_peaks_spectrum1": {"type": "number"},
+          "n_peaks_spectrum2": {"type": "number"},
+          "matches": {"type": "array"}
+        }}}, "not": {"required": ["error"]}},
+        {"type": "object", "properties": {"error": {"type": "string"}}, "required": ["error"]}
+      ]
+    },
+    "test_examples": [
+      {"operation": "modified_cosine", "spectrum1": [[100, 1], [150, 1]], "spectrum2": [[110, 1], [160, 1]], "precursor_mz1": 300, "precursor_mz2": 310}
+    ],
+    "fields": {"operation": "modified_cosine"}
+  },
+  {
+    "name": "SpectralMatch_entropy",
+    "type": "SpectralMatchTool",
+    "description": "Spectral entropy similarity between two MS/MS spectra (Li et al., Nature Methods 2021), computed locally. Each spectrum is normalized to an intensity probability distribution; the score is 1 - (2*H(merged) - H1 - H2)/ln(4), where H is Shannon entropy and the merged spectrum sums peaks matched within the mass tolerance. This unweighted entropy similarity down-weights noise peaks and often separates true from false matches better than the dot product. Returns the score (0-1), the three entropies and the matched-peak count. No network or reference library.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "operation": {"type": "string", "enum": ["entropy"], "description": "Operation type", "default": "entropy"},
+        "spectrum1": {"type": "array", "items": {"type": "array", "items": {"type": "number"}}, "description": "First spectrum as a list of [m/z, intensity] peaks."},
+        "spectrum2": {"type": "array", "items": {"type": "array", "items": {"type": "number"}}, "description": "Second spectrum as a list of [m/z, intensity] peaks."},
+        "tolerance": {"type": "number", "description": "Peak-match tolerance in Da (default 0.02)."},
+        "tolerance_ppm": {"type": "number", "description": "Peak-match tolerance in ppm (overrides tolerance when given)."}
+      },
+      "required": ["spectrum1", "spectrum2"]
+    },
+    "return_schema": {
+      "oneOf": [
+        {"type": "object", "properties": {"data": {"type": "object", "properties": {
+          "score": {"type": "number"},
+          "entropy_spectrum1": {"type": "number"},
+          "entropy_spectrum2": {"type": "number"},
+          "entropy_merged": {"type": "number"},
+          "matched_peaks": {"type": "number"},
+          "n_peaks_spectrum1": {"type": "number"},
+          "n_peaks_spectrum2": {"type": "number"}
+        }}}, "not": {"required": ["error"]}},
+        {"type": "object", "properties": {"error": {"type": "string"}}, "required": ["error"]}
+      ]
+    },
+    "test_examples": [
+      {"operation": "entropy", "spectrum1": [[100, 1], [200, 1]], "spectrum2": [[100, 1], [300, 1]]}
+    ],
+    "fields": {"operation": "entropy"}
+  }
+]
