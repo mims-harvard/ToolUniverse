@@ -411,6 +411,7 @@ STATIC_LAZY_REGISTRY = {
     "HarmonizomeTool": "harmonizome_tool",
     "HealthCanadaDPDTool": "health_canada_dpd_tool",
     "HealthDisparitiesTool": "health_disparities_tool",
+    "HealthEconomicsTool": "health_economics_tool",
     "Hemolytik2SearchPeptidesTool": "hemolytik2_tool",
     "HocomocoTool": "hocomoco_tool",
     "HuBMAPSampleTool": "hubmap_sample_tool",
