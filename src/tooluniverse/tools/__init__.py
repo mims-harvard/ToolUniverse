@@ -1,7 +1,7 @@
 """
 ToolUniverse Tools
 
-Type-safe Python interface to 3061 scientific tools.
+Type-safe Python interface to 3062 scientific tools.
 Each tool is in its own module for minimal import overhead.
 
 Usage:
@@ -2709,6 +2709,7 @@ from .Sequence_reverse_complement import Sequence_reverse_complement
 from .Sequence_stats import Sequence_stats
 from .SmartAPI_get_api import SmartAPI_get_api
 from .SmartAPI_search_apis import SmartAPI_search_apis
+from .SolutionPrep_calculate import SolutionPrep_calculate
 from .SpliceAI_get_max_delta import SpliceAI_get_max_delta
 from .SpliceAI_predict_pangolin import SpliceAI_predict_pangolin
 from .SpliceAI_predict_splice import SpliceAI_predict_splice
@@ -5874,6 +5875,7 @@ __all__ = [
     "Sequence_stats",
     "SmartAPI_get_api",
     "SmartAPI_search_apis",
+    "SolutionPrep_calculate",
     "SpliceAI_get_max_delta",
     "SpliceAI_predict_pangolin",
     "SpliceAI_predict_splice",

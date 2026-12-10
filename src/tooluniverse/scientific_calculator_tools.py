@@ -361,6 +361,10 @@ class ScientificCalculatorTool(BaseTool):
             "fisher_exact": self._fisher_exact,
             "linear_regression": self._linear_regression,
             "t_test": self._t_test,
+            "dilution": self._dilution,
+            "molarity": self._molarity,
+            "buffer_ph": self._buffer_ph,
+            "concentration_convert": self._concentration_convert,
         }
 
         handler = handlers.get(operation)
@@ -1122,4 +1126,299 @@ class ScientificCalculatorTool(BaseTool):
             "significant_at_005": p_val < 0.05,
             "variance_x": round(s1_sq, 6),
             "variance_y": round(s2_sq, 6),
+        }
+
+    # ── Solution preparation: dilution, molarity, buffer pH, unit conversion ──
+
+    def _dilution(self, args: Dict[str, Any]) -> Dict[str, Any]:
+        """Solve C1*V1 = C2*V2 for whichever of the four is omitted."""
+        names = ["c1", "v1", "c2", "v2"]
+        vals = {}
+        for k in names:
+            x = args.get(k)
+            if x is not None:
+                try:
+                    x = float(x)
+                except (TypeError, ValueError):
+                    return {
+                        "status": "error",
+                        "error": f"{k} must be a number (got {args.get(k)!r}).",
+                    }
+                if x < 0:
+                    return {
+                        "status": "error",
+                        "error": f"{k} must be >= 0 (got {x:g}).",
+                    }
+            vals[k] = x
+        missing = [k for k in names if vals[k] is None]
+        if len(missing) != 1:
+            return {
+                "status": "error",
+                "error": "Provide exactly three of c1, v1, c2, v2; the fourth is solved from C1*V1 = C2*V2.",
+            }
+        c1, v1, c2, v2 = vals["c1"], vals["v1"], vals["c2"], vals["v2"]
+        m = missing[0]
+        try:
+            if m == "c1":
+                c1 = c2 * v2 / v1
+            elif m == "v1":
+                v1 = c2 * v2 / c1
+            elif m == "c2":
+                c2 = c1 * v1 / v2
+            else:
+                v2 = c1 * v1 / c2
+        except ZeroDivisionError:
+            return {
+                "status": "error",
+                "error": "Division by zero: a required denominator (c1, v1, c2 or v2) is 0.",
+            }
+        out = {
+            "status": "success",
+            "c1": round(c1, 6),
+            "v1": round(v1, 6),
+            "c2": round(c2, 6),
+            "v2": round(v2, 6),
+            "solved_for": m,
+        }
+        if v2 >= v1:
+            out["stock_volume"] = round(v1, 6)
+            out["diluent_to_add"] = round(v2 - v1, 6)
+        out["note"] = (
+            "C1*V1 = C2*V2; the two concentrations share one unit and the two volumes share one unit."
+        )
+        return out
+
+    def _molarity(self, args: Dict[str, Any]) -> Dict[str, Any]:
+        """Relate mass, moles, molarity, volume and molar mass; fill in the rest."""
+        fields = {}
+        for k in ["mass_g", "moles", "molarity", "volume_l", "molar_mass"]:
+            x = args.get(k)
+            if x is not None:
+                try:
+                    x = float(x)
+                except (TypeError, ValueError):
+                    return {
+                        "status": "error",
+                        "error": f"{k} must be a number (got {args.get(k)!r}).",
+                    }
+                if x < 0:
+                    return {
+                        "status": "error",
+                        "error": f"{k} must be >= 0 (got {x:g}).",
+                    }
+            fields[k] = x
+        mass, moles, molarity, volume, mw = (
+            fields["mass_g"],
+            fields["moles"],
+            fields["molarity"],
+            fields["volume_l"],
+            fields["molar_mass"],
+        )
+        if moles is None:
+            if mass is not None and mw:
+                moles = mass / mw
+            elif molarity is not None and volume is not None:
+                moles = molarity * volume
+        if moles is None:
+            return {
+                "status": "error",
+                "error": "Not enough information: give moles, or (mass_g and molar_mass), or (molarity and volume_l).",
+            }
+        if mass is None and mw is not None:
+            mass = moles * mw
+        if mw is None and mass is not None and moles:
+            mw = mass / moles
+        if molarity is None and volume:
+            molarity = moles / volume
+        if volume is None and molarity:
+            volume = moles / molarity
+        out = {"status": "success", "moles": round(moles, 8)}
+        for nm, x in [
+            ("mass_g", mass),
+            ("molarity", molarity),
+            ("volume_l", volume),
+            ("molar_mass", mw),
+        ]:
+            if x is not None:
+                out[nm] = round(x, 8)
+        out["note"] = (
+            "moles = mass_g / molar_mass; molarity (mol/L) = moles / volume_l."
+        )
+        return out
+
+    def _buffer_ph(self, args: Dict[str, Any]) -> Dict[str, Any]:
+        """Henderson-Hasselbalch: pH = pKa + log10([base]/[acid])."""
+        pka = args.get("pka")
+        if pka is None:
+            return {"status": "error", "error": "Missing required parameter: pka"}
+        try:
+            pka = float(pka)
+        except (TypeError, ValueError):
+            return {"status": "error", "error": f"pka must be a number (got {pka!r})."}
+        ph = args.get("ph")
+        ratio = args.get("ratio")
+        if (ph is None) == (ratio is None):
+            return {
+                "status": "error",
+                "error": "Provide exactly one of ph (to get the base/acid ratio) or ratio ([base]/[acid], to get the pH).",
+            }
+        if ph is not None:
+            try:
+                ph = float(ph)
+            except (TypeError, ValueError):
+                return {
+                    "status": "error",
+                    "error": f"ph must be a number (got {ph!r}).",
+                }
+            ratio = 10 ** (ph - pka)
+        else:
+            try:
+                ratio = float(ratio)
+            except (TypeError, ValueError):
+                return {
+                    "status": "error",
+                    "error": f"ratio must be a number (got {ratio!r}).",
+                }
+            if ratio <= 0:
+                return {
+                    "status": "error",
+                    "error": "ratio ([base]/[acid]) must be > 0.",
+                }
+            ph = pka + math.log10(ratio)
+        frac_base = ratio / (1.0 + ratio)
+        out = {
+            "status": "success",
+            "pka": round(pka, 4),
+            "ph": round(ph, 4),
+            "ratio_base_over_acid": round(ratio, 6),
+            "fraction_base": round(frac_base, 6),
+            "fraction_acid": round(1.0 - frac_base, 6),
+        }
+        total = args.get("total_concentration")
+        if total is not None:
+            try:
+                total = float(total)
+            except (TypeError, ValueError):
+                return {
+                    "status": "error",
+                    "error": f"total_concentration must be a number (got {total!r}).",
+                }
+            if total < 0:
+                return {"status": "error", "error": "total_concentration must be >= 0."}
+            base_c, acid_c = total * frac_base, total * (1.0 - frac_base)
+            out["base_concentration"] = round(base_c, 6)
+            out["acid_concentration"] = round(acid_c, 6)
+            vol = args.get("volume_l")
+            if vol is not None:
+                try:
+                    vol = float(vol)
+                except (TypeError, ValueError):
+                    return {
+                        "status": "error",
+                        "error": f"volume_l must be a number (got {vol!r}).",
+                    }
+                if vol < 0:
+                    return {"status": "error", "error": "volume_l must be >= 0."}
+                out["base_moles"] = round(base_c * vol, 8)
+                out["acid_moles"] = round(acid_c * vol, 8)
+                for mwkey, ckey, mkey in [
+                    ("molar_mass_base", base_c, "base_mass_g"),
+                    ("molar_mass_acid", acid_c, "acid_mass_g"),
+                ]:
+                    mwv = args.get(mwkey)
+                    if mwv is not None:
+                        try:
+                            mwv = float(mwv)
+                        except (TypeError, ValueError):
+                            return {
+                                "status": "error",
+                                "error": f"{mwkey} must be a number (got {mwv!r}).",
+                            }
+                        out[mkey] = round(ckey * vol * mwv, 6)
+        out["note"] = (
+            "Henderson-Hasselbalch: pH = pKa + log10([base]/[acid]); ratio is [conjugate base]/[acid]."
+        )
+        return out
+
+    # mol/L per unit, and g/L per unit (%% w/v = g/100 mL = 10 g/L; ppm = mg/L for dilute aqueous)
+    _MOLAR_UNITS = {"M": 1.0, "mM": 1e-3, "uM": 1e-6, "µM": 1e-6, "nM": 1e-9}
+    _MASSVOL_UNITS = {
+        "g/L": 1.0,
+        "mg/mL": 1.0,
+        "mg/L": 1e-3,
+        "ug/mL": 1e-3,
+        "µg/mL": 1e-3,
+        "ng/mL": 1e-6,
+        "%": 10.0,
+        "%w/v": 10.0,
+        "ppm": 1e-3,
+    }
+
+    def _concentration_convert(self, args: Dict[str, Any]) -> Dict[str, Any]:
+        """Convert a concentration between molar and mass/volume units (needs molar_mass to cross)."""
+        value = args.get("value")
+        from_unit = args.get("from_unit")
+        to_unit = args.get("to_unit")
+        if value is None or from_unit is None or to_unit is None:
+            return {"status": "error", "error": "Provide value, from_unit and to_unit."}
+        try:
+            value = float(value)
+        except (TypeError, ValueError):
+            return {
+                "status": "error",
+                "error": f"value must be a number (got {value!r}).",
+            }
+        if value < 0:
+            return {"status": "error", "error": "value must be >= 0."}
+        mw = args.get("molar_mass")
+        if mw is not None:
+            try:
+                mw = float(mw)
+            except (TypeError, ValueError):
+                return {
+                    "status": "error",
+                    "error": f"molar_mass must be a number (got {mw!r}).",
+                }
+            if mw <= 0:
+                return {"status": "error", "error": "molar_mass must be > 0."}
+        known = set(self._MOLAR_UNITS) | set(self._MASSVOL_UNITS)
+
+        def to_g_per_l(v, u):
+            if u in self._MOLAR_UNITS:
+                if not mw:
+                    raise ValueError(
+                        "molar_mass is required to convert between molar and mass units"
+                    )
+                return v * self._MOLAR_UNITS[u] * mw
+            if u in self._MASSVOL_UNITS:
+                return v * self._MASSVOL_UNITS[u]
+            raise KeyError(u)
+
+        def from_g_per_l(g, u):
+            if u in self._MOLAR_UNITS:
+                if not mw:
+                    raise ValueError(
+                        "molar_mass is required to convert between molar and mass units"
+                    )
+                return g / mw / self._MOLAR_UNITS[u]
+            return g / self._MASSVOL_UNITS[u]
+
+        if from_unit not in known or to_unit not in known:
+            return {
+                "status": "error",
+                "error": f"Units must be one of {sorted(known)} (got from_unit={from_unit!r}, to_unit={to_unit!r}).",
+            }
+        try:
+            g_per_l = to_g_per_l(value, from_unit)
+            result = from_g_per_l(g_per_l, to_unit)
+        except ValueError as e:
+            return {"status": "error", "error": str(e)}
+        return {
+            "status": "success",
+            "value": value,
+            "from_unit": from_unit,
+            "to_unit": to_unit,
+            "result": round(result, 8),
+            "g_per_l": round(g_per_l, 8),
+            "note": "%% w/v is read as g/100 mL; ppm as mg/L (dilute aqueous, density ~1 g/mL).",
         }
