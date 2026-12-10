@@ -1547,5 +1547,195 @@
     "fields": {
       "operation": "standardize"
     }
+  },
+  {
+    "name": "Epidemiology_stratified",
+    "type": "EpidemiologyTool",
+    "description": "Mantel-Haenszel stratified analysis: a confounder-adjusted odds ratio and risk ratio pooled across a set of 2x2 tables (one per level of the stratifying/confounding variable). Returns the adjusted OR (Robins-Breslow-Greenland CI), adjusted RR (Greenland-Robins CI), the Mantel-Haenszel combined chi-square and p-value, a Breslow-Day test of whether one pooled OR is adequate (a small p means the OR differs across strata, i.e. effect modification), the per-stratum odds ratios, and the crude (collapsed) OR/RR so confounding is visible as the crude-vs-adjusted gap. Pure arithmetic on the caller's tables; this is the adjusted sibling of the association operation (one crude 2x2). It controls for one stratified variable, not full multivariable regression.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "type": "string",
+          "enum": [
+            "stratified"
+          ],
+          "description": "Operation type",
+          "default": "stratified"
+        },
+        "strata": {
+          "type": "array",
+          "description": "One 2x2 table per stratum, e.g. [{\"stratum\":\"age<50\",\"exposed_cases\":10,\"exposed_noncases\":20,\"unexposed_cases\":5,\"unexposed_noncases\":25}, ...].",
+          "items": {
+            "type": "object",
+            "properties": {
+              "stratum": {
+                "type": "string",
+                "description": "Stratum label (the confounder level)"
+              },
+              "exposed_cases": {
+                "type": "number",
+                "description": "Cell a: exposed with the outcome"
+              },
+              "exposed_noncases": {
+                "type": "number",
+                "description": "Cell b: exposed without the outcome"
+              },
+              "unexposed_cases": {
+                "type": "number",
+                "description": "Cell c: unexposed with the outcome"
+              },
+              "unexposed_noncases": {
+                "type": "number",
+                "description": "Cell d: unexposed without the outcome"
+              }
+            },
+            "required": [
+              "exposed_cases",
+              "exposed_noncases",
+              "unexposed_cases",
+              "unexposed_noncases"
+            ]
+          }
+        },
+        "confidence": {
+          "type": "number",
+          "description": "Confidence level for the intervals (default 0.95)",
+          "default": 0.95
+        },
+        "continuity_correction": {
+          "type": "boolean",
+          "description": "Apply the 0.5 continuity correction to the Mantel-Haenszel chi-square (default true)",
+          "default": true
+        }
+      },
+      "required": [
+        "strata"
+      ]
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "data": {
+              "type": "object",
+              "properties": {
+                "n_strata": {
+                  "type": "integer"
+                },
+                "adjusted_odds_ratio": {
+                  "type": "object",
+                  "description": "estimate with ci_low and ci_high at the chosen confidence level"
+                },
+                "adjusted_risk_ratio": {
+                  "type": "object",
+                  "description": "estimate with ci_low and ci_high at the chosen confidence level"
+                },
+                "mh_chi_square": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "description": "Mantel-Haenszel combined chi-square (1 df)"
+                },
+                "mh_p_value": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "description": "Two-sided p-value from the Mantel-Haenszel chi-square"
+                },
+                "breslow_day_chi_square": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "description": "Breslow-Day homogeneity statistic"
+                },
+                "breslow_day_df": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "Breslow-Day degrees of freedom (strata used minus 1)"
+                },
+                "breslow_day_p_value": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "description": "Breslow-Day p-value; small means the OR is heterogeneous across strata"
+                },
+                "crude_odds_ratio": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "description": "Odds ratio of the collapsed table (ignores strata)"
+                },
+                "crude_risk_ratio": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "description": "Risk ratio of the collapsed table (ignores strata)"
+                },
+                "confidence": {
+                  "type": "number"
+                },
+                "by_stratum": {
+                  "type": "array",
+                  "description": "Per stratum: the four cells and the stratum-specific odds ratio"
+                },
+                "notes": {
+                  "type": "array"
+                }
+              }
+            }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
+          }
+        },
+        {
+          "type": "object",
+          "properties": {
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "error"
+          ]
+        }
+      ]
+    },
+    "test_examples": [
+      {
+        "operation": "stratified",
+        "strata": [
+          {
+            "stratum": "A",
+            "exposed_cases": 10,
+            "exposed_noncases": 20,
+            "unexposed_cases": 5,
+            "unexposed_noncases": 25
+          },
+          {
+            "stratum": "B",
+            "exposed_cases": 40,
+            "exposed_noncases": 20,
+            "unexposed_cases": 20,
+            "unexposed_noncases": 25
+          }
+        ]
+      }
+    ],
+    "fields": {
+      "operation": "stratified"
+    }
   }
 ]

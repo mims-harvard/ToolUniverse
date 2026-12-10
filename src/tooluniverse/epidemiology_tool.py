@@ -47,6 +47,7 @@ class EpidemiologyTool(BaseTool):
             "association": self._association,
             "attributable": self._attributable,
             "standardize": self._standardize,
+            "stratified": self._stratified,
         }
 
         handler = handlers.get(operation)
@@ -1274,3 +1275,266 @@ class EpidemiologyTool(BaseTool):
             ],
         }
         return {"status": "success", "data": data}
+
+    # ------------------------------------------------------------------
+    # Mantel-Haenszel stratified analysis (confounder-adjusted OR / RR)
+    # ------------------------------------------------------------------
+
+    def _stratified(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
+        strata = arguments.get("strata")
+        confidence = arguments.get("confidence", 0.95)
+        cc = arguments.get("continuity_correction", True)
+
+        if not strata or not isinstance(strata, list):
+            return {
+                "status": "error",
+                "error": "Missing required parameter: strata (a non-empty list of 2x2 tables).",
+            }
+        if not 0.0 < confidence < 1.0:
+            return {
+                "status": "error",
+                "error": f"confidence must be in (0, 1) (got {confidence}).",
+            }
+
+        z = self._z_for_confidence(confidence)
+
+        # Accumulators.
+        sumR = sumS = 0.0  # Mantel-Haenszel OR: R=ad/n, S=bc/n
+        sum_PR = sum_PSQR = sum_QS = (
+            0.0  # Robins-Breslow-Greenland variance of ln(OR_MH)
+        )
+        sumRr = sumSr = 0.0  # Mantel-Haenszel RR: Rr=a(c+d)/n, Sr=c(a+b)/n
+        gr_num = 0.0  # Greenland-Robins variance numerator for ln(RR_MH)
+        sum_a = sum_Ea = sum_Va = 0.0  # Mantel-Haenszel chi-square (hypergeometric)
+        A = B = C = D = 0.0  # crude (collapsed) table
+        parsed = []
+        rows = []
+
+        for row in strata:
+            if not isinstance(row, dict):
+                return {
+                    "status": "error",
+                    "error": f"Each strata row must be an object; got {row!r}.",
+                }
+            cell = {}
+            for key in (
+                "exposed_cases",
+                "exposed_noncases",
+                "unexposed_cases",
+                "unexposed_noncases",
+            ):
+                val = row.get(key)
+                if val is None:
+                    return {
+                        "status": "error",
+                        "error": f"Each stratum needs {key}; could not read {row!r}.",
+                    }
+                try:
+                    fv = float(val)
+                except (TypeError, ValueError):
+                    return {
+                        "status": "error",
+                        "error": f"{key} must be a number (got {val!r}).",
+                    }
+                if fv < 0:
+                    return {
+                        "status": "error",
+                        "error": f"{key} must be >= 0 (got {fv:g}).",
+                    }
+                cell[key] = fv
+            a = cell["exposed_cases"]
+            b = cell["exposed_noncases"]
+            c = cell["unexposed_cases"]
+            d = cell["unexposed_noncases"]
+            n = a + b + c + d
+            if n == 0:
+                return {
+                    "status": "error",
+                    "error": f"Stratum {row.get('stratum', '?')} has no subjects.",
+                }
+
+            A, B, C, D = A + a, B + b, C + c, D + d
+            parsed.append((row.get("stratum"), a, b, c, d, n))
+
+            sumR += a * d / n
+            sumS += b * c / n
+            P, Q = (a + d) / n, (b + c) / n
+            sum_PR += P * a * d / n
+            sum_PSQR += P * b * c / n + Q * a * d / n
+            sum_QS += Q * b * c / n
+            sumRr += a * (c + d) / n
+            sumSr += c * (a + b) / n
+            gr_num += ((a + b) * (c + d) * (a + c) - a * c * n) / n**2
+            sum_a += a
+            sum_Ea += (a + b) * (a + c) / n
+            if n > 1:
+                sum_Va += (a + b) * (c + d) * (a + c) * (b + d) / (n**2 * (n - 1))
+
+            or_i = (a * d) / (b * c) if (b > 0 and c > 0) else None
+            rows.append(
+                {
+                    "stratum": row.get("stratum"),
+                    "exposed_cases": a,
+                    "exposed_noncases": b,
+                    "unexposed_cases": c,
+                    "unexposed_noncases": d,
+                    "odds_ratio": round(or_i, 6) if or_i is not None else None,
+                }
+            )
+
+        def _block(point, se_log):
+            return {
+                "estimate": round(point, 6),
+                "ci_low": round(math.exp(math.log(point) - z * se_log), 6),
+                "ci_high": round(math.exp(math.log(point) + z * se_log), 6),
+            }
+
+        # Adjusted odds ratio (Mantel-Haenszel) with RBG confidence interval.
+        or_block = None
+        if sumS > 0 and sumR > 0:
+            or_mh = sumR / sumS
+            var_lnor = (
+                sum_PR / (2 * sumR**2)
+                + sum_PSQR / (2 * sumR * sumS)
+                + sum_QS / (2 * sumS**2)
+            )
+            or_block = _block(or_mh, math.sqrt(var_lnor))
+
+        # Adjusted risk ratio (Mantel-Haenszel) with Greenland-Robins interval.
+        rr_block = None
+        if sumSr > 0 and sumRr > 0:
+            rr_mh = sumRr / sumSr
+            var_lnrr = gr_num / (sumRr * sumSr)
+            rr_block = _block(rr_mh, math.sqrt(var_lnrr))
+
+        # Mantel-Haenszel chi-square (one combined test of association).
+        mh_chi2 = mh_p = None
+        if sum_Va > 0:
+            diff = abs(sum_a - sum_Ea)
+            if cc:
+                diff = max(0.0, diff - 0.5)
+            mh_chi2 = diff**2 / sum_Va
+            mh_p = math.erfc(math.sqrt(mh_chi2 / 2.0))
+
+        # Breslow-Day test of homogeneity of the odds ratio across strata.
+        bd_chi2 = bd_p = bd_df = None
+        if or_block is not None and len(parsed) > 1:
+            psi = or_block["estimate"]
+            stat = 0.0
+            used = 0
+            ok = True
+            for _, a, b, c, d, n in parsed:
+                r1, r2, c1 = a + b, c + d, a + c
+                if r1 <= 0 or r2 <= 0 or c1 <= 0 or (b + d) <= 0:
+                    continue  # a degenerate margin carries no homogeneity information
+                # Fitted exposed-case count with odds ratio psi and observed margins.
+                if abs(psi - 1.0) < 1e-12:
+                    a_fit = r1 * c1 / n
+                else:
+                    qa = psi - 1.0
+                    qb = -(psi * (r1 + c1) + (r2 - c1))
+                    qc = psi * r1 * c1
+                    disc = qb * qb - 4 * qa * qc
+                    if disc < 0:
+                        ok = False
+                        break
+                    root = math.sqrt(disc)
+                    lo, hi = max(0.0, c1 - r2), min(r1, c1)
+                    a_fit = None
+                    for cand in ((-qb - root) / (2 * qa), (-qb + root) / (2 * qa)):
+                        if lo - 1e-7 <= cand <= hi + 1e-7:
+                            a_fit = min(max(cand, lo), hi)
+                            break
+                    if a_fit is None:
+                        ok = False
+                        break
+                b_fit, c_fit, d_fit = r1 - a_fit, c1 - a_fit, r2 - c1 + a_fit
+                if min(a_fit, b_fit, c_fit, d_fit) <= 0:
+                    continue
+                var_fit = 1.0 / (1.0 / a_fit + 1.0 / b_fit + 1.0 / c_fit + 1.0 / d_fit)
+                stat += (a - a_fit) ** 2 / var_fit
+                used += 1
+            if ok and used >= 2:
+                bd_chi2 = stat
+                bd_df = used - 1
+                bd_p = self._chi2_sf(stat, bd_df)
+
+        crude_or = (A * D) / (B * C) if (B > 0 and C > 0) else None
+        crude_rr = (
+            (A / (A + B)) / (C / (C + D))
+            if (A + B) > 0 and (C + D) > 0 and C > 0
+            else None
+        )
+
+        notes = [
+            "Mantel-Haenszel pooled estimates adjust for the stratifying variable (the confounder); compare adjusted vs crude to see confounding.",
+            "Odds-ratio CI uses the Robins-Breslow-Greenland variance; risk-ratio CI the Greenland-Robins variance; the chi-square is the Mantel-Haenszel combined test on 1 df.",
+            "Breslow-Day tests whether one pooled odds ratio is adequate; a small p means the odds ratio differs across strata (effect modification), so a single adjusted value may mislead.",
+        ]
+
+        data = {
+            "n_strata": len(parsed),
+            "adjusted_odds_ratio": or_block,
+            "adjusted_risk_ratio": rr_block,
+            "mh_chi_square": round(mh_chi2, 6) if mh_chi2 is not None else None,
+            "mh_p_value": round(mh_p, 6) if mh_p is not None else None,
+            "breslow_day_chi_square": round(bd_chi2, 6)
+            if bd_chi2 is not None
+            else None,
+            "breslow_day_df": bd_df,
+            "breslow_day_p_value": round(bd_p, 6) if bd_p is not None else None,
+            "crude_odds_ratio": round(crude_or, 6) if crude_or is not None else None,
+            "crude_risk_ratio": round(crude_rr, 6) if crude_rr is not None else None,
+            "confidence": confidence,
+            "by_stratum": rows,
+            "notes": notes,
+        }
+        return {"status": "success", "data": data}
+
+    @staticmethod
+    def _chi2_sf(x: float, df: int) -> float:
+        """Upper-tail probability of a chi-square with integer df, stdlib only.
+
+        Uses the regularized upper incomplete gamma via a series/continued-fraction
+        split; depends only on the caller's statistic, not on any table of ours.
+        """
+        if x <= 0:
+            return 1.0
+        a = df / 2.0
+        xx = x / 2.0
+        # Regularized lower incomplete gamma P(a, xx); Q = 1 - P is the survival.
+        if xx < a + 1.0:
+            # Series expansion for P(a, xx).
+            term = 1.0 / a
+            total = term
+            n = a
+            for _ in range(1000):
+                n += 1.0
+                term *= xx / n
+                total += term
+                if abs(term) < abs(total) * 1e-15:
+                    break
+            p = total * math.exp(-xx + a * math.log(xx) - math.lgamma(a))
+            return 1.0 - p
+        # Numerical-Recipes continued fraction for Q(a, xx).
+        tiny = 1e-300
+        b = xx + 1.0 - a
+        c_ = 1.0 / tiny
+        d_ = 1.0 / b
+        h = d_
+        for i in range(1, 1000):
+            an = -i * (i - a)
+            b += 2.0
+            d_ = an * d_ + b
+            if abs(d_) < tiny:
+                d_ = tiny
+            c_ = b + an / c_
+            if abs(c_) < tiny:
+                c_ = tiny
+            d_ = 1.0 / d_
+            delta = d_ * c_
+            h *= delta
+            if abs(delta - 1.0) < 1e-15:
+                break
+        q = math.exp(-xx + a * math.log(xx) - math.lgamma(a)) * h
+        return q
