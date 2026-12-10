@@ -1,12 +1,12 @@
 ---
 name: tooluniverse-clinical-risk-scoring
-description: Compute and interpret validated bedside clinical risk scores and pretest probabilities for an INDIVIDUAL patient — pick the right score for the scenario, gather inputs, run the deterministic calculator tool, and read the result against an interpretation table. Covers CHA2DS2-VASc (AF stroke risk), HAS-BLED (bleeding on anticoagulation), CURB-65 (pneumonia severity / admit decision), qSOFA (sepsis screen), Child-Pugh + MELD-Na (cirrhosis severity / transplant priority), Wells DVT and Wells PE (VTE pretest probability), ASCVD (10-year cardiovascular risk / statin decision), and eGFR CKD-EPI (kidney function / drug dosing). Use when asked things like "stroke risk for this AF patient", "should this patient be anticoagulated", "pneumonia severity — admit or not?", "sepsis screen this patient", "DVT/PE pretest probability", "10-year cardiovascular risk", "cirrhosis severity / MELD score", or "eGFR / kidney function". Pairs CHA2DS2-VASc with HAS-BLED to weigh anticoagulation. NOT for polygenic/genetic risk (use tooluniverse-polygenic-risk-score), NOT for population-level epidemiology/incidence (use tooluniverse-epidemiological-analysis), and NOT for diagnostic test sensitivity/specificity/likelihood-ratio math (use tooluniverse-diagnostic-test-evaluation).
+description: Compute and interpret validated bedside clinical risk scores and pretest probabilities for an INDIVIDUAL patient — pick the right score for the scenario, gather inputs, run the deterministic calculator tool, and read the result against an interpretation table. Covers CHA2DS2-VASc (AF stroke risk), HAS-BLED (bleeding on anticoagulation), CURB-65 (pneumonia severity / admit decision), qSOFA (sepsis screen), Child-Pugh + MELD-Na (cirrhosis severity / transplant priority), Wells DVT and Wells PE (VTE pretest probability), ASCVD (10-year cardiovascular risk / statin decision), and eGFR CKD-EPI (kidney function / drug dosing). Also covers liver-fibrosis indices (APRI, FIB-4), PERC (PE rule-out, pairs with Wells PE), CHADS2 (older AF stroke score), Cockcroft-Gault creatinine clearance (renal drug dosing), and common bedside calculators (anion gap, albumin-corrected calcium, FENa, mean arterial pressure, QTc, Glasgow Coma Scale, weight/BSA-based dosing). Use when asked things like "stroke risk for this AF patient", "should this patient be anticoagulated", "pneumonia severity — admit or not?", "sepsis screen this patient", "DVT/PE pretest probability", "10-year cardiovascular risk", "cirrhosis severity / MELD score", or "eGFR / kidney function". Pairs CHA2DS2-VASc with HAS-BLED to weigh anticoagulation. NOT for polygenic/genetic risk (use tooluniverse-polygenic-risk-score), NOT for population-level epidemiology/incidence (use tooluniverse-epidemiological-analysis), and NOT for diagnostic test sensitivity/specificity/likelihood-ratio math (use tooluniverse-diagnostic-test-evaluation).
 disable-model-invocation: true
 ---
 
 # Clinical Risk Scoring
 
-Turn a clinical scenario into the right validated risk score, compute it with a deterministic calculator tool, and interpret the number into a clinical action. All 10 backing tools are pure-compute (no network, no API key) and return `{status, data:{score, interpretation, components, ...}}`.
+Turn a clinical scenario into the right validated risk score, compute it with a deterministic calculator tool, and interpret the number into a clinical action. All backing tools are pure-compute (no network, no API key) and return `{status, data:{score, interpretation, components, ...}}` — the 10 primary scores below, plus the additional bedside calculators listed further down.
 
 This skill is **decision-support only** — see LIMITATIONS. It does not replace clinical judgment.
 
@@ -131,6 +131,35 @@ Pair with Child-Pugh: Child-Pugh class anchors chronic severity / surgical risk;
 | 15–29 | G4 | Severe — nephrology referral |
 | <15 | G5 | Kidney failure |
 Use eGFR for renal drug dosing and CKD staging; a single value is an estimate — confirm with a repeat/eGFR trend for staging.
+
+## Additional bedside calculators
+
+Beyond the 10 scores above, these deterministic `ClinicalCalc_*` tools cover the
+other common bedside indices. Same contract (`{status, data:{score/value,
+interpretation, components}}`), same rule: confirm required inputs, state assumed
+booleans, echo the components. Compute with `tu run <Tool> '{...}'`.
+
+| Tool | Computes | Required inputs | Read the result |
+|---|---|---|---|
+| `ClinicalCalc_APRI` | AST-to-platelet ratio index (liver fibrosis) | `ast`, `platelets` | >1.0 suggests significant fibrosis/cirrhosis; <0.5 makes it unlikely |
+| `ClinicalCalc_FIB4` | FIB-4 fibrosis index | `age`, `ast`, `alt`, `platelets` | <1.30 low risk (esp. age<65); >2.67 advanced fibrosis likely |
+| `ClinicalCalc_PERC` | PE rule-out criteria (8-item) | `age`, `heart_rate`, `oxygen_saturation` (+ booleans) | **Only valid when pretest probability is already low** (pair after Wells PE). All 8 negative → PE can be excluded without D-dimer |
+| `ClinicalCalc_CHADS2` | Older AF stroke score | `age` (+ chf/hypertension/diabetes/stroke_history) | Superseded by **CHA2DS2-VASc** (above) — prefer that; CHADS2 only if a protocol specifically requires it |
+| `ClinicalCalc_Cockcroft_Gault` | Creatinine clearance (mL/min) | `age`, `weight_kg`, `creatinine` (+ `female`) | The CrCl many **FDA drug labels** dose against — use for renal dose adjustment (eGFR CKD-EPI is for CKD staging) |
+| `ClinicalCalc_FENa` | Fractional excretion of sodium (%) | `urine_sodium`, `plasma_sodium`, `urine_creatinine`, `plasma_creatinine` | <1% pre-renal AKI; >2% intrinsic (ATN). Invalid after diuretics |
+| `ClinicalCalc_Anion_Gap` | Serum anion gap (mmol/L) | `sodium`, `chloride`, `bicarbonate` (+ `albumin` to correct) | >12 high-anion-gap metabolic acidosis; correct for low albumin (+2.5 per 1 g/dL below 4.0) |
+| `ClinicalCalc_Corrected_Calcium` | Albumin-corrected calcium (mg/dL) | `calcium`, `albumin` | Reinterpret total calcium when albumin is low before calling hypo/hypercalcemia |
+| `ClinicalCalc_MAP` | Mean arterial pressure (mmHg) | `systolic_bp`, `diastolic_bp` | <65 flags inadequate organ perfusion |
+| `ClinicalCalc_QTc` | Rate-corrected QT (ms) | `qt_interval_ms`, `heart_rate` | Reports Bazett and Fridericia; prolonged if >450 (men)/>470 (women) |
+| `ClinicalCalc_GCS` | Glasgow Coma Scale (3-15) | `eye_response`, `verbal_response`, `motor_response` | <=8 severe (consider airway protection); 9-12 moderate; 13-15 mild |
+| `ClinicalCalc_Weight_BSA_Dose` | Weight-(mg/kg) or Mosteller-BSA-(mg/m^2) based dose | `weight_kg`, `interval_hours` (+ dose basis) | A dosing aid — always check against the drug label and max dose |
+
+**Pairings worth remembering:** run `ClinicalCalc_PERC` only *after* Wells PE puts
+the patient in the low-probability tier (PERC is a rule-out, not a screen);
+`ClinicalCalc_Cockcroft_Gault` alongside `ClinicalCalc_eGFR_CKD_EPI` (CrCl for
+drug dosing vs eGFR for CKD staging — they are not interchangeable); and
+`ClinicalCalc_APRI` with `ClinicalCalc_FIB4` as two non-invasive fibrosis
+estimates to report together.
 
 ## Worked example A — Atrial fibrillation, weigh anticoagulation (paired)
 

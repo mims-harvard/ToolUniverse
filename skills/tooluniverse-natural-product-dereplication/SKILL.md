@@ -29,6 +29,10 @@ Decide whether a putative natural product is **already known**, identify the **m
 | `LOTUS_get_compound` | `compound_id` (internal LOTUS id) | full occurrence record incl. reported source organism(s) |
 | `MIBiG_list_clusters` | `search_term` (compound/organism name) | biosynthetic gene clusters (BGC accession, quality, completeness, product name(s)) |
 | `MIBiG_get_stats` | none | repository-wide counts by status and biosynthetic class (PKS/NRPS/terpene/...) |
+| `MoNA_search_spectra` / `MoNA_get_spectrum` | `inchikey`/`molecular_formula`/`compound_name`; then spectrum id | find reference MS/MS spectra for a candidate and pull the reference peak list |
+| `SpectralMatch_cosine` | `spectrum1`, `spectrum2` ([[m/z, intensity], ...]) | cosine/dot-product similarity (0-1) of your experimental spectrum vs a reference — the standard library-match score, computed locally |
+| `SpectralMatch_modified_cosine` | + `precursor_mz1`, `precursor_mz2` | modified cosine: also matches precursor-shifted fragments, so analogues/derivatives score highly even when a candidate is a mass-shifted relative |
+| `SpectralMatch_entropy` | `spectrum1`, `spectrum2` | spectral entropy similarity (Li et al. 2021) — down-weights noise peaks, often the best true/false-match separator |
 
 **LOTUS vs. NPAtlas scope**: NPAtlas is microbial-only (bacteria + fungi). **LOTUS covers the full tree of life** — plant, animal, marine-invertebrate, and microbial natural products — so a "no NPAtlas hit" that you want to interpret more broadly (is this a known natural product from *any* organism, not just a microbe?) should also be checked against LOTUS before calling something non-natural or novel. LOTUS's own record is an occurrence report (structure + reported source), not a curated single "origin organism" the way NPAtlas's full record is — expect multiple/looser source attributions.
 
@@ -115,6 +119,36 @@ Deliver:
 5. **Interpretation note** (see below).
 
 ---
+
+## Confirming a candidate by MS/MS spectral matching
+
+When the dereplication input is an **experimental MS/MS spectrum** (an untargeted
+feature), a formula/mass hit is only a candidate — the interpretation note below
+says to "confirm with MS/MS." Do that here, locally and deterministically: fetch a
+candidate's reference spectrum and score your spectrum against it.
+
+```python
+# 1. Pull a reference spectrum for the candidate (by InChIKey) from MoNA.
+hits = tu.tools.MoNA_search_spectra(inchikey="HKSZLNNOFSGOKW-FYTWVXJKSA-N")["data"]
+ref = tu.tools.MoNA_get_spectrum(spectrum_id=hits["spectra"][0]["id"])["data"]  # reference peak list
+
+# 2. Score your experimental peak list against it.
+tu.tools.SpectralMatch_cosine(spectrum1=my_peaks, spectrum2=ref_peaks, tolerance=0.02)
+# -> {"score": 0.93, "matched_peaks": 11, ...}  cosine library-match score
+# For a suspected analogue/derivative (precursor masses differ), use modified cosine:
+tu.tools.SpectralMatch_modified_cosine(spectrum1=my_peaks, spectrum2=ref_peaks,
+                                       precursor_mz1=467.21, precursor_mz2=481.22)
+# Spectral entropy similarity is often the best true/false-match separator:
+tu.tools.SpectralMatch_entropy(spectrum1=my_peaks, spectrum2=ref_peaks)
+```
+
+**Score reading** (rules of thumb, not hard cutoffs): cosine / entropy **>=0.7**
+with several matched fragment peaks is a strong library match; **0.4-0.7** is
+suggestive — treat as a ranked candidate and confirm with another axis (retention
+time, exact mass, NMR); **<0.4** argues against the candidate. A high **modified**
+cosine but low plain cosine means the hit is a *mass-shifted analogue* of the
+reference, not the same molecule. These scores narrow a formula/mass candidate
+list; they do not by themselves prove identity.
 
 ## Interpretation Guidance (dereplication logic)
 

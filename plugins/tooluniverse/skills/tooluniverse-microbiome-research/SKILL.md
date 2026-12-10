@@ -37,6 +37,9 @@ Comprehensive microbiome analysis using MGnify (EBI metagenomics), GTDB (genome 
 | **MediaDive_search_ingredients** / **MediaDive_get_ingredient** | Look up a medium ingredient's chemical identifiers (CAS/ChEBI/PubChem) | None |
 | **GMrepo_search_species** | Gut-microbiome sample counts and phenotype breadth for a species (96,000+ curated samples) | None |
 | **GMrepo_get_phenotypes** | List/filter the 350+ health conditions GMrepo has gut-microbiome data for | None |
+| **Diversity_alpha** | Alpha diversity from a taxon-abundance vector — Shannon, Simpson/inverse-Simpson, Pielou evenness, Chao1/ACE richness estimators, Hill numbers (deterministic, local) | None |
+| **Diversity_beta** | Beta diversity between samples — Bray-Curtis, Jaccard, Sorensen, Morisita-Horn; pairwise or a full distance matrix | None |
+| **Diversity_rarefaction** | Rarefied richness (Hurlbert) to compare richness at equal read depth | None |
 
 **For drug-microbiome studies**, also use:
 - `PubChem_get_CID_by_compound_name` / `PubChem_get_compound_properties_by_CID` — drug identity
@@ -46,6 +49,13 @@ Comprehensive microbiome analysis using MGnify (EBI metagenomics), GTDB (genome 
 - `drugbank_vocab_search` — drug mechanism and targets
 
 > **MGnify tip**: Use concise single-keyword searches (e.g., "metformin") — multi-word queries may timeout. The MGnify API can be slow for broad searches.
+
+> **Computing diversity**: once `MGnify_get_taxonomy` (or any OTU/ASV table)
+> gives per-taxon abundances, feed that count vector to `Diversity_alpha` for
+> within-sample diversity and `Diversity_beta` to compare samples — e.g.
+> `tu.run_one_function({"name":"Diversity_alpha","arguments":{"operation":"alpha","counts":[523,310,88,40,12,5,2,1]}})`.
+> Use `Diversity_rarefaction` to compare richness fairly when read depth differs
+> between samples. These are deterministic and need no network.
 
 ## Quick Start
 
