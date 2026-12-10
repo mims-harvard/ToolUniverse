@@ -1,7 +1,7 @@
 """
 ToolUniverse Tools
 
-Type-safe Python interface to 3062 scientific tools.
+Type-safe Python interface to 3065 scientific tools.
 Each tool is in its own module for minimal import overhead.
 
 Usage:
@@ -524,6 +524,9 @@ from .DiseaseSH_get_vaccine_coverage import DiseaseSH_get_vaccine_coverage
 from .DiseaseSh_get_country_stats import DiseaseSh_get_country_stats
 from .DiseaseSh_get_global_stats import DiseaseSh_get_global_stats
 from .DiseaseSh_get_historical import DiseaseSh_get_historical
+from .Diversity_alpha import Diversity_alpha
+from .Diversity_beta import Diversity_beta
+from .Diversity_rarefaction import Diversity_rarefaction
 from .DomainExpertValidator import DomainExpertValidator
 from .DoseResponse_calculate_ic50 import DoseResponse_calculate_ic50
 from .DoseResponse_compare_potency import DoseResponse_compare_potency
@@ -4124,6 +4127,9 @@ __all__ = [
     "DiseaseSh_get_country_stats",
     "DiseaseSh_get_global_stats",
     "DiseaseSh_get_historical",
+    "Diversity_alpha",
+    "Diversity_beta",
+    "Diversity_rarefaction",
     "DomainExpertValidator",
     "DoseResponse_calculate_ic50",
     "DoseResponse_compare_potency",
