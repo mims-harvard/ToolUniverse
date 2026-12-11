@@ -116,6 +116,8 @@ Every design MUST include: Sequence, Length, Target, Method, and available Quali
 | `EMDB_get_structure` | Get entry details | `entry_id` |
 | `UniProt_get_entry_by_accession` | Get target sequence | `accession` |
 | `InterPro_get_protein_domains` | Get domains | `accession` |
+| `PDB_check_alpha_stereochemistry` | QC a generated/predicted backbone for L/D C-alpha chirality errors | `pdb_content` or `pdb_path` |
+| `PDB_check_beta_stereochemistry` | QC Ile/Thr C-beta chirality (complements the C-alpha check) | `pdb_content` or `pdb_path` |
 
 ---
 
@@ -125,6 +127,13 @@ These are illustrative computational screening tiers, not binding-evidence grade
 or calibrated success probabilities. Benchmark screening with appropriate controls.
 Monomer pLDDT/pTM cannot establish a complex pose, affinity, cross-species binding
 or pH selectivity. Report those dimensions separately, including missing evidence.
+
+Before trusting a generated or folded backbone, run `PDB_check_alpha_stereochemistry`
+(and `PDB_check_beta_stereochemistry` for Ile/Thr) on its coordinates: a design or
+prediction pipeline can emit D-amino-acid or planar centres that look fine on pLDDT
+but are not physical. These are geometry checks on the coordinates you supply, not a
+reconstruction or a binding validation — treat a flagged centre as a reason to
+re-generate, not to repair in place.
 
 | Tier | Criteria |
 |------|----------|

@@ -73,6 +73,20 @@ molecules = tu.tools.pdbe_get_entry_molecules(pdb_id=pdb_id)
 af = tu.tools.alphafold_get_prediction(uniprot_id=uniprot_id)
 ```
 
+`PDB_search_similar_structures` above finds structural neighbours in the **public**
+PDB. When the reference set is instead **the caller's own** single-chain PDBs — an
+unreleased structure, a design, a competitor model you must not upload — compare
+them locally with Foldseek/TM-align:
+
+```python
+# Local structural comparison against caller-managed references (no upload).
+# Returns query- and target-normalized TM-scores and coverage.
+hit = tu.tools.ProteinSimilarity_search_structure_local(query_path="my_model.pdb", reference_path="refs/")
+```
+
+It needs the optional Foldseek CPU binary; `builtin:1UBQ` is a public control. Report
+the TM-score (>0.5 = same fold) and which normalization it used.
+
 ### Fallback Chains
 
 | Primary | Fallback |

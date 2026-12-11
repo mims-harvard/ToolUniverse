@@ -145,6 +145,8 @@ Absence from gnomAD is noteworthy but does not independently establish pathogeni
 
 `CADD_get_variant_score` takes `chrom` (without "chr" prefix), `pos`, `ref`, `alt`, `genome` (default "GRCh38"). CADD PHRED ≥ 30 is top 0.1% most deleterious; ≥ 20 is top 1-10%. Use `OpenCRAVAT_annotate_variant` with `annotators="cadd_exome"` as fallback if CADD is unavailable.
 
+To run **many predictors in one call** and read their agreement, use `predict_variant_effect`: give the variant in whatever form you have (HGVS, chrom/pos/ref/alt, rsID, `gene + protein change` like `"TP53 R175H"`, or a raw sequence + position) and it resolves coordinates and scores with **one named model or all ~21 at once**. Concordance across models is itself evidence — broad agreement on "damaging" strengthens the computational signal (PP3); a split vote is a reason to lean on experimental/clinical evidence rather than pick a favourite. This complements the single-score `CADD`/OpenCRAVAT calls above; report the per-model scores, not just a consensus label.
+
 ---
 
 ## Phase 3b: Multi-Source Annotation (OpenCRAVAT)
