@@ -391,3 +391,43 @@ def test_server_can_still_enable_auto_install_via_config():
     )
 
     assert executor.auto_install_dependencies is True
+
+
+# --- sympy string-eval sinks are unreachable: the module is not allowlisted ---
+#
+# sympy.parse_expr()/sympify()/S()/lambdify() evaluate arbitrary Python passed
+# as a string. The AST validator inspects the user's code but never the string
+# argument, so sympy.sympify("<payload>") escapes the sandbox to host RCE.
+# The fix removes sympy from the allowlist; the runtime safe_import() allowlist
+# then blocks the import before any eval sink can be constructed.
+
+
+def test_sympy_is_not_in_the_default_allowlist():
+    """sympy evaluates strings; it must stay out of the default allowlist."""
+    assert "sympy" not in PythonCodeExecutor.DEFAULT_ALLOWED_MODULES
+
+
+def test_sympy_import_is_blocked():
+    """Importing sympy at all must fail before an eval sink can be reached."""
+    result = _code_executor().run({"code": "import sympy\nresult = 1"})
+
+    assert result["status"] == "error"
+    assert "sympy" in result["data"]["error"]
+    assert "not allowed" in result["data"]["error"]
+
+
+@pytest.mark.parametrize(
+    "code",
+    [
+        "import sympy\nresult = str(sympy.parse_expr('1+1'))",
+        "import sympy\nresult = str(sympy.sympify('1+1'))",
+        "import sympy\nresult = str(sympy.S('1+1'))",
+        "from sympy import sympify\nresult = str(sympify('1+1'))",
+    ],
+)
+def test_sympy_eval_sinks_are_unreachable(code):
+    """Every eval entry point is blocked at the import, not by a name denylist."""
+    result = _code_executor().run({"code": code})
+
+    assert result["status"] == "error"
+    assert "not allowed" in result["data"]["error"]
