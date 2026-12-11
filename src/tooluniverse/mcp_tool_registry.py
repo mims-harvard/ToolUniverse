@@ -236,7 +236,7 @@ def _py_type_to_json_schema(hint: Any) -> Dict[str, Any]:
         ]
         if len(simple_types) == len(schemas):
             return {"type": list(dict.fromkeys(simple_types))}
-        return {"oneOf": schemas}
+        return {"anyOf": schemas}
     if origin is typing.Literal:
         values = list(args)
         schema: Dict[str, Any] = {"enum": values}
