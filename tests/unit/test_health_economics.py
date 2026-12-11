@@ -248,3 +248,146 @@ def test_unknown_operation(configs):
     r = HealthEconomicsTool(configs["HealthEcon_icer"]).run({"operation": "nope"})
     assert r["status"] == "error"
     assert "available_operations" in r
+
+
+# ----------------------------------------------------------------------
+# Probabilistic sensitivity analysis (PSA)
+# ----------------------------------------------------------------------
+
+
+def test_psa_fixed_reduces_to_point_estimate(configs):
+    # With fixed costs/effects there is no uncertainty, so PSA must reproduce
+    # the deterministic net-benefit calculation exactly.
+    d = run(
+        configs,
+        "HealthEcon_psa",
+        "psa",
+        iterations=50,
+        seed=1,
+        strategies=[
+            {"name": "SoC", "cost": 5000, "effect": 4.0},
+            {"name": "New", "cost": 35000, "effect": 5.0},
+        ],
+        wtp=50000,
+        wtp_values=[25000, 30000, 50000],
+        baseline="SoC",
+    )["data"]
+    assert [s["mean_cost"] for s in d["strategies"]] == [5000.0, 35000.0]
+    assert [s["mean_effect"] for s in d["strategies"]] == [4.0, 5.0]
+    # NMB: SoC 50000*4-5000=195000, New 50000*5-35000=215000.
+    nmb = {s["name"]: s["mean_nmb"] for s in d["at_wtp"]["net_monetary_benefit"]}
+    assert nmb == {"SoC": 195000.0, "New": 215000.0}
+    # No uncertainty => the 95% CI collapses to the point value.
+    for s in d["at_wtp"]["net_monetary_benefit"]:
+        assert s["nmb_ci_95"] == [nmb[s["name"]], nmb[s["name"]]]
+    # Incremental NMB of New vs SoC = +20000, certainly cost-effective.
+    inc = d["at_wtp"]["incremental_vs_baseline"][0]
+    assert inc["name"] == "New"
+    assert inc["mean_incremental_nmb"] == 20000.0
+    assert inc["prob_cost_effective"] == 1.0
+    # EVPI is zero when there is no uncertainty.
+    assert all(c["evpi"] == 0.0 for c in d["ceac"])
+
+
+def test_psa_ceac_crosses_at_the_icer(configs):
+    # SoC and New differ only through uncertain effects; the ICER point
+    # estimate is 30000, so P(New cost-effective) should cross 0.5 near there.
+    d = run(
+        configs,
+        "HealthEcon_psa",
+        "psa",
+        iterations=20000,
+        seed=42,
+        strategies=[
+            {"name": "SoC", "cost": 5000, "effect": {"dist": "normal", "mean": 4.0, "sd": 0.3}},
+            {"name": "New", "cost": 35000, "effect": {"dist": "normal", "mean": 5.0, "sd": 0.6}},
+        ],
+        wtp_values=[0, 30000, 100000],
+    )["data"]
+    probs = {c["wtp"]: {p["name"]: p["prob"] for p in c["prob_cost_effective"]} for c in d["ceac"]}
+    # Probabilities are a proper distribution at every threshold.
+    for row in probs.values():
+        assert row["SoC"] + row["New"] == pytest.approx(1.0)
+    # Monotone acceptance of the more-effective option as WTP rises.
+    assert probs[0]["New"] < probs[30000]["New"] < probs[100000]["New"]
+    assert probs[0]["New"] < 0.05
+    assert probs[30000]["New"] == pytest.approx(0.5, abs=0.05)
+    assert probs[100000]["New"] > 0.8
+
+
+def test_psa_seed_is_reproducible(configs):
+    args = dict(
+        iterations=500,
+        seed=123,
+        strategies=[
+            {"name": "A", "cost": {"dist": "gamma", "shape": 100, "scale": 50}, "effect": 4.0},
+            {"name": "B", "cost": {"dist": "gamma", "shape": 49, "scale": 714.3}, "effect": 5.0},
+        ],
+        wtp_values=[50000],
+    )
+    d1 = run(configs, "HealthEcon_psa", "psa", **args)["data"]
+    d2 = run(configs, "HealthEcon_psa", "psa", **args)["data"]
+    assert d1 == d2
+
+
+def test_psa_gamma_mean_recovered(configs):
+    # A gamma(shape, scale) has mean shape*scale; the sample mean should be close.
+    d = run(
+        configs,
+        "HealthEcon_psa",
+        "psa",
+        iterations=40000,
+        seed=5,
+        strategies=[{"name": "A", "cost": {"dist": "gamma", "shape": 9, "scale": 1000}, "effect": 1.0}],
+        wtp_values=[1000],
+    )["data"]
+    assert d["strategies"][0]["mean_cost"] == pytest.approx(9000.0, rel=0.02)
+
+
+def test_psa_wtp_range_grid(configs):
+    d = run(
+        configs,
+        "HealthEcon_psa",
+        "psa",
+        iterations=10,
+        seed=1,
+        strategies=[{"name": "A", "cost": 1, "effect": 1}],
+        wtp_range={"min": 0, "max": 100000, "step": 25000},
+    )["data"]
+    assert [c["wtp"] for c in d["ceac"]] == [0.0, 25000.0, 50000.0, 75000.0, 100000.0]
+
+
+def test_psa_requires_a_threshold(configs):
+    r = run(
+        configs,
+        "HealthEcon_psa",
+        "psa",
+        strategies=[{"name": "A", "cost": 1, "effect": 1}],
+    )
+    assert r["status"] == "error"
+    assert "wtp" in r["error"]
+
+
+def test_psa_rejects_unknown_distribution(configs):
+    r = run(
+        configs,
+        "HealthEcon_psa",
+        "psa",
+        strategies=[{"name": "A", "cost": {"dist": "weibull", "k": 1}, "effect": 1}],
+        wtp=50000,
+    )
+    assert r["status"] == "error"
+    assert "unknown dist" in r["error"]
+
+
+def test_psa_rejects_bad_baseline(configs):
+    r = run(
+        configs,
+        "HealthEcon_psa",
+        "psa",
+        strategies=[{"name": "A", "cost": 1, "effect": 1}],
+        wtp=50000,
+        baseline="Z",
+    )
+    assert r["status"] == "error"
+    assert "baseline" in r["error"]
