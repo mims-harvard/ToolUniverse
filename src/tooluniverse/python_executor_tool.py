@@ -79,8 +79,17 @@ class BasePythonExecutor:
         "fractions",
         "statistics",
         "random",
-        # Mathematical computing libraries
-        "sympy",
+        # Mathematical computing libraries.
+        #
+        # sympy is deliberately NOT allowed. Its parse_expr(), sympify(), S()
+        # and lambdify() evaluate arbitrary Python passed as a *string* (via an
+        # internal eval), and the AST validator only inspects the user's own
+        # code, never the string argument handed to those functions. A caller
+        # could therefore write sympy.sympify("<payload>") - a line that looks
+        # harmless to the validator - and have sympy execute the payload,
+        # escaping the sandbox to host RCE. Blocking individual function names
+        # is unsound (sympify is reached indirectly by solve(), Eq(), ...), so
+        # the module is excluded wholesale. See test_sympy_* regressions.
         "numpy",
         "scipy",
         "matplotlib",
