@@ -275,10 +275,29 @@ execute_tool("Epidemiology_standardize", {"operation": "standardize", "method": 
     {"stratum": "0-44", "events": 50, "population": 1000, "standard": 4000},
     {"stratum": "45+", "events": 100, "population": 1000, "standard": 6000}]})
 
-# Burden of disease: DALY = YLL + YLD (compute YLL and YLD first, or pass per-cause).
+# Burden of disease: DALY = YLL + YLD. Compute each component first, then combine.
+# YLL (mortality): deaths per age group x standard remaining life expectancy at that age.
+execute_tool("Epidemiology_yll", {"operation": "yll",
+    "deaths": [{"age_group": "0-4", "deaths": 10}, {"age_group": "60-64", "deaths": 100}],
+    "standard": [{"age_group": "0-4", "loss_per_death": 89.41}, {"age_group": "60-64", "loss_per_death": 30.0}]})
+
+# YLD (morbidity): prevalent cases x disability weight (0-1), or incident cases x duration x weight.
+execute_tool("Epidemiology_yld", {"operation": "yld", "conditions": [
+    {"name": "moderate anemia", "prevalent_cases": 1000, "disability_weight": 0.052},
+    {"name": "acute episode", "incident_cases": 200, "duration_years": 0.1, "disability_weight": 0.2}]})
+
+# PYLL (premature mortality): years from age at death up to a reference age, summed over deaths below it.
+execute_tool("Epidemiology_pyll", {"operation": "pyll", "reference_age": 75,
+    "deaths": [{"age_group": "0", "deaths": 5}, {"age_group": "60-64", "deaths": 100}, {"age_group": "85+", "deaths": 300}]})
+
+# Combine into DALYs (pass the YLL/YLD you computed above per cause; add population for rate per 100k).
 execute_tool("Epidemiology_daly", {"operation": "daly", "population": 100000, "causes": [
     {"name": "cause A", "yll": 1000, "yld": 250}, {"name": "cause B", "yll": 500, "yld": 100}]})
 ```
+
+The disability weights in `Epidemiology_yld` and the standard life expectancies in
+`Epidemiology_yll` are **caller-supplied** (from GBD, a published table, or your own
+assumption) — the tool does the arithmetic, not the value choice; cite your source.
 
 These pair naturally with the regression workflow: report the adjusted OR/HR from
 the model, and use `Epidemiology_association` / `Epidemiology_stratified` for the
