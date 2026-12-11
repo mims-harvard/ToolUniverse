@@ -153,6 +153,17 @@ Retrieve sequence from `UniProt_get_entry_by_accession`:
 - AlphaFold: uses multiple sequence alignment (MSA); typically higher accuracy for well-conserved proteins
 - Both predict single-chain monomer structures (not complexes in standard mode)
 
+### Run several folders at once: `predict_protein_structure`
+
+When you want more than ESMFold alone — a cross-model agreement check, or the best
+available fold without committing to one method — use `predict_protein_structure`.
+It accepts a raw sequence, a UniProt accession, or a gene symbol (resolved for you),
+and runs **one named model or every available folder at once**, returning each
+model's coordinates (PDB/mmCIF) plus mean pLDDT on a consistent 0-100 scale. Read the
+ESMFold-specific path above when you only need the fast single-model answer; reach
+for `predict_protein_structure` when convergence across models is itself the
+evidence (agreement raises confidence; divergence flags a hard-to-fold region).
+
 ---
 
 ## Phase 3: AlphaFold Reference Model

@@ -156,6 +156,7 @@ Identify existing chemical starting points for target validation.
 - `OpenTargets_get_associated_drugs_by_target_ensemblID` - Known drugs (`size` REQUIRED)
 - `ChEMBL_search_mechanisms` - Drug mechanisms
 - `DGIdb_get_gene_info` - Drug-gene interactions
+- `predict_binding_affinity` - **computational** dock/score for a protein-ligand pair, as orthogonal affinity evidence when experimental bioactivity is thin or absent. Give `ligand_smiles` (or a `ligand` name resolved via PubChem) plus the receptor as `pdb_id`, `protein_sequence`, `uniprot`, or a `target` gene symbol; receptor coordinates and a 3D ligand conformer are built for you. Runs one model or all of them — report cross-model agreement, and treat the score as a screening estimate (a predicted affinity is not a measured Kd).
 
 #### Phase 3b: ADMET-AI Deep-Learning Profile (REQUIRED)
 

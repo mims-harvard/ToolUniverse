@@ -216,6 +216,8 @@ User Query (drug name or SMILES)
 
 **Fallback**: If ADMETAI unavailable, SwissADME provides GI absorption, BBB permeation (yes/no), P-gp substrate, and CYP inhibition predictions.
 
+**Benchmarked single properties, with model consensus**: when you want one specific endpoint named in the **Therapeutics Data Commons** vocabulary — so the prediction and its public benchmark share one id — use `predict_molecular_property`. It REQUIRES `property` (a canonical TDC dataset id such as `bbb_martins`, `ames`, `herg`, `dili`, `ld50_zhu`) and runs **one named model or every model that covers that property**, which lets you report cross-model agreement rather than a single point prediction. Use the `ADMETAI_*` panel above for a broad first-pass profile; reach for `predict_molecular_property` when an endpoint needs a benchmark-aligned number or a consensus across models (its toxicity ids — `ames`, `herg`, `dili`, `ld50_zhu`, `clintox` — also apply in Phase 4).
+
 ---
 
 ### PHASE 4: Toxicity Assessment

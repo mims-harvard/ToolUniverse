@@ -146,6 +146,8 @@ Input -> Phase 1: Gene ID resolution -> Phase 2: Nucleotide retrieval
 
 **BLAST_protein_search**: `sequence` (amino acid string), `database` (default "swissprot"), `limit`. Returns homologs with alignment scores, identity, E-values. If BLAST finds nothing (remote homology, low sequence identity), `EBI_profile_search` (`method='phmmer'` default, or `'psiblast'`) uses profile/HMM methods that are more sensitive for distant relationships BLAST's pairwise scoring misses.
 
+**ProteinSimilarity_search_sequence_local**: `query_path` + `reference_path` — MMseqs2 search of a query against a **caller-managed** FASTA/database on local disk, returning identities and coverage as fractions. Use this instead of `BLAST_protein_search` when the reference set is your own (a private panel, a design library, an unreleased genome) rather than a public database, or when you must not upload the query. Needs the optional MMseqs2 CPU binary; `builtin:1UBQ` is a public self-control for a smoke test.
+
 **EBI_pairwise_align**: exactly two sequences (`algorithm='needle'` for global, `'water'` for local), returns percent identity/similarity/gaps and the alignment itself -- no existing tool in this skill does direct pairwise alignment.
 
 **EBI_translate_sequence**: nucleotide-to-protein, protein-to-nucleotide (back-translation), or 6-frame translation with ORF detection. `DNA_translate_reading_frames` above only does forward 3-frame (no reverse strand, no back-translation) -- use EBI's tool specifically for reverse-strand frames or when going protein-to-DNA.
