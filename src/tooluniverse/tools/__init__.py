@@ -1,7 +1,7 @@
 """
 ToolUniverse Tools
 
-Type-safe Python interface to 3072 scientific tools.
+Type-safe Python interface to 3073 scientific tools.
 Each tool is in its own module for minimal import overhead.
 
 Usage:
@@ -1406,6 +1406,7 @@ from .HealthEcon_discount import HealthEcon_discount
 from .HealthEcon_icer import HealthEcon_icer
 from .HealthEcon_markov_trace import HealthEcon_markov_trace
 from .HealthEcon_net_benefit import HealthEcon_net_benefit
+from .HealthEcon_psa import HealthEcon_psa
 from .Hemolytik2_search_peptides import Hemolytik2_search_peptides
 from .HuBMAP_get_dataset import HuBMAP_get_dataset
 from .HuBMAP_get_dataset_provenance import HuBMAP_get_dataset_provenance
@@ -4780,6 +4781,7 @@ __all__ = [
     "HealthEcon_icer",
     "HealthEcon_markov_trace",
     "HealthEcon_net_benefit",
+    "HealthEcon_psa",
     "Hemolytik2_search_peptides",
     "HuBMAP_get_dataset",
     "HuBMAP_get_dataset_provenance",

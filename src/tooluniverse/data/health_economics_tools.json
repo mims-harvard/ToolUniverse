@@ -148,5 +148,52 @@
       {"operation": "markov_trace", "transition_matrix": [[0.9, 0.1], [0, 1]], "initial": [1, 0], "state_costs": [100, 0], "state_utilities": [1, 0], "cycles": 3, "discount_rate": 0.03}
     ],
     "fields": {"operation": "markov_trace"}
+  },
+  {
+    "name": "HealthEcon_psa",
+    "type": "HealthEconomicsTool",
+    "description": "Probabilistic sensitivity analysis (PSA): Monte-Carlo propagation of parameter uncertainty into the cost-effectiveness acceptability curve (CEAC), expected net benefit with 95% credible intervals, and the expected value of perfect information (EVPI). Give strategies as a list of {name, cost, effect} where each cost and effect is either a fixed number or a distribution object {\"dist\": \"gamma\"|\"lognormal\"|\"normal\"|\"beta\"|\"uniform\"|\"triangular\"|\"fixed\", ...params} (gamma/lognormal for costs, beta for utilities/probabilities, normal for log-scale effects). Supply wtp_values (a list) and/or wtp_range ({min,max,step}) for the CEAC+EVPI curve, and/or a single wtp for per-strategy NMB credible intervals; pass baseline (a strategy name) for the incremental-NMB distribution versus that comparator at the single wtp. Set seed for reproducibility and iterations (default 1000). The distributions are entirely yours; this only samples them and does the net-benefit arithmetic. This is the deterministic tools' answer to decision uncertainty.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "operation": {"type": "string", "enum": ["psa"], "description": "Operation type", "default": "psa"},
+        "strategies": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {"type": "string"},
+              "cost": {"description": "A fixed number, or a distribution object {dist, ...params}."},
+              "effect": {"description": "A fixed number, or a distribution object {dist, ...params}."}
+            },
+            "required": ["cost", "effect"]
+          },
+          "description": "Competing strategies, each with a cost and a health effect (e.g. QALYs) given as a number or a {dist, ...} distribution. Distributions: fixed{value}, normal{mean,sd}, lognormal{meanlog,sdlog}, gamma{shape,scale}, beta{alpha,beta}, uniform{low,high}, triangular{low,high,mode?}."
+        },
+        "wtp_values": {"type": "array", "items": {"type": "number"}, "description": "Willingness-to-pay thresholds to evaluate for the CEAC and EVPI curve."},
+        "wtp_range": {"type": "object", "properties": {"min": {"type": "number"}, "max": {"type": "number"}, "step": {"type": "number"}}, "description": "Alternative to wtp_values: generate the threshold grid from min to max in steps of step."},
+        "wtp": {"type": "number", "description": "A single willingness-to-pay threshold for per-strategy NMB credible intervals and the incremental decision versus baseline."},
+        "baseline": {"type": "string", "description": "Name of the comparator strategy for the incremental-NMB distribution at the single wtp."},
+        "iterations": {"type": "integer", "description": "Number of Monte-Carlo iterations (default 1000, max 100000).", "default": 1000},
+        "seed": {"type": "integer", "description": "Random seed for reproducible draws. Omit for a fresh random stream."}
+      },
+      "required": ["strategies"]
+    },
+    "return_schema": {
+      "oneOf": [
+        {"type": "object", "properties": {"data": {"type": "object", "properties": {
+          "iterations": {"type": "number"},
+          "seed": {"type": ["number", "null"]},
+          "strategies": {"type": "array"},
+          "ceac": {"type": "array"},
+          "at_wtp": {"type": "object"}
+        }}}, "not": {"required": ["error"]}},
+        {"type": "object", "properties": {"error": {"type": "string"}}, "required": ["error"]}
+      ]
+    },
+    "test_examples": [
+      {"operation": "psa", "iterations": 2000, "seed": 7, "strategies": [{"name": "SoC", "cost": {"dist": "gamma", "shape": 100, "scale": 50}, "effect": {"dist": "normal", "mean": 4.0, "sd": 0.3}}, {"name": "New", "cost": {"dist": "gamma", "shape": 49, "scale": 714.3}, "effect": {"dist": "normal", "mean": 5.0, "sd": 0.6}}], "wtp_values": [20000, 30000, 50000], "wtp": 50000, "baseline": "SoC"}
+    ],
+    "fields": {"operation": "psa"}
   }
 ]

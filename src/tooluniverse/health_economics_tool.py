@@ -13,14 +13,20 @@ closed form from caller-supplied costs and health effects (e.g. QALYs):
 - discount:    present value of a stream of future costs or effects.
 - markov_trace: a cohort Markov model's total discounted cost and QALYs from a
                caller-supplied transition matrix, state costs and utilities.
+- psa:         probabilistic sensitivity analysis - Monte-Carlo propagation of
+               caller-supplied cost and effect distributions into the
+               cost-effectiveness acceptability curve (CEAC), expected net
+               benefit with credible intervals, and the expected value of
+               perfect information (EVPI).
 
 Every number is a function of the caller's own inputs and textbook arithmetic.
 The model (strategies, transition probabilities, threshold, discount rate,
-time horizon) is supplied by the caller, never assumed by us. No external API
-calls; stdlib only.
+time horizon, parameter distributions) is supplied by the caller, never assumed
+by us. No external API calls; stdlib only.
 """
 
-from typing import Any, Dict, List, Optional, Tuple
+import random
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from .base_tool import BaseTool
 from .tool_registry import register_tool
@@ -43,6 +49,7 @@ class HealthEconomicsTool(BaseTool):
             "net_benefit": self._net_benefit,
             "discount": self._discount,
             "markov_trace": self._markov_trace,
+            "psa": self._psa,
         }
         handler = handlers.get(operation)
         if not handler:
@@ -383,3 +390,314 @@ class HealthEconomicsTool(BaseTool):
         if arguments.get("return_trace"):
             data["trace"] = trace
         return {"status": "success", "data": data}
+
+    # ------------------------------------------------------------------
+    # Probabilistic sensitivity analysis (PSA)
+    # ------------------------------------------------------------------
+
+    # Supported parameter distributions. Each entry maps a dist name to a
+    # (required-param-names, sampler-factory) pair. The sampler factory is
+    # given the validated float params and returns fn(rng)->float.
+    _DISTS = {
+        "fixed": (("value",), lambda p: (lambda rng: p["value"])),
+        "constant": (("value",), lambda p: (lambda rng: p["value"])),
+        "normal": (("mean", "sd"), lambda p: (lambda rng: rng.gauss(p["mean"], p["sd"]))),
+        "lognormal": (
+            ("meanlog", "sdlog"),
+            lambda p: (lambda rng: rng.lognormvariate(p["meanlog"], p["sdlog"])),
+        ),
+        "gamma": (
+            ("shape", "scale"),
+            lambda p: (lambda rng: rng.gammavariate(p["shape"], p["scale"])),
+        ),
+        "beta": (
+            ("alpha", "beta"),
+            lambda p: (lambda rng: rng.betavariate(p["alpha"], p["beta"])),
+        ),
+        "uniform": (("low", "high"), lambda p: (lambda rng: rng.uniform(p["low"], p["high"]))),
+        "triangular": (
+            ("low", "high"),
+            lambda p: (lambda rng: rng.triangular(p["low"], p["high"], p["mode"])),
+        ),
+    }
+
+    def _build_sampler(
+        self, spec: Any, label: str
+    ) -> Tuple[Optional[Callable[[Any], float]], Optional[Dict[str, Any]]]:
+        """Turn a number or a {dist, ...} object into fn(rng)->float."""
+        # A bare number (but not a bool) is a fixed/constant value.
+        if isinstance(spec, bool) or not isinstance(spec, (int, float, dict)):
+            if not isinstance(spec, dict):
+                return None, {
+                    "status": "error",
+                    "error": f"{label} must be a number or a {{\"dist\": ..., ...}} object.",
+                }
+        if isinstance(spec, (int, float)):
+            v = float(spec)
+            return (lambda rng, v=v: v), None
+
+        dist = str(spec.get("dist", "fixed")).lower()
+        entry = self._DISTS.get(dist)
+        if entry is None:
+            return None, {
+                "status": "error",
+                "error": f"{label}: unknown dist '{dist}'. Use one of "
+                f"{', '.join(sorted(self._DISTS))}.",
+            }
+        required, factory = entry
+        params: Dict[str, float] = {}
+        for key in required:
+            if key not in spec:
+                return None, {
+                    "status": "error",
+                    "error": f"{label} (dist '{dist}') is missing required param '{key}'.",
+                }
+            try:
+                params[key] = float(spec[key])
+            except (TypeError, ValueError):
+                return None, {
+                    "status": "error",
+                    "error": f"{label} (dist '{dist}') param '{key}' must be a number.",
+                }
+        # triangular mode is optional (defaults to the midpoint).
+        if dist == "triangular":
+            if "mode" in spec:
+                try:
+                    params["mode"] = float(spec["mode"])
+                except (TypeError, ValueError):
+                    return None, {"status": "error", "error": f"{label}: 'mode' must be a number."}
+            else:
+                params["mode"] = (params["low"] + params["high"]) / 2.0
+        # Domain checks that would otherwise only surface as a mid-loop raise.
+        if dist == "normal" and params["sd"] < 0:
+            return None, {"status": "error", "error": f"{label}: normal 'sd' must be >= 0."}
+        if dist == "lognormal" and params["sdlog"] < 0:
+            return None, {"status": "error", "error": f"{label}: lognormal 'sdlog' must be >= 0."}
+        if dist == "gamma" and (params["shape"] <= 0 or params["scale"] <= 0):
+            return None, {"status": "error", "error": f"{label}: gamma 'shape' and 'scale' must be > 0."}
+        if dist == "beta" and (params["alpha"] <= 0 or params["beta"] <= 0):
+            return None, {"status": "error", "error": f"{label}: beta 'alpha' and 'beta' must be > 0."}
+        if dist in ("uniform", "triangular") and params["low"] > params["high"]:
+            return None, {"status": "error", "error": f"{label}: 'low' must be <= 'high'."}
+        return factory(params), None
+
+    @staticmethod
+    def _percentile(sorted_vals: List[float], q: float) -> float:
+        """Linear-interpolation percentile of an already-sorted list, q in [0,1]."""
+        if not sorted_vals:
+            return float("nan")
+        if len(sorted_vals) == 1:
+            return sorted_vals[0]
+        pos = q * (len(sorted_vals) - 1)
+        lo = int(pos)
+        hi = min(lo + 1, len(sorted_vals) - 1)
+        frac = pos - lo
+        return sorted_vals[lo] * (1 - frac) + sorted_vals[hi] * frac
+
+    def _psa(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
+        strategies = arguments.get("strategies")
+        if not isinstance(strategies, (list, tuple)) or len(strategies) == 0:
+            return {
+                "status": "error",
+                "error": "strategies must be a non-empty list of {name, cost, effect}, "
+                "where cost and effect are numbers or distribution objects.",
+            }
+
+        # Build the per-strategy cost/effect samplers.
+        names: List[str] = []
+        cost_fns: List[Callable[[Any], float]] = []
+        eff_fns: List[Callable[[Any], float]] = []
+        for i, s in enumerate(strategies):
+            if not isinstance(s, dict):
+                return {"status": "error", "error": f"strategies[{i}] must be an object."}
+            if "cost" not in s or "effect" not in s:
+                return {"status": "error", "error": f"strategies[{i}] needs 'cost' and 'effect'."}
+            cfn, err = self._build_sampler(s["cost"], f"strategies[{i}].cost")
+            if err:
+                return err
+            efn, err = self._build_sampler(s["effect"], f"strategies[{i}].effect")
+            if err:
+                return err
+            names.append(s.get("name", f"strategy{i + 1}"))
+            cost_fns.append(cfn)
+            eff_fns.append(efn)
+        m = len(names)
+
+        # WTP inputs: a curve (wtp_values / wtp_range) and/or a single wtp.
+        wtp_values, err = self._wtp_values(arguments)
+        if err:
+            return err
+        single_wtp = arguments.get("wtp")
+        if single_wtp is not None:
+            try:
+                single_wtp = float(single_wtp)
+            except (TypeError, ValueError):
+                return {"status": "error", "error": f"wtp must be a number (got {single_wtp!r})."}
+        if not wtp_values and single_wtp is None:
+            return {
+                "status": "error",
+                "error": "Provide wtp_values (a list), wtp_range ({min,max,step}), or a single wtp.",
+            }
+
+        # Iterations and reproducible RNG.
+        try:
+            n = int(arguments.get("iterations", 1000))
+        except (TypeError, ValueError):
+            return {"status": "error", "error": "iterations must be a positive integer."}
+        if n < 1 or n > 100000:
+            return {"status": "error", "error": "iterations must be between 1 and 100000."}
+        seed = arguments.get("seed")
+        rng = random.Random(seed)
+
+        baseline = arguments.get("baseline")
+        if baseline is not None and baseline not in names:
+            return {
+                "status": "error",
+                "error": f"baseline '{baseline}' is not one of the strategy names: {names}.",
+            }
+
+        # Monte-Carlo draws. costs[s] and effects[s] hold the n sampled values.
+        costs = [[0.0] * n for _ in range(m)]
+        effects = [[0.0] * n for _ in range(m)]
+        for it in range(n):
+            for s in range(m):
+                costs[s][it] = cost_fns[s](rng)
+                effects[s][it] = eff_fns[s](rng)
+
+        # Per-strategy expected cost and effect.
+        strat_summary = [
+            {
+                "name": names[s],
+                "mean_cost": round(sum(costs[s]) / n, 4),
+                "mean_effect": round(sum(effects[s]) / n, 6),
+            }
+            for s in range(m)
+        ]
+
+        data: Dict[str, Any] = {
+            "iterations": n,
+            "seed": seed,
+            "strategies": strat_summary,
+        }
+
+        # CEAC + EVPI across the WTP curve.
+        if wtp_values:
+            ceac = []
+            for lam in wtp_values:
+                nmb = [[lam * effects[s][it] - costs[s][it] for s in range(m)] for it in range(n)]
+                wins = [0] * m
+                sum_max = 0.0
+                for it in range(n):
+                    row = nmb[it]
+                    best = 0
+                    for s in range(1, m):
+                        if row[s] > row[best]:
+                            best = s
+                    wins[best] += 1
+                    sum_max += row[best]
+                exp_nmb = [sum(nmb[it][s] for it in range(n)) / n for s in range(m)]
+                best_exp = max(range(m), key=lambda s: exp_nmb[s])
+                evpi = sum_max / n - exp_nmb[best_exp]
+                ceac.append(
+                    {
+                        "wtp": lam,
+                        "prob_cost_effective": [
+                            {"name": names[s], "prob": round(wins[s] / n, 6)} for s in range(m)
+                        ],
+                        "optimal": names[best_exp],
+                        "expected_nmb": [
+                            {"name": names[s], "nmb": round(exp_nmb[s], 4)} for s in range(m)
+                        ],
+                        "evpi": round(max(evpi, 0.0), 4),
+                    }
+                )
+            data["ceac"] = ceac
+
+        # Credible intervals and incremental decision at a single WTP.
+        if single_wtp is not None:
+            lam = single_wtp
+            nmb_summary = []
+            nmb_samples = []
+            for s in range(m):
+                samp = sorted(lam * effects[s][it] - costs[s][it] for it in range(n))
+                nmb_samples.append(samp)
+                nmb_summary.append(
+                    {
+                        "name": names[s],
+                        "mean_nmb": round(sum(samp) / n, 4),
+                        "nmb_ci_95": [
+                            round(self._percentile(samp, 0.025), 4),
+                            round(self._percentile(samp, 0.975), 4),
+                        ],
+                    }
+                )
+            at_wtp: Dict[str, Any] = {"wtp": lam, "net_monetary_benefit": nmb_summary}
+            if baseline is not None:
+                b = names.index(baseline)
+                incr = []
+                for s in range(m):
+                    if s == b:
+                        continue
+                    diffs = sorted(
+                        (lam * effects[s][it] - costs[s][it])
+                        - (lam * effects[b][it] - costs[b][it])
+                        for it in range(n)
+                    )
+                    prob_ce = sum(1 for d in diffs if d > 0) / n
+                    incr.append(
+                        {
+                            "name": names[s],
+                            "vs_baseline": baseline,
+                            "mean_incremental_nmb": round(sum(diffs) / n, 4),
+                            "incremental_nmb_ci_95": [
+                                round(self._percentile(diffs, 0.025), 4),
+                                round(self._percentile(diffs, 0.975), 4),
+                            ],
+                            "prob_cost_effective": round(prob_ce, 6),
+                        }
+                    )
+                at_wtp["incremental_vs_baseline"] = incr
+            data["at_wtp"] = at_wtp
+
+        return {"status": "success", "data": data}
+
+    def _wtp_values(
+        self, arguments: Dict[str, Any]
+    ) -> Tuple[Optional[List[float]], Optional[Dict[str, Any]]]:
+        """Collect the WTP curve from wtp_values (list) and/or wtp_range {min,max,step}."""
+        values: List[float] = []
+        raw = arguments.get("wtp_values")
+        if raw is not None:
+            if not isinstance(raw, (list, tuple)) or len(raw) == 0:
+                return None, {"status": "error", "error": "wtp_values must be a non-empty list of numbers."}
+            for i, v in enumerate(raw):
+                try:
+                    values.append(float(v))
+                except (TypeError, ValueError):
+                    return None, {"status": "error", "error": f"wtp_values[{i}] is not a number."}
+        rng_spec = arguments.get("wtp_range")
+        if rng_spec is not None:
+            if not isinstance(rng_spec, dict):
+                return None, {"status": "error", "error": "wtp_range must be an object {min, max, step}."}
+            try:
+                lo = float(rng_spec["min"])
+                hi = float(rng_spec["max"])
+                step = float(rng_spec["step"])
+            except (KeyError, TypeError, ValueError):
+                return None, {"status": "error", "error": "wtp_range needs numeric min, max and step."}
+            if step <= 0 or hi < lo:
+                return None, {"status": "error", "error": "wtp_range needs step > 0 and max >= min."}
+            if (hi - lo) / step > 10000:
+                return None, {"status": "error", "error": "wtp_range produces too many points (>10000)."}
+            x = lo
+            while x <= hi + 1e-9:
+                values.append(round(x, 6))
+                x += step
+        # De-duplicate while preserving order.
+        seen = set()
+        uniq = []
+        for v in values:
+            if v not in seen:
+                seen.add(v)
+                uniq.append(v)
+        return uniq, None
