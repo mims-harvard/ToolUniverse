@@ -473,8 +473,9 @@ class HPOTool(BaseTool):
         total_available = data.get("totalCount", len(terms))
 
         # An arbitrary offset can start part-way through an upstream page. Fetch
-        # the following page when needed so the requested page remains full.
-        if leading_skip and offset + max_results < total_available:
+        # the following page whenever another upstream page exists so the
+        # requested window is not truncated at the current upstream page end.
+        if leading_skip and (page + 1) * max_results < total_available:
             next_params = {"q": query, "limit": max_results, "page": page + 1}
             next_response = requests.get(url, params=next_params, timeout=self.timeout)
             next_response.raise_for_status()
