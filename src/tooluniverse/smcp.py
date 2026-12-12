@@ -2279,6 +2279,7 @@ class SMCP(FastMCP):
             param_annotations = {}
             # Maps safe Python name → original API param name (only populated when different)
             _param_name_map: dict[str, str] = {}
+            preserve_none = set(required_params)
 
             # Process parameters in two phases: required first, then optional
             # This ensures Python function signature validity (no default args before non-default)
@@ -2323,15 +2324,19 @@ class SMCP(FastMCP):
                         )
                         annotated_type = Annotated[optional_type, pydantic_field]
                         param_annotations[safe_name] = annotated_type
+                        default = (
+                            param_info.get("default")
+                            if self.strict_input_schemas
+                            else None
+                        )
+                        # With a non-null default, None can only be an explicit input.
+                        if default is not None and _schema_allows_null(param_info):
+                            preserve_none.add(param_name)
                         func_params.append(
                             inspect.Parameter(
                                 safe_name,
                                 inspect.Parameter.POSITIONAL_OR_KEYWORD,
-                                default=(
-                                    param_info.get("default")
-                                    if self.strict_input_schemas
-                                    else None
-                                ),
+                                default=default,
                                 annotation=annotated_type,
                             )
                         )
@@ -2355,12 +2360,12 @@ class SMCP(FastMCP):
                         kwargs.pop("_task", None) if "_task" in kwargs else None
                     )
 
-                    # Filter out None values for optional parameters and reverse-map
+                    # Drop None placeholders for omitted arguments and reverse-map
                     # sanitized param names (e.g. from_ → from, phys_par → phys-par)
                     args_dict = {
                         _param_name_map.get(k, k): v
                         for k, v in kwargs.items()
-                        if v is not None or _param_name_map.get(k, k) in required_params
+                        if v is not None or _param_name_map.get(k, k) in preserve_none
                     }
                     # FastMCP validates a required nullable input before this
                     # function, but its Pydantic invocation drops the explicit
