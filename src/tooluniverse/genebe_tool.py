@@ -88,6 +88,14 @@ _PREDICTION_FIELDS = (
     "revel_prediction",
     "spliceai_max_score",
     "spliceai_max_prediction",
+    # dbscSNV's ADA splice-consensus score: the specific predictor for a variant
+    # in a splice-site consensus region, which SpliceAI's genome-wide score does
+    # not replace. Null off such regions (dropped by the filter in run()), but
+    # the substance of the call for a canonical splice variant -- confirmed live:
+    # DPYD*2A c.1905+1G>A (hg38 1-97450058-G-A) -> dbscsnv_ada_score 0.99995,
+    # prediction "Pathogenic". Was silently dropped from every response.
+    "dbscsnv_ada_score",
+    "dbscsnv_ada_prediction",
     "phylop100way_score",
     "phylop100way_prediction",
     "bayesdelnoaf_score",
@@ -109,6 +117,28 @@ _FREQUENCY_FIELDS = (
     "gnomad_genomes_homalt",
     "allele_count_reference_population",
     "hom_count_reference_population",
+)
+
+# Mitochondrial-variant annotations. GeneBe classifies chrM / chrMT variants and
+# this tool's own docstring names APOGEE2 as a headline feature, but every
+# mito-specific field was being dropped from the selection below -- so a
+# mitochondrial variant came back with a germline ACMG verdict and NONE of the
+# predictors that actually bear on it. All null for a nuclear variant (and so
+# dropped by the filter in run()), populated for a mito one. Confirmed live:
+#   m.11778G>A  MT-ND4 LHON  -> apogee2_score 0.926 / "Pathogenic",
+#                               gnomad_mito_heteroplasmic 13, homoplasmic 11
+#   m.3243A>G   MT-TL1 MELAS -> mitotip_score 13.35 / "Uncertain_significance",
+#                               gnomad_mito_heteroplasmic 6
+# APOGEE2 scores mitochondrial MISSENSE variants; MitoTIP scores mitochondrial
+# tRNA variants; the two gnomAD mito counts are the only population frequencies
+# a mito variant has (gnomad_exomes/genomes_af are null for chrM).
+_MITO_FIELDS = (
+    "apogee2_score",
+    "apogee2_prediction",
+    "mitotip_score",
+    "mitotip_prediction",
+    "gnomad_mito_heteroplasmic",
+    "gnomad_mito_homoplasmic",
 )
 
 # Per-transcript consequence rows. BRAF V600E has 43 of them; the MANE and
@@ -251,7 +281,11 @@ class GeneBeTool(BaseTool):
 
         v = variants[0]
         selected = (
-            _USEFUL_FIELDS + _CLINICAL_FIELDS + _PREDICTION_FIELDS + _FREQUENCY_FIELDS
+            _USEFUL_FIELDS
+            + _CLINICAL_FIELDS
+            + _PREDICTION_FIELDS
+            + _FREQUENCY_FIELDS
+            + _MITO_FIELDS
         )
         data = {k: v[k] for k in selected if v.get(k) not in (None, "")}
         consequences = _consequences(v)
@@ -280,7 +314,12 @@ class GeneBeTool(BaseTool):
                 "note": "consequences are ordered MANE Select first, then "
                 "canonical; consequence_count is how many GeneBe annotated. "
                 "clinvar_submissions_summary counts the submissions behind "
-                "clinvar_classification (P/LP/US/LB/B/O).",
+                "clinvar_classification (P/LP/US/LB/B/O). For a mitochondrial "
+                "(chrM) variant, apogee2_* (missense) / mitotip_* (tRNA) and "
+                "gnomad_mito_heteroplasmic/homoplasmic carry the mito-specific "
+                "pathogenicity and frequency; for a splice-consensus variant, "
+                "dbscsnv_ada_* carries the dbscSNV score. These are absent (not "
+                "reported) when GeneBe did not compute them for the variant.",
             },
         }
 
