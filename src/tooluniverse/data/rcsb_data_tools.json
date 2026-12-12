@@ -119,7 +119,14 @@
                 "integer",
                 "null"
               ],
-              "description": "Deposited modeled polymer monomer count"
+              "description": "Number of deposited models (1 for X-ray/EM, the ensemble size for NMR)"
+            },
+            "deposited_modeled_polymer_monomer_count": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Number of modeled polymer monomers (residues resolved in the deposited coordinates)"
             },
             "molecular_weight": {
               "type": [
@@ -416,6 +423,13 @@
               ],
               "description": "Formula weight in kDa"
             },
+            "number_of_molecules": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Number of copies of this non-polymer entity bound in the structure"
+            },
             "details": {
               "type": [
                 "string",
@@ -436,6 +450,20 @@
                 "type": "object"
               },
               "description": "Database annotations (DrugBank, etc.)"
+            },
+            "annotation_count": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Total number of database annotations available for this entity (annotations may be truncated; see annotations_truncated)"
+            },
+            "annotations_truncated": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "True when more annotations exist than the returned list"
             }
           },
           "not": {
