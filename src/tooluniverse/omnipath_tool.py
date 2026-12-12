@@ -214,6 +214,16 @@ class OmniPathTool(BaseTool):
                     "is_directed": bool(item.get("is_directed", 0)),
                     "is_stimulation": bool(item.get("is_stimulation", 0)),
                     "is_inhibition": bool(item.get("is_inhibition", 0)),
+                    # The /interactions endpoint returns these for every row
+                    # (the sibling signaling tool already surfaces them). They
+                    # are the directionality/sign the description promises:
+                    # is_directed says a direction is known, consensus_direction
+                    # says the databases agree on it. Dropping them left a
+                    # caller unable to tell a resolved ligand->receptor edge
+                    # from a merely-asserted one.
+                    "consensus_direction": bool(item.get("consensus_direction", 0)),
+                    "consensus_stimulation": bool(item.get("consensus_stimulation", 0)),
+                    "consensus_inhibition": bool(item.get("consensus_inhibition", 0)),
                     "sources": item.get("sources", []),
                     "references": _omnipath_references(item),
                     "curation_effort": item.get("curation_effort"),
@@ -283,6 +293,14 @@ class OmniPathTool(BaseTool):
                     "secreted": item.get("secreted", False),
                     "plasma_membrane_transmembrane": item.get(
                         "plasma_membrane_transmembrane", False
+                    ),
+                    # The description promises peripheral locational annotation
+                    # ("secreted/transmembrane/peripheral"). OmniPath returns
+                    # it on every intercell row; without it a peripheral
+                    # membrane protein read as transmembrane=false with no way
+                    # to see it is peripheral at all.
+                    "plasma_membrane_peripheral": item.get(
+                        "plasma_membrane_peripheral", False
                     ),
                 }
             )
