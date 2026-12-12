@@ -100,8 +100,13 @@ _SECTION_FIELDS = (
     "drug_interactions",
     "use_in_specific_populations",
     "precautions",
+    "overdosage",
     "clinical_pharmacology",
     "mechanism_of_action",
+    "pharmacodynamics",
+    "pharmacokinetics",
+    "nonclinical_toxicology",
+    "clinical_studies",
 )
 
 
@@ -328,6 +333,13 @@ def _extract_label(
         "adverse_reactions": section("adverse_reactions"),
         "drug_interactions": section("drug_interactions"),
         "use_in_specific_populations": section("use_in_specific_populations"),
+        # SPL section 10, OVERDOSAGE: signs, symptoms and management of an
+        # overdose. Its own numbered section, never folded into any other, so
+        # reading only the sections above dropped it entirely -- measured on
+        # the live API it is present on 85,119 labels. For a tool advertising
+        # the "complete" prescribing information this is core clinical content
+        # (for warfarin, the vitamin-K reversal guidance).
+        "overdosage": section("overdosage"),
         # On a pre-PLR label the PRECAUTIONS section is where drug-interaction,
         # pediatric- and geriatric-use guidance is subheaded when the label has
         # no separate top-level section for it -- 18,821 labels have
@@ -341,6 +353,22 @@ def _extract_label(
         "precautions": section("precautions") or section("general_precautions"),
         "clinical_pharmacology": section("clinical_pharmacology"),
         "mechanism_of_action": section("mechanism_of_action"),
+        # SPL 12.2 and 12.3. On a PLR label openFDA keeps these inside
+        # clinical_pharmacology, but it also exposes them as their own fields
+        # (pharmacokinetics on 51,757 labels, pharmacodynamics on 33,182), and
+        # pharmacokinetics is named in this tool's own description as a section
+        # it returns -- yet no field carried it. Surfaced the same way
+        # mechanism_of_action already is, so the promised section has a home
+        # even on labels where clinical_pharmacology is absent or split.
+        "pharmacodynamics": section("pharmacodynamics"),
+        "pharmacokinetics": section("pharmacokinetics"),
+        # SPL section 13 (carcinogenesis/mutagenesis/fertility and other
+        # nonclinical findings, 42,453 labels) and section 14 (CLINICAL
+        # STUDIES, 47,407 labels). Both are their own numbered sections, not
+        # part of any section returned above, so they were dropped whole from
+        # a tool that advertises "all clinical sections".
+        "nonclinical_toxicology": section("nonclinical_toxicology"),
+        "clinical_studies": section("clinical_studies"),
         "spl_id": result.get("id"),
     }
     if not record["brand_name"] and not record["generic_name"]:

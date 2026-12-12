@@ -191,6 +191,41 @@
                   "string"
                 ],
                 "description": "SPL section 8, USE IN SPECIFIC POPULATIONS: pregnancy, lactation, paediatric, geriatric and renal/hepatic guidance.  openFDA returns each label section as ONE long string that begins with its own SPL section number and heading, so the text is not pre-stripped and a section may run to tens of thousands of characters."
+              },
+              "overdosage": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "SPL section 10, OVERDOSAGE: signs, symptoms and management of an overdose (antidote or reversal agent where one exists). Its own numbered section, not part of any other section here."
+              },
+              "pharmacodynamics": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "SPL subsection 12.2, PHARMACODYNAMICS. Overlaps clinical_pharmacology on PLR labels; returned as its own field, as openFDA exposes it."
+              },
+              "pharmacokinetics": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "SPL subsection 12.3, PHARMACOKINETICS (ADME). Overlaps clinical_pharmacology on PLR labels; returned as its own field so it is present even when clinical_pharmacology is absent or split."
+              },
+              "nonclinical_toxicology": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "SPL section 13, NONCLINICAL TOXICOLOGY: carcinogenesis, mutagenesis, impairment of fertility and other animal toxicology. Its own numbered section."
+              },
+              "clinical_studies": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "SPL section 14, CLINICAL STUDIES: the trials supporting the approved indications. Its own numbered section."
               }
             }
           }
@@ -214,7 +249,7 @@
   },
   {
     "name": "FDA_get_drug_label",
-    "description": "Get the complete FDA-approved prescribing information for a specific drug by name. Pass 'route' whenever the product's form is known (eye drops -> OPHTHALMIC, cream or ointment -> TOPICAL, IV injection -> INTRAVENOUS, IM injection -> INTRAMUSCULAR, rectal foam or suppository -> RECTAL, inhaler -> RESPIRATORY (INHALATION), patch -> TRANSDERMAL): one drug name covers products of several routes whose labels differ, and without 'route' the tool returns whichever products openFDA lists first (for example, 'atropine sulfate' without a route can return injections and Lomotil tablets but not the eye drops). Returns all clinical sections of the official drug label: indications, dosing regimens, contraindications, black box warnings, drug interactions, use in specific populations (pregnancy, pediatrics, renal/hepatic impairment), pharmacokinetics, mechanism of action, and adverse reactions. This is the authoritative source for FDA-approved drug clinical information in the US. Each section is returned up to max_section_chars characters (default 25000, which holds a full clinical section for essentially every label); if any section is longer it is cut and the response carries top-level 'truncated': true plus a 'truncation_note' naming the cut sections, so a shortened section is never presented as complete. Pass max_section_chars=0 for the whole label with no limit.",
+    "description": "Get the complete FDA-approved prescribing information for a specific drug by name. Pass 'route' whenever the product's form is known (eye drops -> OPHTHALMIC, cream or ointment -> TOPICAL, IV injection -> INTRAVENOUS, IM injection -> INTRAMUSCULAR, rectal foam or suppository -> RECTAL, inhaler -> RESPIRATORY (INHALATION), patch -> TRANSDERMAL): one drug name covers products of several routes whose labels differ, and without 'route' the tool returns whichever products openFDA lists first (for example, 'atropine sulfate' without a route can return injections and Lomotil tablets but not the eye drops). Returns all clinical sections of the official drug label: indications, dosing regimens, contraindications, black box warnings, drug interactions, use in specific populations (pregnancy, pediatrics, renal/hepatic impairment), pharmacokinetics, pharmacodynamics, mechanism of action, overdosage management, nonclinical toxicology, clinical studies, and adverse reactions. This is the authoritative source for FDA-approved drug clinical information in the US. Each section is returned up to max_section_chars characters (default 25000, which holds a full clinical section for essentially every label); if any section is longer it is cut and the response carries top-level 'truncated': true plus a 'truncation_note' naming the cut sections, so a shortened section is never presented as complete. Pass max_section_chars=0 for the whole label with no limit.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -352,6 +387,13 @@
                 "null"
               ]
             },
+            "overdosage": {
+              "description": "SPL section 10, OVERDOSAGE: signs, symptoms and management of an overdose, including any antidote or reversal agent. Its own numbered section, not part of any other section here. Null when the label has no overdosage section.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
             "precautions": {
               "description": "Pre-PLR PRECAUTIONS section. Older labels have no separate drug_interactions or use_in_specific_populations section -- that content is subheaded inside PRECAUTIONS instead. Null on PLR-format labels.",
               "type": [
@@ -366,6 +408,34 @@
               ]
             },
             "mechanism_of_action": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "pharmacodynamics": {
+              "description": "SPL subsection 12.2, PHARMACODYNAMICS. On a PLR label this text also appears inside clinical_pharmacology (the two overlap); openFDA additionally exposes it as its own field, which is what is returned here. Null when the label carries no separate pharmacodynamics field.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "pharmacokinetics": {
+              "description": "SPL subsection 12.3, PHARMACOKINETICS (absorption, distribution, metabolism, elimination). On a PLR label this text also appears inside clinical_pharmacology (the two overlap); openFDA additionally exposes it as its own field, so pharmacokinetics has a home even on labels where clinical_pharmacology is absent or split. Null when the label carries no separate pharmacokinetics field.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "nonclinical_toxicology": {
+              "description": "SPL section 13, NONCLINICAL TOXICOLOGY: carcinogenesis, mutagenesis, impairment of fertility and other animal toxicology findings. Its own numbered section, not part of any other section here. Null when absent.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "clinical_studies": {
+              "description": "SPL section 14, CLINICAL STUDIES: the trials supporting the approved indications. Its own numbered section, not part of any other section here. Null when absent.",
               "type": [
                 "string",
                 "null"
