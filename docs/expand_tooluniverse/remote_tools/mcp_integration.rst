@@ -102,6 +102,48 @@ Load tools from multiple MCP servers:
        }
    ]
 
+Hosted Example: Floo
+--------------------
+
+Floo is a hosted MCP server that ships with a built-in loader config,
+``mcp_auto_loader_floo`` (``src/tooluniverse/data/mcp_auto_loader_floo.json``),
+modeled on the other ``MCPAutoLoaderTool`` configs. Floo lets an agent build
+and run production web apps: hosting, Postgres, auth, scheduled jobs and
+storage, managed through MCP. Its remote server speaks Streamable HTTP at
+``https://api.getfloo.com/mcp`` and exposes about 40 tools for creating and
+deploying apps, provisioning managed Postgres, running isolated
+code-execution sandboxes, and managing secrets, scheduled jobs and files.
+That makes it a useful companion to ToolUniverse's scientific tools: an agent
+can analyze data with ToolUniverse, then use Floo tools to ship a small web
+app (for example a results dashboard backed by Postgres) that shares it.
+
+Set your Floo API key in the environment (the config sends it as an
+``Authorization: Bearer`` header via ``http_headers_from_env``; the key is
+never stored in the config file):
+
+.. code-block:: bash
+
+   export FLOO_KEY="your Floo API key"
+
+Then load the loader and discover the Floo tools (they are registered with
+the ``floo_`` prefix):
+
+.. code-block:: python
+
+   from tooluniverse import ToolUniverse
+
+   tu = ToolUniverse()
+   tu.load_tools(include_tools=["mcp_auto_loader_floo"])
+
+   discovery = tu.run({
+       "name": "mcp_auto_loader_floo",
+       "arguments": {"operation": "discover"}
+   })
+   print(discovery)
+
+A runnable version of this flow is in ``examples/mcp/floo_mcp_example.py``.
+Floo MCP documentation: https://getfloo.com/docs/guides/mcp
+
 Troubleshooting
 ---------------
 
