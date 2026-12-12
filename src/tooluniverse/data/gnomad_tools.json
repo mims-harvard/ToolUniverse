@@ -576,7 +576,7 @@
     "fields": {
       "endpoint": "https://gnomad.broadinstitute.org/api",
       "return_format": "JSON",
-      "query_schema": "query($variantId: String!, $dataset: DatasetId!) { variant(variantId: $variantId, dataset: $dataset) { variant_id chrom pos ref alt rsid genome { af an ac } exome { af an ac } } }",
+      "query_schema": "query($variantId: String!, $dataset: DatasetId!) { variant(variantId: $variantId, dataset: $dataset) { variant_id chrom pos ref alt rsid flags genome { af an ac homozygote_count hemizygote_count filters flags faf95 { popmax popmax_population } } exome { af an ac homozygote_count hemizygote_count filters flags faf95 { popmax popmax_population } } } }",
       "variable_map": {
         "variant_id": "variantId"
       },
@@ -611,10 +611,16 @@
                   "type": "string"
                 },
                 "rsid": {
-                  "type": "string"
+                  "type": [
+                    "string",
+                    "null"
+                  ]
                 },
                 "genome": {
-                  "type": "object",
+                  "type": [
+                    "object",
+                    "null"
+                  ],
                   "properties": {
                     "af": {
                       "type": "number"
@@ -630,8 +636,60 @@
                         "integer",
                         "number"
                       ]
+                    },
+                    "homozygote_count": {
+                      "type": [
+                        "integer",
+                        "number",
+                        "null"
+                      ],
+                      "description": "Number of individuals homozygous for the alternate allele in this genome."
+                    },
+                    "hemizygote_count": {
+                      "type": [
+                        "integer",
+                        "number",
+                        "null"
+                      ],
+                      "description": "Number of hemizygous individuals (chrX/Y non-PAR) in this genome."
+                    },
+                    "filters": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "gnomAD QC filter flags for this callset. An empty list means the variant PASSed quality control; a non-empty list (e.g. ['AC0'], ['AS_VQSR'], ['RF','InbreedingCoeff']) means the allele frequency came from a variant that FAILED QC and must not be read at face value."
+                    },
+                    "flags": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "gnomAD annotation flags for this callset (e.g. 'monoallelic')."
+                    },
+                    "faf95": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "description": "Filtering allele frequency (95% CI popmax), the ACMG-recommended statistic for applying BA1/BS1 benign-frequency thresholds. Null when gnomAD computed none.",
+                      "properties": {
+                        "popmax": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "popmax_population": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      }
                     }
-                  }
+                  },
+                  "description": "Genome callset frequencies. Null when the variant is absent from the genome callset OR when the selected dataset has no genome component at all (exac) -- see `dataset_note`."
                 },
                 "exome": {
                   "type": [
@@ -654,8 +712,66 @@
                         "integer",
                         "number"
                       ]
+                    },
+                    "homozygote_count": {
+                      "type": [
+                        "integer",
+                        "number",
+                        "null"
+                      ],
+                      "description": "Number of individuals homozygous for the alternate allele in this exome."
+                    },
+                    "hemizygote_count": {
+                      "type": [
+                        "integer",
+                        "number",
+                        "null"
+                      ],
+                      "description": "Number of hemizygous individuals (chrX/Y non-PAR) in this exome."
+                    },
+                    "filters": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "gnomAD QC filter flags for this callset. An empty list means the variant PASSed quality control; a non-empty list (e.g. ['AC0'], ['AS_VQSR'], ['RF','InbreedingCoeff']) means the allele frequency came from a variant that FAILED QC and must not be read at face value."
+                    },
+                    "flags": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "gnomAD annotation flags for this callset (e.g. 'monoallelic')."
+                    },
+                    "faf95": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "description": "Filtering allele frequency (95% CI popmax), the ACMG-recommended statistic for applying BA1/BS1 benign-frequency thresholds. Null when gnomAD computed none.",
+                      "properties": {
+                        "popmax": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "popmax_population": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      }
                     }
                   }
+                },
+                "flags": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Variant-level gnomAD annotation flags (e.g. 'par', 'lcr', 'segdup', 'lc_lof') that qualify how the frequencies should be read."
                 }
               }
             },
@@ -720,7 +836,7 @@
     "fields": {
       "endpoint": "https://gnomad.broadinstitute.org/api",
       "return_format": "JSON",
-      "query_schema": "query($variantId: String!, $dataset: DatasetId!) { variant(variantId: $variantId, dataset: $dataset) { variant_id chrom pos ref alt rsid genome { ac an populations { id ac an } } exome { ac an populations { id ac an } } } }"
+      "query_schema": "query($variantId: String!, $dataset: DatasetId!) { variant(variantId: $variantId, dataset: $dataset) { variant_id chrom pos ref alt rsid flags genome { ac an homozygote_count hemizygote_count filters flags populations { id ac an homozygote_count hemizygote_count } } exome { ac an homozygote_count hemizygote_count filters flags populations { id ac an homozygote_count hemizygote_count } } } }"
     },
     "return_schema": {
       "oneOf": [
@@ -808,9 +924,55 @@
                           "number",
                           "null"
                         ]
+                      },
+                      "homozygote_count": {
+                        "type": [
+                          "integer",
+                          "number",
+                          "null"
+                        ],
+                        "description": "Number of individuals homozygous for the alternate allele in this population."
+                      },
+                      "hemizygote_count": {
+                        "type": [
+                          "integer",
+                          "number",
+                          "null"
+                        ],
+                        "description": "Number of hemizygous individuals (chrX/Y non-PAR) in this population."
                       }
                     }
                   }
+                },
+                "homozygote_count": {
+                  "type": [
+                    "integer",
+                    "number",
+                    "null"
+                  ],
+                  "description": "Number of individuals homozygous for the alternate allele in this genome."
+                },
+                "hemizygote_count": {
+                  "type": [
+                    "integer",
+                    "number",
+                    "null"
+                  ],
+                  "description": "Number of hemizygous individuals (chrX/Y non-PAR) in this genome."
+                },
+                "filters": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "gnomAD QC filter flags for this callset. An empty list means the variant PASSed quality control; a non-empty list (e.g. ['AC0'], ['AS_VQSR'], ['RF','InbreedingCoeff']) means the allele frequency came from a variant that FAILED QC and must not be read at face value."
+                },
+                "flags": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "gnomAD annotation flags for this callset (e.g. 'monoallelic')."
                 }
               }
             },
@@ -867,9 +1029,55 @@
                           "number",
                           "null"
                         ]
+                      },
+                      "homozygote_count": {
+                        "type": [
+                          "integer",
+                          "number",
+                          "null"
+                        ],
+                        "description": "Number of individuals homozygous for the alternate allele in this population."
+                      },
+                      "hemizygote_count": {
+                        "type": [
+                          "integer",
+                          "number",
+                          "null"
+                        ],
+                        "description": "Number of hemizygous individuals (chrX/Y non-PAR) in this population."
                       }
                     }
                   }
+                },
+                "homozygote_count": {
+                  "type": [
+                    "integer",
+                    "number",
+                    "null"
+                  ],
+                  "description": "Number of individuals homozygous for the alternate allele in this exome."
+                },
+                "hemizygote_count": {
+                  "type": [
+                    "integer",
+                    "number",
+                    "null"
+                  ],
+                  "description": "Number of hemizygous individuals (chrX/Y non-PAR) in this exome."
+                },
+                "filters": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "gnomAD QC filter flags for this callset. An empty list means the variant PASSed quality control; a non-empty list (e.g. ['AC0'], ['AS_VQSR'], ['RF','InbreedingCoeff']) means the allele frequency came from a variant that FAILED QC and must not be read at face value."
+                },
+                "flags": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "gnomAD annotation flags for this callset (e.g. 'monoallelic')."
                 }
               }
             },
@@ -880,6 +1088,13 @@
             "dataset_note": {
               "type": "string",
               "description": "Present only when the dataset structurally lacks a callset the payload reports as null (e.g. gnomad_r3 has no exomes), so `null` is not misread as 'not observed'."
+            },
+            "flags": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Variant-level gnomAD annotation flags (e.g. 'par', 'lcr', 'segdup', 'lc_lof') that qualify how the frequencies should be read."
             }
           },
           "required": [

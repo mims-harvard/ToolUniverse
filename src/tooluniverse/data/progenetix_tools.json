@@ -1,7 +1,7 @@
 [
   {
     "name": "Progenetix_search_biosamples",
-    "description": "Search cancer tumor biosamples in Progenetix by NCIt disease code. Returns diagnoses, stage, and every external reference with its id, label, description, URL/reference, and notes; reference metadata is not discarded. Use skip/limit and next_skip while has_more is true to retrieve all results.",
+    "description": "Search cancer tumor biosamples in Progenetix by NCIt disease code. Returns the NCIt histological diagnosis, the ICD-O morphology and topography codes, tumour stage, the tissue of origin (UBERON), the individual_id joining the sample to Progenetix_search_individuals, cohort membership, and every external reference with its id, label, description, URL/reference, and notes; reference metadata is not discarded. Use skip/limit and next_skip while has_more is true to retrieve all results.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -69,6 +69,14 @@
               "biosample_status_id": {"type": ["string", "null"]},
               "sample_origin_type_id": {"type": ["string", "null"]},
               "sample_origin_type": {"type": ["string", "null"]},
+              "icdo_morphology": {"type": ["string", "null"], "description": "ICD-O morphology (histology) term, e.g. \"Gliosarcoma\". The sample's coded diagnosis, distinct from the free NCIt histological_diagnosis."},
+              "icdo_morphology_id": {"type": ["string", "null"], "description": "ICD-O morphology code, e.g. \"pgx:icdom-94423\"."},
+              "icdo_topography": {"type": ["string", "null"], "description": "ICD-O topography (anatomical site) term, e.g. \"Brain, NOS\"."},
+              "icdo_topography_id": {"type": ["string", "null"], "description": "ICD-O topography code, e.g. \"pgx:icdot-C71.9\"."},
+              "sample_origin_detail": {"type": ["string", "null"], "description": "Tissue of origin as a UBERON term, e.g. \"brain\". sample_origin_type is the generic specimen class (\"specimen from organism\"); this is the actual tissue."},
+              "sample_origin_detail_id": {"type": ["string", "null"], "description": "UBERON id of the tissue of origin, e.g. \"UBERON:0000955\"."},
+              "individual_id": {"type": ["string", "null"], "description": "Accession of the individual (patient) this sample came from; pass as a filter/id to Progenetix_search_individuals to join sample to patient."},
+              "cohorts": {"type": "array", "description": "Progenetix collations (studies) the sample belongs to; which study a sample came from is how its CNVs are read.", "items": {"type": "object", "properties": {"id": {"type": ["string", "null"]}, "label": {"type": ["string", "null"]}}}},
               "external_references": {
                 "type": "array",
                 "items": {"type": "object"}
@@ -84,7 +92,7 @@
   },
   {
     "name": "Progenetix_search_individuals",
-    "description": "Search individuals (patients) in the Progenetix cancer CNV database by NCIt disease code. Returns sex, diagnosis, onset, and every external reference with id, label, description, URL/reference, and notes. Use skip/limit and next_skip while has_more is true; broad diseases can contain hundreds of patients.",
+    "description": "Search individuals (patients) in the Progenetix cancer CNV database by NCIt disease code. Returns sex, the index diagnosis and its NCIt id, age at onset, disease stage, vital status (alive/dead), and every external reference with id, label, description, URL/reference, and notes. Use skip/limit and next_skip while has_more is true; broad diseases can contain hundreds of patients.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -144,9 +152,12 @@
             "properties": {
               "id": {"type": ["string", "null"]},
               "sex": {"type": ["string", "null"]},
-              "index_disease": {"type": ["string", "null"]},
-              "index_disease_id": {"type": ["string", "null"]},
-              "onset_age": {"type": ["string", "null"]},
+              "index_disease": {"type": ["string", "null"], "description": "Diagnosis label from the individual's first (index) disease, e.g. \"Glioblastoma\". Read from diseases[]; was null on every patient before diseases[] was read instead of a nonexistent indexDisease key."},
+              "index_disease_id": {"type": ["string", "null"], "description": "NCIt id of the index diagnosis, e.g. \"NCIT:C3058\"."},
+              "onset_age": {"type": ["string", "null"], "description": "Age at onset of the index disease as an ISO-8601 duration, e.g. \"P30Y\"."},
+              "disease_stage": {"type": ["string", "null"], "description": "Stage label of the index disease, e.g. \"Stage Unknown\"."},
+              "disease_stage_id": {"type": ["string", "null"], "description": "Ontology id of the disease stage, e.g. \"NCIT:C92207\"."},
+              "vital_status": {"type": ["string", "null"], "description": "Patient vital status, e.g. \"UNKNOWN_STATUS\", \"ALIVE\", \"DEAD\" -- the clinical outcome."},
               "external_references": {
                 "type": "array",
                 "items": {"type": "object"}
@@ -317,7 +328,7 @@
   },
   {
     "name": "Progenetix_cnv_search",
-    "description": "Search for cancer biosamples with copy number variations (CNVs) in a specific genomic region. Combines disease and genomic filters and returns complete external-reference metadata (id, label, description, URL/reference, and notes) instead of only reference IDs.",
+    "description": "Search for cancer biosamples with copy number variations (CNVs) in a specific genomic region. Combines disease and genomic filters and returns cohort membership, the ICD-O morphology and topography codes, tissue of origin, the individual_id joining each sample to Progenetix_search_individuals, and complete external-reference metadata (id, label, description, URL/reference, and notes) instead of only reference IDs.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -394,6 +405,13 @@
               "biosample_status": {"type": ["string", "null"]},
               "histological_diagnosis": {"type": ["string", "null"]},
               "histological_diagnosis_id": {"type": ["string", "null"]},
+              "icdo_morphology": {"type": ["string", "null"], "description": "ICD-O morphology (histology) term -- the sample's coded diagnosis."},
+              "icdo_morphology_id": {"type": ["string", "null"]},
+              "icdo_topography": {"type": ["string", "null"], "description": "ICD-O topography (anatomical site) term."},
+              "icdo_topography_id": {"type": ["string", "null"]},
+              "sample_origin_detail": {"type": ["string", "null"], "description": "Tissue of origin as a UBERON term, e.g. \"brain\"."},
+              "sample_origin_detail_id": {"type": ["string", "null"]},
+              "individual_id": {"type": ["string", "null"], "description": "Accession of the individual this sample came from; joins to Progenetix_search_individuals."},
               "external_references": {
                 "type": "array",
                 "items": {"type": "object"}

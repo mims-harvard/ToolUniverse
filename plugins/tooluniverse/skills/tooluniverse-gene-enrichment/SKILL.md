@@ -255,6 +255,11 @@ Cross-Validation (REQUIRED for publication):
      - Cross-species projection
      - Detailed pathway hierarchy
   │
+  ├─ ReactomeAnalysis_expression_analysis [T1 - curated]
+     - Quantitative EXPRESSION overlay (not plain ORA)
+     - Submit tab-delimited 'GENE<TAB>VALUE' rows (fold-change / numeric)
+     - Each pathway carries matched per-gene values (entities_exp)
+  │
   └─ gProfiler_enrichment [T2 - validated]
      - GO BP/MF/CC, KEGG, Reactome (REAC), WikiPathways (WP), Human Phenotype (HP),
        CORUM, TF, miRNA — sources param, comma-separated
@@ -279,7 +284,7 @@ Additional Context (Optional):
 1. **Create report file** immediately; populate progressively.
 2. **Convert IDs**: Use `MyGene_batch_query` (fields: `symbol,entrezgene,ensembl.gene`) then `STRING_map_identifiers` to get canonical symbols. Auto-detect: `ENSG*` = Ensembl, numeric = Entrez, else = Symbol.
 3. **Primary enrichment**: `gseapy.enrichr()` for ORA (gene list), `gseapy.prerank()` for GSEA (ranked list with scores). Use `background=background_genes` — do not leave as genome-wide default if your experiment has a specific expressed gene set.
-4. **Cross-validate**: Run `PANTHER_enrichment` (param: comma-sep `gene_list`, `annotation_dataset='GO:0008150'`) and `ReactomeAnalysis_pathway_enrichment` (param: space-sep `identifiers`). `STRING_functional_enrichment` returns all categories — filter by `category` field.
+4. **Cross-validate**: Run `PANTHER_enrichment` (param: comma-sep `gene_list`, `annotation_dataset='GO:0008150'`) and `ReactomeAnalysis_pathway_enrichment` (param: space-sep `identifiers`). `STRING_functional_enrichment` returns all categories — filter by `category` field. When you have fold-changes or numeric expression values (not just a gene list), use `ReactomeAnalysis_expression_analysis` instead (param: `identifiers` as tab-delimited `GENE<TAB>VALUE` rows) to overlay the values onto each pathway.
 5. **Report**: Include raw p-value, adjusted p-value, overlap ratio, and `inputGenes` for each significant term. Note consensus terms (significant in 2+ sources).
 
 **See**: references/ for complete code examples (ora_workflow.md, gsea_workflow.md, cross_validation.md)
@@ -393,6 +398,7 @@ Use: When working with non-human organisms
 | `PANTHER_enrichment` | gene_list (comma-sep), organism, annotation_dataset | [T1] |
 | `STRING_functional_enrichment` | protein_ids, species | [T2] |
 | `ReactomeAnalysis_pathway_enrichment` | identifiers (space-sep), page_size | [T1] |
+| `ReactomeAnalysis_expression_analysis` | identifiers (tab-delimited `GENE<TAB>VALUE` rows), page_size | [T1] |
 
 ### ID Conversion Tools
 | Tool | Input | Output |
