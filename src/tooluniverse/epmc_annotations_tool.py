@@ -47,13 +47,22 @@ def _tags(ann: dict) -> list:
 
 
 def _mention(ann: dict) -> dict:
-    """One occurrence: the sentence around it, where it was, and who mined it."""
+    """One occurrence: the sentence around it, where it was, and who mined it.
+
+    Europe PMC also answers `frequency` -- how many times the term occurs in
+    that passage -- and `fileName`, set only when the mention was found in a
+    supplementary file rather than the article text. Both were dropped, so a
+    term mined four times from a supplementary Word document read the same as
+    one found once in the abstract.
+    """
     return {
         "prefix": ann.get("prefix"),
         "exact": ann.get("exact"),
         "postfix": ann.get("postfix"),
         "section": _section_name(ann.get("section")),
         "provider": ann.get("provider"),
+        "frequency": ann.get("frequency"),
+        "file_name": ann.get("fileName"),
         "annotation_id": ann.get("id"),
     }
 
@@ -252,7 +261,9 @@ class EPMCAnnotationsTool(BaseRESTTool):
                     "Types include Gene_Proteins, Diseases, Chemicals, Organisms, "
                     "Gene_Ontology, EFO. count = number of mentions in the article; "
                     "mentions carries up to mentions_per_entity of them with the "
-                    "sentence context, the article section and the mining provider, "
+                    "sentence context, the article section, the mining provider, "
+                    "the frequency of the term in that passage and the "
+                    "supplementary file_name when it was mined from one, "
                     "and mentions_truncated says when there were more. tags holds "
                     "every grounded concept, which for a relationship annotation is "
                     "both ends of the relationship."
