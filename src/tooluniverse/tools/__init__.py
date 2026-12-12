@@ -1,7 +1,7 @@
 """
 ToolUniverse Tools
 
-Type-safe Python interface to 3073 scientific tools.
+Type-safe Python interface to 3077 scientific tools.
 Each tool is in its own module for minimal import overhead.
 
 Usage:
@@ -279,6 +279,10 @@ from .CancerPrognosis_get_study_summary import CancerPrognosis_get_study_summary
 from .CancerPrognosis_get_survival_data import CancerPrognosis_get_survival_data
 from .CancerPrognosis_search_studies import CancerPrognosis_search_studies
 from .CancerVar_classify_variant import CancerVar_classify_variant
+from .CarbonIntensity_get_generation_mix import CarbonIntensity_get_generation_mix
+from .CarbonIntensity_get_national_intensity import (
+    CarbonIntensity_get_national_intensity,
+)
 from .Carbon_A_get_benchmark_genome import Carbon_A_get_benchmark_genome
 from .Carbon_A_list_benchmark_genomes import Carbon_A_list_benchmark_genomes
 from .CellAtlasApprox_average_expression import CellAtlasApprox_average_expression
@@ -633,6 +637,8 @@ from .EOL_get_collection import EOL_get_collection
 from .EOL_get_hierarchy_entry import EOL_get_hierarchy_entry
 from .EOL_get_page import EOL_get_page
 from .EOL_search_species import EOL_search_species
+from .EPA_GHGRP_get_facility_emissions import EPA_GHGRP_get_facility_emissions
+from .EPA_GHGRP_search_facilities import EPA_GHGRP_search_facilities
 from .EPA_SRS_get_substance_by_cas import EPA_SRS_get_substance_by_cas
 from .EPA_SRS_search_substance_by_name import EPA_SRS_search_substance_by_name
 from .EPA_get_tri_facility_chemical_releases import (
@@ -3896,6 +3902,8 @@ __all__ = [
     "CancerPrognosis_get_survival_data",
     "CancerPrognosis_search_studies",
     "CancerVar_classify_variant",
+    "CarbonIntensity_get_generation_mix",
+    "CarbonIntensity_get_national_intensity",
     "Carbon_A_get_benchmark_genome",
     "Carbon_A_list_benchmark_genomes",
     "CellAtlasApprox_average_expression",
@@ -4242,6 +4250,8 @@ __all__ = [
     "EOL_get_hierarchy_entry",
     "EOL_get_page",
     "EOL_search_species",
+    "EPA_GHGRP_get_facility_emissions",
+    "EPA_GHGRP_search_facilities",
     "EPA_SRS_get_substance_by_cas",
     "EPA_SRS_search_substance_by_name",
     "EPA_get_tri_facility_chemical_releases",
