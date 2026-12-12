@@ -126,6 +126,25 @@ class OLSRESTTool(BaseTool):
             return self._obo_id_to_efo_iri(obo_id)
         return None
 
+    @staticmethod
+    def _pagination(total: Optional[int], returned: int, start: int = 0) -> Dict[str, Any]:
+        # OLS reports an exact match total (`response.numFound` for search,
+        # `page.totalElements` for the hierarchy/listing endpoints), but these
+        # tools expose no offset/page argument and return only the first page.
+        # Without the total a caller cannot tell a complete answer from the
+        # first slice of a much larger one, so the count by itself read as the
+        # whole set -- e.g. a search for "diabetes" returns 10 rows while OLS
+        # found 235. Surface the exact total and whether the answer was cut so
+        # the caller can narrow the query instead of reasoning on a fragment.
+        has_more = isinstance(total, int) and (start + returned) < total
+        return {
+            "total_results": total,
+            "total_results_exact": isinstance(total, int),
+            "has_more": has_more,
+            "truncated": has_more,
+            "result_set_complete": (not has_more) if isinstance(total, int) else None,
+        }
+
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         fields = self.tool_config.get("fields") or {}
         kind = fields.get("kind")
@@ -158,7 +177,8 @@ class OLSRESTTool(BaseTool):
                         "detail": resp.text[:2000],
                     }
                 j = resp.json()
-                docs = (j.get("response") or {}).get("docs") or []
+                response_block = j.get("response") or {}
+                docs = response_block.get("docs") or []
                 terms = [
                     {
                         "iri": d.get("iri"),
@@ -172,11 +192,18 @@ class OLSRESTTool(BaseTool):
                     }
                     for d in docs
                 ]
+                num_found = response_block.get("numFound")
+                start = response_block.get("start") or 0
                 result = {
                     "status": "success",
                     "url": resp.url,
                     "count": len(terms),
                     "terms": terms,
+                    **self._pagination(
+                        num_found if isinstance(num_found, int) else None,
+                        len(terms),
+                        start if isinstance(start, int) else 0,
+                    ),
                 }
                 return {"status": "success", "data": result}
 
@@ -344,6 +371,9 @@ class OLSRESTTool(BaseTool):
                         "count": len(out),
                         "total": total,
                         "descendants": out,
+                        **self._pagination(
+                            total if isinstance(total, int) else None, len(out)
+                        ),
                     }
                     # A zero subtree is ambiguous: the term may be a leaf, obsolete,
                     # or (for disease terms) routed through a non-EFO ontology where
@@ -358,11 +388,16 @@ class OLSRESTTool(BaseTool):
                             "ontology if this is a disease class."
                         )
                     return {"status": "success", "data": result}
+                children_total = (j.get("page") or {}).get("totalElements")
                 result = {
                     "status": "success",
                     "url": resp.url,
                     "count": len(out),
                     "children": out,
+                    **self._pagination(
+                        children_total if isinstance(children_total, int) else None,
+                        len(out),
+                    ),
                 }
                 return {"status": "success", "data": result}
 
@@ -446,11 +481,18 @@ class OLSRESTTool(BaseTool):
                     }
                     for o in onts
                 ]
+                ontologies_total = (j.get("page") or {}).get("totalElements")
                 result = {
                     "status": "success",
                     "url": resp.url,
                     "count": len(out),
                     "ontologies": out,
+                    **self._pagination(
+                        ontologies_total
+                        if isinstance(ontologies_total, int)
+                        else None,
+                        len(out),
+                    ),
                 }
                 return {"status": "success", "data": result}
 
