@@ -76,7 +76,7 @@
   {
     "type": "SwissLipidsTool",
     "name": "SwissLipids_get_lipid",
-    "description": "Retrieve a full SwissLipids entry by its id (e.g. 'SLM:000000510'). Returns the lipid's name, molecular formula, monoisotopic mass, charge, a table of adduct m/z values ([M+H]+, [M-H]-, [M+Na]+, etc. — useful for matching lipidomics mass-spectrometry peaks), its structural classification, synonyms, and cross-references to ChEBI, HMDB, LIPID MAPS, Rhea, and MetaNetX. Find ids with SwissLipids_search. No API key required.",
+    "description": "Retrieve a full SwissLipids entry by its id (e.g. 'SLM:000000510'). Returns the lipid's name, molecular formula, monoisotopic mass, charge, structure identifiers (SMILES, InChI, InChIKey), a table of adduct m/z values ([M+H]+, [M-H]-, [M+Na]+, etc. — useful for matching lipidomics mass-spectrometry peaks), its structural classification (hierarchy level, parents and children), synonyms, cross-references to ChEBI, HMDB, LIPID MAPS, Rhea, and MetaNetX, and a count of the curated Rhea reactions it takes part in. Find ids with SwissLipids_search. No API key required.",
     "fields": {
       "operation": "get_lipid"
     },
@@ -115,9 +115,10 @@
             "adduct_mz": {
               "type": [
                 "object",
+                "array",
                 "null"
               ],
-              "description": "Calculated m/z for each adduct, keyed by adduct",
+              "description": "Calculated m/z for each adduct, keyed by adduct (an empty array for hierarchy nodes with no adduct table)",
               "additionalProperties": {
                 "type": [
                   "number",
@@ -127,8 +128,72 @@
                 "description": "m/z for that adduct"
               }
             },
+            "smiles": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Canonical SMILES structure"
+            },
+            "inchi": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "InChI structure string (carries the 'InChI=' prefix)"
+            },
+            "inchikey": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "InChIKey hash (carries the 'InChIKey=' prefix)"
+            },
             "classification": {
-              "type": "array"
+              "type": [
+                "object",
+                "null"
+              ],
+              "description": "The lipid's place in the SwissLipids structural hierarchy",
+              "properties": {
+                "level_name": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Hierarchy level, e.g. 'Category', 'Species', 'Isomeric subspecies'"
+                },
+                "parents": {
+                  "type": "array",
+                  "description": "Direct parents in the hierarchy",
+                  "items": {
+                    "type": "object"
+                  }
+                },
+                "children": {
+                  "type": "array",
+                  "description": "Direct children, capped; descend fully with SwissLipids_get_children",
+                  "items": {
+                    "type": "object"
+                  }
+                },
+                "children_total": {
+                  "type": "integer",
+                  "description": "Total number of direct children in SwissLipids"
+                },
+                "children_truncated": {
+                  "type": "boolean",
+                  "description": "True when fewer children were returned than exist"
+                }
+              }
+            },
+            "has_reactions": {
+              "type": "boolean",
+              "description": "Whether SwissLipids curates any reactions for this lipid"
+            },
+            "reaction_count": {
+              "type": "integer",
+              "description": "Number of curated (Rhea-linked) reactions this lipid takes part in"
             },
             "synonyms": {
               "type": [

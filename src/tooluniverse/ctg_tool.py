@@ -2183,19 +2183,35 @@ class ClinicalTrialsDetailsTool(ClinicalTrialsTool):
                 "MaximumAge",
                 "StudyPopulation",
                 "EligibilityCriteria",
-                # "SamplingMethod",
+                # SamplingMethod is the companion of StudyPopulation for an
+                # observational study (how the population was sampled --
+                # Probability vs Non-Probability); returning one without the
+                # other is half the eligibility record.
+                "SamplingMethod",
             ]
         elif "location" in expected_param_names:
             query_type = "location"
             if "location" in query_params:
                 del query_params["location"]
+            # Facility/city/state/country alone cannot answer the question this
+            # tool exists for on a recruiting trial -- whom to call to enrol and
+            # exactly where. LocationZip, LocationGeoPoint and the four
+            # LocationContact* fields are on the location records the API
+            # returns; selecting only the first five dropped them silently.
             query_params["fields"] = [
                 "NCTId",
                 "LocationFacility",
                 "LocationStatus",
                 "LocationCity",
                 "LocationState",
+                "LocationZip",
                 "LocationCountry",
+                "LocationContactName",
+                "LocationContactRole",
+                "LocationContactPhone",
+                "LocationContactPhoneExt",
+                "LocationContactEMail",
+                "LocationGeoPoint",
             ]
         elif "outcome_measures" in expected_param_names:
             query_type = "outcome_measures"
@@ -2210,11 +2226,15 @@ class ClinicalTrialsDetailsTool(ClinicalTrialsTool):
                     "SecondaryOutcome",
                 ]
             else:
+                # "all" must mean all. OtherOutcome carries the pre-registered
+                # measures that are neither primary nor secondary; omitting it
+                # made the set look complete when it was not (NCT06949891 has 1
+                # primary, 0 secondary and 23 other, so "all" returned 1 of 24).
                 query_params["fields"] = [
                     "NCTId",
                     "PrimaryOutcome",
                     "SecondaryOutcome",
-                    # "OtherOutcome",
+                    "OtherOutcome",
                 ]
             del query_params["outcome_measures"]
         elif "references" in expected_param_names:
@@ -2472,8 +2492,10 @@ class ClinicalTrialsDetailsTool(ClinicalTrialsTool):
                 new_study["study_population"] = study["protocolSection"][
                     "eligibilityModule"
                 ].get("studyPopulation")
-            # if "samplingMethod" in study["protocolSection"]["eligibilityModule"]:
-            #     new_study["sampling_method"] = study["protocolSection"]["eligibilityModule"].get("samplingMethod")
+            if "samplingMethod" in study["protocolSection"]["eligibilityModule"]:
+                new_study["sampling_method"] = study["protocolSection"][
+                    "eligibilityModule"
+                ].get("samplingMethod")
         if "contactsLocationsModule" in study["protocolSection"]:
             if "locations" in study["protocolSection"]["contactsLocationsModule"]:
                 new_study["locations"] = study["protocolSection"][

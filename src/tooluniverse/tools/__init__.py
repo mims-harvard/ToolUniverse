@@ -1,7 +1,7 @@
 """
 ToolUniverse Tools
 
-Type-safe Python interface to 3088 scientific tools.
+Type-safe Python interface to 3090 scientific tools.
 Each tool is in its own module for minimal import overhead.
 
 Usage:
@@ -47,6 +47,8 @@ from .ADMETAI_predict_solubility_lipophilicity_hydration import (
 from .ADMETAI_predict_stress_response import ADMETAI_predict_stress_response
 from .ADMETAI_predict_toxicity import ADMETAI_predict_toxicity
 from .ADMETAnalyzerAgent import ADMETAnalyzerAgent
+from .AFLOW_get_material import AFLOW_get_material
+from .AFLOW_search_materials import AFLOW_search_materials
 from .AFND_search_hla_allele_frequencies import AFND_search_hla_allele_frequencies
 from .AHA_ACC_get_guideline import AHA_ACC_get_guideline
 from .AHA_ACC_search_guidelines import AHA_ACC_search_guidelines
@@ -3687,6 +3689,8 @@ __all__ = [
     "ADMETAI_predict_stress_response",
     "ADMETAI_predict_toxicity",
     "ADMETAnalyzerAgent",
+    "AFLOW_get_material",
+    "AFLOW_search_materials",
     "AFND_search_hla_allele_frequencies",
     "AHA_ACC_get_guideline",
     "AHA_ACC_search_guidelines",

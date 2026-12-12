@@ -212,6 +212,7 @@ class ArXivTool(BaseTool):
         ns = {
             "atom": "http://www.w3.org/2005/Atom",
             "opensearch": "http://a9.com/-/spec/opensearch/1.1/",
+            "arxiv": "http://arxiv.org/schemas/atom",
         }
         entries = []
         for entry in root.findall("atom:entry", ns):
@@ -243,6 +244,46 @@ class ArXivTool(BaseTool):
             if cat_el is not None:
                 primary_category = cat_el.get("term", "")
 
+            # Every subject category, not only the primary one. A paper
+            # cross-listed under q-bio and cs.LG was reported as one subject.
+            categories = [
+                c.get("term")
+                for c in entry.findall("atom:category", ns)
+                if c.get("term")
+            ]
+
+            # The arXiv identifier (with version) is the record's own key; the
+            # Atom <id> carries it only as a URL, so `url` was the sole handle
+            # on a paper and a caller had to string-parse it.
+            raw_id = (
+                entry.findtext("atom:id", default="", namespaces=ns) or ""
+            ).strip()
+            arxiv_id = (
+                raw_id.rsplit("/abs/", 1)[-1] if "/abs/" in raw_id else (raw_id or None)
+            )
+
+            # The published-version metadata arXiv keeps in its own schema
+            # namespace and the Atom core elements do not: the DOI the preprint
+            # was later assigned (the cross-database join key), the journal
+            # reference (whether and where it was published), and the author
+            # comment (page/figure counts, "in press", conference acceptance).
+            # All three were dropped, so a published paper was indistinguishable
+            # from an unpublished preprint in the result.
+            doi = (
+                entry.findtext("arxiv:doi", default="", namespaces=ns) or ""
+            ).strip() or None
+            journal_ref = (
+                entry.findtext("arxiv:journal_ref", default="", namespaces=ns) or ""
+            ).strip() or None
+            comment = (
+                entry.findtext("arxiv:comment", default="", namespaces=ns) or ""
+            ).strip() or None
+
+            # The direct PDF link, which the companion ArXiv_get_pdf_snippets
+            # tool needs; only the text/html abstract page was kept in `url`.
+            pdf_el = entry.find("atom:link[@type='application/pdf']", ns)
+            pdf_url = pdf_el.get("href") if pdf_el is not None else None
+
             entries.append(
                 {
                     "title": title,
@@ -251,7 +292,13 @@ class ArXivTool(BaseTool):
                     "published": published,
                     "updated": updated,
                     "category": primary_category,
+                    "categories": categories,
+                    "arxiv_id": arxiv_id,
+                    "doi": doi,
+                    "journal_ref": journal_ref,
+                    "comment": comment,
                     "url": link,
+                    "pdf_url": pdf_url,
                 }
             )
 
