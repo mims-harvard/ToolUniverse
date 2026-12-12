@@ -131,6 +131,88 @@
               "null"
             ],
             "description": "Which database the interaction came from. IntAct aggregates, so the same interaction can appear from several sources."
+          },
+          "molecule_a": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "First participant's molecule name (EBI Search 'molecule_a'), e.g. 'TP53'."
+          },
+          "molecule_b": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Second participant's molecule name (EBI Search 'molecule_b')."
+          },
+          "accession_a": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "First participant's accession (EBI Search 'accession_a'), e.g. a UniProt or IntAct id like 'P04637'."
+          },
+          "accession_b": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Second participant's accession (EBI Search 'accession_b')."
+          },
+          "species_a": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Host organism of the first participant (EBI Search 'species_label_a'), e.g. 'Homo sapiens'."
+          },
+          "species_b": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Host organism of the second participant (EBI Search 'species_label_b')."
+          },
+          "gene_names": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "description": "Gene names of the participants (EBI Search 'gene_name').",
+            "items": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "confidence_value": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "IntAct confidence / MI score for the interaction (EBI Search 'confidence_value'), returned verbatim; usually a numeric string such as '0.98', occasionally a curator bait annotation."
+          },
+          "pubmed_ids": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "description": "PubMed IDs of the publications supporting this interaction (EBI Search 'PUBMED').",
+            "items": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "intact_link": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "IntAct query expression that resolves to this interaction's participants (EBI Search 'intact_link')."
           }
         }
       }
@@ -227,6 +309,88 @@
               "null"
             ],
             "description": "Which database the interaction came from. IntAct aggregates, so the same interaction can appear from several sources."
+          },
+          "molecule_a": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "First participant's molecule name (EBI Search 'molecule_a'), e.g. 'TP53'."
+          },
+          "molecule_b": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Second participant's molecule name (EBI Search 'molecule_b')."
+          },
+          "accession_a": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "First participant's accession (EBI Search 'accession_a'), e.g. a UniProt or IntAct id like 'P04637'."
+          },
+          "accession_b": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Second participant's accession (EBI Search 'accession_b')."
+          },
+          "species_a": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Host organism of the first participant (EBI Search 'species_label_a'), e.g. 'Homo sapiens'."
+          },
+          "species_b": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Host organism of the second participant (EBI Search 'species_label_b')."
+          },
+          "gene_names": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "description": "Gene names of the participants (EBI Search 'gene_name').",
+            "items": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "confidence_value": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "IntAct confidence / MI score for the interaction (EBI Search 'confidence_value'), returned verbatim; usually a numeric string such as '0.98', occasionally a curator bait annotation."
+          },
+          "pubmed_ids": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "description": "PubMed IDs of the publications supporting this interaction (EBI Search 'PUBMED').",
+            "items": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "intact_link": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "IntAct query expression that resolves to this interaction's participants (EBI Search 'intact_link')."
           }
         }
       }
@@ -305,6 +469,88 @@
             "null"
           ],
           "description": "Which IntAct dataset the record came from."
+        },
+        "molecule_a": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "First participant's molecule name (EBI Search 'molecule_a'), e.g. 'TP53'."
+        },
+        "molecule_b": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Second participant's molecule name (EBI Search 'molecule_b')."
+        },
+        "accession_a": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "First participant's accession (EBI Search 'accession_a'), e.g. a UniProt or IntAct id like 'P04637'."
+        },
+        "accession_b": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Second participant's accession (EBI Search 'accession_b')."
+        },
+        "species_a": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Host organism of the first participant (EBI Search 'species_label_a'), e.g. 'Homo sapiens'."
+        },
+        "species_b": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Host organism of the second participant (EBI Search 'species_label_b')."
+        },
+        "gene_names": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "description": "Gene names of the participants (EBI Search 'gene_name').",
+          "items": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "confidence_value": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "IntAct confidence / MI score for the interaction (EBI Search 'confidence_value'), returned verbatim; usually a numeric string such as '0.98', occasionally a curator bait annotation."
+        },
+        "pubmed_ids": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "description": "PubMed IDs of the publications supporting this interaction (EBI Search 'PUBMED').",
+          "items": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "intact_link": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "IntAct query expression that resolves to this interaction's participants (EBI Search 'intact_link')."
         }
       }
     },
@@ -425,6 +671,88 @@
                   "null"
                 ],
                 "description": "Which database the interaction came from. IntAct aggregates, so the same interaction can appear from several sources."
+              },
+              "molecule_a": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "First participant's molecule name (EBI Search 'molecule_a'), e.g. 'TP53'."
+              },
+              "molecule_b": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Second participant's molecule name (EBI Search 'molecule_b')."
+              },
+              "accession_a": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "First participant's accession (EBI Search 'accession_a'), e.g. a UniProt or IntAct id like 'P04637'."
+              },
+              "accession_b": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Second participant's accession (EBI Search 'accession_b')."
+              },
+              "species_a": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Host organism of the first participant (EBI Search 'species_label_a'), e.g. 'Homo sapiens'."
+              },
+              "species_b": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Host organism of the second participant (EBI Search 'species_label_b')."
+              },
+              "gene_names": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "description": "Gene names of the participants (EBI Search 'gene_name').",
+                "items": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "confidence_value": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "IntAct confidence / MI score for the interaction (EBI Search 'confidence_value'), returned verbatim; usually a numeric string such as '0.98', occasionally a curator bait annotation."
+              },
+              "pubmed_ids": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "description": "PubMed IDs of the publications supporting this interaction (EBI Search 'PUBMED').",
+                "items": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "intact_link": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "IntAct query expression that resolves to this interaction's participants (EBI Search 'intact_link')."
               }
             }
           }
@@ -526,6 +854,88 @@
               "null"
             ],
             "description": "Which IntAct dataset it came from."
+          },
+          "molecule_a": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "First participant's molecule name (EBI Search 'molecule_a'), e.g. 'TP53'."
+          },
+          "molecule_b": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Second participant's molecule name (EBI Search 'molecule_b')."
+          },
+          "accession_a": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "First participant's accession (EBI Search 'accession_a'), e.g. a UniProt or IntAct id like 'P04637'."
+          },
+          "accession_b": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Second participant's accession (EBI Search 'accession_b')."
+          },
+          "species_a": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Host organism of the first participant (EBI Search 'species_label_a'), e.g. 'Homo sapiens'."
+          },
+          "species_b": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Host organism of the second participant (EBI Search 'species_label_b')."
+          },
+          "gene_names": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "description": "Gene names of the participants (EBI Search 'gene_name').",
+            "items": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "confidence_value": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "IntAct confidence / MI score for the interaction (EBI Search 'confidence_value'), returned verbatim; usually a numeric string such as '0.98', occasionally a curator bait annotation."
+          },
+          "pubmed_ids": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "description": "PubMed IDs of the publications supporting this interaction (EBI Search 'PUBMED').",
+            "items": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "intact_link": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "IntAct query expression that resolves to this interaction's participants (EBI Search 'intact_link')."
           }
         }
       }
