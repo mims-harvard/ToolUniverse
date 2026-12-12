@@ -1,0 +1,292 @@
+[
+  {
+    "type": "IAEANuclideGroundState",
+    "name": "IAEA_get_nuclide_ground_state",
+    "description": "Get evaluated ground-state nuclear properties for a single nuclide from the IAEA Nuclear Data Services Live Chart of Nuclides (ENSDF/AME data). Returns half-life (value, unit and seconds), spin-parity (jp), natural isotopic abundance (%), decay modes with branching ratios (decay_1/decay_1_%, decay_2, decay_3), Q-values (qbm beta-minus, qec electron capture, qa alpha, qbm_n), neutron/proton separation energies (sn, sp), binding energy per nucleon, atomic mass and mass excess (keV), and the proton/neutron numbers. STABLE nuclides report half_life='STABLE'. Keyless public API. Accepts nuclide labels like '60Co', 'Co-60', '235U', '56Fe', '99mTc'.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "nuclide": {
+          "type": "string",
+          "description": "Nuclide label as mass number + element symbol in any common order, e.g. '60Co', 'Co-60', 'Co60', '235U', 'U-235', '56Fe', '99mTc'."
+        }
+      },
+      "required": ["nuclide"]
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "description": "Successful ground-state lookup.",
+          "properties": {
+            "status": { "type": "string", "enum": ["success"] },
+            "nuclide": { "type": "string", "description": "Normalized nuclide label used in the query." },
+            "count": { "type": "integer", "description": "Number of records returned (usually 1)." },
+            "records": {
+              "type": "array",
+              "description": "Ground-state property records (one per nuclide).",
+              "items": {
+                "type": "object",
+                "additionalProperties": true,
+                "properties": {
+                  "z": { "type": ["integer", "null"], "description": "Proton number." },
+                  "n": { "type": ["integer", "null"], "description": "Neutron number." },
+                  "symbol": { "type": ["string", "null"], "description": "Element symbol." },
+                  "jp": { "type": ["string", "null"], "description": "Spin and parity." },
+                  "half_life": { "type": ["string", "number", "null"], "description": "Half-life value, or 'STABLE'." },
+                  "unit_hl": { "type": ["string", "null"], "description": "Half-life unit." },
+                  "half_life_sec": { "type": ["number", "null"], "description": "Half-life in seconds." },
+                  "abundance": { "type": ["number", "null"], "description": "Natural isotopic abundance (%)." },
+                  "decay_1": { "type": ["string", "null"], "description": "Primary decay mode." },
+                  "decay_1_%": { "type": ["number", "null"], "description": "Primary decay branching (%)." },
+                  "atomic_mass": { "type": ["number", "null"], "description": "Atomic mass (micro-u)." },
+                  "massexcess": { "type": ["number", "null"], "description": "Mass excess (keV)." }
+                }
+              }
+            },
+            "source": { "type": "string" },
+            "query_url": { "type": "string" }
+          },
+          "required": ["status", "nuclide", "count", "records"]
+        },
+        {
+          "type": "object",
+          "description": "Error response.",
+          "properties": {
+            "status": { "type": "string", "enum": ["error"] },
+            "error": { "type": "string", "description": "Human-readable error message." }
+          },
+          "required": ["status", "error"]
+        }
+      ]
+    },
+    "test_examples": [
+      { "nuclide": "60Co" },
+      { "nuclide": "235U" },
+      { "nuclide": "56Fe" }
+    ]
+  },
+  {
+    "type": "IAEADecayRadiation",
+    "name": "IAEA_get_decay_radiation",
+    "description": "Get the discrete decay radiation emitted by a radionuclide from the IAEA Nuclear Data Services Live Chart of Nuclides (ENSDF data). Select one radiation type: gamma (g), beta-minus (bm), beta-plus/electron-capture (bp), alpha (a), conversion/Auger electron (e), or X-ray (x). Each record gives the transition energy (keV) with uncertainty and the emission intensity (per 100 decays) with uncertainty, plus parent/daughter nuclides, parent half-life, decay mode and Q-value. Columns vary by radiation type (e.g. beta spectra report mean_energy, max_energy and log_ft; alphas report hindrance_factor). Use for dosimetry, detector calibration (e.g. Co-60 1173/1332 keV gammas, Cs-137 661.7 keV) and radionuclide identification. Keyless public API.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "nuclide": {
+          "type": "string",
+          "description": "Radionuclide label, e.g. '60Co', 'Cs-137', '241Am', '99mTc'."
+        },
+        "rad_type": {
+          "type": "string",
+          "description": "Radiation type. Accepts codes g/bm/bp/a/e/x or aliases gamma, beta-, beta+ (or ec), alpha, electron, xray.",
+          "enum": ["g", "bm", "bp", "a", "e", "x", "gamma", "beta-", "beta+", "ec", "alpha", "electron", "xray", "x-ray"],
+          "default": "g"
+        },
+        "max_records": {
+          "type": "integer",
+          "description": "Maximum records to return (default 100). total_available reports the full count so truncation is never silent.",
+          "minimum": 1,
+          "default": 100
+        }
+      },
+      "required": ["nuclide"]
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "description": "Successful decay-radiation lookup.",
+          "properties": {
+            "status": { "type": "string", "enum": ["success"] },
+            "nuclide": { "type": "string" },
+            "rad_type": { "type": "string", "description": "Normalized radiation-type code." },
+            "count": { "type": "integer", "description": "Records returned on this page." },
+            "total_available": { "type": "integer", "description": "Total records available upstream." },
+            "truncated": { "type": "boolean", "description": "True when total_available exceeds max_records." },
+            "records": {
+              "type": "array",
+              "description": "Decay-radiation records; fields depend on the radiation type.",
+              "items": {
+                "type": "object",
+                "additionalProperties": true,
+                "properties": {
+                  "energy": { "type": ["number", "null"], "description": "Transition energy (keV); gamma/alpha/electron/x-ray." },
+                  "intensity": { "type": ["number", "null"], "description": "Emission intensity per 100 decays." },
+                  "mean_energy": { "type": ["number", "null"], "description": "Mean beta energy (keV); beta spectra." },
+                  "max_energy": { "type": ["number", "null"], "description": "Beta endpoint energy (keV); beta spectra." },
+                  "p_symbol": { "type": ["string", "null"], "description": "Parent element symbol." },
+                  "d_symbol": { "type": ["string", "null"], "description": "Daughter element symbol." },
+                  "decay": { "type": ["string", "null"], "description": "Decay mode." }
+                }
+              }
+            },
+            "source": { "type": "string" },
+            "query_url": { "type": "string" }
+          },
+          "required": ["status", "nuclide", "rad_type", "count", "records"]
+        },
+        {
+          "type": "object",
+          "description": "Error response.",
+          "properties": {
+            "status": { "type": "string", "enum": ["error"] },
+            "error": { "type": "string" }
+          },
+          "required": ["status", "error"]
+        }
+      ]
+    },
+    "test_examples": [
+      { "nuclide": "60Co", "rad_type": "g" },
+      { "nuclide": "Cs-137", "rad_type": "bm" },
+      { "nuclide": "241Am", "rad_type": "a" }
+    ]
+  },
+  {
+    "type": "IAEANuclearLevels",
+    "name": "IAEA_get_nuclear_levels",
+    "description": "Get the evaluated excited-state nuclear level scheme of a nuclide from the IAEA Nuclear Data Services Live Chart of Nuclides (ENSDF data). Returns each level's excitation energy (keV) with uncertainty, spin-parity (jp), level half-life (value, unit and seconds; 'STABLE' for the ground state), and up to three decay modes with branching ratios. Includes the famous Hoyle state (the 7654 keV 0+ level of 12C) and metastable isomers. Use for nuclear spectroscopy, isomer identification and reaction/level-scheme work. Keyless public API. Accepts nuclide labels like '12C', 'Co-60', '56Fe'.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "nuclide": {
+          "type": "string",
+          "description": "Nuclide label, e.g. '12C', 'Co-60', '56Fe', '180Ta'."
+        },
+        "max_records": {
+          "type": "integer",
+          "description": "Maximum levels to return (default 100), ordered from the ground state upward. total_available reports the full count.",
+          "minimum": 1,
+          "default": 100
+        }
+      },
+      "required": ["nuclide"]
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "description": "Successful level-scheme lookup.",
+          "properties": {
+            "status": { "type": "string", "enum": ["success"] },
+            "nuclide": { "type": "string" },
+            "count": { "type": "integer" },
+            "total_available": { "type": "integer" },
+            "truncated": { "type": "boolean" },
+            "records": {
+              "type": "array",
+              "description": "Nuclear energy levels ordered by excitation energy.",
+              "items": {
+                "type": "object",
+                "additionalProperties": true,
+                "properties": {
+                  "idx": { "type": ["integer", "null"], "description": "Level index (0 = ground state)." },
+                  "energy": { "type": ["number", "null"], "description": "Excitation energy (keV)." },
+                  "jp": { "type": ["string", "null"], "description": "Spin and parity." },
+                  "half_life": { "type": ["string", "number", "null"], "description": "Level half-life, or 'STABLE'." },
+                  "unit_hl": { "type": ["string", "null"], "description": "Half-life unit." },
+                  "half_life_sec": { "type": ["number", "null"], "description": "Level half-life in seconds." },
+                  "decay_1": { "type": ["string", "null"], "description": "Primary decay mode of the level." }
+                }
+              }
+            },
+            "source": { "type": "string" },
+            "query_url": { "type": "string" }
+          },
+          "required": ["status", "nuclide", "count", "records"]
+        },
+        {
+          "type": "object",
+          "description": "Error response.",
+          "properties": {
+            "status": { "type": "string", "enum": ["error"] },
+            "error": { "type": "string" }
+          },
+          "required": ["status", "error"]
+        }
+      ]
+    },
+    "test_examples": [
+      { "nuclide": "12C" },
+      { "nuclide": "56Fe" },
+      { "nuclide": "60Co", "max_records": 20 }
+    ]
+  },
+  {
+    "type": "IAEAFissionYields",
+    "name": "IAEA_get_fission_yields",
+    "description": "Get neutron-induced fission product yields for a fissionable nuclide from the IAEA Nuclear Data Services Live Chart of Nuclides. Choose cumulative (after decay feeding) or independent (directly produced) yields; each record carries thermal, fast and 14 MeV yields with uncertainties for a given fission-product daughter (Z, A, element). Use for reactor/decay-heat, burnup and radiochemistry work (e.g. the U-235 thermal yields of Cs-137, I-131, Mo-99, Xe-135). Keyless public API. Parent must be a fissionable nuclide such as '235U', 'U-238', '239Pu', '232Th'.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "parent": {
+          "type": "string",
+          "description": "Fissioning parent nuclide label, e.g. '235U', 'U-238', '239Pu', '232Th', '241Pu'."
+        },
+        "yield_type": {
+          "type": "string",
+          "description": "'cumulative' (fission + decay feeding) or 'independent' (directly produced).",
+          "enum": ["cumulative", "independent"],
+          "default": "cumulative"
+        },
+        "max_records": {
+          "type": "integer",
+          "description": "Maximum fission-product records to return (default 100). total_available reports the full count (several hundred products) so truncation is never silent.",
+          "minimum": 1,
+          "default": 100
+        }
+      },
+      "required": ["parent"]
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "description": "Successful fission-yield lookup.",
+          "properties": {
+            "status": { "type": "string", "enum": ["success"] },
+            "parent": { "type": "string" },
+            "yield_type": { "type": "string", "description": "'cumulative_fy' or 'independent_fy'." },
+            "count": { "type": "integer" },
+            "total_available": { "type": "integer" },
+            "truncated": { "type": "boolean" },
+            "records": {
+              "type": "array",
+              "description": "Fission-product yield records.",
+              "items": {
+                "type": "object",
+                "additionalProperties": true,
+                "properties": {
+                  "z_daughter": { "type": ["integer", "null"], "description": "Fission-product proton number." },
+                  "a_daughter": { "type": ["integer", "null"], "description": "Fission-product mass number." },
+                  "element_daughter": { "type": ["string", "null"], "description": "Fission-product element symbol." },
+                  "cumulative_thermal_fy": { "type": ["number", "null"], "description": "Cumulative thermal-neutron yield (per fission)." },
+                  "cumulative_fast_fy": { "type": ["number", "null"], "description": "Cumulative fast-neutron yield." },
+                  "independent_thermal_fy": { "type": ["number", "null"], "description": "Independent thermal-neutron yield." }
+                }
+              }
+            },
+            "source": { "type": "string" },
+            "query_url": { "type": "string" }
+          },
+          "required": ["status", "parent", "yield_type", "count", "records"]
+        },
+        {
+          "type": "object",
+          "description": "Error response.",
+          "properties": {
+            "status": { "type": "string", "enum": ["error"] },
+            "error": { "type": "string" }
+          },
+          "required": ["status", "error"]
+        }
+      ]
+    },
+    "test_examples": [
+      { "parent": "235U", "yield_type": "cumulative", "max_records": 50 },
+      { "parent": "239Pu", "yield_type": "independent", "max_records": 50 },
+      { "parent": "U-238", "yield_type": "cumulative", "max_records": 50 }
+    ]
+  }
+]
