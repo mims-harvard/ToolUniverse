@@ -337,6 +337,22 @@ class InterProEntryTool(BaseTool):
                     "accession": meta.get("accession"),
                     "name": name,
                     "type": meta.get("type"),
+                    # An InterPro entry IS its integrated member-database
+                    # signatures and its GO mapping; a search that named only
+                    # accession/name/type dropped both, while the sibling
+                    # get_entries_for_protein returned them. The /entry/interpro
+                    # listing already carries them, so this is parity, not a new
+                    # request.
+                    "member_databases": meta.get("member_databases") or {},
+                    "go_terms": [
+                        {
+                            "identifier": g.get("identifier"),
+                            "name": g.get("name"),
+                            "category": (g.get("category") or {}).get("name"),
+                        }
+                        for g in (meta.get("go_terms") or [])
+                        if isinstance(g, dict)
+                    ],
                     "protein_count": counters.get("proteins"),
                     "structure_count": counters.get("structures"),
                     "taxa_count": counters.get("taxa"),
