@@ -285,10 +285,14 @@ class OpenAlexTool(BaseTool):
         # Extract article type
         article_type = work.get("type", "Unknown")
 
-        # Extract publisher
+        # Extract publisher. OpenAlex source objects carry the publisher in
+        # `host_organization_name` (e.g. "Elsevier BV", "Nature Portfolio");
+        # there is no `source.publisher` key, so the previous
+        # `source.get("publisher", "Unknown")` reported "Unknown" for every
+        # work while the publisher was available all along.
         primary_location = work.get("primary_location") or {}
         source = primary_location.get("source") or {}
-        publisher = source.get("publisher", "Unknown")
+        publisher = source.get("host_organization_name") or "Unknown"
 
         return {
             "title": title,
