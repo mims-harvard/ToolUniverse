@@ -2062,7 +2062,7 @@ class SMCP(FastMCP):
                 Union[tuple(types)] if len(types) > 1 else (types[0] if types else Any)
             )
 
-        param_type = param_info.get("type", "string")
+        param_type = param_info.get("type")
         if isinstance(param_type, list):
             types = [
                 type(None)
