@@ -390,6 +390,10 @@ default_tool_files = {
     "ena_browser": os.path.join(current_dir, "data", "ena_browser_tools.json"),
     "blast": os.path.join(current_dir, "data", "blast_tools.json"),
     "cbioportal": os.path.join(current_dir, "data", "cbioportal_tools.json"),
+    "carbon_intensity": os.path.join(
+        current_dir, "data", "carbon_intensity_tools.json"
+    ),
+    "epa_ghgrp": os.path.join(current_dir, "data", "epa_ghgrp_tools.json"),
     "regulomedb": os.path.join(current_dir, "data", "regulomedb_tools.json"),
     "jaspar": os.path.join(current_dir, "data", "jaspar_tools.json"),
     "remap": os.path.join(current_dir, "data", "remap_tools.json"),
