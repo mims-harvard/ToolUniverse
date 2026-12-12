@@ -483,8 +483,16 @@ class CBioPortalRESTTool(BaseTool):
                     error_msg = f"Could not find Entrez IDs for genes: {gene_list}"
                     return {"status": "error", "error": error_msg}
 
-                # Use the new API endpoint
-                url = f"{self.base_url}/molecular-profiles/{profile_id}/mutations/fetch"
+                # Use the new API endpoint. projection=DETAILED is required
+                # for the per-record `gene` object (carrying hugoGeneSymbol):
+                # the fetch endpoint's default projection (SUMMARY) returns
+                # only entrezGeneId, so a multi-gene query came back as mixed
+                # rows the caller could not attribute to a gene by symbol even
+                # though the return_schema declares `gene.hugoGeneSymbol`.
+                url = (
+                    f"{self.base_url}/molecular-profiles/{profile_id}"
+                    f"/mutations/fetch?projection=DETAILED"
+                )
 
                 # Build payload
                 payload = {"entrezGeneIds": entrez_ids}

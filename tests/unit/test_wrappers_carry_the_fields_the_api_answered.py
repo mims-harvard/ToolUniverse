@@ -1644,6 +1644,14 @@ UPSTREAM_KEYS = [
         "which molecular profile the mutations came from",
     ),
     (
+        "cbioportal_tool.py",
+        "mutations/fetch?projection=DETAILED",
+        "the per-record gene object (hugoGeneSymbol); the fetch endpoint's "
+        "default SUMMARY projection returns only entrezGeneId, so a multi-gene "
+        "mutation query came back as mixed rows the caller could not attribute "
+        "to a gene by symbol, though the return_schema declares gene.hugoGeneSymbol",
+    ),
+    (
         "orphanet_tool.py",
         'gene_info.get("Synonym")',
         "a gene's other symbols, which is how the answer is matched elsewhere",
