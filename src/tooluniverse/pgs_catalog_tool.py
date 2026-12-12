@@ -61,15 +61,29 @@ def _performance_summary(p: Dict[str, Any]) -> Dict[str, Any]:
             "sample_number": s.get("sample_number"),
             "sample_cases": s.get("sample_cases"),
             "sample_controls": s.get("sample_controls"),
+            "sample_percent_male": s.get("sample_percent_male"),
+            "sample_age": s.get("sample_age"),
             "ancestry_broad": s.get("ancestry_broad"),
             "ancestry_free": s.get("ancestry_free"),
             "ancestry_country": s.get("ancestry_country"),
+            "ancestry_additional": s.get("ancestry_additional"),
             "phenotyping_free": s.get("phenotyping_free"),
+            # The follow-up time of the evaluation cohort: a hazard ratio or
+            # C-index above is only interpretable alongside it.
+            "followup_time": s.get("followup_time"),
             "cohorts": [
                 c.get("name_short")
                 for c in (s.get("cohorts") or [])
                 if c.get("name_short")
             ],
+            "cohorts_additional": s.get("cohorts_additional"),
+            # Which paper/accession the validation cohort itself came from --
+            # distinct from the publication reporting the score. Dropped on
+            # every evaluation sample until now, so a caller could not tell
+            # which cohort a reported OR/HR was measured in.
+            "source_PMID": s.get("source_PMID"),
+            "source_DOI": s.get("source_DOI"),
+            "source_GWAS_catalog": s.get("source_GWAS_catalog"),
         }
         for s in samples
     ]
@@ -117,7 +131,62 @@ def _score_summary(s: Dict[str, Any]) -> Dict[str, Any]:
             "doi": pub.get("doi"),
         },
         "scoring_file": s.get("ftp_scoring_file"),
+        # Whether the score includes variant-by-variant interaction terms
+        # (0 = additive). Present on every PGS Catalog score record and a
+        # basic property of what the score computes.
+        "variants_interactions": s.get("variants_interactions"),
     }
+
+
+def _score_full(s: Dict[str, Any]) -> Dict[str, Any]:
+    """A full PGS score record.
+
+    ``score/search?trait_id=`` returns the SAME record shape as
+    ``score/{id}``, so the list path (get_scores_by_trait) has every field the
+    single-score detail path does. It used to return only ``_score_summary``,
+    dropping on every listed score the ancestry distribution, the discovery
+    GWAS samples, the harmonized scoring files, the licence and the method
+    parameters -- the very fields a caller compares to pick a score to apply,
+    and exactly what the detail path was already fixed to surface. Building
+    both paths from this one function keeps them from drifting apart again.
+    """
+    summary = _score_summary(s)
+    summary["trait_efo"] = [
+        {"id": t.get("id"), "label": t.get("label")} for t in (s.get("trait_efo") or [])
+    ]
+    summary["ancestry_distribution"] = s.get("ancestry_distribution")
+    summary["samples_training"] = s.get("samples_training")
+    # samples_training is where the weights were fitted; samples_variants is
+    # the GWAS the variants were discovered in, with its ancestry, its size and
+    # its GWAS Catalog accession. A score's transferability depends on both.
+    summary["samples_variants"] = [
+        {
+            "sample_number": v.get("sample_number"),
+            "ancestry_broad": v.get("ancestry_broad"),
+            "ancestry_free": v.get("ancestry_free"),
+            "source_PMID": v.get("source_PMID"),
+            "source_GWAS_catalog": v.get("source_GWAS_catalog"),
+            "cohorts": [
+                c.get("name_short")
+                for c in (v.get("cohorts") or [])
+                if c.get("name_short")
+            ],
+        }
+        for v in (s.get("samples_variants") or [])
+    ]
+    # The terms under which the scoring file may be reused.
+    summary["license"] = s.get("license")
+    # ftp_scoring_file is the author's original build; these are harmonized to
+    # GRCh37 and GRCh38, which is what a caller applying the score to their own
+    # genotypes actually needs.
+    summary["harmonized_scoring_files"] = s.get("ftp_harmonized_scoring_files")
+    # Whether the Catalog's own curation matches the paper it cites.
+    summary["matches_publication"] = s.get("matches_publication")
+    # method_name without method_params is "we used C+T" with no thresholds.
+    summary["method_params"] = s.get("method_params")
+    summary["date_release"] = s.get("date_release")
+    summary["trait_additional"] = s.get("trait_additional")
+    return summary
 
 
 @register_tool("PGSCatalogTool")
@@ -220,7 +289,9 @@ class PGSCatalogTool(BaseTool):
                     cat for cat in (t.get("trait_categories") or []) if cat
                 ],
                 "trait_mapped_terms": [
-                    term_id for term_id in (t.get("trait_mapped_terms") or []) if term_id
+                    term_id
+                    for term_id in (t.get("trait_mapped_terms") or [])
+                    if term_id
                 ],
                 "url": t.get("url"),
             }
@@ -254,7 +325,7 @@ class PGSCatalogTool(BaseTool):
         results = body.get("results", []) if isinstance(body, dict) else []
         return {
             "status": "success",
-            "data": [_score_summary(s) for s in results],
+            "data": [_score_full(s) for s in results],
             "metadata": {
                 "source": PGS_SOURCE,
                 "trait_id": str(trait_id).strip(),
@@ -280,53 +351,14 @@ class PGSCatalogTool(BaseTool):
                 "error": f"No PGS Catalog score found for '{pgs_id}'.",
             }
 
-        summary = _score_summary(body)
-        # add the richer fields available on the single-score endpoint
-        summary["trait_efo"] = [
-            {"id": t.get("id"), "label": t.get("label")}
-            for t in (body.get("trait_efo") or [])
-        ]
-        summary["ancestry_distribution"] = body.get("ancestry_distribution")
-        summary["samples_training"] = body.get("samples_training")
-        # samples_training is where the weights were fitted; samples_variants
-        # is the GWAS the variants were discovered in, with its ancestry, its
-        # size and its GWAS Catalog accession. A score's transferability
-        # depends on both, and this one reached no handler. PGS000018 has
-        # seven, from East Asian 11,323 to Hispanic/Latin American 4,095.
-        summary["samples_variants"] = [
-            {
-                "sample_number": v.get("sample_number"),
-                "ancestry_broad": v.get("ancestry_broad"),
-                "ancestry_free": v.get("ancestry_free"),
-                "source_PMID": v.get("source_PMID"),
-                "source_GWAS_catalog": v.get("source_GWAS_catalog"),
-                "cohorts": [
-                    c.get("name_short")
-                    for c in (v.get("cohorts") or [])
-                    if c.get("name_short")
-                ],
-            }
-            for v in (body.get("samples_variants") or [])
-        ]
-        # The terms under which the scoring file above may be reused. The
-        # tool returned a download URL and not the licence governing it.
-        summary["license"] = body.get("license")
-        # ftp_scoring_file is in the author's original build; these are
-        # harmonized to GRCh37 and GRCh38, which is what a caller applying
-        # the score to their own genotypes actually needs.
-        summary["harmonized_scoring_files"] = body.get(
-            "ftp_harmonized_scoring_files"
-        )
-        # Whether the Catalog's own curation matches the paper it cites.
-        summary["matches_publication"] = body.get("matches_publication")
-        # method_name without method_params is "we used C+T" with no
-        # thresholds: PGS000746 is p=1.23^-3, r^2=0.21.
-        summary["method_params"] = body.get("method_params")
-        summary["date_release"] = body.get("date_release")
-        summary["trait_additional"] = body.get("trait_additional")
+        # The single-score endpoint and score/search?trait_id= return the same
+        # record shape, so both this detail path and get_scores_by_trait build
+        # from _score_full (PGS000018 has seven variant samples, from East
+        # Asian 11,323 to Hispanic/Latin American 4,095; PGS000746's
+        # method_params are p=1.23e-3, r^2=0.21).
         return {
             "status": "success",
-            "data": summary,
+            "data": _score_full(body),
             "metadata": {"source": PGS_SOURCE},
         }
 
