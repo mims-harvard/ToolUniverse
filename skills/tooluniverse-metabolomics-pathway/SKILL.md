@@ -107,6 +107,14 @@ Workflow: KEGG compound -> enzyme IDs -> MetaCyc reaction -> enzyme names -> Rea
 
 For metabolite list enrichment: (1) convert names to gene/enzyme IDs via CTD, (2) run `ReactomeAnalysis_pathway_enrichment` with space-separated identifiers, (3) use `KEGG_get_gene_pathways` per enzyme.
 
+**Direct metabolite-set enrichment (no ID conversion): `MetaboAnalyst_biomarker_enrichment`.** When you have a plain list of metabolite *names*, skip the gene mapping and test them straight against curated metabolite-set libraries (SMPDB/HMDB: glycolysis, TCA, urea cycle, amino-acid/fatty-acid pathways, etc.) via a hypergeometric test with Benjamini-Hochberg FDR. Returns each set's p-value, `fold_enrichment`, hit count, and the matched metabolites.
+
+```
+MetaboAnalyst_biomarker_enrichment {"metabolites": ["glucose", "pyruvate", "lactate", "citrate"]}
+```
+
+Use this as the metabolite-centric complement to the gene/enzyme-level Reactome route above.
+
 ---
 
 ## Common Mistakes to Avoid

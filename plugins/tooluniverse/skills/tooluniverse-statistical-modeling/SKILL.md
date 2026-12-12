@@ -91,6 +91,22 @@ tu run PowerAnalysis_survival         '{"operation":"survival","hazard_ratio":0.
 
 Give `power` to get the required n (omit `n`), or give `n` to get the achieved power.
 
+**Quick hypothesis tests with no scipy/statsmodels — use `Statistics_test`.** The
+ToolUniverse-tool equivalent of the bundled `stat_tests.py`: pure-Python (no
+scipy/numpy needed), returns p-values and test statistics. Set `operation` to one
+of `chi_square` (goodness-of-fit), `fisher_exact` (2x2 table), `linear_regression`
+(simple OLS with R², t-stats), or `t_test` (Welch's two-sample).
+
+```bash
+tu run Statistics_test '{"operation":"fisher_exact","a":10,"b":2,"c":3,"d":15}'              # odds ratio + exact p
+tu run Statistics_test '{"operation":"chi_square","observed":[20,30,50],"expected":[33,33,34]}'
+tu run Statistics_test '{"operation":"t_test","data_x":[1,2,3,4,5],"data_y":[3,4,5,6,7]}'     # Welch's t
+tu run Statistics_test '{"operation":"linear_regression","data_x":[1,2,3,4],"data_y":[2,4,5,9]}'
+```
+
+Use this for a fast, dependency-free answer; drop to the bundled scripts / statsmodels
+below when you need diagnostics, multiple predictors, or exact R parity.
+
 ---
 
 ## Workspace isolation (CRITICAL)

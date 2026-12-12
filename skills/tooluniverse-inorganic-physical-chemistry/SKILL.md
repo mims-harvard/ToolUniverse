@@ -90,6 +90,23 @@ python3 skills/tooluniverse-inorganic-physical-chemistry/scripts/equilibrium_sol
 - `common_ion` mode uses bisection to solve the exact Ksp expression with extra ion concentration
 - Always specify `--stoich a:b` matching the salt formula (e.g., 1:3 for Al(OH)3, 1:2 for CaF2, 1:1 for AgCl)
 
+### 6b. Solution Preparation (dilution, molarity, buffer pH, unit conversion)
+
+For bench/analytical solution-prep arithmetic — **not** equilibrium — use the
+`SolutionPrep_calculate` tool (via MCP/SDK). Pick `operation`:
+
+- `dilution` — solves C1·V1 = C2·V2 for the omitted value and reports stock volume + diluent to add.
+- `molarity` — relates `mass_g`, `moles`, `molarity`, `volume_l`, `molar_mass`, filling in whatever is missing.
+- `buffer_ph` — Henderson-Hasselbalch (pH = pKa + log10([base]/[acid])); give `pka` and either `ph` or `ratio`, optionally `total_concentration`/`volume_l` for component moles/masses.
+- `concentration_convert` — converts between molar (M/mM/uM/nM) and mass-per-volume (g/L, mg/mL, %w/v, ppm, …); needs `value`, `from_unit`, `to_unit`, and `molar_mass` when crossing molar↔mass.
+
+```bash
+tu run SolutionPrep_calculate '{"operation":"dilution","c1":10,"c2":1,"v2":100}'              # -> V1 (stock) + diluent
+tu run SolutionPrep_calculate '{"operation":"molarity","molarity":0.05,"volume_l":0.5,"molar_mass":121.14}'  # Tris mass
+tu run SolutionPrep_calculate '{"operation":"buffer_ph","pka":4.76,"ph":5.0}'                 # -> base/acid ratio
+tu run SolutionPrep_calculate '{"operation":"concentration_convert","value":10,"from_unit":"mM","to_unit":"mg/mL","molar_mass":180.16}'
+```
+
 ### 7. Spectroscopy Interpretation
 - **UV-Vis**: d-d transitions (weak, Laporte forbidden), LMCT/MLCT (strong), π→π* (organic)
 - **IR**: Functional group region (4000-1500 cm⁻¹), fingerprint (1500-400 cm⁻¹)
@@ -106,6 +123,7 @@ python3 skills/tooluniverse-inorganic-physical-chemistry/scripts/equilibrium_sol
 | `PubMed_search_articles` | Literature on synthesis conditions, properties |
 | `CrystalStructure_validate` tool (or `crystal_validator.py` fallback) | Verify crystal structure data consistency |
 | `EquilibriumSolver_calculate` tool (or `equilibrium_solver.py` fallback) | Ksp, complex formation, common-ion solubility |
+| `SolutionPrep_calculate` tool | Dilution (C1V1=C2V2), molarity/mass, buffer pH (Henderson-Hasselbalch), concentration unit conversion |
 | `COD_search_structures` / `COD_get_structure` | Look up real deposited crystal structures (unit cell, space group, DOI) from the Crystallography Open Database |
 
 ## LOOK UP DON'T GUESS

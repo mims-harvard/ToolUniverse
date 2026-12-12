@@ -390,6 +390,10 @@ default_tool_files = {
     "ena_browser": os.path.join(current_dir, "data", "ena_browser_tools.json"),
     "blast": os.path.join(current_dir, "data", "blast_tools.json"),
     "cbioportal": os.path.join(current_dir, "data", "cbioportal_tools.json"),
+    "carbon_intensity": os.path.join(
+        current_dir, "data", "carbon_intensity_tools.json"
+    ),
+    "epa_ghgrp": os.path.join(current_dir, "data", "epa_ghgrp_tools.json"),
     "regulomedb": os.path.join(current_dir, "data", "regulomedb_tools.json"),
     "jaspar": os.path.join(current_dir, "data", "jaspar_tools.json"),
     "remap": os.path.join(current_dir, "data", "remap_tools.json"),
@@ -1398,6 +1402,9 @@ default_tool_files = {
     "usgs_water": os.path.join(current_dir, "data", "usgs_water_tools.json"),
     # Soil / pedology - ISRIC SoilGrids (global) and USDA SSURGO (US) at a point
     "soil": os.path.join(current_dir, "data", "soil_tools.json"),
+    # US drug pricing & spending - Medicaid NADAC acquisition cost + CMS
+    # Medicare Part D / Part B / Medicaid "Spending by Drug" dashboards
+    "drug_pricing": os.path.join(current_dir, "data", "drug_pricing_tools.json"),
     # Spaceflight News API - 30K+ space news articles from major sites
     # Launch Library 2 - upcoming rocket launches worldwide (all providers)
     # US Census Bureau - population and demographic data (free key required)
