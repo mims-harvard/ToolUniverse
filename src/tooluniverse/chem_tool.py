@@ -700,6 +700,53 @@ class ChEMBLRESTTool(BaseTool):
                         response_data["count"] = len(data[key])
                         break
 
+            # Feature-DecB-1: ChEMBL REST returns name-search results ordered by
+            # ascending molecule_chembl_id, not by match quality. A metabolite or
+            # salt form with a lower ChEMBL ID therefore outranks the exact-name
+            # parent drug: query="omeprazole" puts OMEPRAZOLE SULFONE (CHEMBL1344,
+            # a metabolite) at index 0 and the real drug OMEPRAZOLE (CHEMBL1503)
+            # at index 1, so a caller taking molecules[0] silently gets the wrong
+            # structure. Promote exact pref_name (then exact synonym) matches to
+            # the front. Stable sort preserves ChEMBL's native order within each
+            # group, so no information is lost.
+            if isinstance(data, dict) and isinstance(data.get("molecules"), list):
+                name_q = (
+                    params.get("pref_name__icontains")
+                    or params.get("pref_name__iexact")
+                    or arguments.get("query")
+                    or arguments.get("q")
+                )
+                molecules = data["molecules"]
+                if name_q and len(molecules) > 1:
+                    nq = str(name_q).strip().lower()
+
+                    def _match_rank(mol):
+                        pref = (mol.get("pref_name") or "").strip().lower()
+                        if pref == nq:
+                            return 0
+                        synonyms = mol.get("molecule_synonyms") or []
+                        for syn in synonyms:
+                            if (
+                                isinstance(syn, dict)
+                                and (syn.get("molecule_synonym") or "").strip().lower()
+                                == nq
+                            ):
+                                return 1
+                        return 2
+
+                    top_before = molecules[0].get("molecule_chembl_id")
+                    molecules.sort(key=_match_rank)
+                    if (
+                        molecules[0].get("molecule_chembl_id") != top_before
+                        and _match_rank(molecules[0]) < 2
+                    ):
+                        response_data.setdefault("metadata", {})["reordered"] = (
+                            f"Results reordered so exact name matches for '{name_q}' "
+                            "appear first; ChEMBL's native order is ascending "
+                            "molecule_chembl_id, which can rank a metabolite or salt "
+                            "form above the named drug."
+                        )
+
             # ChEMBL_get_drug_mechanisms: /mechanism.json indexes records under
             # the PARENT molecule. A caller who passes a salt/child id -- exactly
             # what ChEMBL_search_drugs returns (e.g. dolutegravir CHEMBL1213165,

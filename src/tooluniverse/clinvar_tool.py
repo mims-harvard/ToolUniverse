@@ -337,6 +337,58 @@ class ClinVarRESTTool(BaseTool):
             ],
         }
 
+    def _extract_genomic_locations(self, vdata: Dict[str, Any]) -> list:
+        """Surface per-assembly genomic coordinates (chr/start/stop/ref/alt).
+
+        Feature-DecC-1: NCBI esummary leaves the per-assembly ``ref``/``alt``
+        of each ``variation_loc`` empty for many variants, even though the
+        alleles are known and present in the sibling ``canonical_spdi`` field
+        (e.g. ``NC_000023.11:154031430:G:A``). A caller reading the obvious
+        location fields got blank alleles and had to parse SPDI by hand. The
+        canonical SPDI is expressed on GRCh38, so backfill the GRCh38 block's
+        empty alleles from it; other assemblies keep whatever NCBI gave.
+        """
+        locations: list = []
+        for vset in vdata.get("variation_set") or []:
+            if not isinstance(vset, dict):
+                continue
+            spdi = vset.get("canonical_spdi") or ""
+            spdi_ref = spdi_alt = None
+            spdi_parts = spdi.split(":")
+            if len(spdi_parts) == 4:
+                # SPDI is accession:position:deleted(ref):inserted(alt)
+                spdi_ref, spdi_alt = spdi_parts[2], spdi_parts[3]
+            for loc in vset.get("variation_loc") or []:
+                if not isinstance(loc, dict):
+                    continue
+                if not (loc.get("chr") or loc.get("start")):
+                    continue
+                assembly = loc.get("assembly_name") or ""
+                ref = loc.get("ref") or ""
+                alt = loc.get("alt") or ""
+                backfilled = False
+                if (
+                    not ref
+                    and not alt
+                    and assembly == "GRCh38"
+                    and spdi_ref is not None
+                ):
+                    ref, alt = spdi_ref, spdi_alt
+                    backfilled = True
+                entry = {
+                    "assembly": assembly,
+                    "chr": loc.get("chr", ""),
+                    "start": loc.get("start", ""),
+                    "stop": loc.get("stop", ""),
+                    "ref": ref,
+                    "alt": alt,
+                    "status": loc.get("status", ""),
+                }
+                if backfilled:
+                    entry["alleles_source"] = "canonical_spdi"
+                locations.append(entry)
+        return locations
+
     def _fetch_variant(self, variant_id: str) -> Dict[str, Any]:
         """Fetch a single variant by ID via esummary. Returns (variant_data, error_result) tuple-style dict.
 
@@ -1088,6 +1140,7 @@ class ClinVarGetVariantDetails(ClinVarRESTTool):
             "location": variant_data.get("variation_set", [{}])[0]
             .get("variation_loc", [{}])[0]
             .get("band", ""),
+            "genomic_locations": self._extract_genomic_locations(variant_data),
             "variation_name": variant_data.get("variation_set", [{}])[0].get(
                 "variation_name", ""
             ),

@@ -282,6 +282,47 @@
               "type": "string",
               "description": "Cytogenetic band of the variant's first variation location"
             },
+            "genomic_locations": {
+              "type": "array",
+              "description": "Per-assembly genomic coordinates for the variant. NCBI esummary often leaves the per-assembly ref/alt empty even when the alleles are known; the GRCh38 block's empty alleles are backfilled from the canonical SPDI, and alleles_source=='canonical_spdi' marks when that happened.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "assembly": {
+                    "type": "string",
+                    "description": "Assembly name, e.g. 'GRCh38' or 'GRCh37'."
+                  },
+                  "chr": {
+                    "type": "string",
+                    "description": "Chromosome, e.g. 'X'."
+                  },
+                  "start": {
+                    "type": "string",
+                    "description": "1-based start position on the assembly."
+                  },
+                  "stop": {
+                    "type": "string",
+                    "description": "1-based stop position on the assembly."
+                  },
+                  "ref": {
+                    "type": "string",
+                    "description": "Reference allele. Backfilled from canonical_spdi for GRCh38 when NCBI left it blank."
+                  },
+                  "alt": {
+                    "type": "string",
+                    "description": "Alternate allele. Backfilled from canonical_spdi for GRCh38 when NCBI left it blank."
+                  },
+                  "status": {
+                    "type": "string",
+                    "description": "Whether this assembly mapping is 'current' or 'previous'."
+                  },
+                  "alleles_source": {
+                    "type": "string",
+                    "description": "Present and equal to 'canonical_spdi' when ref/alt were backfilled from the SPDI because the per-assembly fields were empty."
+                  }
+                }
+              }
+            },
             "variation_name": {
               "type": "string",
               "description": "HGVS-style variation name (e.g. NM_000059.4(BRCA2):c.1234A>G)"
