@@ -515,11 +515,24 @@
           "sex": {
             "type": "string"
           },
+          "gender_based": {
+            "type": "boolean"
+          },
+          "gender_description": {
+            "type": "string"
+          },
           "minimum_age": {
             "type": "string"
           },
           "maximum_age": {
             "type": "string"
+          },
+          "study_population": {
+            "type": "string"
+          },
+          "sampling_method": {
+            "type": "string",
+            "description": "Observational studies only: PROBABILITY_SAMPLE or NON_PROBABILITY_SAMPLE."
           }
         }
       }
@@ -580,11 +593,52 @@
                 "facility": {
                   "type": "string"
                 },
+                "status": {
+                  "type": "string"
+                },
                 "city": {
+                  "type": "string"
+                },
+                "state": {
+                  "type": "string"
+                },
+                "zip": {
                   "type": "string"
                 },
                 "country": {
                   "type": "string"
+                },
+                "contacts": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "role": {
+                        "type": "string"
+                      },
+                      "phone": {
+                        "type": "string"
+                      },
+                      "email": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "description": "Site recruitment contacts (name, role, phone, email); populated for recruiting trials."
+                },
+                "geoPoint": {
+                  "type": "object",
+                  "properties": {
+                    "lat": {
+                      "type": "number"
+                    },
+                    "lon": {
+                      "type": "number"
+                    }
+                  }
                 }
               }
             }
@@ -655,10 +709,48 @@
                 "measure": {
                   "type": "string"
                 },
+                "description": {
+                  "type": "string"
+                },
                 "timeFrame": {
                   "type": "string"
                 }
               }
+            }
+          },
+          "secondary_outcomes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "measure": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "timeFrame": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "other_outcomes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "measure": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "timeFrame": {
+                  "type": "string"
+                }
+              },
+              "description": "Pre-specified outcome measures that are neither primary nor secondary; returned when outcome_measures is 'all'."
             }
           }
         }
