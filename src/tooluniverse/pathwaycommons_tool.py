@@ -301,6 +301,29 @@ class PathwayCommonsTool(BaseTool):
         participants = self._traverse(
             uri, "Pathway/pathwayComponent/participant/displayName"
         )
+        # The tool's description promises "processes (interactions, catalysis,
+        # controls)", but the handler returned only sub-pathways and a flat
+        # participant list -- the processes themselves were never fetched. The
+        # non-Pathway pathwayComponents are the processes; restricting to the
+        # BioPAX Interaction superclass picks up every subtype (Biochemical
+        # Reaction, Transport, Catalysis, Control, TemplateReaction, ...).
+        # Confirmed live for R-HSA-70171: 15 named reactions such as
+        # "2-Phospho-D-glycerate <=> Phosphoenolpyruvate + H2O".
+        processes = self._traverse(
+            uri, "Pathway/pathwayComponent:Interaction/displayName"
+        )
+        # Pathway/xref carries the cross-references back to the source
+        # databases (e.g. reactome:R-HSA-70171, go:GO:0061621) and the
+        # literature (pubmed:...). This is the join key a caller needs to map
+        # an opaque Pathway Commons URI back to its native identifier -- the
+        # whole point of an integrative resource -- and it was dropped
+        # entirely. It must NOT be reconstructed by zipping Pathway/xref/db
+        # against Pathway/xref/id: confirmed live those two lists come back in
+        # different orders (R-HSA-9634600 gives db=[pubmed,reactome,go] but
+        # id=[7574501, GO:1904538, R-HSA-9634600]), so a positional pairing
+        # attaches the GO id to the reactome db. Resolve each xref object on
+        # its own so db and id can never be mismatched.
+        xref_uris = self._traverse(uri, "Pathway/xref")
 
         if name is None:
             return {
@@ -326,6 +349,25 @@ class PathwayCommonsTool(BaseTool):
                 return []
             return values
 
+        # Resolve each cross-reference as its own object so db and id stay
+        # paired. Pathway-level xref sets are small (0-3 on the pathways
+        # checked); cap the resolution so an unusually large set cannot turn
+        # one call into hundreds, and disclose when the cap is hit.
+        cross_references = []
+        cross_references_truncated = False
+        if xref_uris is None:
+            fetch_failures.append("cross_references")
+        else:
+            xref_cap = 50
+            for xref_uri in xref_uris[:xref_cap]:
+                db_values = self._traverse(xref_uri, "Xref/db")
+                id_values = self._traverse(xref_uri, "Xref/id")
+                db = db_values[0] if db_values else None
+                xref_id = id_values[0] if id_values else None
+                if db or xref_id:
+                    cross_references.append({"db": db, "id": xref_id})
+            cross_references_truncated = len(xref_uris) > xref_cap
+
         result = {
             "pathway": {
                 "uri": uri,
@@ -335,14 +377,20 @@ class PathwayCommonsTool(BaseTool):
                 "data_source": _scalar(data_source, "data_source"),
             },
             "sub_pathways": _list(sub_pathways, "sub_pathways"),
+            "processes": _list(processes, "processes"),
             "participants": _list(participants, "participants"),
+            "cross_references": cross_references,
         }
 
         metadata = {
             "uri": uri,
             "sub_pathway_count": len(result["sub_pathways"]),
+            "process_count": len(result["processes"]),
             "participant_count": len(result["participants"]),
+            "cross_reference_count": len(cross_references),
         }
+        if cross_references_truncated:
+            metadata["cross_references_truncated"] = True
         if fetch_failures:
             metadata["fetch_failures"] = fetch_failures
 
