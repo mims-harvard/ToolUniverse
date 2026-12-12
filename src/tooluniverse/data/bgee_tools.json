@@ -258,13 +258,13 @@
                 },
                 "description": "Data types supporting expression call"
               },
-              "fdr": {
+              "p_value": {
                 "type": [
                   "string",
                   "number",
                   "null"
                 ],
-                "description": "False-discovery rate of the expression call, as the string Bgee sends (e.g. '<= 1.00e-14'). This is the statistic behind expression_state and quality."
+                "description": "FDR-corrected p-value of the expression call, as the string Bgee sends under `pValue` (e.g. '1.69e-4'). This is the statistic behind expression_state and quality."
               },
               "cluster_index": {
                 "type": [
