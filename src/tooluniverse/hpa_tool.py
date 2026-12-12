@@ -2458,69 +2458,93 @@ class HPAGetGenePageDetailsTool(HPAXmlApiTool):
         return images
 
     def _extract_if_images(self, root: ET.Element) -> List[Dict[str, Any]]:
-        """Extract subcellular immunofluorescence (IF) images based on actual HPA XML structure"""
+        """Extract subcellular immunofluorescence (IF) images from HPA XML.
+
+        HPA moved immunofluorescence out of the old `<subcellularExpression>`
+        element -- which no longer exists in the XML -- into
+        `<cellExpression technology="ICC/IF">`. The previous selector therefore
+        matched nothing and `if_images` came back empty for every gene, for a
+        tool whose description promises "subcellular immunofluorescence" images
+        (TP53 has 5 selected IF images, EGFR 10). Read the selected ICC/IF
+        images from their current home: each carries an `imageUrl` and, on most,
+        HPA's own caption in the `description` attribute, and the block's curated
+        main/additional locations say what the staining shows.
+        """
         images = []
 
-        # Look for subcellular expression data (IF images are typically in subcellular sections)
-        for subcell_expr in root.findall(".//subcellularExpression"):
-            # Extract subcellular location images
-            for image_elem in subcell_expr.findall(".//image"):
-                image_type = image_elem.get("imageType", "")
-                if image_type == "selected":
-                    location_elem = image_elem.find("location")
-                    image_url_elem = image_elem.find("imageUrl")
+        for cell_expr in root.findall(".//cellExpression"):
+            if cell_expr.get("technology") != "ICC/IF":
+                continue
 
-                    if location_elem is not None and image_url_elem is not None:
-                        location_name = location_elem.text or ""
-                        image_url = image_url_elem.text or ""
+            # The curated main/additional locations annotated for this ICC/IF
+            # block (the per-sample `<data><location>` repeats carry no status).
+            locations = []
+            for loc in cell_expr.findall(".//data/location"):
+                name = (loc.text or "").strip()
+                if loc.get("status") and name and name not in locations:
+                    locations.append(name)
 
-                        images.append(
-                            {
-                                "image_type": "Immunofluorescence",
-                                "subcellular_location": location_name,
-                                "image_url": image_url,
-                                "selected": True,
-                            }
-                        )
+            for image_elem in cell_expr.findall(".//image"):
+                if image_elem.get("imageType") != "selected":
+                    continue
+                image_url_elem = image_elem.find("imageUrl")
+                image_url = (
+                    (image_url_elem.text or "").strip()
+                    if image_url_elem is not None
+                    else ""
+                )
+                if not image_url:
+                    continue
+                images.append(
+                    {
+                        "image_type": "Immunofluorescence",
+                        "subcellular_location": "; ".join(locations),
+                        "image_url": image_url,
+                        "description": image_elem.get("description", ""),
+                        "selected": True,
+                    }
+                )
 
         return images
 
     def _extract_antibodies(self, root: ET.Element) -> List[Dict[str, Any]]:
-        """Extract antibody information from actual HPA XML structure"""
-        antibodies_data = []
+        """Extract the gene's validated HPA antibody records from the XML.
 
-        # Look for antibody references in various expression sections
-        antibody_ids = set()
+        The gene's antibodies are `<antibody id=...>` children of `<entry>`,
+        each carrying HPA's accession, clonality (mAb/pAb), the atlas release
+        version and date it first appeared in, and -- for some -- an RRID. The
+        previous scan looked for an "antibody" attribute inside
+        `<tissueExpression>`, found none (HPA uses no such attribute), and fell
+        back to a single fabricated record:
+        `{"antibody_id": "HPA_antibody", "applications": ["IHC", "IF"],
+        "validation_status": "Available"}`. Both the applications list and the
+        validation status were invented here -- HPA reports neither in this
+        field -- so every call to this "antibody data" tool returned one
+        made-up antibody and dropped the real ones (TP53 has 6, EGFR 17). Read
+        the real records and report only what HPA actually states.
+        """
+        antibodies_data: List[Dict[str, Any]] = []
+        entry = root.find(".//entry")
+        if entry is None:
+            return antibodies_data
 
-        # Look for antibody references in tissue expression
-        for tissue_expr in root.findall(".//tissueExpression"):
-            for elem in tissue_expr.iter():
-                if "antibody" in elem.tag.lower() or elem.get("antibody"):
-                    antibody_id = elem.get("antibody") or elem.text
-                    if antibody_id:
-                        antibody_ids.add(antibody_id)
-
-        # Create basic antibody info for found IDs
-        for antibody_id in antibody_ids:
-            antibodies_data.append(
-                {
-                    "antibody_id": antibody_id,
-                    "source": "HPA",
-                    "applications": ["IHC", "IF"],
-                    "validation_status": "Available",
-                }
-            )
-
-        # If no specific antibody IDs found, create a placeholder
-        if not antibodies_data:
-            antibodies_data.append(
-                {
-                    "antibody_id": "HPA_antibody",
-                    "source": "HPA",
-                    "applications": ["IHC", "IF"],
-                    "validation_status": "Available",
-                }
-            )
+        seen = set()
+        for ab in entry.findall("antibody"):
+            antibody_id = ab.get("id")
+            if not antibody_id or antibody_id in seen:
+                continue
+            seen.add(antibody_id)
+            record = {"antibody_id": antibody_id, "source": "HPA"}
+            for attr, key in (
+                ("clonality", "clonality"),
+                ("releaseVersion", "release_version"),
+                ("releaseDate", "release_date"),
+                ("RRID", "rrid"),
+            ):
+                value = ab.get(attr)
+                if value:
+                    record[key] = value
+            antibodies_data.append(record)
 
         return antibodies_data
 
@@ -2547,13 +2571,41 @@ class HPAGetGenePageDetailsTool(HPAXmlApiTool):
             if tissue_summary_elem is not None:
                 summary["tissue_expression_summary"] = tissue_summary_elem.text or ""
 
-        # Extract subcellular expression summary
-        subcell_expr_elem = root.find(".//subcellularExpression")
-        if subcell_expr_elem is not None:
-            subcell_summary_elem = subcell_expr_elem.find("summary")
-            if subcell_summary_elem is not None:
-                summary["subcellular_expression_summary"] = (
+        # Extract subcellular (ICC/IF) summary and the curated locations.
+        # HPA retired `<subcellularExpression>`; this data now lives under
+        # `<cellExpression technology="ICC/IF">`, so the old selector left
+        # `subcellular_expression_summary` blank and `subcellular_location`
+        # empty on every gene -- while HPA plainly publishes both (TP53:
+        # nucleoplasm/vesicles/cytosol). Read them from their current home.
+        seen_locations = set()
+        for cell_expr in root.findall(".//cellExpression"):
+            if cell_expr.get("technology") != "ICC/IF":
+                continue
+            if not summary["subcellular_expression_summary"]:
+                subcell_summary_elem = cell_expr.find("summary")
+                if subcell_summary_elem is not None and (
                     subcell_summary_elem.text or ""
+                ).strip():
+                    summary["subcellular_expression_summary"] = (
+                        subcell_summary_elem.text.strip()
+                    )
+            for loc in cell_expr.findall(".//data/location"):
+                status = loc.get("status")
+                name = (loc.text or "").strip()
+                # Only the curated main/additional annotations carry a status;
+                # the per-image/per-sample repeats do not and are skipped.
+                if not status or not name:
+                    continue
+                key = (name, status)
+                if key in seen_locations:
+                    continue
+                seen_locations.add(key)
+                summary["subcellular_location"].append(
+                    {
+                        "location": name,
+                        "status": status,
+                        "go_id": loc.get("GOId", ""),
+                    }
                 )
 
         return summary

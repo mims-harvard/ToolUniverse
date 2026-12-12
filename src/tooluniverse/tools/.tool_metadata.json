@@ -1044,7 +1044,7 @@
   "HPA_get_biological_processes_by_gene": "3ff29fa4acbb1180151b1f7200a52bbb",
   "HPA_get_cancer_prognostics_by_gene": "91002006cc9d7af1ef9b66606918acc5",
   "HPA_get_comparative_expression_by_gene_and_cellline": "a52c7b5defdd4b3722cb244792b7e48b",
-  "HPA_get_comprehensive_gene_details_by_ensembl_id": "8f26fca3e5cc439d91f877f1cb6daabc",
+  "HPA_get_comprehensive_gene_details_by_ensembl_id": "93122c120d68cc18022a198ef675b549",
   "HPA_get_contextual_biological_process_analysis": "ee5fc021d84366c973ef6166116788ec",
   "HPA_get_disease_expression_by_gene_tissue_disease": "3d9894edd8e626910b6ef1a170b4e302",
   "HPA_get_gene_basic_info_by_ensembl_id": "7df713393bd8a341cfab656a3025243a",
