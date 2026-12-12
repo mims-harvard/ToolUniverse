@@ -66,6 +66,11 @@ def _annotation_row(ann: dict) -> dict:
         "prefix": ann.get("prefix"),
         "postfix": ann.get("postfix"),
         "type": ann.get("type", ""),
+        # The sub-type of the annotation. For an "Accession Numbers" entry this
+        # is the database the accession belongs to (e.g. "NCT" for
+        # ClinicalTrials.gov, "GEO", "ENA", "UniProt"), which is the substance
+        # of the annotation and was dropped before.
+        "sub_type": ann.get("subType"),
         # Which part of the article the term was found in, as an IAO term:
         # Title, Abstract, Introduction, Methods, Results, Table, Figure or
         # "Supplementary material".
