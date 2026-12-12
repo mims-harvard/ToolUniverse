@@ -1248,7 +1248,7 @@
   },
   {
     "name": "OpenTargets_get_variant_transcript_consequences",
-    "description": "Retrieve per-transcript consequences for a variant (chrom_pos_ref_alt) from OpenTargets. Returns one record per affected transcript with transcriptId, the target gene, aminoAcidChange (when coding), consequenceScore, impact (HIGH/MODERATE/LOW/MODIFIER), and whether it is the canonical/distance transcript. Use to see how a variant affects each transcript/isoform.",
+    "description": "Retrieve per-transcript consequences for a variant (chrom_pos_ref_alt) from OpenTargets. Returns one record per affected transcript with transcriptId, the target gene, aminoAcidChange and codons (when coding), uniprotAccessions, consequenceScore, impact (HIGH/MODERATE/LOW/MODIFIER), the SIFT/PolyPhen/LOFTEE predictions, distance from the transcript start and footprint, and whether it is the canonical transcript. Use to see how a variant affects each transcript/isoform.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -1261,7 +1261,7 @@
         "variantId"
       ]
     },
-    "query_schema": "\nquery variantTranscriptConsequences($variantId: String!) {\n  variant(variantId: $variantId) {\n    id\n    rsIds\n    transcriptConsequences {\n      transcriptId\n      target { id approvedSymbol }\n      aminoAcidChange\n      consequenceScore\n      impact\n      isEnsemblCanonical\n      variantConsequences { id label }\n    }\n  }\n}\n",
+    "query_schema": "\nquery variantTranscriptConsequences($variantId: String!) {\n  variant(variantId: $variantId) {\n    id\n    rsIds\n    transcriptConsequences {\n      transcriptId\n      target { id approvedSymbol }\n      aminoAcidChange\n      codons\n      uniprotAccessions\n      consequenceScore\n      impact\n      siftPrediction\n      polyphenPrediction\n      lofteePrediction\n      distanceFromTss\n      distanceFromFootprint\n      isEnsemblCanonical\n      variantConsequences { id label }\n    }\n  }\n}\n",
     "label": [
       "Variant",
       "Transcript Consequences",
@@ -1317,6 +1317,58 @@
                           "null"
                         ]
                       },
+                      "codons": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "Reference/alternate codon for a coding consequence, e.g. 'Cgc/Tgc'. Null when the consequence is non-coding."
+                      },
+                      "uniprotAccessions": {
+                        "type": [
+                          "array",
+                          "null"
+                        ],
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "UniProt accessions for the protein the transcript encodes, e.g. ['P02649']. The protein-level handle for the consequence."
+                      },
+                      "siftPrediction": {
+                        "type": [
+                          "number",
+                          "null"
+                        ],
+                        "description": "SIFT score for a missense consequence (lower is more damaging). Null where SIFT did not score this transcript."
+                      },
+                      "polyphenPrediction": {
+                        "type": [
+                          "number",
+                          "null"
+                        ],
+                        "description": "PolyPhen score for a missense consequence (higher is more damaging). Null where PolyPhen did not score this transcript."
+                      },
+                      "lofteePrediction": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "LOFTEE loss-of-function confidence for a LoF consequence, 'HC' (high confidence) or 'LC' (low confidence). The difference between a called LoF and a flagged one."
+                      },
+                      "distanceFromTss": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ],
+                        "description": "Distance in bases from the transcript's start site; the 'distance transcript' the description refers to."
+                      },
+                      "distanceFromFootprint": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ],
+                        "description": "Distance in bases from the transcript's footprint (exons plus regulatory region)."
+                      },
                       "isEnsemblCanonical": {
                         "type": [
                           "boolean",
@@ -1367,7 +1419,7 @@
   },
   {
     "name": "OpenTargets_get_variant_pharmacogenomics",
-    "description": "Retrieve variant-level pharmacogenomics (PGx) annotations for a variant (chrom_pos_ref_alt) from OpenTargets (PharmGKB-derived). Returns one record per PGx association with the drug(s), phenotypeText (clinical effect), evidenceLevel (PharmGKB 1A-4), genotypeAnnotationText, phenotype/PGx category, and source. Use to find drug-response associations for a variant.",
+    "description": "Retrieve variant-level pharmacogenomics (PGx) annotations for a variant (chrom_pos_ref_alt) from OpenTargets (PharmGKB/ClinPGx-derived). Returns one record per PGx association with the drug(s), the gene the annotation is about (target), the genotype or haplotype it applies to, phenotypeText (clinical effect), evidenceLevel (PharmGKB 1A-4), genotypeAnnotationText, phenotype/PGx category, the functional consequence, the supporting PubMed literature and the source clinical-annotation id. Use to find drug-response associations for a variant.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -1380,7 +1432,7 @@
         "variantId"
       ]
     },
-    "query_schema": "\nquery variantPharmacogenomics($variantId: String!) {\n  variant(variantId: $variantId) {\n    id\n    rsIds\n    pharmacogenomics {\n      drugs { drugFromSource drugId }\n      phenotypeText\n      genotypeAnnotationText\n      evidenceLevel\n      pgxCategory\n      phenotypeFromSourceId\n      datasourceId\n    }\n  }\n}\n",
+    "query_schema": "\nquery variantPharmacogenomics($variantId: String!) {\n  variant(variantId: $variantId) {\n    id\n    rsIds\n    pharmacogenomics {\n      drugs { drugFromSource drugId }\n      genotype\n      genotypeId\n      genotypeAnnotationText\n      phenotypeText\n      phenotypeFromSourceId\n      pgxCategory\n      evidenceLevel\n      literature\n      studyId\n      datasourceId\n      datatypeId\n      haplotypeId\n      haplotypeFromSourceId\n      variantRsId\n      targetFromSourceId\n      isDirectTarget\n      variantFunctionalConsequenceId\n      variantFunctionalConsequence { id label }\n      target { id approvedSymbol }\n    }\n  }\n}\n",
     "label": [
       "Variant",
       "Pharmacogenomics",
@@ -1419,7 +1471,27 @@
                       "drugs": {
                         "type": "array"
                       },
+                      "genotype": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "The genotype the annotation applies to, e.g. 'CT'. genotypeAnnotationText describes the effect FOR THIS genotype, so without it the clinical text cannot be keyed to a patient's call."
+                      },
+                      "genotypeId": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "Structured identifier of the genotype, e.g. '19_44908822_C_C,T'."
+                      },
                       "phenotypeText": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "phenotypeFromSourceId": {
                         "type": [
                           "string",
                           "null"
@@ -1436,6 +1508,86 @@
                           "string",
                           "null"
                         ]
+                      },
+                      "literature": {
+                        "type": [
+                          "array",
+                          "null"
+                        ],
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "PubMed ids supporting the annotation, e.g. ['12042669']. The provenance needed to cite the PGx association."
+                      },
+                      "studyId": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "Source clinical-annotation accession (PharmGKB/ClinPGx), the key to the full annotation record."
+                      },
+                      "datatypeId": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "Annotation type, e.g. 'clinical_annotation'."
+                      },
+                      "haplotypeId": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "Star-allele / haplotype identifier when the annotation is keyed on a haplotype rather than a single genotype."
+                      },
+                      "haplotypeFromSourceId": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "Source haplotype label, e.g. a '*' allele."
+                      },
+                      "variantRsId": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "The rsID the source reported the annotation against."
+                      },
+                      "targetFromSourceId": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "Ensembl id of the gene the annotation is about, as reported by the source."
+                      },
+                      "isDirectTarget": {
+                        "type": [
+                          "boolean",
+                          "null"
+                        ],
+                        "description": "Whether the gene is a direct target of the drug, as opposed to a metabolising or transporter gene."
+                      },
+                      "variantFunctionalConsequenceId": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "Sequence Ontology id of the variant's functional consequence, e.g. 'SO_0001583'."
+                      },
+                      "variantFunctionalConsequence": {
+                        "type": [
+                          "object",
+                          "null"
+                        ],
+                        "description": "The functional consequence with its Sequence Ontology id and label, e.g. {'id': 'SO:0001583', 'label': 'missense_variant'}."
+                      },
+                      "target": {
+                        "type": [
+                          "object",
+                          "null"
+                        ],
+                        "description": "The gene the PGx annotation is about, with its Ensembl id and approvedSymbol (e.g. SLCO1B1, CYP2C19). The readable gene name the annotation would otherwise not carry."
                       },
                       "datasourceId": {
                         "type": [
