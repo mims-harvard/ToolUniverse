@@ -8,6 +8,7 @@ This file allows lazy loading to work in frozen environments where source files 
 STATIC_LAZY_REGISTRY = {
     "ADAStandardsTool": "clinical_society_tools",
     "ADMETAITool": "admetai_tool",
+    "AFLOWTool": "aflow_tool",
     "AFNDTool": "afnd_tool",
     "AHAACCGuidelineTool": "clinical_society_tools",
     "AIRRDataCommonsTool": "airr_adc_tool",

@@ -12,6 +12,8 @@
   "ADMETAI_predict_solubility_lipophilicity_hydration": "d4100b75f8708a7192c4af3d09c974ce",
   "ADMETAI_predict_stress_response": "03dd18f1f8e8cf84ed69dbe32325cb95",
   "ADMETAI_predict_toxicity": "e41a6742a4b5303072949646f9f5c623",
+  "AFLOW_get_material": "5c7bb8d01f61d97dc26b48345564e269",
+  "AFLOW_search_materials": "812242f8f04627c8a6c1fd1f760d0fc0",
   "AFND_search_hla_allele_frequencies": "84d27d41a0b6f3dd641300adf4e29d5e",
   "AHA_ACC_get_guideline": "25c40a041fc9f16f5adac3d30478ea07",
   "AHA_ACC_search_guidelines": "493f2dfc8d0698b44f213f5128b396cf",

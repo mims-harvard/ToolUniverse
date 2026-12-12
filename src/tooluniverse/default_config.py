@@ -1345,6 +1345,8 @@ default_tool_files = {
     # Space - ISS position/crew tracker and sunrise/sunset times (Open Notify API)
     # COD - Crystallography Open Database for 500K+ crystal structures
     "cod_crystal": os.path.join(current_dir, "data", "cod_crystal_tools.json"),
+    # AFLOW - DFT-computed inorganic materials properties (aflowlib.org)
+    "aflow": os.path.join(current_dir, "data", "aflow_tools.json"),
     # HuggingFace Hub - ML model/dataset search and metadata (500K+ models)
     "huggingface": os.path.join(current_dir, "data", "huggingface_tools.json"),
     # OpenML - Open machine learning benchmark datasets and tasks

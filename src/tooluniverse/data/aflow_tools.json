@@ -1,0 +1,161 @@
+[
+  {
+    "name": "AFLOW_search_materials",
+    "type": "AFLOWTool",
+    "description": "Screen AFLOW's DFT-computed inorganic materials (3.5M+ compounds) by chemical system and property filters via the keyless AFLUX API. Give 'elements' (symbols that must all be present); optionally constrain nspecies (exact element count), spacegroup (1-230), band_gap_min/max (Egap, eV) and formation_energy_min/max (enthalpy_formation_atom, eV/atom; more negative = more favorable), and restrict to a catalog (icsd for experimentally reported structures). Returns per-match computed properties (formation enthalpy, band gap + type, relaxed space group/geometry, density) plus pagination metadata. Example: elements=['Ga','As'], nspecies=2, band_gap_min=0.1 finds semiconducting Ga-As phases.",
+    "parameter": {
+      "type": "object",
+      "required": ["elements"],
+      "properties": {
+        "elements": {
+          "type": "array",
+          "items": {"type": "string"},
+          "description": "Chemical element symbols that must ALL be present in the compound, e.g. ['Fe','O']. A comma-separated string is also accepted."
+        },
+        "nspecies": {
+          "type": ["integer", "null"],
+          "description": "Exact number of distinct elements the compound must contain (>= len(elements)). Set to len(elements) to restrict to that exact chemical system; omit to allow additional elements."
+        },
+        "spacegroup": {
+          "type": ["integer", "null"],
+          "description": "Relaxed space-group number filter (1-230), e.g. 225 (Fm-3m / rock-salt & FCC), 221 (Pm-3m / cubic perovskite)."
+        },
+        "band_gap_min": {
+          "type": ["number", "null"],
+          "description": "Minimum DFT band gap Egap in eV (>=). Use with band_gap_max for a window; e.g. 0.1 excludes metals."
+        },
+        "band_gap_max": {
+          "type": ["number", "null"],
+          "description": "Maximum DFT band gap Egap in eV (<=)."
+        },
+        "formation_energy_min": {
+          "type": ["number", "null"],
+          "description": "Minimum formation enthalpy per atom (enthalpy_formation_atom, eV/atom, >=). Values are typically negative."
+        },
+        "formation_energy_max": {
+          "type": ["number", "null"],
+          "description": "Maximum formation enthalpy per atom (eV/atom, <=). e.g. -0.5 keeps only clearly exothermic compounds."
+        },
+        "catalog": {
+          "type": ["string", "null"],
+          "enum": ["icsd", "lib1", "lib2", "lib3", null],
+          "description": "Restrict to an AFLOW catalog: 'icsd' = structures from the experimental ICSD; 'lib1'/'lib2'/'lib3' = combinatorial prototype libraries (unary/binary/ternary). Omit to search all."
+        },
+        "page": {
+          "type": ["integer", "null"],
+          "description": "1-based page number (default 1). Continue with metadata.next_page while metadata.has_more is true."
+        },
+        "page_size": {
+          "type": ["integer", "null"],
+          "description": "Results per page, 1-100 (default 20)."
+        }
+      }
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["status", "data"],
+          "properties": {
+            "status": {"const": "success"},
+            "count": {"type": "integer", "description": "Number of materials on this page."},
+            "data": {
+              "type": "array",
+              "description": "Matching materials with DFT-computed properties.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "compound": {"type": ["string", "null"], "description": "Reduced compound formula as computed, e.g. 'As1Ga1'."},
+                  "auid": {"type": ["string", "null"], "description": "AFLOW unique identifier, e.g. 'aflow:0055b12545854928'. Pass to AFLOW_get_material."},
+                  "aurl": {"type": ["string", "null"], "description": "AFLOW entry locator, e.g. 'aflowlib.duke.edu:AFLOWDATA/...'. Pass to AFLOW_get_material for the full record."},
+                  "species": {"type": ["array", "null"], "description": "Element symbols present."},
+                  "composition": {"type": ["array", "null"], "description": "Atom counts per species in the cell."},
+                  "stoichiometry": {"type": ["array", "null"], "description": "Normalized stoichiometric fractions per species."},
+                  "nspecies": {"type": ["integer", "null"], "description": "Number of distinct elements."},
+                  "natoms": {"type": ["integer", "null"], "description": "Atoms in the unit cell."},
+                  "spacegroup_relax": {"type": ["integer", "null"], "description": "Space-group number of the DFT-relaxed structure (1-230)."},
+                  "spacegroup_orig": {"type": ["integer", "null"], "description": "Space-group number of the original (pre-relaxation) structure."},
+                  "Pearson_symbol_relax": {"type": ["string", "null"], "description": "Pearson symbol of the relaxed structure, e.g. 'cF8'."},
+                  "Bravais_lattice_relax": {"type": ["string", "null"], "description": "Bravais lattice of the relaxed structure, e.g. 'FCC'."},
+                  "geometry": {"type": ["array", "null"], "description": "Relaxed lattice parameters [a,b,c,alpha,beta,gamma] (Angstrom, degrees)."},
+                  "volume_cell": {"type": ["number", "null"], "description": "Unit-cell volume (Angstrom^3)."},
+                  "volume_atom": {"type": ["number", "null"], "description": "Volume per atom (Angstrom^3)."},
+                  "density": {"type": ["number", "null"], "description": "Mass density (g/cm^3)."},
+                  "Egap": {"type": ["number", "null"], "description": "DFT band gap (eV); 0 for metals (see Egap_type). Null if not computed."},
+                  "Egap_type": {"type": ["string", "null"], "description": "Band-gap character, e.g. 'metal', 'insulator-direct', 'insulator-indirect'."},
+                  "enthalpy_formation_atom": {"type": ["number", "null"], "description": "Formation enthalpy per atom (eV/atom). Negative is thermodynamically favorable."},
+                  "enthalpy_formation_cell": {"type": ["number", "null"], "description": "Formation enthalpy per unit cell (eV)."},
+                  "energy_atom": {"type": ["number", "null"], "description": "Total DFT energy per atom (eV/atom)."},
+                  "energy_cell": {"type": ["number", "null"], "description": "Total DFT energy per unit cell (eV)."},
+                  "valence_cell_std": {"type": ["number", "null"], "description": "Standard valence electron count of the cell."},
+                  "prototype": {"type": ["string", "null"], "description": "AFLOW structure prototype label."},
+                  "dft_type": {"type": ["array", "null"], "description": "DFT method/pseudopotential family, e.g. ['PAW_PBE']."}
+                }
+              }
+            },
+            "metadata": {"type": "object", "description": "Source, echoed AFLUX query, and pagination (page, page_size, returned, has_more, next_page; total_available is null because AFLUX reports no match total)."}
+          }
+        },
+        {
+          "type": "object",
+          "required": ["status", "error"],
+          "properties": {
+            "status": {"const": "error"},
+            "error": {"type": "string"}
+          }
+        }
+      ]
+    },
+    "test_examples": [
+      {"elements": ["Ga", "As"], "nspecies": 2, "band_gap_min": 0.1, "page_size": 3},
+      {"elements": ["Ti", "O"], "nspecies": 2, "catalog": "icsd", "page_size": 3},
+      {"elements": ["Fe", "O"], "page_size": 2}
+    ]
+  },
+  {
+    "name": "AFLOW_get_material",
+    "type": "AFLOWTool",
+    "description": "Fetch the complete AFLOW entry record for one computed material, identified by its aurl or auid (both returned by AFLOW_search_materials). Returns the full keyless aflowlib.json: all DFT-computed properties and provenance, including relaxed and original geometry, per-cell and per-atom energies, formation enthalpy, band gap and type, density, species pseudopotentials and ZVAL, k-point mesh, DFT code/version, stress tensor, and the list of downloadable calculation files. Example: auid='aflow:0055b12545854928' returns the Fe3O3 cubic-perovskite calculation.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "aurl": {
+          "type": ["string", "null"],
+          "description": "AFLOW entry locator from a search row, e.g. 'aflowlib.duke.edu:AFLOWDATA/LIB2_WEB/Fe_pvO/AB_cP6_221_c_d.AB'. Provide this OR auid."
+        },
+        "auid": {
+          "type": ["string", "null"],
+          "description": "AFLOW unique id, e.g. 'aflow:0055b12545854928' (bare 16-hex also accepted). Resolved to its aurl. Provide this OR aurl."
+        }
+      }
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["status", "data"],
+          "properties": {
+            "status": {"const": "success"},
+            "data": {
+              "type": "object",
+              "description": "Complete aflowlib.json record. Every upstream field is preserved; key fields include auid, aurl, compound, prototype, species, species_pp, composition, stoichiometry, geometry, geometry_orig, volume_cell, volume_atom, density, energy_cell, energy_atom, enthalpy_formation_atom, enthalpy_formation_cell, Egap, Egap_type, spacegroup_relax, spacegroup_orig, Pearson_symbol_relax, kpoints, code, dft_type, stress_tensor and files."
+            },
+            "metadata": {"type": "object", "description": "Source, the resolved aurl, and the entry_url fetched."}
+          }
+        },
+        {
+          "type": "object",
+          "required": ["status", "error"],
+          "properties": {
+            "status": {"const": "error"},
+            "error": {"type": "string"}
+          }
+        }
+      ]
+    },
+    "test_examples": [
+      {"auid": "aflow:0055b12545854928"},
+      {"aurl": "aflowlib.duke.edu:AFLOWDATA/LIB2_WEB/Fe_pvO/AB_cP6_221_c_d.AB"}
+    ]
+  }
+]
