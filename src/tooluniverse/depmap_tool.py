@@ -409,19 +409,20 @@ class DepMapTool(BaseTool):
             response.raise_for_status()
             data = response.json()
 
+            # /search/models items carry the same attribute set as /models
+            # list items, so a search hit already holds the model's type,
+            # growth properties, mutational burden, ploidy and data_available
+            # (which assays exist for the line) -- the same row DepMap_get_cell_lines
+            # returns. Reuse that mapping instead of dropping it all and
+            # emitting only id/name, then tag each hit with exact_match.
             query_upper = query.upper()
             cell_lines = []
-            for item in data.get("data", []):
-                names = item.get("attributes", {}).get("names") or []
-                name = names[0] if names else None
-                if name:
-                    cell_lines.append(
-                        {
-                            "model_id": item.get("id"),
-                            "model_name": name,
-                            "exact_match": name.upper() == query_upper,
-                        }
-                    )
+            for row in self._parse_model_list(data):
+                name = row.get("model_name")
+                if not name:
+                    continue
+                row["exact_match"] = name.upper() == query_upper
+                cell_lines.append(row)
             cell_lines.sort(key=lambda c: (not c["exact_match"], c["model_name"]))
 
             return {
