@@ -458,6 +458,45 @@
                   "null"
                 ],
                 "description": "Which source asserts the relationship, e.g. MEDRT"
+              },
+              "relation": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "REVERSE lookups only. DIRECT or INDIRECT membership in the disease class. An INDIRECT drug relates to a DESCENDANT disease class, not the one queried; both kinds otherwise arrive indistinguishable (5 of the 42 may_treat Asthma D001249 ingredients are INDIRECT)."
+              },
+              "source_id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "REVERSE lookups only. The source vocabulary's own id for this member."
+              },
+              "source_name": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "REVERSE lookups only. The source vocabulary's own name for this member."
+              },
+              "source_url": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "REVERSE lookups only. Resolvable URL for this member in the source vocabulary."
+              },
+              "attributes": {
+                "type": "array",
+                "description": "REVERSE lookups only. All nodeAttr name/value pairs for this member as returned by RxClass.",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {"type": ["string", "null"]},
+                    "value": {"type": ["string", "null"]}
+                  }
+                }
               }
             }
           }

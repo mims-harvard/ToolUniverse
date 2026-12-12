@@ -570,12 +570,38 @@ class RxClassTool(BaseTool):
             drugs = []
             for m in members:
                 mc = m.get("minConcept", {}) or {}
+                # classMembers states per member whether the membership is
+                # DIRECT or INDIRECT -- an INDIRECT drug relates to a DESCENDANT
+                # disease class, not the one queried -- plus the source's own id
+                # and a resolvable URL, all in nodeAttr. The forward
+                # get_class_members operation reads these; this reverse
+                # disease-relations branch did not, so a drug that may_treat a
+                # subtype arrived indistinguishable from one that treats the
+                # queried disease. (For MEDRT the relation type itself is the
+                # query filter, echoed in `rela`, not carried per member.)
+                attributes = m.get("nodeAttr")
+                if isinstance(attributes, dict):
+                    attributes = [attributes]
+                attributes = [a for a in (attributes or []) if isinstance(a, dict)]
+                by_name = {
+                    str(a.get("attrName")): a.get("attrValue")
+                    for a in attributes
+                    if a.get("attrName")
+                }
                 drugs.append(
                     {
                         "rxcui": mc.get("rxcui", ""),
                         "name": mc.get("name", ""),
                         "tty": mc.get("tty", ""),
                         "rela": m.get("rela", "") or (rela or ""),
+                        "relation": by_name.get("Relation"),
+                        "source_id": by_name.get("SourceId"),
+                        "source_name": by_name.get("SourceName"),
+                        "source_url": by_name.get("SourceUrl"),
+                        "attributes": [
+                            {"name": a.get("attrName"), "value": a.get("attrValue")}
+                            for a in attributes
+                        ],
                     }
                 )
             return {
