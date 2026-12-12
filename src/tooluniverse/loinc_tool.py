@@ -330,8 +330,12 @@ class LOINCTool(BaseTool):
             "COMMON_TEST_RANK",
         ]
 
+        # sf=LOINC_NUM limits the match to the code itself. A free-text search
+        # for a short code such as "1-8" ranks other codes first (89327-1, a
+        # CD3+CD8+ cell count), so the top row was not the requested code.
         params = {
             "terms": loinc_code,
+            "sf": "LOINC_NUM",
             "df": ",".join(fields),
             "maxList": 1,
         }
@@ -343,14 +347,18 @@ class LOINCTool(BaseTool):
 
         parsed = self._parse_search_results(api_response, fields)
 
-        if parsed.get("count", 0) == 0:
+        matches = [
+            row
+            for row in parsed.get("results", [])
+            if str(row.get("code", "")).upper() == loinc_code.upper()
+        ]
+        if not matches:
             return {
                 "status": "error",
                 "error": f"No details found for LOINC code: {loinc_code}",
             }
 
-        # Return the first (and should be only) result
-        result = parsed["results"][0] if parsed["results"] else {}
+        result = matches[0]
         result["loinc_code"] = loinc_code
         # The row is passed, not just the field list: this operation returns the
         # row itself rather than the envelope, so it recomputes the disclosure
