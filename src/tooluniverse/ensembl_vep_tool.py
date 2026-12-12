@@ -205,48 +205,50 @@ class EnsemblVEPTool(BaseTool):
             },
         }
 
-    def _format_vep_result(self, result: Dict) -> Dict[str, Any]:
-        """Format a VEP result to extract key information."""
-        # Extract most informative transcript consequences
-        transcript_consequences = []
-        for tc in result.get("transcript_consequences", []):
-            formatted = {
-                "gene_symbol": tc.get("gene_symbol"),
-                "gene_id": tc.get("gene_id"),
-                "transcript_id": tc.get("transcript_id"),
-                "biotype": tc.get("biotype"),
-                # The alternate allele this consequence is predicted for. Required to
-                # disambiguate multi-allelic variants, where the same transcript and
-                # protein position yields different (even contradictory) consequences
-                # for different alleles. E.g. rs1815739 (ACTN3, allele_string C/A/T)
-                # is synonymous for A but stop_gained for T on ENST00000502692.
-                "variant_allele": tc.get("variant_allele"),
-                "consequence_terms": tc.get("consequence_terms", []),
-                "impact": tc.get("impact"),
-                "amino_acids": tc.get("amino_acids"),
-                "codons": tc.get("codons"),
-                "protein_start": tc.get("protein_start"),
-                "protein_end": tc.get("protein_end"),
-                "sift_prediction": tc.get("sift_prediction"),
-                "sift_score": tc.get("sift_score"),
-                "polyphen_prediction": tc.get("polyphen_prediction"),
-                "polyphen_score": tc.get("polyphen_score"),
-                "strand": tc.get("strand"),
-            }
-            # Remove None values for cleaner output
-            formatted = {k: v for k, v in formatted.items() if v is not None}
-            transcript_consequences.append(formatted)
+    # Colocated known variants are capped so one dense locus cannot balloon the
+    # response. The cap is disclosed (see colocated_variants_total /
+    # _truncated below); it was formerly a silent slice of 10.
+    COLOCATED_CAP = 25
 
-        # Extract colocated variants (known variants at this position)
-        colocated = []
-        for cv in result.get("colocated_variants", []):
-            colocated.append(
-                {
-                    "id": cv.get("id"),
-                    "allele_string": cv.get("allele_string"),
-                    "frequencies": cv.get("frequencies"),
-                }
-            )
+    def _format_vep_result(self, result: Dict) -> Dict[str, Any]:
+        """Format a VEP result, preserving every field the API returns.
+
+        Both sub-lists were formerly narrowed to a fixed allowlist, which
+        silently dropped fields VEP actually returns:
+
+        - transcript_consequences lost the cDNA/CDS offsets (cdna_start,
+          cdna_end, cds_start, cds_end), hgnc_id and gene_symbol_source, and
+          any flags -- all present on a routine coding variant (verified on
+          rs121913529 / KRAS).
+        - colocated_variants lost clinical significance (clin_sig,
+          clin_sig_allele, clin_sig_ref_allele), phenotype_or_disease, pubmed
+          citations, var_synonyms and the per-variant coordinates -- keeping
+          only id, allele_string and frequencies. clin_sig in particular feeds
+          "is this a known pathogenic/risk variant?" filters, which saw the key
+          absent and returned empty for every call (verified on rs7903146,
+          whose colocated clin_sig is ['risk_factor', 'likely_risk_allele']).
+
+        Each field is now passed through verbatim (null values dropped for
+        compactness), so the wrapper no longer decides which parts of the
+        annotation the caller is allowed to see, and is robust to VEP adding
+        or renaming fields.
+        """
+        # Transcript consequences: pass through every field, dropping only
+        # null values. variant_allele is retained for multi-allelic
+        # disambiguation -- e.g. rs1815739 (ACTN3, allele_string C/A/T) is
+        # synonymous for A but stop_gained for T on ENST00000502692.
+        transcript_consequences = [
+            {k: v for k, v in tc.items() if v is not None}
+            for tc in result.get("transcript_consequences", [])
+        ]
+
+        # Colocated known variants: pass through every field (clin_sig,
+        # phenotype_or_disease, pubmed, var_synonyms, coordinates, ...).
+        colocated_all = result.get("colocated_variants", []) or []
+        colocated = [
+            {k: v for k, v in cv.items() if v is not None}
+            for cv in colocated_all[: self.COLOCATED_CAP]
+        ]
 
         return {
             "input": result.get("input") or result.get("id"),
@@ -258,5 +260,8 @@ class EnsemblVEPTool(BaseTool):
             "allele_string": result.get("allele_string"),
             "most_severe_consequence": result.get("most_severe_consequence"),
             "transcript_consequences": transcript_consequences,
-            "colocated_variants": colocated[:10],  # Limit to avoid huge responses
+            "colocated_variants": colocated,
+            # Disclose the cap so a truncated list is never read as complete.
+            "colocated_variants_total": len(colocated_all),
+            "colocated_variants_truncated": len(colocated_all) > self.COLOCATED_CAP,
         }

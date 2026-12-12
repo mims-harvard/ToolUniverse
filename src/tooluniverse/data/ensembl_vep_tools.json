@@ -197,12 +197,53 @@
                       "null"
                     ],
                     "description": "Start of the affected residue range in the protein, e.g. 640. Measured on 13 of 24 consequences - absent for non-coding ones."
+                  },
+                  "cdna_start": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "description": "Start position of the variant in the transcript cDNA."
+                  },
+                  "cdna_end": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "cds_start": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "description": "Start position of the variant in the coding sequence (CDS)."
+                  },
+                  "cds_end": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "hgnc_id": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "HGNC identifier for the gene, e.g. 'HGNC:6407'."
+                  },
+                  "gene_symbol_source": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Source of the gene symbol, e.g. 'HGNC'."
                   }
                 }
               }
             },
             "colocated_variants": {
               "type": "array",
+              "description": "Known variants reported by VEP at this locus. Every field VEP returns is passed through; the keys below are the common ones, and clinical/phenotype/citation keys appear only when the co-located variant carries them.",
               "items": {
                 "type": "object",
                 "properties": {
@@ -218,15 +259,94 @@
                       "null"
                     ]
                   },
+                  "seq_region_name": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "start": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "end": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "strand": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "clin_sig": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "ClinVar clinical significance terms for the co-located variant, e.g. ['pathogenic'] or ['risk_factor', 'likely_risk_allele']. Formerly dropped, so a 'known pathogenic variant?' filter saw the key absent and returned empty on every call."
+                  },
+                  "clin_sig_allele": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Allele-specific clinical significance assignments."
+                  },
+                  "clin_sig_ref_allele": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "phenotype_or_disease": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "description": "1 if the co-located variant is associated with a phenotype or disease."
+                  },
+                  "pubmed": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "items": {
+                      "type": "integer"
+                    },
+                    "description": "PubMed IDs citing the co-located variant."
+                  },
+                  "var_synonyms": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "description": "Cross-database synonyms (ClinVar, COSMIC, PharmGKB, ...)."
+                  },
                   "frequencies": {
                     "type": [
                       "object",
                       "null"
                     ],
-                    "description": "Population allele frequencies for the co-located variant, keyed by ALLELE, e.g. {'A': {...}}. Measured on 1 of 5 co-located variants. A frequency attached to the wrong allele inverts the interpretation, which is why the level is keyed by allele."
+                    "description": "Population allele frequencies for the co-located variant, keyed by ALLELE, e.g. {'A': {...}}. A frequency attached to the wrong allele inverts the interpretation, which is why the level is keyed by allele."
                   }
                 }
               }
+            },
+            "colocated_variants_total": {
+              "type": "integer",
+              "description": "Number of co-located variants VEP returned before the display cap, so a capped list is never read as the complete set."
+            },
+            "colocated_variants_truncated": {
+              "type": "boolean",
+              "description": "True when colocated_variants_total exceeds the display cap and the list was truncated."
             }
           },
           "not": {
@@ -409,12 +529,64 @@
                       "null"
                     ],
                     "description": "Ensembl transcript the consequence was computed against, e.g. 'ENST00000277945'. A variant has one consequence per transcript - 122 of them on the measured call - and without this they cannot be told apart."
+                  },
+                  "cdna_start": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "description": "Start position of the variant in the transcript cDNA."
+                  },
+                  "cdna_end": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "cds_start": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "description": "Start position of the variant in the coding sequence (CDS)."
+                  },
+                  "cds_end": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "hgnc_id": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "HGNC identifier for the gene, e.g. 'HGNC:6407'."
+                  },
+                  "gene_symbol_source": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Source of the gene symbol, e.g. 'HGNC'."
                   }
                 }
               }
             },
             "colocated_variants": {
-              "type": "array"
+              "type": "array",
+              "description": "Known variants reported by VEP at this locus. Every field VEP returns is passed through verbatim, including clin_sig (ClinVar clinical significance, e.g. ['risk_factor', 'likely_risk_allele'] for rs7903146), clin_sig_allele, phenotype_or_disease, pubmed citations, var_synonyms and per-variant coordinates - all formerly dropped, leaving only id/allele_string/frequencies.",
+              "items": {
+                "type": "object"
+              }
+            },
+            "colocated_variants_total": {
+              "type": "integer",
+              "description": "Number of co-located variants VEP returned before the display cap, so a capped list is never read as the complete set."
+            },
+            "colocated_variants_truncated": {
+              "type": "boolean",
+              "description": "True when colocated_variants_total exceeds the display cap and the list was truncated."
             },
             "strand": {
               "type": [
