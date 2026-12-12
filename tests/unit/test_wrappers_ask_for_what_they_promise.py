@@ -512,3 +512,112 @@ def test_gnomad_populations_handler_surfaces_the_qc_context():
         assert anchor in source, f"populations ancestry row no longer emits {anchor}"
     # variant-level flags
     assert 'variant.get("flags")' in source, "populations drops variant-level flags"
+
+
+# ── Open Targets variant genetics detail tools ──────────────────────────────
+#
+# Two record tools in opentarget_genetics_tools.json returned a fraction of the
+# type they are named after, while a sibling over the same API asked for most
+# of it. Measured live on 2026-12-12 (variant 19_44908822_C_T / rs7412, APOE,
+# and 1_97450058_C_T / rs3918290, DPYD):
+#
+#   OpenTargets_get_variant_pharmacogenomics  asked 7 of 22 Pharmacogenomics
+#       fields; OpenTargets_drug_pharmacogenomics_data over the same type asks
+#       20. The PGx rows carried genotype ("CT"), target ({APOE}), literature
+#       (["12042669"]) and studyId on every one of the 20 rows, and the tool
+#       returned none of them -- so a variant PGx annotation came back without
+#       the genotype it applies to, the gene it is about, or a citation.
+#
+#   OpenTargets_get_variant_transcript_consequences  asked 7 of 15
+#       TranscriptConsequence fields. On rs7412 the dropped codons
+#       ("Cgc/Tgc"), uniprotAccessions (["P02649"]) and distanceFromTss
+#       (-3026) were populated, and on rs3918290 lofteePrediction was "HC" --
+#       the functional-impact detail the tool's own description promises
+#       ("distance transcript", SIFT/PolyPhen/LOFTEE).
+
+OPENTARGETS_VARIANT_SUBSTANCE = [
+    (
+        "OpenTargets_get_variant_pharmacogenomics",
+        "genotype",
+        "the genotype the annotation applies to; genotypeAnnotationText is prose about it",
+    ),
+    (
+        "OpenTargets_get_variant_pharmacogenomics",
+        "target",
+        "the gene the PGx annotation is about (SLCO1B1, CYP2C19, DPYD)",
+    ),
+    (
+        "OpenTargets_get_variant_pharmacogenomics",
+        "literature",
+        "the PubMed ids that are the annotation's provenance",
+    ),
+    (
+        "OpenTargets_get_variant_pharmacogenomics",
+        "studyId",
+        "the source clinical-annotation accession",
+    ),
+    (
+        "OpenTargets_get_variant_pharmacogenomics",
+        "variantFunctionalConsequence",
+        "the Sequence Ontology consequence of the variant",
+    ),
+    (
+        "OpenTargets_get_variant_transcript_consequences",
+        "lofteePrediction",
+        "LOFTEE loss-of-function confidence (HC/LC)",
+    ),
+    (
+        "OpenTargets_get_variant_transcript_consequences",
+        "siftPrediction",
+        "SIFT pathogenicity score for a missense consequence",
+    ),
+    (
+        "OpenTargets_get_variant_transcript_consequences",
+        "polyphenPrediction",
+        "PolyPhen pathogenicity score for a missense consequence",
+    ),
+    (
+        "OpenTargets_get_variant_transcript_consequences",
+        "codons",
+        "the reference/alternate codon of a coding consequence",
+    ),
+    (
+        "OpenTargets_get_variant_transcript_consequences",
+        "uniprotAccessions",
+        "the protein the transcript encodes",
+    ),
+    (
+        "OpenTargets_get_variant_transcript_consequences",
+        "distanceFromTss",
+        "the 'distance transcript' the description names",
+    ),
+]
+
+
+@pytest.mark.parametrize(
+    "tool, field, why",
+    OPENTARGETS_VARIANT_SUBSTANCE,
+    ids=[f"{t.split('_',2)[-1]}:{f}" for t, f, _ in OPENTARGETS_VARIANT_SUBSTANCE],
+)
+def test_opentargets_variant_query_asks_for_the_substance(tool, field, why):
+    """The record tool must ask its API for the field that is its substance."""
+    query = _query(tool)
+    assert re.search(rf"\b{re.escape(field)}\b", query), (
+        f"{tool} does not ask its API for {field!r} -- {why}. The tool would "
+        "answer status: success without it and say nothing about the omission."
+    )
+
+
+@pytest.mark.parametrize(
+    "tool, field, why",
+    OPENTARGETS_VARIANT_SUBSTANCE,
+    ids=[f"{t.split('_',2)[-1]}:{f}" for t, f, _ in OPENTARGETS_VARIANT_SUBSTANCE],
+)
+def test_opentargets_variant_schema_declares_the_substance(tool, field, why):
+    """A query that asks for a field whose schema never declares it only
+    half-exists; the schema is the contract the agent reads."""
+    cfg = _config(tool)
+    variant = cfg["return_schema"]["oneOf"][0]["properties"]["variant"]["properties"]
+    row_type = "pharmacogenomics" if "pharmaco" in tool else "transcriptConsequences"
+    props = variant[row_type]["items"]["properties"]
+    assert field in props, f"{tool} return_schema does not declare {field!r} -- {why}"
