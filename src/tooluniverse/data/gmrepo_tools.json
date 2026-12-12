@@ -50,7 +50,7 @@
   {
     "name": "GMrepo_get_phenotypes",
     "type": "GmrepoTool",
-    "description": "List phenotypes and health conditions with gut microbiome data in the GMrepo database. Returns MeSH disease IDs, sample counts, and species/genus diversity. Results are sorted by valid run count and expose total_matches, has_more, truncated, and next_offset metadata for complete retrieval.",
+    "description": "List phenotypes and health conditions with gut microbiome data in the GMrepo database. Returns MeSH disease IDs, sample counts with the run QC breakdown (all_samples, processed_runs, valid_runs, failed_runs), and species/genus diversity. Results are sorted by valid run count and expose total_matches, has_more, truncated, and next_offset metadata for complete retrieval.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -90,9 +90,12 @@
           "mesh_id": {"type": ["string", "null"]},
           "term": {"type": ["string", "null"]},
           "all_samples": {"type": ["integer", "null"]},
+          "processed_runs": {"type": ["integer", "null"], "description": "Runs GMrepo processed for this phenotype; splits into valid_runs + failed_runs."},
           "valid_runs": {"type": ["integer", "null"]},
+          "failed_runs": {"type": ["integer", "null"], "description": "Processed runs that failed GMrepo's QC."},
           "nr_species": {"type": ["integer", "null"]},
-          "nr_genus": {"type": ["integer", "null"]}
+          "nr_genus": {"type": ["integer", "null"]},
+          "note": {"type": ["string", "null"], "description": "GMrepo's curator note for the phenotype, when present."}
         }
       }
     }

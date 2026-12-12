@@ -200,9 +200,20 @@ class GmrepoTool(BaseTool):
                     "mesh_id": p.get("disease"),
                     "term": p.get("term"),
                     "all_samples": p.get("all_samples"),
+                    # The run QC breakdown GMrepo reports for each phenotype:
+                    # all_samples is partitioned into processed_runs (which
+                    # split into valid_runs + failed_runs). Only all_samples
+                    # and valid_runs were surfaced, so a caller could not tell
+                    # how much of a phenotype's data passed QC -- e.g. Health
+                    # has 83,798 samples, 72,860 processed, 40,948 valid and
+                    # 31,912 failed.
+                    "processed_runs": p.get("processed_runs"),
                     "valid_runs": p.get("valid_runs"),
+                    "failed_runs": p.get("failed_runs"),
                     "nr_species": p.get("nr_species"),
                     "nr_genus": p.get("nr_genus"),
+                    # GMrepo's curator note for the phenotype, when present.
+                    "note": p.get("note"),
                 }
             )
 

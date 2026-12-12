@@ -1416,6 +1416,47 @@ def test_gmrepo_bulk_searches_expose_reachable_offsets(
     assert result["metadata"]["next_offset"] == 4
 
 
+def test_gmrepo_phenotype_rows_carry_the_run_qc_breakdown():
+    """A phenotype's all_samples splits into processed_runs, which splits into
+    valid_runs + failed_runs. The listing surfaced only all_samples and
+    valid_runs, so a caller could not tell how much of a phenotype's data
+    passed QC -- GMrepo sends Health as 83,798 samples, 72,860 processed,
+    40,948 valid and 31,912 failed. processed_runs, failed_runs and the
+    curator note are surfaced here.
+    """
+    tool = GmrepoTool(
+        {"name": "GMrepo_get_phenotypes", "fields": {"endpoint_type": "get_phenotypes"}}
+    )
+    payload = {
+        "code": "200",
+        "phenotypes": [
+            {
+                "id": 119,
+                "disease": "D006262",
+                "term": "Health",
+                "all_samples": 83798,
+                "processed_runs": 72860,
+                "valid_runs": 40948,
+                "failed_runs": 31912,
+                "nr_species": 2593,
+                "nr_genus": 1793,
+                "note": "curated reference set",
+            }
+        ],
+    }
+    with patch(
+        "tooluniverse.gmrepo_tool.requests.post", return_value=_response(payload)
+    ):
+        result = tool.run({"query": "Health"})
+
+    row = result["data"][0]
+    assert row["all_samples"] == 83798
+    assert row["processed_runs"] == 72860
+    assert row["valid_runs"] == 40948
+    assert row["failed_runs"] == 31912
+    assert row["note"] == "curated reference set"
+
+
 def test_mavedb_search_exposes_reachable_offset_after_full_search_response():
     tool = MaveDBTool(
         {"name": "MaveDB_search_score_sets", "fields": {"operation": "search"}}
