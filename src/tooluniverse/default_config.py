@@ -1394,6 +1394,8 @@ default_tool_files = {
     # SpaceX - rocket launches, rockets, launchpads, and crew data
     # USGS Water Services - real-time streamflow, water level, and temperature data
     "usgs_water": os.path.join(current_dir, "data", "usgs_water_tools.json"),
+    # Soil / pedology - ISRIC SoilGrids (global) and USDA SSURGO (US) at a point
+    "soil": os.path.join(current_dir, "data", "soil_tools.json"),
     # Spaceflight News API - 30K+ space news articles from major sites
     # Launch Library 2 - upcoming rocket launches worldwide (all providers)
     # US Census Bureau - population and demographic data (free key required)
