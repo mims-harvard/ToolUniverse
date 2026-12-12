@@ -116,6 +116,18 @@
                 "type": "boolean",
                 "description": "Whether the interaction is inhibitory"
               },
+              "consensus_direction": {
+                "type": "boolean",
+                "description": "Whether multiple databases agree on the interaction direction"
+              },
+              "consensus_stimulation": {
+                "type": "boolean",
+                "description": "Whether multiple databases agree the interaction is stimulatory"
+              },
+              "consensus_inhibition": {
+                "type": "boolean",
+                "description": "Whether multiple databases agree the interaction is inhibitory"
+              },
               "sources": {
                 "type": "array",
                 "items": {
@@ -317,6 +329,10 @@
               "plasma_membrane_transmembrane": {
                 "type": "boolean",
                 "description": "Whether protein is plasma membrane transmembrane"
+              },
+              "plasma_membrane_peripheral": {
+                "type": "boolean",
+                "description": "Whether protein is a peripheral plasma membrane protein"
               },
               "entity_type": {
                 "type": [
