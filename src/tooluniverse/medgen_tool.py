@@ -168,22 +168,29 @@ class MedGenTool(BaseRESTTool):
                 if isinstance(definition_val, dict)
                 else str(definition_val)
             )
+            # Search rows cap the definition at 500 chars to keep the list
+            # compact (the full text is on MedGen_get_condition), but the cut
+            # was silent -- a caller could not tell a 500-char definition from
+            # one that ends there. Disclose it per row.
+            definition_truncated = bool(definition) and len(definition) > 500
 
-            conditions.append(
-                {
-                    "uid": uid,
-                    "concept_id": entry.get("conceptid"),
-                    "title": entry.get("title"),
-                    "definition": definition[:500] if definition else None,
-                    "semantic_type": (
-                        entry.get("semantictype", {}).get("value")
-                        if isinstance(entry.get("semantictype"), dict)
-                        else entry.get("semantictype")
-                    ),
-                    "omim_ids": omim_ids,
-                    "associated_genes": genes,
-                }
-            )
+            condition: dict[str, Any] = {
+                "uid": uid,
+                "concept_id": entry.get("conceptid"),
+                "title": entry.get("title"),
+                "definition": definition[:500] if definition else None,
+                "definition_truncated": definition_truncated,
+                "semantic_type": (
+                    entry.get("semantictype", {}).get("value")
+                    if isinstance(entry.get("semantictype"), dict)
+                    else entry.get("semantictype")
+                ),
+                "omim_ids": omim_ids,
+                "associated_genes": genes,
+            }
+            if definition_truncated:
+                condition["definition_full_length"] = len(definition)
+            conditions.append(condition)
 
         metadata = {
             "query": query,
@@ -272,6 +279,7 @@ class MedGenTool(BaseRESTTool):
         omim_ids = self._extract_omim(concept_meta)
         genes = self._extract_genes(concept_meta)
         synonyms = self._extract_synonyms(concept_meta)
+        cross_references = self._extract_cross_references(concept_meta)
         clinical_features = self._extract_clinical_features_from_meta(concept_meta)
         inheritance = self._extract_inheritance(concept_meta)
 
@@ -286,6 +294,10 @@ class MedGenTool(BaseRESTTool):
                 else entry.get("semantictype")
             ),
             "omim_ids": omim_ids,
+            # Equivalent identifiers in every vocabulary MedGen aggregates
+            # (MeSH, OMIM, SNOMED CT, NCI Thesaurus, Orphanet/ORDO, MONDO,
+            # GeneReviews), keyed by the source abbreviation.
+            "cross_references": cross_references,
             "associated_genes": genes,
             "synonyms": synonyms,
             "synonym_count": len(synonyms),
@@ -391,20 +403,81 @@ class MedGenTool(BaseRESTTool):
         return omim_ids
 
     def _extract_genes(self, concept_meta: str) -> list[dict]:
-        """Extract associated genes from conceptmeta XML."""
+        """Extract associated genes from conceptmeta XML.
+
+        The ``<Gene>`` element carries the gene's chromosome and cytogenetic
+        band as attributes (e.g. CFTR ``chromosome="7" cytogen_loc="7q31.2"``);
+        the previous two-group regex captured only the id and symbol and
+        dropped the location, which is part of what a genetic-condition record
+        is asked for.
+        """
         genes = []
         try:
-            matches = re.findall(
-                r'<Gene gene_id="(\d+)"[^>]*>([^<]+)</Gene>', concept_meta
-            )
+            matches = re.findall(r"<Gene([^>]*)>([^<]+)</Gene>", concept_meta)
             seen = set()
-            for gene_id, gene_name in matches:
-                if gene_name not in seen:
-                    genes.append({"gene_id": gene_id, "symbol": gene_name})
-                    seen.add(gene_name)
+            for attrs, gene_name in matches:
+                attr = dict(re.findall(r'(\w+)="([^"]*)"', attrs))
+                gene_id = attr.get("gene_id")
+                if not gene_id or gene_name in seen:
+                    continue
+                genes.append(
+                    {
+                        "gene_id": gene_id,
+                        "symbol": gene_name,
+                        "chromosome": attr.get("chromosome"),
+                        "cytogenetic_location": attr.get("cytogen_loc"),
+                    }
+                )
+                seen.add(gene_name)
         except Exception:
             pass
         return genes
+
+    def _extract_cross_references(self, concept_meta: str) -> dict:
+        """Group MedGen's source-vocabulary cross-references by database.
+
+        MedGen's whole purpose is to unify one genetic condition across the
+        vocabularies it aggregates. Its ``conceptmeta`` ``<Names>`` block
+        carries, for the concept itself, the equivalent term in each source --
+        MeSH, OMIM, SNOMED CT, NCI Thesaurus, Orphanet (ORDO), MONDO,
+        GeneReviews -- each tagged with that source's own identifier. The
+        synonym extraction flattened all of these into bare strings, discarding
+        which vocabulary each came from and its code, so the SNOMED CT and
+        Orphanet mappings named in this tool's own description never reached
+        the caller.
+
+        The authoritative source identifier is ``SDUI`` (e.g. MeSH 'D008382',
+        Orphanet 'Orphanet_558', MONDO 'MONDO:0007947'); SNOMED CT and NCI omit
+        ``SDUI`` and carry the code in ``SCUI`` ('19346006', 'C34807'). The
+        ``CODE`` attribute holds an internal UMLS atom id for some sources and
+        is not a usable cross-reference. Only the top-level ``<Names>`` block is
+        read: the per-phenotype ``<Name>`` elements inside ``<ClinicalFeature>``
+        describe other concepts and must not be mixed in.
+        """
+        xrefs: dict[str, list[str]] = {}
+        try:
+            names_block = re.search(r"<Names>(.*?)</Names>", concept_meta, re.DOTALL)
+            if not names_block:
+                return xrefs
+            for attrs in re.findall(r"<Name([^>]*)>", names_block.group(1)):
+                attr = dict(re.findall(r'(\w+)="([^"]*)"', attrs))
+                sab = attr.get("SAB")
+                if not sab:
+                    continue
+                code = attr.get("SDUI") or attr.get("SCUI")
+                if not code:
+                    continue
+                # SCUI leaks a shared GTR concept id onto ORDO/MONDO atoms;
+                # those rows carry the real id in SDUI, so a GTR-shaped value is
+                # only ever correct under the GTR source itself.
+                if code.startswith("GTRT") and sab != "GTR":
+                    continue
+                bucket = xrefs.setdefault(sab, [])
+                if code not in bucket:
+                    bucket.append(code)
+        except Exception:
+            pass
+        return xrefs
 
     def _extract_synonyms(self, concept_meta: str) -> list[str]:
         """Extract synonym names from conceptmeta XML."""
@@ -444,7 +517,10 @@ class MedGenTool(BaseRESTTool):
                             "name": name,
                             "cui": cui,
                             "hpo_id": hpo_id,
-                            "definition": definition[:300] if definition else None,
+                            # The HPO definition is a single sentence; the old
+                            # 300-char cap truncated the longer ones mid-word
+                            # with no marker. Returned in full.
+                            "definition": definition if definition else None,
                         }
                     )
                     seen.add(name)

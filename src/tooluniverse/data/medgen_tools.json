@@ -1,7 +1,7 @@
 [
   {
     "name": "MedGen_search_conditions",
-    "description": "Search NCBI MedGen for genetic conditions, diseases, or syndromes by keyword. Use the zero-based start offset and next_start while has_more is true to retrieve all matches. Returns condition names, definitions, OMIM IDs, and associated genes.",
+    "description": "Search NCBI MedGen for genetic conditions, diseases, or syndromes by keyword. Use the zero-based start offset and next_start while has_more is true to retrieve all matches. Returns condition names, definitions (capped at 500 chars in list rows; definition_truncated flags where the full text, available via MedGen_get_condition, was cut), OMIM IDs, and associated genes with their chromosome and cytogenetic location.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -66,6 +66,14 @@
                       "null"
                     ]
                   },
+                  "definition_truncated": {
+                    "type": "boolean",
+                    "description": "True when the definition was cut at 500 chars; the full text is on MedGen_get_condition."
+                  },
+                  "definition_full_length": {
+                    "type": "integer",
+                    "description": "Full character length of the definition, present only when definition_truncated is true."
+                  },
                   "semantic_type": {
                     "type": [
                       "string",
@@ -88,6 +96,18 @@
                         },
                         "symbol": {
                           "type": "string"
+                        },
+                        "chromosome": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "cytogenetic_location": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         }
                       }
                     }
@@ -135,7 +155,7 @@
   },
   {
     "name": "MedGen_get_condition",
-    "description": "Get detailed information about a specific genetic condition from NCBI MedGen by UID or UMLS CUI. Returns the complete synonym and clinical-feature arrays present in MedGen, with explicit synonym_count and clinical_feature_count; no fixed 20/30-item truncation is applied.",
+    "description": "Get detailed information about a specific genetic condition from NCBI MedGen by UID or UMLS CUI. Returns the complete synonym and clinical-feature arrays present in MedGen, with explicit synonym_count and clinical_feature_count; no fixed 20/30-item truncation is applied. The cross_references object maps the condition to every source vocabulary MedGen aggregates (MeSH, OMIM, SNOMED CT, NCI Thesaurus, Orphanet/ORDO, MONDO, GeneReviews), keyed by source abbreviation; associated_genes carry chromosome and cytogenetic location.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -204,8 +224,41 @@
                 "type": "string"
               }
             },
+            "cross_references": {
+              "type": "object",
+              "description": "Source-vocabulary cross-references keyed by UMLS source abbreviation (MSH, OMIM, SNOMEDCT_US, NCI, ORDO, MONDO, GENEREVIEWS, ...); each value is the list of that source's identifiers for this concept.",
+              "additionalProperties": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
             "associated_genes": {
-              "type": "array"
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "gene_id": {
+                    "type": "string"
+                  },
+                  "symbol": {
+                    "type": "string"
+                  },
+                  "chromosome": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "cytogenetic_location": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              }
             },
             "synonyms": {
               "type": "array",
