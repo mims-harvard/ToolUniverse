@@ -2359,6 +2359,16 @@ UPSTREAM_KEYS = [
         'rec.get("classification_version")',
         "which ChemOnt release produced the classification, without which it cannot be reproduced",
     ),
+    (
+        "swisslipids_tool.py",
+        'struct.get("smiles")',
+        "the lipid's own SMILES/InChI/InChIKey - its structure and the join to ChEBI/HMDB/LIPID MAPS; the sibling get_children returned inchikey while get_lipid dropped all three",
+    ),
+    (
+        "swisslipids_tool.py",
+        'node.get("level_name")',
+        "the structural classification the description promises; the old wrapper iterated the classification dict as a list and returned [] on every call",
+    ),
 ]
 
 
@@ -2399,6 +2409,9 @@ DECLARED = [
     ("VariantValidator_format_genomic_to_transcripts", "vvta_version"),
     ("UniProt_get_entry_by_accession", "featureId"),
     ("SwissLipids_get_lipid", "entity_type"),
+    ("SwissLipids_get_lipid", "smiles"),
+    ("SwissLipids_get_lipid", "inchikey"),
+    ("SwissLipids_get_lipid", "reaction_count"),
     ("Monarch_search_gene", "offset"),
     ("HumanMine_search", "wasSuccessful"),
     ("MouseMine_search_genes", "wasSuccessful"),
@@ -2998,6 +3011,27 @@ def test_an_impc_phenotype_hit_says_how_it_was_called():
     assert source.count('doc.get("statistical_method")') >= 2
     assert 'doc.get("pipeline_name")' in source
     assert 'doc.get("resource_name")' in source
+
+
+def test_swisslipids_classification_is_parsed_not_emptied():
+    """SwissLipids_get_lipid returned classification: [] on every call.
+
+    SwissLipids answers `classification` as a dict (level_name, parents,
+    children, total_nb_children), and the old wrapper iterated it as a list --
+    yielding the dict's string keys, none of which is a dict -- so the
+    "structural classification" the description promises came back as an empty
+    list for every lipid. SMILES, InChI and InChIKey went unread in the same
+    record, though the sibling get_children returned inchikey.
+    """
+    source = _source("swisslipids_tool.py")
+    assert "def _classification" in source
+    assert 'node.get("level_name")' in source
+    assert 'struct.get("smiles")' in source
+    assert 'struct.get("inchikey")' in source
+    # the dict-iterated-as-a-list read that produced [] on every call is gone
+    assert 'for c in entry.get("classification") or []' not in source, (
+        "iterating the classification dict as a list was the bug, not the fix"
+    )
 
 
 def test_an_obsolete_efo_term_says_what_replaced_it():
