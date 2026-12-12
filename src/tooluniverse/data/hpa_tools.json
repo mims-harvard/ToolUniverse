@@ -636,7 +636,29 @@
           }
         },
         "if_images": {
-          "type": "array"
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "image_type": {
+                "type": "string"
+              },
+              "subcellular_location": {
+                "type": "string",
+                "description": "Semicolon-joined curated main/additional locations the ICC/IF staining shows for this antibody block."
+              },
+              "image_url": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string",
+                "description": "HPA's own caption for the selected IF image, when present."
+              },
+              "selected": {
+                "type": "boolean"
+              }
+            }
+          }
         },
         "antibodies": {
           "type": "array",
@@ -644,19 +666,27 @@
             "type": "object",
             "properties": {
               "antibody_id": {
-                "type": "string"
+                "type": "string",
+                "description": "HPA antibody accession (e.g. HPA051244, CAB002973)."
               },
               "source": {
                 "type": "string"
               },
-              "applications": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
+              "clonality": {
+                "type": "string",
+                "description": "HPA-reported clonality: 'mAb' (monoclonal) or 'pAb' (polyclonal)."
               },
-              "validation_status": {
-                "type": "string"
+              "release_version": {
+                "type": "string",
+                "description": "HPA atlas release version the antibody first appeared in."
+              },
+              "release_date": {
+                "type": "string",
+                "description": "Release date of that version (YYYY-MM-DD)."
+              },
+              "rrid": {
+                "type": "string",
+                "description": "Antibody RRID, when HPA reports one."
               }
             }
           }
@@ -668,7 +698,23 @@
               "type": "string"
             },
             "subcellular_location": {
-              "type": "array"
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "location": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "type": "string",
+                    "description": "'main' or 'additional' as curated by HPA."
+                  },
+                  "go_id": {
+                    "type": "string",
+                    "description": "Gene Ontology cellular-component id for the location."
+                  }
+                }
+              }
             },
             "protein_class": {
               "type": "array"
