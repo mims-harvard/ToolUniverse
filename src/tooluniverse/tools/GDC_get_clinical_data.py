@@ -1,7 +1,7 @@
 """
 GDC_get_clinical_data
 
-Get detailed clinical data for cancer cases from NCI GDC/TCGA. Returns demographics (gender, race...
+Get detailed clinical data for cancer cases from NCI GDC/TCGA. Returns demographics (sex_at_birth...
 """
 
 from typing import Any, Optional, Callable
@@ -22,7 +22,7 @@ def GDC_get_clinical_data(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Get detailed clinical data for cancer cases from NCI GDC/TCGA. Returns demographics (gender, race...
+    Get detailed clinical data for cancer cases from NCI GDC/TCGA. Returns demographics (sex_at_birth...
 
     Parameters
     ----------

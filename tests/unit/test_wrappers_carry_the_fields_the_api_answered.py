@@ -11978,3 +11978,60 @@ def test_other_events_percentage_fallback_reads_numEvents_not_a_typo():
     source = _source("ctg_tool.py")
     assert "numeEvents" not in source
     assert 'group_stats.get("numEvents", 0)' in source
+
+
+def test_gdc_clinical_reads_the_renamed_sex_field_not_the_dead_gender_key():
+    """GDC renamed the demographic field `gender` to `sex_at_birth` (Data
+    Release >= 40). `GDC_get_clinical_data` still read `demographic.gender` in
+    two places, and both failed silently:
+
+    * The output read `demo.get("gender")`, so `gender` -- a field the tool's
+      own description promises -- came back null on every case (measured 0/30
+      Dead TCGA-BRCA cases carried a `gender` key; all 30 carried
+      `sex_at_birth`).
+    * The `gender` FILTER mapped to `demographic.gender`, which matches nothing
+      upstream: `gender='female'` on TCGA-BRCA returned total 0 with status
+      success, while `demographic.sex_at_birth='female'` returned 1085 -- an
+      empty cohort presented as a real one.
+
+    The fix reads `sex_at_birth` for both, keeps the promised `gender` key
+    populated from it, and surfaces `sex_at_birth` in its own right.
+    """
+    source = _source("gdc_tool.py")
+    # The dead key is gone from both the output read and the filter map.
+    assert '"gender": demo.get("gender")' not in source
+    assert '"gender": "demographic.gender"' not in source
+    # The live field is read for output and filtering.
+    assert 'demo.get("sex_at_birth")' in source
+    assert '"gender": "demographic.sex_at_birth"' in source
+    assert '"sex_at_birth": demo.get("sex_at_birth")' in source
+    schema = json.dumps(_config("GDC_get_clinical_data").get("return_schema"))
+    assert '"sex_at_birth"' in schema
+
+
+def test_gdc_clinical_carries_the_ajcc_tnm_components_and_disease_course():
+    """`GDC_get_clinical_data` is named "detailed clinical data" and returned
+    only the composite `ajcc_pathologic_stage` as `tumor_stage` -- 10 of the
+    31 diagnosis fields the expand answers. The AJCC TNM components the stage
+    is derived from (`ajcc_pathologic_t/n/m`) and the disease course
+    (prior/synchronous malignancy, prior treatment, recurrence, last known
+    status) were dropped, though they are the substance of a cancer case's
+    clinical record. Measured live on TCGA-BRCA: T1c N1a M0 behind a
+    "Stage IIA", prior_malignancy "yes".
+    """
+    source = _source("gdc_tool.py")
+    # Anchor on the output key assignment, which is one line regardless of how
+    # the `dx.get(...)` read wraps.
+    for key in (
+        "ajcc_pathologic_t",
+        "ajcc_pathologic_n",
+        "ajcc_pathologic_m",
+        "prior_malignancy",
+        "synchronous_malignancy",
+        "progression_or_recurrence",
+        "last_known_disease_status",
+        "site_of_resection_or_biopsy",
+    ):
+        assert f'"{key}": dx.get(' in source, f"GDC clinical diagnosis dropped {key}"
+    schema = json.dumps(_config("GDC_get_clinical_data").get("return_schema"))
+    assert "ajcc_pathologic_t/n/m" in schema
