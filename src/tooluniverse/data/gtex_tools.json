@@ -200,6 +200,62 @@
                   }
                 }
               }
+            },
+            "returned": {
+              "type": "integer",
+              "description": "eQTLs on this page."
+            },
+            "total_results": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Total eQTLs across all pages for this gene/tissue (paging_info.totalNumberOfItems). Returning a page without this read as the whole set: TP53 has 33 at size 5."
+            },
+            "total_pages": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "page": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "1-based page returned, matching the `page` input parameter."
+            },
+            "items_per_page": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "has_more": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "True when further pages exist; re-query with the next `page`."
+            },
+            "next_page": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "truncated": {
+              "type": "boolean"
+            },
+            "result_set_complete": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "paging_info": {
+              "type": "object",
+              "description": "Raw GTEx paging block: numberOfPages, page (0-based), maxItemsPerPage, totalNumberOfItems."
             }
           },
           "required": [

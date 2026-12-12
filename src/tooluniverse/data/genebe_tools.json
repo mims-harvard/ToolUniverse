@@ -238,6 +238,64 @@
               ],
               "description": "Which predictor GeneBe selected for the splice evidence"
             },
+            "dbscsnv_ada_score": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "dbscSNV ADA splice-consensus score (0-1); the specific predictor for a variant in a splice-site consensus region. Present only when the variant is in such a region (e.g. DPYD*2A c.1905+1G>A -> 0.99995); absent otherwise"
+            },
+            "dbscsnv_ada_prediction": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "dbscSNV ADA prediction, beside its score"
+            },
+            "apogee2_score": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "APOGEE2 pathogenicity score for a mitochondrial MISSENSE variant (chrM). Present only for mito missense variants (e.g. m.11778G>A LHON -> 0.926); absent for nuclear variants"
+            },
+            "apogee2_prediction": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "APOGEE2 prediction (e.g. 'Pathogenic'), beside its score"
+            },
+            "mitotip_score": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "MitoTIP pathogenicity score for a mitochondrial tRNA variant (chrM). Present only for mito tRNA variants (e.g. m.3243A>G MELAS -> 13.35); absent otherwise"
+            },
+            "mitotip_prediction": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "MitoTIP prediction (e.g. 'Uncertain_significance'), beside its score"
+            },
+            "gnomad_mito_heteroplasmic": {
+              "type": [
+                "integer",
+                "number",
+                "null"
+              ],
+              "description": "gnomAD count of heteroplasmic carriers of a mitochondrial variant. The mito counterpart of gnomad_exomes/genomes_ac (which are null for chrM); present only for mito variants"
+            },
+            "gnomad_mito_homoplasmic": {
+              "type": [
+                "integer",
+                "number",
+                "null"
+              ],
+              "description": "gnomAD count of homoplasmic carriers of a mitochondrial variant; present only for mito variants"
+            },
             "gnomad_exomes_ac": {
               "type": [
                 "integer",
