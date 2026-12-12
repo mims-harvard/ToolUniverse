@@ -239,6 +239,61 @@ def lazy_import_tool(tool_name):
     return None
 
 
+# Directories and files skipped during AST-based tool discovery. Defined at
+# module scope so the discovery scan and its cache fingerprint iterate over
+# exactly the same set of files and can never drift apart.
+_AST_EXCLUDED_DIRS = {
+    "tools",
+    "space",
+    "data",
+    "compose_scripts",
+    "cache",
+    "remote",
+    "scripts",
+    "__pycache__",
+    "tests",
+    "venv",
+    "build",
+    "dist",
+    ".git",
+    ".idea",
+    ".vscode",
+}
+_AST_SKIP_FILES = {
+    "__init__.py",
+    "main.py",
+    "generate_tools.py",
+    "conftest.py",
+    "setup.py",
+}
+
+# Bump when the discovery logic below changes, so an older process's cache
+# entry (keyed by this value) is treated as a miss instead of trusted.
+_AST_CACHE_FORMAT = "1"
+_AST_CACHE_DISABLED = os.getenv(
+    "TOOLUNIVERSE_DISABLE_AST_CACHE", "false"
+).strip().lower() in {"true", "1", "yes"}
+
+
+def _iter_ast_candidate_files(package_path):
+    """Yield absolute paths of the ``.py`` files AST discovery inspects.
+
+    The scan and its cache fingerprint share this generator, so a change to the
+    file-selection rules updates both at once. Iteration follows ``os.walk``
+    order, which the scan relies on for its last-file-wins tie-break between two
+    files that define the same tool name.
+    """
+    for root, dirs, files in os.walk(package_path):
+        # Modify dirs in-place to skip excluded directories
+        dirs[:] = [d for d in dirs if d not in _AST_EXCLUDED_DIRS]
+        for file in files:
+            if not file.endswith(".py"):
+                continue
+            if file in _AST_SKIP_FILES:
+                continue
+            yield os.path.join(root, file)
+
+
 def _discover_from_ast():
     """
     Discover tools by parsing AST of files in the package.
@@ -256,98 +311,184 @@ def _discover_from_ast():
 
     logger.debug(f"AST scanning directory: {package_path}")
 
-    # Directories to exclude from scanning
-    EXCLUDED_DIRS = {
-        "tools",
-        "space",
-        "data",
-        "compose_scripts",
-        "cache",
-        "remote",
-        "scripts",
-        "__pycache__",
-        "tests",
-        "venv",
-        "build",
-        "dist",
-        ".git",
-        ".idea",
-        ".vscode",
-    }
+    for file_path in _iter_ast_candidate_files(package_path):
+        file = os.path.basename(file_path)
 
-    # Walk through the directory
-    for root, dirs, files in os.walk(package_path):
-        # Modify dirs in-place to skip excluded directories
-        dirs[:] = [d for d in dirs if d not in EXCLUDED_DIRS]
+        # Determine if this is an explicit tool file (legacy naming convention)
+        is_explicit_tool_file = (
+            file.endswith("_tool.py")
+            or file.endswith("_tools.py")
+            or file in ["compose_tool.py", "agentic_tool.py"]
+        )
 
-        for file in files:
-            if not file.endswith(".py"):
-                continue
+        # Determine module name relative to tooluniverse package
+        rel_path = os.path.relpath(file_path, package_path)
+        module_name = os.path.splitext(rel_path)[0].replace(os.sep, ".")
 
-            # Skip known non-tool files
-            if file in [
-                "__init__.py",
-                "main.py",
-                "generate_tools.py",
-                "conftest.py",
-                "setup.py",
-            ]:
-                continue
+        try:
+            with open(file_path, "r", encoding="utf-8") as f:
+                try:
+                    node = ast.parse(f.read())
+                    for n in node.body:
+                        if isinstance(n, ast.ClassDef):
+                            # Skip private classes
+                            if n.name.startswith("_"):
+                                continue
 
-            # Determine if this is an explicit tool file (legacy naming convention)
-            is_explicit_tool_file = (
-                file.endswith("_tool.py")
-                or file.endswith("_tools.py")
-                or file in ["compose_tool.py", "agentic_tool.py"]
-            )
+                            has_registered_alias = False
 
-            file_path = os.path.join(root, file)
-
-            # Determine module name relative to tooluniverse package
-            rel_path = os.path.relpath(file_path, package_path)
-            module_name = os.path.splitext(rel_path)[0].replace(os.sep, ".")
-
-            try:
-                with open(file_path, "r", encoding="utf-8") as f:
-                    try:
-                        node = ast.parse(f.read())
-                        for n in node.body:
-                            if isinstance(n, ast.ClassDef):
-                                # Skip private classes
-                                if n.name.startswith("_"):
+                            for decorator in n.decorator_list:
+                                if not isinstance(decorator, ast.Call):
                                     continue
+                                func = decorator.func
+                                is_register_tool = (
+                                    isinstance(func, ast.Name)
+                                    and func.id == "register_tool"
+                                ) or (
+                                    isinstance(func, ast.Attribute)
+                                    and func.attr == "register_tool"
+                                )
+                                if not is_register_tool:
+                                    continue
+                                has_registered_alias = True
+                                if decorator.args:
+                                    arg = decorator.args[0]
+                                    if isinstance(arg, ast.Constant) and isinstance(
+                                        arg.value, str
+                                    ):
+                                        mapping[arg.value] = module_name
 
-                                has_registered_alias = False
+                            if has_registered_alias or is_explicit_tool_file:
+                                mapping[n.name] = module_name
 
-                                for decorator in n.decorator_list:
-                                    if not isinstance(decorator, ast.Call):
-                                        continue
-                                    func = decorator.func
-                                    is_register_tool = (
-                                        isinstance(func, ast.Name)
-                                        and func.id == "register_tool"
-                                    ) or (
-                                        isinstance(func, ast.Attribute)
-                                        and func.attr == "register_tool"
-                                    )
-                                    if not is_register_tool:
-                                        continue
-                                    has_registered_alias = True
-                                    if decorator.args:
-                                        arg = decorator.args[0]
-                                        if isinstance(arg, ast.Constant) and isinstance(
-                                            arg.value, str
-                                        ):
-                                            mapping[arg.value] = module_name
+                except SyntaxError:
+                    logger.warning(f"Syntax error parsing {file_path}")
+        except Exception as e:
+            logger.warning(f"Error reading {file_path}: {e}")
 
-                                if has_registered_alias or is_explicit_tool_file:
-                                    mapping[n.name] = module_name
+    return mapping
 
-                    except SyntaxError:
-                        logger.warning(f"Syntax error parsing {file_path}")
-            except Exception as e:
-                logger.warning(f"Error reading {file_path}: {e}")
 
+def _ast_cache_fingerprint(package_path):
+    """Return a content hash of every file AST discovery reads, or ``None``.
+
+    Byte-for-byte identical candidate files guarantee an identical parse and so
+    an identical discovery mapping; keying the cache on this hash makes a hit
+    indistinguishable from re-running the scan, unlike an mtime/size heuristic.
+    Returns ``None`` -- forcing an uncached scan -- if any file cannot be read.
+    """
+    import hashlib
+
+    try:
+        paths = sorted(_iter_ast_candidate_files(package_path))
+    except OSError:
+        return None
+    digest = hashlib.blake2b()
+    digest.update(_AST_CACHE_FORMAT.encode())
+    digest.update(b"\0")
+    try:
+        for path in paths:
+            with open(path, "rb") as f:
+                data = f.read()
+            rel = os.path.relpath(path, package_path)
+            digest.update(rel.encode("utf-8", "surrogatepass"))
+            digest.update(b"\0")
+            digest.update(hashlib.blake2b(data).digest())
+            digest.update(b"\0")
+    except OSError:
+        return None
+    return digest.hexdigest()
+
+
+def _ast_cache_file(package_path):
+    """Path of the discovery-cache file for this package location."""
+    import hashlib
+    from .utils import get_user_cache_dir
+
+    key = hashlib.blake2b(
+        os.path.realpath(package_path).encode("utf-8", "surrogatepass")
+    ).hexdigest()[:16]
+    return os.path.join(get_user_cache_dir(), "discovery", f"ast_{key}.json")
+
+
+def _load_ast_cache(package_path, fingerprint):
+    """Return the cached mapping iff it was written for ``fingerprint``."""
+    import json
+
+    path = _ast_cache_file(package_path)
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            payload = json.load(f)
+    except (OSError, ValueError):
+        return None
+    if not isinstance(payload, dict):
+        return None
+    if payload.get("fingerprint") != fingerprint:
+        return None
+    mapping = payload.get("mapping")
+    if not isinstance(mapping, dict):
+        return None
+    # Guard against a hand-edited or corrupt file: values must be the
+    # module-name strings _discover_from_ast produces.
+    if not all(isinstance(k, str) and isinstance(v, str) for k, v in mapping.items()):
+        return None
+    return mapping
+
+
+def _store_ast_cache(package_path, fingerprint, mapping):
+    """Write the mapping atomically; a filesystem failure is non-fatal."""
+    import json
+    import tempfile
+
+    path = _ast_cache_file(package_path)
+    directory = os.path.dirname(path)
+    try:
+        os.makedirs(directory, exist_ok=True)
+        fd, tmp = tempfile.mkstemp(prefix="ast_", suffix=".tmp", dir=directory)
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
+                json.dump({"fingerprint": fingerprint, "mapping": mapping}, f)
+            os.replace(tmp, path)
+        finally:
+            if os.path.exists(tmp):
+                try:
+                    os.remove(tmp)
+                except OSError:
+                    pass
+    except OSError as exc:
+        logger.debug(f"Could not write AST discovery cache: {exc}")
+
+
+def _discover_from_ast_cached():
+    """``_discover_from_ast`` with a cross-process, content-addressed cache.
+
+    A cached mapping is returned only when every candidate file is byte-for-byte
+    identical to when the cache was written, so the result matches the scan
+    exactly. Any missing, stale, corrupt or unwritable cache transparently falls
+    back to the uncached scan. Set ``TOOLUNIVERSE_DISABLE_AST_CACHE=1`` to always
+    scan.
+    """
+    if _AST_CACHE_DISABLED:
+        return _discover_from_ast()
+
+    import tooluniverse
+
+    try:
+        package_path = tooluniverse.__path__[0]
+    except (ImportError, AttributeError):
+        return _discover_from_ast()
+
+    fingerprint = _ast_cache_fingerprint(package_path)
+    if fingerprint is None:
+        return _discover_from_ast()
+
+    cached = _load_ast_cache(package_path, fingerprint)
+    if cached is not None:
+        logger.debug("AST discovery cache hit; skipping per-file parse.")
+        return cached
+
+    mapping = _discover_from_ast()
+    _store_ast_cache(package_path, fingerprint, mapping)
     return mapping
 
 
@@ -373,7 +514,7 @@ def build_lazy_registry(package_name=None):
 
         # Supplement with AST discovery so newly-added tool files (not yet in the
         # static registry) are automatically found without requiring a manual rebuild.
-        ast_mappings = _discover_from_ast()
+        ast_mappings = _discover_from_ast_cached()
         new_from_ast = 0
         for tool_name, module_name in ast_mappings.items():
             if tool_name not in _lazy_registry:
@@ -396,7 +537,7 @@ def build_lazy_registry(package_name=None):
     logger.debug(f"Building lazy registry using AST for package: {package_name}")
 
     # 2. Use AST-based discovery as the primary source of truth (dev environment)
-    ast_mappings = _discover_from_ast()
+    ast_mappings = _discover_from_ast_cached()
 
     for tool_name, module_name in ast_mappings.items():
         _lazy_registry[tool_name] = module_name
