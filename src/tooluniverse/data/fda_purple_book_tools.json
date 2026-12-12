@@ -118,7 +118,29 @@
                 "type": [
                   "string",
                   "null"
-                ]
+                ],
+                "description": "Expiry of the product's own reference-product (351(a)) exclusivity, as prose. One of four exclusivity columns; see also reference_product_exclusivity_expiration_date, first_interchangeable_exclusivity_expiration_date and orphan_exclusivity_expiration_date."
+              },
+              "reference_product_exclusivity_expiration_date": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "For a biosimilar/interchangeable: expiry of the reference product's exclusivity that blocks this product, as prose. Sparse - set only where the FDA has published a window."
+              },
+              "first_interchangeable_exclusivity_expiration_date": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Expiry of the first-interchangeable exclusivity (the one-year window the first interchangeable biosimilar earns), as prose. Sparse - set only for products that hold it."
+              },
+              "orphan_exclusivity_expiration_date": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Expiry of orphan-drug exclusivity, as prose, where the biologic holds an orphan designation."
               },
               "approval_date": {
                 "type": [
@@ -127,6 +149,20 @@
                 ],
                 "description": "When the product was approved, as prose, e.g. 'November 15, 2019'. Not ISO 8601, so it needs parsing."
               },
+              "interchangeable_approval_date": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Date this product was approved as interchangeable (distinct from its original licensure date), as prose. Set only for interchangeable products."
+              },
+              "date_of_first_licensure": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Date of first licensure of the biologic, as prose - the start date FDA reckons the 12-year reference-product exclusivity from. Sparse."
+              },
               "center": {
                 "type": [
                   "string",
@@ -134,12 +170,26 @@
                 ],
                 "description": "Which FDA centre approved it, e.g. 'CDER' or 'CBER'. Determines which regulatory pathway and which guidance applies."
               },
+              "licensure": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "FDA licensure state of the product: 'Licensed', 'Voluntarily Revoked' or 'Revoked'. Distinct from marketing_status - a licence can be revoked separately from marketing."
+              },
               "dosage_form": {
                 "type": [
                   "string",
                   "null"
                 ],
                 "description": "Dosage form, e.g. 'Injection'."
+              },
+              "product_presentation": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Physical presentation, e.g. 'Autoinjector', 'Pre-Filled Syringe', 'Vial'. Often the only field that distinguishes two product rows that share a proprietary name and strength."
               },
               "license_number": {
                 "type": [
@@ -161,6 +211,34 @@
                   "null"
                 ],
                 "description": "The product number within that licence, e.g. '001'. One licence covers several presentations."
+              },
+              "supplement_number": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Supplement number for this submission, e.g. '0' for the original or a supplement index."
+              },
+              "submission_type": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Submission type, e.g. 'Original' or 'Supplement', identifying whether this row is the original licensure or a later supplement."
+              },
+              "interchangeable_supplement_number": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Supplement number of the submission that granted interchangeability, where applicable."
+              },
+              "patent_list_provided": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Whether a patent list was provided for the product (per the BPCIA patent-dance disclosure), e.g. 'Yes'. Sparse."
               },
               "route_of_administration": {
                 "type": [
