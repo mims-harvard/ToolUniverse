@@ -1338,6 +1338,8 @@ default_tool_files = {
     "jpl_horizons": os.path.join(current_dir, "data", "jpl_horizons_tools.json"),
     # NASA SBDB - Small Body Database for asteroids and comets (1.3M+ objects)
     "nasa_sbdb": os.path.join(current_dir, "data", "nasa_sbdb_tools.json"),
+    # IAEA NDS - Nuclear structure and decay data (Live Chart of Nuclides)
+    "iaea_nds": os.path.join(current_dir, "data", "iaea_nds_tools.json"),
     # Space - ISS position/crew tracker and sunrise/sunset times (Open Notify API)
     # COD - Crystallography Open Database for 500K+ crystal structures
     "cod_crystal": os.path.join(current_dir, "data", "cod_crystal_tools.json"),

@@ -1,7 +1,7 @@
 """
 ToolUniverse Tools
 
-Type-safe Python interface to 3076 scientific tools.
+Type-safe Python interface to 3080 scientific tools.
 Each tool is in its own module for minimal import overhead.
 
 Usage:
@@ -1422,6 +1422,10 @@ from .HumanMine_search import HumanMine_search
 from .HumanMine_search_genes import HumanMine_search_genes
 from .HumanMine_search_pathways import HumanMine_search_pathways
 from .HypothesisGenerator import HypothesisGenerator
+from .IAEA_get_decay_radiation import IAEA_get_decay_radiation
+from .IAEA_get_fission_yields import IAEA_get_fission_yields
+from .IAEA_get_nuclear_levels import IAEA_get_nuclear_levels
+from .IAEA_get_nuclide_ground_state import IAEA_get_nuclide_ground_state
 from .ICD10_get_code_info import ICD10_get_code_info
 from .ICD10_search_codes import ICD10_search_codes
 from .ICD11_browse_hierarchy import ICD11_browse_hierarchy
@@ -4800,6 +4804,10 @@ __all__ = [
     "HumanMine_search_genes",
     "HumanMine_search_pathways",
     "HypothesisGenerator",
+    "IAEA_get_decay_radiation",
+    "IAEA_get_fission_yields",
+    "IAEA_get_nuclear_levels",
+    "IAEA_get_nuclide_ground_state",
     "ICD10_get_code_info",
     "ICD10_search_codes",
     "ICD11_browse_hierarchy",
