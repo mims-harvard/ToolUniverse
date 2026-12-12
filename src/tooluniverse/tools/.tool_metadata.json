@@ -620,7 +620,7 @@
   "EnsemblVar_get_population_frequencies": "fe75f2b5aec42d2a77780cd4db1692ac",
   "EnsemblVar_get_variant_consequences": "881656772791236617565a3ef31f57fe",
   "Ensembl_get_assembly_info": "25e6a042903bf4724b81613f95a3cc65",
-  "Ensembl_get_cross_references": "a7f9739a2fc0f7a36b20ac799cfea927",
+  "Ensembl_get_cross_references": "f60b20d6f5c1bb45ca9a246ecacfd400",
   "Ensembl_get_gene_overlapping_features": "0fc51df8b3f480d2b7f92b3bf283565d",
   "Ensembl_get_region_features": "ebc7b9642a037bcb1e9338a7bc90912e",
   "Ensembl_get_species_info": "692aea451ea342d41a0337c799a7ee97",

@@ -132,6 +132,20 @@ class EnsemblXrefsTool(BaseTool):
             by_db.setdefault(db, 0)
             by_db[db] += 1
 
+            # Surface the full Ensembl xref record, not a 7-field subset.
+            # info_type names the KIND of mapping (DIRECT / DEPENDENT /
+            # SEQUENCE_MATCH / ...); for SEQUENCE_MATCH xrefs the mapping's
+            # quality lives in a block of alignment fields (ensembl_identity,
+            # xref_identity, cigar_line, score, evalue and the start/end
+            # coordinates) that qualify how good the cross-reference is -- a
+            # UniProt xref at 85% identity is a weaker claim than one at 100%,
+            # and the old selection dropped every one of those numbers. It also
+            # dropped info_text (the provenance string Ensembl records for how
+            # the xref was established, e.g. "Generated via ensembl_manual"),
+            # linkage_types (GO evidence linkage carried on ontology xrefs) and
+            # the xref version. All are passed through with item.get() so a
+            # field absent on a given xref kind arrives as null rather than
+            # vanishing.
             xrefs.append(
                 {
                     "dbname": db,
@@ -140,7 +154,19 @@ class EnsemblXrefsTool(BaseTool):
                     "display_id": item.get("display_id"),
                     "description": item.get("description"),
                     "info_type": item.get("info_type"),
+                    "info_text": item.get("info_text"),
+                    "version": item.get("version"),
                     "synonyms": item.get("synonyms", []),
+                    "linkage_types": item.get("linkage_types"),
+                    "ensembl_identity": item.get("ensembl_identity"),
+                    "xref_identity": item.get("xref_identity"),
+                    "cigar_line": item.get("cigar_line"),
+                    "score": item.get("score"),
+                    "evalue": item.get("evalue"),
+                    "ensembl_start": item.get("ensembl_start"),
+                    "ensembl_end": item.get("ensembl_end"),
+                    "xref_start": item.get("xref_start"),
+                    "xref_end": item.get("xref_end"),
                 }
             )
 
