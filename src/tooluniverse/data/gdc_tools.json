@@ -652,7 +652,7 @@
   {
     "name": "GDC_get_clinical_data",
     "type": "GDCClinicalDataTool",
-    "description": "Get detailed clinical data for cancer cases from NCI GDC/TCGA. Returns demographics (gender, race, vital_status, age_at_index), diagnoses (primary_diagnosis, tumor_stage, age_at_diagnosis, days_to_last_follow_up), and treatments (therapeutic_agents, treatment_type). Filter by project, primary_site, disease_type, or vital_status.",
+    "description": "Get detailed clinical data for cancer cases from NCI GDC/TCGA. Returns demographics (sex_at_birth, also surfaced as gender; race, ethnicity, vital_status, age_at_index, year_of_birth/year_of_death, days_to_birth/days_to_death), diagnoses (primary_diagnosis, tumor_stage and its AJCC TNM components ajcc_pathologic_t/n/m, tumor_grade, morphology, site_of_resection_or_biopsy, prior/synchronous malignancy, prior_treatment, progression_or_recurrence, last_known_disease_status, days_to_last_follow_up, days_to_recurrence), and treatments (therapeutic_agents, treatment_type). Filter by project, primary_site, disease_type, vital_status, or gender ('female'/'male').",
     "parameter": {
       "type": "object",
       "properties": {
@@ -725,13 +725,27 @@
                   "null"
                 ]
               },
+              "sex_at_birth": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Sex at birth as GDC records it (the field GDC renamed `gender` to)"
+              },
               "gender": {
                 "type": [
                   "string",
                   "null"
-                ]
+                ],
+                "description": "Alias of sex_at_birth, kept for backward compatibility"
               },
               "age_at_index": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "year_of_birth": {
                 "type": [
                   "integer",
                   "null"
@@ -748,7 +762,7 @@
                   "array",
                   "null"
                 ],
-                "description": "Diagnoses recorded for the case, each with stage, morphology and outcome where available",
+                "description": "Diagnoses recorded for the case: primary_diagnosis, tumor_stage with its AJCC TNM components (ajcc_pathologic_t/n/m, ajcc_staging_system_edition), tumor_grade, morphology, site_of_resection_or_biopsy, prior/synchronous malignancy, prior_treatment, progression_or_recurrence, last_known_disease_status, and outcome timing (days_to_last_follow_up, days_to_recurrence)",
                 "items": {
                   "type": [
                     "object",

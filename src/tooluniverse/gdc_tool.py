@@ -1012,7 +1012,11 @@ class GDCClinicalDataTool:
         "primary_site": "primary_site",
         "disease_type": "disease_type",
         "vital_status": "demographic.vital_status",
-        "gender": "demographic.gender",
+        # GDC renamed the demographic field `gender` to `sex_at_birth`
+        # (Data Release >= 40). Filtering on `demographic.gender` now matches
+        # nothing and returns an empty cohort with status success -- a silently
+        # wrong answer -- so the `gender` parameter is mapped to the live field.
+        "gender": "demographic.sex_at_birth",
     }
 
     def __init__(self, tool_config=None):
@@ -1069,28 +1073,57 @@ class GDCClinicalDataTool:
                     "project_name": project.get("name"),
                     "primary_site": hit.get("primary_site"),
                     "disease_type": hit.get("disease_type"),
-                    "gender": demo.get("gender"),
+                    # GDC renamed `gender` to `sex_at_birth`; read the live
+                    # field and keep the `gender` key the description promises
+                    # populated from it (falling back to a legacy `gender` if
+                    # an older record still carries one).
+                    "sex_at_birth": demo.get("sex_at_birth"),
+                    "gender": demo.get("sex_at_birth") or demo.get("gender"),
                     "race": demo.get("race"),
                     "ethnicity": demo.get("ethnicity"),
                     "vital_status": demo.get("vital_status"),
                     "age_at_index": demo.get("age_at_index"),
                     "days_to_birth": demo.get("days_to_birth"),
                     "days_to_death": demo.get("days_to_death"),
+                    "year_of_birth": demo.get("year_of_birth"),
                     "year_of_death": demo.get("year_of_death"),
                     "diagnoses": [
                         {
                             "primary_diagnosis": dx.get("primary_diagnosis"),
                             "age_at_diagnosis": dx.get("age_at_diagnosis"),
                             "tumor_stage": dx.get("ajcc_pathologic_stage"),
+                            # AJCC TNM components: the composite stage above is
+                            # derived from these, and they are the substance of
+                            # "detailed clinical data" for a cancer case.
+                            "ajcc_pathologic_t": dx.get("ajcc_pathologic_t"),
+                            "ajcc_pathologic_n": dx.get("ajcc_pathologic_n"),
+                            "ajcc_pathologic_m": dx.get("ajcc_pathologic_m"),
+                            "ajcc_staging_system_edition": dx.get(
+                                "ajcc_staging_system_edition"
+                            ),
                             "tumor_grade": dx.get("tumor_grade"),
                             "morphology": dx.get("morphology"),
                             "tissue_or_organ_of_origin": dx.get(
                                 "tissue_or_organ_of_origin"
                             ),
+                            "site_of_resection_or_biopsy": dx.get(
+                                "site_of_resection_or_biopsy"
+                            ),
                             "days_to_last_follow_up": dx.get("days_to_last_follow_up"),
                             "classification_of_tumor": dx.get(
                                 "classification_of_tumor"
                             ),
+                            # Disease course and history.
+                            "prior_malignancy": dx.get("prior_malignancy"),
+                            "synchronous_malignancy": dx.get("synchronous_malignancy"),
+                            "prior_treatment": dx.get("prior_treatment"),
+                            "progression_or_recurrence": dx.get(
+                                "progression_or_recurrence"
+                            ),
+                            "last_known_disease_status": dx.get(
+                                "last_known_disease_status"
+                            ),
+                            "days_to_recurrence": dx.get("days_to_recurrence"),
                             "icd_10_code": dx.get("icd_10_code"),
                             "year_of_diagnosis": dx.get("year_of_diagnosis"),
                         }
