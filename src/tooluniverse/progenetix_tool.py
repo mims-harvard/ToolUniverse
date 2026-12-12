@@ -100,6 +100,36 @@ class ProgenetixTool(BaseTool):
             if isinstance(reference, dict)
         ]
 
+    @staticmethod
+    def _biosample_classification(s):
+        """The cancer-classification, tissue and provenance fields a Beacon
+        biosample carries beyond its histology label.
+
+        Both biosample projections (``_get_biosamples`` and ``_cnv_search``)
+        hit the same ``/biosamples`` endpoint and had each kept a different
+        hand-picked subset, dropping the ICD-O morphology/topography codes
+        (the sample's coded diagnosis), ``sampleOriginDetail`` (the actual
+        tissue of origin -- the generic ``sampleOriginType`` ``"specimen from
+        organism"`` was kept while the UBERON tissue was not), the
+        ``individualId`` that joins a sample to ``search_individuals``, and
+        the cohort membership. This returns them once so the two siblings stay
+        consistent.
+        """
+        return {
+            "icdo_morphology": (s.get("icdoMorphology") or {}).get("label"),
+            "icdo_morphology_id": (s.get("icdoMorphology") or {}).get("id"),
+            "icdo_topography": (s.get("icdoTopography") or {}).get("label"),
+            "icdo_topography_id": (s.get("icdoTopography") or {}).get("id"),
+            "sample_origin_detail": (s.get("sampleOriginDetail") or {}).get("label"),
+            "sample_origin_detail_id": (s.get("sampleOriginDetail") or {}).get("id"),
+            "individual_id": s.get("individualId"),
+            "cohorts": [
+                {"id": cohort.get("id"), "label": cohort.get("label")}
+                for cohort in (s.get("cohorts") or [])
+                if isinstance(cohort, dict)
+            ],
+        }
+
     def _get_biosamples(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Search biosamples (tumor samples) by NCIt disease code or other filters."""
         filters = arguments.get("filters", "")
@@ -161,6 +191,7 @@ class ProgenetixTool(BaseTool):
                         "id"
                     ),
                     "sample_origin_type": s.get("sampleOriginType", {}).get("label"),
+                    **self._biosample_classification(s),
                     "external_references": external_references,
                     "external_references_count": len(external_references),
                 }
@@ -215,18 +246,24 @@ class ProgenetixTool(BaseTool):
                 external_references = self._format_external_references(
                     ind.get("externalReferences")
                 )
+                # A Beacon individual carries its diagnosis under `diseases`
+                # (a list), not `indexDisease`; the old key never existed in
+                # the live response, so diagnosis and onset came back null on
+                # every patient though the API states them. `vitalStatus` --
+                # alive or dead, the clinical outcome -- was dropped outright.
+                diseases = ind.get("diseases") or []
+                index_disease = diseases[0] if diseases else {}
+                disease_code = index_disease.get("diseaseCode") or {}
+                disease_stage = index_disease.get("stage") or {}
                 individual = {
                     "id": ind.get("id"),
-                    "sex": ind.get("sex", {}).get("label"),
-                    "index_disease": ind.get("indexDisease", {})
-                    .get("diseaseCode", {})
-                    .get("label"),
-                    "index_disease_id": ind.get("indexDisease", {})
-                    .get("diseaseCode", {})
-                    .get("id"),
-                    "onset_age": ind.get("indexDisease", {})
-                    .get("onset", {})
-                    .get("age"),
+                    "sex": (ind.get("sex") or {}).get("label"),
+                    "index_disease": disease_code.get("label"),
+                    "index_disease_id": disease_code.get("id"),
+                    "onset_age": (index_disease.get("onset") or {}).get("age"),
+                    "disease_stage": disease_stage.get("label"),
+                    "disease_stage_id": disease_stage.get("id"),
+                    "vital_status": (ind.get("vitalStatus") or {}).get("status"),
                     "external_references": external_references,
                     "external_references_count": len(external_references),
                 }
@@ -427,14 +464,11 @@ class ProgenetixTool(BaseTool):
                     ),
                     "external_references": external_references,
                     "external_references_count": len(external_references),
-                    # Which cohorts the sample belongs to. A CNV search
-                    # answers samples from several collations at once, and
-                    # which study a sample came from is how its CNV is read.
-                    "cohorts": [
-                        {"id": cohort.get("id"), "label": cohort.get("label")}
-                        for cohort in (s.get("cohorts") or [])
-                        if isinstance(cohort, dict)
-                    ],
+                    # cohorts, the ICD-O codes, tissue of origin and the
+                    # individual join key. A CNV search answers samples from
+                    # several collations at once, and which study a sample
+                    # came from is how its CNV is read.
+                    **self._biosample_classification(s),
                     "pathological_stage": (s.get("pathologicalStage") or {}).get(
                         "label"
                     ),
