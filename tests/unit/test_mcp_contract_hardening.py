@@ -2,6 +2,7 @@ import copy
 from unittest.mock import ANY, AsyncMock, patch
 
 import pytest
+from mcp.types import ListToolsResult
 
 from tooluniverse.mcp_client_tool import (
     BaseMCPClient,
@@ -129,7 +130,7 @@ async def test_resolved_auth_header_is_passed_to_streamable_http(
         }
     )
     mock_session = AsyncMock()
-    mock_session.list_tools.return_value = {"tools": []}
+    mock_session.list_tools.return_value = ListToolsResult(tools=[])
     mock_read_stream = AsyncMock()
     mock_write_stream = AsyncMock()
 

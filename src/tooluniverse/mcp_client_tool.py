@@ -19,6 +19,7 @@ from urllib.parse import urljoin
 import warnings
 from mcp.client.session import ClientSession
 from mcp.client import streamable_http as _streamable_http
+from mcp.types import PaginatedRequestParams
 from .base_tool import BaseTool
 from .tool_registry import register_tool
 from .logging_config import get_logger
@@ -346,7 +347,7 @@ class BaseMCPClient:
     async def _make_mcp_request(
         self, method: str, params: Optional[Dict] = None
     ) -> Dict[str, Any]:
-        """Make an MCP JSON-RPC request"""
+        """Make an MCP JSON-RPC request, exhausting HTTP discovery list pages."""
         self._last_http_error = None
         if self.transport == "http":
             endpoint = self._get_mcp_endpoint("")
@@ -371,22 +372,33 @@ class BaseMCPClient:
                 async with ClientSession(read_stream, write_stream) as session:
                     await session.initialize()
 
-                    if method == "tools/list":
-                        result = await session.list_tools()
+                    if method in ("tools/list", "resources/list", "prompts/list"):
+                        result_key = method.split("/")[0]
+                        list_page = getattr(session, f"list_{result_key}")
+                        result = (await list_page()).model_dump(
+                            mode="json", by_alias=True
+                        )
+                        # Finish pagination before callers cache the catalog or
+                        # select tools to register.
+                        while result.get("nextCursor") is not None:
+                            page = await list_page(
+                                params=PaginatedRequestParams(
+                                    cursor=result["nextCursor"]
+                                )
+                            )
+                            page = page.model_dump(mode="json", by_alias=True)
+                            result[result_key].extend(page[result_key])
+                            result["nextCursor"] = page.get("nextCursor")
                     elif method == "tools/call":
                         if not params or "name" not in params:
                             raise ValueError("Missing tool name for tools/call")
                         result = await session.call_tool(
                             params["name"], params.get("arguments") or {}
                         )
-                    elif method == "resources/list":
-                        result = await session.list_resources()
                     elif method == "resources/read":
                         if not params or "uri" not in params:
                             raise ValueError("Missing uri for resources/read")
                         result = await session.read_resource(params["uri"])
-                    elif method == "prompts/list":
-                        result = await session.list_prompts()
                     elif method == "prompts/get":
                         if not params or "name" not in params:
                             raise ValueError("Missing prompt name for prompts/get")

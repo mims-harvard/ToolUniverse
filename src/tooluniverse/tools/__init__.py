@@ -1,7 +1,7 @@
 """
 ToolUniverse Tools
 
-Type-safe Python interface to 3077 scientific tools.
+Type-safe Python interface to 3080 scientific tools.
 Each tool is in its own module for minimal import overhead.
 
 Usage:
@@ -2723,6 +2723,8 @@ from .Sequence_reverse_complement import Sequence_reverse_complement
 from .Sequence_stats import Sequence_stats
 from .SmartAPI_get_api import SmartAPI_get_api
 from .SmartAPI_search_apis import SmartAPI_search_apis
+from .SoilGrids_classify_soil_type import SoilGrids_classify_soil_type
+from .SoilGrids_query_properties import SoilGrids_query_properties
 from .SolutionPrep_calculate import SolutionPrep_calculate
 from .SpectralMatch_cosine import SpectralMatch_cosine
 from .SpectralMatch_entropy import SpectralMatch_entropy
@@ -2834,6 +2836,7 @@ from .UNICEF_get_data import UNICEF_get_data
 from .UNICEF_get_dimensions import UNICEF_get_dimensions
 from .UNICEF_list_dataflows import UNICEF_list_dataflows
 from .USCensus_get_population import USCensus_get_population
+from .USDA_SSURGO_get_soil_at_point import USDA_SSURGO_get_soil_at_point
 from .USDA_plants_get_characteristics import USDA_plants_get_characteristics
 from .USDA_plants_get_invasive_status import USDA_plants_get_invasive_status
 from .USDA_plants_get_profile import USDA_plants_get_profile
@@ -5904,6 +5907,8 @@ __all__ = [
     "Sequence_stats",
     "SmartAPI_get_api",
     "SmartAPI_search_apis",
+    "SoilGrids_classify_soil_type",
+    "SoilGrids_query_properties",
     "SolutionPrep_calculate",
     "SpectralMatch_cosine",
     "SpectralMatch_entropy",
@@ -6015,6 +6020,7 @@ __all__ = [
     "UNICEF_get_dimensions",
     "UNICEF_list_dataflows",
     "USCensus_get_population",
+    "USDA_SSURGO_get_soil_at_point",
     "USDA_plants_get_characteristics",
     "USDA_plants_get_invasive_status",
     "USDA_plants_get_profile",
