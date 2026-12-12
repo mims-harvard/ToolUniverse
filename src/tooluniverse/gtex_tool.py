@@ -270,9 +270,55 @@ class GTExEQTLTool:
             )
             eqtl_data = _extract_data_list(api_response)
 
+            # GTEx v2 answers paging_info alongside data
+            # ({numberOfPages, page (0-based), maxItemsPerPage,
+            # totalNumberOfItems}). Dropping it returned one page of eQTLs as
+            # if it were the whole set: TP53 has 33 across 7 pages at size 5,
+            # and the caller had no total, no has_more and no next page. The
+            # sibling GTExV2Tool already surfaces paging_info, so this tool now
+            # discloses the same window.
+            paging = (
+                api_response.get("paging_info", {})
+                if isinstance(api_response, dict)
+                else {}
+            )
+            if not isinstance(paging, dict):
+                paging = {}
+            total = paging.get("totalNumberOfItems")
+            total_pages = paging.get("numberOfPages")
+            cur_page = paging.get("page")  # 0-based from the API
+            items_per_page = paging.get("maxItemsPerPage")
+            returned = len(eqtl_data)
+            has_more = None
+            if isinstance(total_pages, int) and isinstance(cur_page, int):
+                has_more = (cur_page + 1) < total_pages
+            # Surface the window using 1-based pages, matching this tool's own
+            # 1-based `page` input parameter.
+            page_one_based = (cur_page + 1) if isinstance(cur_page, int) else None
+            next_page = (
+                (cur_page + 2) if (has_more and isinstance(cur_page, int)) else None
+            )
+            result_set_complete = (
+                (has_more is False and cur_page == 0)
+                if isinstance(cur_page, int)
+                else None
+            )
+
             return {
                 "status": "success",
-                "data": {"singleTissueEqtl": eqtl_data},
+                "data": {
+                    "singleTissueEqtl": eqtl_data,
+                    "returned": returned,
+                    "total_results": total,
+                    "total_pages": total_pages,
+                    "page": page_one_based,
+                    "items_per_page": items_per_page,
+                    "has_more": has_more,
+                    "next_page": next_page,
+                    "truncated": bool(has_more),
+                    "result_set_complete": result_set_complete,
+                    "paging_info": paging,
+                },
                 "metadata": {
                     "source": "GTEx",
                     "endpoint": "association/singleTissueEqtl",

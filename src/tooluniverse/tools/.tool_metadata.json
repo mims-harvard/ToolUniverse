@@ -977,7 +977,7 @@
   "GTEx_get_single_tissue_sqtls": "3f8dbe89df2a203d751ef708c10da996",
   "GTEx_get_tissue_sites": "5c6b27ac58191705cebfe1f7528630a6",
   "GTEx_get_top_expressed_genes": "70038419ba8d7b09e2d65ef7788080a4",
-  "GTEx_query_eqtl": "9bea6e0696b70ed718822a1012e09c69",
+  "GTEx_query_eqtl": "529480f54ddf2c32716ed4a0f5f6fb1f",
   "GWASSumStats_get_region_associations": "32e64132ff8ef3164ee928eb8d654dee",
   "GWASSumStats_get_trait_studies": "13cee3a31ad1e5f071972c5821055c97",
   "GWASSumStats_list_studies": "84d6ce60de38560361f8c5b80585889e",
