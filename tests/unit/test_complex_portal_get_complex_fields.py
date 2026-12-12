@@ -81,6 +81,87 @@ def test_subunits_and_gene_ontology_cross_references_are_kept():
     assert [d["identifier"] for d in data["diseases"]] == ["EFO:0000001"]
 
 
+# Complex Portal returns curated disease associations, bound ligands and
+# per-participant sequence features at the top level, separate from the
+# structured crossReferences. The handler used to read only the EFO/Orphanet/
+# MONDO crossReferences (which carry the ontology id but a null description) and
+# the participants' linkedFeatures, so the disease NAMES, the ligand list and
+# the non-binding features were dropped from a success. Values trimmed from the
+# live records for CPX-2158 (Hemoglobin HbA), CPX-16 and CPX-1.
+CURATED_RECORD = {
+    "complexAc": "CPX-2158",
+    "name": "Hemoglobin HbA complex",
+    "species": "Homo sapiens; 9606",
+    # Native curated disease statements: the name + ontology id + description.
+    # The last entry has no structured cross-reference at all.
+    "diseases": [
+        "Sickle cell anemia [MONDO:0011382]: a chronic hemolytic disease.",
+        "Causes a range of cancers when overexpressed.",
+    ],
+    "ligands": ["Calcium ions (Ca+2) (CHEBI:29108)"],
+    "agonists": [],
+    "antagonists": [],
+    "comments": ["A curator comment."],
+    "participants": [
+        {
+            "identifier": "P69905",
+            "name": "HBA1",
+            "interactorType": "protein",
+            "linkedFeatures": [
+                {"featureAc": "F1", "name": "binding region", "participantId": "P68871"}
+            ],
+            "otherFeatures": [
+                {
+                    "featureAc": "EBI-10021638",
+                    "name": "ser-465",
+                    "featureType": "opser",
+                    "featureTypeMI": "MI:0176",
+                    "participantId": "P69905",
+                }
+            ],
+        }
+    ],
+    # The structured disease cross-reference: id present, description null.
+    "crossReferences": [
+        {
+            "database": "efo",
+            "identifier": "MONDO:0011382",
+            "description": None,
+            "qualifier": "additional information",
+        }
+    ],
+}
+
+
+def test_curated_disease_annotations_carry_the_names_the_xref_list_drops():
+    """The disease NAME/description live in the native `diseases` field; the
+    structured `diseases` xref list carries only the ontology id with a null
+    description, so reading it alone returns unnameable associations."""
+    data = _get(CURATED_RECORD)["data"]
+    # The substance: named diseases, including one with no structured xref.
+    assert data["disease_annotations"] == [
+        "Sickle cell anemia [MONDO:0011382]: a chronic hemolytic disease.",
+        "Causes a range of cancers when overexpressed.",
+    ]
+    # The pre-fix behaviour, still available, is description-less ontology ids.
+    assert [d["identifier"] for d in data["diseases"]] == ["MONDO:0011382"]
+    assert data["diseases"][0]["description"] is None
+
+
+def test_ligands_and_other_features_are_surfaced():
+    """Bound ligands/cofactors and the participants' non-binding sequence
+    features (PTM sites) are part of the record and must reach the caller."""
+    data = _get(CURATED_RECORD)["data"]
+    assert data["ligands"] == ["Calcium ions (Ca+2) (CHEBI:29108)"]
+    assert data["agonists"] == [] and data["antagonists"] == []
+    assert data["comments"] == ["A curator comment."]
+    subunit = data["subunits"][0]
+    # linkedFeatures was already read; its sibling otherFeatures was dropped.
+    assert [f["name"] for f in subunit["linked_features"]] == ["binding region"]
+    assert [f["name"] for f in subunit["other_features"]] == ["ser-465"]
+    assert subunit["other_features"][0]["feature_type"] == "opser"
+
+
 def test_older_record_keys_still_work():
     old = {
         "complexAC": "CPX-9",
