@@ -1657,8 +1657,12 @@ from .MediaDive_get_ingredient import MediaDive_get_ingredient
 from .MediaDive_get_medium import MediaDive_get_medium
 from .MediaDive_search_ingredients import MediaDive_search_ingredients
 from .MediaDive_search_media import MediaDive_search_media
+from .MedicaidNADAC_get_acquisition_cost import MedicaidNADAC_get_acquisition_cost
+from .Medicaid_get_drug_spending import Medicaid_get_drug_spending
 from .MedicalLiteratureReviewer import MedicalLiteratureReviewer
 from .MedicalTermNormalizer import MedicalTermNormalizer
+from .Medicare_get_partb_drug_spending import Medicare_get_partb_drug_spending
+from .Medicare_get_partd_drug_spending import Medicare_get_partd_drug_spending
 from .MedlinePlus_connect_lookup_by_code import MedlinePlus_connect_lookup_by_code
 from .MedlinePlus_get_genetics_condition_by_name import (
     MedlinePlus_get_genetics_condition_by_name,
@@ -5035,8 +5039,12 @@ __all__ = [
     "MediaDive_get_medium",
     "MediaDive_search_ingredients",
     "MediaDive_search_media",
+    "MedicaidNADAC_get_acquisition_cost",
+    "Medicaid_get_drug_spending",
     "MedicalLiteratureReviewer",
     "MedicalTermNormalizer",
+    "Medicare_get_partb_drug_spending",
+    "Medicare_get_partd_drug_spending",
     "MedlinePlus_connect_lookup_by_code",
     "MedlinePlus_get_genetics_condition_by_name",
     "MedlinePlus_get_genetics_gene_by_name",

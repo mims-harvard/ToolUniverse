@@ -140,7 +140,7 @@ Explore More
 .. grid:: 1 1 2 2
    :gutter: 3
 
-   .. grid-item-card:: Browse 1000+ Tools
+   .. grid-item-card:: Browse 2,700+ Tools
       :link: tools/tools_config_index
       :link-type: doc
       :shadow: md

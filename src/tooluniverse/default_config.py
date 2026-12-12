@@ -1400,6 +1400,9 @@ default_tool_files = {
     "usgs_water": os.path.join(current_dir, "data", "usgs_water_tools.json"),
     # Soil / pedology - ISRIC SoilGrids (global) and USDA SSURGO (US) at a point
     "soil": os.path.join(current_dir, "data", "soil_tools.json"),
+    # US drug pricing & spending - Medicaid NADAC acquisition cost + CMS
+    # Medicare Part D / Part B / Medicaid "Spending by Drug" dashboards
+    "drug_pricing": os.path.join(current_dir, "data", "drug_pricing_tools.json"),
     # Spaceflight News API - 30K+ space news articles from major sites
     # Launch Library 2 - upcoming rocket launches worldwide (all providers)
     # US Census Bureau - population and demographic data (free key required)
