@@ -405,6 +405,29 @@ class EuropePMCTool(BaseTool):
             enrich_missing_abstract=enrich_missing_abstract,
             extract_terms_from_fulltext=extract_terms_from_fulltext,
         )
+        # When the upstream search fails, `_search` returns a single sentinel
+        # record carrying an "error" key (and no hitCount). Surface it as a
+        # top-level error instead of a success-wrapped fake article: a caller
+        # checking `status == "success"` must not treat an outage (e.g. a 503)
+        # as one valid article titled "Error". This matches the tool's other
+        # error paths and its own read-timeout handling.
+        if (
+            hit_count is None
+            and len(articles) == 1
+            and isinstance(articles[0], dict)
+            and "error" in articles[0]
+        ):
+            err = articles[0]
+            error_result = {
+                "status": "error",
+                "error": err.get("error") or "Europe PMC search failed",
+                "retryable": bool(err.get("retryable", True)),
+                "metadata": {"query": query, "source": "Europe PMC"},
+            }
+            if err.get("reason"):
+                error_result["reason"] = err["reason"]
+            return error_result
+
         metadata = {
             "count": len(articles),
             "query": query,
