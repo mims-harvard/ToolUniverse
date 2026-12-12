@@ -213,6 +213,13 @@
                     ],
                     "description": "DOI"
                   }
+                },
+                "additionalProperties": {
+                  "type": [
+                    "null",
+                    "number",
+                    "string"
+                  ]
                 }
               },
               "ancestry_distribution": {

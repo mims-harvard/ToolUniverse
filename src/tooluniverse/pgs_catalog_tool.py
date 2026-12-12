@@ -138,7 +138,7 @@ def _score_summary(s: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
-def _score_full(s: Dict[str, Any]) -> Dict[str, Any]:
+def _score_full(body: Dict[str, Any]) -> Dict[str, Any]:
     """A full PGS score record.
 
     ``score/search?trait_id=`` returns the SAME record shape as
@@ -149,13 +149,18 @@ def _score_full(s: Dict[str, Any]) -> Dict[str, Any]:
     parameters -- the very fields a caller compares to pick a score to apply,
     and exactly what the detail path was already fixed to surface. Building
     both paths from this one function keeps them from drifting apart again.
+
+    The upstream keys are read with an explicit ``body.get("<key>")`` so the
+    read is greppable: ``body`` is the raw PGS Catalog score object, whether it
+    came from ``score/{id}`` or from a ``score/search`` result row.
     """
-    summary = _score_summary(s)
+    summary = _score_summary(body)
     summary["trait_efo"] = [
-        {"id": t.get("id"), "label": t.get("label")} for t in (s.get("trait_efo") or [])
+        {"id": t.get("id"), "label": t.get("label")}
+        for t in (body.get("trait_efo") or [])
     ]
-    summary["ancestry_distribution"] = s.get("ancestry_distribution")
-    summary["samples_training"] = s.get("samples_training")
+    summary["ancestry_distribution"] = body.get("ancestry_distribution")
+    summary["samples_training"] = body.get("samples_training")
     # samples_training is where the weights were fitted; samples_variants is
     # the GWAS the variants were discovered in, with its ancestry, its size and
     # its GWAS Catalog accession. A score's transferability depends on both.
@@ -172,20 +177,20 @@ def _score_full(s: Dict[str, Any]) -> Dict[str, Any]:
                 if c.get("name_short")
             ],
         }
-        for v in (s.get("samples_variants") or [])
+        for v in (body.get("samples_variants") or [])
     ]
     # The terms under which the scoring file may be reused.
-    summary["license"] = s.get("license")
+    summary["license"] = body.get("license")
     # ftp_scoring_file is the author's original build; these are harmonized to
     # GRCh37 and GRCh38, which is what a caller applying the score to their own
     # genotypes actually needs.
-    summary["harmonized_scoring_files"] = s.get("ftp_harmonized_scoring_files")
+    summary["harmonized_scoring_files"] = body.get("ftp_harmonized_scoring_files")
     # Whether the Catalog's own curation matches the paper it cites.
-    summary["matches_publication"] = s.get("matches_publication")
+    summary["matches_publication"] = body.get("matches_publication")
     # method_name without method_params is "we used C+T" with no thresholds.
-    summary["method_params"] = s.get("method_params")
-    summary["date_release"] = s.get("date_release")
-    summary["trait_additional"] = s.get("trait_additional")
+    summary["method_params"] = body.get("method_params")
+    summary["date_release"] = body.get("date_release")
+    summary["trait_additional"] = body.get("trait_additional")
     return summary
 
 
