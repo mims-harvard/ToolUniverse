@@ -82,11 +82,53 @@
               },
               "category": {
                 "type": "string",
-                "description": "arXiv category (e.g., cs.LG, math.CO)"
+                "description": "Primary arXiv category (e.g., cs.LG, math.CO)"
+              },
+              "categories": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "All arXiv subject categories the paper is classified under, including cross-listings"
+              },
+              "arxiv_id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "arXiv identifier with version (e.g., 1602.03837v1), parsed from the Atom id"
+              },
+              "doi": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Published DOI assigned to this paper, or null if the preprint has not been published"
+              },
+              "journal_ref": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Journal reference where the paper was published (e.g., 'Phys. Rev. Lett. 116, 061102 (2016)'), or null if unpublished"
+              },
+              "comment": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Author comment (e.g., page/figure counts, 'in press', conference acceptance), or null if none"
               },
               "url": {
                 "type": "string",
-                "description": "URL to the paper on arXiv"
+                "description": "URL to the paper's abstract page on arXiv"
+              },
+              "pdf_url": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Direct link to the paper PDF, suitable for ArXiv_get_pdf_snippets"
               }
             }
           }
