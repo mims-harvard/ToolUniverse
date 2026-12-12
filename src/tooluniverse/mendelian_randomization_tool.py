@@ -133,6 +133,12 @@ class MendelianRandomizationTool(BaseTool):
     @staticmethod
     def _egger(bx: np.ndarray, by: np.ndarray, byse: np.ndarray) -> Dict[str, Any]:
         """MR-Egger: weighted regression of by on bx with an intercept."""
+        # Orient all instruments to the exposure-increasing allele (bx > 0),
+        # matching Bowden et al. (2015) and TwoSampleMR::mr_egger_regression.
+        sign = np.where(bx < 0, -1.0, 1.0)
+        bx = np.abs(bx)
+        by = by * sign
+
         n = len(bx)
         w = 1.0 / byse**2
         x = np.column_stack([np.ones(n), bx])  # [intercept, slope]
