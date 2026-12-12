@@ -61,6 +61,12 @@
           "source_id": {
             "type": "string"
           },
+          "source_database": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "target_entity": {
             "type": "string"
           },
@@ -70,6 +76,12 @@
           "target_id": {
             "type": "string"
           },
+          "target_database": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "effect": {
             "type": "string"
           },
@@ -77,6 +89,12 @@
             "type": "string"
           },
           "residue": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sequence": {
             "type": [
               "string",
               "null"
@@ -99,6 +117,54 @@
           },
           "signor_id": {
             "type": "string"
+          },
+          "tax_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "cell_data": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tissue_data": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "regulator_location": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "target_location": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sentence": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "annotator": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       }
@@ -212,6 +278,12 @@
           "source_id": {
             "type": "string"
           },
+          "source_database": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "target_entity": {
             "type": "string"
           },
@@ -221,6 +293,12 @@
           "target_id": {
             "type": "string"
           },
+          "target_database": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "effect": {
             "type": "string"
           },
@@ -228,6 +306,12 @@
             "type": "string"
           },
           "residue": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sequence": {
             "type": [
               "string",
               "null"
@@ -250,6 +334,54 @@
           },
           "signor_id": {
             "type": "string"
+          },
+          "tax_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "cell_data": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tissue_data": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "regulator_location": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "target_location": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sentence": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "annotator": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       }
@@ -334,6 +466,12 @@
               "source_id": {
                 "type": "string"
               },
+              "source_database": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
               "target_entity": {
                 "type": "string"
               },
@@ -343,6 +481,12 @@
               "target_id": {
                 "type": "string"
               },
+              "target_database": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
               "effect": {
                 "type": "string"
               },
@@ -350,6 +494,12 @@
                 "type": "string"
               },
               "residue": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "sequence": {
                 "type": [
                   "string",
                   "null"
@@ -372,6 +522,54 @@
               },
               "signor_id": {
                 "type": "string"
+              },
+              "tax_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "cell_data": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "tissue_data": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "regulator_location": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "target_location": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "sentence": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "notes": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "annotator": {
+                "type": [
+                  "string",
+                  "null"
+                ]
               }
             }
           }

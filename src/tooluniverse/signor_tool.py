@@ -118,21 +118,43 @@ def _parse_tsv(
 
 
 def _format_interaction(row: Dict[str, str]) -> Dict[str, Any]:
-    """Convert a parsed TSV row into a structured interaction dict."""
+    """Convert a parsed TSV row into a structured interaction dict.
+
+    SIGNOR is a curated database of causal statements: each row is a mechanistic
+    claim extracted from the literature. Beyond the source/target/effect triple,
+    the record carries the curated evidence (``sentence``, ``pmid``, ``notes``,
+    ``annotator``), the identifier namespace needed to interpret ``source_id`` /
+    ``target_id`` across entity types (``databasea`` / ``databaseb``), and the
+    biological context in which the relationship was observed (organism, cell,
+    tissue, subcellular location of regulator and target). All of these are
+    passed through; ``regulator_location`` / ``target_location`` are only present
+    on pathway-relation rows and are null otherwise.
+    """
     return {
         "source_entity": row.get("entitya", ""),
         "source_type": row.get("typea", ""),
         "source_id": row.get("ida", ""),
+        "source_database": row.get("databasea", "") or None,
         "target_entity": row.get("entityb", ""),
         "target_type": row.get("typeb", ""),
         "target_id": row.get("idb", ""),
+        "target_database": row.get("databaseb", "") or None,
         "effect": row.get("effect", ""),
         "mechanism": row.get("mechanism", ""),
         "residue": row.get("residue", "") or None,
+        "sequence": row.get("sequence", "") or None,
         "pmid": row.get("pmid", "") or None,
         "direct": row.get("direct", "") == "t",
         "score": float(row["score"]) if row.get("score") else None,
         "signor_id": row.get("signor_id", ""),
+        "tax_id": row.get("tax_id", "") or None,
+        "cell_data": row.get("cell_data", "") or None,
+        "tissue_data": row.get("tissue_data", "") or None,
+        "regulator_location": row.get("regulator_location", "") or None,
+        "target_location": row.get("target_location", "") or None,
+        "sentence": row.get("sentence", "") or None,
+        "notes": row.get("notes", "") or None,
+        "annotator": row.get("annotator", "") or None,
     }
 
 
@@ -265,7 +287,7 @@ class SIGNORTool(BaseTool):
             {
                 "pathway_id": r.get("sig_id", ""),
                 "name": r.get("path_name", ""),
-                "description": r.get("path_description", "")[:300] or None,
+                "description": r.get("path_description", "") or None,
                 "curator": r.get("path_curator", "") or None,
             }
             for r in rows
