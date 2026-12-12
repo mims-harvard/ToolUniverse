@@ -234,6 +234,13 @@ class HPOTool(BaseTool):
                                     "name": p.get("name"),
                                     "frequency": meta.get("frequency") or None,
                                     "onset": meta.get("onset") or None,
+                                    # The curated evidence behind the frequency
+                                    # (PMIDs) and any sex restriction. Every
+                                    # Marfan phenotype carries `sources`, yet the
+                                    # tool reported the frequency (e.g. "29/199")
+                                    # with no way back to the papers it rests on.
+                                    "sources": meta.get("sources") or [],
+                                    "sex": meta.get("sex") or None,
                                 }
                             )
                 categories.append(
@@ -413,6 +420,12 @@ class HPOTool(BaseTool):
             "descendant_count": data.get("descendantCount"),
             "xrefs": data.get("xrefs", []),
             "xref_count": len(data.get("xrefs", []) or []),
+            # The PMIDs the term's definition rests on. The JAX term record
+            # carries `publicationReferences` (e.g. HP:0001250 -> PMID:15816939)
+            # and the sibling HPO_search_terms already surfaces it, but the
+            # detail tool -- the one named for the full record -- dropped it,
+            # leaving a definition with no way back to its source paper.
+            "publication_references": data.get("publicationReferences") or [],
         }
 
         result["translations"] = _translations(data)
