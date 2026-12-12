@@ -489,6 +489,12 @@ class PharosTool(BaseTool):
         if page_error:
             return page_error
 
+        # Fix-SF: each LigandActivity carries its literature provenance
+        # (``reference`` citation string and ``pubs.pmid``) and these were
+        # never requested, so every measured bioactivity came back with no way
+        # to trace it (verified live for EGFR: e.g. staurosporine Kd references
+        # Nat. Biotechnol. 2011, pmid 22037378). ``ligid`` is added so a ligand
+        # here can be fed to Pharos_get_ligand_targets.
         query = """
         query TargetLigands($q: ITarget!, $top: Int!, $skip: Int!) {
             target(q: $q) {
@@ -497,10 +503,11 @@ class PharosTool(BaseTool):
                 fam
                 ligandCounts { name value }
                 ligands(top: $top, skip: $skip) {
+                    ligid
                     name
                     isdrug
                     synonyms { name value }
-                    activities { type moa value }
+                    activities { type moa value reference pubs { pmid } }
                 }
             }
         }
@@ -550,6 +557,9 @@ class PharosTool(BaseTool):
                 "error": "ligid parameter is required (ligand name or Pharos ligand ID)",
             }
 
+        # Fix-SF: each recorded activity carries its literature provenance
+        # (``reference`` citation string and ``pubs.pmid``), dropped by the
+        # original selection; without it a bioactivity value cannot be cited.
         query = """
         query LigandTargets($ligid: String!) {
             ligand(ligid: $ligid) {
@@ -562,6 +572,8 @@ class PharosTool(BaseTool):
                     type
                     value
                     moa
+                    reference
+                    pubs { pmid }
                 }
             }
         }
