@@ -371,6 +371,43 @@
                   "type": {
                     "type": "string"
                   },
+                  "member_databases": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "description": "Member-database signatures behind this InterPro entry, keyed by database then accession"
+                  },
+                  "go_terms": {
+                    "type": "array",
+                    "description": "GO terms the entry is annotated to",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "identifier": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "GO id"
+                        },
+                        "name": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "Term name"
+                        },
+                        "category": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "GO domain, from the term's category name"
+                        }
+                      }
+                    }
+                  },
                   "protein_count": {
                     "type": "integer",
                     "description": "UniProt proteins matched by the entry. The listing fills this only when it asks the API for extra_fields=counts; measured as an integer for all 450 entries returned by 10 queries."

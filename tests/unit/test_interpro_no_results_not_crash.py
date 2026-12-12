@@ -162,6 +162,14 @@ class TestInterProSearchEntriesNoResults:
                         "accession": "IPR000719",
                         "name": "Protein kinase domain",
                         "type": "domain",
+                        "member_databases": {"pfam": {"PF00069": "Pkinase"}},
+                        "go_terms": [
+                            {
+                                "identifier": "GO:0004672",
+                                "name": "protein kinase activity",
+                                "category": {"code": "F", "name": "molecular_function"},
+                            }
+                        ],
                         "counters": {
                             "proteins": 1000,
                             "structures": 50,
@@ -181,14 +189,23 @@ class TestInterProSearchEntriesNoResults:
         assert result["status"] == "success"
         assert result["data"]["total_results"] == 2
         assert result["data"]["returned"] == 1
-        assert result["data"]["entries"] == [
+        # Asserted by key: the search row also carries the entry's integrated
+        # member-database signatures and its GO-term mapping -- what an InterPro
+        # entry IS -- which this live-shaped response fills.
+        row = result["data"]["entries"][0]
+        assert len(result["data"]["entries"]) == 1
+        assert row["accession"] == "IPR000719"
+        assert row["name"] == "Protein kinase domain"
+        assert row["type"] == "domain"
+        assert row["protein_count"] == 1000
+        assert row["structure_count"] == 50
+        assert row["taxa_count"] == 20
+        assert row["member_databases"] == {"pfam": {"PF00069": "Pkinase"}}
+        assert row["go_terms"] == [
             {
-                "accession": "IPR000719",
-                "name": "Protein kinase domain",
-                "type": "domain",
-                "protein_count": 1000,
-                "structure_count": 50,
-                "taxa_count": 20,
+                "identifier": "GO:0004672",
+                "name": "protein kinase activity",
+                "category": "molecular_function",
             }
         ]
 
