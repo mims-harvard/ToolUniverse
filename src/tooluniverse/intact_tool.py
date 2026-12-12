@@ -196,8 +196,20 @@ class IntActRESTTool(BaseTool):
         """Use EBI Search API as fallback for IntAct queries"""
         try:
             ebi_search_url = "https://www.ebi.ac.uk/ebisearch/ws/rest/intact"
-            # Request name+description fields so entries carry interactor info (Feature-122A-002)
-            params = {"format": "json", "fields": "name,description"}
+            # Request the core interaction fields so entries carry the record
+            # IntAct holds, not just its name. name+description alone (Feature-122A-002)
+            # dropped the participants' accessions, the confidence score, the host
+            # organism and the supporting PubMed IDs -- all retrievable from the
+            # EBI Search IntAct domain -- so every entry, including the record
+            # intact_get_interaction_details is named for, silently lost them.
+            params = {
+                "format": "json",
+                "fields": (
+                    "name,description,molecule_a,molecule_b,"
+                    "accession_a,accession_b,gene_name,confidence_value,"
+                    "species_label_a,species_label_b,PUBMED,intact_link"
+                ),
+            }
 
             # Map tool names to their query parameter key and default size
             tool_query_config = {
@@ -252,6 +264,42 @@ class IntActRESTTool(BaseTool):
                     flat["interaction_name"] = names[0]
                 if descs:
                     flat["interactor_descriptions"] = descs
+
+                # Surface the core fields of the interaction record itself.
+                # EBI Search returns each as a (possibly empty) list; take the
+                # first for the single-valued ones and keep the lists as-is.
+                def _first(key):
+                    values = fields.get(key) or []
+                    return values[0] if values else None
+
+                mol_a, mol_b = _first("molecule_a"), _first("molecule_b")
+                acc_a, acc_b = _first("accession_a"), _first("accession_b")
+                if mol_a is not None:
+                    flat["molecule_a"] = mol_a
+                if mol_b is not None:
+                    flat["molecule_b"] = mol_b
+                if acc_a is not None:
+                    flat["accession_a"] = acc_a
+                if acc_b is not None:
+                    flat["accession_b"] = acc_b
+                species_a = _first("species_label_a")
+                species_b = _first("species_label_b")
+                if species_a is not None:
+                    flat["species_a"] = species_a
+                if species_b is not None:
+                    flat["species_b"] = species_b
+                gene_names = fields.get("gene_name") or []
+                if gene_names:
+                    flat["gene_names"] = gene_names
+                confidence = _first("confidence_value")
+                if confidence is not None:
+                    flat["confidence_value"] = confidence
+                pubmed_ids = fields.get("PUBMED") or []
+                if pubmed_ids:
+                    flat["pubmed_ids"] = pubmed_ids
+                intact_link = _first("intact_link")
+                if intact_link is not None:
+                    flat["intact_link"] = intact_link
                 entries.append(flat)
 
             # Extract interaction IDs for easy access
