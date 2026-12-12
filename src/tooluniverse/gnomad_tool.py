@@ -410,9 +410,11 @@ class gnomADGetVariantPopulations(gnomADGraphQLTool):
             self.query_schema = (
                 "query($variantId: String!, $dataset: DatasetId!) { "
                 "variant(variantId: $variantId, dataset: $dataset) { "
-                "variant_id chrom pos ref alt rsid "
-                "genome { ac an populations { id ac an } } "
-                "exome { ac an populations { id ac an } } } }"
+                "variant_id chrom pos ref alt rsid flags "
+                "genome { ac an homozygote_count hemizygote_count filters flags "
+                "populations { id ac an homozygote_count hemizygote_count } } "
+                "exome { ac an homozygote_count hemizygote_count filters flags "
+                "populations { id ac an homozygote_count hemizygote_count } } } }"
             )
 
     @staticmethod
@@ -423,7 +425,17 @@ class gnomADGetVariantPopulations(gnomADGraphQLTool):
         return ac / an
 
     def _build_callset(self, callset):
-        """Build a callset summary (overall af + per-population rows)."""
+        """Build a callset summary (overall af + per-population rows).
+
+        Carries the QC context alongside every frequency. `filters` is the one
+        that changes an interpretation: an empty list is a PASS, a non-empty one
+        (``["AC0"]``, ``["AS_VQSR"]``, ...) means the allele counts came from a
+        variant that failed quality control, so the per-ancestry af it sits
+        beside is not to be read at face value. `homozygote_count` /
+        `hemizygote_count` are reported per callset and per ancestry because a
+        recessive-disease interpretation turns on whether a population has any
+        homozygotes, which an ac/an pair alone cannot show.
+        """
         if not callset:
             return None
         populations = []
@@ -436,12 +448,18 @@ class gnomADGetVariantPopulations(gnomADGraphQLTool):
                     "ac": ac,
                     "an": an,
                     "af": self._compute_af(ac, an),
+                    "homozygote_count": pop.get("homozygote_count"),
+                    "hemizygote_count": pop.get("hemizygote_count"),
                 }
             )
         return {
             "ac": callset.get("ac"),
             "an": callset.get("an"),
             "af": self._compute_af(callset.get("ac"), callset.get("an")),
+            "homozygote_count": callset.get("homozygote_count"),
+            "hemizygote_count": callset.get("hemizygote_count"),
+            "filters": callset.get("filters"),
+            "flags": callset.get("flags"),
             "populations": populations,
         }
 
@@ -475,6 +493,7 @@ class gnomADGetVariantPopulations(gnomADGraphQLTool):
             "ref": variant.get("ref"),
             "alt": variant.get("alt"),
             "rsid": variant.get("rsid"),
+            "flags": variant.get("flags"),
             "genome": self._build_callset(variant.get("genome")),
             "exome": self._build_callset(variant.get("exome")),
         }

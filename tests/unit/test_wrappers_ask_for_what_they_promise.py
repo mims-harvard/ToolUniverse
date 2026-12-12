@@ -79,6 +79,7 @@ def _query(tool_name):
     fields = cfg.get("fields") or {}
     for candidate in (
         fields.get("query") if isinstance(fields, dict) else None,
+        fields.get("query_schema") if isinstance(fields, dict) else None,
         cfg.get("query_schema"),
     ):
         if isinstance(candidate, str) and re.search(r"\b(query|mutation)\b", candidate):
@@ -395,3 +396,119 @@ def test_an_exclusivity_guard_does_not_reject_the_null_it_allows():
         "these schemas allow null in the success branch and then reject it in "
         f"the exclusivity guard: {sorted(set(offenders))}"
     )
+
+
+# ---------------------------------------------------------------------------
+# gnomAD variant tools: an allele frequency without its QC context.
+#
+# Measured live against gnomad.broadinstitute.org/api on 2026-12-12, before the
+# fix. `gnomad_get_variant` selected `genome { af an ac }` / `exome { af an ac }`
+# of the 16 fields each callset carries, and `gnomad_get_variant_populations`
+# the same three plus per-ancestry `id ac an`. Both returned `status: success`
+# and said nothing about the rest. The dropped fields are not bulk -- they are
+# the context that tells a reader whether the frequency may be trusted:
+#
+#   filters            1-55051665-G-T (gnomad_r4) exome is af 0.00016, ac 10,
+#                      filters ["AS_VQSR"] -- a variant that FAILED QC. The tool
+#                      surfaced the af and nothing said the variant did not pass.
+#                      901 of 1833 variants in 1:55051215-55053000 carry a
+#                      non-empty filter.
+#   homozygote_count   rs7412 (19-44908822-C-T, gnomad_r3) has 546 genome
+#                      homozygotes; presence of homozygotes is primary evidence
+#                      against a severe recessive role, and ac/an cannot show it.
+#   faf95              rs7412 faf95.popmax 0.102 -- the ACMG-recommended
+#                      filtering allele frequency the BA1/BS1 benign rules apply
+#                      to, dropped from a tool built for clinical variant lookup.
+#   hemizygote_count   the chrX/Y companion of homozygote_count.
+#   flags              variant-level gnomAD flags (par/lcr/segdup/lc_lof).
+#
+# populations is correctly scoped to per-ancestry rows (the aggregate tool is
+# the sibling), so faf95 stays out of it; but the QC filter and the per-ancestry
+# homozygote counts belong beside every ancestry frequency it reports.
+GNOMAD_VARIANT_FIELDS = [
+    (
+        "gnomad_get_variant",
+        "filters",
+        "whether the reported af came from a variant that passed QC",
+    ),
+    (
+        "gnomad_get_variant",
+        "homozygote_count",
+        "homozygotes argue against a severe recessive role; ac/an cannot show it",
+    ),
+    (
+        "gnomad_get_variant",
+        "hemizygote_count",
+        "the chrX/Y companion of the homozygote count",
+    ),
+    (
+        "gnomad_get_variant",
+        "faf95",
+        "the ACMG filtering allele frequency the BA1/BS1 rules apply to",
+    ),
+    (
+        "gnomad_get_variant",
+        "flags",
+        "variant-level gnomAD flags (par/lcr/segdup) that qualify the frequencies",
+    ),
+    (
+        "gnomad_get_variant_populations",
+        "filters",
+        "the QC status of the callset every per-ancestry frequency comes from",
+    ),
+    (
+        "gnomad_get_variant_populations",
+        "homozygote_count",
+        "a recessive interpretation turns on whether an ancestry has homozygotes",
+    ),
+    (
+        "gnomad_get_variant_populations",
+        "hemizygote_count",
+        "the chrX/Y companion of the homozygote count",
+    ),
+]
+
+
+@pytest.mark.parametrize(
+    "tool, field, why",
+    GNOMAD_VARIANT_FIELDS,
+    ids=[f"{t}:{f}" for t, f, _ in GNOMAD_VARIANT_FIELDS],
+)
+def test_the_gnomad_variant_query_asks_for_the_qc_context(tool, field, why):
+    """The variant tools returned a bare af; its QC context must be asked for."""
+    query = _query(tool)
+    assert re.search(rf"\b{re.escape(field)}\b", query), (
+        f"{tool} does not ask gnomAD for {field!r} -- {why}. It would report "
+        "status: success with a bare af and say nothing about the omission."
+    )
+
+
+def test_gnomad_variant_schema_declares_the_qc_context():
+    """A field in the query that the schema does not declare is still invisible
+    to the agent that reads the contract."""
+    cfg = _config("gnomad_get_variant")
+    variant = cfg["return_schema"]["oneOf"][0]["properties"]["variant"]["properties"]
+    assert "flags" in variant, "variant-level flags not declared"
+    for callset in ("genome", "exome"):
+        props = variant[callset]["properties"]
+        for field in ("homozygote_count", "hemizygote_count", "filters", "flags", "faf95"):
+            assert field in props, f"{callset} does not declare {field!r}"
+
+
+def test_gnomad_populations_handler_surfaces_the_qc_context():
+    """gnomADGetVariantPopulations rebuilds its output dict field by field, so
+    asking the API is not enough -- the handler has to emit what it fetched."""
+    source = (REPO / "src" / "tooluniverse" / "gnomad_tool.py").read_text()
+    # callset level
+    for anchor in (
+        'callset.get("filters")',
+        'callset.get("flags")',
+        'callset.get("homozygote_count")',
+        'callset.get("hemizygote_count")',
+    ):
+        assert anchor in source, f"populations callset no longer emits {anchor}"
+    # per-ancestry level
+    for anchor in ('pop.get("homozygote_count")', 'pop.get("hemizygote_count")'):
+        assert anchor in source, f"populations ancestry row no longer emits {anchor}"
+    # variant-level flags
+    assert 'variant.get("flags")' in source, "populations drops variant-level flags"
