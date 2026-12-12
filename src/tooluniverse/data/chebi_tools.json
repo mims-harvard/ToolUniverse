@@ -173,6 +173,13 @@
                   "name": {
                     "type": "string"
                   },
+                  "ascii_name": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "ASCII transliteration of this synonym; diverges from `name` for names with Greek letters or accents ('alpha-dextrose' for 'α-dextrose'). Null when ChEBI stores none."
+                  },
                   "type": {
                     "type": [
                       "string",

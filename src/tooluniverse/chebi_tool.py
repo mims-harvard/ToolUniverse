@@ -316,6 +316,20 @@ class ChEBITool(BaseTool):
                             synonym_details.append(
                                 {
                                     "name": syn,
+                                    # The ASCII transliteration ChEBI stores
+                                    # beside every name. It diverges from `name`
+                                    # for any synonym carrying Greek letters or
+                                    # accents -- "α-dextrose" has ascii_name
+                                    # "alpha-dextrose", "Acetylsalicylsäure" has
+                                    # "Acetylsalicylsaeure" -- so a caller
+                                    # text-matching the ASCII form had no field
+                                    # to match against. The tool already surfaces
+                                    # the compound-level ascii_name; the
+                                    # per-synonym one was dropped.
+                                    "ascii_name": _strip_html(
+                                        entry.get("ascii_name") or ""
+                                    )
+                                    or None,
                                     "type": entry.get("type") or name_type,
                                     "source": entry.get("source"),
                                     "status": entry.get("status"),
