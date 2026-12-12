@@ -481,6 +481,7 @@ class ReactomeAnalysisTool(BaseTool):
             "identifiers_not_found": data.get("identifiersNotFound", 0),
             "pathways_found": total_pathways,
             "pathways": pathways,
+            "warnings": data.get("warnings") or [],
             "page": page,
             "page_size": page_size,
             "returned": len(pathways),

@@ -198,6 +198,13 @@
                 }
               }
             },
+            "warnings": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Analysis-level warnings Reactome raised for this submission (e.g. how the input's leading row was treated as a header, or identifiers discarded for exceeding a service limit). Empty list when none. The analysis can report success with warnings present, so check this to confirm the input was parsed as intended."
+            },
             "has_more": {
               "type": [
                 "boolean",
@@ -456,6 +463,13 @@
                   }
                 }
               }
+            },
+            "warnings": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Analysis-level warnings Reactome raised for this submission (e.g. how the input's leading row was treated as a header, or identifiers discarded for exceeding a service limit). Empty list when none. The analysis can report success with warnings present, so check this to confirm the input was parsed as intended."
             },
             "has_more": {
               "type": [
@@ -746,6 +760,13 @@
                 }
               }
             },
+            "warnings": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Analysis-level warnings Reactome raised for this submission (e.g. how the input's leading row was treated as a header, or identifiers discarded for exceeding a service limit). Empty list when none. The analysis can report success with warnings present, so check this to confirm the input was parsed as intended."
+            },
             "has_more": {
               "type": [
                 "boolean",
@@ -1003,6 +1024,13 @@
                   }
                 }
               }
+            },
+            "warnings": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Analysis-level warnings Reactome raised for this submission (e.g. how the input's leading row was treated as a header, or identifiers discarded for exceeding a service limit). Empty list when none. The analysis can report success with warnings present, so check this to confirm the input was parsed as intended."
             },
             "has_more": {
               "type": [
@@ -1428,6 +1456,13 @@
                   }
                 }
               }
+            },
+            "warnings": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Analysis-level warnings Reactome raised for the original submission (e.g. how the input's leading row was treated as a header, or identifiers discarded for exceeding a service limit). Empty list when none. The analysis can report success with warnings present, so check this to confirm the input was parsed as intended."
             }
           }
         },
