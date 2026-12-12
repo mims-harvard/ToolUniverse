@@ -133,6 +133,13 @@
                   "type": {
                     "type": "string"
                   },
+                  "sub_type": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Sub-type of the annotation. For an \"Accession Numbers\" entry this is the database the accession belongs to, e.g. NCT (ClinicalTrials.gov), GEO, ENA, UniProt."
+                  },
                   "section": {
                     "type": [
                       "string",
@@ -342,6 +349,13 @@
                         "type": {
                           "type": "string",
                           "description": "Annotation type, e.g. Chemicals."
+                        },
+                        "sub_type": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "Sub-type of the annotation. For an \"Accession Numbers\" entry this is the database the accession belongs to, e.g. NCT (ClinicalTrials.gov), GEO, ENA, UniProt."
                         },
                         "section": {
                           "type": [
