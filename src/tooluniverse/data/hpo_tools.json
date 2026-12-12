@@ -1,7 +1,7 @@
 [
   {
     "name": "HPO_get_term",
-    "description": "Get detailed information about an HPO term by ID, including complete synonyms, cross-references, and every available translation with explicit counts; multilingual names are not limited to the former first five. Also returns definition, comments, descendant count, and obsolete-ID resolution metadata.",
+    "description": "Get detailed information about an HPO term by ID, including complete synonyms, cross-references, and every available translation with explicit counts; multilingual names are not limited to the former first five. Also returns definition, comments, descendant count, supporting publication references (PMIDs), and obsolete-ID resolution metadata.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -88,6 +88,13 @@
             },
             "xref_count": {
               "type": "integer"
+            },
+            "publication_references": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "PMIDs supporting the term definition (HPO publicationReferences)"
             },
             "translations": {
               "type": "array",
@@ -633,7 +640,7 @@
   },
   {
     "name": "HPO_get_disease_annotations",
-    "description": "Get the full curated HPO annotation profile for a disease, keyed by a disease ID (OMIM / ORPHA / DECIPHER), from the JAX HPO network annotations. Returns three things: (1) medical_actions — MAxO curated treatments / management actions, each with TREATS / PREVENTS relations and the specific phenotypes they target; (2) categories — the disease's phenotypes grouped by body system (e.g., Cardiovascular, Nervous System, Eye), each with frequency / onset; (3) genes — the causative genes (NCBI gene IDs and symbols). Use to retrieve evidence-based management options and the organ-system phenotype breakdown for a known disease. Example: OMIM:154700 (Marfan syndrome) returns 3 medical actions including MAXO:0000653 'angiotensin receptor blocker therapy' (PREVENTS/TREATS aortic root aneurysm), 13 body systems, and gene NCBIGene:2200 (FBN1). Other examples: OMIM:277900 (Wilson disease) → copper chelator / zinc therapy; OMIM:261600 (phenylketonuria) → dietary phenylalanine avoidance.",
+    "description": "Get the full curated HPO annotation profile for a disease, keyed by a disease ID (OMIM / ORPHA / DECIPHER), from the JAX HPO network annotations. Returns three things: (1) medical_actions — MAxO curated treatments / management actions, each with TREATS / PREVENTS relations and the specific phenotypes they target; (2) categories — the disease's phenotypes grouped by body system (e.g., Cardiovascular, Nervous System, Eye), each with frequency / onset and the supporting evidence (sources PMIDs, sex restriction); (3) genes — the causative genes (NCBI gene IDs and symbols). Use to retrieve evidence-based management options and the organ-system phenotype breakdown for a known disease. Example: OMIM:154700 (Marfan syndrome) returns 3 medical actions including MAXO:0000653 'angiotensin receptor blocker therapy' (PREVENTS/TREATS aortic root aneurysm), 13 body systems, and gene NCBIGene:2200 (FBN1). Other examples: OMIM:277900 (Wilson disease) → copper chelator / zinc therapy; OMIM:261600 (phenylketonuria) → dietary phenylalanine avoidance.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -780,6 +787,20 @@
                             "string",
                             "null"
                           ]
+                        },
+                        "sources": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "PMIDs / evidence supporting this phenotype-disease frequency"
+                        },
+                        "sex": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "Sex restriction of the annotation, when curated"
                         }
                       }
                     }
