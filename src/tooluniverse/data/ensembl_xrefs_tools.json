@@ -89,11 +89,87 @@
                       "null"
                     ]
                   },
+                  "info_text": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Provenance of the cross-reference (how Ensembl established it), e.g. 'Generated via ensembl_manual'."
+                  },
+                  "version": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
                   "synonyms": {
                     "type": "array",
                     "items": {
                       "type": "string"
                     }
+                  },
+                  "linkage_types": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "description": "Evidence linkage types carried on ontology (e.g. GO) cross-references."
+                  },
+                  "ensembl_identity": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "description": "Percent identity on the Ensembl side of a SEQUENCE_MATCH xref alignment; null for non-alignment xrefs."
+                  },
+                  "xref_identity": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "description": "Percent identity on the external side of a SEQUENCE_MATCH xref alignment; null for non-alignment xrefs."
+                  },
+                  "cigar_line": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "score": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "evalue": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "ensembl_start": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "ensembl_end": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "xref_start": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "xref_end": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
                   }
                 }
               }
