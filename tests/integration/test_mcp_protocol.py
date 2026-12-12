@@ -13,6 +13,7 @@ import pytest
 import asyncio
 import subprocess
 from unittest.mock import patch, AsyncMock
+from mcp.types import ListToolsResult
 
 from tooluniverse import ToolUniverse
 from tooluniverse.smcp import SMCP
@@ -194,7 +195,7 @@ class TestMCPProtocol:
         # Mock the streamable-HTTP transport and ClientSession
         mock_session = AsyncMock()
         mock_session.initialize = AsyncMock()
-        mock_session.list_tools = AsyncMock(return_value={
+        mock_session.list_tools = AsyncMock(return_value=ListToolsResult.model_validate({
             "tools": [
                 {
                     "name": "test_tool",
@@ -207,7 +208,7 @@ class TestMCPProtocol:
                     }
                 }
             ]
-        })
+        }))
         
         mock_read_stream = AsyncMock()
         mock_write_stream = AsyncMock()
