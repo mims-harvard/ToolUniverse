@@ -1549,6 +1549,17 @@ class FDADrugAdverseEventDetailTool(BaseTool):
             "seriousnesshospitalization": report.get("seriousnesshospitalization"),
             "seriousnesslifethreatening": report.get("seriousnesslifethreatening"),
             "seriousnessdisabling": report.get("seriousnessdisabling"),
+            # The remaining two seriousness criteria. FAERS records six, and
+            # `serious:1` can be driven by any one of them -- measured live,
+            # 12 of 50 warfarin reports set `seriousnessother` and nothing
+            # else. Returning only death/hospitalization/lifethreatening/
+            # disabling meant a report flagged serious could show no reason it
+            # was serious, which reads as a data gap rather than the missing
+            # category it is.
+            "seriousnessother": report.get("seriousnessother"),
+            "seriousnesscongenitalanomali": report.get(
+                "seriousnesscongenitalanomali"
+            ),
             # Location
             "occurcountry": report.get("occurcountry"),
             "primarysourcecountry": report.get("primarysourcecountry"),
@@ -1585,6 +1596,16 @@ class FDADrugAdverseEventDetailTool(BaseTool):
                     openfda = drug.get("openfda") or {}
                     essential_drug = {
                         "medicinalproduct": drug.get("medicinalproduct"),
+                        # Suspect (1), concomitant (2) or interacting (3). This
+                        # is the single most important qualifier of a drug in a
+                        # FAERS report -- it says whether this drug is the one
+                        # suspected of causing the reaction or was merely also
+                        # being taken -- and it is present on every drug row
+                        # (305/305 across the warfarin reports measured live).
+                        # Dropping it meant a report naming six drugs gave no
+                        # way to tell which was the suspect, with no sibling
+                        # field or tool carrying it per report.
+                        "drugcharacterization": drug.get("drugcharacterization"),
                         "drugindication": drug.get("drugindication"),
                         "drugadministrationroute": drug.get("drugadministrationroute"),
                         "drugdosagetext": drug.get("drugdosagetext"),

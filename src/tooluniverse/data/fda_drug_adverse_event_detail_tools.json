@@ -136,6 +136,20 @@
                     "type": "string",
                     "description": "Whether the event was disabling (1=Yes)"
                   },
+                  "seriousnessother": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Serious: other medically important condition ('1' if set). FAERS seriousness criterion."
+                  },
+                  "seriousnesscongenitalanomali": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Serious: congenital anomaly or birth defect ('1' if set). FAERS seriousness criterion."
+                  },
                   "occurcountry": {
                     "type": "string",
                     "description": "Country where the event occurred (ISO2 code)"
@@ -200,6 +214,13 @@
                             "medicinalproduct": {
                               "type": "string",
                               "description": "Name of the medicinal product"
+                            },
+                            "drugcharacterization": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "description": "Role of the drug in the report: '1' suspect, '2' concomitant, '3' interacting. Present on every drug row."
                             },
                             "drugadministrationroute": {
                               "type": "string",
@@ -483,6 +504,13 @@
                                 "string",
                                 "null"
                               ]
+                            },
+                            "drugcharacterization": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "description": "Role of the drug in the report: '1' suspect, '2' concomitant, '3' interacting. Present on every drug row."
                             },
                             "drugindication": {
                               "type": [
@@ -793,6 +821,20 @@
                     "type": "string",
                     "description": "Whether the event was disabling (1=Yes)"
                   },
+                  "seriousnessother": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Serious: other medically important condition ('1' if set). FAERS seriousness criterion."
+                  },
+                  "seriousnesscongenitalanomali": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Serious: congenital anomaly or birth defect ('1' if set). FAERS seriousness criterion."
+                  },
                   "patient": {
                     "type": "object",
                     "description": "Patient information including reactions and drugs",
@@ -808,6 +850,13 @@
                                 "string",
                                 "null"
                               ]
+                            },
+                            "drugcharacterization": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "description": "Role of the drug in the report: '1' suspect, '2' concomitant, '3' interacting. Present on every drug row."
                             },
                             "drugindication": {
                               "type": [
@@ -1089,6 +1138,13 @@
                                 "string",
                                 "null"
                               ]
+                            },
+                            "drugcharacterization": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "description": "Role of the drug in the report: '1' suspect, '2' concomitant, '3' interacting. Present on every drug row."
                             },
                             "drugindication": {
                               "type": [
@@ -1383,6 +1439,13 @@
                                 "null"
                               ]
                             },
+                            "drugcharacterization": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "description": "Role of the drug in the report: '1' suspect, '2' concomitant, '3' interacting. Present on every drug row."
+                            },
                             "drugindication": {
                               "type": [
                                 "string",
@@ -1659,6 +1722,13 @@
                                 "string",
                                 "null"
                               ]
+                            },
+                            "drugcharacterization": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "description": "Role of the drug in the report: '1' suspect, '2' concomitant, '3' interacting. Present on every drug row."
                             },
                             "drugindication": {
                               "type": [
