@@ -654,6 +654,15 @@ class OpenFDAApprovalTool(BaseTool):
                     "route": prod.get("route"),
                     "marketing_status": prod.get("marketing_status"),
                     "reference_drug": prod.get("reference_drug"),
+                    # The Reference Standard designation, a distinct Drugs@FDA
+                    # product flag from `reference_drug` (the RLD): NDA020812
+                    # answers product 002 reference_drug=Yes/reference_standard=
+                    # Yes and product 001 reference_drug=Yes/reference_standard=
+                    # No. It names the product used as the bioequivalence
+                    # comparator for ANDAs, so a response that carried the RLD
+                    # flag and the TE code but not the RS flag left the third
+                    # leg of the same equivalence story silently absent.
+                    "reference_standard": prod.get("reference_standard"),
                     "te_code": prod.get("te_code"),
                 }
             )

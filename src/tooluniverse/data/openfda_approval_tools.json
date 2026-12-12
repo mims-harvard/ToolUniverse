@@ -568,6 +568,13 @@
                 ],
                 "description": "Whether this is the reference listed drug (Yes/No)"
               },
+              "reference_standard": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Reference Standard designation (Yes/No): whether this product is the bioequivalence comparator for generic (ANDA) submissions. Distinct from reference_drug (the Reference Listed Drug)."
+              },
               "te_code": {
                 "type": [
                   "string",
