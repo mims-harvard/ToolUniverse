@@ -390,10 +390,6 @@ default_tool_files = {
     "ena_browser": os.path.join(current_dir, "data", "ena_browser_tools.json"),
     "blast": os.path.join(current_dir, "data", "blast_tools.json"),
     "cbioportal": os.path.join(current_dir, "data", "cbioportal_tools.json"),
-    "carbon_intensity": os.path.join(
-        current_dir, "data", "carbon_intensity_tools.json"
-    ),
-    "epa_ghgrp": os.path.join(current_dir, "data", "epa_ghgrp_tools.json"),
     "regulomedb": os.path.join(current_dir, "data", "regulomedb_tools.json"),
     "jaspar": os.path.join(current_dir, "data", "jaspar_tools.json"),
     "remap": os.path.join(current_dir, "data", "remap_tools.json"),
@@ -1342,8 +1338,6 @@ default_tool_files = {
     "jpl_horizons": os.path.join(current_dir, "data", "jpl_horizons_tools.json"),
     # NASA SBDB - Small Body Database for asteroids and comets (1.3M+ objects)
     "nasa_sbdb": os.path.join(current_dir, "data", "nasa_sbdb_tools.json"),
-    # IAEA NDS - Nuclear structure and decay data (Live Chart of Nuclides)
-    "iaea_nds": os.path.join(current_dir, "data", "iaea_nds_tools.json"),
     # Space - ISS position/crew tracker and sunrise/sunset times (Open Notify API)
     # COD - Crystallography Open Database for 500K+ crystal structures
     "cod_crystal": os.path.join(current_dir, "data", "cod_crystal_tools.json"),
@@ -1402,8 +1396,6 @@ default_tool_files = {
     # SpaceX - rocket launches, rockets, launchpads, and crew data
     # USGS Water Services - real-time streamflow, water level, and temperature data
     "usgs_water": os.path.join(current_dir, "data", "usgs_water_tools.json"),
-    # Soil / pedology - ISRIC SoilGrids (global) and USDA SSURGO (US) at a point
-    "soil": os.path.join(current_dir, "data", "soil_tools.json"),
     # US drug pricing & spending - Medicaid NADAC acquisition cost + CMS
     # Medicare Part D / Part B / Medicaid "Spending by Drug" dashboards
     "drug_pricing": os.path.join(current_dir, "data", "drug_pricing_tools.json"),
