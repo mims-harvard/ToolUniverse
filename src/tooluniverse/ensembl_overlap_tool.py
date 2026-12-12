@@ -74,6 +74,25 @@ class EnsemblOverlapTool(BaseTool):
         else:
             return {"status": "error", "error": f"Unknown endpoint: {self.endpoint}"}
 
+    @staticmethod
+    def _attach_variation_fields(
+        feature: Dict[str, Any], item: Dict[str, Any]
+    ) -> None:
+        """Add variation-specific fields when the overlapping feature is a variant.
+
+        Ensembl variation features carry the alleles, the consequence type and
+        any clinical significance -- the substance of a variant, which the
+        gene-overlap description promises ("...variants..."). These keys are
+        absent on structural features (gene/transcript/exon/regulatory), so
+        attach them only when present rather than widening every row with nulls.
+        """
+        if item.get("consequence_type"):
+            feature["consequence_type"] = item["consequence_type"]
+        if item.get("alleles"):
+            feature["alleles"] = item["alleles"]
+        if item.get("clinical_significance"):
+            feature["clinical_significance"] = item["clinical_significance"]
+
     def _overlap_region(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Get features overlapping a genomic region."""
         species = arguments.get("species", "human")
@@ -144,6 +163,7 @@ class EnsemblOverlapTool(BaseTool):
                 feature["external_name"] = item["external_name"]
             if item.get("description"):
                 feature["description"] = item["description"][:200]
+            self._attach_variation_fields(feature, item)
             formatted_features.append(feature)
 
         type_summary = {k: len(v) for k, v in by_type.items()}
@@ -235,6 +255,7 @@ class EnsemblOverlapTool(BaseTool):
                 feature["description"] = item["description"][:200]
             if item.get("transcript_id"):
                 feature["transcript_id"] = item["transcript_id"]
+            self._attach_variation_fields(feature, item)
             formatted_features.append(feature)
 
         type_summary = {k: len(v) for k, v in by_type.items()}

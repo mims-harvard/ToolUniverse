@@ -139,6 +139,24 @@
                       "null"
                     ],
                     "description": "Annotation source that called the feature, e.g. 'havana' (manual) versus 'ensembl' (automatic) or 'ensembl_havana' (both). Present on 25 of the 100 features measured, so its absence does not mean the feature is unsourced."
+                  },
+                  "consequence_type": {
+                    "type": "string",
+                    "description": "Variation features only: the variant's most severe consequence, e.g. 'intergenic_variant'. Present only on feature_type 'variation'."
+                  },
+                  "alleles": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Variation features only: the variant's alleles, e.g. ['AGAG', 'AG']. Present only on feature_type 'variation'."
+                  },
+                  "clinical_significance": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Variation features only: clinical significance terms, e.g. ['pathogenic']. Present only on feature_type 'variation' and only when the source reports any."
                   }
                 }
               }
@@ -287,6 +305,24 @@
                       "null"
                     ],
                     "description": "Strand as 1 or -1, e.g. -1. Ensembl uses integers here, not '+'/'-'."
+                  },
+                  "consequence_type": {
+                    "type": "string",
+                    "description": "Variation features only: the variant's most severe consequence, e.g. 'intron_variant'. Present only on feature_type 'variation'."
+                  },
+                  "alleles": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Variation features only: the variant's alleles, e.g. ['C', 'T']. Present only on feature_type 'variation'."
+                  },
+                  "clinical_significance": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Variation features only: clinical significance terms, e.g. ['pathogenic']. Present only on feature_type 'variation' and only when the source reports any."
                   }
                 }
               }
