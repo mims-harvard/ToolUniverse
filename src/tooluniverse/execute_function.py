@@ -261,6 +261,16 @@ class ToolNamespace:
         if name in self.engine.all_tool_dict:
             return ToolCallable(self.engine, name)
 
+        # A tool disabled by default (e.g. the code executors, which run
+        # caller-supplied code) is intentionally absent until its env var is set.
+        opt_in_env = getattr(self.engine, "_excluded_opt_in_tools", {}).get(name)
+        if opt_in_env:
+            raise AttributeError(
+                f"Tool '{name}' is disabled by default because it runs "
+                f"caller-supplied code. Set {opt_in_env}=1 in the environment "
+                f"before starting ToolUniverse to enable it."
+            )
+
         # Build a helpful reason summary
         try:
             status = self.engine.get_lazy_loading_status()
@@ -613,6 +623,9 @@ class ToolUniverse:
         # execute them, but dropping their metadata made real tools undiscoverable.
         self._excluded_api_key_tool_configs: Dict[str, Dict[str, Any]] = {}
         self._excluded_any_api_key_tools: Dict[str, List[str]] = {}
+        # Maps tool name → the env var that enables it, for tools shipped with
+        # "load_by_default": false (they run caller-supplied code; see #992).
+        self._excluded_opt_in_tools: Dict[str, str] = {}
         self._credential_tool_load_lock = threading.RLock()
         self.tool_finder = None
         if tool_files is None:
@@ -1345,6 +1358,7 @@ class ToolUniverse:
             self._excluded_api_key_tools = {}
             self._excluded_api_key_tool_configs = {}
             self._excluded_any_api_key_tools = {}
+            self._excluded_opt_in_tools = {}
 
         # Handle tools_file parameter (alternative to include_tools)
         if tools_file:
@@ -1626,6 +1640,8 @@ class ToolUniverse:
         excluded_tools_count = 0
         included_tools_count = 0
         missing_included_tools = set()
+        if not hasattr(self, "_excluded_opt_in_tools"):
+            self._excluded_opt_in_tools = {}
 
         # If include_tools_set is specified, track which tools we found
         if include_tools_set:
@@ -1642,6 +1658,30 @@ class ToolUniverse:
             else:
                 self.logger.warning(f"Unknown type in all_tools: {type(each)} - {each}")
                 continue
+
+            # Security opt-in gate (fail-closed). A tool config may set
+            # "load_by_default": false to ship disabled -- used for the Python
+            # executors, which run caller-supplied code (see #992). Such a tool
+            # loads only when the operator sets its "opt_in_env" variable to a
+            # truthy value in the process environment. include_tools does NOT
+            # override this: the on-demand ``tu.tools.NAME()`` path loads a tool
+            # by name via include_tools internally, so honoring it here would let
+            # any call silently re-enable a disabled-by-default tool.
+            if each.get("load_by_default") is False:
+                opt_in_env = each.get("opt_in_env")
+                enabled = (
+                    bool(opt_in_env)
+                    and os.getenv(opt_in_env, "").strip().lower() in _TRUTHY_VALUES
+                )
+                if not enabled:
+                    self._excluded_opt_in_tools[tool_name] = opt_in_env
+                    missing_included_tools.discard(tool_name)
+                    self.logger.debug(
+                        f"Skipping opt-in tool '{tool_name}': set {opt_in_env}=1 "
+                        f"to enable (it runs caller-supplied code)"
+                    )
+                    continue
+                self._excluded_opt_in_tools.pop(tool_name, None)
 
             # Check tool type inclusion/exclusion
             if include_tool_types_set and tool_type not in include_tool_types_set:
@@ -2053,6 +2093,16 @@ class ToolUniverse:
             return (
                 f"Tool '{function_name}' is not available. {failure.get('message', '')}",
                 ["Run `tu connections` to see what this terminal is connected to"],
+            )
+        opt_in_env = getattr(self, "_excluded_opt_in_tools", {}).get(function_name)
+        if opt_in_env:
+            return (
+                (
+                    f"Tool '{function_name}' is disabled by default because it runs "
+                    f"caller-supplied code. Set {opt_in_env}=1 in the environment "
+                    f"before starting ToolUniverse to enable it."
+                ),
+                [f"Set {opt_in_env}=1 in the environment, then reload"],
             )
         return (
             f"Tool '{function_name}' not found even after loading tools",
@@ -4928,6 +4978,7 @@ class ToolUniverse:
         self._excluded_api_key_tools = {}
         self._excluded_api_key_tool_configs = {}
         self._excluded_any_api_key_tools = {}
+        self._excluded_opt_in_tools = {}
         self._credential_instance_cache.clear()
 
         # Clear instantiated tool instances
@@ -5558,6 +5609,7 @@ class ToolUniverse:
         self._excluded_api_key_tools = {}
         self._excluded_api_key_tool_configs = {}
         self._excluded_any_api_key_tools = {}
+        self._excluded_opt_in_tools = {}
         self.callable_functions = {}
         self._credential_instance_cache.clear()
 

@@ -9,6 +9,12 @@ execution tools.
 import sys
 from pathlib import Path
 
+import os
+
+# The Python executors are disabled by default (they run caller-supplied code);
+# opt in before loading ToolUniverse. A value already in the environment wins.
+os.environ.setdefault("TOOLUNIVERSE_ENABLE_CODE_EXECUTOR", "1")
+
 from tooluniverse import ToolUniverse
 
 # Add src to path
