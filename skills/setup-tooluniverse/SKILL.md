@@ -136,7 +136,7 @@ Generate typed wrappers: `tu build` (creates importable Python modules with auto
 
 ### Agentic Tools & Code Executor
 
-ToolUniverse also includes **23 AI-powered agentic tools** (ScientificTextSummarizer, HypothesisGenerator, ExperimentalDesignScorer, peer-review tools, etc.) and **2 code executor tools** (python_code_executor, python_script_runner). These are called like any other tool — via `tu.run()` or `execute_tool()`. Agentic tools require an LLM API key (e.g., `OPENAI_API_KEY`).
+ToolUniverse also includes **23 AI-powered agentic tools** (ScientificTextSummarizer, HypothesisGenerator, ExperimentalDesignScorer, peer-review tools, etc.) and **2 code executor tools** (python_code_executor, python_script_runner). The agentic tools require an LLM API key (e.g., `OPENAI_API_KEY`) and are otherwise called like any other tool — via `tu.run()` or `execute_tool()`. The **code executors are disabled by default** because they run caller-supplied Python (a sandbox-escape surface): set `TOOLUNIVERSE_ENABLE_CODE_EXECUTOR=1` in the environment before starting ToolUniverse to load them, then call them the same way. Leave it unset on any deployment reachable by untrusted callers.
 
 Continue to **Step 3** (API Keys).
 
