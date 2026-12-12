@@ -93,7 +93,8 @@
                     "type": [
                       "string",
                       "null"
-                    ]
+                    ],
+                    "description": "Source-specific disease accession (OMIM MIM number, Orphanet ID, GenCC/HGNC id); from the entry's external_id/external_reference attribute"
                   }
                 }
               }
