@@ -1,7 +1,7 @@
 """
 ToolUniverse Tools
 
-Type-safe Python interface to 3090 scientific tools.
+Type-safe Python interface to 3079 scientific tools.
 Each tool is in its own module for minimal import overhead.
 
 Usage:
@@ -281,10 +281,6 @@ from .CancerPrognosis_get_study_summary import CancerPrognosis_get_study_summary
 from .CancerPrognosis_get_survival_data import CancerPrognosis_get_survival_data
 from .CancerPrognosis_search_studies import CancerPrognosis_search_studies
 from .CancerVar_classify_variant import CancerVar_classify_variant
-from .CarbonIntensity_get_generation_mix import CarbonIntensity_get_generation_mix
-from .CarbonIntensity_get_national_intensity import (
-    CarbonIntensity_get_national_intensity,
-)
 from .Carbon_A_get_benchmark_genome import Carbon_A_get_benchmark_genome
 from .Carbon_A_list_benchmark_genomes import Carbon_A_list_benchmark_genomes
 from .CellAtlasApprox_average_expression import CellAtlasApprox_average_expression
@@ -639,8 +635,6 @@ from .EOL_get_collection import EOL_get_collection
 from .EOL_get_hierarchy_entry import EOL_get_hierarchy_entry
 from .EOL_get_page import EOL_get_page
 from .EOL_search_species import EOL_search_species
-from .EPA_GHGRP_get_facility_emissions import EPA_GHGRP_get_facility_emissions
-from .EPA_GHGRP_search_facilities import EPA_GHGRP_search_facilities
 from .EPA_SRS_get_substance_by_cas import EPA_SRS_get_substance_by_cas
 from .EPA_SRS_search_substance_by_name import EPA_SRS_search_substance_by_name
 from .EPA_get_tri_facility_chemical_releases import (
@@ -1430,10 +1424,6 @@ from .HumanMine_search import HumanMine_search
 from .HumanMine_search_genes import HumanMine_search_genes
 from .HumanMine_search_pathways import HumanMine_search_pathways
 from .HypothesisGenerator import HypothesisGenerator
-from .IAEA_get_decay_radiation import IAEA_get_decay_radiation
-from .IAEA_get_fission_yields import IAEA_get_fission_yields
-from .IAEA_get_nuclear_levels import IAEA_get_nuclear_levels
-from .IAEA_get_nuclide_ground_state import IAEA_get_nuclide_ground_state
 from .ICD10_get_code_info import ICD10_get_code_info
 from .ICD10_search_codes import ICD10_search_codes
 from .ICD11_browse_hierarchy import ICD11_browse_hierarchy
@@ -2733,8 +2723,6 @@ from .Sequence_reverse_complement import Sequence_reverse_complement
 from .Sequence_stats import Sequence_stats
 from .SmartAPI_get_api import SmartAPI_get_api
 from .SmartAPI_search_apis import SmartAPI_search_apis
-from .SoilGrids_classify_soil_type import SoilGrids_classify_soil_type
-from .SoilGrids_query_properties import SoilGrids_query_properties
 from .SolutionPrep_calculate import SolutionPrep_calculate
 from .SpectralMatch_cosine import SpectralMatch_cosine
 from .SpectralMatch_entropy import SpectralMatch_entropy
@@ -2846,7 +2834,6 @@ from .UNICEF_get_data import UNICEF_get_data
 from .UNICEF_get_dimensions import UNICEF_get_dimensions
 from .UNICEF_list_dataflows import UNICEF_list_dataflows
 from .USCensus_get_population import USCensus_get_population
-from .USDA_SSURGO_get_soil_at_point import USDA_SSURGO_get_soil_at_point
 from .USDA_plants_get_characteristics import USDA_plants_get_characteristics
 from .USDA_plants_get_invasive_status import USDA_plants_get_invasive_status
 from .USDA_plants_get_profile import USDA_plants_get_profile
@@ -3917,8 +3904,6 @@ __all__ = [
     "CancerPrognosis_get_survival_data",
     "CancerPrognosis_search_studies",
     "CancerVar_classify_variant",
-    "CarbonIntensity_get_generation_mix",
-    "CarbonIntensity_get_national_intensity",
     "Carbon_A_get_benchmark_genome",
     "Carbon_A_list_benchmark_genomes",
     "CellAtlasApprox_average_expression",
@@ -4265,8 +4250,6 @@ __all__ = [
     "EOL_get_hierarchy_entry",
     "EOL_get_page",
     "EOL_search_species",
-    "EPA_GHGRP_get_facility_emissions",
-    "EPA_GHGRP_search_facilities",
     "EPA_SRS_get_substance_by_cas",
     "EPA_SRS_search_substance_by_name",
     "EPA_get_tri_facility_chemical_releases",
@@ -4822,10 +4805,6 @@ __all__ = [
     "HumanMine_search_genes",
     "HumanMine_search_pathways",
     "HypothesisGenerator",
-    "IAEA_get_decay_radiation",
-    "IAEA_get_fission_yields",
-    "IAEA_get_nuclear_levels",
-    "IAEA_get_nuclide_ground_state",
     "ICD10_get_code_info",
     "ICD10_search_codes",
     "ICD11_browse_hierarchy",
@@ -5927,8 +5906,6 @@ __all__ = [
     "Sequence_stats",
     "SmartAPI_get_api",
     "SmartAPI_search_apis",
-    "SoilGrids_classify_soil_type",
-    "SoilGrids_query_properties",
     "SolutionPrep_calculate",
     "SpectralMatch_cosine",
     "SpectralMatch_entropy",
@@ -6040,7 +6017,6 @@ __all__ = [
     "UNICEF_get_dimensions",
     "UNICEF_list_dataflows",
     "USCensus_get_population",
-    "USDA_SSURGO_get_soil_at_point",
     "USDA_plants_get_characteristics",
     "USDA_plants_get_invasive_status",
     "USDA_plants_get_profile",
