@@ -84,6 +84,20 @@
                   "null"
                 ],
                 "description": "Whether concept is a leaf node"
+              },
+              "concept_status": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "NCIt concept status; 'DEFAULT' for current concepts, otherwise retired/obsolete. NCIt keeps answering for retired concepts"
+              },
+              "active": {
+                "type": [
+                  "boolean",
+                  "null"
+                ],
+                "description": "Whether the concept is still active (not retired)"
               }
             }
           }
@@ -141,6 +155,27 @@
             "name": {
               "type": "string",
               "description": "Preferred name"
+            },
+            "active": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "Whether the concept is still active. NCIt keeps answering for retired concepts, so a definition/synonym set for a retired concept otherwise reads as though in use"
+            },
+            "concept_status": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "NCIt concept status: 'DEFAULT' for current, otherwise retired/obsolete"
+            },
+            "terminology_version": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "The NCIt version this concept detail is from, e.g. 26.11e"
             },
             "definition": {
               "type": [

@@ -144,6 +144,13 @@ class NCIThesaurusTool(BaseTool):
                     "name": c.get("name", ""),
                     "terminology": c.get("terminology"),
                     "leaf": c.get("leaf"),
+                    # NCIt retires concepts and the search keeps answering for
+                    # them, so a hit with a code and a name and no status can
+                    # hand back a retired concept as though it were current.
+                    # The sibling NCIEVS_search_terminology already surfaces
+                    # this; the NCIt search did not.
+                    "concept_status": c.get("conceptStatus"),
+                    "active": c.get("active"),
                 }
             )
 
@@ -259,6 +266,13 @@ class NCIThesaurusTool(BaseTool):
             "data": {
                 "code": data.get("code", ""),
                 "name": data.get("name", ""),
+                # NCIt keeps answering for retired concepts. Without the
+                # status a caller cannot tell a current concept from one that
+                # has been withdrawn, so a definition/synonym set for a dead
+                # concept reads as though it were in use.
+                "active": data.get("active"),
+                "concept_status": data.get("conceptStatus"),
+                "terminology_version": data.get("version"),
                 "definition": definition,
                 "definition_source": definition_source,
                 "definitions": definition_rows,
