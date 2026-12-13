@@ -96,6 +96,43 @@ class PEDTool(BaseTool):
         return f"{PED_BASE}/entries/{ped_id}/ensembles/{ensemble_id}/ensemble-pdb"
 
     @staticmethod
+    def _uniprot_accessions(construct_chains: Any) -> List[str]:
+        """The distinct UniProt accessions a search row maps to.
+
+        The search endpoint carries them under ``construct_chains[].fragments[].
+        uniprot_acc`` -- the join key the caller filtered on. The old row
+        dropped them, so a browse filtered by UniProt returned entries that
+        never named the protein they were matched on.
+        """
+        accs: List[str] = []
+        for ch in construct_chains or []:
+            if not isinstance(ch, dict):
+                continue
+            for frag in ch.get("fragments") or []:
+                if not isinstance(frag, dict):
+                    continue
+                acc = frag.get("uniprot_acc")
+                if acc and acc not in accs:
+                    accs.append(acc)
+        return accs
+
+    @staticmethod
+    def _cross_references(desc: Dict[str, Any]) -> List[Dict[str, Any]]:
+        """External database links a search row carries (DisProt, BMRB, ...).
+
+        The search endpoint returns ``entry_cross_reference`` and
+        ``experimental_cross_reference``; both were dropped, so a browse of an
+        ensemble database returned no link to the disorder/NMR records each
+        entry is derived from.
+        """
+        refs: List[Dict[str, Any]] = []
+        for key in ("entry_cross_reference", "experimental_cross_reference"):
+            for ref in desc.get(key) or []:
+                if isinstance(ref, dict) and (ref.get("db") or ref.get("id")):
+                    refs.append({"db": ref.get("db"), "id": ref.get("id")})
+        return refs
+
+    @staticmethod
     def _chain_summary(chains: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         """Per-chain name/type/sequence, dropping the per-residue array."""
         out = []
@@ -134,11 +171,20 @@ class PEDTool(BaseTool):
         rows = []
         for r in payload.get("result", []) or []:
             desc = r.get("description", {}) or {}
+            # The search endpoint's lighter record does NOT carry
+            # ``publication_identifier`` (only the full get_entry record does),
+            # so the old row reported it null on every result. Drop it and
+            # surface what the search payload actually answers: the UniProt
+            # join key, external cross-references, and the model count.
             rows.append(
                 {
                     "entry_id": r.get("entry_id"),
                     "title": desc.get("title"),
-                    "publication_identifier": desc.get("publication_identifier"),
+                    "uniprot_accessions": self._uniprot_accessions(
+                        r.get("construct_chains")
+                    ),
+                    "cross_references": self._cross_references(desc),
+                    "num_models": r.get("models_count"),
                 }
             )
         return {

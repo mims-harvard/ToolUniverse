@@ -2,7 +2,7 @@
   {
     "name": "PED_search_entries",
     "type": "PEDTool",
-    "description": "Browse the Protein Ensemble Database (PED) of deposited conformational ensembles for intrinsically disordered / flexible proteins. Optionally filter by UniProt accession (e.g. 'P04637' for p53) to find all ensembles of a protein. Returns summary rows (entry_id, title, publication_identifier). Note: the 'count' field is reliable only when a uniprot_acc filter is given; an unfiltered browse reports a fixed backend upper bound, so page with limit/offset. Use PED_get_entry for full metadata.",
+    "description": "Browse the Protein Ensemble Database (PED) of deposited conformational ensembles for intrinsically disordered / flexible proteins. Optionally filter by UniProt accession (e.g. 'P04637' for p53) to find all ensembles of a protein. Returns summary rows (entry_id, title, uniprot_accessions, cross_references to e.g. DisProt/BMRB, and num_models). Note: the 'count' field is reliable only when a uniprot_acc filter is given; an unfiltered browse reports a fixed backend upper bound, so page with limit/offset. Use PED_get_entry for full metadata (authors, publication, PTMs, experimental procedure, ontology terms).",
     "parameter": {
       "type": "object",
       "properties": {
@@ -37,7 +37,33 @@
             "limit": {"type": ["integer", "null"]},
             "offset": {"type": ["integer", "null"]},
             "returned": {"type": "integer"},
-            "data": {"type": "array"}
+            "data": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "entry_id": {"type": ["string", "null"]},
+                  "title": {"type": ["string", "null"]},
+                  "uniprot_accessions": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                    "description": "Distinct UniProt accessions the entry maps to (the join key the uniprot_acc filter matched on)."
+                  },
+                  "cross_references": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "db": {"type": ["string", "null"]},
+                        "id": {"type": ["string", "null"]}
+                      }
+                    },
+                    "description": "External database links (entry + experimental cross-references, e.g. DisProt, BMRB)."
+                  },
+                  "num_models": {"type": ["integer", "null"]}
+                }
+              }
+            }
           },
           "required": ["status", "data"]
         },
