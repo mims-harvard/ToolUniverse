@@ -1,7 +1,7 @@
 """
 FHIRTerminology_lookup_code
 
-Resolve a code to its display name and synonyms via HL7's public FHIR Terminology Service. Its ma...
+Resolve a code to its display name, synonyms, and concept properties via HL7's public FHIR Termin...
 """
 
 from typing import Any, Optional, Callable
@@ -17,7 +17,7 @@ def FHIRTerminology_lookup_code(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Resolve a code to its display name and synonyms via HL7's public FHIR Terminology Service. Its ma...
+    Resolve a code to its display name, synonyms, and concept properties via HL7's public FHIR Termin...
 
     Parameters
     ----------

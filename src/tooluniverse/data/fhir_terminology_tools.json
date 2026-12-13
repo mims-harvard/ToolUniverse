@@ -2,7 +2,7 @@
   {
     "name": "FHIRTerminology_lookup_code",
     "type": "FHIRTerminologyTool",
-    "description": "Resolve a code to its display name and synonyms via HL7's public FHIR Terminology Service. Its main value is SNOMED CT, which ToolUniverse otherwise only reaches via fuzzy keyword search (OLS): this does proper code-based lookup. Example: system='snomed', code='22298006' returns 'Myocardial infarction' with its clinical synonyms. LOINC/RxNorm/ICD-10-CM are also accepted (system='loinc'/'rxnorm'/'icd10cm') but already have dedicated, richer ToolUniverse tools -- prefer those three.",
+    "description": "Resolve a code to its display name, synonyms, and concept properties via HL7's public FHIR Terminology Service. Its main value is SNOMED CT, which ToolUniverse otherwise only reaches via fuzzy keyword search (OLS): this does proper code-based lookup. Example: system='snomed', code='22298006' returns 'Myocardial infarction' with its clinical synonyms, its active/inactive status, and its direct parent/child hierarchy links and attribute relationships (under 'properties'). LOINC/RxNorm/ICD-10-CM are also accepted (system='loinc'/'rxnorm'/'icd10cm') but already have dedicated, richer ToolUniverse tools -- prefer those three.",
     "fields": {
       "operation": "lookup_code"
     },
@@ -43,6 +43,19 @@
                 "properties": {
                   "value": {"type": ["string", "null"]},
                   "use": {"type": ["string", "null"]}
+                }
+              }
+            },
+            "properties": {
+              "type": "array",
+              "description": "Concept properties the server reports: direct 'parent'/'child' hierarchy links (with the target's display under 'description'), 'inactive', 'moduleId', 'effectiveTime', and SNOMED attribute relationships (code is the attribute concept id, code_display its name). Capped at 100; see metadata.total_properties.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "code": {"type": ["string", "null"]},
+                  "value": {"type": ["string", "boolean", "number", "null"]},
+                  "description": {"type": ["string", "null"]},
+                  "code_display": {"type": ["string", "null"]}
                 }
               }
             }
