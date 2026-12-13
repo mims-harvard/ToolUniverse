@@ -141,9 +141,25 @@ class EnsemblInfoTool(BaseTool):
                 "species": species,
                 "assembly_name": data.get("assembly_name"),
                 "assembly_accession": data.get("assembly_accession"),
+                # The coordinate system version coordinates are actually
+                # expressed in ("GRCh38"), which is NOT the same string as the
+                # patch-level assembly_name ("GRCh38.p14"). This is the
+                # authoritative version to quote when interpreting a position,
+                # and the tool's description is explicitly about "interpreting
+                # genomic coordinates" -- the one field for that was dropped.
+                "default_coord_system_version": data.get(
+                    "default_coord_system_version"
+                ),
                 "assembly_date": data.get("assembly_date"),
                 "genebuild_method": data.get("genebuild_method"),
                 "genebuild_last_update": data.get("genebuild_last_geneset_update"),
+                # The rest of the genebuild provenance: when the annotation was
+                # first released and when the build started. genebuild_method
+                # and _last_update were surfaced; these completed the record.
+                "genebuild_initial_release_date": data.get(
+                    "genebuild_initial_release_date"
+                ),
+                "genebuild_start_date": data.get("genebuild_start_date"),
                 "golden_path_length": data.get("golden_path"),
                 "karyotype": karyotype,
                 "coordinate_system_versions": data.get("coord_system_versions", []),
@@ -223,6 +239,13 @@ class EnsemblInfoTool(BaseTool):
                     # The Ensembl release the entry is from, so an assembly can
                     # be pinned to a version.
                     "release": s.get("release"),
+                    # The alternate names Ensembl accepts for this species --
+                    # human's include 'hsapiens', 'hsap' and '9606'. This is a
+                    # name-resolution catalog (it filters by name/common_name)
+                    # and these are exactly the other handles a caller might
+                    # search by; populated for 68 of 356 species and dropped on
+                    # every row.
+                    "aliases": s.get("aliases") or [],
                 }
             )
 
