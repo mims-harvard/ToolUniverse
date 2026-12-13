@@ -153,24 +153,105 @@ class ProteomeXchangeTool(BaseTool):
                 doi = self._extract_cv_value(
                     terms, name_match="Digital Object Identifier"
                 )
+                # The human-readable "Reference" term is the formatted
+                # citation (authors, title, journal, year); without it a
+                # caller with only a bare PMID/DOI cannot cite the dataset.
+                citation = self._extract_cv_value(terms, name_match="Reference")
                 publications.append(
                     {
                         "pubmed_id": pmid,
                         "doi": doi,
+                        "citation": citation,
                     }
                 )
 
-        # Extract file count
+        # Extract submitter/lab-head contacts. Each contact is a CV-term
+        # group carrying a name, email and affiliation plus a role term
+        # ("dataset submitter" / "lab head") that has a name and no value.
+        contacts = []
+        for contact in raw.get("contacts", []):
+            if not isinstance(contact, dict):
+                continue
+            terms = contact.get("terms", [])
+            role = None
+            for term in terms:
+                if isinstance(term, dict) and term.get("name") in (
+                    "dataset submitter",
+                    "lab head",
+                ):
+                    role = term.get("name")
+                    break
+            contacts.append(
+                {
+                    "name": self._extract_cv_value(terms, name_match="contact name"),
+                    "email": self._extract_cv_value(terms, name_match="contact email"),
+                    "affiliation": self._extract_cv_value(
+                        terms, name_match="contact affiliation"
+                    ),
+                    "role": role,
+                }
+            )
+
+        # Keywords (submitter keywords and ProteomeXchange project tags),
+        # kept as {name, value} so the kind of each keyword is preserved.
+        keywords = []
+        for kw in raw.get("keywords", []):
+            if isinstance(kw, dict) and kw.get("value"):
+                keywords.append({"name": kw.get("name", ""), "value": kw.get("value")})
+
+        # Post-translational modifications studied in the dataset.
+        modifications = []
+        for mod in raw.get("modifications", []):
+            if isinstance(mod, dict) and mod.get("name"):
+                modifications.append(mod.get("name"))
+
+        # The dataset's files were reduced to a count. Each entry carries the
+        # file type (its CV-term name, e.g. "Peak list file URI") and the FTP
+        # URI to fetch it -- which is how a caller actually retrieves the data
+        # this repository exists to serve, and the tool's own description
+        # promises "data files".
         data_files = raw.get("datasetFiles", [])
+        data_file_records = []
+        for f in data_files:
+            if isinstance(f, dict) and f.get("value"):
+                data_file_records.append(
+                    {"name": f.get("name", ""), "uri": f.get("value")}
+                )
+
+        # Links to the dataset as a whole (FTP root, repository project page).
+        dataset_links = []
+        for link in raw.get("fullDatasetLinks", []):
+            if isinstance(link, dict) and link.get("value"):
+                dataset_links.append(
+                    {"name": link.get("name", ""), "value": link.get("value")}
+                )
+
+        # Announce date and hosting repository live in datasetSummary.
+        summary = raw.get("datasetSummary", {})
+        if not isinstance(summary, dict):
+            summary = {}
+        announce_date = summary.get("announceDate") or None
+        hosting_repository = summary.get("hostingRepository") or None
+
+        raw_description = raw.get("description")
+        description = raw_description if isinstance(raw_description, str) else None
 
         result = {
             "px_id": px_id,
             "title": title,
+            "description": description,
             "species": species_list,
+            "keywords": keywords,
             "identifiers": identifiers,
             "instruments": instruments,
+            "modifications": modifications,
             "publications": publications,
+            "contacts": contacts,
+            "hosting_repository": hosting_repository,
+            "announce_date": announce_date,
+            "dataset_links": dataset_links,
             "file_count": len(data_files),
+            "data_files": data_file_records,
         }
 
         return {
