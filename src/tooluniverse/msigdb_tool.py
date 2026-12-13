@@ -113,6 +113,14 @@ class MSigDBTool(BaseTool):
                     "description": info.get(
                         "briefDescription", info.get("exactSource", "")
                     ),
+                    # msigdbURL is the canonical, gene-set-specific page on the
+                    # MSigDB site and is present on every record. It was
+                    # dropped while externalDetailsURL was surfaced, yet that
+                    # field is frequently empty or a generic source homepage
+                    # (e.g. ZNF549_TARGET_GENES carries only
+                    # "http://gtrd.biouml.org/", not the set's own page), so a
+                    # caller saw no resolvable link to the set itself.
+                    "msigdb_url": info.get("msigdbURL", ""),
                     "external_url": info.get("externalDetailsURL", []),
                 },
             }

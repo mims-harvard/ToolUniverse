@@ -367,6 +367,17 @@
                 "null"
               ],
               "description": "MSigDB's stable systematic accession for the set, e.g. 'M5902'. The standard_name can be renamed between releases; this does not."
+            },
+            "msigdb_url": {
+              "type": "string",
+              "description": "Canonical, gene-set-specific page on the MSigDB site (the record's msigdbURL), present on every set. Prefer this over external_url, which is often empty or only a generic source homepage."
+            },
+            "external_url": {
+              "type": [
+                "array",
+                "string"
+              ],
+              "description": "External reference URL(s) from the record's externalDetailsURL; frequently empty or a generic source homepage rather than the set's own page."
             }
           },
           "not": {
