@@ -159,6 +159,21 @@ class HCATool(BaseTool):
                         "entryId": hit.get("entryId"),
                         "projectTitle": project.get("projectTitle"),
                         "projectShortname": project.get("projectShortname"),
+                        # The row named the project but never said what it is
+                        # or how to reach the raw data behind it.
+                        # projectDescription is the abstract; publications
+                        # carries the paper's DOI; and accessions is the
+                        # GEO/INSDC cross-reference -- the join key that
+                        # bridges an HCA project to GEO, SRA and ArrayExpress
+                        # (the first project returns GSE93421 / SRP096558 /
+                        # PRJNA360949). fileTypeSummaries says what data the
+                        # project holds (fastq, h5, loom ...) and how much, so
+                        # a caller can tell a raw-only project from one with a
+                        # processed matrix before fetching the file manifest.
+                        "projectDescription": project.get("projectDescription"),
+                        "publications": project.get("publications") or [],
+                        "accessions": project.get("accessions") or [],
+                        "fileTypeSummaries": hit.get("fileTypeSummaries") or [],
                         "laboratory": _strings(project.get("laboratory")),
                         "estimatedCellCount": project.get("estimatedCellCount"),
                         "accessible": project.get("accessible"),
@@ -186,8 +201,17 @@ class HCATool(BaseTool):
                     }
                 )
 
+            # Azul caps each response at `size` and hands back a `next`
+            # cursor URL; the row previously reported only `total`, so a
+            # caller with 532 matching projects and a size of 10 had no way to
+            # tell the page was partial or how to continue.
+            pagination = data.get("pagination") or {}
+            total = pagination.get("total", 0)
             return {
-                "total_hits": data.get("pagination", {}).get("total", 0),
+                "total_hits": total,
+                "returned": len(projects),
+                "has_more": bool(pagination.get("next")),
+                "next": pagination.get("next"),
                 "projects": projects,
             }
         except Exception as e:

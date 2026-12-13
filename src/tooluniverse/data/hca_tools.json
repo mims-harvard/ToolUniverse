@@ -187,9 +187,52 @@
                                     "type": "string"
                                 },
                                 "description": "Whether the sequencing was paired-end"
+                            },
+                            "projectDescription": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "description": "The project abstract -- what the study is, dropped previously so a search row named a project without saying what it was."
+                            },
+                            "publications": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object"
+                                },
+                                "description": "Associated publications, each with publicationTitle, doi and publicationUrl, so a project can be cited."
+                            },
+                            "accessions": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object"
+                                },
+                                "description": "External accessions cross-referencing the project to other archives, each {namespace, accession} -- the join key to GEO, SRA and ArrayExpress (e.g. geo_series GSE93421, insdc_study PRJNA360949)."
+                            },
+                            "fileTypeSummaries": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object"
+                                },
+                                "description": "What data the project holds, each {format, count, totalSize, matrixCellCount, isIntermediate}, so a raw-only project is distinguishable from one with a processed matrix before fetching the manifest."
                             }
                         }
                     }
+                },
+                "returned": {
+                    "type": "integer",
+                    "description": "Number of projects in this response (<= the requested limit)."
+                },
+                "has_more": {
+                    "type": "boolean",
+                    "description": "True when more projects match than were returned; use `next` to continue."
+                },
+                "next": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "description": "Azul cursor URL for the next page of results, or null when this is the last page."
                 }
             }
         },
