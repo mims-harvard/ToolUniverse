@@ -210,6 +210,30 @@ class XenbaseTool(BaseTool):
                 k: v for k, v in (data.get("crossReferenceMap") or {}).items() if v
             }
 
+        # The functional synopsis is in relatedNotes[].freeText keyed by
+        # noteType.name ("automated_gene_description"), not in the
+        # geneSynopsis/automatedGeneSynopsis keys this tool used to read: the
+        # current Alliance gene record carries neither, so both declared
+        # fields came back null for every gene while the description sat
+        # unread in the same payload. Read the notes; keep the old flat keys
+        # as a fallback for an older schema.
+        notes_by_type: Dict[str, str] = {}
+        for note in data.get("relatedNotes") or []:
+            if not isinstance(note, dict):
+                continue
+            note_type = (note.get("noteType") or {}).get("name")
+            free_text = note.get("freeText")
+            if note_type and free_text and note_type not in notes_by_type:
+                notes_by_type[note_type] = free_text
+        automated_gene_synopsis = data.get(
+            "automatedGeneSynopsis"
+        ) or notes_by_type.get("automated_gene_description")
+        gene_synopsis = (
+            data.get("geneSynopsis")
+            or notes_by_type.get("gene_description")
+            or notes_by_type.get("curated_gene_description")
+        )
+
         gene_type = data.get("geneType") or data.get("soTerm") or {}
         result = {
             "gene_id": data.get("primaryExternalId") or data.get("id"),
@@ -227,8 +251,8 @@ class XenbaseTool(BaseTool):
                 text(x)
                 for x in (data.get("geneSynonyms") or data.get("synonyms") or [])
             ],
-            "gene_synopsis": data.get("geneSynopsis"),
-            "automated_gene_synopsis": data.get("automatedGeneSynopsis"),
+            "gene_synopsis": gene_synopsis,
+            "automated_gene_synopsis": automated_gene_synopsis,
             "so_term": gene_type.get("name") if gene_type else None,
             "genomic_location": location,
             "xenbase_url": xenbase_url,
