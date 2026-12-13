@@ -1754,7 +1754,7 @@
   "PDBe_get_structure_ligands": "97ce90e0e9e75943fbdb54bf159251d3",
   "PDBe_get_uniprot_mappings": "36731f7d1415a4cf892739f723c414f5",
   "PDBe_get_uniprot_structure_coverage": "fb89904ff6bcf040595848e0ed97365b",
-  "PDC_get_clinical_data": "30a3084a95112e9a38fbff8b98d98974",
+  "PDC_get_clinical_data": "e01a87ce3b294a10828df84d7dff3479",
   "PDC_get_gene_protein": "5835d53142be8fa3eee4a16a6e340a3c",
   "PDC_get_quant_data_matrix": "d7aad1a66d1f810dd01d0bb1c60e813a",
   "PDC_get_study_summary": "3f6803e303dea6320fdae1f3bab707e1",

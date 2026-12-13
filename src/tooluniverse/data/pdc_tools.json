@@ -466,7 +466,7 @@
   {
     "name": "PDC_get_clinical_data",
     "type": "PDCTool",
-    "description": "Get clinical metadata for patient cases in a cancer proteomics study from the NCI Proteomics Data Commons (PDC). Given a PDC study accession number, returns paginated clinical data including case IDs, disease type, primary site, and demographic information (gender, ethnicity, race) for each patient. Supports pagination with offset and limit parameters. Use this to understand the patient population in a proteomics study for downstream analysis or to link proteomics data with clinical characteristics.",
+    "description": "Get clinical metadata for patient cases in a cancer proteomics study from the NCI Proteomics Data Commons (PDC). Given a PDC study accession number, returns paginated clinical data for each case: case IDs, disease type, primary site, demographics (gender, ethnicity, race, plus vital status and survival timing - vital_status, days_to_death, days_to_birth, year_of_birth, age_at_index, cause_of_death), and the case's diagnoses (primary diagnosis, tumor grade, AJCC pathologic stage/T/N/M, age at diagnosis, days to last follow-up and recurrence, tissue/site of origin). Supports pagination with offset and limit parameters. Use this to understand the patient population, link proteomics data with clinical characteristics, or build survival and stage-stratified analyses.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -540,6 +540,20 @@
                 "items": {
                   "type": "object",
                   "properties": {
+                    "demographic_id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Demographic record UUID"
+                    },
+                    "demographic_submitter_id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Submitter demographic identifier"
+                    },
                     "gender": {
                       "type": [
                         "string",
@@ -553,6 +567,151 @@
                       ]
                     },
                     "race": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "vital_status": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Alive or Dead at last follow-up"
+                    },
+                    "days_to_birth": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Days from birth to index date (negative); encodes age"
+                    },
+                    "days_to_death": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Days from index date to death, if deceased"
+                    },
+                    "year_of_birth": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "age_at_index": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Age in years at the index date"
+                    },
+                    "cause_of_death": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              },
+              "diagnoses": {
+                "type": "array",
+                "description": "Diagnoses recorded for the case (tumor grade/stage, primary diagnosis, follow-up timing).",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "diagnosis_id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "primary_diagnosis": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "tumor_grade": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "tumor_stage": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "tissue_or_organ_of_origin": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "morphology": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "ajcc_pathologic_stage": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "ajcc_pathologic_t": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "ajcc_pathologic_n": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "ajcc_pathologic_m": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "age_at_diagnosis": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "days_to_last_follow_up": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "days_to_recurrence": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "prior_malignancy": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "classification_of_tumor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "site_of_resection_or_biopsy": {
                       "type": [
                         "string",
                         "null"
