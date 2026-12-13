@@ -199,6 +199,21 @@
           },
           "type": {
             "type": "string"
+          },
+          "attributes": {
+            "type": "array",
+            "description": "BioStudies name/value tags that carry the file's role (e.g. Description 'Processed Data', Type 'SDRF File' / 'IDF File' for MAGE-TAB annotation, Format 'tab-delimited text'). The top-level 'type' is the bare literal 'file' for every entry, so this list is the only field distinguishing raw data, processed data, and MAGE-TAB annotation files.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": ["string", "null"]
+                },
+                "value": {
+                  "type": ["string", "null"]
+                }
+              }
+            }
           }
         }
       }

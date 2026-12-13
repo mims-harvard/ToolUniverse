@@ -305,11 +305,22 @@ class ArrayExpressRESTTool(BaseTool):
         # reported 0 files for experiments that have them.
         if "files" in section and isinstance(section["files"], list):
             for file_obj in self._iter_file_dicts(section["files"]):
+                # BioStudies records each file's role (raw data, processed
+                # data, IDF/SDRF MAGE-TAB annotation) only in its ``attributes``
+                # list; the top-level ``type`` is the bare literal "file" for
+                # every one of them. Dropping ``attributes`` left callers unable
+                # to tell a processed-data matrix from a MAGE-TAB annotation
+                # file -- a distinction this tool's description promises -- so
+                # the name/value pairs are passed through.
+                attributes = file_obj.get("attributes")
                 files.append(
                     {
                         "name": file_obj.get("path", file_obj.get("name", "")),
                         "size": file_obj.get("size", 0),
                         "type": file_obj.get("type", ""),
+                        "attributes": attributes
+                        if isinstance(attributes, list)
+                        else [],
                     }
                 )
 
