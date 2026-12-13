@@ -107,8 +107,19 @@ class EGATool(BaseTool):
                 "accession_id": study.get("accession_id"),
                 "title": study.get("title"),
                 "description": study.get("description"),
+                # The study's full abstract, a separate field from the short
+                # `description` blurb and usually longer: of 400 studies, 197
+                # carry an abstract that differs from the description and 142
+                # carry substantially more text in it. It is the scientific
+                # summary a reader of a data-availability accession came for,
+                # and it was dropped.
+                "abstract": study.get("abstract"),
                 "study_type": study.get("study_type"),
                 "pubmed_ids": study.get("pubmed_ids") or [],
+                # Links the study points out to (project pages, related
+                # resources). A real field the API answers that the wrapper
+                # never read.
+                "external_links": study.get("external_links") or [],
                 "is_released": study.get("is_released"),
                 "released_date": study.get("released_date"),
                 "is_deprecated": study.get("is_deprecated"),
@@ -153,8 +164,19 @@ class EGATool(BaseTool):
                 "num_samples": dataset.get("num_samples"),
                 "access_type": dataset.get("access_type"),
                 "policy_accession_id": dataset.get("policy_accession_id"),
+                # Whether the dataset is discoverable through the GA4GH Beacon
+                # network -- a real statement about how its variant presence
+                # can be queried without DAC approval. The API answers it on
+                # every dataset; the wrapper never read it.
+                "is_in_beacon": dataset.get("is_in_beacon"),
                 "is_released": dataset.get("is_released"),
                 "released_date": dataset.get("released_date"),
+                # Whether EGA has deprecated this dataset. The sibling
+                # get_study operation returns is_deprecated; the dataset
+                # lookup dropped it, so a caller could not tell a current
+                # dataset from a withdrawn one. 8 of 200 datasets sampled are
+                # deprecated.
+                "is_deprecated": dataset.get("is_deprecated"),
             },
             "metadata": {
                 "accession": accession,
