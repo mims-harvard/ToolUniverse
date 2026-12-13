@@ -51,7 +51,7 @@
   {
     "name": "MDDB_get_project",
     "type": "MDDBTool",
-    "description": "Retrieve one MDDB molecular dynamics project's simulation parameters: force field, temperature, ensemble, simulation program, chains, replica count, total simulated time, frame count, and trajectory file size. Example: accession='MD-A001UA' returns a 10 microsecond Amber ff99SB-ILDN simulation of the SARS-CoV-2 RNA polymerase complex. Use MDDB_search_projects to find an accession.",
+    "description": "Retrieve one MDDB molecular dynamics project's simulation parameters: force field, temperature, ensemble, simulation program, chains, replica count, total simulated time (nanoseconds), frame count, and trajectory file size. Example: accession='MD-A001UA' returns a 10 microsecond Amber ff99SB-ILDN simulation of the SARS-CoV-2 RNA polymerase complex. Use MDDB_search_projects to find an accession.",
     "fields": {
       "operation": "get_project"
     },
@@ -85,7 +85,7 @@
             "program": {"type": ["string", "null"]},
             "chains": {"type": "array", "items": {"type": "string"}},
             "md_replica_count": {"type": ["integer", "null"]},
-            "total_simulated_time_ps": {"type": ["number", "null"]},
+            "total_simulated_time_ns": {"type": ["number", "null"]},
             "total_frames": {"type": ["integer", "null"]},
             "total_size_bytes": {"type": ["integer", "null"]}
           }
