@@ -570,7 +570,7 @@
   "EVA_get_variants_by_region": "e8241f43d5e73aff959b5a9855fe4586",
   "EVA_list_studies": "fd8757ac7a83d8532f37e700934f3553",
   "EVE_get_gene_info": "47fb37aa51f10a5184c27c0e5699f2e6",
-  "EVE_get_variant_score": "43b48dc8cd384fbddcdd7b39ac46e72e",
+  "EVE_get_variant_score": "ad519a41d492246f8a5fe77ea0d276ab",
   "EWASAtlas_get_probe": "de1579ca326fbf2b1e0f260f8a0cc26c",
   "EWASAtlas_get_publication": "5a9b45f21face7f55a03b1feb7d0e96a",
   "EWASAtlas_get_study": "bc1ea78d0697d3c06fa0167e84019247",
