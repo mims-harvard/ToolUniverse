@@ -305,6 +305,36 @@ class IGSRTool(BaseTool):
                     # titles alone could not say whether a sample has
                     # alignments or variants.
                     "data_collection_details": _data_collections(src),
+                    # Where the sample came from -- the biobank/provider that
+                    # distributes it (Coriell, with its URL), present on every
+                    # sample. Provenance a caller needs to actually obtain the
+                    # material, dropped on every row until now.
+                    "source": [
+                        {
+                            "url": srcobj.get("url"),
+                            "name": srcobj.get("name"),
+                            "description": srcobj.get("description"),
+                        }
+                        for srcobj in (src.get("source") or [])
+                        if isinstance(srcobj, dict)
+                    ],
+                    # Alternate identifiers for the same sample in other
+                    # catalogues (e.g. Simons 'S_English-1'), the join key to
+                    # those datasets.
+                    "synonyms": [s for s in (src.get("synonyms") or []) if s],
+                    # Pedigree/relatedness IGSR records for the sample, e.g.
+                    # {"related_sample_name": "HG00124", "relationship":
+                    # "Second Order"} -- which samples are not independent, a
+                    # fact that changes how a population-genetics analysis may
+                    # use them.
+                    "related_samples": [
+                        {
+                            "related_sample_name": rel.get("relatedSampleName"),
+                            "relationship": rel.get("relationship"),
+                        }
+                        for rel in (src.get("relatedSample") or [])
+                        if isinstance(rel, dict)
+                    ],
                 }
             )
 
@@ -352,6 +382,28 @@ class IGSRTool(BaseTool):
                     "population_count": src.get("populations", {}).get("count", 0),
                     "data_types": src.get("dataTypes", []),
                     "website": src.get("website"),
+                    # The sequencing behind each data type -- the same
+                    # alignment/sequence/variants detail the population and
+                    # sample searches surface per embedded collection via
+                    # data_collection_details. This dedicated data-collection
+                    # listing returned only the data_types summary, so the tool
+                    # named for data collections was thinner than the two tools
+                    # that embed them.
+                    "alignment": [a for a in (src.get("alignment") or []) if a],
+                    "sequence": [q for q in (src.get("sequence") or []) if q],
+                    "variants": [v for v in (src.get("variants") or []) if v],
+                    # The document governing reuse of the collection -- which
+                    # the population and sample handlers already return. A
+                    # caller deciding whether it may use a collection could not
+                    # find the policy from the tool that lists collections.
+                    "data_reuse_policy": src.get("dataReusePolicy"),
+                    # The publications describing the collection (name + URL),
+                    # how it is cited.
+                    "publications": [
+                        {"name": pub.get("name"), "url": pub.get("url")}
+                        for pub in (src.get("publications") or [])
+                        if isinstance(pub, dict)
+                    ],
                 }
             )
 
