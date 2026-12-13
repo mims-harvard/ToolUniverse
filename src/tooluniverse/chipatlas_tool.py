@@ -16,6 +16,48 @@ CHIPATLAS_BASE_URL = "https://chip-atlas.org"
 CHIPATLAS_DATA_URL = "https://chip-atlas.dbcls.jp/data"
 
 
+def _parse_read_info(read_info_raw: str) -> Dict[str, Any]:
+    """Parse ChIP-Atlas 'readInfo' processing logs into named QC fields.
+
+    ChIP-Atlas returns the per-experiment processing log as a single
+    comma-separated string (the same column as in experimentList.tab):
+    number of reads, percentage mapped, percentage duplicates, and number of
+    peaks called at the default threshold. Dropping it hid every experiment's
+    sequencing depth and peak count from a tool named for experiment metadata.
+    """
+    parts = [p.strip() for p in read_info_raw.split(",")]
+
+    def _num(idx, cast):
+        if idx < len(parts) and parts[idx] != "":
+            try:
+                return cast(parts[idx])
+            except (TypeError, ValueError):
+                return None
+        return None
+
+    return {
+        "number_of_reads": _num(0, int),
+        "percent_mapped": _num(1, float),
+        "percent_duplicates": _num(2, float),
+        "number_of_peaks": _num(3, int),
+    }
+
+
+def _parse_cell_type_info(cell_info_raw: str) -> Dict[str, str]:
+    """Parse ChIP-Atlas 'clSubClassInfo' into its pipe-delimited key=value pairs.
+
+    This field carries the cell/tissue provenance ChIP-Atlas curates for an
+    experiment (e.g. 'Primary Tissue=Kidney|Tissue Diagnosis=Normal'); the
+    detail tool dropped it entirely.
+    """
+    info: Dict[str, str] = {}
+    for field in cell_info_raw.split("|"):
+        if "=" in field:
+            key, _, val = field.partition("=")
+            info[key.strip()] = val.strip()
+    return info
+
+
 @register_tool("ChIPAtlasTool")
 class ChIPAtlasTool(BaseTool):
     """
@@ -559,6 +601,10 @@ class ChIPAtlasTool(BaseTool):
                     if "=" in field:
                         key, _, val = field.partition("=")
                         attributes[key.strip()] = val.strip()
+                # Cell/tissue provenance ChIP-Atlas curates for the experiment.
+                cell_info_raw = rec.get("clSubClassInfo") or ""
+                # Processing logs: reads, % mapped, % duplicates, peak count.
+                read_info_raw = rec.get("readInfo") or ""
                 experiments.append(
                     {
                         "expid": rec.get("expid"),
@@ -567,8 +613,12 @@ class ChIPAtlasTool(BaseTool):
                         "antigen": rec.get("agSubClass"),
                         "cell_type_class": rec.get("clClass"),
                         "cell_type": rec.get("clSubClass"),
+                        "cell_type_info": _parse_cell_type_info(cell_info_raw),
+                        "cell_type_info_raw": cell_info_raw or None,
                         "title": rec.get("title"),
                         "attributes": attributes,
+                        "read_info": _parse_read_info(read_info_raw),
+                        "read_info_raw": read_info_raw or None,
                     }
                 )
 
