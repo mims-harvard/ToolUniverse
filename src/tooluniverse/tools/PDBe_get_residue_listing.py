@@ -1,7 +1,7 @@
 """
 PDBe_get_residue_listing
 
-Get per-residue information for a PDB structure, optionally filtered by chain. Molecules, chains ...
+Get per-residue information for a PDB structure, optionally filtered by chain. Each residue carri...
 """
 
 from typing import Any, Optional, Callable
@@ -23,7 +23,7 @@ def PDBe_get_residue_listing(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Get per-residue information for a PDB structure, optionally filtered by chain. Molecules, chains ...
+    Get per-residue information for a PDB structure, optionally filtered by chain. Each residue carri...
 
     Parameters
     ----------
