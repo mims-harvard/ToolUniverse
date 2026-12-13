@@ -86,6 +86,20 @@
                 ],
                 "description": "Publication date of the preprint"
               },
+              "date_created": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "When the preprint record was created on OSF."
+              },
+              "date_modified": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "When the preprint record was last modified."
+              },
               "published": {
                 "type": [
                   "boolean",
@@ -93,12 +107,57 @@
                 ],
                 "description": "Whether the preprint is published"
               },
+              "reviews_state": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Moderation/review state, e.g. 'accepted', 'pending', 'rejected', 'withdrawn'. A 'withdrawn' preprint has been retracted; is_published alone does not reveal this."
+              },
+              "date_withdrawn": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "When the preprint was withdrawn, or null if it has not been."
+              },
+              "withdrawal_justification": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The stated reason for withdrawal, where the preprint was withdrawn."
+              },
+              "subjects": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "description": "Discipline taxonomy for the preprint: a list of hierarchical paths, each a list of {id, text} terms (e.g. 'Life Sciences' > 'Bioinformatics')."
+              },
+              "tags": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "description": "Author-supplied keyword tags.",
+                "items": {
+                  "type": "string"
+                }
+              },
               "doi": {
                 "type": [
                   "string",
                   "null"
                 ],
                 "description": "Digital Object Identifier (may be null if not assigned)"
+              },
+              "original_publication_date": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Date of the peer-reviewed journal version, where the preprint was later published; null otherwise."
               },
               "url": {
                 "type": [
