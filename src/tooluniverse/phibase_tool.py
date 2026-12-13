@@ -51,10 +51,22 @@ _BROWSER_UA = (
 )
 
 # Source CSV column name -> record field returned to the caller. This is the
-# curated, scientifically meaningful subset of PHI-base's ~80 columns; the rest
-# are internal curation bookkeeping (entered_by, batch number, curation date,
-# PDF filenames, free-text comments). The selection is intentionally lean and is
-# documented here and in each tool description so callers know what is dropped.
+# curated, scientifically meaningful subset of PHI-base's ~80 columns. The
+# columns left out are genuine curation bookkeeping (entered_by, batch number,
+# curation date, PDF filenames, free-text comments, curator organisation),
+# the fungal-specific phenotype breakdown (penetration / spore columns) and the
+# anti-infective chemistry block; everything a reader needs to interpret a
+# pathogen-host interaction record is carried here. The selection is documented
+# in each tool description so callers know what is returned.
+#
+# The pathogen is given at BOTH the species level (pathogen_species /
+# pathogen_taxid) and the experimental strain level (pathogen_strain /
+# pathogen_strain_taxid). A PHI-base virulence record is strain-specific -- the
+# same gene can behave differently in Salmonella Typhimurium SL1344 vs LT2 --
+# so the strain is kept beside the species rather than collapsed into it. The
+# interaction outcome is carried on both sides: mutant_phenotype is the
+# pathogen's phenotype when the gene is disrupted, while interaction_phenotype
+# and host_response are the host-side outcome of that interaction.
 _FIELD_MAP = [
     ("PHI_MolConn_ID", "phi_base_id"),
     ("Record ID", "record_id"),
@@ -63,12 +75,19 @@ _FIELD_MAP = [
     ("GeneLocusID", "gene_locus_id"),
     ("Pathogen_species", "pathogen_species"),
     ("Pathogen_NCBI_species_Taxonomy ID", "pathogen_taxid"),
+    ("Experimental_strain", "pathogen_strain"),
+    ("Pathogen_NCBI_strain_Taxonomy_ID", "pathogen_strain_taxid"),
     ("Experimental_host_species", "host_species"),
+    ("Host_NCBI_Taxonomy_ID", "host_taxid"),
     ("Disease_name", "disease"),
     ("Function", "function"),
     ("GO_annotation", "go_annotation"),
     ("Pathway_secretion_systems", "secretion_system"),
     ("Phenotype_of_mutant", "mutant_phenotype"),
+    ("Interaction phenotype", "interaction_phenotype"),
+    ("Host_response", "host_response"),
+    ("Experimental_evidence", "experimental_evidence"),
+    ("Multiple_mutation", "multiple_mutation"),
     ("Literature_ID", "pubmed_id"),
     ("DOI", "doi"),
 ]
