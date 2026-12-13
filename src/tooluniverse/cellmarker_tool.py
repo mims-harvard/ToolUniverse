@@ -124,7 +124,27 @@ def _load_dataframe(timeout: int = 180):
             "marker_source": "marker_source",
             "disease": "cancer_type",
         }
-        usecols = list(rename) + ["disease_category"]
+        # Provenance, ontology cross-references and marker-gene identifiers that
+        # CellMarker 3.0 curates per record. The 2.0-era handler loaded none of
+        # them, so a caller could not cite the publication behind a marker-cell
+        # assignment (pmid/title/journal/year), cross-reference the cell type or
+        # tissue to an ontology (cellontology_id/uberon_id), or resolve the
+        # marker gene to NCBI/UniProt (gene_id/uniprot_id/gene_name/gene_type),
+        # nor tell which assay reported it (technology_seq). Read them through.
+        passthrough = [
+            "cellontology_id",
+            "uberon_id",
+            "gene_id",
+            "gene_type",
+            "gene_name",
+            "uniprot_id",
+            "technology_seq",
+            "pmid",
+            "title",
+            "journal",
+            "year",
+        ]
+        usecols = list(rename) + ["disease_category"] + passthrough
         with zipfile.ZipFile(_CACHE_PATH) as zf:
             with zf.open(_ZIP_MEMBER) as member:
                 df = pd.read_csv(
@@ -162,6 +182,28 @@ def _load_dataframe(timeout: int = 180):
             "cancer_type",
         ):
             df[col] = df[col].fillna("").astype(str).str.strip()
+        # Normalize the passthrough columns to clean strings. gene_id/pmid/year
+        # are integer-valued but the source stores them float-formatted
+        # ("353156.0", "40670619.0", "2025.0"), so drop the spurious ".0".
+        for col in ("gene_id", "pmid", "year"):
+            df[col] = (
+                df[col]
+                .fillna("")
+                .astype(str)
+                .str.strip()
+                .str.replace(r"\.0$", "", regex=True)
+            )
+        for col in (
+            "cellontology_id",
+            "uberon_id",
+            "gene_type",
+            "gene_name",
+            "uniprot_id",
+            "technology_seq",
+            "title",
+            "journal",
+        ):
+            df[col] = df[col].fillna("").astype(str).str.strip()
         # "supports" = number of curated records for the same marker/cell/tissue,
         # i.e. how many studies back the marker–cell assignment.
         df["supports"] = df.groupby(
@@ -176,6 +218,12 @@ def _load_dataframe(timeout: int = 180):
             "cell_type",
             "cancer_type",
             "source",
+            "gene_type",
+            "technology_seq",
+            "year",
+            "journal",
+            "cellontology_id",
+            "uberon_id",
         ):
             df[col] = df[col].astype("category")
         _DF = df
@@ -221,6 +269,19 @@ def _records(
                 "cell_marker": row["cell_marker"],
                 "source": row["source"],
                 "supports": int(row["supports"]),
+                # Ontology cross-references, marker-gene identifiers, assay and
+                # the literature provenance CellMarker curates per record.
+                "cell_ontology_id": row["cellontology_id"],
+                "uberon_id": row["uberon_id"],
+                "gene_id": row["gene_id"],
+                "gene_name": row["gene_name"],
+                "gene_type": row["gene_type"],
+                "uniprot_id": row["uniprot_id"],
+                "technology": row["technology_seq"],
+                "pmid": row["pmid"],
+                "title": row["title"],
+                "journal": row["journal"],
+                "year": row["year"],
             }
         )
     return out

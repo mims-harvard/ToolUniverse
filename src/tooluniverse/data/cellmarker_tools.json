@@ -87,6 +87,50 @@
               },
               "supports": {
                 "type": "integer"
+              },
+              "cell_ontology_id": {
+                "type": "string",
+                "description": "Cell Ontology (CL) identifier for the cell type as curated by CellMarker (underscore form, e.g. 'CL_0000115'). Empty when not assigned."
+              },
+              "uberon_id": {
+                "type": "string",
+                "description": "UBERON anatomy identifier for the tissue (underscore form, e.g. 'UBERON_0001013'). Empty when not assigned."
+              },
+              "gene_id": {
+                "type": "string",
+                "description": "NCBI Gene ID of the marker gene. Empty when not assigned."
+              },
+              "gene_name": {
+                "type": "string",
+                "description": "Full name of the marker gene."
+              },
+              "gene_type": {
+                "type": "string",
+                "description": "Gene biotype (e.g. 'protein_coding')."
+              },
+              "uniprot_id": {
+                "type": "string",
+                "description": "UniProt accession of the marker gene product. Empty when not assigned."
+              },
+              "technology": {
+                "type": "string",
+                "description": "Experimental technology/assay that reported the marker (CellMarker 'technology_seq', e.g. 'scRNA-seq', 'FACS')."
+              },
+              "pmid": {
+                "type": "string",
+                "description": "PubMed ID of the publication that curated this marker-cell assignment. Empty when the source is not a PubMed article."
+              },
+              "title": {
+                "type": "string",
+                "description": "Title of the source publication."
+              },
+              "journal": {
+                "type": "string",
+                "description": "Journal of the source publication."
+              },
+              "year": {
+                "type": "string",
+                "description": "Publication year of the source."
               }
             }
           }
@@ -207,6 +251,50 @@
               },
               "supports": {
                 "type": "integer"
+              },
+              "cell_ontology_id": {
+                "type": "string",
+                "description": "Cell Ontology (CL) identifier for the cell type as curated by CellMarker (underscore form, e.g. 'CL_0000115'). Empty when not assigned."
+              },
+              "uberon_id": {
+                "type": "string",
+                "description": "UBERON anatomy identifier for the tissue (underscore form, e.g. 'UBERON_0001013'). Empty when not assigned."
+              },
+              "gene_id": {
+                "type": "string",
+                "description": "NCBI Gene ID of the marker gene. Empty when not assigned."
+              },
+              "gene_name": {
+                "type": "string",
+                "description": "Full name of the marker gene."
+              },
+              "gene_type": {
+                "type": "string",
+                "description": "Gene biotype (e.g. 'protein_coding')."
+              },
+              "uniprot_id": {
+                "type": "string",
+                "description": "UniProt accession of the marker gene product. Empty when not assigned."
+              },
+              "technology": {
+                "type": "string",
+                "description": "Experimental technology/assay that reported the marker (CellMarker 'technology_seq', e.g. 'scRNA-seq', 'FACS')."
+              },
+              "pmid": {
+                "type": "string",
+                "description": "PubMed ID of the publication that curated this marker-cell assignment. Empty when the source is not a PubMed article."
+              },
+              "title": {
+                "type": "string",
+                "description": "Title of the source publication."
+              },
+              "journal": {
+                "type": "string",
+                "description": "Journal of the source publication."
+              },
+              "year": {
+                "type": "string",
+                "description": "Publication year of the source."
               }
             }
           }
@@ -396,6 +484,50 @@
               },
               "supports": {
                 "type": "integer"
+              },
+              "cell_ontology_id": {
+                "type": "string",
+                "description": "Cell Ontology (CL) identifier for the cell type as curated by CellMarker (underscore form, e.g. 'CL_0000115'). Empty when not assigned."
+              },
+              "uberon_id": {
+                "type": "string",
+                "description": "UBERON anatomy identifier for the tissue (underscore form, e.g. 'UBERON_0001013'). Empty when not assigned."
+              },
+              "gene_id": {
+                "type": "string",
+                "description": "NCBI Gene ID of the marker gene. Empty when not assigned."
+              },
+              "gene_name": {
+                "type": "string",
+                "description": "Full name of the marker gene."
+              },
+              "gene_type": {
+                "type": "string",
+                "description": "Gene biotype (e.g. 'protein_coding')."
+              },
+              "uniprot_id": {
+                "type": "string",
+                "description": "UniProt accession of the marker gene product. Empty when not assigned."
+              },
+              "technology": {
+                "type": "string",
+                "description": "Experimental technology/assay that reported the marker (CellMarker 'technology_seq', e.g. 'scRNA-seq', 'FACS')."
+              },
+              "pmid": {
+                "type": "string",
+                "description": "PubMed ID of the publication that curated this marker-cell assignment. Empty when the source is not a PubMed article."
+              },
+              "title": {
+                "type": "string",
+                "description": "Title of the source publication."
+              },
+              "journal": {
+                "type": "string",
+                "description": "Journal of the source publication."
+              },
+              "year": {
+                "type": "string",
+                "description": "Publication year of the source."
               }
             }
           }

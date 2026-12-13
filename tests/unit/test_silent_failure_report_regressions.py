@@ -1900,6 +1900,19 @@ def _cellmarker_dataframe():
                 "cell_marker": symbol,
                 "source": "Experiment",
                 "supports": 1,
+                # Provenance / ontology / gene-identifier columns the widened
+                # _records now reads (see test_cellmarker_surfaces_provenance).
+                "cellontology_id": "CL_0000084",
+                "uberon_id": "UBERON_0002048",
+                "gene_id": "100",
+                "gene_name": f"{symbol} gene",
+                "gene_type": "protein_coding",
+                "uniprot_id": "P00001",
+                "technology_seq": "scRNA-seq",
+                "pmid": "12345678",
+                "title": "A study",
+                "journal": "A journal",
+                "year": "2023",
             }
             for cell_name, symbol, context in rows
         ]
