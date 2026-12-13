@@ -62,7 +62,12 @@ def _body(taxon_id, name, **extra):
         "mnemonic": "STAAU",
         "rank": "species",
         "lineage": [{"taxonId": 2, "scientificName": "Bacteria", "rank": "domain"}],
-        "statistics": {"reviewedProteinCount": 10262, "unreviewedProteinCount": 8368},
+        "statistics": {
+            "reviewedProteinCount": 10262,
+            "unreviewedProteinCount": 8368,
+            "proteomeCount": 821,
+            "referenceProteomeCount": 1,
+        },
     }
     body.update(extra)
     return body
@@ -185,6 +190,8 @@ def test_existing_fields_are_untouched(monkeypatch):
     assert data["statistics"] == {
         "reviewed_protein_count": 10262,
         "unreviewed_protein_count": 8368,
+        "proteome_count": 821,
+        "reference_proteome_count": 1,
     }
     assert data["lineage"] == [
         {
