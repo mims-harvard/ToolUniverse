@@ -69,6 +69,22 @@
             "type": ["string", "null"],
             "description": "URL to PDF version if available"
           },
+          "volume": {
+            "type": ["string", "null"],
+            "description": "Journal volume (citation_volume), or null if absent"
+          },
+          "issue": {
+            "type": ["string", "null"],
+            "description": "Journal issue (citation_issue), or null if absent"
+          },
+          "pages": {
+            "type": ["string", "null"],
+            "description": "Page range (citation_first_page), or null if absent"
+          },
+          "issn": {
+            "type": ["string", "null"],
+            "description": "Journal ISSN (citation_issn), or null if absent"
+          },
           "url": {
             "type": "string",
             "description": "URL to the paper on scholar.archive.org/fatcat"
