@@ -23,6 +23,64 @@ def _page(current, total_pages, total_entries, ids):
     }
 
 
+def _page_with_abstract(ids_titles_abstracts):
+    # AOPWiki's /aops.json index carries each AOP's full record including its
+    # scientific ``abstract``; the per-AOP detail endpoint does not.
+    return {
+        "aops": [
+            {
+                "id": i,
+                "title": title,
+                "short_name": f"Short {i}",
+                "abstract": abstract,
+            }
+            for (i, title, abstract) in ids_titles_abstracts
+        ],
+        "pagination": {
+            "current_page": 1,
+            "per_page": 500,
+            "total_entries": len(ids_titles_abstracts),
+            "total_pages": 1,
+        },
+    }
+
+
+def test_search_surfaces_the_abstract_the_index_already_carried():
+    tool = AOPWikiListTool({})
+    page = _page_with_abstract(
+        [
+            (1, "Thyroid disruption leads to deficit", "<p>Thyroid hormone summary.</p>"),
+            (2, "Unrelated PPAR pathway", "<p>PPAR summary.</p>"),
+        ]
+    )
+    with patch("tooluniverse.aopwiki_tool._get_json", return_value=page):
+        result = tool.run({"search": "thyroid"})
+    assert result["status"] == "success"
+    assert result["count"] == 1
+    match = result["data"][0]
+    assert match["id"] == 1
+    # The abstract is the substance the index carried and no other AOPWiki
+    # JSON endpoint returns; a search must surface it.
+    assert match["abstract"] == "<p>Thyroid hormone summary.</p>"
+
+
+def test_full_catalog_stays_lean_and_omits_the_abstract():
+    tool = AOPWikiListTool({})
+    page = _page_with_abstract(
+        [
+            (1, "AOP one", "<p>huge abstract one.</p>"),
+            (2, "AOP two", "<p>huge abstract two.</p>"),
+        ]
+    )
+    with patch("tooluniverse.aopwiki_tool._get_json", return_value=page):
+        result = tool.run({})
+    assert result["status"] == "success"
+    assert result["count"] == 2
+    # Returning ~600 abstracts would swamp a catalog listing, so the
+    # full-catalog path drops it.
+    assert all("abstract" not in row for row in result["data"])
+
+
 def test_list_fetches_and_certifies_every_page():
     tool = AOPWikiListTool({})
     with patch(
