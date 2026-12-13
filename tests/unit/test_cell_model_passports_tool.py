@@ -170,6 +170,46 @@ class TestModelDatafiles(unittest.TestCase):
         self.assertEqual(f["url"], "https://ega-archive.org/studies/EGAS00001000978")
         self.assertTrue(get.call_args.args[0].endswith("/models/SIDM00001/files"))
 
+    def test_microarray_file_keeps_its_only_dataset_linkage(self):
+        """A /models/{id}/files row's meta carries nine keys; the wrapper
+        dropped two of them. For a microarray (CEL) file ``dataset_id`` is
+        absent, so ``dataset_model_id`` is the ONLY dataset/sample identifier
+        it has -- dropping it left the file with no linkage at all. And
+        ``used_for_annotation`` ('0'/'1') is the provenance flag for whether
+        the file fed the model's reference molecular annotation. Both are
+        measured live on SIDM00001 (a microarray row shows
+        dataset_id=None, dataset_model_id=5500994...H12)."""
+        tool = _make_tool("get_model_datafiles")
+        body = {
+            "data": [
+                {
+                    "id": "90001",
+                    "attributes": {
+                        "url": "https://www.ebi.ac.uk/arrayexpress/experiments/E-MTAB-3610/",
+                        "category": "dataset",
+                        "size": None,
+                        "meta": {
+                            "data_type": "Microarray Gene Expression",
+                            "data_type_abbr": "MGE",
+                            "filetype": "CEL",
+                            "dataset_model_id": "5500994172383112813928_H06",
+                            "used_for_annotation": "0",
+                        },
+                    },
+                }
+            ]
+        }
+        with patch("tooluniverse.cell_model_passports_tool.requests.get") as get:
+            get.return_value = _resp(200, body)
+            result = tool.run({"model_id": "SIDM01209"})
+
+        f = result["data"]["files"][0]
+        # dataset_id is absent for a microarray file -> the only linkage is:
+        self.assertEqual(f["dataset_model_id"], "5500994172383112813928_H06")
+        self.assertIsNone(f["dataset_id"])
+        # provenance: did this file feed the reference annotation?
+        self.assertEqual(f["used_for_annotation"], "0")
+
     def test_404_returns_message(self):
         tool = _make_tool("get_model_datafiles")
         with patch("tooluniverse.cell_model_passports_tool.requests.get") as get:

@@ -79,7 +79,36 @@
           "type": "object",
           "properties": {
             "status": {"const": "success"},
-            "data": {"type": ["object", "null"]},
+            "data": {
+              "type": ["object", "null"],
+              "description": "null when the model was not found.",
+              "properties": {
+                "model_id": {"type": "string"},
+                "count": {"type": "integer", "description": "Number of files."},
+                "files": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "file_id": {"type": ["string", "integer", "null"]},
+                      "category": {"type": ["string", "null"]},
+                      "url": {"type": ["string", "null"], "description": "Download location (EGA study, Sanger-COG object store, or ArrayExpress experiment)."},
+                      "size": {"type": ["integer", "number", "string", "null"]},
+                      "checksum": {"type": ["string", "null"]},
+                      "data_type": {"type": ["string", "null"], "description": "e.g. 'Whole Exome Sequencing'."},
+                      "data_type_abbr": {"type": ["string", "null"], "description": "e.g. 'WES'."},
+                      "filetype": {"type": ["string", "null"], "description": "e.g. 'BAM/CRAM', 'CEL'."},
+                      "level": {"type": ["string", "null"], "description": "Processing level, e.g. 'raw'."},
+                      "method": {"type": ["string", "null"], "description": "Assay method / instrument."},
+                      "data_source": {"type": ["string", "null"], "description": "e.g. 'Sanger', 'Broad'."},
+                      "dataset_id": {"type": ["string", "null"], "description": "Dataset accession (EGA study, BioProject). Null for microarray files, which carry dataset_model_id instead."},
+                      "dataset_model_id": {"type": ["string", "null"], "description": "Per-model dataset/sample identifier. For microarray files this is the only dataset linkage available."},
+                      "used_for_annotation": {"type": ["string", "null"], "description": "'0'/'1': whether this file fed the model's reference molecular annotation."}
+                    }
+                  }
+                }
+              }
+            },
             "message": {"type": "string"}
           },
           "required": ["status"]
