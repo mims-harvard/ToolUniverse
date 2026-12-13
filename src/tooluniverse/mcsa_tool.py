@@ -76,7 +76,9 @@ def _residue_summary(residue: Dict[str, Any]) -> Dict[str, Any]:
                 "group_function": role.get("group_function") or None,
             }
         )
-    role_types = sorted({r["function_type"] for r in role_details if r["function_type"]})
+    role_types = sorted(
+        {r["function_type"] for r in role_details if r["function_type"]}
+    )
     return {
         "code": first.get("code") or seq.get("code"),
         "pdb_id": first.get("pdb_id"),
@@ -150,6 +152,13 @@ def _mechanisms(reaction: Dict[str, Any]) -> List[Dict[str, Any]]:
                     else text or None
                 ),
                 "text_truncated": truncated,
+                # A plain-language roll-up of the elementary step types M-CSA
+                # recorded for this mechanism ("bimolecular nucleophilic
+                # addition, proton transfer, intermediate formation, ...") --
+                # distinct from the prose `text` and from `step_count`, and
+                # the one concise statement of what the mechanism does. It
+                # reached no caller.
+                "components_summary": (mechanism.get("components_summary") or None),
                 "step_count": len(mechanism.get("steps") or []),
                 # Each reference is a record, with the evidence types that
                 # tie it to this mechanism: "computational experiment" and
