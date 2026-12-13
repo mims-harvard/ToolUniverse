@@ -100,6 +100,14 @@
               "name": {
                 "type": "string",
                 "description": "Plate name"
+              },
+              "rows": {
+                "type": ["integer", "null"],
+                "description": "Number of well rows on the plate (e.g. 16)."
+              },
+              "columns": {
+                "type": ["integer", "null"],
+                "description": "Number of well columns on the plate (e.g. 24). Rows x columns gives the plate format, e.g. 384-well."
               }
             }
           }
@@ -183,7 +191,40 @@
               "string",
               "null"
             ],
-            "description": "API URL for the first microscopy image in this well"
+            "description": "API URL for the first field's microscopy image, kept for backward compatibility. See 'images' for every field."
+          },
+          "images": {
+            "type": "array",
+            "description": "One entry per field of view imaged in this well. A Cell Painting well is imaged at several fields (commonly 6), each a separate image; only the first was returned before.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "image_id": {
+                  "type": ["integer", "null"],
+                  "description": "IDR image identifier, used to fetch pixels/thumbnails."
+                },
+                "url": {
+                  "type": ["string", "null"],
+                  "description": "API URL for this image."
+                },
+                "name": {
+                  "type": ["string", "null"],
+                  "description": "Image name."
+                },
+                "acquisition_date": {
+                  "type": ["string", "integer", "null"],
+                  "description": "Acquisition date/timestamp, when provided by IDR."
+                },
+                "well_sample_id": {
+                  "type": ["integer", "null"],
+                  "description": "IDR WellSample identifier for this field."
+                }
+              }
+            }
+          },
+          "n_images": {
+            "type": "integer",
+            "description": "Number of fields/images for this well (length of 'images')."
           }
         }
       }
