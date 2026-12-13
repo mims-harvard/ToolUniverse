@@ -73,6 +73,25 @@ def _parse_tsv_column(text: str, column: int = 0) -> list:
     return results
 
 
+def _section_lines(raw_field) -> list:
+    """Non-empty content lines of one KEGG flat-file section.
+
+    Leading indentation is kept, because KEGG encodes hierarchy with it (the
+    CLASS and BRITE blocks nest DG/BR groups by indent level).
+    """
+    return [line for line in (raw_field or []) if line.strip()]
+
+
+def _atc_codes(remark_lines) -> list:
+    """ATC classification codes carried on a drug's REMARK 'ATC code:' line."""
+    codes: list = []
+    for line in remark_lines or []:
+        stripped = line.strip()
+        if stripped.startswith("ATC code:"):
+            codes.extend(stripped.split(":", 1)[1].split())
+    return codes
+
+
 def _fetch_pathway_names(organism: str, timeout: int) -> Dict[str, str]:
     """Fetch pathway_id → pathway_name mapping for an organism."""
     url = f"{KEGG_BASE_URL}/list/pathway/{organism}"
@@ -815,6 +834,18 @@ class KEGGExtTool(BaseTool):
             else:
                 current_field = None
 
+        # NETWORK (the KEGG perturbed-network entries a disease maps to, e.g.
+        # nt06276 for chronic myeloid leukemia) and BRITE were dropped by the
+        # loop above, though a sibling handler's own comment assumes
+        # KEGG_get_disease surfaces a NETWORK field. Surface them from the
+        # generic field map, with raw_fields / raw_data as a completeness
+        # catch-all. The nt###### ids are accepted directly by KEGG_get_network.
+        raw = self._parse_kegg_record(text)
+        result["networks"] = _section_lines(raw.get("NETWORK"))
+        result["brite"] = raw.get("BRITE", [])
+        result["raw_fields"] = raw
+        result["raw_data"] = text
+
         return {
             "status": "success",
             "data": result,
@@ -1014,6 +1045,25 @@ class KEGGExtTool(BaseTool):
             else:
                 current_field = None
 
+        # The hand-written loop above captured only a subset of a KEGG drug
+        # record. CLASS (therapeutic/chemical classification, e.g. "BCR-ABL
+        # inhibitor"), REMARK (ATC code, therapeutic category, chemical
+        # structure group), METABOLISM (the enzymes that metabolise the drug,
+        # e.g. "CYP3A4 [HSA:1576]") and INTERACTION were dropped entirely --
+        # core drug pharmacology for a tool named KEGG_get_drug. Surface them
+        # from the generic field map, plus BRITE and a raw_fields / raw_data
+        # catch-all so no further section can silently disappear (the same
+        # guarantee the compound/module/reaction/enzyme parsers already give).
+        raw = self._parse_kegg_record(text)
+        result["drug_class"] = _section_lines(raw.get("CLASS"))
+        result["remark"] = _section_lines(raw.get("REMARK"))
+        result["atc_codes"] = _atc_codes(raw.get("REMARK"))
+        result["metabolism"] = _section_lines(raw.get("METABOLISM"))
+        result["interactions"] = _section_lines(raw.get("INTERACTION"))
+        result["brite"] = raw.get("BRITE", [])
+        result["raw_fields"] = raw
+        result["raw_data"] = text
+
         return {
             "status": "success",
             "data": result,
@@ -1211,6 +1261,18 @@ class KEGGExtTool(BaseTool):
             for pid, name in self._parse_id_map(pathway_lines).items()
         ]
 
+        # TYPE ("Reference" / "Variant" / the Map-class kind) and the literature
+        # REFERENCE block were dropped by the loop above. TYPE in particular
+        # tells a caller which network family an id belongs to. Surface them
+        # from the generic field map, with raw_fields / raw_data as a
+        # completeness catch-all.
+        raw = self._parse_kegg_record(text)
+        type_lines = _section_lines(raw.get("TYPE"))
+        result["type"] = type_lines[0].strip() if type_lines else None
+        result["references"] = _section_lines(raw.get("REFERENCE"))
+        result["raw_fields"] = raw
+        result["raw_data"] = text
+
         return {
             "status": "success",
             "data": result,
@@ -1345,6 +1407,14 @@ class KEGGExtTool(BaseTool):
                     result["drugs"].append(content)
             else:
                 current_field = None
+
+        # The literature REFERENCE block was dropped by the loop above (25
+        # references on hsa_var:673v1). Surface it from the generic field map,
+        # with raw_fields / raw_data as a completeness catch-all.
+        raw = self._parse_kegg_record(text)
+        result["references"] = _section_lines(raw.get("REFERENCE"))
+        result["raw_fields"] = raw
+        result["raw_data"] = text
 
         return {
             "status": "success",

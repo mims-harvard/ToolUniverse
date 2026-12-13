@@ -1,7 +1,7 @@
 """
 KEGG_get_network
 
-Get detailed KEGG network information including signaling pathway definition (e.g., EGF -> EGFR -...
+Get detailed KEGG network information including network type, signaling pathway definition (e.g.,...
 """
 
 from typing import Any, Optional, Callable
@@ -16,7 +16,7 @@ def KEGG_get_network(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Get detailed KEGG network information including signaling pathway definition (e.g., EGF -> EGFR -...
+    Get detailed KEGG network information including network type, signaling pathway definition (e.g.,...
 
     Parameters
     ----------
