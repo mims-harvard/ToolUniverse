@@ -1,7 +1,7 @@
 """
 dbfetch_list_formats
 
-List available output formats for a specific database. Note: This returns common format names as ...
+List the output formats a specific Dbfetch database accepts, read live from the service's own met...
 """
 
 from typing import Any, Optional, Callable
@@ -14,9 +14,9 @@ def dbfetch_list_formats(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> str | dict[str, Any]:
+) -> dict[str, Any]:
     """
-    List available output formats for a specific database. Note: This returns common format names as ...
+    List the output formats a specific Dbfetch database accepts, read live from the service's own met...
 
     Parameters
     ----------
@@ -31,7 +31,7 @@ def dbfetch_list_formats(
 
     Returns
     -------
-    str | dict[str, Any]
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

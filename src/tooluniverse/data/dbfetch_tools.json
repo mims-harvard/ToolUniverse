@@ -103,19 +103,64 @@
   {
     "type": "DbfetchRESTTool",
     "name": "dbfetch_list_databases",
-    "description": "List all available databases in Dbfetch service. Note: This returns a static list of common database names as the API endpoint for listing is web-only.",
+    "description": "List every database Dbfetch actually serves, read live from the service's own metadata document (dbfetch.databases). Each entry reports the database name, display name, description, its default format and the full set of formats it accepts, plus any name aliases.",
     "parameter": {
       "type": "object",
       "properties": {},
       "required": []
     },
     "fields": {
-      "endpoint": "https://www.ebi.ac.uk/Tools/dbfetch/dbfetch",
-      "return_format": "TEXT"
+      "endpoint": "https://www.ebi.ac.uk/Tools/dbfetch/dbfetch/dbfetch.databases",
+      "return_format": "JSON"
     },
     "return_schema": {
-      "type": "string",
-      "description": "List of available databases"
+      "type": "object",
+      "description": "Live list of Dbfetch databases with their accepted formats.",
+      "properties": {
+        "count": {
+          "type": "integer",
+          "description": "Number of databases Dbfetch serves."
+        },
+        "databases": {
+          "type": "array",
+          "description": "One record per database served by Dbfetch.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "Database name to pass as 'db' to dbfetch_fetch_entry."
+              },
+              "display_name": {
+                "type": "string",
+                "description": "Human-readable database name."
+              },
+              "description": {
+                "type": "string",
+                "description": "Description of the database."
+              },
+              "default_format": {
+                "type": "string",
+                "description": "Format returned when none is requested."
+              },
+              "formats": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Every format this database accepts."
+              },
+              "aliases": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Alternative names that also resolve to this database."
+              }
+            }
+          }
+        }
+      }
     },
     "test_examples": [
       {}
@@ -124,7 +169,7 @@
   {
     "type": "DbfetchRESTTool",
     "name": "dbfetch_list_formats",
-    "description": "List available output formats for a specific database. Note: This returns common format names as the API endpoint for listing is web-only.",
+    "description": "List the output formats a specific Dbfetch database accepts, read live from the service's own metadata document (dbfetch.databases). The database name may be a primary name or any alias. Unknown names return an error listing the available databases.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -138,12 +183,33 @@
       ]
     },
     "fields": {
-      "endpoint": "https://www.ebi.ac.uk/Tools/dbfetch/dbfetch",
-      "return_format": "TEXT"
+      "endpoint": "https://www.ebi.ac.uk/Tools/dbfetch/dbfetch/dbfetch.databases",
+      "return_format": "JSON"
     },
     "return_schema": {
-      "type": "string",
-      "description": "List of available formats for the database"
+      "type": "object",
+      "description": "Formats accepted by the requested Dbfetch database.",
+      "properties": {
+        "db": {
+          "type": "string",
+          "description": "Resolved primary database name."
+        },
+        "default_format": {
+          "type": "string",
+          "description": "Format returned when none is requested."
+        },
+        "formats": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Every format this database accepts."
+        },
+        "count": {
+          "type": "integer",
+          "description": "Number of accepted formats."
+        }
+      }
     },
     "test_examples": [
       {
