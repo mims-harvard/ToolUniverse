@@ -171,11 +171,58 @@ class PomBaseTool(BaseTool):
         # Extract TM domains if present
         tm_domains = raw.get("tm_domain_coords", [])
 
+        # Synonyms carry the gene's other names (e.g. cdc2 is also cdk1, wee2)
+        # with the type of each (exact / obsolete_name). Dropping them loses
+        # the identity resolution that nothing else in this tool family
+        # returns.
+        synonyms = [
+            {"name": s.get("name"), "type": s.get("type")}
+            for s in (raw.get("synonyms") or [])
+            if isinstance(s, dict)
+        ]
+
+        # UniProt-derived protein functional sites: the catalytic residues
+        # (active_sites), the ligand-binding residues (binding_sites, each
+        # naming its ligand) and the mature-chain extent (chains). For an
+        # enzyme like cdc2 the ATP-binding site is central and is not an
+        # InterPro domain, so the existing interpro_domains list does not
+        # carry it.
+        def _sites(raw_sites):
+            out = []
+            for site in raw_sites or []:
+                if not isinstance(site, dict):
+                    continue
+                rng = site.get("range")
+                rng = rng if isinstance(rng, dict) else {}
+                entry = {
+                    "start": rng.get("start"),
+                    "end": rng.get("end"),
+                    "assigned_by": site.get("assigned_by"),
+                }
+                if site.get("ligand") is not None:
+                    entry["ligand"] = site.get("ligand")
+                out.append(entry)
+            return out
+
+        active_sites = _sites(raw.get("active_sites"))
+        binding_sites = _sites(raw.get("binding_sites"))
+        chains = _sites(raw.get("chains"))
+
         result = {
             "systematic_id": raw.get("uniquename"),
             "gene_name": raw.get("name"),
+            "synonyms": synonyms,
+            "name_descriptions": raw.get("name_descriptions") or [],
             "product": raw.get("product"),
+            "feature_type": raw.get("feature_type"),
+            "so_term_id": raw.get("feature_so_termid"),
+            "transcript_so_term_id": raw.get("transcript_so_termid"),
+            # Genomic coordinates of the gene -- the most basic fact a
+            # "detailed gene information" record can carry, and absent from
+            # every other tool in this family.
+            "location": raw.get("location"),
             "taxon_id": raw.get("taxonid"),
+            "taxonomic_distribution": raw.get("taxonomic_distribution"),
             "uniprot_id": raw.get("uniprot_identifier"),
             "deletion_viability": raw.get("deletion_viability"),
             "biogrid_id": raw.get("biogrid_interactor_id"),
@@ -183,6 +230,9 @@ class PomBaseTool(BaseTool):
             "interpro_domain_count": len(interpro),
             "tm_domains": tm_domains,
             "tm_domain_count": len(tm_domains),
+            "active_sites": active_sites,
+            "binding_sites": binding_sites,
+            "chains": chains,
             "characterisation_status": raw.get("characterisation_status"),
         }
 
