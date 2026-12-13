@@ -101,6 +101,10 @@
                 "type": ["string", "null"],
                 "description": "Pipe-delimited rank names aligned with classification_path"
               },
+              "classification_ids": {
+                "type": ["string", "null"],
+                "description": "Pipe-delimited numeric ids of each rank in the match's own data source, aligned with classification_path and classification_ranks; the handles to walk the lineage upstream"
+              },
               "edit_distance": {
                 "type": ["integer", "null"],
                 "description": "Edit distance between the query and matched name (0 for exact)"
@@ -180,6 +184,10 @@
               "title": {
                 "type": ["string", "null"],
                 "description": "Full title of the data source"
+              },
+              "title_short": {
+                "type": ["string", "null"],
+                "description": "Short title, e.g. 'ITIS'; this is what GlobalNames_verify reports as data_source, so it is the key that joins a verify result back to this list"
               },
               "record_count": {
                 "type": ["integer", "null"],
