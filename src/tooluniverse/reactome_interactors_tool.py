@@ -156,12 +156,19 @@ class ReactomeInteractorsTool(BaseTool):
         entity = entities[0]
         interactors = []
         for i in entity.get("interactors", []):
+            # `evidences` is only a COUNT; `evidencesURL` is the IntAct query
+            # that lists those interaction records, and `accURL` resolves the
+            # interactor accession. Without the former the N supporting
+            # evidences cannot be inspected or cited, which is the one thing a
+            # confidence score needs backing it.
             interactors.append(
                 {
                     "accession": i.get("acc"),
                     "alias": i.get("alias"),
                     "score": i.get("score"),
                     "evidences": i.get("evidences"),
+                    "evidence_url": i.get("evidencesURL"),
+                    "accession_url": i.get("accURL"),
                 }
             )
 

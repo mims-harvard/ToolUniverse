@@ -123,6 +123,20 @@
                       "null"
                     ],
                     "description": "Number of experimental evidences supporting this interaction"
+                  },
+                  "evidence_url": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "IntAct URL listing the experimental interaction records counted by `evidences`. The provenance for the confidence score; `evidences` alone gives the number but no way to inspect or cite them."
+                  },
+                  "accession_url": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Resolvable URL for the interactor's UniProt accession."
                   }
                 }
               }
