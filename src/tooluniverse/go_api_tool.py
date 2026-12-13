@@ -228,6 +228,15 @@ class GOAPITool(BaseTool):
             s.strip("@").strip() for s in data.get("relatedSynonyms", [])
         ]
 
+        # The ontology/term record also answers `subsets` -- the GO-slim
+        # subsets a term belongs to (goslim_generic, goslim_plant, ...), which
+        # is how a term is placed in a slim and is populated for most terms --
+        # plus the curator `comment` and the `creation_date`. All three were
+        # dropped, so a term lookup could not say which slims the term is in.
+        subsets = [s.strip("@").strip() for s in data.get("subsets", []) if s]
+        comment = (data.get("comment") or "").strip() or None
+        creation_date = (data.get("creation_date") or "").strip() or None
+
         return {
             "status": "success",
             "data": {
@@ -240,6 +249,9 @@ class GOAPITool(BaseTool):
                 "alternative_ids": [
                     a.strip("@").strip() for a in data.get("alternativeIds", [])
                 ],
+                "subsets": subsets,
+                "comment": comment,
+                "creation_date": creation_date,
             },
             "metadata": {
                 "source": "Gene Ontology (GO)",

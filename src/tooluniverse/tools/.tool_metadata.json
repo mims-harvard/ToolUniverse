@@ -935,7 +935,7 @@
   "GNPS_npclassifier_from_smiles": "d8d566976479a4f49146352c8969cfce",
   "GOAPI_get_gene_functions": "0a0a6dce3ec191a9c9a9753a15c92fff",
   "GOAPI_get_genes_by_function": "427ab8e11f8e6dd26f3bed6339d618f4",
-  "GOAPI_get_term": "0037e7788b19dde195cbc2c0aa09226f",
+  "GOAPI_get_term": "2b9d7af18350f3fc3e711dbfc365ea23",
   "GO_get_annotations_for_gene": "110633d02820846ed766337cf6795f39",
   "GO_get_genes_for_term": "3900719b9d154ef68bdf8cabd541fb4e",
   "GO_get_term_by_id": "98dbf954e6b9e963d314133b0ffb6a98",

@@ -79,6 +79,27 @@
                 "type": "string"
               },
               "description": "Alternative/obsolete GO IDs"
+            },
+            "subsets": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "GO-slim subsets the term belongs to (e.g. goslim_generic, goslim_plant)"
+            },
+            "comment": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Curator comment on the term, when present"
+            },
+            "creation_date": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Date the term was created, when present"
             }
           },
           "not": {
