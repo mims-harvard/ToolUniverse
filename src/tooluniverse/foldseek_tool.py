@@ -20,6 +20,20 @@ from .tool_registry import register_tool
 FOLDSEEK_BASE = "https://search.foldseek.com/api"
 
 
+def _as_float(value: Any):
+    """Coerce a Foldseek field (returned as a string) to float, or None."""
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _as_int(value: Any):
+    """Coerce a Foldseek field (returned as a string) to int, or None."""
+    number = _as_float(value)
+    return int(number) if number is not None else None
+
+
 @register_tool("FoldseekTool")
 class FoldseekTool(BaseRESTTool):
     """
@@ -291,26 +305,52 @@ class FoldseekTool(BaseRESTTool):
                 ):
                     if not isinstance(aln, dict):
                         continue
+                    # The Foldseek target is "<accession> <description>"; the
+                    # endpoint carries no separate `tDescription` key, so derive
+                    # the description from the part after the accession rather
+                    # than always reporting it empty.
+                    target_full = aln.get("target", "")
+                    description = aln.get("tDescription") or ""
+                    if (
+                        not description
+                        and isinstance(target_full, str)
+                        and len(target_full.split(None, 1)) == 2
+                    ):
+                        description = target_full.split(None, 1)[1]
                     alignments.append(
                         {
-                            "target": aln.get("target", ""),
+                            "target": target_full,
                             "database": db_name,
                             "seq_identity": aln.get("seqId"),
                             "e_value": aln.get("eval"),
                             "score": aln.get("score"),
+                            "probability": _as_float(aln.get("prob")),
                             "query_start": aln.get("qStartPos"),
                             "query_end": aln.get("qEndPos"),
                             "target_start": aln.get("dbStartPos"),
                             "target_end": aln.get("dbEndPos"),
                             "alignment_length": aln.get("alnLength"),
-                            "target_description": aln.get("tDescription", ""),
+                            "query_length": _as_int(aln.get("qLen")),
+                            "target_length": _as_int(aln.get("dbLen")),
+                            "mismatches": _as_int(aln.get("missmatches")),
+                            "gaps_opened": _as_int(aln.get("gapsopened")),
+                            "query_alignment": aln.get("qAln"),
+                            "target_alignment": aln.get("dbAln"),
+                            "target_sequence": aln.get("tSeq"),
+                            "taxonomy_id": aln.get("taxId"),
+                            "taxonomy_name": aln.get("taxName"),
+                            "target_description": description,
                         }
                     )
 
-        # Sort by e-value (lower is better)
+        # Sort by e-value (lower is better). The endpoint returns `eval` as a
+        # string ("2.168e-05"), so coerce before comparing or the ranking the
+        # description promises would be lexical, not numeric.
         alignments.sort(
             key=lambda x: (
-                float("inf") if x.get("e_value") is None else x.get("e_value")
+                float("inf")
+                if _as_float(x.get("e_value")) is None
+                else _as_float(x.get("e_value"))
             )
         )
         total_hits = len(alignments)
@@ -337,7 +377,12 @@ class FoldseekTool(BaseRESTTool):
                 "source": "Foldseek",
                 "description": (
                     "Structural similarity search results. Lower e_value = more "
-                    "significant hit. seq_identity = fraction of identical residues."
+                    "significant hit; probability = Foldseek match probability. "
+                    "seq_identity = percent identical residues over the aligned "
+                    "region. query_alignment/target_alignment are the aligned "
+                    "residue strings; taxonomy_name is the organism of the hit. "
+                    "Full target CA coordinates (not included here) are available "
+                    "from the target's AlphaFold DB / PDB entry."
                 ),
             },
         }
