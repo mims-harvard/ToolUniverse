@@ -1,7 +1,7 @@
 """
 DepMap_search_cell_lines
 
-Search cancer cell lines by name. Returns matching cell lines with IDs and cancer types. Use for ...
+Search cancer cell line and organoid models by name. Each match carries the model id and names, w...
 """
 
 from typing import Any, Optional, Callable
@@ -16,7 +16,7 @@ def DepMap_search_cell_lines(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Search cancer cell lines by name. Returns matching cell lines with IDs and cancer types. Use for ...
+    Search cancer cell line and organoid models by name. Each match carries the model id and names, w...
 
     Parameters
     ----------

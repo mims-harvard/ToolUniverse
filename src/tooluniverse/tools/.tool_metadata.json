@@ -427,7 +427,7 @@
   "DepMap_get_cell_line": "0b994185ebb12d94bb0205fe24528842",
   "DepMap_get_cell_lines": "49a272e52109275af0c45d416d5bc504",
   "DepMap_get_gene_dependencies": "853a684020e86b91c7935454409ac4cb",
-  "DepMap_search_cell_lines": "8b58af3abf8c571ebe6fd819812569cd",
+  "DepMap_search_cell_lines": "3b57b9abb48e953dfa05aa87764a6007",
   "DepMap_search_genes": "827af7bc24bc0576dcc58af3020c0cd0",
   "Dfam_get_annotations": "c7d6866d9bf44b13bbe17776b65d87e5",
   "Dfam_get_family": "336a7c03c4a2f084074d23788e021f74",
