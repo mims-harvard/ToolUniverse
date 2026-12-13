@@ -238,6 +238,26 @@ class PANTHERTool(BaseTool):
         if isinstance(results, dict):
             results = [results]
 
+        # PANTHER silently drops input genes it cannot map and runs the
+        # overrepresentation test on the rest -- confirmed live that
+        # gene_list "TP53,BRCA1,NOTAGENE123" returns input_list
+        # {mapped_count: 2, unmapped_ids: "NOTAGENE123", unmapped_count: 1}
+        # and enriches over the two that mapped, with nothing in the answer
+        # saying a gene was discarded. Surface what the API said it mapped and
+        # refused so the caller can tell a 2-gene result from a 3-gene one.
+        def _id_list(value: Any) -> list:
+            if isinstance(value, str):
+                return [g for g in (s.strip() for s in value.split(",")) if g]
+            if isinstance(value, list):
+                return [str(g) for g in value if g]
+            return []
+
+        input_list = raw.get("results", {}).get("input_list", {})
+        if not isinstance(input_list, dict):
+            input_list = {}
+        mapped_genes = _id_list(input_list.get("mapped_ids"))
+        unmapped_genes = _id_list(input_list.get("unmapped_ids"))
+
         # Filter to significant results (FDR < 0.05) and sort by fold enrichment
         enriched = []
         for r in results:
@@ -274,6 +294,13 @@ class PANTHERTool(BaseTool):
             "gene_list": gene_list,
             "organism": organism,
             "annotation_dataset": annotation_dataset,
+            # Which of the submitted genes PANTHER actually tested, and which
+            # it dropped. `unmapped_genes` is the g:Profiler-`failed` signal:
+            # the enrichment below was computed only over `mapped_count` genes.
+            "mapped_genes": mapped_genes,
+            "mapped_count": len(mapped_genes),
+            "unmapped_genes": unmapped_genes,
+            "unmapped_count": len(unmapped_genes),
             "result_count": len(enriched_page),
             "total_enriched_terms": total_enriched_terms,
             "enriched_terms": enriched_page,
@@ -343,6 +370,13 @@ class PANTHERTool(BaseTool):
         # LDO) and the tool published only Abcb1b. Publish all of them.
         mappings = [
             {
+                # The identifier the caller typed for this row ("ABCB1"). On a
+                # multi-gene query PANTHER does not preserve input order and
+                # answers `source_gene` as "HUMAN|HGNC=40|UniProtKB=P08183", so
+                # without echoing `id` a caller cannot say which input a row is
+                # for without decoding the pipe string -- the same attribution
+                # gap `_gene_info` already carries `input_id` to close.
+                "input_id": item.get("id"),
                 "source_gene": item.get("gene", ""),
                 "target_gene": item.get("target_gene", ""),
                 "target_gene_symbol": item.get("target_gene_symbol", None),
