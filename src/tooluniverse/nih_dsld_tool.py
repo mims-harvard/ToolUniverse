@@ -28,22 +28,39 @@ def _flatten_ingredients(rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     """Flatten DSLD's nested ingredient rows into one list per serving amount."""
     flat: List[Dict[str, Any]] = []
     for row in rows:
+        # The ingredient's own identity, the same three fields the inactive
+        # ("other") ingredients already carry. uniiCode is the FDA substance
+        # id used to cross-reference the active ingredient to PubChem/Drugs;
+        # ingredientGroup is DSLD's normalised ingredient name. Dropping them
+        # from the active ingredients -- the substance the supplement IS --
+        # while keeping them on the inactive ones was an asymmetry, not a plan.
+        ingredient_group = row.get("ingredientGroup")
+        unii_code = row.get("uniiCode")
+        alternate_names = [n for n in (row.get("alternateNames") or []) if n]
         quantities = row.get("quantity") or [{}]
         for qty in quantities:
+            dv_groups = qty.get("dailyValueTargetGroup") or []
+            # The group that carries a percent; else the first, whose footnote
+            # ("Daily Value (DV) Not Established") is the label's own per-
+            # ingredient explanation of why percent_daily_value is null.
+            dv_group = next(
+                (g for g in dv_groups if g.get("percent") is not None),
+                dv_groups[0] if dv_groups else {},
+            )
             flat.append(
                 {
                     "name": row.get("name"),
                     "category": row.get("category"),
+                    "ingredient_group": ingredient_group,
+                    "unii_code": unii_code,
+                    "alternate_names": alternate_names,
                     "amount": qty.get("quantity"),
                     "unit": qty.get("unit"),
-                    "percent_daily_value": next(
-                        (
-                            g.get("percent")
-                            for g in qty.get("dailyValueTargetGroup") or []
-                            if g.get("percent") is not None
-                        ),
-                        None,
-                    ),
+                    "percent_daily_value": dv_group.get("percent"),
+                    # Which population the %DV is for, and the footnote that
+                    # says what it is based on / why it is not established.
+                    "daily_value_target_group": dv_group.get("name"),
+                    "percent_daily_value_footnote": dv_group.get("footnote"),
                     "per_serving_quantity": qty.get("servingSizeQuantity"),
                     "per_serving_unit": qty.get("servingSizeUnit"),
                     "notes": row.get("notes"),

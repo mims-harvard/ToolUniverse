@@ -102,9 +102,14 @@
                 "properties": {
                   "name": {"type": ["string", "null"]},
                   "category": {"type": ["string", "null"]},
+                  "ingredient_group": {"type": ["string", "null"], "description": "DSLD's normalised ingredient name, e.g. 'Turmeric'"},
+                  "unii_code": {"type": ["string", "null"], "description": "FDA UNII for the substance, to cross-reference it to PubChem/Drugs; same field the other_ingredients carry"},
+                  "alternate_names": {"type": "array", "items": {"type": "string"}},
                   "amount": {"type": ["number", "null"]},
                   "unit": {"type": ["string", "null"]},
                   "percent_daily_value": {"type": ["number", "null"]},
+                  "daily_value_target_group": {"type": ["string", "null"], "description": "Which population the %DV is for, e.g. 'Adults and children 4 or more years of age'"},
+                  "percent_daily_value_footnote": {"type": ["string", "null"], "description": "The label's own footnote for this ingredient's %DV, e.g. 'Daily Value (DV) Not Established' where percent_daily_value is null"},
                   "per_serving_quantity": {"type": ["number", "null"]},
                   "per_serving_unit": {"type": ["string", "null"]},
                   "notes": {"type": ["string", "null"]}
