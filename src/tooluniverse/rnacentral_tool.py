@@ -98,7 +98,11 @@ class RNAcentralSearchTool:
                     "format": "json",
                     "size": size,
                     "start": start,
-                    "fields": "description,rna_type,length",
+                    # `gene` is the structured form of the gene name this tool
+                    # is searched by; `expert_db` names which of RNAcentral's
+                    # aggregated sources each hit came from -- the provenance a
+                    # "search across sources" answer is otherwise missing.
+                    "fields": "description,rna_type,length,gene,expert_db",
                 }
                 found = _http_get(f"{_EBI_SEARCH}?{urlencode(params)}", timeout=timeout)
                 results = []
@@ -114,6 +118,10 @@ class RNAcentralSearchTool:
                             "description": (fields.get("description") or [""])[0],
                             "rna_type": (fields.get("rna_type") or [""])[0],
                             "length": int(length) if length else None,
+                            "gene": [g for g in (fields.get("gene") or []) if g],
+                            "expert_db": [
+                                d for d in (fields.get("expert_db") or []) if d
+                            ],
                         }
                     )
                 data = {

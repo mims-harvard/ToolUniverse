@@ -65,6 +65,10 @@ def test_results_keep_the_documented_shape():
         "description": "Homo sapiens (human) MALAT1",
         "rna_type": "lncRNA",
         "length": 7472,
+        # gene and expert_db are now passed through; this fixture carries
+        # neither, so they degrade to empty lists rather than being absent.
+        "gene": [],
+        "expert_db": [],
     }
     assert second["description"] == "" and second["length"] is None
 
