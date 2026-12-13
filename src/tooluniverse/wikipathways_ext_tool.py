@@ -155,11 +155,12 @@ PREFIX wp: <http://vocabularies.wikipathways.org/wp#>
 PREFIX dc: <http://purl.org/dc/elements/1.1/>
 PREFIX dcterms: <http://purl.org/dc/terms/>
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
-SELECT DISTINCT ?gene ?gene_label WHERE {{
+SELECT DISTINCT ?gene ?gene_label ?id ?src WHERE {{
   ?gene dcterms:isPartOf ?pathway ;
         a wp:GeneProduct ;
         rdfs:label ?gene_label ;
         dc:source ?src .
+  OPTIONAL {{ ?gene dc:identifier ?id . }}
   ?pathway dc:identifier <{identifier_uri}> .{source_filter}
 }} LIMIT 2000
 """
@@ -170,17 +171,38 @@ SELECT DISTINCT ?gene ?gene_label WHERE {{
         # reliable enough to pick a single symbol from (WikiPathways attaches
         # "PIK3CA" to the AKT1 node among others), so every label is reported
         # rather than one being guessed at.
+        #
+        # Each gene node also carries dc:identifier (the actual cross-reference,
+        # e.g. https://identifiers.org/ncbigene/317 for APAF1) and dc:source
+        # (the database that identifier is in, e.g. "Entrez Gene"). Both were
+        # dropped: gene_products carried only the RDF node URI and the symbol
+        # labels, so a caller could not map the pathway's genes to Entrez /
+        # Ensembl / UniProt ids for downstream enrichment or network work.
+        # dc:identifier is OPTIONAL so a node missing it is not dropped from the
+        # count; dc:source stays required exactly as before, so the gene set is
+        # unchanged.
         labels_by_gene: Dict[str, set] = {}
+        xref_by_gene: Dict[str, Dict[str, str]] = {}
         for binding in data.get("results", {}).get("bindings", []):
             gene_uri = _val(binding, "gene")
             label = _val(binding, "gene_label")
             if not gene_uri or not label:
                 continue
             labels_by_gene.setdefault(gene_uri, set()).add(label)
+            xref = xref_by_gene.setdefault(gene_uri, {"xref_id": "", "source": ""})
+            if not xref["xref_id"]:
+                xref["xref_id"] = _val(binding, "id")
+            if not xref["source"]:
+                xref["source"] = _val(binding, "src")
 
         symbols = sorted({lbl for labels in labels_by_gene.values() for lbl in labels})
         gene_products = [
-            {"identifier": uri, "labels": sorted(labels)}
+            {
+                "identifier": uri,
+                "xref_id": xref_by_gene.get(uri, {}).get("xref_id") or None,
+                "source": xref_by_gene.get(uri, {}).get("source") or None,
+                "labels": sorted(labels),
+            }
             for uri, labels in sorted(labels_by_gene.items())
         ]
         return {

@@ -1,7 +1,7 @@
 [
   {
     "name": "WikiPathways_get_pathway_genes",
-    "description": "Get the genes involved in a WikiPathways pathway. `gene_count` counts distinct gene products; `genes` lists every symbol label WikiPathways records for them, which is larger because one gene product carries several aliases (AKT, AKT1, Akt1 are one node) and occasionally an unrelated symbol -- use `gene_products` for node-level identifiers and their exact labels. By default every gene product is returned regardless of which database annotated it; set `code` only when you need genes cross-referenced to one identifier system, and note most pathways are annotated from Entrez Gene or Ensembl rather than HGNC. Useful for extracting gene sets from curated pathways for enrichment analysis or network building. Example: WP254 (Apoptosis) has 87 gene products (139 labels) including AKT1, APAF1, BAD, BAK1, BAX, BCL2, BCL2L1, BID, CASP3, CASP8, CASP9, CFLAR, CYCS, DIABLO, FADD, FAS, NFKB1, TP53, TRAF1, XIAP.",
+    "description": "Get the genes involved in a WikiPathways pathway. `gene_count` counts distinct gene products; `genes` lists every symbol label WikiPathways records for them, which is larger because one gene product carries several aliases (AKT, AKT1, Akt1 are one node) and occasionally an unrelated symbol -- use `gene_products` for node-level cross-references (each carries its database id in `xref_id` with its `source`, e.g. Entrez Gene 317 for APAF1) and their exact labels. By default every gene product is returned regardless of which database annotated it; set `code` only when you need genes cross-referenced to one identifier system, and note most pathways are annotated from Entrez Gene or Ensembl rather than HGNC. Useful for extracting gene sets from curated pathways for enrichment analysis or network building. Example: WP254 (Apoptosis) has 87 gene products (139 labels) including AKT1, APAF1, BAD, BAK1, BAX, BCL2, BCL2L1, BID, CASP3, CASP8, CASP9, CFLAR, CYCS, DIABLO, FADD, FAS, NFKB1, TP53, TRAF1, XIAP.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -71,12 +71,27 @@
             },
             "gene_products": {
               "type": "array",
-              "description": "Node-level truth: one entry per gene product with its identifier and exact labels",
+              "description": "Node-level truth: one entry per gene product with its RDF node URI, its database cross-reference (xref_id + source) and exact labels",
               "items": {
                 "type": "object",
                 "properties": {
                   "identifier": {
-                    "type": "string"
+                    "type": "string",
+                    "description": "The WikiPathways RDF node URI for this gene product (internal; not a usable gene database id)."
+                  },
+                  "xref_id": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "The gene's actual database cross-reference, e.g. 'https://identifiers.org/ncbigene/317' for APAF1. Null when WikiPathways recorded no dc:identifier for the node."
+                  },
+                  "source": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "The database the xref_id is in, e.g. 'Entrez Gene', 'Ensembl', 'Uniprot'. Null when absent."
                   },
                   "labels": {
                     "type": "array",
