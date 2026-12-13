@@ -1709,7 +1709,7 @@
   "PDBeSIFTS_get_best_structures": "7a867badb7915859a4f5d5029d1f5100",
   "PDBeSIFTS_get_pdb_to_uniprot": "30a19676ee0fb899cdfa298649f72f6b",
   "PDBeSIFTS_get_scop_mapping": "31bb65dc49c239d2f3363a38c9586e5e",
-  "PDBeSearch_get_compound": "97a6c92ebbbe5525fcaaf5fb915ccfd3",
+  "PDBeSearch_get_compound": "864b5a5b82f53871153b4168a6cb15ad",
   "PDBeSearch_search_by_organism": "69545714a070cb59c7cf4926c745b205",
   "PDBeSearch_search_structures": "92d94040b2afa3c36d63abe25a1acea2",
   "PDBeValidation_get_outlier_residues": "e9f135ba033c413e5c3976391e784baf",
