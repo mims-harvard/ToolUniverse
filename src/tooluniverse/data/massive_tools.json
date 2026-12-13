@@ -60,7 +60,7 @@
     },
     {
         "name": "MassIVE_get_dataset",
-        "description": "Get detailed information about a specific MassIVE proteomics dataset by its accession number (MSV or PXD format). Returns title, summary, species, instruments, keywords, contacts, publications, and post-translational modifications.",
+        "description": "Get detailed information about a specific MassIVE proteomics dataset by its accession number (MSV or PXD format). Returns title, summary, species, instruments, keywords, contacts, publications, post-translational modifications, and dataset_links (the MassIVE landing-page URI and FTP download location for the raw data).",
         "parameter": {
             "type": "object",
             "properties": {
@@ -91,7 +91,18 @@
                 "keywords": {"type": "array", "items": {"type": "string"}},
                 "contacts": {"type": "array", "items": {"type": "object"}},
                 "publications": {"type": "array", "items": {"type": "object"}},
-                "modifications": {"type": "array", "items": {"type": "string"}}
+                "modifications": {"type": "array", "items": {"type": "string"}},
+                "dataset_links": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "name": {"type": "string"},
+                            "value": {"type": "string"}
+                        }
+                    },
+                    "description": "MassIVE dataset URI (web landing page) and FTP download location for the raw data, as name/value pairs from the ProXI datasetLink block."
+                }
             }
         },
         "label": ["MassIVE", "Proteomics", "Dataset Detail"],
