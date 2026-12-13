@@ -145,6 +145,13 @@
                 ],
                 "description": "The barcode region sequenced, e.g. 'COI-5P', 'ITS', 'matK', 'rbcL'. Sequences from different markers are not comparable, and this is the only field that says which was used."
               },
+              "nuc": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The barcode nucleotide sequence itself, e.g. a ~643 bp COI-5P read (may contain gap '-' or ambiguity characters). This is the primary datum of a DNA barcode record -- what BOLD exists to provide, and what species identification, BIN assignment and alignment are computed from. Previously dropped: the record gave nuc_basecount (the length) but not the sequence."
+              },
               "nuc_basecount": {
                 "type": [
                   "integer",
@@ -329,6 +336,13 @@
                 ],
                 "description": "The barcode region sequenced, e.g. 'COI-5P', 'ITS', 'matK', 'rbcL'. Sequences from different markers are not comparable, and this is the only field that says which was used."
               },
+              "nuc": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The barcode nucleotide sequence itself, e.g. a ~643 bp COI-5P read (may contain gap '-' or ambiguity characters). This is the primary datum of a DNA barcode record -- what BOLD exists to provide, and what species identification, BIN assignment and alignment are computed from. Previously dropped: the record gave nuc_basecount (the length) but not the sequence."
+              },
               "nuc_basecount": {
                 "type": [
                   "integer",
@@ -415,7 +429,7 @@
   {
     "name": "BOLDSystems_get_record",
     "type": "BOLDSystemsTool",
-    "description": "Retrieve a single BOLD (Barcode of Life Data System) DNA barcode record by its BOLD process ID. Returns full taxonomy, BIN cluster, collection metadata, and COI-5P INSDC accession. Example: process_id='ABRMM002-06' returns a Panthera leo record collected at the Metro Toronto Zoo.",
+    "description": "Retrieve a single BOLD (Barcode of Life Data System) DNA barcode record by its BOLD process ID. Returns full taxonomy, BIN cluster, collection metadata, the barcode nucleotide sequence (nuc), and COI-5P INSDC accession. Example: process_id='ABRMM002-06' returns a Panthera leo record collected at the Metro Toronto Zoo.",
     "fields": {
       "operation": "get_record"
     },
@@ -527,6 +541,13 @@
                 "null"
               ],
               "description": "The barcode region sequenced, e.g. 'COI-5P', 'ITS', 'matK', 'rbcL'. Sequences from different markers are not comparable, and this is the only field that says which was used."
+            },
+            "nuc": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "The barcode nucleotide sequence itself, e.g. a ~643 bp COI-5P read (may contain gap '-' or ambiguity characters). This is the primary datum of a DNA barcode record -- what BOLD exists to provide, and what species identification, BIN assignment and alignment are computed from. Previously dropped: the record gave nuc_basecount (the length) but not the sequence."
             },
             "nuc_basecount": {
               "type": [
