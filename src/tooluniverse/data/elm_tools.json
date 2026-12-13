@@ -65,7 +65,19 @@
             "description": "Functional class (CLV/DEG/DOC/LIG/MOD/TRG)"
           },
           "protein_name": {
-            "type": "string"
+            "type": "string",
+            "description": "UniProt entry name (e.g., P53_HUMAN), not a stable accession"
+          },
+          "primary_acc": {
+            "type": "string",
+            "description": "Primary UniProt accession the instance is defined on (e.g., P04637). Links the motif back to the protein; may differ from the queried accession when the hit matched on an isoform or orthologue."
+          },
+          "accessions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "All UniProt accessions this instance maps to (isoforms and orthologues)"
           },
           "start": {
             "type": [
