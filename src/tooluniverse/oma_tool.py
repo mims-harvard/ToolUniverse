@@ -146,6 +146,14 @@ class OMATool(BaseTool):
             "entry_nr": data.get("entry_nr"),
             "oma_id": data.get("omaid"),
             "canonical_id": data.get("canonicalid"),
+            # The protein's human-readable title -- for P04637 this is
+            # "tumor protein p53 [Source:HGNC Symbol;Acc:HGNC:11998]; ...". It
+            # is the one field that says what the entry IS, and a tool whose
+            # description promises "protein details" dropped it while returning
+            # every id and coordinate around it. (`xref`/`domains`/`sequence`
+            # are URLs or bulk payloads behind their own sub-endpoints, so they
+            # stay out.)
+            "description": data.get("description"),
             "sequence_length": data.get("sequence_length"),
             "species_code": species.get("code"),
             "species_name": species.get("species"),

@@ -43,6 +43,12 @@
             "canonical_id": {
               "type": "string"
             },
+            "description": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
             "sequence_length": {
               "type": [
                 "integer",
