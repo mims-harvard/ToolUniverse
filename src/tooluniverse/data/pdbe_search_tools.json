@@ -123,7 +123,7 @@
   },
   {
     "name": "PDBeSearch_get_compound",
-    "description": "Get PDB ligand/compound information by compound ID from PDBe. Returns chemical name, formula, molecular weight, InChI, InChI key, SMILES, and systematic names. Useful for looking up small molecules that co-crystallize with proteins. Example: 'ATP' returns adenosine-5'-triphosphate (C10H16N5O13P3, MW 507.18); 'HEM' returns protoporphyrin IX containing iron.",
+    "description": "Get PDB ligand/compound information by compound ID from PDBe. Returns chemical name, formula, molecular weight, formal charge, InChI, InChI key, SMILES, systematic names, synonyms (ChEMBL/DrugBank/etc.), computed physicochemical properties, external cross-references, related stereoisomers, and the release status (including whether the code has been superseded). Useful for looking up small molecules that co-crystallize with proteins. Example: 'ATP' returns adenosine-5'-triphosphate (C10H16N5O13P3, MW 507.18); 'HEM' returns protoporphyrin IX containing iron.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -203,6 +203,55 @@
                 "string",
                 "null"
               ]
+            },
+            "formal_charge": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Net formal charge of the ligand"
+            },
+            "release_status": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Release status of the ligand code (e.g. 'REL' for released, or obsolete)"
+            },
+            "superseded_by": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Ligand code that supersedes this one, if it has been replaced"
+            },
+            "synonyms": {
+              "type": "array",
+              "description": "Alternative names of the compound with their source (e.g. ChEMBL, DrugBank)",
+              "items": {
+                "type": "object"
+              }
+            },
+            "phys_chem_properties": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "description": "Computed physicochemical properties (clogP, H-bond donors/acceptors, rotatable bonds, ring counts, etc.)"
+            },
+            "cross_links": {
+              "type": "array",
+              "description": "Cross-references to external resources (BRENDA, DrugBank, ChEMBL, ClinicalTrials, etc.)",
+              "items": {
+                "type": "object"
+              }
+            },
+            "stereoisomers": {
+              "type": "array",
+              "description": "Related stereoisomer ligand codes",
+              "items": {
+                "type": "object"
+              }
             }
           },
           "not": {

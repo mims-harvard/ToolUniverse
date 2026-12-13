@@ -276,6 +276,27 @@ class PDBeSearchTool(BaseTool):
                     "compound_type": c.get("compound_type", ""),
                     "inchi": c.get("inchi", ""),
                     "inchi_key": c.get("inchi_key", ""),
+                    # The net formal charge of the ligand -- part of its
+                    # chemical identity and absent before.
+                    "formal_charge": c.get("formal_charge"),
+                    # Whether this ligand code is current ("REL") or obsolete,
+                    # and the code that replaced it. An obsolete/superseded
+                    # ligand was reported as if current, with no sign.
+                    "release_status": c.get("release_status"),
+                    "superseded_by": c.get("superseded_by"),
+                    # Alternative names (ChEMBL, DrugBank, ...) -- a core part
+                    # of a compound's identity and a main way it is searched.
+                    # The API returns null where there are none; normalise to
+                    # an empty list so the type is consistent.
+                    "synonyms": c.get("synonyms") or [],
+                    # Computed physicochemical properties (clogP, H-bond
+                    # donors/acceptors, rotatable bonds, ring counts, ...).
+                    "phys_chem_properties": c.get("phys_chem_properties"),
+                    # Cross-references to external resources (BRENDA, DrugBank,
+                    # ChEMBL, ClinicalTrials, ...).
+                    "cross_links": c.get("cross_links") or [],
+                    # Related stereoisomer ligand codes.
+                    "stereoisomers": c.get("stereoisomers") or [],
                 }
                 # SMILES
                 smiles_list = c.get("smiles", [])
