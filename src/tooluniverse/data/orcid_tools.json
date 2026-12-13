@@ -705,6 +705,20 @@
               "null"
             ],
             "description": "Which entry within that group this is."
+          },
+          "url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The work's URL, where the asserting source supplied one."
+          },
+          "source": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Who asserted this work: the researcher, or a client such as 'Crossref Metadata Search' or 'Scopus'. A self-asserted entry and a database-asserted one carry different trust."
           }
         }
       }
@@ -995,6 +1009,56 @@
             ],
             "description": "Country of the organisation."
           },
+          "organization_identifier": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The institution's register id (a ROR, GRID or Ringgold identifier). This, not the name, verifies which institution the affiliation is; two institutions can share a name."
+          },
+          "organization_identifier_source": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Which register the identifier comes from, e.g. 'ROR', 'GRID', 'RINGGOLD'."
+          },
+          "city": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "City of the organisation."
+          },
+          "region": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Region/state of the organisation."
+          },
+          "put_code": {
+            "type": [
+              "integer",
+              "string",
+              "null"
+            ],
+            "description": "ORCID's identifier for this affiliation entry."
+          },
+          "url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A URL the source supplied for the affiliation."
+          },
+          "source": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Who asserted the affiliation: the researcher, or a client acting on their behalf. ORCID affiliations are self-curated assertions, and the asserting source is their provenance."
+          },
           "group_index": {
             "type": [
               "integer",
@@ -1073,11 +1137,46 @@
                   "null"
                 ]
               },
+              "organization_identifier": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The funder's register id (a ROR, GRID or Ringgold identifier), which identifies the funder unambiguously where the name alone does not."
+              },
+              "organization_identifier_source": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Which register the identifier comes from, e.g. 'ROR', 'GRID', 'FUNDREF'."
+              },
+              "organization_city": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "City of the funder."
+              },
+              "organization_region": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Region/state of the funder."
+              },
               "organization_country": {
                 "type": [
                   "string",
                   "null"
                 ]
+              },
+              "source": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Who asserted the funding record: the researcher, or a client acting on their behalf."
               },
               "start_date": {
                 "type": [
