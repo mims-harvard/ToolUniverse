@@ -71,6 +71,13 @@
             ],
             "description": "Entity category (always 'gene')"
           },
+          "curated_description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Curated NCBI-style human-written summary of the gene (geneDescription), present on most hits. Distinct from automated_description; null when the source database has not curated one."
+          },
           "automated_description": {
             "type": [
               "string",
