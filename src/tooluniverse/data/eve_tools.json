@@ -67,7 +67,34 @@
               "type": "string"
             },
             "eve_scores": {
-              "type": "array"
+              "type": "array",
+              "description": "Per-transcript EVE results. Each entry also carries the population-adjusted popEVE family and the SIFT/PolyPhen scores VEP returned alongside the EVE score.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "transcript_id": {"type": ["string", "null"]},
+                  "gene_symbol": {"type": ["string", "null"]},
+                  "protein_change": {"type": ["string", "null"]},
+                  "eve_score": {"type": ["number", "null"]},
+                  "eve_class": {"type": ["string", "null"]},
+                  "classification": {"type": ["string", "null"]},
+                  "consequence": {"type": "array"},
+                  "impact": {"type": ["string", "null"]},
+                  "polyphen_prediction": {"type": ["string", "null"]},
+                  "polyphen_score": {"type": ["number", "null"]},
+                  "sift_prediction": {"type": ["string", "null"]},
+                  "sift_score": {"type": ["number", "null"]},
+                  "popeve_score": {"type": ["number", "null"]},
+                  "popeve_eve": {"type": ["number", "null"]},
+                  "popeve_esm1v": {"type": ["number", "null"]},
+                  "popeve_pop_adjusted_eve": {"type": ["number", "null"]},
+                  "popeve_pop_adjusted_esm1v": {"type": ["number", "null"]},
+                  "popeve_gene": {"type": ["string", "null"]},
+                  "popeve_protein": {"type": ["string", "null"]},
+                  "popeve_mutant": {"type": ["string", "null"]},
+                  "popeve_gap_frequency": {"type": ["number", "null"]}
+                }
+              }
             },
             "threshold": {
               "type": "object"

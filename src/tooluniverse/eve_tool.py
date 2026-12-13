@@ -142,8 +142,29 @@ class EVETool(BaseTool):
                                 "eve_class": tc.get("eve_class"),
                                 "classification": self._classify_score(eve_score),
                                 "consequence": tc.get("consequence_terms", []),
+                                "impact": tc.get("impact"),
                                 "polyphen_prediction": tc.get("polyphen_prediction"),
+                                "polyphen_score": tc.get("polyphen_score"),
                                 "sift_prediction": tc.get("sift_prediction"),
+                                "sift_score": tc.get("sift_score"),
+                                # popEVE is the population-adjusted extension of
+                                # EVE (same Marks-lab model family) that the VEP
+                                # EVE plugin returns alongside eve_score. Dropping
+                                # it discarded EVE-family pathogenicity scores the
+                                # upstream had already computed for the variant.
+                                "popeve_score": tc.get("popeve_score"),
+                                "popeve_eve": tc.get("popeve_eve"),
+                                "popeve_esm1v": tc.get("popeve_esm1v"),
+                                "popeve_pop_adjusted_eve": tc.get(
+                                    "popeve_pop_adjusted_eve"
+                                ),
+                                "popeve_pop_adjusted_esm1v": tc.get(
+                                    "popeve_pop_adjusted_esm1v"
+                                ),
+                                "popeve_gene": tc.get("popeve_gene"),
+                                "popeve_protein": tc.get("popeve_protein"),
+                                "popeve_mutant": tc.get("popeve_mutant"),
+                                "popeve_gap_frequency": tc.get("popeve_gap_frequency"),
                             }
                         )
 
