@@ -2,7 +2,7 @@
   {
     "type": "ClinVarSubmittedRecordsTool",
     "name": "ClinVar_get_submitted_records",
-    "description": "Retrieve the individual per-submitter assertions (SCV / ClinicalAssertion records) for a ClinVar variant. Unlike ClinVar_search_variants / ClinVar_get_variant_details / ClinVar_get_clinical_significance (which use esummary and return only the single AGGREGATE germline classification), this tool calls NCBI eutils efetch (rettype=vcv) and parses the full VariationArchive XML to expose every submitter's own classification, review status, condition and last-evaluated date. Use this when you need to see who classified a variant and how (e.g. to inspect conflicting interpretations behind a 'Conflicting classifications of pathogenicity' aggregate). Keyless NCBI endpoint. Each submission also carries whether ClinVar counted it in the aggregate classification (contributes_to_aggregate_classification), how the observation was collected, the allele origin and affected status, the assertion method and cited PubMed ids, and -- where the submitter gave them -- sex, age bounds and HPO clinical features.",
+    "description": "Retrieve the individual per-submitter assertions (SCV / ClinicalAssertion records) for a ClinVar variant. Unlike ClinVar_search_variants / ClinVar_get_variant_details / ClinVar_get_clinical_significance (which use esummary and return only the single AGGREGATE germline classification), this tool calls NCBI eutils efetch (rettype=vcv) and parses the full VariationArchive XML to expose every submitter's own classification, review status, condition and last-evaluated date. Use this when you need to see who classified a variant and how (e.g. to inspect conflicting interpretations behind a 'Conflicting classifications of pathogenicity' aggregate). Keyless NCBI endpoint. Each submission also carries whether ClinVar counted it in the aggregate classification (contributes_to_aggregate_classification), how the observation was collected, the allele origin and affected status, the assertion method, the submitter's free-text rationale for the call (comment) and cited PubMed ids, and -- where the submitter gave them -- sex, age bounds and HPO clinical features.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -155,6 +155,13 @@
                       "null"
                     ],
                     "description": "The guideline the submitter classified under, e.g. 'ACMG Guidelines, 2015'."
+                  },
+                  "comment": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "The submitter's free-text rationale for its classification (ClinVar's 'Comment on classification', the Classification/Comment element). The prose justifying the call -- the evidence and reasoning behind a Pathogenic or somatic-tier assignment -- and what a caller needs to understand why two submitters disagree. Null when the submitter gave no rationale. On VCV000013961, 27 of 45 submissions carry one."
                   },
                   "citations": {
                     "type": "array",

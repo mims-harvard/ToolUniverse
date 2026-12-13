@@ -244,6 +244,26 @@ def _citation_ids(assertion: ET.Element) -> List[str]:
     return out
 
 
+def _classification_comment(assertion: ET.Element) -> Optional[str]:
+    """The submitter's free-text rationale for its classification.
+
+    ClinVar carries it as ``Classification/Comment`` and shows it in the UI as
+    the submission's "Comment on classification". It is the prose the submitter
+    wrote to justify the call -- the evidence and reasoning behind a Pathogenic
+    or a somatic tier assignment -- and a caller inspecting why two submitters
+    disagree needs it alongside the bare classification value. Measured on
+    VCV000013961 (BRAF V600E): 27 of 45 submissions carry one, e.g.
+    "Variant has Tier I (strong) clinical significance as a diagnostic inclusion
+    criterion in diffuse midline glioma...". Returns the first non-empty comment,
+    or None when the submitter gave no rationale.
+    """
+    for comment in assertion.findall("Classification/Comment"):
+        text = (comment.text or "").strip()
+        if text:
+            return text
+    return None
+
+
 @register_tool("ClinVarSubmittedRecordsTool")
 class ClinVarSubmittedRecordsTool(BaseTool):
     """Return per-submitter (SCV / ClinicalAssertion) ClinVar records."""
@@ -418,6 +438,7 @@ class ClinVarSubmittedRecordsTool(BaseTool):
                     None if contributes is None else contributes.lower() == "true"
                 ),
                 "assertion_method": _assertion_method(assertion),
+                "comment": _classification_comment(assertion),
                 "citations": _citation_ids(assertion),
             }
             record.update(_observed_in_details(assertion))
