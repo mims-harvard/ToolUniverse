@@ -61,6 +61,46 @@ def _organism_name(c: Dict[str, Any]) -> Optional[str]:
     return None
 
 
+def _origin_type(c: Dict[str, Any]) -> Optional[str]:
+    """The producing organism's kingdom ('Fungus' / 'Bacterium').
+
+    Two shapes, like ``_organism_name``: ``/compounds/basicSearch`` sends a
+    top-level string ``original_type``, while ``/compound/{npaid}`` carries it
+    as ``origin_organism.type``. NPAtlas is an atlas of *microbial* natural
+    products, so whether a hit is bacterial or fungal is part of the record,
+    and the search projection dropped it on every hit before this.
+    """
+    direct = c.get("original_type")
+    if isinstance(direct, str) and direct.strip():
+        return direct.strip()
+    org = c.get("origin_organism")
+    if isinstance(org, dict):
+        t = org.get("type")
+        if isinstance(t, str) and t.strip():
+            return t.strip()
+    return None
+
+
+def _reference_doi(c: Dict[str, Any]) -> Optional[str]:
+    """DOI of the publication that first reported the compound.
+
+    ``/compounds/basicSearch`` sends it as a top-level string ``original_doi``;
+    ``/compound/{npaid}`` carries it as ``origin_reference.doi``. NPAtlas's own
+    description is "structures, source organism, and references"; the search
+    projection dropped the reference entirely, so a hit could not be cited
+    without a second per-record call.
+    """
+    direct = c.get("original_doi")
+    if isinstance(direct, str) and direct.strip():
+        return direct.strip()
+    ref = c.get("origin_reference")
+    if isinstance(ref, dict):
+        doi = ref.get("doi")
+        if isinstance(doi, str) and doi.strip():
+            return doi.strip()
+    return None
+
+
 def _summarize(c: Dict[str, Any]) -> Dict[str, Any]:
     return {
         "npaid": c.get("npaid"),
@@ -71,6 +111,8 @@ def _summarize(c: Dict[str, Any]) -> Dict[str, Any]:
         "inchikey": c.get("inchikey"),
         "smiles": c.get("smiles"),
         "origin_organism": _organism_name(c),
+        "origin_type": _origin_type(c),
+        "origin_doi": _reference_doi(c),
     }
 
 
