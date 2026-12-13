@@ -81,6 +81,34 @@ def _parse_outcomes(desc: Optional[ET.Element], group: str) -> List[Dict[str, An
     return out
 
 
+def _parse_study_design(design: Optional[ET.Element]) -> Dict[str, Any]:
+    """Parse the interventional study-design specifics under ``trialDesign``.
+
+    ``primaryStudyDesign`` ("Interventional") and ``secondaryStudyDesign`` are
+    only the top-level labels; the fields a reader actually needs to judge a
+    trial -- whether it is randomised (``allocation``), blinded (``masking``),
+    how arms are assigned (``assignment``), the control type (``control``) and
+    the clinical purpose (``purposes``) -- live one level down, under
+    ``trialDesign/interventionalTrialDesign``, and were dropped entirely.
+    """
+    itd = (
+        design.find("i:interventionalTrialDesign", _NS)
+        if design is not None
+        else None
+    )
+    out: Dict[str, Any] = {
+        "allocation": _text(itd, "i:allocation"),
+        "masking": _text(itd, "i:masking"),
+        "assignment": _text(itd, "i:assignment"),
+        "control": _text(itd, "i:control"),
+        "purposes": _texts(
+            itd.find("i:purposes", _NS) if itd is not None else None,
+            "i:purpose",
+        ),
+    }
+    return out
+
+
 def _parse_parties(full_trial: ET.Element) -> Dict[str, Any]:
     """Sponsors, funders and contacts live at the <fullTrial> level."""
     sponsors = [
@@ -146,6 +174,7 @@ def _parse_trial(full_trial: ET.Element, detailed: bool = False) -> Dict[str, An
         {
             "plain_english_summary": _text(desc, "i:plainEnglishSummary"),
             "secondary_study_design": _text(design, "i:secondaryStudyDesign"),
+            "study_design": _parse_study_design(design),
             "phase": phase,
             "conditions": _texts(
                 trial.find("i:conditions", _NS) if trial is not None else None,
