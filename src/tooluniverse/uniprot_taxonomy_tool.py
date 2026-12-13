@@ -164,6 +164,14 @@ class UniProtTaxonomyTool(BaseTool):
             "statistics": {
                 "reviewed_protein_count": stats.get("reviewedProteinCount", 0),
                 "unreviewed_protein_count": stats.get("unreviewedProteinCount", 0),
+                # Whether UniProt holds a (reference) proteome for the taxon.
+                # The `statistics` object carries four counts and only the two
+                # protein counts were read; for a tool whose own description
+                # is about "cross-referencing species in protein databases",
+                # whether the species has a reference proteome at all is a
+                # different and often more useful fact than its protein total.
+                "proteome_count": stats.get("proteomeCount", 0),
+                "reference_proteome_count": stats.get("referenceProteomeCount", 0),
             },
         }
         metadata: Dict[str, Any] = {"source": "UniProt Taxonomy (rest.uniprot.org)"}
@@ -280,6 +288,11 @@ class UniProtTaxonomyTool(BaseTool):
                     else None,
                     "reviewed_protein_count": stats.get("reviewedProteinCount", 0),
                     "unreviewed_protein_count": stats.get("unreviewedProteinCount", 0),
+                    # Same two proteome counts _get_taxon returns: the search
+                    # row dropped them while carrying the protein counts beside
+                    # them in the same statistics object.
+                    "proteome_count": stats.get("proteomeCount", 0),
+                    "reference_proteome_count": stats.get("referenceProteomeCount", 0),
                 }
             )
 
