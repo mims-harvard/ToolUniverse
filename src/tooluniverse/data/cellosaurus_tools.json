@@ -169,8 +169,12 @@
               }
             },
             "total": {
+              "type": ["integer", "null"],
+              "description": "Total number of cell lines matching the query across all pages (Solr numFound). The JSON endpoint omits this count, so it is fetched from the txt format; null if that request failed. This is NOT the number of rows on the current page -- see 'returned'."
+            },
+            "returned": {
               "type": "integer",
-              "description": "Total number of matching cell lines"
+              "description": "Number of cell lines on this page (length of cell_lines)."
             },
             "offset": {
               "type": "integer",
@@ -178,7 +182,15 @@
             },
             "size": {
               "type": "integer",
-              "description": "Number of results returned"
+              "description": "Requested page size (Solr rows)."
+            },
+            "has_more": {
+              "type": "boolean",
+              "description": "Whether more matching cell lines exist beyond this page."
+            },
+            "next_offset": {
+              "type": ["integer", "null"],
+              "description": "offset to pass to retrieve the next page, or null when has_more is false."
             }
           }
         },

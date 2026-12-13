@@ -190,6 +190,34 @@ class CellosaurusSearchTool(BaseTool):
 
         return self._search_cell_lines(str(q).strip(), offset, size, fields)
 
+    def _count_matches(self, query):
+        """Total number of cell lines matching ``query`` (Solr ``numFound``).
+
+        The JSON response carries only the requested page and no hit count, so
+        a caller could not tell a 20-row page of a 2,872-hit query (HeLa) from
+        a query that truly has 20 matches. ``numFound`` is reported only in the
+        txt format's header, so a cheap rows=0 request is made for it. Returns
+        None (not a wrong number) if the count could not be obtained.
+        """
+        try:
+            resp = requests.get(
+                f"{self.base_url}/search/cell-line",
+                params={
+                    "q": query.strip(),
+                    "start": 0,
+                    "rows": 0,
+                    "format": "txt",
+                    "fields": "ac",
+                },
+                headers={"Accept": "text/plain"},
+                timeout=self.timeout_seconds,
+            )
+            resp.raise_for_status()
+            match = re.search(r"response\.numFound:\s*(\d+)", resp.text)
+            return int(match.group(1)) if match else None
+        except Exception:
+            return None
+
     def _search_cell_lines(self, query, offset, size, fields=None):
         """
         Search Cellosaurus cell lines using the /search/cell-line endpoint.
@@ -217,13 +245,11 @@ class CellosaurusSearchTool(BaseTool):
 
             # Extract cell lines from the API response structure
             cell_lines = []
-            total_count = 0
 
             if isinstance(data, dict) and "Cellosaurus" in data:
                 cellosaurus_data = data["Cellosaurus"]
                 if "cell-line-list" in cellosaurus_data:
                     cell_lines = cellosaurus_data["cell-line-list"]
-                    total_count = len(cell_lines)
                     # The response has TWO top-level keys and this returned
                     # one of them. Each cell line keeps its `reference-list`,
                     # whose entries are bare pointers like
@@ -240,13 +266,26 @@ class CellosaurusSearchTool(BaseTool):
                                 cellosaurus_data, cell_line
                             )
 
+            returned = len(cell_lines)
+            # ``total`` used to be len(cell_lines) -- the page size -- so a
+            # HeLa search returned "total": 20 while 2,872 cell lines match.
+            total_matches = self._count_matches(query)
+            if total_matches is not None:
+                has_more = offset + returned < total_matches
+            else:
+                has_more = returned == size
             return {
                 "success": True,
                 "results": {
                     "cell_lines": cell_lines,
-                    "total": total_count,
+                    # True Solr numFound across all pages, or null if the count
+                    # request failed. NOT the page size.
+                    "total": total_matches,
+                    "returned": returned,
                     "offset": offset,
                     "size": size,
+                    "has_more": has_more,
+                    "next_offset": (offset + returned) if has_more else None,
                 },
                 "query": query.strip(),
             }
