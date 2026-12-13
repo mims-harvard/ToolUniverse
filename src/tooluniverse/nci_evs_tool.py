@@ -207,15 +207,46 @@ class NCIEVSTool(BaseTool):
         response.raise_for_status()
         data = response.json()
 
-        definitions = data.get("definitions") or []
+        # A concept can carry several definitions from different bodies. CTCAE
+        # C143481 has two: an NCI ALT_DEFINITION and the CTCAE_v5 DEFINITION --
+        # the terminology's own clinical-grading definition, which is the
+        # substance of this tool. The old code returned only definitions[0]
+        # (the NCI one) and dropped the CTCAE_v5 definition and every source
+        # label, so the vocabulary the caller asked for had its own definition
+        # silently discarded.
+        definition_rows = [
+            {
+                "definition": row.get("definition"),
+                "source": row.get("source"),
+                "type": row.get("type"),
+                "code": row.get("code"),
+            }
+            for row in data.get("definitions") or []
+            if isinstance(row, dict) and row.get("definition")
+        ]
+        # Prefer the terminology's primary DEFINITION over an ALT_DEFINITION;
+        # fall back to the first definition otherwise.
+        preferred_definition = next(
+            (row for row in definition_rows if (row.get("type") or "") == "DEFINITION"),
+            definition_rows[0] if definition_rows else None,
+        )
+        definition = (
+            preferred_definition.get("definition") if preferred_definition else None
+        )
+        definition_source = (
+            preferred_definition.get("source") if preferred_definition else None
+        )
+
+        synonyms_raw = data.get("synonyms") or []
         synonyms: List[Dict[str, Any]] = [
             {
                 "name": s.get("name"),
                 "type": s.get("termType"),
                 "source": s.get("source"),
             }
-            for s in data.get("synonyms") or []
+            for s in synonyms_raw
         ]
+        synonym_count = len(synonyms)
         properties = {
             p.get("type"): p.get("value")
             for p in data.get("properties") or []
@@ -229,13 +260,20 @@ class NCIEVSTool(BaseTool):
                 "name": data.get("name"),
                 "terminology": data.get("terminology") or terminology,
                 "active": data.get("active"),
-                "definition": definitions[0].get("definition") if definitions else None,
+                "concept_status": data.get("conceptStatus"),
+                "definition": definition,
+                "definition_source": definition_source,
+                "definitions": definition_rows,
+                "definition_count": len(definition_rows),
                 "synonyms": synonyms[:20],
+                "synonym_count": synonym_count,
                 "properties": properties,
             },
             "metadata": {
                 "terminology": terminology,
                 "code": code,
+                "synonyms_returned": min(synonym_count, 20),
+                "synonyms_truncated": synonym_count > 20,
                 "source": "NCI EVS (Enterprise Vocabulary Services)",
             },
         }
