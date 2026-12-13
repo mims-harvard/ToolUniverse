@@ -596,7 +596,7 @@
   "EnsemblLD_get_ld_region": "8c91d86ddabd27e9c6b327911f5dadb3",
   "EnsemblLD_get_ld_variants": "dade5aed52b13da91f2e09671dc16203",
   "EnsemblMap_convert_coordinates": "b93f7777ddaaebc535f2453e30642a74",
-  "EnsemblMap_translate_coordinates": "8e7b70e7ec399150766815e661b0c49a",
+  "EnsemblMap_translate_coordinates": "7261cb08c83ac9e889d9ea8dfb491298",
   "EnsemblPheno_get_by_gene": "037b58d196b4bc6470b9a99c94814030",
   "EnsemblPheno_get_by_region": "cf8ae780530007bdee625ed6e0a39ebb",
   "EnsemblPheno_get_by_term": "c6f9b5a039e560fa3cc4602a6197b50d",

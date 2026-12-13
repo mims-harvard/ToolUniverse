@@ -166,7 +166,10 @@
                                     "start": {"type": "integer", "description": "Genomic start"},
                                     "end": {"type": "integer", "description": "Genomic end"},
                                     "strand": {"type": "integer", "description": "Strand (1 or -1)"},
-                                    "coord_system": {"type": "string"}
+                                    "coord_system": {"type": "string"},
+                                    "assembly_name": {"type": ["string", "null"], "description": "Assembly the genomic coordinates are expressed in (e.g. GRCh38); a position is ambiguous without it"},
+                                    "rank": {"type": ["integer", "null"], "description": "Order of this segment when the range spans exon boundaries (0-based)"},
+                                    "gap": {"type": ["integer", "null"], "description": "Non-zero when this segment maps to a gap rather than aligned sequence"}
                                 }
                             },
                             "description": "Genomic coordinates corresponding to the protein/cDNA positions"
