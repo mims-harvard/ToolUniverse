@@ -315,28 +315,63 @@ class FoodDataCentralTool(BaseTool):
                 "error": "FoodData Central detail response lacked foodNutrients",
             }
 
-        # Structure the response
+        # Structure the response. The detail record is the tool's own
+        # "complete nutrient profile ... and food attributes", so it carries
+        # the food-identity fields USDA sends -- previously only brandOwner
+        # survived, so a Branded food came back without its brand name,
+        # category, UPC barcode or the manufacturer's own Nutrition Facts
+        # panel, and a Foundation food without its category or scientific
+        # name. foodCategory is a {id, code, description} object for
+        # Foundation/SR Legacy foods and a plain string for Branded ones, so
+        # it is passed through as-is.
         result = {
             "fdcId": data.get("fdcId"),
             "description": data.get("description"),
             "dataType": data.get("dataType"),
             "publicationDate": data.get("publicationDate"),
+            "foodCategory": data.get("foodCategory"),
+            "scientificName": data.get("scientificName"),
             "brandOwner": data.get("brandOwner", ""),
+            "brandName": data.get("brandName", ""),
+            "brandedFoodCategory": data.get("brandedFoodCategory", ""),
+            "gtinUpc": data.get("gtinUpc", ""),
+            "marketCountry": data.get("marketCountry", ""),
+            "householdServingFullText": data.get("householdServingFullText", ""),
             "ingredients": data.get("ingredients", ""),
             "servingSize": data.get("servingSize"),
             "servingSizeUnit": data.get("servingSizeUnit", ""),
+            # The manufacturer's Nutrition Facts panel per labelled serving --
+            # the consumer-facing values, distinct from the analytical
+            # foodNutrients below and sent only for Branded foods.
+            "labelNutrients": data.get("labelNutrients"),
         }
 
-        # Extract all nutrients
+        # Extract all nutrients. The bare {name, number, amount, unit} dropped
+        # the per-value provenance and spread USDA sends, which is what tells a
+        # measured value from a calculated one -- derivationCode "A" is
+        # Analytical, "LCCD" is calculated from a daily-value percentage -- and
+        # for Foundation/SR foods the number of analyses and their min/max/
+        # median. The sibling search operation already carries derivation; the
+        # detail tool, named for the "complete nutrient profile", did not.
         nutrients = []
         for fn in data.get("foodNutrients", []):
             nutrient_info = fn.get("nutrient", fn)
+            derivation = fn.get("foodNutrientDerivation") or {}
             nutrients.append(
                 {
                     "name": nutrient_info.get("name", fn.get("nutrientName", "")),
                     "number": nutrient_info.get("number", fn.get("nutrientNumber", "")),
                     "amount": fn.get("amount", fn.get("value")),
                     "unit": nutrient_info.get("unitName", fn.get("unitName", "")),
+                    "nutrient_id": nutrient_info.get("id", fn.get("nutrientId")),
+                    "derivation_code": derivation.get("code"),
+                    "derivation_description": derivation.get("description"),
+                    # Foundation/SR Legacy foods report the analytical spread;
+                    # Branded foods omit these keys, so they stay None there.
+                    "data_points": fn.get("dataPoints"),
+                    "min": fn.get("min"),
+                    "max": fn.get("max"),
+                    "median": fn.get("median"),
                 }
             )
         result["nutrients"] = nutrients
