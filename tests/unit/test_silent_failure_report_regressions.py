@@ -2875,3 +2875,78 @@ def test_cellxgene_collection_preserves_all_cell_types():
     dataset = result["data"]["datasets"][0]
     assert dataset["cell_type_count"] == 26
     assert dataset["cell_types"] == [item["label"] for item in cell_types]
+
+
+def test_sgd_regulation_carries_systematic_names():
+    """SGD_get_regulation surfaces the systematic name of regulator and target.
+
+    The row carried the common name and the SGD id but not the systematic
+    name (format_name, e.g. YBR160W) -- the canonical, unambiguous yeast gene
+    identifier that the sibling SGD_get_interactions already returns. The
+    pre-fix handler never read locus1/locus2 format_name.
+    """
+    tool = SGDTool(
+        {
+            "name": "SGD_get_regulation",
+            "fields": {"endpoint_type": "locus", "query_mode": "regulation"},
+        }
+    )
+    payload = [
+        {
+            "locus1": {
+                "display_name": "IXR1",
+                "format_name": "YKL032C",
+                "link": "/locus/S000001515",
+            },
+            "locus2": {
+                "display_name": "CDC28",
+                "format_name": "YBR160W",
+                "link": "/locus/S000000364",
+            },
+            "direction": "positive",
+        }
+    ]
+    with patch("tooluniverse.sgd_tool.requests.get", return_value=_response(payload)):
+        result = tool.run({"sgd_id": "S000000364"})
+
+    row = result["data"][0]
+    assert row["regulator_systematic_name"] == "YKL032C"
+    assert row["target_systematic_name"] == "YBR160W"
+    # The common names it always carried are untouched.
+    assert row["regulator"] == "IXR1"
+    assert row["target"] == "CDC28"
+
+
+def test_sgd_go_annotations_carry_full_citation():
+    """SGD_get_go_annotations surfaces the reference's full citation.
+
+    The row carried only the abbreviated display_name and the PMID; the full
+    human-readable citation, which the sibling SGD_get_phenotypes returns as
+    reference_citation, was dropped. The pre-fix handler never read it.
+    """
+    tool = SGDTool(
+        {
+            "name": "SGD_get_go_annotations",
+            "fields": {"endpoint_type": "locus", "query_mode": "go"},
+        }
+    )
+    payload = [
+        {
+            "go": {"go_id": "GO:0005634", "display_name": "nucleus"},
+            "go_aspect": "C",
+            "reference": {
+                "display_name": "Feuermann M, et al. (2010)",
+                "pubmed_id": 20858161,
+                "citation": "Marc Feuermann, et al. (2010) Annotation inferences using phylogenetic trees",
+            },
+        }
+    ]
+    with patch("tooluniverse.sgd_tool.requests.get", return_value=_response(payload)):
+        result = tool.run({"sgd_id": "S000000364"})
+
+    row = result["data"][0]
+    assert (
+        row["reference_citation"]
+        == "Marc Feuermann, et al. (2010) Annotation inferences using phylogenetic trees"
+    )
+    assert row["reference_pubmed_id"] == 20858161
