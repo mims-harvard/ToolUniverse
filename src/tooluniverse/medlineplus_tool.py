@@ -174,6 +174,106 @@ class MedlinePlusRESTTool(BaseTool):
         return _HIGHLIGHT_SPAN_RE.sub("", value).strip()
 
     @staticmethod
+    def _as_list(node: Any) -> list:
+        """xmltodict gives a single repeated element as a bare dict/str and a
+        repeated one as a list; normalise both to a list."""
+        if node is None:
+            return []
+        return node if isinstance(node, list) else [node]
+
+    @classmethod
+    def _health_topic_links(cls, health_topic: dict) -> Dict[str, Any]:
+        """Surface the wsearch <health-topic> record's cross-references and
+        link sets, which the flat title/summary/groups view dropped.
+
+        Measured live (db=healthTopics, term=diabetes): the record carries a
+        MeSH descriptor (mesh-heading -> D003920 'Diabetes Mellitus'), a list
+        of authoritative external resources (site -> title, url, organization),
+        related MedlinePlus topics (related-topic), the responsible NIH
+        institute (primary-institute), other-language editions and the search
+        see-references -- none of which reached the caller, who had no other
+        tool to recover them from.
+        """
+        mesh_headings = []
+        for heading in cls._as_list(health_topic.get("mesh-heading")):
+            if not isinstance(heading, dict):
+                continue
+            descriptor = heading.get("descriptor")
+            if isinstance(descriptor, dict):
+                mesh_headings.append(
+                    {
+                        "id": descriptor.get("@id", ""),
+                        "term": descriptor.get("#text", ""),
+                    }
+                )
+            elif isinstance(descriptor, str):
+                mesh_headings.append({"id": "", "term": descriptor})
+
+        sites = []
+        for site in cls._as_list(health_topic.get("site")):
+            if not isinstance(site, dict):
+                continue
+            categories = [
+                c.get("#text", "") if isinstance(c, dict) else c
+                for c in cls._as_list(site.get("information-category"))
+            ]
+            sites.append(
+                {
+                    "title": site.get("@title", ""),
+                    "url": site.get("@url", ""),
+                    "organization": site.get("organization", ""),
+                    "categories": [c for c in categories if c],
+                }
+            )
+
+        related_topics = []
+        for related in cls._as_list(health_topic.get("related-topic")):
+            if isinstance(related, dict):
+                related_topics.append(
+                    {
+                        "title": related.get("#text", ""),
+                        "url": related.get("@url", ""),
+                    }
+                )
+            elif isinstance(related, str):
+                related_topics.append({"title": related, "url": ""})
+
+        other_languages = []
+        for other in cls._as_list(health_topic.get("other-language")):
+            if isinstance(other, dict):
+                other_languages.append(
+                    {
+                        "language": other.get("#text", ""),
+                        "url": other.get("@url", ""),
+                    }
+                )
+
+        see_references = [
+            ref.get("#text", "") if isinstance(ref, dict) else ref
+            for ref in cls._as_list(health_topic.get("see-reference"))
+        ]
+
+        institute = health_topic.get("primary-institute")
+        if isinstance(institute, dict):
+            primary_institute = {
+                "name": institute.get("#text", ""),
+                "url": institute.get("@url", ""),
+            }
+        elif isinstance(institute, str):
+            primary_institute = {"name": institute, "url": ""}
+        else:
+            primary_institute = {}
+
+        return {
+            "mesh_headings": mesh_headings,
+            "sites": sites,
+            "related_topics": related_topics,
+            "other_languages": other_languages,
+            "see_references": [r for r in see_references if r],
+            "primary_institute": primary_institute,
+        }
+
+    @staticmethod
     def _split_document_content(doc: dict):
         """Split a <document>'s <content> nodes into the structured
         <health-topic> record (rettype=topic / all) and a name -> [text] map
@@ -245,6 +345,7 @@ class MedlinePlusRESTTool(BaseTool):
             "summary": full_summary,
             "summary_length": len(str(full_summary)),
             "groups": groups,
+            **self._health_topic_links(health_topic),
         }
 
     def _format_brief_document(
@@ -288,6 +389,16 @@ class MedlinePlusRESTTool(BaseTool):
                 for v in flat.get("groupName", [])
                 if self._strip_highlight(v)
             ],
+            # rettype=brief carries only the flat search fields, not the
+            # structured record, so the cross-reference and link sets are
+            # empty here. Returned anyway so all three rettypes share one set
+            # of keys (use rettype=topic or all to populate them).
+            "mesh_headings": [],
+            "sites": [],
+            "related_topics": [],
+            "other_languages": [],
+            "see_references": [],
+            "primary_institute": {},
         }
 
     @staticmethod
