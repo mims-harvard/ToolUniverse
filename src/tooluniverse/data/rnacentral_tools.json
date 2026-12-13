@@ -2,7 +2,7 @@
   {
     "name": "RNAcentral_search",
     "type": "RNAcentralSearchTool",
-    "description": "Search aggregated ncRNA records (miRNA, rRNA, lncRNA, etc.) across sources via RNAcentral. Keyword queries (RNA or gene name, e.g. 'MALAT1', 'let-7') use the EBI Search index of RNAcentral, ranked by relevance; an RNAcentral accession (URS...) is fetched directly. Returns accessions, RNA types, lengths and descriptions. Sequence queries are not supported. Results are explicitly paginated: metadata reports returned, has_more/truncated and next_page; continue with page=metadata.next_page while has_more is true.",
+    "description": "Search aggregated ncRNA records (miRNA, rRNA, lncRNA, etc.) across sources via RNAcentral. Keyword queries (RNA or gene name, e.g. 'MALAT1', 'let-7') use the EBI Search index of RNAcentral, ranked by relevance; an RNAcentral accession (URS...) is fetched directly. Returns accessions, RNA types, lengths, descriptions, gene symbols and the source database(s) each hit comes from. Sequence queries are not supported. Results are explicitly paginated: metadata reports returned, has_more/truncated and next_page; continue with page=metadata.next_page while has_more is true.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -77,6 +77,26 @@
                   "null"
                 ],
                 "description": "API URL for this sequence in this species, e.g. 'https://rnacentral.org/api/v1/rna/URS00006B57E0/9606'. The URS id alone is species-agnostic; this is the species-specific record."
+              },
+              "gene": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string"
+                },
+                "description": "Gene symbol(s) this ncRNA is annotated to, e.g. ['MALAT1']. The structured form of the gene name the query is matched against; empty when the source has none."
+              },
+              "expert_db": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string"
+                },
+                "description": "Expert database(s) the record is drawn from, e.g. ['HGNC'] or ['miRBase']. RNAcentral aggregates across sources and this names which one each hit came from - the provenance that distinguishes a curated entry from a genome-annotation prediction."
               }
             }
           }
