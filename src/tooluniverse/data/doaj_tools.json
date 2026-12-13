@@ -216,6 +216,44 @@
             "type": "string",
             "description": "Source identifier (always 'DOAJ')"
           },
+          "journal_id": {
+            "type": ["string", "null"],
+            "description": "DOAJ journal id (journals search only), the key to the journal record"
+          },
+          "eissn": {
+            "type": ["string", "null"],
+            "description": "Electronic ISSN (journals search only), read from bibjson.eissn"
+          },
+          "pissn": {
+            "type": ["string", "null"],
+            "description": "Print ISSN (journals search only), read from bibjson.pissn"
+          },
+          "language": {
+            "type": "array",
+            "items": {"type": "string"},
+            "description": "Languages the journal publishes in (journals search only), e.g. ['EN']"
+          },
+          "license": {
+            "type": "array",
+            "description": "Open-access licence(s) the journal uses (journals search only), e.g. CC BY-NC with its flags and url",
+            "items": {"type": "object"}
+          },
+          "apc": {
+            "type": ["object", "null"],
+            "description": "Article-processing charge (journals search only): has_apc and, when applicable, the amount/url"
+          },
+          "oa_start": {
+            "type": ["integer", "null"],
+            "description": "Year the journal began open access (journals search only)"
+          },
+          "seal": {
+            "type": ["boolean", "null"],
+            "description": "Whether the journal holds the DOAJ Seal (journals search only), from admin.ticked"
+          },
+          "last_full_review": {
+            "type": ["string", "null"],
+            "description": "Date of the journal's last full DOAJ review (journals search only)"
+          },
           "data_quality": {
             "type": "object",
             "description": "Data quality indicators",
