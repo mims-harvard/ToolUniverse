@@ -12399,6 +12399,40 @@ def test_gdc_clinical_carries_the_ajcc_tnm_components_and_disease_course():
     assert "ajcc_pathologic_t/n/m" in schema
 
 
+def test_dfam_family_detail_returns_the_elements_biology():
+    """A detail tool promising "repeat element structure" dropped the structure.
+
+    `/families/{acc}` answers 28 top-level fields; the wrapper returned 16 and
+    dropped the ones that describe the element itself: `coding_seqs` (the
+    proteins a retroelement encodes -- HERVIP10F/DF000000186 carries
+    HERVIP10F_env, _gag and _pol with their translated sequence and
+    coordinates), `features` (BlastX protein-domain matches with model
+    coordinates), `target_site_cons` (the target-site-duplication consensus,
+    a diagnostic of a TE family), `hmm_general_threshold` (the profile-HMM
+    score cutoff -- Dfam's core product is profile HMMs) and `version` (part
+    of the record identity alongside the accession).
+
+    Measured live on 2026-12-12: DF000000186 returned 16 fields before the fix
+    and 21 after, with coding_seqs holding its three ORFs.
+    """
+    source = _source("dfam_tool.py")
+    assert 'data.get("coding_seqs"' in source
+    assert 'cs.get("translation")' in source, (
+        "the encoded protein sequence is the substance of a retroelement record"
+    )
+    assert 'data.get("features"' in source
+    assert 'data.get("target_site_cons")' in source
+    assert 'data.get("hmm_general_threshold")' in source
+    assert 'data.get("version")' in source
+    schema = json.dumps(_config("Dfam_get_family").get("return_schema") or {})
+    for key in (
+        '"coding_seqs"',
+        '"features"',
+        '"target_site_cons"',
+        '"hmm_general_threshold"',
+        '"version"',
+    ):
+        assert key in schema, key
 def test_ebi_taxonomy_lookups_return_the_full_ena_record():
     """Three handlers read the same ENA record and selected three widths.
 
