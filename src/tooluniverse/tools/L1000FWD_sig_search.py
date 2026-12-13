@@ -31,7 +31,7 @@ def L1000FWD_sig_search(
     down_genes : list[str]
         List of down-regulated gene symbols (e.g., ['CDKN1A', 'RB1'])
     n_results : int
-        Number of top results to return (default 10)
+        Number of top results to return (default 10). The /result/topn endpoint caps ...
     mode : str
         Return signatures 'similar' to or 'opposite' of the query signature (default:...
     stream_callback : Callable, optional
