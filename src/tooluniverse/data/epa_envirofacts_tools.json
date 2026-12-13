@@ -127,6 +127,34 @@
                                     "null"
                                 ],
                                 "description": "Whether the facility has closed. A closed facility still has historical releases on record."
+                            },
+                            "latitude": {
+                                "type": [
+                                    "number",
+                                    "null"
+                                ],
+                                "description": "Preferred latitude in decimal degrees (EPA pref_latitude)."
+                            },
+                            "longitude": {
+                                "type": [
+                                    "number",
+                                    "null"
+                                ],
+                                "description": "Preferred longitude in decimal degrees (EPA pref_longitude; reported as degrees West, i.e. a positive value in the Americas)."
+                            },
+                            "parent_company": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "description": "Name of the facility's parent company (standardized form, falling back to the raw name)."
+                            },
+                            "frs_registry_id": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "description": "FRS Registry ID -- the join key into the Facility Registry Service record returned by EPA_search_frs_facilities as registry_id."
                             }
                         }
                     }
@@ -259,6 +287,34 @@
                                     "null"
                                 ],
                                 "description": "Whether it sits on tribal land, which changes which authority regulates it."
+                            },
+                            "zip_code": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "description": "ZIP / postal code (FRS-standardised)."
+                            },
+                            "county": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "description": "County name (FRS-standardised)."
+                            },
+                            "epa_region": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "description": "EPA region code."
+                            },
+                            "site_type": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "description": "Site type, e.g. STATIONARY."
                             }
                         }
                     }
