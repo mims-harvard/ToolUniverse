@@ -1,7 +1,7 @@
 [
   {
     "name": "PomBase_get_gene",
-    "description": "Get detailed gene information from PomBase for fission yeast (S. pombe) by systematic ID. Returns the complete InterPro match and transmembrane-domain lists with explicit counts, plus product, deletion viability, and cross-references. S. pombe is a key model organism for cell cycle, chromosome biology, and RNA processing research. Example: SPAC1093.06c (dhc1) returns all 29 annotated domain matches.",
+    "description": "Get detailed gene information from PomBase for fission yeast (S. pombe) by systematic ID. Returns genomic location (chromosome, coordinates, strand), gene-name synonyms with their type, gene feature type and SO term, product, taxonomic distribution, deletion viability, the complete InterPro match and transmembrane-domain lists with explicit counts, and UniProt-derived protein functional sites (active sites, ligand-binding sites with their ligand, and chains). S. pombe is a key model organism for cell cycle, chromosome biology, and RNA processing research. Example: SPAC1093.06c (dhc1) returns all 29 annotated domain matches.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -40,14 +40,81 @@
                 "null"
               ]
             },
+            "synonyms": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "type": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              }
+            },
+            "name_descriptions": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
             "product": {
               "type": [
                 "string",
                 "null"
               ]
             },
+            "feature_type": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "so_term_id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "transcript_so_term_id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "location": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "chromosome_name": {
+                  "type": "string"
+                },
+                "start_pos": {
+                  "type": "integer"
+                },
+                "end_pos": {
+                  "type": "integer"
+                },
+                "strand": {
+                  "type": "string"
+                }
+              }
+            },
             "taxon_id": {
               "type": "integer"
+            },
+            "taxonomic_distribution": {
+              "type": [
+                "string",
+                "null"
+              ]
             },
             "uniprot_id": {
               "type": [
@@ -113,6 +180,96 @@
             },
             "tm_domain_count": {
               "type": "integer"
+            },
+            "active_sites": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "start": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "end": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "assigned_by": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "ligand": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "binding_sites": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "start": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "end": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "assigned_by": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "ligand": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "chains": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "start": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "end": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "assigned_by": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              }
+            },
+            "characterisation_status": {
+              "type": [
+                "string",
+                "null"
+              ]
             }
           },
           "not": {
