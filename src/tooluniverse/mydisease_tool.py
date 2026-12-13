@@ -119,11 +119,28 @@ class MyDiseaseTool(BaseTool):
             if isinstance(mondo, list):
                 mondo = mondo[0] if mondo else {}
             result["mondo"] = {
+                # The MONDO term's own identifier; `disease_id` echoes the
+                # queried id, which need not be the resolved MONDO term.
+                "id": mondo.get("mondo"),
                 "label": mondo.get("label"),
                 "definition": mondo.get("definition"),
                 "xrefs": mondo.get("xrefs"),
                 "ancestors": mondo.get("ancestors"),
+                # Direct parents and descendants complete the hierarchy beside
+                # ancestors (all up) and children (direct down); only ancestors
+                # and children were surfaced before.
+                "parents": mondo.get("parents"),
                 "children": mondo.get("children"),
+                "descendants": mondo.get("descendants"),
+                # Alternative disease names. The disease_ontology block already
+                # returned synonyms; the mondo block of the same tool dropped
+                # them, so a caller matching on name saw them from one ontology
+                # and not the other.
+                "synonyms": mondo.get("synonym"),
+                # MONDO's cross-ontology semantic links: the GO process the
+                # disease disrupts and the HPO feature it carries.
+                "disease_disrupts": mondo.get("disease_disrupts"),
+                "disease_has_feature": mondo.get("disease_has_feature"),
             }
 
         # Extract Disease Ontology data
@@ -137,6 +154,12 @@ class MyDiseaseTool(BaseTool):
                 "definition": do.get("def"),
                 "xrefs": do.get("xrefs"),
                 "ancestors": do.get("ancestors"),
+                # Direct parents, children and descendants complete the
+                # hierarchy beside ancestors; only ancestors was surfaced
+                # before.
+                "parents": do.get("parents"),
+                "children": do.get("children"),
+                "descendants": do.get("descendants"),
                 "synonyms": do.get("synonyms"),
             }
 

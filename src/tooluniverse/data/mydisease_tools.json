@@ -58,14 +58,14 @@
                 "object",
                 "null"
               ],
-              "description": "MONDO ontology data: label, definition, ancestors, children, xrefs"
+              "description": "MONDO ontology data: id (the MONDO term), label, definition, synonyms, xrefs, the hierarchy (ancestors, parents, children, descendants), and the semantic links disease_disrupts (GO) and disease_has_feature (HPO)"
             },
             "disease_ontology": {
               "type": [
                 "object",
                 "null"
               ],
-              "description": "Disease Ontology data: name, definition, DOID, ancestors, xrefs"
+              "description": "Disease Ontology data: name, DOID, definition, synonyms, xrefs, and the hierarchy (ancestors, parents, children, descendants)"
             },
             "ctd": {
               "type": [

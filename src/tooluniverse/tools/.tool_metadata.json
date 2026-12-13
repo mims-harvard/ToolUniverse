@@ -1370,7 +1370,7 @@
   "Mutalyzer_parse_hgvs": "0bb6b1fdc216aea90eda2cbb31707d7e",
   "MyChem_get_chemical_annotation": "2e72e309669656acf2276ef182e06d53",
   "MyChem_query_chemicals": "a9a611bbcf3b92c9edf86b496b823263",
-  "MyDisease_get_disease": "de2c5fee351b22322c8e801d23d98e2a",
+  "MyDisease_get_disease": "5768d40db9a7831cf313b5ba97edd14c",
   "MyDisease_search_diseases": "61c0937cd92ea5d244d508d9ec044b6c",
   "MyGene_batch_query": "cae460dd085265911d7c464da5ea7b72",
   "MyGene_get_gene_annotation": "99954f8d650b46e02e659bab3cc1adcb",
