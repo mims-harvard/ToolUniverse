@@ -124,7 +124,7 @@ class TCDBTool(BaseTool):
         return mapping
 
     def _get_human_transporters(self) -> dict[str, dict]:
-        """Parse human.csv into {uniprot_acc: {name, symbol, aliases, tc_number}}."""
+        """Parse human.csv into {uniprot_acc: {name, symbol, aliases, tc_number, sequence}}."""
         cache_key = "human_parsed"
         if cache_key in TCDBTool._cache:
             return TCDBTool._cache[cache_key]
@@ -142,6 +142,12 @@ class TCDBTool(BaseTool):
                     "symbol": row[1].strip() if row[1] else None,
                     "aliases": row[2].strip() if row[2] else None,
                     "tc_number": row[4].strip() if row[4] else None,
+                    # human.csv carries the protein sequence as a sixth column
+                    # and it was parsed past and dropped. It is the only route
+                    # this tool has to the human transporter's sequence, so a
+                    # lookup that returned "human gene info" withheld the one
+                    # piece of that info not reproducible from the TC number.
+                    "sequence": row[5].strip() if len(row) > 5 and row[5] else None,
                 }
         TCDBTool._cache[cache_key] = humans
         return humans

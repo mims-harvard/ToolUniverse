@@ -51,7 +51,8 @@
                     "name": {"type": ["string", "null"]},
                     "symbol": {"type": ["string", "null"]},
                     "aliases": {"type": ["string", "null"]},
-                    "tc_number": {"type": ["string", "null"]}
+                    "tc_number": {"type": ["string", "null"]},
+                    "sequence": {"type": ["string", "null"]}
                   }
                 }
               }
