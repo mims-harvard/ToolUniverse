@@ -65,6 +65,7 @@ _RECORD_FIELDS = (
     "collection_date_end",
     "inst",
     "marker_code",
+    "nuc",
     "nuc_basecount",
     "insdc_acs",
 )
