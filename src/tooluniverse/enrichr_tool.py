@@ -41,9 +41,22 @@ class EnrichrTool(BaseTool):
     MAX_PATHS_BETWEEN_GENES = 20000
     MAX_PATHS_PER_TERM = 2000
 
+    # Only the strongest few enriched terms per library become graph nodes --
+    # Enrichr routinely returns a hundred or more significant terms for one
+    # library (KEGG alone gave 111 at adj. p < 0.05 for an 8-gene list), and
+    # putting them all in the graph would feed the factorial path blow-up the
+    # caps above exist to stop. The rest are dropped on purpose, but the drop
+    # has to be disclosed: the result reports how many terms each library
+    # actually had (metadata.enriched_terms_available) and that only this many
+    # entered the graph (metadata.terms_per_library_cap / terms_truncated), so
+    # a caller is not left reading five pathways as if they were the whole
+    # enrichment.
+    MAX_TERMS_PER_LIBRARY = 5
+
     def __init__(self, tool_config):
         super().__init__(tool_config)
         self._paths_truncated = False
+        self._library_term_counts = {}
         # Constants
         self.enrichr_url = "https://maayanlab.cloud/Enrichr/addList"
         self.enrichment_url = "https://maayanlab.cloud/Enrichr/enrich"
@@ -62,7 +75,12 @@ class EnrichrTool(BaseTool):
         # call would silently return an empty enrichment wrapped in success.
         libs = arguments.get("libs") or self.DEFAULT_LIBS
         self._paths_truncated = False
+        self._library_term_counts = {}
         connected_path, connections = self.enrichr_api(genes, libs)
+        term_counts = dict(self._library_term_counts)
+        terms_truncated = any(
+            n > self.MAX_TERMS_PER_LIBRARY for n in term_counts.values()
+        )
         return {
             "status": "success",
             "data": {
@@ -74,6 +92,13 @@ class EnrichrTool(BaseTool):
                 "libraries": list(libs),
                 "gene_count": len(genes) if genes else 0,
                 "paths_truncated": self._paths_truncated,
+                # The graph is built from at most MAX_TERMS_PER_LIBRARY enriched
+                # terms per library; enriched_terms_available is how many terms
+                # Enrichr actually returned for each one, so the caller can see
+                # how much of the enrichment the connectivity graph is built on.
+                "terms_per_library_cap": self.MAX_TERMS_PER_LIBRARY,
+                "enriched_terms_available": term_counts,
+                "terms_truncated": terms_truncated,
             },
         }
 
@@ -290,8 +315,16 @@ class EnrichrTool(BaseTool):
         enrichment_results = {}
         for library in libs:
             results = self.get_enrichment_results(user_list_id, library)
-            # Safely get the top 5 results; if the library key isn't found, default to an empty list
-            enrichment_results[library] = results.get(library, [])[:5]
+            # ``get_enrichment_results`` returns a dict keyed by library name,
+            # or an error string on failure -- treat the latter as "no terms".
+            lib_rows = results.get(library, []) if isinstance(results, dict) else []
+            # Record how many enriched terms the library actually had before
+            # the cap, so the drop can be disclosed in the metadata.
+            self._library_term_counts[library] = len(lib_rows)
+            # Keep only the strongest few terms as graph nodes (see
+            # MAX_TERMS_PER_LIBRARY); the rest are dropped on purpose and the
+            # count above records what was there.
+            enrichment_results[library] = lib_rows[: self.MAX_TERMS_PER_LIBRARY]
 
         # Build the graph from the gene list and enrichment results
         G = self.build_graph(genes, enrichment_results)
