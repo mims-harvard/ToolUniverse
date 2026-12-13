@@ -150,6 +150,12 @@ class AllenCellTypesSpecimensTool(BaseTool):
             "sex": clean(r.get("donor__sex")),
             "age": clean(r.get("donor__age")),
             "disease_state": clean(r.get("donor__disease_state")),
+            # Whether the Cre reporter labelled this cell ('positive' /
+            # 'negative'). Present on every mouse specimen; it pairs a
+            # transgenic line with the cell it actually tagged. It was
+            # dropped, so a Cre-positive and a Cre-negative cell from the
+            # same line could not be told apart.
+            "cell_reporter_status": clean(r.get("cell_reporter_status")),
             # Which brain each neuron came from. The tool promised donor
             # metadata and returned only the donor's attributes, so two
             # specimens from one donor could not be told from two donors.
@@ -164,20 +170,31 @@ class AllenCellTypesSpecimensTool(BaseTool):
             "cortical_layer": clean(r.get("structure__layer")),
             "structure_acronym": clean(r.get("structure__acronym")),
             "structure_id": r.get("structure__id"),
+            # The parent brain region of the specific structure above
+            # (e.g. structure 'VISpm2/3' sits under parent 'VISpm'). It
+            # was dropped, leaving no way to roll a specimen up to its
+            # broad area without a separate ontology lookup.
+            "structure_parent_acronym": clean(r.get("structure_parent__acronym")),
+            "structure_parent_id": r.get("structure_parent__id"),
             "hemisphere": clean(r.get("specimen__hemisphere")),
             # Soma position in the common coordinate framework. Measured
             # per cell for mouse (60 distinct positions in 60 sampled
             # specimens); for human it is coarser, 12 distinct positions
             # across 60 specimens from 9 donors, so treat it as the block
             # the cell came from rather than the cell's own coordinate.
+            # normalized_depth is the fractional cortical depth (0=pia,
+            # 1=white matter); the field was read under the key
+            # 'csl__normalized', which the API never sends, so it reached
+            # the caller as null on every specimen that had one.
             "soma_location": (
                 {
                     "x": r.get("csl__x"),
                     "y": r.get("csl__y"),
                     "z": r.get("csl__z"),
-                    "normalized": r.get("csl__normalized"),
+                    "normalized_depth": r.get("csl__normalized_depth"),
                 }
                 if r.get("csl__x") is not None
+                or r.get("csl__normalized_depth") is not None
                 else None
             ),
             "transgenic_line": clean(r.get("line_name")) or None,
@@ -204,6 +221,29 @@ class AllenCellTypesSpecimensTool(BaseTool):
             "apical_dendrite": clean(r.get("tag__apical")),
             "reconstruction_type": clean(r.get("nr__reconstruction_type")) or None,
             "has_reconstruction": r.get("nr__reconstruction_type") not in (None, ""),
+            # Quantitative morphology of the reconstruction. The tool is
+            # named for morphology specimens and the description promised
+            # reconstruction metadata, but only has_reconstruction and
+            # reconstruction_type reached the caller -- the measured
+            # morphometrics (how many dendritic branch points and stems,
+            # how far the arbor reaches, how it tapers) were dropped, so a
+            # morphology search returned whether a cell had a reconstruction
+            # and nothing the reconstruction measured. Present together on
+            # every reconstructed cell; null as a block where there is no
+            # reconstruction.
+            "morphology": (
+                {
+                    "number_bifurcations": r.get("nr__number_bifurcations"),
+                    "number_stems": r.get("nr__number_stems"),
+                    "max_euclidean_distance": r.get("nr__max_euclidean_distance"),
+                    "average_contraction": r.get("nr__average_contraction"),
+                    "average_parent_daughter_ratio": r.get(
+                        "nr__average_parent_daughter_ratio"
+                    ),
+                }
+                if r.get("nr__number_bifurcations") is not None
+                else None
+            ),
             # How many models the Allen Institute fit to this cell.
             "model_counts": {
                 "glif": r.get("m__glif"),
