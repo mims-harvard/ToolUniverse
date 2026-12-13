@@ -136,6 +136,13 @@
                     "null"
                   ]
                 },
+                "variant_allele": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "The alt allele this prediction applies to, for multiallelic disambiguation."
+                },
                 "consequence_terms": {
                   "type": [
                     "array",
@@ -156,6 +163,20 @@
                     "string",
                     "null"
                   ]
+                },
+                "protein_start": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "Residue position (start) of the amino-acid change in the protein."
+                },
+                "protein_end": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "Residue position (end) of the amino-acid change in the protein."
                 },
                 "impact": {
                   "type": [
@@ -201,6 +222,21 @@
                 }
               }
             }
+          },
+          "colocated_variants": {
+            "type": "array",
+            "description": "Known variants colocated at this locus, passed through verbatim (null values dropped). Each may carry clin_sig (ClinVar clinical significance), clin_sig_allele, var_synonyms (ClinVar/OMIM/COSMIC/UniProt cross-references), pubmed, frequencies (gnomAD population allele frequencies), somatic and phenotype_or_disease. This is the KNOWN pathogenicity beside the predictor scores.",
+            "items": {
+              "type": "object"
+            }
+          },
+          "colocated_variants_total": {
+            "type": "integer",
+            "description": "Total colocated known variants before the per-record cap."
+          },
+          "colocated_variants_truncated": {
+            "type": "boolean",
+            "description": "True if the colocated_variants list was capped."
           }
         }
       }
