@@ -3028,6 +3028,16 @@ DECLARED = [
     ("Ensembl_get_assembly_info", "coord_system"),
     ("DbGaP_get_study", "condition_codes"),
     ("DbGaP_get_study", "keyword_codes"),
+    ("DbGaP_get_study", "consent_groups"),
+    ("DbGaP_get_study", "molecular_data_types"),
+    ("DbGaP_get_study", "markersets"),
+    ("DbGaP_get_study", "computed_ancestry"),
+    ("DbGaP_get_study", "study_design"),
+    ("DbGaP_get_study", "sponsor"),
+    ("DbGaP_get_study", "study_version"),
+    ("DbGaP_get_study", "subject_count"),
+    ("DbGaP_get_study", "sample_count"),
+    ("DbGaP_get_study", "analysis_count"),
     ("DbGaP_search_studies", "condition_codes"),
     ("ClinVar_search_by_region", "gene_count"),
     ("ClinVar_search_by_region", "accession"),
@@ -5081,6 +5091,44 @@ def test_a_study_condition_keeps_its_mesh_code():
     assert "def _concept_codes" in source
     assert "_ENTRY_TERM_SYSTEM_MARKER" in source
     assert source.count("_concept_codes(") == 4, "one handler still omits it"
+
+
+def test_a_dbgap_study_says_what_consent_and_data_it_holds():
+    """A controlled-access study record with no consent group and no data type.
+
+    `DbGaP_get_study` returned the conditions, the release date and four
+    counts, and dropped the facts that decide whether a controlled-access
+    study is worth applying for. Measured on phs000681 (Diabetes Prevention
+    Program Genetics), the FHIR ResearchStudy resource carries, and the
+    wrapper did not pass on:
+
+    - StudyConsents: the DS-DHD-IRB consent group (code
+      "phs000681.v2.p1 - 1") -- the data-use limitation, the defining
+      attribute of a dbGaP study, and the first thing a requester must
+      satisfy. phs000007 (Framingham) has two.
+    - MolecularDataTypes: "SNP Genotypes (Array)" -- the substance behind the
+      molecular_dataset_count of 2 the tool already reported. phs000007 has
+      21.
+    - Content NumSubjects/NumSamples: 2535 each, the study's size, absent
+      though the sibling counts beside them were returned.
+    - ComputedAncestry: EUR 1312 and the rest of the population breakdown,
+      first-order metadata for a genotype-phenotype archive.
+    - category ("Clinical Trial"), sponsor (NIDDK), and the versioned
+      accession phs000681.v2.p1 against which all of the above are stated.
+    """
+    source = _source("dbgap_tool.py")
+    assert "def _nested_codings" in source
+    assert "def _computed_ancestry" in source
+    assert '"ResearchStudy-StudyConsents", "StudyConsent"' in source
+    assert '"ResearchStudy-MolecularDataTypes"' in source
+    assert '"consent_groups"' in source
+    assert '"molecular_data_types"' in source
+    assert '"computed_ancestry"' in source
+    assert '"sponsor"' in source
+    assert "_study_version(" in source
+    # the subject/sample size, dropped though its sibling counts were kept
+    assert '"NumSubjects"' in source
+    assert '"NumSamples"' in source
 
 
 def test_a_region_hit_says_which_genes_the_deletion_removes():
