@@ -52,7 +52,11 @@ def _regions_from_scores(scores: List[float], threshold: float) -> List[Dict[str
 
 
 def _per_residue(
-    sequence: str, iupred: List[float], anchor: List[float] | None
+    sequence: str,
+    iupred: List[float],
+    anchor: List[float] | None,
+    oxidized: List[float] | None = None,
+    exp_dis: List[str] | None = None,
 ) -> List[Dict[str, Any]]:
     rows: List[Dict[str, Any]] = []
     for i, aa in enumerate(sequence):
@@ -67,6 +71,14 @@ def _per_residue(
         }
         if anchor is not None and i < len(anchor) and anchor[i] is not None:
             row["anchor_score"] = round(anchor[i], 4)
+        # Redox mode: the primary disorder_score is the reduced state; carry
+        # the oxidised-state score alongside it so the caller sees both.
+        if oxidized is not None and i < len(oxidized) and oxidized[i] is not None:
+            row["disorder_score_oxidized"] = round(oxidized[i], 4)
+        # IUPred3's own per-residue disorder call ('1' disordered, '0' ordered,
+        # '?' undetermined) -- distinct from the 0.5 threshold applied here.
+        if exp_dis is not None and i < len(exp_dis):
+            row["predicted_disorder"] = exp_dis[i]
         rows.append(row)
     return rows
 
@@ -181,17 +193,23 @@ class IUPred3Tool:
                 "error": "IUPred3 returned no sequence for '{}'.".format(accession),
             }
 
-        # The disorder score key differs for the redox mode.
+        # The disorder score key differs for the redox mode, which the server
+        # answers in TWO states: iupred2_redox_minus (reduced) and
+        # iupred2_redox_plus (oxidised). The reduced state is the primary
+        # series; the oxidised state is surfaced alongside it (previously it
+        # was discarded, so the caller could not compare the two states that
+        # are the entire point of redox mode).
+        oxidized_scores: List[float] | None = None
         if iupred_type == "redox":
-            iupred_scores = (
-                payload.get("iupred2_redox_minus")
-                or payload.get("iupred2_redox_plus")
-                or []
-            )
+            iupred_scores = payload.get("iupred2_redox_minus") or []
+            oxidized_scores = payload.get("iupred2_redox_plus") or []
         else:
             iupred_scores = payload.get("iupred2") or []
 
         anchor_scores = payload.get("anchor2")
+        # IUPred3's own per-residue disorder classification ('1'/'0'/'?'),
+        # not sent in redox mode.
+        exp_dis = payload.get("exp_dis")
 
         regions = _regions_from_scores(iupred_scores, DISORDER_THRESHOLD)
         disordered_residues = sum(r["length"] for r in regions)
@@ -211,7 +229,9 @@ class IUPred3Tool:
                 round(disordered_residues / length, 4) if length else 0.0
             ),
             "disordered_regions": regions,
-            "per_residue": _per_residue(sequence, iupred_scores, anchor_scores),
+            "per_residue": _per_residue(
+                sequence, iupred_scores, anchor_scores, oxidized_scores, exp_dis
+            ),
             "sequence": sequence,
         }
 
@@ -221,5 +241,20 @@ class IUPred3Tool:
 
         if iupred_type == "redox":
             data["redox_sensitive_regions"] = payload.get("redox_sensitive_regions", [])
+            ox_valid = [s for s in (oxidized_scores or []) if s is not None]
+            data["mean_disorder_score_oxidized"] = (
+                round(sum(ox_valid) / len(ox_valid), 4) if ox_valid else None
+            )
+            data["disordered_regions_oxidized"] = _regions_from_scores(
+                oxidized_scores or [], DISORDER_THRESHOLD
+            )
+            data["redox_scores_note"] = (
+                "In redox mode the primary disorder_score, mean_disorder_score "
+                "and disordered_regions are the REDUCED state "
+                "(iupred2_redox_minus). The oxidised state (iupred2_redox_plus) "
+                "is in per_residue[].disorder_score_oxidized, "
+                "mean_disorder_score_oxidized and disordered_regions_oxidized. "
+                "redox_sensitive_regions mark where the two states diverge."
+            )
 
         return {"status": "success", "data": data}

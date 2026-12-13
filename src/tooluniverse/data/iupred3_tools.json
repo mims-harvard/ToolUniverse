@@ -2,7 +2,7 @@
   {
     "name": "IUPred3_predict_disorder",
     "type": "IUPred3Tool",
-    "description": "Predict intrinsically disordered protein regions from sequence using the IUPred3 algorithm. Input a UniProt accession or ID (e.g. P04637 for human p53). Returns per-residue disorder scores (0-1, higher = more disordered), predicted disordered region segments (score >= 0.5), and summary statistics. The 'anchor' type additionally returns ANCHOR2 protein-binding region scores; 'redox' returns redox-state-dependent disorder. Unlike MobiDB/DisProt (database lookups), this runs the IUPred prediction on demand. No authentication required. Note: IUPred3 is free for academic/non-commercial use; commercial use requires a license from the authors.",
+    "description": "Predict intrinsically disordered protein regions from sequence using the IUPred3 algorithm. Input a UniProt accession or ID (e.g. P04637 for human p53). Returns per-residue disorder scores (0-1, higher = more disordered), IUPred3's own per-residue disorder call ('1'/'0'/'?'), predicted disordered region segments (score >= 0.5), and summary statistics. The 'anchor' type additionally returns ANCHOR2 protein-binding region scores; 'redox' returns BOTH redox states (reduced and oxidised) as separate per-residue scores, regions and means, plus the redox-sensitive regions where they diverge. Unlike MobiDB/DisProt (database lookups), this runs the IUPred prediction on demand. No authentication required. Note: IUPred3 is free for academic/non-commercial use; commercial use requires a license from the authors.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -94,7 +94,36 @@
             },
             "redox_sensitive_regions": {
               "type": "array",
-              "description": "Redox-sensitive regions (only present when iupred_type='redox')."
+              "description": "Redox-sensitive regions where the oxidised and reduced states diverge (only present when iupred_type='redox')."
+            },
+            "mean_disorder_score_oxidized": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Mean oxidised-state disorder score (iupred2_redox_plus); only present when iupred_type='redox'."
+            },
+            "disordered_regions_oxidized": {
+              "type": "array",
+              "description": "Disordered segments (score >= 0.5) in the oxidised state; only present when iupred_type='redox'.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "start": {
+                    "type": "integer"
+                  },
+                  "end": {
+                    "type": "integer"
+                  },
+                  "length": {
+                    "type": "integer"
+                  }
+                }
+              }
+            },
+            "redox_scores_note": {
+              "type": "string",
+              "description": "Explains that the primary scores are the reduced state and where the oxidised-state scores are; only present when iupred_type='redox'."
             },
             "per_residue": {
               "type": "array",
@@ -111,10 +140,19 @@
                     "type": [
                       "number",
                       "null"
-                    ]
+                    ],
+                    "description": "Disorder score; in redox mode this is the reduced state (iupred2_redox_minus)."
                   },
                   "anchor_score": {
                     "type": "number"
+                  },
+                  "disorder_score_oxidized": {
+                    "type": "number",
+                    "description": "Oxidised-state disorder score (iupred2_redox_plus); only present when iupred_type='redox'."
+                  },
+                  "predicted_disorder": {
+                    "type": "string",
+                    "description": "IUPred3's own per-residue disorder call: '1' disordered, '0' ordered, '?' undetermined. Not present in redox mode."
                   }
                 }
               }

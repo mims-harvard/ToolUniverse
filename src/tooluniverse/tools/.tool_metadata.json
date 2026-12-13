@@ -1121,7 +1121,7 @@
   "ITIS_get_hierarchy": "b3c900dcc696dacb14d734b7c8901fd6",
   "ITIS_search_by_common_name": "b4939f7c35e627cdd425db008fe6a736",
   "ITIS_search_by_scientific_name": "d05d8a80aa095b2cf813c431407193e4",
-  "IUPred3_predict_disorder": "b6dbad621491037fbeff60e8448c7382",
+  "IUPred3_predict_disorder": "ed0650f1a3b39d746d92d7b1236c2985",
   "IdentifiersOrg_get_namespace": "46b3efc438825cbca34ba70dd8bde0b1",
   "IdentifiersOrg_list_namespaces": "55cce9143e28e4ffd60c6ef28f309cc7",
   "IdentifiersOrg_resolve": "5636ed3438eafee96aeb5c14e92a19f6",
