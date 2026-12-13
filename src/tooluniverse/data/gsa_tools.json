@@ -2,7 +2,7 @@
   {
     "name": "GSA_get_accession",
     "type": "GSATool",
-    "description": "Look up a GSA (Genome Sequence Archive) accession by its CRA-format ID. GSA, run by China's National Genomics Data Center, is a major raw-sequencing archive alongside NCBI SRA/EBI ENA/DDBJ for a large and growing share of Chinese-origin genomic datasets. Returns title, linked BioProject accession, associated publication (title/journal/DOI/PubMed ID), file count/size, and direct HTTPS/FTP download URLs. Example: accession='CRA002926' returns a gynecological-mucosal-melanoma sequencing dataset linked to its Frontiers in Oncology publication. NOTE (checked 2026-09-20): ngdc.cncb.ac.cn/gsa currently serves a JavaScript security-check page (\"正在进行安全检查\") instead of the accession page to automated clients, so this tool can report that no accession was found; ToolUniverse does not attempt to bypass it.",
+    "description": "Look up a GSA (Genome Sequence Archive) accession by its CRA-format ID. GSA, run by China's National Genomics Data Center, is a major raw-sequencing archive alongside NCBI SRA/EBI ENA/DDBJ for a large and growing share of Chinese-origin genomic datasets. Returns title, linked BioProject accession, associated publication (title/journal/DOI/PubMed ID), file count/size, direct HTTPS/FTP download URLs, and the record's experiments and runs: the organism(s) sequenced, the sequencing platform(s), and the experiment, sample and run accessions (with distinct organisms, platforms, experiment_count and run_count summarised alongside). Example: accession='CRA002926' returns a gynecological-mucosal-melanoma sequencing dataset (Homo sapiens on Illumina HiSeq X Ten) linked to its Frontiers in Oncology publication. NOTE: ngdc.cncb.ac.cn/gsa fronts record pages with a JavaScript security-check interstitial; this tool reproduces the page's reload to read the public record, but if GSA still serves the check it reports that explicitly as a browser check (not as a missing accession).",
     "parameter": {
       "type": "object",
       "required": ["accession"],
@@ -29,6 +29,43 @@
             "release_date": {"type": ["string", "null"]},
             "file_count": {"type": ["string", "null"]},
             "file_size": {"type": ["string", "null"]},
+            "organisms": {
+              "type": "array",
+              "items": {"type": "string"},
+              "description": "Distinct organisms sequenced in this accession's experiments"
+            },
+            "platforms": {
+              "type": "array",
+              "items": {"type": "string"},
+              "description": "Distinct sequencing platforms across the experiments"
+            },
+            "experiment_count": {"type": "integer"},
+            "run_count": {"type": "integer"},
+            "experiments": {
+              "type": "array",
+              "description": "One entry per experiment in the record",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "experiment_accession": {"type": ["string", "null"]},
+                  "experiment_name": {"type": ["string", "null"]},
+                  "organism": {"type": ["string", "null"]},
+                  "platform": {"type": ["string", "null"]},
+                  "sample_accession": {"type": ["string", "null"]},
+                  "runs": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "run_accession": {"type": ["string", "null"]},
+                        "run_alias": {"type": ["string", "null"]},
+                        "files": {"type": ["string", "null"]}
+                      }
+                    }
+                  }
+                }
+              }
+            },
             "publication": {
               "type": "object",
               "properties": {

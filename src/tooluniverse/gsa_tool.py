@@ -18,7 +18,7 @@ No authentication required.
 import base64
 import datetime
 import re
-from typing import Any, Dict, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 import requests
 from bs4 import BeautifulSoup
@@ -139,6 +139,63 @@ def _download_urls(soup: BeautifulSoup) -> Dict[str, Optional[str]]:
     return urls
 
 
+def _experiments(soup: BeautifulSoup) -> List[Dict[str, Any]]:
+    """Parse the "Experiments和Runs信息" panel into a list of experiments.
+
+    This panel is the substance of a sequencing-archive record -- it names the
+    organism that was sequenced, the platform it ran on, and the experiment,
+    sample and run accessions that identify the raw data -- and the wrapper
+    used to drop all of it, returning only the title, bioproject, file
+    count/size and download URLs. A caller could not tell which species a GSA
+    accession held, or on what instrument.
+
+    The panel is a single HTML table with interleaved rows: a 5-cell data row
+    opens an experiment (accession, name, organism, platform, sample), and the
+    3-cell data rows that follow it are that experiment's runs (accession,
+    alias, sequence-file info). Header (<th>) rows are skipped.
+    """
+    panel = _panel_by_heading(soup, "Experiments和Runs信息")
+    if panel is None:
+        return []
+    table = panel.find("table")
+    if table is None:
+        return []
+
+    def _clean(text: str) -> Optional[str]:
+        text = (text or "").strip()
+        return text or None
+
+    experiments: List[Dict[str, Any]] = []
+    current: Optional[Dict[str, Any]] = None
+    for row in table.find_all("tr"):
+        data_cells = row.find_all("td")
+        if not data_cells:  # header row
+            continue
+        values = [c.get_text(strip=True) for c in data_cells]
+        if len(values) >= 5:
+            current = {
+                "experiment_accession": _clean(values[0]),
+                "experiment_name": _clean(values[1]),
+                "organism": _clean(values[2]),
+                "platform": _clean(values[3]),
+                "sample_accession": _clean(values[4]),
+                "runs": [],
+            }
+            experiments.append(current)
+        elif len(values) >= 3 and current is not None:
+            files = _clean(values[2])
+            if files and files.startswith("File:"):
+                files = files[len("File:") :].strip() or None
+            current["runs"].append(
+                {
+                    "run_accession": _clean(values[0]),
+                    "run_alias": _clean(values[1]),
+                    "files": files,
+                }
+            )
+    return experiments
+
+
 @register_tool("GSATool")
 class GSATool(BaseTool):
     """Look up a GSA (Genome Sequence Archive) accession's metadata page.
@@ -209,6 +266,11 @@ class GSATool(BaseTool):
         bioproject_b = soup.find("b", string=lambda s: s and "项目编号" in s)
         bioproject_a = bioproject_b.parent.find("a") if bioproject_b else None
 
+        experiments = _experiments(soup)
+        organisms = sorted({e["organism"] for e in experiments if e["organism"]})
+        platforms = sorted({e["platform"] for e in experiments if e["platform"]})
+        run_count = sum(len(e["runs"]) for e in experiments)
+
         return {
             "status": "success",
             "data": {
@@ -221,6 +283,11 @@ class GSATool(BaseTool):
                 "release_date": _label_value(soup, "发布日期:"),
                 "file_count": _label_value(soup, "文件个数:"),
                 "file_size": _label_value(soup, "文件大小:"),
+                "organisms": organisms,
+                "platforms": platforms,
+                "experiment_count": len(experiments),
+                "run_count": run_count,
+                "experiments": experiments,
                 "publication": _publication_info(soup),
                 "download_urls": _download_urls(soup),
             },
