@@ -104,6 +104,12 @@ class STRINGExtTool(BaseTool):
                     "description": ann.get("description"),
                     "number_of_genes": ann.get("number_of_genes"),
                     "input_genes": ann.get("inputGenes", []),
+                    # ratio_in_set is the fraction of the query set carrying
+                    # this term (its coverage); preferredNames are the STRING
+                    # preferred symbols the input identifiers resolved to.
+                    # Both are answered per annotation and were dropped.
+                    "ratio_in_set": ann.get("ratio_in_set"),
+                    "preferred_names": ann.get("preferredNames", []),
                 }
             )
 
