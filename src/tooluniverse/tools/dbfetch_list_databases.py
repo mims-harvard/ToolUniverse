@@ -1,7 +1,7 @@
 """
 dbfetch_list_databases
 
-List all available databases in Dbfetch service. Note: This returns a static list of common datab...
+List every database Dbfetch actually serves, read live from the service's own metadata document (...
 """
 
 from typing import Any, Optional, Callable
@@ -13,9 +13,9 @@ def dbfetch_list_databases(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> str | dict[str, Any]:
+) -> dict[str, Any]:
     """
-    List all available databases in Dbfetch service. Note: This returns a static list of common datab...
+    List every database Dbfetch actually serves, read live from the service's own metadata document (...
 
     Parameters
     ----------
@@ -29,7 +29,7 @@ def dbfetch_list_databases(
 
     Returns
     -------
-    str | dict[str, Any]
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 
