@@ -129,6 +129,66 @@
             },
             "publications_count": {
               "type": "integer"
+            },
+            "license": {
+              "type": "string",
+              "description": "Data license of the resource (e.g. 'CC-BY-4.0')."
+            },
+            "preferred_prefix": {
+              "type": "string",
+              "description": "Canonical prefix casing (e.g. 'CHEBI')."
+            },
+            "version": {
+              "type": "string",
+              "description": "Resource version string when curated."
+            },
+            "deprecated": {
+              "type": "boolean",
+              "description": "Whether this prefix is deprecated in Bioregistry."
+            },
+            "contact": {
+              "type": "object",
+              "description": "Maintainer contact (name, orcid, email, github) when curated."
+            },
+            "repository": {
+              "type": "string",
+              "description": "Source repository URL for the resource."
+            },
+            "providers": {
+              "type": "array",
+              "description": "Extra provider URL formatters registered for this prefix."
+            },
+            "rdf_uri_format": {
+              "type": "string",
+              "description": "RDF URI pattern for the prefix."
+            },
+            "banana": {
+              "type": "string",
+              "description": "Redundant prefix embedded in local identifiers (e.g. 'CHEBI' in CHEBI:1234)."
+            },
+            "namespace_in_lui": {
+              "type": "boolean",
+              "description": "Whether the namespace is embedded in the local unique identifier."
+            },
+            "depends_on": {
+              "type": "array",
+              "description": "Prefixes this resource depends on."
+            },
+            "appears_in": {
+              "type": "array",
+              "description": "Prefixes this resource appears in."
+            },
+            "download_json": {
+              "type": "string",
+              "description": "Direct JSON download URL for the resource."
+            },
+            "download_obo": {
+              "type": "string",
+              "description": "Direct OBO download URL for the resource."
+            },
+            "download_owl": {
+              "type": "string",
+              "description": "Direct OWL download URL for the resource."
             }
           }
         }
