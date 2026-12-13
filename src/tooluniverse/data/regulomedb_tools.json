@@ -206,6 +206,83 @@
                 "null"
               ],
               "description": "How many motif records were found. It differs from motif_count because several records can share a target label, so the two count different things."
+            },
+            "evidence_summary": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "description": "Per-method breakdown of the RegulomeDB evidence graph (@graph). Each entry is one evidence method (ChIP-seq, Histone ChIP-seq, eQTLs, chromatin state, DNase-seq, ATAC-seq) with its record count, its distinct biosamples and its distinct labels. features only reports booleans (ChIP: true); this surfaces which factors, marks, genes and states those booleans stand for.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "method": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "RegulomeDB evidence method, e.g. 'ChIP-seq', 'eQTLs', 'chromatin state'."
+                  },
+                  "label_type": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "What labels holds for this method: 'bound_factor' (TF) for ChIP-seq, 'histone_mark' for Histone ChIP-seq, 'regulated_gene' for eQTLs, 'chromatin_state' for chromatin state, 'chromatin_accessibility' (no labels) for DNase/ATAC, 'motif' for PWM/footprint."
+                  },
+                  "n_records": {
+                    "type": "integer",
+                    "description": "Number of raw datasets of this method supporting the variant."
+                  },
+                  "n_labels": {
+                    "type": "integer",
+                    "description": "Number of distinct labels before the cap."
+                  },
+                  "labels": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Distinct labels for this method (TFs, histone marks, eQTL genes, chromatin states), capped at 200."
+                  },
+                  "labels_truncated": {
+                    "type": "boolean",
+                    "description": "True when more than 200 distinct labels existed and the list was capped."
+                  },
+                  "n_biosamples": {
+                    "type": "integer",
+                    "description": "Number of distinct biosamples (tissues/cell types) before the cap."
+                  },
+                  "biosamples": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Distinct biosample term names for this method, capped at 200."
+                  },
+                  "biosamples_truncated": {
+                    "type": "boolean",
+                    "description": "True when more than 200 distinct biosamples existed and the list was capped."
+                  }
+                }
+              }
+            },
+            "eqtl_target_genes": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": "string"
+              },
+              "description": "Genes this variant is reported as an eQTL for (the regulated genes, from the eQTLs rows of @graph). Empty when features.QTL is false. This is the single fact a bare 'QTL: true' flag could not convey."
+            },
+            "evidence_note": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "States what evidence_summary and eqtl_target_genes contain and that the raw per-dataset rows are summarised, not returned."
             }
           },
           "required": [
