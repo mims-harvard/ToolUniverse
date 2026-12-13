@@ -1,7 +1,7 @@
 """
 HAL_search_archive
 
-Search the French HAL open archive via its public API. Returns documents with title, authors, yea...
+Search the French HAL open archive via its public API. Returns a results list of documents (title...
 """
 
 from typing import Any, Optional, Callable
@@ -15,9 +15,9 @@ def HAL_search_archive(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> list[Any] | dict[str, Any]:
+) -> dict[str, Any]:
     """
-    Search the French HAL open archive via its public API. Returns documents with title, authors, yea...
+    Search the French HAL open archive via its public API. Returns a results list of documents (title...
 
     Parameters
     ----------
@@ -34,7 +34,7 @@ def HAL_search_archive(
 
     Returns
     -------
-    list[Any] | dict[str, Any]
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

@@ -1014,7 +1014,7 @@
   "HAGR_AnAge_get_species": "23cf1c6a155c8e010d734f934747d013",
   "HAGR_CellAge_get_gene": "0de382f1696f6c05c420ed46c155c777",
   "HAGR_DrugAge_search_compound": "3e8d031fec625dccde6b43b7a2281c8c",
-  "HAL_search_archive": "a91b5608a076d947c28f0d4f227eb516",
+  "HAL_search_archive": "8a5c32524dc64357d85e29d8dfc7ec5f",
   "HCPCS_search": "cd65b38c07bc7d2cfb22a0a74deb7fed",
   "HGNC_fetch_gene_by_id": "c3edb42275e87a457c602ddbf7dba534",
   "HGNC_fetch_gene_by_symbol": "965887c8c059285dbe6cca2175a76594",
