@@ -179,7 +179,19 @@ class OMIMTool(BaseTool):
         # Clean MIM number (remove any prefix)
         mim_number = str(mim_number).replace("OMIM:", "").replace("MIM:", "").strip()
 
-        include = arguments.get("include", "text,clinicalSynopsis,geneMap")
+        # The tool's description promises "molecular genetics ... and references",
+        # but the old default include=text,clinicalSynopsis,geneMap asked OMIM for
+        # none of them: referenceList, allelicVariantList and externalLinks are
+        # only returned when they are named in ``include``. Measured on cystic
+        # fibrosis (219700): 301 references the caller was told to expect and
+        # never got; on CFTR (602421): 138 allelic variants and 289 references.
+        # These are the substance of an OMIM record, so they are requested by
+        # default now; a caller can still narrow the set with the include arg.
+        include = arguments.get(
+            "include",
+            "text,clinicalSynopsis,geneMap,allelicVariantList,"
+            "referenceList,externalLinks",
+        )
 
         params = self._get_params(
             {
