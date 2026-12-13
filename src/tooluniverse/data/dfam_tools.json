@@ -99,7 +99,7 @@
   },
   {
     "name": "Dfam_get_family",
-    "description": "Get detailed information for a specific Dfam transposable element family by accession. Returns consensus sequence, taxonomic classification, repeat type/subtype, clade distribution, author, citations, and curation state. Useful for studying TE biology, understanding repeat element structure, or getting consensus sequences for bioinformatics analysis. Example: DF000000003 returns AluSc (309bp SINE/Alu, consensus sequence, found in primates, published Jurka 1988).",
+    "description": "Get detailed information for a specific Dfam transposable element family by accession. Returns consensus sequence, family version, taxonomic classification, repeat type/subtype, clade distribution, target-site-duplication consensus, HMM score threshold, encoded proteins (coding_seqs: gag/pol/env with translated sequence), model features (protein/domain matches with coordinates), author, citations, and curation state. Useful for studying TE biology, understanding repeat element structure, or getting consensus sequences for bioinformatics analysis. Example: DF000000003 returns AluSc (309bp SINE/Alu, consensus sequence, found in primates, published Jurka 1988).",
     "parameter": {
       "type": "object",
       "properties": {
@@ -135,6 +135,13 @@
             "name": {
               "type": "string"
             },
+            "version": {
+              "type": [
+                "integer",
+                "number",
+                "null"
+              ]
+            },
             "title": {
               "type": "string"
             },
@@ -159,6 +166,19 @@
             "consensus_sequence": {
               "type": "string"
             },
+            "target_site_cons": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "hmm_general_threshold": {
+              "type": [
+                "integer",
+                "number",
+                "null"
+              ]
+            },
             "author": {
               "type": "string"
             },
@@ -175,6 +195,152 @@
               "type": "array",
               "items": {
                 "type": "string"
+              }
+            },
+            "coding_seqs": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "product": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "protein_type": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "description": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "translation": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "start": {
+                    "type": [
+                      "integer",
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "end": {
+                    "type": [
+                      "integer",
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "reverse": {
+                    "type": [
+                      "boolean",
+                      "null"
+                    ]
+                  },
+                  "exon_count": {
+                    "type": [
+                      "integer",
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "percent_identity": {
+                    "type": [
+                      "integer",
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "frameshifts": {
+                    "type": [
+                      "integer",
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "stop_codons": {
+                    "type": [
+                      "integer",
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "external_reference": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              }
+            },
+            "features": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "description": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "model_start_pos": {
+                    "type": [
+                      "integer",
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "model_end_pos": {
+                    "type": [
+                      "integer",
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "label": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "attributes": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "attribute": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "value": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
               }
             },
             "citations": {

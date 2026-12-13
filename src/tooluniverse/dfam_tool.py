@@ -173,11 +173,38 @@ class DfamTool(BaseTool):
                 }
             )
 
+        # The protein(s) a retroelement encodes -- gag/pol/env with their
+        # translated sequence and model coordinates -- are core TE biology for
+        # a family whose description promises "understanding repeat element
+        # structure". HERVIP10F (DF000000186) carries three: HERVIP10F_env,
+        # _pol, _gag. The raw records also hold an alignment blob (align_data)
+        # and internal ids that are not part of the biology, so a curated
+        # subset is passed through.
+        coding_seqs = []
+        for cs in data.get("coding_seqs", []):
+            coding_seqs.append(
+                {
+                    "product": cs.get("product"),
+                    "protein_type": cs.get("protein_type"),
+                    "description": cs.get("description"),
+                    "translation": cs.get("translation"),
+                    "start": cs.get("start"),
+                    "end": cs.get("end"),
+                    "reverse": cs.get("reverse"),
+                    "exon_count": cs.get("exon_count"),
+                    "percent_identity": cs.get("percent_identity"),
+                    "frameshifts": cs.get("frameshifts"),
+                    "stop_codons": cs.get("stop_codons"),
+                    "external_reference": cs.get("external_reference"),
+                }
+            )
+
         return {
             "status": "success",
             "data": {
                 "accession": data.get("accession"),
                 "name": data.get("name"),
+                "version": data.get("version"),
                 "title": data.get("title"),
                 "description": data.get("description"),
                 "length": data.get("length"),
@@ -185,11 +212,15 @@ class DfamTool(BaseTool):
                 "repeat_type": data.get("repeat_type_name"),
                 "repeat_subtype": data.get("repeat_subtype_name"),
                 "consensus_sequence": data.get("consensus_sequence"),
+                "target_site_cons": data.get("target_site_cons"),
+                "hmm_general_threshold": data.get("hmm_general_threshold"),
                 "author": data.get("author"),
                 "date_created": data.get("date_created"),
                 "date_modified": data.get("date_modified"),
                 "curation_state": data.get("curation_state_name"),
                 "clades": data.get("clades", []),
+                "coding_seqs": coding_seqs,
+                "features": data.get("features", []),
                 "citations": citations,
                 "aliases": data.get("aliases", []),
             },
