@@ -151,6 +151,87 @@
                   "string",
                   "null"
                 ]
+              },
+              "recipient_city": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "number_of_payments": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "How many individual payments the total_amount_usd bundles; a single figure is one payment or many depending on it"
+              },
+              "payment_publication_date": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "form_of_payment": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Cash or cash equivalent, in-kind items/services, stock, etc. -- the form of the transfer, distinct from its nature"
+              },
+              "physician_ownership_indicator": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Whether the recipient or immediate family holds an ownership/investment interest in the paying company"
+              },
+              "dispute_status": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Whether the recipient disputed this payment in the publication"
+              },
+              "related_product_indicator": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "associated_products": {
+                "type": "array",
+                "description": "Every drug/biological/device tied to the payment (up to five), not only the first, each with its kind and therapeutic area",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "type": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Drug, Biological, Device or Medical Supply"
+                    },
+                    "therapeutic_area": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "covered": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Covered or Non-Covered under the Sunshine Act"
+                    }
+                  }
+                }
               }
             }
           }

@@ -2253,6 +2253,31 @@ UPSTREAM_KEYS = [
         "CMS's stable recipient key, which joins a recipient's payments across program years",
     ),
     (
+        "cms_open_payments_tool.py",
+        'row.get("form_of_payment_or_transfer_of_value")',
+        "cash vs in-kind goods/services, as basic a descriptor of a transfer as its nature, which the row carried and the form of which it dropped",
+    ),
+    (
+        "cms_open_payments_tool.py",
+        'row.get("number_of_payments_included_in_total_amount")',
+        "how many payments the reported total bundles; a single amount reads as one payment or as many depending on it",
+    ),
+    (
+        "cms_open_payments_tool.py",
+        'row.get("physician_ownership_indicator")',
+        "whether the recipient holds an ownership/investment interest in the payer, one of the categories this tool exists to surface",
+    ),
+    (
+        "cms_open_payments_tool.py",
+        'row.get("dispute_status_for_publication")',
+        "whether the recipient disputed the payment; a disputed and an undisputed figure are not the same evidence",
+    ),
+    (
+        "cms_open_payments_tool.py",
+        "indicate_drug_or_biological_or_device_or_medical_supply_",
+        "the kind of each associated product and -- with the _2.._5 columns the loop reaches -- the four products the summary dropped by reading _1 alone",
+    ),
+    (
         "harmonizome_tool.py",
         'gs.get("href")',
         "the only path that fetches a gene set's genes; a dataset naming 5218 of them had no way to retrieve one",
@@ -2523,6 +2548,11 @@ DECLARED = [
     ("HPO_get_term_hierarchy", "translation_count"),
     ("CMSOpenPayments_search_payments", "recipient_profile_id"),
     ("CMSOpenPayments_search_payments", "change_type"),
+    ("CMSOpenPayments_search_payments", "form_of_payment"),
+    ("CMSOpenPayments_search_payments", "number_of_payments"),
+    ("CMSOpenPayments_search_payments", "physician_ownership_indicator"),
+    ("CMSOpenPayments_search_payments", "dispute_status"),
+    ("CMSOpenPayments_search_payments", "associated_products"),
     ("EuroPMCAnnot_get_annotations_by_type", "provider"),
     ("EuroPMCAnnot_get_article_annotations", "frequency"),
     ("UniChem_list_sources", "base_id_url"),
@@ -5528,6 +5558,35 @@ def test_a_payment_carries_the_key_that_joins_it_across_years():
         "whether CMS changed or merely republished the record is how a "
         "caller knows a figure moved between publications"
     )
+
+
+def test_an_open_payments_row_reports_the_whole_payment_not_the_first_product():
+    """15 of a record's 91 fields reached the caller, and the gaps were core.
+
+    An Open Payments record carries up to five associated products in parallel
+    `*_1 .. *_5` columns, each with its own kind and therapeutic area, and the
+    summary read `name_of_..._1` alone -- so a payment naming several products
+    reported one and dropped the rest, with no indication whether the kept name
+    was a drug or a device. Beside it, `form_of_payment_or_transfer_of_value`
+    (cash vs in-kind) and `number_of_payments_included_in_total_amount` were
+    dropped, so the reported total could not be read as one payment or as many,
+    and `physician_ownership_indicator` -- an ownership interest, one of the
+    categories the tool's own docstring names -- never reached the caller.
+
+    Measured live on npi=1528271848 (2024): 15 fields before, 23 after; the
+    one associated product came back as {name ImmunoCAP, type Device,
+    therapeutic_area Allergy/Immunology, covered Covered}, which the single
+    string `associated_product` could not carry.
+    """
+    source = _source("cms_open_payments_tool.py")
+    assert "def _associated_products" in source
+    assert '"associated_products": _associated_products(row)' in source
+    assert (
+        "indicate_drug_or_biological_or_device_or_medical_supply_{i}" in source
+    ), "the per-product kind must be read for each of the five product columns"
+    assert 'row.get("form_of_payment_or_transfer_of_value")' in source
+    assert 'row.get("number_of_payments_included_in_total_amount")' in source
+    assert 'row.get("physician_ownership_indicator")' in source
 
 
 def test_a_dataset_of_gene_sets_can_reach_a_gene_set():
