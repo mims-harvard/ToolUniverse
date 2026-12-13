@@ -1,7 +1,7 @@
 [
   {
     "name": "DGIdb_get_drug_gene_interactions",
-    "description": "Get drug-gene interactions for a list of genes from DGIdb. Returns drugs targeting each gene, interaction types, and evidence sources. Gene symbols DGIdb does not recognize are omitted from the results and named in metadata.unmatched_genes, so a missing gene is distinguishable from a gene with no interactions.",
+    "description": "Get drug-gene interactions for a list of genes from DGIdb. Each interaction returns the targeting drug (name, concept ID, approval status), its interaction types with directionality (INHIBITORY/ACTIVATING), DGIdb's interactionScore (the relevance/confidence value it ranks interactions by), interaction attributes (mechanism of action, direct vs indirect, endogenous drug), supporting publication PMIDs, and evidence sources. Gene symbols DGIdb does not recognize are omitted from the results and named in metadata.unmatched_genes, so a missing gene is distinguishable from a gene with no interactions.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -89,11 +89,84 @@
                         "items": {
                           "type": "object",
                           "properties": {
+                            "interactionScore": {
+                              "type": [
+                                "number",
+                                "null"
+                              ],
+                              "description": "DGIdb's interaction relevance/confidence score; higher ranks higher. Present on every interaction."
+                            },
                             "drug": {
-                              "type": "object"
+                              "type": "object",
+                              "properties": {
+                                "name": {
+                                  "type": "string"
+                                },
+                                "conceptId": {
+                                  "type": "string"
+                                },
+                                "approved": {
+                                  "type": [
+                                    "boolean",
+                                    "null"
+                                  ],
+                                  "description": "Whether the targeting drug is approved."
+                                }
+                              }
                             },
                             "interactionTypes": {
-                              "type": "array"
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "type": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "directionality": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ],
+                                    "description": "Direction of effect, e.g. INHIBITORY or ACTIVATING."
+                                  }
+                                }
+                              }
+                            },
+                            "interactionAttributes": {
+                              "type": "array",
+                              "description": "Name/value attributes such as Mechanism of Action, Direct Interaction, Endogenous Drug.",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "value": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  }
+                                }
+                              }
+                            },
+                            "publications": {
+                              "type": "array",
+                              "description": "Supporting literature; each entry carries a PubMed pmid.",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "pmid": {
+                                    "type": [
+                                      "integer",
+                                      "null"
+                                    ]
+                                  }
+                                }
+                              }
                             },
                             "sources": {
                               "type": "array"

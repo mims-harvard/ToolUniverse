@@ -127,7 +127,7 @@
   {
     "name": "PathwayCommons_get_pathway",
     "type": "PathwayCommonsTool",
-    "description": "Get detailed pathway information from Pathway Commons by URI. Returns the pathway name, participants (proteins, small molecules, complexes), and processes (interactions, catalysis, controls). Use URIs from PathwayCommons_search results. Covers Reactome, KEGG, WikiPathways, PID, and other sources. Response is parsed from BioPAX/JSON-LD format.",
+    "description": "Get detailed pathway information from Pathway Commons by URI. Returns the pathway name, participants (proteins, small molecules, complexes), processes (named interactions, reactions, catalysis and controls), sub-pathways, and cross_references back to the source databases and literature (e.g. the native reactome/kegg/go/pubmed identifiers) so a Pathway Commons URI can be mapped to its original ID. Use URIs from PathwayCommons_search results. Covers Reactome, KEGG, WikiPathways, PID, and other sources. Response is parsed from BioPAX/JSON-LD format.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -185,12 +185,42 @@
           },
           "description": "Names of sub-pathways within this pathway"
         },
+        "processes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Names of the process components of this pathway (biochemical reactions, transports, catalyses, controls and other BioPAX interactions), e.g. '2-Phospho-D-glycerate <=> Phosphoenolpyruvate + H2O'. metadata.process_count is the count."
+        },
         "participants": {
           "type": "array",
           "items": {
             "type": "string"
           },
           "description": "Names of molecular participants (proteins, complexes, small molecules)"
+        },
+        "cross_references": {
+          "type": "array",
+          "description": "Cross-references from Pathway Commons back to the source databases and literature, e.g. {\"db\": \"reactome\", \"id\": \"R-HSA-70171\"}, {\"db\": \"go\", \"id\": \"GO:0061621\"}, {\"db\": \"pubmed\", \"id\": \"16051738\"}. Each xref is resolved as its own object so db and id are always correctly paired. Use these to map the Pathway Commons URI to its native identifier.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "db": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Source database name, e.g. 'reactome', 'kegg', 'go', 'pubmed'"
+              },
+              "id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Identifier within that database, e.g. 'R-HSA-70171'"
+              }
+            }
+          }
         }
       }
     },

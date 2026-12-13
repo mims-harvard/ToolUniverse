@@ -1,7 +1,7 @@
 """
 DGIdb_get_drug_gene_interactions
 
-Get drug-gene interactions for a list of genes from DGIdb. Returns drugs targeting each gene, int...
+Get drug-gene interactions for a list of genes from DGIdb. Each interaction returns the targeting...
 """
 
 from typing import Any, Optional, Callable
@@ -20,7 +20,7 @@ def DGIdb_get_drug_gene_interactions(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Get drug-gene interactions for a list of genes from DGIdb. Returns drugs targeting each gene, int...
+    Get drug-gene interactions for a list of genes from DGIdb. Each interaction returns the targeting...
 
     Parameters
     ----------

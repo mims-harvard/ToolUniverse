@@ -505,7 +505,21 @@ class MonarchV3Tool(BaseTool):
                     or [],
                     "publications": item.get("publications") or [],
                     "evidence_count": item.get("evidence_count"),
+                    # The evidence codes behind the association (ECO), which
+                    # its sibling _mondo_get_phenotypes already surfaces off
+                    # the same endpoint. This generic handler dropped them, so
+                    # a disease-phenotype row fetched here lost its provenance
+                    # entirely: measured on MONDO:0007947 (Marfan), all 50
+                    # rows carry has_evidence (e.g. ['ECO:0006017']).
+                    "has_evidence": item.get("has_evidence") or [],
                     "frequency_qualifier": item.get("frequency_qualifier"),
+                    # The human-readable qualifier labels. This handler
+                    # returned the HP CURIE ids alone, so the caller got an
+                    # opaque frequency_qualifier='HP:0040284' with no way to
+                    # read it as 'Very rare' -- again unlike the sibling. On
+                    # the Marfan query frequency_qualifier_label is filled on
+                    # 33 of 50 rows.
+                    "frequency_qualifier_label": item.get("frequency_qualifier_label"),
                     # How often the phenotype occurs in the disease. HPO
                     # annotations carry it as a percentage and as the raw
                     # quotient; a disease-phenotype row without it says only
@@ -515,7 +529,9 @@ class MonarchV3Tool(BaseTool):
                     "has_count": item.get("has_count"),
                     "has_total": item.get("has_total"),
                     "onset_qualifier": item.get("onset_qualifier"),
+                    "onset_qualifier_label": item.get("onset_qualifier_label"),
                     "sex_qualifier": item.get("sex_qualifier"),
+                    "sex_qualifier_label": item.get("sex_qualifier_label"),
                     "disease_context_qualifier": item.get("disease_context_qualifier"),
                     "association_id": item.get("id"),
                     # The subject as the source database wrote it, before

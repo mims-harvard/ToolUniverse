@@ -56,7 +56,56 @@
             "properties": {
               "mutation_id": {
                 "type": "string",
-                "description": "COSMIC mutation ID."
+                "description": "Internal NLM Clinical Tables row id for the mutation; not a COSMIC catalogue id. Use cosmic_legacy_id / cosmic_genomic_id to reference the mutation in COSMIC."
+              },
+              "cosmic_legacy_id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Legacy COSMIC mutation identifier (COSM...), the id most commonly cited in the literature and used by other databases."
+              },
+              "cosmic_genomic_id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Current COSMIC genomic mutation identifier (COSV...); null when the source record has none."
+              },
+              "hgnc_id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "HGNC id of the gene (e.g. HGNC:1097)."
+              },
+              "cosmic_gene_id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "COSMIC gene identifier (COSG...)."
+              },
+              "transcript_accession": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Ensembl transcript the CDS/protein notation is relative to (e.g. ENST00000288602.6)."
+              },
+              "mutation_description": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "COSMIC mutation type, e.g. 'Substitution - Missense'; null when the source record has none."
+              },
+              "pubmed_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Supporting PubMed IDs, aggregated and de-duplicated across the source records of this mutation in the accessible window."
               },
               "gene": {
                 "type": [
@@ -122,12 +171,19 @@
             },
             "required": [
               "mutation_id",
+              "cosmic_legacy_id",
+              "cosmic_genomic_id",
+              "hgnc_id",
+              "cosmic_gene_id",
+              "transcript_accession",
               "gene",
               "mutation_cds",
               "mutation_aa",
+              "mutation_description",
               "genome_position",
               "mutation_strand",
               "fathmm_prediction",
+              "pubmed_ids",
               "cancer_contexts"
             ]
           }
@@ -221,7 +277,56 @@
             "properties": {
               "mutation_id": {
                 "type": "string",
-                "description": "COSMIC mutation ID"
+                "description": "Internal NLM Clinical Tables row id for the mutation; not a COSMIC catalogue id. Use cosmic_legacy_id / cosmic_genomic_id to reference the mutation in COSMIC."
+              },
+              "cosmic_legacy_id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Legacy COSMIC mutation identifier (COSM...), the id most commonly cited in the literature and used by other databases."
+              },
+              "cosmic_genomic_id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Current COSMIC genomic mutation identifier (COSV...); null when the source record has none."
+              },
+              "hgnc_id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "HGNC id of the gene (e.g. HGNC:1097)."
+              },
+              "cosmic_gene_id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "COSMIC gene identifier (COSG...)."
+              },
+              "transcript_accession": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Ensembl transcript the CDS/protein notation is relative to (e.g. ENST00000288602.6)."
+              },
+              "mutation_description": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "COSMIC mutation type, e.g. 'Substitution - Missense'; null when the source record has none."
+              },
+              "pubmed_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Supporting PubMed IDs, aggregated and de-duplicated across the source records of this mutation in the accessible window."
               },
               "gene": {
                 "type": [
@@ -287,12 +392,19 @@
             },
             "required": [
               "mutation_id",
+              "cosmic_legacy_id",
+              "cosmic_genomic_id",
+              "hgnc_id",
+              "cosmic_gene_id",
+              "transcript_accession",
               "gene",
               "mutation_cds",
               "mutation_aa",
+              "mutation_description",
               "genome_position",
               "mutation_strand",
               "fathmm_prediction",
+              "pubmed_ids",
               "cancer_contexts"
             ]
           }

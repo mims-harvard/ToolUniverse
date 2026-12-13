@@ -179,7 +179,23 @@ class DGIdbTool(BaseTool):
         types_lower = [t.lower() for t in interaction_types]
         sources_lower = [s.lower() for s in interaction_sources]
 
-        # GraphQL query for interactions
+        # GraphQL query for interactions.
+        #
+        # Fix-SF: the ``Interaction`` type carries several fields that are the
+        # substance of a drug-gene interaction and were never requested, so
+        # every interaction came back without them (verified live against
+        # https://dgidb.org/api/graphql for PDCD1/EGFR/BRAF):
+        #   * ``interactionScore`` -- DGIdb's own confidence/relevance score,
+        #     the number it ranks interactions by (present on every row).
+        #   * ``interactionTypes.directionality`` (INHIBITORY/ACTIVATING) --
+        #     the description promises "interaction types", and the direction
+        #     is a field OF the interaction type; selecting only ``type`` left
+        #     a caller unable to tell an inhibitor from an activator.
+        #   * ``interactionAttributes`` -- mechanism of action, direct vs
+        #     indirect, endogenous drug (populated on 235/329 EGFR rows).
+        #   * ``publications.pmid`` -- the literature provenance for the
+        #     interaction (78/329 EGFR, 178/255 BRAF); an assertion with no
+        #     reference cannot be cited.
         query = """
         query GetInteractions($genes: [String!]!) {
             genes(names: $genes) {
@@ -187,12 +203,22 @@ class DGIdbTool(BaseTool):
                     name
                     longName
                     interactions {
+                        interactionScore
                         drug {
                             name
                             conceptId
+                            approved
                         }
                         interactionTypes {
                             type
+                            directionality
+                        }
+                        interactionAttributes {
+                            name
+                            value
+                        }
+                        publications {
+                            pmid
                         }
                         sources {
                             fullName

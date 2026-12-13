@@ -96,7 +96,17 @@ def _disease_rows(entry: Dict[str, Any]) -> list:
 
 
 def _location_rows(entry: Dict[str, Any]) -> list:
-    """Each subcellular location with its topology and its evidence."""
+    """Each subcellular location with its isoform, topology, note and evidence.
+
+    A subcellularLocations group carries two things besides its location
+    terms: `molecule` names the isoform the group describes (TP53 reports a
+    separate localization for each of isoforms 1-9), and `text` is the
+    free-text localization note with its own evidence ("Translocates to
+    mitochondria upon oxidative stress"). Both were dropped, so the flat
+    `subcellular_locations` name list could not say which isoform a location
+    belonged to, and the dynamic-localization notes vanished entirely -- the
+    same loss the disease records already carry a `notes` field to avoid.
+    """
     groups = entry.get("subcellularLocations")
     if isinstance(groups, dict):
         groups = [groups]
@@ -106,6 +116,21 @@ def _location_rows(entry: Dict[str, Any]) -> list:
     for group in groups:
         if not isinstance(group, dict):
             continue
+        molecule = group.get("molecule")
+        note_items = group.get("text")
+        if isinstance(note_items, dict):
+            note_items = [note_items]
+        notes = [
+            item.get("value")
+            for item in (note_items or [])
+            if isinstance(item, dict) and item.get("value")
+        ]
+        note_evidences = [
+            evidence
+            for item in (note_items or [])
+            if isinstance(item, dict)
+            for evidence in _evidences(item)
+        ]
         for item in group.get("locations") or [group]:
             if not isinstance(item, dict):
                 continue
@@ -123,6 +148,14 @@ def _location_rows(entry: Dict[str, Any]) -> list:
                     "orientation": orientation.get("value")
                     if isinstance(orientation, dict)
                     else orientation,
+                    # Which isoform this localization is reported for; empty
+                    # for the canonical/unspecified group.
+                    "molecule": molecule,
+                    # Free-text localization notes for the group (dynamic
+                    # translocation, isoform-specific staining), with the
+                    # publications behind them.
+                    "notes": notes,
+                    "note_evidences": note_evidences,
                     "evidences": _evidences(location)
                     if isinstance(location, dict)
                     else [],

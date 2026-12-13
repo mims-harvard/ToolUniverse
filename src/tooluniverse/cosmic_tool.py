@@ -154,7 +154,9 @@ class COSMICTool(BaseTool):
         """
         fields = (
             "MutationID,GeneName,MutationCDS,MutationAA,PrimarySite,"
-            "PrimaryHistology,MutationGenomePosition,MutationStrand,Fathmm"
+            "PrimaryHistology,MutationGenomePosition,MutationStrand,Fathmm,"
+            "LegacyMutationID,GenomicMutationID,AccessionNumber,"
+            "MutationDescription,HGNC_ID,COSMIC_GENE_ID,PubmedPMID"
         )
         params = {
             "terms": terms,
@@ -213,16 +215,51 @@ class COSMICTool(BaseTool):
             if key not in grouped:
                 grouped[key] = {
                     "mutation_id": code,
+                    # COSM... legacy id and COSV... genomic id are how COSMIC
+                    # mutations are cited in the literature and cross-referenced
+                    # by other databases; the bare numeric mutation_id is an NLM
+                    # row id that cannot be looked up in COSMIC.
+                    "cosmic_legacy_id": self._field(
+                        extra_data, "LegacyMutationID", index
+                    )
+                    or None,
+                    "cosmic_genomic_id": self._field(
+                        extra_data, "GenomicMutationID", index
+                    )
+                    or None,
                     "gene": gene,
+                    "hgnc_id": self._field(extra_data, "HGNC_ID", index) or None,
+                    "cosmic_gene_id": self._field(extra_data, "COSMIC_GENE_ID", index)
+                    or None,
+                    # The transcript the CDS/protein notation is relative to; a
+                    # c./p. change is ambiguous without it.
+                    "transcript_accession": self._field(
+                        extra_data, "AccessionNumber", index
+                    )
+                    or None,
                     "mutation_cds": mutation_cds,
                     "mutation_aa": mutation_aa,
+                    # Mutation type, e.g. "Substitution - Missense".
+                    "mutation_description": self._field(
+                        extra_data, "MutationDescription", index
+                    )
+                    or None,
                     "genome_position": self._field(
                         extra_data, "MutationGenomePosition", index
                     ),
                     "mutation_strand": self._field(extra_data, "MutationStrand", index),
                     "fathmm_prediction": self._field(extra_data, "Fathmm", index),
+                    # Supporting PubMed citations, aggregated across the source
+                    # records of this mutation in the accessible window.
+                    "pubmed_ids": [],
                     "cancer_contexts": [],
                 }
+            raw_pmids = self._field(extra_data, "PubmedPMID", index)
+            if isinstance(raw_pmids, str):
+                for pmid in raw_pmids.split(";"):
+                    pmid = pmid.strip()
+                    if pmid and pmid not in grouped[key]["pubmed_ids"]:
+                        grouped[key]["pubmed_ids"].append(pmid)
             context = {
                 "primary_site": self._field(extra_data, "PrimarySite", index),
                 "primary_histology": self._field(extra_data, "PrimaryHistology", index),

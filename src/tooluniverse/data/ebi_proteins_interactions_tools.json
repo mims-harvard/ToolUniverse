@@ -343,7 +343,7 @@
             },
             "subcellular_location_records": {
               "type": "array",
-              "description": "The same locations as `subcellular_locations`, with the membrane topology, the orientation and the publications behind each",
+              "description": "The same locations as `subcellular_locations`, with the isoform each is reported for, the membrane topology, the orientation, the free-text localization notes and the publications behind each. `subcellular_locations` is a flat deduplicated name list and cannot say which isoform a location belongs to; these records carry the isoform (`molecule`) and the dynamic-localization notes (`notes`) that the name list dropped.",
               "items": {
                 "type": "object",
                 "properties": {
@@ -352,6 +352,13 @@
                       "string",
                       "null"
                     ]
+                  },
+                  "molecule": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Which isoform this localization is reported for (e.g. 'Isoform 1'); null for the canonical/unspecified group"
                   },
                   "topology": {
                     "type": [
@@ -364,6 +371,46 @@
                       "string",
                       "null"
                     ]
+                  },
+                  "notes": {
+                    "type": "array",
+                    "description": "Free-text localization notes for the group (dynamic translocation, isoform-specific staining)",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "note_evidences": {
+                    "type": "array",
+                    "description": "The ECO code and publication behind each localization note",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "source": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "id": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "url": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      }
+                    }
                   },
                   "evidences": {
                     "type": "array",

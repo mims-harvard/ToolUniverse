@@ -289,6 +289,23 @@ class ComplexPortalTool(BaseTool):
                 or (", ".join(assemblies) if assemblies else None),
                 "predicted": data.get("predictedComplex"),
                 "evidence_type": data.get("evidenceType"),
+                # Complex Portal's own curated annotation lists, returned at the
+                # top level as free-text statements that embed the ontology id
+                # and a short description. These are NOT the crossReferences:
+                # the structured EFO/Orphanet/MONDO xrefs placed in `diseases`
+                # below carry the id and a search_url but leave `description`
+                # null, whereas the curated disease statements here carry the
+                # disease name and clinical text -- and include associations
+                # with no structured xref at all (e.g. "Causes a range of
+                # cancers when overexpressed."). Reading only the xref list
+                # dropped every disease name and description, and the
+                # ligand/agonist/antagonist lists entirely, from a tool whose
+                # description promises disease associations and complex function.
+                "disease_annotations": data.get("diseases") or [],
+                "ligands": data.get("ligands") or [],
+                "agonists": data.get("agonists") or [],
+                "antagonists": data.get("antagonists") or [],
+                "comments": data.get("comments") or [],
                 "subunits": [],
                 "cross_references": [],
                 "diseases": [],
@@ -322,6 +339,22 @@ class ComplexPortalTool(BaseTool):
                             "linked_participant": feature.get("participantId"),
                         }
                         for feature in (interactor.get("linkedFeatures") or [])
+                        if isinstance(feature, dict)
+                    ],
+                    # The subunit's other sequence features that are not a
+                    # binding link -- PTM sites and regions (e.g. CPX-1's
+                    # "ser-465" phosphoserine). The sibling `linked_features`
+                    # array was read while this one, carried on the same
+                    # participant, was dropped.
+                    "other_features": [
+                        {
+                            "feature_ac": feature.get("featureAc"),
+                            "name": feature.get("name"),
+                            "feature_type": feature.get("featureType"),
+                            "feature_type_id": feature.get("featureTypeMI"),
+                            "linked_participant": feature.get("participantId"),
+                        }
+                        for feature in (interactor.get("otherFeatures") or [])
                         if isinstance(feature, dict)
                     ],
                 }

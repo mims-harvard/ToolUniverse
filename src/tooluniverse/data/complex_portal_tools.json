@@ -182,7 +182,7 @@
   },
   {
     "name": "ComplexPortal_get_complex",
-    "description": "Get detailed information for a specific protein complex by Complex Portal ID (e.g., CPX-1234). Returns full subunit composition with stoichiometry, function description, disease associations, GO annotations, and cross-references to PDB/Reactome.",
+    "description": "Get detailed information for a specific protein complex by Complex Portal ID (e.g., CPX-1234). Returns full subunit composition with stoichiometry and sequence features, function description, curated disease associations (named, in disease_annotations), bound ligands/cofactors, GO annotations, and cross-references to PDB/Reactome.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -287,6 +287,41 @@
                 }
               }
             },
+            "disease_annotations": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Complex Portal's curated disease-association statements, each a free-text line naming the disease, its ontology id in brackets (e.g. '[MONDO:0011382]' or '[MIM:250250]') and a short clinical description. Distinct from the structured `diseases` cross-references: this carries the disease NAME and description, and includes associations that have no structured cross-reference at all (e.g. 'Causes a range of cancers when overexpressed.'). Empty when the complex has no curated disease association."
+            },
+            "ligands": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Small-molecule ligands/cofactors bound by the complex, each a free-text line with its ChEBI id (e.g. 'Calcium ions (Ca+2) (CHEBI:29108)'). Empty when none are curated."
+            },
+            "agonists": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Curated agonists of the complex (free-text with ontology id); empty when none."
+            },
+            "antagonists": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Curated antagonists of the complex (free-text with ontology id); empty when none."
+            },
+            "comments": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Curator comments about the complex; empty when none."
+            },
             "subunits": {
               "type": "array",
               "items": {
@@ -367,6 +402,49 @@
                             "null"
                           ],
                           "description": "The participant identifier this feature binds"
+                        }
+                      }
+                    }
+                  },
+                  "other_features": {
+                    "type": "array",
+                    "description": "The subunit's other sequence features that are not a binding link -- PTM sites and regions (e.g. CPX-1's 'ser-465' phosphoserine). Carried on the same participant as linked_features.",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "feature_ac": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "name": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "e.g. 'ser-465'"
+                        },
+                        "feature_type": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "e.g. 'opser' (O-phospho-L-serine)"
+                        },
+                        "feature_type_id": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "MI id for feature_type"
+                        },
+                        "linked_participant": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "The participant this feature is annotated against"
                         }
                       }
                     }
@@ -469,7 +547,7 @@
                   }
                 }
               },
-              "description": "Disease cross-references (EFO, Orphanet, MONDO), split out of the cross-reference list"
+              "description": "Structured disease cross-references (EFO, Orphanet, MONDO) split out of the cross-reference list: each carries the ontology `identifier` and a resolvable `search_url`, but upstream leaves their `description` null. See `disease_annotations` for the curated disease names and clinical text."
             },
             "go_annotations": {
               "type": "array",

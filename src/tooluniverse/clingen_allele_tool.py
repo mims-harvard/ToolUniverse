@@ -141,10 +141,20 @@ class ClinGenAlleleTool(BaseTool):
         # per transcript, which pins the RS accession the HGVS is expressed
         # against. Rows whose raw `coordinates` are passed through get the same
         # coordinate-system label as the genomic rows.
+        # A canonical allele carries one transcript allele per transcript of
+        # every overlapping gene (TP53 c.743G>A has 65), and upstream flags the
+        # clinically canonical one with a `MANE` object. Without that flag a
+        # caller has no way to tell which of 65 rows is the MANE Select
+        # transcript, so read it per row and surface the MANE Select row
+        # separately. `maneStatus` is "MANE Select" or "MANE Plus Clinical";
+        # `nucleotide`/`protein` each carry the RefSeq and Ensembl HGVS.
         transcripts = []
         for ta in data.get("transcriptAlleles") or []:
             hgvs_list = ta.get("hgvs") or []
             coordinates = ta.get("coordinates") or []
+            mane = ta.get("MANE") or {}
+            nucleotide = mane.get("nucleotide") or {}
+            mane_protein = mane.get("protein") or {}
             transcripts.append(
                 {
                     "hgvs": hgvs_list,
@@ -157,13 +167,31 @@ class ClinGenAlleleTool(BaseTool):
                     "gene": ta.get("gene"),
                     "gene_ncbi_id": ta.get("geneNCBI_id"),
                     "reference_sequence": ta.get("referenceSequence"),
+                    "mane_status": mane.get("maneStatus"),
+                    "mane_version": mane.get("maneVersion"),
+                    "mane_refseq_hgvs": (nucleotide.get("RefSeq") or {}).get("hgvs"),
+                    "mane_ensembl_hgvs": (nucleotide.get("Ensembl") or {}).get("hgvs"),
+                    "mane_refseq_protein_hgvs": (mane_protein.get("RefSeq") or {}).get(
+                        "hgvs"
+                    ),
+                    "mane_ensembl_protein_hgvs": (
+                        mane_protein.get("Ensembl") or {}
+                    ).get("hgvs"),
                 }
             )
             if coordinates:
                 transcripts[-1]["coordinate_system"] = COORDINATE_SYSTEM
 
+        mane_select = next(
+            (t for t in transcripts if t.get("mane_status") == "MANE Select"),
+            None,
+        )
+
         result = {
             "ca_id": ca_id,
+            # The registry classifies the allele itself ("nucleotide" vs
+            # "amino-acid-change"); it was being dropped from the response.
+            "allele_type": data.get("type"),
             "community_standard_title": data.get("communityStandardTitle", []),
             "external_records": external_ids,
             "external_record_details": external_details,
@@ -174,6 +202,9 @@ class ClinGenAlleleTool(BaseTool):
             "genomic_allele_count": len(genomic),
             "transcript_alleles": transcripts,
             "transcript_allele_count": len(transcripts),
+            # The clinically canonical transcript, surfaced out of the up-to-65
+            # transcript alleles so a caller need not know MANE to find it.
+            "mane_select_transcript": mane_select,
         }
         return {
             "status": "success",

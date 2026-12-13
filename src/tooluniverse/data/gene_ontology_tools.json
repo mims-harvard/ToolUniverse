@@ -333,7 +333,7 @@
   },
   {
     "name": "GO_get_genes_for_term",
-    "description": "Finds genes/proteins annotated to a Gene Ontology term, including annotations to its descendant terms (is_a/part_of closure), via the GO Solr index. Pagination uses GOlr annotation rows, which are then collapsed to distinct genes on each page; therefore adjacent pages can contain the same gene and the exact total is an annotation-row total, not a distinct-gene total. Supply `taxon` to restrict to one species -- omit it and genes from all species are returned together.",
+    "description": "Finds genes/proteins annotated to a Gene Ontology term, including annotations to its descendant terms (is_a/part_of closure), via the GO Solr index. Negated (NOT-qualified) annotations are excluded, so a gene that curators explicitly recorded as NOT having the function is not listed as annotated to the term. Pagination uses GOlr annotation rows, which are then collapsed to distinct genes on each page; therefore adjacent pages can contain the same gene and the exact total is an annotation-row total, not a distinct-gene total. Supply `taxon` to restrict to one species -- omit it and genes from all species are returned together.",
     "type": "GeneOntologyTool",
     "parameter": {
       "type": "object",
@@ -365,13 +365,13 @@
       ]
     },
     "fields": {
-      "endpoint": "https://golr-aux.geneontology.io/solr/select?wt=json&q=*:*&fq=document_category:\"annotation\"&fq=isa_partof_closure:\"{id}\"&fq=taxon:\"{taxon}\"&rows={rows}&start={start}&fl=bioentity,bioentity_label,bioentity_name,taxon,taxon_label,evidence_type",
+      "endpoint": "https://golr-aux.geneontology.io/solr/select?wt=json&q=*:*&fq=document_category:\"annotation\"&fq=isa_partof_closure:\"{id}\"&fq=taxon:\"{taxon}\"&fq=-qualifier:\"not\"&rows={rows}&start={start}&fl=bioentity,bioentity_label,bioentity_name,taxon,taxon_label,evidence_type",
       "extract_path": "response.docs.genes",
       "pagination": "golr_start",
       "pagination_result_unit": "distinct_genes",
       "pagination_scope": "GOlr annotation rows",
       "input_description": "Input GO term ID, e.g., 'GO:0006915'.",
-      "output_description": "Returns distinct genes/proteins annotated to the GO term or its descendants."
+      "output_description": "Returns distinct genes/proteins annotated to the GO term or its descendants. NOT-qualified (negated) annotations are excluded."
     },
     "test_examples": [
       {

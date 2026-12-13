@@ -378,11 +378,25 @@
                   "null"
                 ]
               },
+              "has_evidence": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Evidence codes (ECO) supporting the association."
+              },
               "frequency_qualifier": {
                 "type": [
                   "string",
                   "null"
                 ]
+              },
+              "frequency_qualifier_label": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Human-readable label for frequency_qualifier (e.g. 'Very rare')."
               },
               "has_percentage": {
                 "type": [
@@ -418,11 +432,25 @@
                   "null"
                 ]
               },
+              "onset_qualifier_label": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Human-readable label for onset_qualifier (e.g. 'Young adult onset')."
+              },
               "sex_qualifier": {
                 "type": [
                   "string",
                   "null"
                 ]
+              },
+              "sex_qualifier_label": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Human-readable label for sex_qualifier."
               },
               "disease_context_qualifier": {
                 "type": [
