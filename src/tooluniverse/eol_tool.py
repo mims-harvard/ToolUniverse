@@ -299,10 +299,16 @@ class EOLTool(BaseTool):
             if "StillImage" in dtype:
                 images.append(
                     {
+                        "title": do.get("title"),
                         "media_url": do.get("mediaURL"),
                         "thumbnail_url": do.get("eolThumbnailURL"),
                         "rights_holder": do.get("rightsHolder"),
                         "license": do.get("license"),
+                        # The source URL and the agent list are the attribution
+                        # a CC-licensed image must carry; license + rights_holder
+                        # alone do not say who made it or where it came from.
+                        "source": do.get("source"),
+                        "agents": do.get("agents", []),
                         "description": self._strip_html(do.get("description") or ""),
                     }
                 )
@@ -310,9 +316,16 @@ class EOLTool(BaseTool):
                 desc_text = self._strip_html(do.get("description") or "")
                 descriptions.append(
                     {
+                        # A text block without its topic label cannot be told
+                        # apart from another: "Description" vs "Distribution"
+                        # vs "Conservation Status" live in title / subject.
+                        "title": do.get("title"),
+                        "subject": do.get("subject"),
                         "text": desc_text if desc_text else None,
                         "source": do.get("source"),
                         "license": do.get("license"),
+                        "rights_holder": do.get("rightsHolder"),
+                        "language": do.get("language"),
                     }
                 )
 
@@ -326,7 +339,12 @@ class EOLTool(BaseTool):
             classifications.append(
                 {
                     "hierarchy_entry_id": entry.get("identifier"),
+                    # The name each source assigns to the taxon is the point of
+                    # a classification list; returning only an opaque entry id
+                    # and rank left the caller unable to name what was found.
+                    "scientific_name": entry.get("scientificName"),
                     "source": entry.get("nameAccordingTo"),
+                    "source_identifier": entry.get("sourceIdentifier"),
                     "rank": entry.get("taxonRank"),
                 }
             )

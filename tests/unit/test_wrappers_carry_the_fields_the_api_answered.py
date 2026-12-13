@@ -2514,6 +2514,26 @@ UPSTREAM_KEYS = [
         "the ENA/SRA accession cross-reference the module docstring promises ('cross-referenced to ENA, ArrayExpress, EVA'); the old get_sample never read it",
     ),
     (
+        "bioregistry_tool.py",
+        '"preferred_prefix"',
+        "Bioregistry_get_registry dropped the canonical preferred_prefix casing (e.g. 'CHEBI' for prefix 'chebi') from a tool whose job is the registry's metadata",
+    ),
+    (
+        "bioregistry_tool.py",
+        '"license"',
+        "the data license of the resource (e.g. CC-BY-4.0), core metadata the old get_registry never surfaced",
+    ),
+    (
+        "bioregistry_tool.py",
+        '"deprecated"',
+        "whether the prefix is deprecated; without it a deprecated resource was returned as a plain success with no signal",
+    ),
+    (
+        "bioregistry_tool.py",
+        '"rdf_uri_format"',
+        "the RDF URI pattern and, alongside it, the version / providers / download URLs that the registry record carries and the wrapper dropped",
+    ),
+    (
         "bioimage_archive_tool.py",
         '"section": section',
         "BioImageArchive_get_study kept only section_type and four cherry-picked section attributes, dropping the whole study body -- the Authors, Organizations, Protocols and Experiment subsections and the section links -- for a tool whose job is the detailed study record",
@@ -3101,6 +3121,11 @@ DECLARED = [
     ("ClinVar_search_by_region", "review_status"),
     ("BioSamples_get_sample", "sra_accession"),
     ("BioSamples_get_sample", "external_reference_count"),
+    ("Bioregistry_get_registry", "license"),
+    ("Bioregistry_get_registry", "preferred_prefix"),
+    ("Bioregistry_get_registry", "version"),
+    ("Bioregistry_get_registry", "deprecated"),
+    ("Bioregistry_get_registry", "providers"),
     ("BioImageArchive_get_study", "section"),
 ]
 
