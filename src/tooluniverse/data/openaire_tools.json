@@ -70,7 +70,92 @@
               ]
             },
             "results": {
-              "type": "array"
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "authors": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "year": {
+                    "type": [
+                      "integer",
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "doi": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "url": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "abstract": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "The record's abstract / description -- what the keyword search matches on. Null when OpenAIRE holds none."
+                  },
+                  "access_right": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Open-access status, e.g. 'Open Access', 'Closed Access', 'Restricted', 'Embargo' (bestaccessright @classname). Null when unknown."
+                  },
+                  "language": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Language name, e.g. 'English' (language @classname)."
+                  },
+                  "subjects": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "The record's distinct subject / keyword strings (free keywords and FOS classification)."
+                  },
+                  "citation_count": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "description": "BIP! citation count when OpenAIRE computed one; null means not computed (NOT zero citations)."
+                  },
+                  "type": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "The product type of the row, e.g. 'publications', 'datasets', 'software'."
+                  },
+                  "source": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Which aggregator the row came from, e.g. 'OpenAIRE'."
+                  }
+                }
+              }
             },
             "accessible_results": {
               "type": [

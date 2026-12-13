@@ -40,17 +40,26 @@ def test_normalize_current_entity_schema_and_singleton_shapes():
 
     result = _tool()._normalize(payload, "publications")
 
-    assert result == [
-        {
-            "title": "Primary title",
-            "authors": ["Dmitriy Sonkin"],
-            "year": 2015,
-            "doi": "10.7554/elife.10279",
-            "url": "https://example.org/a&b",
-            "type": "publications",
-            "source": "OpenAIRE",
-        }
-    ]
+    # Assert the normalization this test was written for -- the singleton /
+    # list shapes for title, creator, date, pid and the url &amp; unescape --
+    # by key, so the row may also carry the newer surfaced fields.
+    assert len(result) == 1
+    row = result[0]
+    assert row["title"] == "Primary title"
+    assert row["authors"] == ["Dmitriy Sonkin"]
+    assert row["year"] == 2015
+    assert row["doi"] == "10.7554/elife.10279"
+    assert row["url"] == "https://example.org/a&b"
+    assert row["type"] == "publications"
+    assert row["source"] == "OpenAIRE"
+    # This payload carries no description/bestaccessright/subject/language/
+    # measure, so the surfaced fields take their absent-value defaults; a
+    # missing citation measure is None, not 0.
+    assert row["abstract"] is None
+    assert row["access_right"] is None
+    assert row["language"] is None
+    assert row["subjects"] == []
+    assert row["citation_count"] is None
 
 
 def test_normalize_lists_and_falls_back_to_doi_url():
