@@ -131,6 +131,20 @@
                                     "null"
                                 ],
                                 "description": "The organism the compound was isolated from. NPAtlas is a natural-products atlas, so the producing organism is half the record."
+                            },
+                            "origin_type": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "description": "Kingdom of the producing organism, 'Fungus' or 'Bacterium'. NPAtlas is an atlas of microbial natural products, so bacterial-vs-fungal source is part of every hit; present on every search record (from original_type)."
+                            },
+                            "origin_doi": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "description": "DOI of the publication that first reported the compound (from original_doi). NPAtlas records are 'structures, source organism, and references'; present on every search record so a hit can be cited without a second per-record call."
                             }
                         }
                     }
@@ -241,6 +255,20 @@
                                 "string",
                                 "null"
                             ]
+                        },
+                        "origin_type": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "description": "Kingdom of the producing organism, 'Fungus' or 'Bacterium' (from origin_organism.type)."
+                        },
+                        "origin_doi": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "description": "DOI of the first-report publication (from origin_reference.doi); the full reference is in origin_reference and source_record."
                         },
                         "origin_reference": {
                             "type": [
