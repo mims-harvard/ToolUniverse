@@ -250,6 +250,24 @@
             "annotation_dataset": {
               "type": "string"
             },
+            "mapped_genes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "mapped_count": {
+              "type": "integer"
+            },
+            "unmapped_genes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "unmapped_count": {
+              "type": "integer"
+            },
             "result_count": {
               "type": "integer"
             },
@@ -404,6 +422,12 @@
                 "null"
               ],
               "properties": {
+                "input_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
                 "source_gene": {
                   "type": "string"
                 },
@@ -438,6 +462,12 @@
               "items": {
                 "type": "object",
                 "properties": {
+                  "input_id": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
                   "source_gene": {
                     "type": "string"
                   },
