@@ -1978,7 +1978,7 @@
   "ReactomeContent_get_enhanced_pathway": "80e1f29fdc7fe06370b8bc0d8914f0c4",
   "ReactomeContent_search": "953ecaa7b752f9de7de90377e70bb6bf",
   "ReactomeInteractors_get_entity_pathways": "323dfe3637a189c93ecc668c0f7c06bf",
-  "ReactomeInteractors_get_protein_interactors": "d794ed8fe36640806460b9cde6ef66d8",
+  "ReactomeInteractors_get_protein_interactors": "6ab56792658adb86a51f516f5a95cbda",
   "ReactomeInteractors_search_entity": "4824faebd797973b8c1a611a2bb1977c",
   "Reactome_get_complex": "3460d3967fd2eceeb7e1da338e482e29",
   "Reactome_get_database_version": "88ddff7c0d054b40ef27b5d5cfd7f61a",
