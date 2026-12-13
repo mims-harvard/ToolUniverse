@@ -86,7 +86,7 @@
   {
     "name": "BacDive_get_strain",
     "type": "BacDiveTool",
-    "description": "Retrieve one BacDive strain's curated phenotype: taxonomy down to species, cell morphology and Gram stain, culture temperatures and media, oxygen tolerance, isolation source, and biosafety risk group. Complements GTDB (taxonomy only) and MGnify (metagenomes) by describing how the organism actually grows. Example: bacdive_id=24493. Use BacDive_search_by_taxon to find IDs.",
+    "description": "Retrieve one BacDive strain's curated phenotype: taxonomy down to species, cell morphology and Gram stain, culture temperatures, pH, and media, oxygen tolerance, isolation source, and biosafety risk group. Complements GTDB (taxonomy only) and MGnify (metagenomes) by describing how the organism actually grows. Example: bacdive_id=24493. Use BacDive_search_by_taxon to find IDs.",
     "fields": {
       "operation": "get_strain"
     },
@@ -244,6 +244,44 @@
                       "null"
                     ],
                     "description": "Optimum or growth"
+                  }
+                }
+              }
+            },
+            "culture_pH": {
+              "type": "array",
+              "description": "Recorded culture pH values and ranges",
+              "items": {
+                "type": "object",
+                "description": "",
+                "properties": {
+                  "pH": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "pH value or range"
+                  },
+                  "ability": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Whether growth occurs at this pH"
+                  },
+                  "type": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Optimum, minimum, or maximum"
+                  },
+                  "ph_range": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "pH tolerance class, e.g. acidophile"
                   }
                 }
               }
