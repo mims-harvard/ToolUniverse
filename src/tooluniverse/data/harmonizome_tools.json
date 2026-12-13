@@ -66,6 +66,33 @@
               }
             }
           }
+        },
+        "gene_families": {
+          "type": "array",
+          "description": "HGNC gene families this gene belongs to (from the record's hgncRootFamilies), each with its Harmonizome gene-family name, href and resolvable URL. Empty when the gene has no HGNC family.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "href": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "url": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
         }
       }
     }
