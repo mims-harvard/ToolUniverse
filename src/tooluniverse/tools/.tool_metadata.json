@@ -1845,7 +1845,7 @@
   "ProtVar_get_population": "d9a5ee628644c7f4c27a6effefac0ee2",
   "ProtVar_map_variant": "b8df3f29151a3d16dce2fa07b279e16e",
   "ProtacDB_get_protac": "4e5d330bd257fdecaba111c2f0679b9b",
-  "ProtacDB_search_protacs": "9b8766532ad2fc44f26e7eed37a01dad",
+  "ProtacDB_search_protacs": "458a21dd843808e857d81b1b0fde80ca",
   "ProtacDB_search_targets": "af4681cbefeafc85b91485bc725a0070",
   "ProteinSimilarity_search_sequence_local": "6450f1d27a0255fce9106f703a1a3b41",
   "ProteinSimilarity_search_structure_local": "f157bbeafaf601820829bd0face8e265",

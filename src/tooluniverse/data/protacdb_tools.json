@@ -2,7 +2,7 @@
   {
     "name": "ProtacDB_search_protacs",
     "type": "ProtacDBTool",
-    "description": "Search PROTAC-DB 3.0 for PROTAC (Proteolysis Targeting Chimera) compounds. Filter by target protein and/or E3 ligase. Returns PROTAC structures with DC50, Dmax, SMILES, cell line, and pharmacological data. At least one of target or e3_ligase is required. Use for: finding PROTACs targeting BRD4, KRAS, AR; comparing CRBN vs VHL-based PROTACs.",
+    "description": "Search PROTAC-DB 3.0 for PROTAC (Proteolysis Targeting Chimera) compounds. Filter by target protein and/or E3 ligase. Returns PROTAC structures with DC50, Dmax, SMILES, cell line, and pharmacological data. A target is required; e3_ligase narrows a target search to one E3 ligase (e.g. target='BRD4', e3_ligase='CRBN' to compare CRBN vs VHL degraders of a target). PROTAC-DB's API cannot list every PROTAC for an E3 ligase on its own, so e3_ligase without a target returns an explanatory error, never an empty result. The response reports returned, total_matching (matches for this query, not the whole database), truncated/has_more and result_limit; results are one page of up to 100, so raise max_results or expect has_more=true. Use for: finding PROTACs targeting BRD4, KRAS, AR.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -19,14 +19,14 @@
             "string",
             "null"
           ],
-          "description": "Target protein name or gene symbol (e.g., 'BRD4', 'KRAS', 'AR', 'BCL2'). At least one of target or e3_ligase required."
+          "description": "Target protein name or gene symbol (e.g., 'BRD4', 'KRAS', 'AR', 'BCL2'). Required: PROTAC-DB's API retrieves PROTACs by target."
         },
         "e3_ligase": {
           "type": [
             "string",
             "null"
           ],
-          "description": "E3 ubiquitin ligase (e.g., 'CRBN', 'VHL', 'MDM2', 'XIAP'). At least one of target or e3_ligase required."
+          "description": "E3 ubiquitin ligase (e.g., 'CRBN', 'VHL', 'MDM2', 'XIAP'). Optional filter that narrows a target search to one E3 ligase; it cannot be used on its own (PROTAC-DB has no E3-only listing), and e3_ligase without target returns an explanatory error rather than an empty result."
         },
         "max_results": {
           "type": "integer",
