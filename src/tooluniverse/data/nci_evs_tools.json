@@ -87,7 +87,23 @@
             "name": {"type": ["string", "null"]},
             "terminology": {"type": ["string", "null"]},
             "active": {"type": ["boolean", "null"]},
-            "definition": {"type": ["string", "null"]},
+            "concept_status": {"type": ["string", "null"], "description": "EVS concept status; 'DEFAULT' for current, otherwise retired/obsolete"},
+            "definition": {"type": ["string", "null"], "description": "The terminology's primary DEFINITION where present (else the first). A concept can carry several from different bodies"},
+            "definition_source": {"type": ["string", "null"], "description": "Which body wrote the definition above, e.g. CTCAE_v5, NCI, NICHD"},
+            "definitions": {
+              "type": "array",
+              "description": "Every definition the concept carries, with its source - which body wrote a definition is part of what the definition is",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "definition": {"type": ["string", "null"]},
+                  "source": {"type": ["string", "null"]},
+                  "type": {"type": ["string", "null"]},
+                  "code": {"type": ["string", "null"]}
+                }
+              }
+            },
+            "definition_count": {"type": ["integer", "null"]},
             "synonyms": {
               "type": "array",
               "items": {
@@ -99,6 +115,7 @@
                 }
               }
             },
+            "synonym_count": {"type": ["integer", "null"], "description": "Total synonyms on the concept; synonyms is capped at 20 (see metadata.synonyms_truncated)"},
             "properties": {"type": "object"}
           }
         },
