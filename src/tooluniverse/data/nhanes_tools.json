@@ -170,7 +170,11 @@
                 "type": "string"
               },
               "download_url": {
-                "type": "string"
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Public CDC URL of the XPT file. Null when the file is restricted (use_constraints != 'None'); restricted files are not on the public site, so a URL here would 404."
               },
               "component": {
                 "type": [
@@ -199,6 +203,21 @@
                   "null"
                 ],
                 "description": "That variable's full text, e.g. 'How old {was SP/were you} when a doctor or other h...'. NHANES question text carries interviewer substitution braces, so it is not a plain sentence."
+              },
+              "use_constraints": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "NHANES access restriction from the CDC variable list: 'None' for a public file, or 'RDC Only' for data released only through an approved NHANES Research Data Center project. 136 of 885 Laboratory 2017-2018 variables are RDC Only."
+              },
+              "publicly_downloadable": {
+                "type": "boolean",
+                "description": "True when the file can be fetched from the public site (use_constraints == 'None'). False means an RDC project is required and download_url is null."
+              },
+              "access_note": {
+                "type": "string",
+                "description": "Present only on restricted files: explains the file is RDC-only and why download_url is null."
               }
             }
           }

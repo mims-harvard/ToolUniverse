@@ -10218,6 +10218,36 @@ def test_an_nhanes_hit_says_which_variable_matched():
     assert "Questionnaire" in row["component"]["description"]
 
 
+def test_an_nhanes_hit_says_whether_the_file_is_restricted():
+    """A restricted NHANES file came back with a public download_url that 404s.
+
+    The CDC variable list carries a "Use Constraints" column -- "None" for a
+    public file or "RDC Only" for one released only through an approved NHANES
+    Research Data Center project. _search_cycle parsed eight columns and kept
+    four, dropping that one, so a restricted file (measured live 2026-12-12:
+    HSV_J_R / HSVA_J_R, Herpes Simplex Virus Type 2, 136 of 885 Laboratory
+    2017-2018 variables are RDC Only) was returned with a public download_url
+    that returns 404, indistinguishable from a file a caller can fetch.
+
+    The fix reads the eighth cell, returns use_constraints and
+    publicly_downloadable, and nulls download_url for a restricted file so the
+    link is never one that cannot be used.
+    """
+    source = _source("nhanes_tool.py")
+    assert "use_constraints" in source, (
+        "the Use Constraints column is parsed and dropped"
+    )
+    assert "publicly_downloadable" in source
+    props = _success_props(_config("nhanes_search_datasets")["return_schema"])
+    row = props["datasets"]["items"]["properties"]
+    for name in ("use_constraints", "publicly_downloadable"):
+        assert name in row, f"{name} is returned and not declared"
+    # download_url must now admit null for restricted files
+    assert "null" in row["download_url"]["type"], (
+        "download_url is null for a restricted file and the schema must say so"
+    )
+
+
 def test_a_crystal_density_check_reports_the_magnitude_not_just_a_verdict():
     """A 'valid' label without the discrepancy cannot be judged.
 
