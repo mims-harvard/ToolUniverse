@@ -294,6 +294,13 @@ class PheWebPheWASTool(BaseTool):
                 "beta": p.get("beta"),
                 "sebeta": p.get("sebeta"),
                 "af": p.get("af"),
+                # Case- and control-specific allele frequencies, where the
+                # instance reports them. UKB-TOPMed answers both on binary
+                # phenotypes; the per-group frequencies ARE the association
+                # signal and are not recoverable from the pooled `af`, yet
+                # every one was dropped.
+                "case_af": p.get("case_af"),
+                "control_af": p.get("control_af"),
                 "num_cases": p.get("num_cases"),
                 "num_controls": p.get("num_controls"),
                 # The n for a QUANTITATIVE trait. These PheWeb instances
@@ -307,6 +314,16 @@ class PheWebPheWASTool(BaseTool):
                 # instead of a frequency.
                 "ac": p.get("ac"),
                 "an": p.get("an"),
+                # The association test statistic and, for a QUANTITATIVE
+                # trait, the imputation quality r-squared. UKB-TOPMed reports
+                # `tstat`; BioBank Japan reports `r2` -- a p-value from a
+                # poorly-imputed variant (low r2) is unreliable, and it was
+                # dropped on every row.
+                "tstat": p.get("tstat"),
+                "r2": p.get("r2"),
+                # The instance's own phenotype code before harmonisation, for
+                # mapping back to the biobank's native coding (BioBank Japan).
+                "original_phenocode": p.get("original_phenocode"),
                 # What to cite, and the instance's own link for the
                 # association. BioBank Japan answers both on all 321 rows.
                 "citation": p.get("citation"),
