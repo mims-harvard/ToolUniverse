@@ -252,6 +252,13 @@
               "items": {
                 "type": "object",
                 "properties": {
+                  "title": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Image caption/title"
+                  },
                   "media_url": {
                     "type": [
                       "string",
@@ -276,6 +283,20 @@
                       "null"
                     ]
                   },
+                  "source": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Origin URL of the image (provenance/attribution)"
+                  },
+                  "agents": {
+                    "type": "array",
+                    "description": "Attribution agents (photographer, provider) required by the licence",
+                    "items": {
+                      "type": "object"
+                    }
+                  },
                   "description": {
                     "type": [
                       "string",
@@ -284,13 +305,30 @@
                   }
                 }
               },
-              "description": "Image data objects with URLs"
+              "description": "Image data objects with URLs and attribution"
             },
             "descriptions": {
               "type": "array",
               "items": {
                 "type": "object",
                 "properties": {
+                  "title": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Section title, e.g. 'Description', 'Distribution'"
+                  },
+                  "subject": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "EOL SPMInfoItems topic(s) of the text block, which tell one description from another"
+                  },
                   "text": {
                     "type": [
                       "string",
@@ -308,10 +346,22 @@
                       "string",
                       "null"
                     ]
+                  },
+                  "rights_holder": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "language": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
                   }
                 }
               },
-              "description": "Text descriptions from various sources"
+              "description": "Text descriptions from various sources, each with its topic (title/subject)"
             },
             "classifications": {
               "type": "array",
@@ -322,11 +372,25 @@
                     "type": "integer",
                     "description": "ID for EOL_get_hierarchy_entry"
                   },
+                  "scientific_name": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "The name this source assigns to the taxon"
+                  },
                   "source": {
                     "type": [
                       "string",
                       "null"
                     ]
+                  },
+                  "source_identifier": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "The source database's own id for the taxon (e.g. a Wikidata Q-number)"
                   },
                   "rank": {
                     "type": [
@@ -336,7 +400,7 @@
                   }
                 }
               },
-              "description": "Available taxonomy classifications (NCBI, GBIF, etc.)"
+              "description": "Available taxonomy classifications (NCBI, GBIF, etc.), each with the name that source uses"
             }
           },
           "not": {
