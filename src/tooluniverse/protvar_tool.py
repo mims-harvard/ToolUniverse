@@ -114,6 +114,12 @@ class ProtVarMapTool:
                 "codon_change": iso.get("codonChange"),
                 "protein_name": iso.get("proteinName"),
                 "cadd_score": gene.get("caddScore"),
+                # The Ensembl transcripts (ENST) / proteins (ENSP) / exons (ENSE)
+                # the variant falls on. ProtVar returns these per isoform and the
+                # wrapper dropped them; they are part of the "isoform mappings"
+                # the tool's description promises and the join to transcript-level
+                # resources. R175H in P04637 maps to six ENST/ENSP pairs.
+                "transcripts": iso.get("transcripts") or [],
             }
             am = iso.get("amScore")
             if am:

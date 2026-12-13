@@ -125,6 +125,33 @@
                   "null"
                 ]
               },
+              "transcripts": {
+                "type": "array",
+                "description": "Ensembl transcripts the variant falls on; each item carries enst (transcript), ensp (protein) and ense (exon) ids",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "enst": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "ensp": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "ense": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              },
               "alphamissense": {
                 "type": [
                   "object",
