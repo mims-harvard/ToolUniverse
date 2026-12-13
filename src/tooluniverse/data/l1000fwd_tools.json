@@ -2,7 +2,7 @@
   {
     "name": "L1000FWD_sig_search",
     "type": "L1000FWDTool",
-    "description": "Transcriptomic signature query against the LINCS L1000 Connectivity Map via the L1000FWD Fireworks REST API (maayanlab.cloud/L1000FWD). Accepts two gene sets representing transcriptional changes in a condition of interest: genes increasing and genes decreasing. Internally issues a POST to /sig_search to register the query, then fetches ranked hits from /result/topn/{result_id}. Each returned hit is an L1000 perturbation record containing sig_id, combined score, p-value, and q-value. mode='similar' retrieves perturbations that activate the same transcriptional programme (e.g. disease mimics); mode='opposite' retrieves perturbations that invert it, the classical computational drug-repurposing approach. No authentication required.",
+    "description": "Transcriptomic signature query against the LINCS L1000 Connectivity Map via the L1000FWD Fireworks REST API (maayanlab.cloud/L1000FWD). Accepts two gene sets representing transcriptional changes in a condition of interest: genes increasing and genes decreasing. Internally issues a POST to /sig_search to register the query, then fetches ranked hits from /result/topn/{result_id}. Each returned hit is an L1000 perturbation record containing sig_id, combined score, p-value, and q-value. mode='similar' retrieves perturbations that activate the same transcriptional programme (e.g. disease mimics); mode='opposite' retrieves perturbations that invert it, the classical computational drug-repurposing approach. The /result/topn endpoint only exposes the top-ranked signatures per direction (50 in practice), so an n_results above that returns the full top list with metadata.truncated=true rather than more hits; metadata also reports returned, available_in_direction and how many hits the opposite direction holds. No authentication required.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -33,7 +33,7 @@
           "minimum": 1,
           "maximum": 1000,
           "default": 10,
-          "description": "Number of top results to return (default 10)"
+          "description": "Number of top results to return (default 10). The /result/topn endpoint caps each direction at its top-ranked signatures (50 in practice); requesting more returns that full list and sets metadata.truncated=true."
         },
         "mode": {
           "type": "string",
