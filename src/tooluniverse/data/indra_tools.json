@@ -74,6 +74,13 @@
                   "object": {
                     "type": "string"
                   },
+                  "belief": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "description": "INDRA belief score: the aggregated confidence (0-1) that the statement is correct given all of its evidence, e.g. 0.85. The central field for weighing a literature-mined claim; dropped on every statement before this fix."
+                  },
                   "evidence": {
                     "type": "array"
                   },
@@ -83,6 +90,17 @@
                       "null"
                     ],
                     "description": "How many pieces of evidence are included for the statement, e.g. 1. INDRA statements can rest on hundreds; this says how many of them came back, which is the weight the caller can actually inspect."
+                  },
+                  "evidence_total": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "description": "The true number of evidences supporting this statement across all of INDRA (TP53's top Phosphorylation: 25846), not the <= ev_limit shown. Reads the response's evidence_counts[hash]; without it the cap on evidence_shown was undisclosed."
+                  },
+                  "source_counts": {
+                    "type": "object",
+                    "description": "Per-source (reader/database) evidence counts for the statement, zero-count sources removed, e.g. {'reach': 37, 'sparser': 17888}. The provenance needed to judge how the claim was assembled."
                   },
                   "members": {
                     "type": [
@@ -168,10 +186,26 @@
               ]
             },
             "total_evidence": {
-              "type": "integer"
+              "type": "integer",
+              "description": "Evidence items summed over the statements examined (the most-supported first). The exact agent total only when covers_all_statements is true; otherwise a lower bound."
             },
             "statements_returned": {
               "type": "integer"
+            },
+            "statements_counted": {
+              "type": "integer",
+              "description": "How many statements the total_evidence sum covers."
+            },
+            "covers_all_statements": {
+              "type": "boolean",
+              "description": "True only when total_evidence spans every statement for the agent (fewer statements came back than the probe limit). False means total_evidence is a lower bound; the old limit=1 query returned a single statement's evidence count as if it were the agent's total."
+            },
+            "note": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Present when covers_all_statements is false: states that total_evidence is partial and points to INDRA_get_statements."
             }
           }
         }
@@ -232,8 +266,19 @@
             "type": {
               "type": "string"
             },
+            "belief": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "INDRA belief score: the aggregated confidence (0-1) that the statement is correct given all of its evidence, e.g. 0.85. Dropped before this fix."
+            },
             "total_evidence": {
               "type": "integer"
+            },
+            "source_counts": {
+              "type": "object",
+              "description": "Per-source (reader/database) evidence counts for the statement, zero-count sources removed, e.g. {'reach': 37, 'sparser': 17888}."
             },
             "subject": {
               "type": "object"
