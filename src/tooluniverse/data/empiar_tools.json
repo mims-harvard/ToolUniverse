@@ -65,7 +65,7 @@
   {
     "type": "EMPIARTool",
     "name": "EMPIAR_get_entry",
-    "description": "Get detailed information about a specific EMPIAR entry including image sets, citations, cross-references to EMDB/PDB, dataset size, and principal investigator. Accepts EMPIAR accession (e.g., 'EMPIAR-10028' or '10028').",
+    "description": "Get detailed information about a specific EMPIAR entry including image sets (with voxel type), authors, citations, cross-references to EMDB/PDB/IDR/BioStudies, dataset size, version history, and principal investigator. Accepts EMPIAR accession (e.g., 'EMPIAR-10028' or '10028').",
     "parameter": {
       "type": "object",
       "properties": {
@@ -133,6 +133,48 @@
           "items": {"type": "string"},
           "description": "Related PDB structure IDs"
         },
+        "authors": {
+          "type": "array",
+          "description": "Dataset authors/depositors",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {"type": ["string", "null"]},
+              "author_orcid": {"type": ["string", "null"]}
+            }
+          }
+        },
+        "corresponding_author": {
+          "type": ["object", "null"],
+          "description": "Corresponding author (name, ORCID, organization, country)",
+          "properties": {
+            "first_name": {"type": ["string", "null"]},
+            "last_name": {"type": ["string", "null"]},
+            "author_orcid": {"type": ["string", "null"]},
+            "organization": {"type": ["string", "null"]},
+            "country": {"type": ["string", "null"]}
+          }
+        },
+        "empiar_references": {
+          "type": "array",
+          "description": "Cross-references to related EMPIAR entries"
+        },
+        "idr_references": {
+          "type": "array",
+          "description": "Cross-references to the Image Data Resource (IDR)"
+        },
+        "biostudies_references": {
+          "type": "array",
+          "description": "Cross-references to BioStudies"
+        },
+        "grant_references": {
+          "type": "array",
+          "description": "Funding/grant provenance"
+        },
+        "version_history": {
+          "type": "array",
+          "description": "Release/version history of the entry"
+        },
         "imagesets": {
           "type": "array",
           "description": "Image set details",
@@ -142,11 +184,14 @@
               "name": {"type": "string"},
               "category": {"type": "string"},
               "data_format": {"type": "string"},
+              "voxel_type": {"type": ["string", "null"], "description": "Voxel data type (e.g. '32 BIT FLOAT', 'SIGNED BYTE')"},
               "num_images_or_tilt_series": {"type": ["integer", "null"]},
               "pixel_width": {"type": ["number", "null"]},
               "pixel_height": {"type": ["number", "null"]},
               "image_width": {"type": ["string", "null"]},
               "image_height": {"type": ["string", "null"]},
+              "directory": {"type": ["string", "null"], "description": "Directory within the entry holding the files"},
+              "segmentations": {"type": "array", "description": "Accompanying segmentation records"},
               "details": {"type": ["string", "null"]}
             }
           }
@@ -158,8 +203,13 @@
             "type": "object",
             "properties": {
               "title": {"type": "string"},
+              "authors": {"type": "array", "description": "Citation authors (name, ORCID)"},
               "journal": {"type": ["string", "null"]},
               "year": {"type": ["string", "null"]},
+              "volume": {"type": ["string", "null"]},
+              "issue": {"type": ["string", "null"]},
+              "first_page": {"type": ["string", "null"]},
+              "last_page": {"type": ["string", "null"]},
               "doi": {"type": ["string", "null"]},
               "pubmedid": {"type": ["string", "null"]}
             }
@@ -173,6 +223,8 @@
             "properties": {
               "first_name": {"type": "string"},
               "last_name": {"type": "string"},
+              "author_orcid": {"type": ["string", "null"]},
+              "country": {"type": ["string", "null"]},
               "organization": {"type": ["string", "null"]}
             }
           }
