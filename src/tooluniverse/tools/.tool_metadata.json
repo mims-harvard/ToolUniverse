@@ -1133,7 +1133,7 @@
   "IntOGen_list_cancer_types": "bc1b8a041d29f270a82bf00263504b94",
   "IntOGen_list_cohorts": "ff3170e19cee3bf68fa2ad88a5c3e8f0",
   "InterMine_run_pathquery": "24292c29a5004b25b735be4fbd69b9aa",
-  "InterProScan_get_job_results": "d413bcb0a28d8bcfd09e090c662d9ced",
+  "InterProScan_get_job_results": "d64dbcdb37d6ca54167a6eadaad333b3",
   "InterProScan_get_job_status": "cc867b2514ddc6ea59efbbb0ae44edcc",
   "InterProScan_scan_sequence": "f1033ae73fbf369482fd6b29fd3dfe99",
   "InterPro_get_clan_members": "e44e3bc77d91587fdd2dc63f18982c3d",
