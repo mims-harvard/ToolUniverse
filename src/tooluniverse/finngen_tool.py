@@ -110,8 +110,10 @@ def _phenotype_row(record: dict) -> dict:
         "gc_lambda": record.get("gc_lambda"),
         "assoc_files": [f for f in (record.get("assoc_files") or []) if f],
     }
-    # Only the per-phenotype endpoint carries the previous release's counts.
-    for key in ("num_cases_prev", "num_controls_prev"):
+    # Only the per-phenotype endpoint carries the previous release's counts,
+    # including the previous number of genome-wide significant hits -- the
+    # sibling of num_gw_significant, which the list already carries.
+    for key in ("num_cases_prev", "num_controls_prev", "num_gw_significant_prev"):
         if key in record:
             row[key] = record.get(key)
     return row
@@ -300,7 +302,14 @@ class FinnGenTool(BaseTool):
                 "phenostring": row.get("phenostring"),
                 "category": row.get("category"),
                 "beta": row.get("beta"),
+                # The same association rows the phewas handler reads carry the
+                # standard error of beta and the association p-value. beta and
+                # mlogp were surfaced and these two were not, so a confidence
+                # interval could not be formed (sebeta) and a p that underflowed
+                # mlogp to its floor could not be distinguished (pval).
+                "sebeta": row.get("sebeta"),
                 "mlogp": row.get("mlogp"),
+                "pval": row.get("pval"),
                 "maf": row.get("maf"),
                 "maf_case": row.get("maf_case"),
                 "maf_control": row.get("maf_control"),
@@ -544,6 +553,11 @@ class FinnGenTool(BaseTool):
                             "maf": lv.get("maf"),
                             "posterior_probability": lv.get("prob"),
                             "credible_set": lv.get("cs"),
+                            # 1 when the credible set is low-purity: its variants
+                            # are in weak LD and the fine-mapped signal is not
+                            # well resolved, so the lead should be read with that
+                            # caveat rather than as a confident causal variant.
+                            "low_purity": lv.get("low_purity"),
                         }
                     )
                 credible_sets.append(
@@ -552,6 +566,17 @@ class FinnGenTool(BaseTool):
                         "chromosome": cs.get("chr"),
                         "start": cs.get("start"),
                         "end": cs.get("end"),
+                        # Which fine-mapping produced the credible set --
+                        # 'susie', 'finemap' or 'conditional'. A SuSiE set and a
+                        # conditional-analysis set are different objects, and the
+                        # caller could not tell them apart. n_signals is how many
+                        # independent signals the region holds and n_signals_prob
+                        # the probability FinnGen assigns that count; `variants`
+                        # is the full credible-set membership, not just the lead.
+                        "method": cs.get("type"),
+                        "n_signals": cs.get("n_signals"),
+                        "n_signals_prob": cs.get("n_signals_prob"),
+                        "variants": cs.get("variants"),
                         "lead_variants": parsed_leads,
                     }
                 )

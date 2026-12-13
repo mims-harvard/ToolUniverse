@@ -7498,11 +7498,21 @@ def test_a_finemapping_result_carries_the_association():
         "a region with no association row has to be distinguishable from one "
         "with no association"
     )
+    # The association row carries beta's standard error and the p-value in the
+    # same shape the phewas handler reads; beta and mlogp were surfaced and
+    # these two were not, so a confidence interval (sebeta) and an underflowed
+    # p (pval, beside mlogp) were unreachable from the fine-mapping tool.
+    assert 'row.get("sebeta")' in source and 'row.get("pval")' in source, (
+        "association_of surfaces beta/mlogp but dropped sebeta and pval, the "
+        "other half of the same statistic"
+    )
     schema = json.dumps(_config("FinnGen_get_variant_finemapping").get("return_schema"))
     for field in (
         '"phenostring"',
         '"mlogp"',
         '"beta"',
+        '"sebeta"',
+        '"pval"',
         '"n_case"',
         '"n_control"',
         '"path"',
@@ -7511,6 +7521,38 @@ def test_a_finemapping_result_carries_the_association():
             f"FinnGen_get_variant_finemapping returns {field} undeclared"
         )
     assert "not looked up" in schema
+
+
+def test_a_credible_set_carries_its_method_and_purity():
+    """FinnGen's /region answers each credible set with how it was fine-mapped.
+
+    `/api/region/<pheno>/<region>` returns credible sets whose `type` is the
+    fine-mapping algorithm -- 'susie', 'finemap' or 'conditional' -- together
+    with `n_signals`, `n_signals_prob` and the full `variants` membership, and
+    each lead variant carries `low_purity`, the flag that says the set's
+    variants are in weak LD and the signal is not well resolved. The wrapper
+    returned the interval and the lead variants and dropped all of it, so a
+    SuSiE credible set and a conditional-analysis one read alike and a
+    low-purity lead looked as confident as a clean one.
+    """
+    source = _source("finngen_tool.py")
+    assert 'cs.get("type")' in source, (
+        "the credible set's fine-mapping method was dropped; a SuSiE set and a "
+        "conditional-analysis set are different objects"
+    )
+    assert 'lv.get("low_purity")' in source, (
+        "low_purity distinguishes a well-resolved lead from a weak-LD one"
+    )
+    schema = json.dumps(_config("FinnGen_get_region_associations").get("return_schema"))
+    for field in ('"method"', '"n_signals"', '"low_purity"'):
+        assert field in schema, (
+            f"FinnGen_get_region_associations returns {field} undeclared"
+        )
+    # The per-phenotype lookup carries the previous release's gw-significant
+    # count beside its cases/controls; it was the one prev field left behind.
+    assert "num_gw_significant_prev" in source, (
+        "num_gw_significant_prev is a sibling of the prev counts already carried"
+    )
 
 
 def test_basic_gene_information_includes_the_disease():

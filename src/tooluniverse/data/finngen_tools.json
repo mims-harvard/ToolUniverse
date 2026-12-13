@@ -180,6 +180,13 @@
         "num_gw_significant": {
           "type": "integer"
         },
+        "num_gw_significant_prev": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Genome-wide significant hits in the previous release, where reported."
+        },
         "num_cases_prev": {
           "type": [
             "integer",
@@ -313,12 +320,26 @@
                 ],
                 "description": "Effect size on FinnGen's scale; the sign says which allele raises risk, e.g. -0.031."
               },
+              "sebeta": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Standard error of beta, e.g. 0.101. beta alone cannot give a confidence interval; this is the other half of it."
+              },
               "mlogp": {
                 "type": [
                   "number",
                   "null"
                 ],
                 "description": "-log10 of the association p-value, e.g. 7.39 for p of about 4e-8. This is the number that says whether the association is real, and it was unreachable."
+              },
+              "pval": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Association p-value, e.g. 0.0102. Reported beside mlogp so a p that has underflowed mlogp to its floor is still distinguishable."
               },
               "maf": {
                 "type": [
@@ -484,6 +505,34 @@
                   "null"
                 ]
               },
+              "method": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Which fine-mapping produced the credible set: 'susie', 'finemap' or 'conditional'. FinnGen's own key is `type`."
+              },
+              "n_signals": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "Number of independent association signals in the region."
+              },
+              "n_signals_prob": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Probability FinnGen assigns to that signal count."
+              },
+              "variants": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Full credible-set variant membership (not only the lead variants)."
+              },
               "lead_variants": {
                 "type": "array",
                 "items": {
@@ -543,6 +592,13 @@
                         "integer",
                         "null"
                       ]
+                    },
+                    "low_purity": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "description": "1 when the credible set is low-purity (variants in weak LD, signal not well resolved); 0 otherwise."
                     }
                   }
                 }
