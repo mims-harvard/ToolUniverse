@@ -1134,7 +1134,7 @@
   },
   {
     "name": "GBIF_parse_name",
-    "description": "Parse one or more scientific name strings into structured components using the GBIF name parser. Returns the canonical name (no authorship), genus, specific/infraspecific epithet, authorship, bracket (basionym) authorship, year and rank marker for each input. Useful for normalizing messy or authored names before matching. No taxonKey needed; this is pure string parsing. No API key required. Example: name='Panthera leo (Linnaeus, 1758)' -> canonicalName 'Panthera leo', genusOrAbove 'Panthera', specificEpithet 'leo', bracketAuthorship 'Linnaeus'.",
+    "description": "Parse one or more scientific name strings into structured components using the GBIF name parser. Returns the canonical name (no authorship), genus, specific/infraspecific epithet, authorship, bracket (basionym) authorship and year, the hybrid (notho) marker, and both the plain and marker-bearing canonical forms for each input. Useful for normalizing messy or authored names before matching. No taxonKey needed; this is pure string parsing. No API key required. Example: name='Panthera leo (Linnaeus, 1758)' -> canonicalName 'Panthera leo', genusOrAbove 'Panthera', specificEpithet 'leo', bracketAuthorship 'Linnaeus'.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -1261,6 +1261,27 @@
                   "null"
                 ],
                 "description": "True when GBIF could parse only part of the string. The result then looks like a clean parse and is not one."
+              },
+              "canonicalNameWithMarker": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The canonical name keeping the rank marker and hybrid sign, e.g. 'Quercus robur subsp. robur' or 'xAgropogon littoralis'. The plain canonicalName strips both, collapsing a subspecies onto its species."
+              },
+              "notho": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "For a hybrid (nothotaxon), which rank is the hybrid: GENERIC, SPECIFIC or INFRASPECIFIC. Null for non-hybrids; the only field stating a name is a hybrid once the 'x' sign is stripped from canonicalName."
+              },
+              "bracketYear": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Year of the ORIGINAL description for a recombined name, e.g. '1758' for 'Panthera leo (Linnaeus, 1758)'. For such names the plain 'year' field is null and the year lives here, beside bracketAuthorship."
               }
             }
           }
