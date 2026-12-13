@@ -396,7 +396,13 @@ class MetaboLightsRESTTool(BaseTool):
                 extracted_data = data
                 count = len(data)
 
-            # Apply client-side pagination for the study list (API ignores size/page)
+            # Apply client-side pagination for the study list (API ignores
+            # size/page). The /studies endpoint answers the full list of study
+            # accessions in one response -- 3,805 as of 2026-12 -- so without
+            # reporting the total a default call looked like "20 studies
+            # exist", not "20 of 3,805 shown". Expose the full count and the
+            # continuation so the truncation is visible.
+            pagination = None
             if tool_name == "metabolights_list_studies":
                 size = arguments.get("size", 20)
                 page = arguments.get("page", 0)
@@ -405,6 +411,15 @@ class MetaboLightsRESTTool(BaseTool):
                     start = page * size
                     extracted_data = extracted_data[start : start + size]
                     count = len(extracted_data)
+                    has_more = start + count < total
+                    pagination = {
+                        "total_count": total,
+                        "returned": count,
+                        "page": page,
+                        "size": size,
+                        "has_more": has_more,
+                        "next_page": page + 1 if has_more else None,
+                    }
 
             response_data = {
                 "status": "success",
@@ -414,6 +429,9 @@ class MetaboLightsRESTTool(BaseTool):
 
             if count is not None:
                 response_data["count"] = count
+
+            if pagination is not None:
+                response_data.update(pagination)
 
             return response_data
 
