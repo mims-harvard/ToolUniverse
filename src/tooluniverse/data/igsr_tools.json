@@ -383,6 +383,62 @@
                         }
                       }
                     }
+                  },
+                  "source": {
+                    "type": "array",
+                    "description": "The biobank/provider distributing the sample (e.g. Coriell), present on every sample; provenance needed to obtain the material",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "url": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "name": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "description": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  "synonyms": {
+                    "type": "array",
+                    "description": "Alternate identifiers for this sample in other catalogues (e.g. Simons 'S_English-1'), the join key to those datasets",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "related_samples": {
+                    "type": "array",
+                    "description": "Pedigree/relatedness IGSR records for the sample; which samples are not independent",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "related_sample_name": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "relationship": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "e.g. 'Second Order'"
+                        }
+                      }
+                    }
                   }
                 }
               }
@@ -509,6 +565,55 @@
                       "string",
                       "null"
                     ]
+                  },
+                  "alignment": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Sequencing behind the alignments, the same detail the population and sample searches embed per collection"
+                  },
+                  "sequence": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Sequencing behind the raw sequence"
+                  },
+                  "variants": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Sequencing behind the variant calls"
+                  },
+                  "data_reuse_policy": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Document governing reuse of the collection, as the population and sample handlers already return"
+                  },
+                  "publications": {
+                    "type": "array",
+                    "description": "The publications describing the collection (name + URL), how it is cited",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "url": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      }
+                    }
                   }
                 }
               }
