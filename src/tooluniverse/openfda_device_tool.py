@@ -345,6 +345,18 @@ class OpenFDADeviceTool(BaseTool):
                                 "device_evaluated_by_manufacturer"
                             ),
                             "device_availability": d.get("device_availability"),
+                            # The device identifier (UDI-DI) of the device on
+                            # the report. This is the key the GUDID / UDI
+                            # database is looked up on -- the sibling
+                            # OpenFDADevice_search_udi tool matches on exactly
+                            # this `primary_di` -- so a MAUDE row that named the
+                            # brand, model and manufacturer but not the UDI-DI
+                            # could not be joined to the device's registered
+                            # record. `udi_public` is the publishable form of
+                            # the same identifier. Present on every report that
+                            # carries a UDI (pacemaker reports measured live).
+                            "udi_di": d.get("udi_di"),
+                            "udi_public": d.get("udi_public"),
                             "expiration_date_of_device": d.get(
                                 "expiration_date_of_device"
                             ),
