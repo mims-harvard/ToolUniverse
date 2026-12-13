@@ -23,7 +23,14 @@ from .tool_registry import register_tool
 
 VDJDB_BASE_URL = "https://vdjdb.com/api"
 
-# Column name -> index mapping based on /api/database/meta
+# Column name -> index mapping based on /api/database/meta.
+# VDJdb now answers 22 columns per row (confirmed live against
+# /api/database/meta: numberOfColumns == 22). The six after vdjdb.score are
+# the record's experimental-validation and structural-support evidence --
+# the provenance that makes this a database of "experimentally verified"
+# antigen specificity -- and had been dropped from every search row because
+# this list stopped at vdjdb.score. They arrive as plain strings
+# ('True'/'false'/''), not JSON.
 COLUMN_NAMES = [
     "gene",
     "cdr3",
@@ -41,6 +48,12 @@ COLUMN_NAMES = [
     "meta",
     "cdr3fix",
     "vdjdb.score",
+    "TCR_hash",
+    "evidence.validation.same.study",
+    "evidence.validation.independent",
+    "evidence.structure.native",
+    "evidence.structure.contacts",
+    "evidence.structure.quality",
 ]
 
 # VDJdb's `species` column is an exact-match filter restricted to these 3

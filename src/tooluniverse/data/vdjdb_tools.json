@@ -170,6 +170,48 @@
                   "null"
                 ],
                 "description": "Identifier linking an alpha chain to its beta chain, e.g. '0'. Without it a paired TCR cannot be reassembled from two rows."
+              },
+              "TCR_hash": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "VDJdb's deduplication hash for the TCR (may be empty). Two rows with the same hash are the same clonotype recorded more than once."
+              },
+              "evidence.validation.same.study": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Whether the specificity was validated a second time within the same study, e.g. 'True'. Part of the experimental evidence this curated database exists to carry."
+              },
+              "evidence.validation.independent": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Whether the specificity was validated by an independent study, e.g. 'True'. Independent confirmation is stronger evidence than same-study replication."
+              },
+              "evidence.structure.native": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Whether a native (experimental) TCR-pMHC structure supports this specificity, e.g. 'false'."
+              },
+              "evidence.structure.contacts": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Whether a structural model with resolved TCR-pMHC contacts supports this specificity, e.g. 'false'."
+              },
+              "evidence.structure.quality": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Whether a good-quality structural model supports this specificity, e.g. 'false'."
               }
             }
           }
@@ -383,6 +425,48 @@
                   "null"
                 ],
                 "description": "Identifier linking an alpha chain to its beta chain, e.g. '0'. Without it a paired TCR cannot be reassembled from two rows."
+              },
+              "TCR_hash": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "VDJdb's deduplication hash for the TCR (may be empty). Two rows with the same hash are the same clonotype recorded more than once."
+              },
+              "evidence.validation.same.study": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Whether the specificity was validated a second time within the same study, e.g. 'True'. Part of the experimental evidence this curated database exists to carry."
+              },
+              "evidence.validation.independent": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Whether the specificity was validated by an independent study, e.g. 'True'. Independent confirmation is stronger evidence than same-study replication."
+              },
+              "evidence.structure.native": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Whether a native (experimental) TCR-pMHC structure supports this specificity, e.g. 'false'."
+              },
+              "evidence.structure.contacts": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Whether a structural model with resolved TCR-pMHC contacts supports this specificity, e.g. 'false'."
+              },
+              "evidence.structure.quality": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Whether a good-quality structural model supports this specificity, e.g. 'false'."
               }
             }
           }
