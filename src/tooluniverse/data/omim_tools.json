@@ -113,8 +113,8 @@
         },
         "include": {
           "type": "string",
-          "description": "Data sections to include (default: text,clinicalSynopsis,geneMap)",
-          "default": "text,clinicalSynopsis,geneMap"
+          "description": "Data sections to include (default: text,clinicalSynopsis,geneMap,allelicVariantList,referenceList,externalLinks). Pass a narrower comma-separated list to shrink the response, or 'all' for every section including edit history and contributors.",
+          "default": "text,clinicalSynopsis,geneMap,allelicVariantList,referenceList,externalLinks"
         }
       },
       "required": [
@@ -141,6 +141,34 @@
             "textSectionList": {
               "type": "array",
               "description": "Text sections with descriptions"
+            },
+            "referenceList": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "description": "The entry's bibliography: each item is {reference: {referenceNumber, authors, title, source, pubmedID, ...}}. The text sections cite these by referenceNumber. Measured 301 references on cystic fibrosis (219700) and 289 on CFTR (602421). Requested by default; was dropped before because the default include did not ask for it."
+            },
+            "allelicVariantList": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "description": "Curated allelic variants (named pathogenic mutations) for a gene entry: each item is {allelicVariant: {number, status, name, mutations, dbSnps, clinvarAccessions, text, ...}}. Null on phenotype entries that have no gene-level variant list. Measured 138 on CFTR (602421), 3 on BRAF (164730). This is the molecular-genetics detail the description promises."
+            },
+            "externalLinks": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "description": "Cross-references to other resources keyed by source, e.g. {uniProtIDs, orphanetDiseases, snomedctIDs, geneticsHomeReferenceIDs, nbkIDs (GeneReviews), ...}. How this OMIM entry maps to UniProt, Orphanet, SNOMED CT and GeneReviews."
+            },
+            "phenotypeMapList": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "description": "Phenotypes mapped to this entry (returned by the geneMap include for phenotype/gene entries): each item carries the phenotype name, its MIM number, the mapping key and inheritance."
             },
             "geneMap": {
               "type": [
