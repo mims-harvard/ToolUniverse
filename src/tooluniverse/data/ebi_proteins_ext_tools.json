@@ -219,6 +219,20 @@
                   "position_end": {
                     "type": "string"
                   },
+                  "peptide": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "The observed peptide sequence the modification sits on"
+                  },
+                  "unique": {
+                    "type": [
+                      "boolean",
+                      "null"
+                    ],
+                    "description": "Whether the peptide maps uniquely to this protein"
+                  },
                   "description": {
                     "type": "null"
                   },
