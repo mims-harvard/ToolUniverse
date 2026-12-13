@@ -58,6 +58,14 @@ def _publication_count(edge: Dict[str, Any]) -> int:
     return 0
 
 
+def _edge_attribute(edge: Dict[str, Any], type_id: str) -> Any:
+    """Return the value of one Biolink edge attribute by its type id."""
+    for attribute in edge.get("attributes") or []:
+        if attribute.get("attribute_type_id") == type_id:
+            return attribute.get("value")
+    return None
+
+
 @register_tool("NCATSTranslatorTool")
 class NCATSTranslatorTool(BaseTool):
     """
@@ -242,6 +250,16 @@ class NCATSTranslatorTool(BaseTool):
 
             sources = set()
             publications = 0
+            # Per-edge facets. A "treats" query returns a mix of curated
+            # assertions and logical/statistical inferences, and some edges
+            # say the chemical is actually APPROVED for the condition while
+            # others are only associated with it. The old row reported score,
+            # source and a publication count alone, so an FDA-approved
+            # treatment was indistinguishable from an inferred association.
+            predicates = set()
+            knowledge_levels = set()
+            approval_statuses = set()
+            research_phases = set()
             for analysis in analyses:
                 for edge_ids in (analysis.get("edge_bindings") or {}).values():
                     for edge_binding in edge_ids:
@@ -250,6 +268,24 @@ class NCATSTranslatorTool(BaseTool):
                         if primary:
                             sources.add(primary)
                         publications += _publication_count(kg_edge)
+                        predicate_value = kg_edge.get("predicate")
+                        if predicate_value:
+                            predicates.add(predicate_value)
+                        knowledge_level = _edge_attribute(
+                            kg_edge, "biolink:knowledge_level"
+                        )
+                        if knowledge_level:
+                            knowledge_levels.add(knowledge_level)
+                        approval_status = _edge_attribute(
+                            kg_edge, "biolink:clinical_approval_status"
+                        )
+                        if approval_status:
+                            approval_statuses.add(approval_status)
+                        research_phase = _edge_attribute(
+                            kg_edge, "biolink:max_research_phase"
+                        )
+                        if research_phase:
+                            research_phases.add(research_phase)
 
             rows.append(
                 {
@@ -259,6 +295,10 @@ class NCATSTranslatorTool(BaseTool):
                     "score": score,
                     "knowledge_sources": sorted(sources),
                     "publication_count": publications,
+                    "predicates": sorted(predicates),
+                    "knowledge_levels": sorted(knowledge_levels),
+                    "clinical_approval_status": sorted(approval_statuses),
+                    "max_research_phase": sorted(research_phases),
                 }
             )
 
@@ -292,7 +332,10 @@ class NCATSTranslatorTool(BaseTool):
                 "returned": len(rows),
                 "note": "Aggregated across Translator knowledge providers via "
                 "the Aragorn reasoner; knowledge_sources lists the primary "
-                "infores id backing each association.",
+                "infores id backing each association. knowledge_levels and "
+                "clinical_approval_status distinguish a curated/approved "
+                "treatment from an inferred or literature-co-occurrence "
+                "association.",
                 "source": "NCATS Biomedical Data Translator (Aragorn)",
             },
         }
