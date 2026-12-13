@@ -104,6 +104,13 @@
                       "null"
                     ]
                   },
+                  "probability": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "description": "Foldseek match probability (0-1)."
+                  },
                   "query_start": {
                     "type": [
                       "integer",
@@ -133,6 +140,69 @@
                       "integer",
                       "null"
                     ]
+                  },
+                  "query_length": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "description": "Length of the query structure."
+                  },
+                  "target_length": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "description": "Length of the target structure."
+                  },
+                  "mismatches": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "description": "Number of mismatched positions in the alignment."
+                  },
+                  "gaps_opened": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "description": "Number of gaps opened in the alignment."
+                  },
+                  "query_alignment": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Aligned residues of the query."
+                  },
+                  "target_alignment": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Aligned residues of the target."
+                  },
+                  "target_sequence": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Full amino-acid sequence of the target."
+                  },
+                  "taxonomy_id": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "NCBI taxonomy id of the target organism."
+                  },
+                  "taxonomy_name": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Name of the target organism."
                   },
                   "target_description": {
                     "type": [
@@ -271,7 +341,29 @@
                       "number",
                       "null"
                     ]
-                  }
+                  },
+                  "probability": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "description": "Foldseek match probability (0-1)."
+                  },
+                  "query_start": {"type": ["integer", "null"]},
+                  "query_end": {"type": ["integer", "null"]},
+                  "target_start": {"type": ["integer", "null"]},
+                  "target_end": {"type": ["integer", "null"]},
+                  "alignment_length": {"type": ["integer", "null"]},
+                  "query_length": {"type": ["integer", "null"]},
+                  "target_length": {"type": ["integer", "null"]},
+                  "mismatches": {"type": ["integer", "null"]},
+                  "gaps_opened": {"type": ["integer", "null"]},
+                  "query_alignment": {"type": ["string", "null"]},
+                  "target_alignment": {"type": ["string", "null"]},
+                  "target_sequence": {"type": ["string", "null"]},
+                  "taxonomy_id": {"type": ["string", "null"]},
+                  "taxonomy_name": {"type": ["string", "null"]},
+                  "target_description": {"type": ["string", "null"]}
                 }
               }
             },
