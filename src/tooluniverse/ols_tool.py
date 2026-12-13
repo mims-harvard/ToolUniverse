@@ -374,6 +374,27 @@ class DetailedTermInfo(TermInfo):
             "From annotation.has_alternative_id."
         ),
     )
+    # The mirror of alternative_ids. When a term is obsolete, OLS answers the
+    # term that supersedes it in `term_replaced_by` (EFO:0000270 obsolete_asthma
+    # -> MONDO_0004979), and the record carried only is_obsolete: a caller
+    # holding an obsolete id was told the term is dead and not what to use
+    # instead -- the one fact that question is asked for.
+    term_replaced_by: Optional[str] = Field(
+        None,
+        description=(
+            "For an obsolete term, the IRI of the term that replaces it. "
+            "Null when the term is current or no replacement is recorded."
+        ),
+    )
+
+    @field_validator("term_replaced_by", mode="before")
+    @classmethod
+    def _replacement_first_string(cls, value):
+        """OLS answers a single IRI; take the first if a version ever lists."""
+        if isinstance(value, list):
+            value = value[0] if value else None
+        return str(value) if value is not None else None
+
     synonym_scopes: Optional[List[Dict[str, Any]]] = Field(
         None,
         description=(
