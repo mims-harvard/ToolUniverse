@@ -78,8 +78,44 @@ class MutalyzerTool(BaseTool):
 
         url = f"{MUTALYZER_BASE}/normalize/{variant}"
         resp = requests.get(url, timeout=self.timeout)
-        resp.raise_for_status()
-        data = resp.json()
+
+        # Mutalyzer answers an invalid or non-retrievable description with
+        # HTTP 422 and a `custom` body carrying the specific diagnostics
+        # (ESYNTAXUEOF "Unexpected end of input", ERETR "could not be
+        # retrieved; invalid reference", ...). resp.raise_for_status() would
+        # reduce that to an opaque "422 Client Error", dropping the very
+        # validation result this tool exists to report. Surface the codes and
+        # details instead. (The old success-path `custom.errors` read was dead
+        # code: a 200 response never carries a `custom` key.)
+        try:
+            data = resp.json()
+        except ValueError:
+            resp.raise_for_status()
+            raise
+        if resp.status_code >= 400:
+            custom = data.get("custom") if isinstance(data, dict) else None
+            raw_errors = custom.get("errors", []) if isinstance(custom, dict) else []
+            error_details = [
+                {"code": e.get("code"), "details": e.get("details")}
+                for e in raw_errors
+                if isinstance(e, dict)
+            ]
+            if error_details:
+                return {
+                    "status": "error",
+                    "error": (
+                        data.get("message")
+                        if isinstance(data, dict) and data.get("message")
+                        else "Mutalyzer rejected the variant description"
+                    ),
+                    "error_details": error_details,
+                    "metadata": {
+                        "source": "Mutalyzer",
+                        "api_version": "3",
+                        "query_variant": variant,
+                    },
+                }
+            resp.raise_for_status()
 
         result = {
             "input_description": data.get("input_description"),
@@ -102,14 +138,7 @@ class MutalyzerTool(BaseTool):
         if rna:
             result["rna_description"] = rna.get("description")
 
-        # Extract errors and infos
-        custom = data.get("custom", {})
-        errors = custom.get("errors", []) if isinstance(custom, dict) else []
-        if errors:
-            result["errors"] = [
-                {"code": e.get("code"), "details": e.get("details")} for e in errors
-            ]
-
+        # Notices (not errors) raised during normalisation.
         infos = data.get("infos", [])
         if infos:
             result["infos"] = infos
