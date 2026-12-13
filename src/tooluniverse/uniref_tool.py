@@ -135,6 +135,16 @@ class UniRefTool(BaseTool):
             "sequence_length": rep.get("sequenceLength"),
             "protein_name": rep.get("proteinName"),
             "accessions": rep.get("accessions", []),
+            # The same-sequence ids at the other identity thresholds, which
+            # every row of `members` carries through `_member`. The
+            # representative is the sequence the cluster is named for and is
+            # NOT repeated in the members list (UniRef90_P05067 lists 253
+            # members beside a 254th that is the representative), so without
+            # these its UniRef50/UniRef100/UniParc join keys had no path to
+            # the caller at all.
+            "uniref50_id": rep.get("uniref50Id"),
+            "uniref100_id": rep.get("uniref100Id"),
+            "uniparc_id": rep.get("uniparcId"),
         }
 
         # Sequence info
