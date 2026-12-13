@@ -424,6 +424,13 @@
                         ],
                         "description": "The treatment that distinguishes this dataset from its siblings in the same experiment, e.g. 'ETOH' or 'E2'. This is what makes two rows of one GEO series different measurements rather than duplicates."
                       },
+                      "target_modification": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "The modified state of the target protein itself, the target-side counterpart of biotype_modification. For ESR1 it carries the endocrine-resistance mutation ('Y537S', 'Y537C', 'Y537N', 'D538G') or phospho-state ('pS118', 'P118'); null when the native unmodified factor was assayed. Two datasets that share experiment, cell line and biotype_modification are still different measurements when this differs, so a listing that dropped it merged mutant and wild-type ESR1 datasets."
+                      },
                       "source": {
                         "type": [
                           "string",
