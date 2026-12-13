@@ -202,10 +202,22 @@ class EnsemblSequenceTool(BaseTool):
             seq, max_length, sequence_offset
         )
 
+        # The id endpoint answers the feature's `version`; the returned `id` is
+        # the unversioned stable id, so without the version the exact versioned
+        # accession (e.g. ENSP00000269305.4) -- which is what pins a sequence to
+        # a specific Ensembl release -- could not be recovered from the output.
+        resolved_id = data.get("id", ensembl_id)
+        version = data.get("version")
+        versioned_id = (
+            f"{resolved_id}.{version}" if version is not None else resolved_id
+        )
+
         return {
             "status": "success",
             "data": {
-                "ensembl_id": data.get("id", ensembl_id),
+                "ensembl_id": resolved_id,
+                "version": version,
+                "versioned_id": versioned_id,
                 "molecule": molecule,
                 "description": data.get("desc"),
                 **pagination,

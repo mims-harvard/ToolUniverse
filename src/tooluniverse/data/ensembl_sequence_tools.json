@@ -179,6 +179,14 @@
                             "type": "string",
                             "description": "Ensembl stable ID"
                         },
+                        "version": {
+                            "type": ["integer", "null"],
+                            "description": "Version number of the feature's sequence (the suffix of the versioned accession)"
+                        },
+                        "versioned_id": {
+                            "type": ["string", "null"],
+                            "description": "Versioned stable accession (ensembl_id.version), which pins the sequence to a specific Ensembl release"
+                        },
                         "molecule": {
                             "type": ["string", "null"],
                             "description": "Molecule type (protein or dna)"
