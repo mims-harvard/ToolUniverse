@@ -87,8 +87,6 @@ class EpiGraphDBTool(BaseRESTTool):
             return self._get_drugs_risk_factors(arguments)
         elif op == "gwas_efo":
             return self._get_gwas_efo(arguments)
-        elif op == "disease_efo":
-            return self._get_disease_efo(arguments)
         elif op == "gene_search":
             return self._search_gene(arguments)
         elif op == "gene_drugs":
@@ -651,53 +649,6 @@ class EpiGraphDBTool(BaseRESTTool):
                 "trait": trait,
                 "source": "EpiGraphDB",
                 "description": "Maps GWAS trait names to EFO ontology terms for standardization",
-            },
-        }
-
-    def _get_disease_efo(self, arguments: dict) -> dict:
-        """Map a disease label to EFO terms and associated GWAS studies."""
-        disease = arguments.get("disease", "").strip()
-        if not disease:
-            return {
-                "status": "error",
-                "error": "disease parameter is required (e.g., 'type 2 diabetes', 'breast cancer')",
-            }
-
-        params = {
-            "disease_label": disease,
-            "mode": "table",
-        }
-
-        url = f"{EPIGRAPHDB_BASE}/ontology/disease-efo"
-        resp = requests.get(url, params=params, timeout=self.timeout)
-        resp.raise_for_status()
-        data = resp.json()
-
-        results = data.get("results", [])
-        mappings = []
-        for r in results[:20]:
-            efo = r.get("efo", {})
-            gwas = r.get("gwas", {})
-            mappings.append(
-                {
-                    "efo_id": efo.get("id"),
-                    "efo_label": efo.get("value"),
-                    "gwas_id": gwas.get("id"),
-                    "gwas_trait": gwas.get("trait"),
-                    "score": r.get("r", {}).get("score"),
-                }
-            )
-
-        return {
-            "status": "success",
-            "data": {
-                "disease_efo_mappings": mappings,
-                "total_count": len(results),
-            },
-            "metadata": {
-                "disease": disease,
-                "source": "EpiGraphDB",
-                "description": "Maps disease labels to EFO terms and OpenGWAS studies",
             },
         }
 
