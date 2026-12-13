@@ -686,18 +686,40 @@ class USDAPlantsCharacteristicsTool(_USDAPlantsBase):
                 "name": c.get("PlantCharacteristicName"),
                 "value": c.get("PlantCharacteristicValue"),
                 "category": c.get("PlantCharacteristicCategory"),
+                # Which cultivar/synonym this value was recorded for. USDA
+                # enters characteristics per cultivar for crop and forage
+                # species, so the same characteristic name recurs many times
+                # with different values: tall fescue (FEAR3) answers 2001
+                # rows, "Bloom Period" 25 times across 25 cultivars. Dropping
+                # CultivarName left those as contradictory, indistinguishable
+                # duplicates -- the per-row qualifier is what makes them
+                # readable. SynonymName does the same for a value recorded
+                # under a synonymised name.
+                "cultivar_name": c.get("CultivarName"),
+                "synonym_name": c.get("SynonymName"),
             }
             for c in chars
             if isinstance(c, dict)
         ]
+        cultivars = sorted(
+            {r["cultivar_name"] for r in results if r["cultivar_name"]}
+        )
+        metadata = {
+            "total_results": len(results),
+            "query_symbol": symbol,
+            "plant_id": profile["Id"],
+            "plant": _plant_identity(profile, symbol),
+            "source": "USDA PLANTS",
+        }
+        if cultivars:
+            metadata["cultivars"] = cultivars
+            metadata["note"] = (
+                "Characteristics are recorded per cultivar for this plant; the "
+                "same characteristic name recurs with a different value per "
+                "cultivar. Use 'cultivar_name' on each row to tell them apart."
+            )
         return {
             "status": "success",
             "data": results,
-            "metadata": {
-                "total_results": len(results),
-                "query_symbol": symbol,
-                "plant_id": profile["Id"],
-                "plant": _plant_identity(profile, symbol),
-                "source": "USDA PLANTS",
-            },
+            "metadata": metadata,
         }
