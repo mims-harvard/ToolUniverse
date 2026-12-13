@@ -44,6 +44,28 @@
               "name": {
                 "type": "string"
               },
+              "type": {
+                "type": "string",
+                "description": "Resource kind (e.g. 'dataset', 'chart', 'map', 'filter', 'story'). Only 'dataset' is directly queryable by cdc_data_get_dataset / cdc_data_aggregate."
+              },
+              "attribution": {
+                "type": "string",
+                "description": "Source/attribution of the dataset (e.g. 'NCHS/DVS')."
+              },
+              "column_field_names": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "SoQL field names of the dataset's columns (e.g. 'data_as_of'). These, not the display names in 'columns', are what cdc_data_aggregate's $select/$where/$group and cdc_data_get_dataset use."
+              },
+              "column_datatypes": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Datatype of each column, positionally aligned with column_field_names (e.g. 'Number', 'Text', 'Calendar date')."
+              },
               "assetType": {
                 "type": "string"
               },

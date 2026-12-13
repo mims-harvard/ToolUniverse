@@ -153,6 +153,21 @@ class CDCRESTTool(BaseTool):
                     "data_updated_at": resource.get("data_updated_at"),
                     "download_count": resource.get("download_count"),
                     "columns": resource.get("columns_name"),
+                    # `columns` are display labels ("Data As Of"); they cannot be
+                    # used in a SoQL $select/$where/$group. The queryable field
+                    # names ("data_as_of") the sibling cdc_data_get_dataset /
+                    # cdc_data_aggregate tools need are columns_field_name, and
+                    # the per-column datatypes say which are numeric for
+                    # aggregation -- both were dropped, so a discovered dataset
+                    # could not actually be queried from this result.
+                    "column_field_names": resource.get("columns_field_name"),
+                    "column_datatypes": resource.get("columns_datatype"),
+                    # `type` distinguishes a queryable tabular dataset from a
+                    # chart/map/story/filtered view; `provenance` (official vs
+                    # community) and `attribution` are the dataset's source.
+                    "type": resource.get("type"),
+                    "provenance": resource.get("provenance"),
+                    "attribution": resource.get("attribution"),
                     "link": hit.get("permalink") or hit.get("link"),
                 }
             )
