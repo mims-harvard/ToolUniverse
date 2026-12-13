@@ -61,7 +61,7 @@
                                 },
                                 "mappings": {
                                     "type": "array",
-                                    "description": "List of mapped terms with database prefix, CURIE identifier, label, distance, and mapping source",
+                                    "description": "List of mapped terms with target database prefix, CURIE identifier, label, mapping distance, and the source ontology prefixes the mapping was derived from",
                                     "items": {
                                         "type": "object",
                                         "properties": {
@@ -69,7 +69,11 @@
                                             "label": {"type": ["string", "null"]},
                                             "prefix": {"type": "string"},
                                             "distance": {"type": "integer"},
-                                            "source_type": {"type": ["string", "null"]}
+                                            "source_prefixes": {
+                                                "type": "array",
+                                                "items": {"type": "string"},
+                                                "description": "Ontology prefixes the mapping was derived from (OxO sourcePrefixes)"
+                                            }
                                         }
                                     }
                                 }
@@ -150,8 +154,25 @@
                                         "type": "object",
                                         "properties": {
                                             "query_id": {"type": "string"},
+                                            "query_label": {"type": ["string", "null"], "description": "Human-readable label for the queried term"},
                                             "mappings_count": {"type": "integer"},
-                                            "mappings": {"type": "array"}
+                                            "mappings": {
+                                                "type": "array",
+                                                "items": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "curie": {"type": "string"},
+                                                        "label": {"type": ["string", "null"]},
+                                                        "prefix": {"type": "string"},
+                                                        "distance": {"type": "integer"},
+                                                        "source_prefixes": {
+                                                            "type": "array",
+                                                            "items": {"type": "string"},
+                                                            "description": "Ontology prefixes the mapping was derived from (OxO sourcePrefixes)"
+                                                        }
+                                                    }
+                                                }
+                                            }
                                         }
                                     }
                                 }

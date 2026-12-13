@@ -160,6 +160,24 @@
                   "consumer_name": {
                     "type": "string"
                   },
+                  "icd10cm": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "description": "Structured ICD-10-CM crosswalk targets, each {code, name} (e.g. {\"code\": \"J45.909\", \"name\": \"Unspecified asthma, uncomplicated\"}), so the mapped code can be read without a second lookup.",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  },
                   "icd10cm_codes": {
                     "type": [
                       "string",
@@ -171,6 +189,13 @@
                       "string",
                       "null"
                     ]
+                  },
+                  "term_icd9_text": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "ICD-9 descriptor for term_icd9_code."
                   }
                 }
               }
@@ -294,7 +319,7 @@
   },
   {
     "name": "HCPCS_search",
-    "description": "US procedure and durable-medical-equipment billing code autocomplete via the NLM Clinical Table Search Service (HCPCS Level II). Given a partial or full description, returns matching HCPCS codes with their official short description. Use for billing/coding lookups (e.g. wheelchairs, ambulance services, supplies) not covered by CPT. No API key required.",
+    "description": "US procedure and durable-medical-equipment billing code autocomplete via the NLM Clinical Table Search Service (HCPCS Level II). Given a partial or full description, returns matching HCPCS codes with their short descriptor, the official full descriptor (long_desc), and an obsolete flag. Use for billing/coding lookups (e.g. wheelchairs, ambulance services, supplies) not covered by CPT. No API key required.",
     "type": "ClinicalTablesTool",
     "parameter": {
       "type": "object",
@@ -338,7 +363,21 @@
                   },
                   "display": {
                     "type": "string",
-                    "description": "Official short description."
+                    "description": "Abbreviated short descriptor."
+                  },
+                  "long_desc": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Official full HCPCS descriptor, which disambiguates the abbreviated display."
+                  },
+                  "obsolete": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Upstream string flag ('true'/'false') for whether the code is obsolete and no longer valid for billing."
                   }
                 }
               }

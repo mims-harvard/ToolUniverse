@@ -295,6 +295,125 @@
             "job_id": {
               "type": "string"
             },
+            "domains": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "accession": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": [
+                      "null",
+                      "string"
+                    ]
+                  },
+                  "database": {
+                    "type": "string"
+                  },
+                  "interpro_accession": {
+                    "type": "string"
+                  },
+                  "interpro_name": {
+                    "type": "string"
+                  },
+                  "interpro_type": {
+                    "type": "string"
+                  },
+                  "locations": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "start": {
+                          "type": [
+                            "integer",
+                            "number"
+                          ]
+                        },
+                        "end": {
+                          "type": [
+                            "integer",
+                            "number"
+                          ]
+                        },
+                        "score": {
+                          "type": [
+                            "null",
+                            "number"
+                          ]
+                        },
+                        "evalue": {
+                          "type": [
+                            "null",
+                            "number"
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "domain_count": {
+              "type": [
+                "integer",
+                "number"
+              ]
+            },
+            "go_annotations": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "category": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "pathways": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "database": {
+                    "type": "string"
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "sequence_length": {
+              "type": "null"
+            }
+          },
+          "required": [
+            "job_id",
+            "domains"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "job_id": {
+              "type": "string"
+            },
             "job_status": {
               "type": "string"
             },
@@ -303,7 +422,8 @@
             }
           },
           "required": [
-            "job_id"
+            "job_id",
+            "message"
           ]
         },
         {

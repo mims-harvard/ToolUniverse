@@ -97,6 +97,13 @@
                   "null"
                 ]
               },
+              "cell_reporter_status": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Whether the Cre reporter labelled this cell, e.g. 'positive' or 'negative'. Populated on every mouse specimen; pairs the transgenic line with the cell it actually tagged"
+              },
               "brain_structure": {
                 "type": [
                   "string",
@@ -185,6 +192,20 @@
                 ],
                 "description": "Allen structure id"
               },
+              "structure_parent_acronym": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Acronym of the parent brain region of the specific structure, e.g. 'VISpm' for 'VISpm2/3'; rolls a specimen up to its broad area"
+              },
+              "structure_parent_id": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "Allen structure id of the parent region"
+              },
               "hemisphere": {
                 "type": [
                   "string",
@@ -219,13 +240,12 @@
                     ],
                     "description": "z"
                   },
-                  "normalized": {
+                  "normalized_depth": {
                     "type": [
                       "number",
-                      "string",
                       "null"
                     ],
-                    "description": "Normalized position where given"
+                    "description": "Fractional cortical depth of the soma (0 = pia, 1 = white matter). Previously read under a key the API does not send, so it reached the caller as null on every specimen that had one"
                   }
                 },
                 "description": "Position in the common coordinate framework. Per cell for mouse; coarser for human, where it identifies the tissue block rather than the individual cell"
@@ -299,6 +319,50 @@
                   "null"
                 ],
                 "description": "Kind of morphological reconstruction, where one exists"
+              },
+              "morphology": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "number_bifurcations": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "description": "Number of dendritic branch points in the reconstruction"
+                  },
+                  "number_stems": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "description": "Number of primary dendrites leaving the soma"
+                  },
+                  "max_euclidean_distance": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "description": "Farthest straight-line reach of the arbor from the soma, in microns"
+                  },
+                  "average_contraction": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "description": "Mean ratio of straight-line to path distance along branches (how straight the dendrites run)"
+                  },
+                  "average_parent_daughter_ratio": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "description": "Mean ratio of daughter to parent branch diameter at bifurcations"
+                  }
+                },
+                "description": "Quantitative morphometrics of the reconstruction; null as a block where the cell has no reconstruction. The tool is named for morphology specimens but previously returned only whether a reconstruction existed, not what it measured"
               },
               "model_counts": {
                 "type": [

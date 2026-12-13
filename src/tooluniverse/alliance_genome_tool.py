@@ -788,6 +788,12 @@ class AllianceGenomeTool(BaseTool):
                 "diseases": [
                     d for d in (r.get("diseases") or []) if isinstance(d, str)
                 ],
+                # Alliance carries two descriptions per hit. geneDescription is
+                # the curated NCBI-style human summary (present on ~7/10 rows);
+                # automatedGeneDescription is the machine-generated one. They are
+                # distinct, so surface both -- dropping the curated one lost the
+                # human-written summary for most hits.
+                "curated_description": r.get("geneDescription"),
                 "automated_description": r.get("automatedGeneDescription"),
                 "synonyms": [
                     x for x in (r.get("synonyms") or []) if isinstance(x, str)
