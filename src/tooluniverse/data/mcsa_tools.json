@@ -355,6 +355,13 @@
                     ],
                     "description": "True when text was cut at that cap"
                   },
+                  "components_summary": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Plain-language roll-up of the elementary step types in the mechanism, distinct from text and step_count"
+                  },
                   "step_count": {
                     "type": [
                       "integer",
