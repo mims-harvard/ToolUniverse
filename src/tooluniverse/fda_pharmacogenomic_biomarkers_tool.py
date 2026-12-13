@@ -160,6 +160,21 @@ class FDAPharmacogenomicBiomarkersTool(BaseTool):
                             ):  # Store unmapped columns if header is not empty
                                 record[clean_header] = cell_text
 
+                            # Each Drug cell hyperlinks to that drug's
+                            # Drugs@FDA record; the text-only extraction dropped
+                            # the href, losing the pointer to the actual
+                            # labeling document (the table is of biomarkers *in
+                            # drug labeling*). Surface the link and the FDA
+                            # application number parsed from it.
+                            if key == "Drug":
+                                anchor = cell.find("a")
+                                href = anchor.get("href") if anchor else None
+                                if href:
+                                    record["DrugLabelingURL"] = href
+                                    appl = re.search(r"varApplNo=(\d+)", href)
+                                    if appl:
+                                        record["ApplicationNumber"] = appl.group(1)
+
                     if record.get("Drug"):  # Only add valid records
                         records.append(record)
 
