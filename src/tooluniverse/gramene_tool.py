@@ -86,13 +86,16 @@ class GrameneTool(BaseTool):
             }
         return data
 
-    @staticmethod
-    def _rows(arguments: Dict[str, Any]) -> int:
+    # Gramene caps a page at 200 rows; a larger request is clamped here.
+    _MAX_ROWS = 200
+
+    @classmethod
+    def _rows(cls, arguments: Dict[str, Any]) -> int:
         rows = arguments.get("rows")
         if rows is None:
             return 10
         try:
-            return max(1, min(int(rows), 200))
+            return max(1, min(int(rows), cls._MAX_ROWS))
         except (TypeError, ValueError):
             return 10
 
@@ -106,64 +109,82 @@ class GrameneTool(BaseTool):
         except (TypeError, ValueError):
             return 0
 
+    # ---- pagination --------------------------------------------------
+    def _paged_search(
+        self, collection: str, base_params: Dict[str, Any], arguments: Dict[str, Any]
+    ) -> Dict[str, Any]:
+        """Run a Gramene search and disclose whether more rows exist.
+
+        The Gramene collection endpoints return a bare list of matched docs
+        with no total count (no Solr-style numFound), so a caller who asked for
+        `rows` records and got exactly `rows` could not tell whether that was
+        the whole result set or a silent truncation.
+
+        Below the 200-row page cap, request one look-ahead row beyond the page
+        and report has_more from whether it came back -- an exact signal. At the
+        cap (rows == 200) a sentinel row cannot be fetched without exceeding the
+        limit Gramene enforces, so request exactly 200 and treat a full page as
+        possible truncation. Either way the effective request never exceeds the
+        cap, and the extra row (when any) is trimmed before returning.
+        """
+        rows = self._rows(arguments)
+        start = self._start(arguments)
+        rows_to_request = min(rows + 1, self._MAX_ROWS)
+        have_sentinel = rows_to_request > rows
+        params = dict(base_params)
+        params["rows"] = rows_to_request
+        params["start"] = start
+
+        data = self._get(collection, params)
+        if isinstance(data, dict) and data.get("status") == "error":
+            return data
+        if not isinstance(data, list):
+            return {
+                "status": "error",
+                "error": f"Unexpected response shape from Gramene {collection} endpoint",
+            }
+
+        if have_sentinel:
+            # An exact look-ahead: more exist iff the sentinel row came back.
+            has_more = len(data) > rows
+        else:
+            # At the cap we cannot look past the page, so a full page means
+            # more may exist; disclose it conservatively.
+            has_more = len(data) >= rows
+        page = data[:rows]
+        return {
+            "status": "success",
+            "count": len(page),
+            "returned": len(page),
+            "rows": rows,
+            "start": start,
+            "has_more": has_more,
+            "truncated": has_more,
+            "next_start": start + len(page) if has_more else None,
+            "data": page,
+        }
+
     # ---- operations --------------------------------------------------
     def _search_genes(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         query = arguments.get("query")
         if not query:
             return {"status": "error", "error": "Missing required parameter: query"}
-        params = {
-            "q": query,
-            "rows": self._rows(arguments),
-            "start": self._start(arguments),
-        }
+        params: Dict[str, Any] = {"q": query}
         taxon_id = arguments.get("taxon_id")
         if taxon_id is not None:
             params["taxon_id"] = taxon_id
-        data = self._get("genes", params)
-        if isinstance(data, dict) and data.get("status") == "error":
-            return data
-        if not isinstance(data, list):
-            return {
-                "status": "error",
-                "error": "Unexpected response shape from Gramene genes endpoint",
-            }
-        return {"status": "success", "count": len(data), "data": data}
+        return self._paged_search("genes", params, arguments)
 
     def _search_species(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
-        params: Dict[str, Any] = {
-            "rows": self._rows(arguments),
-            "start": self._start(arguments),
-        }
         query = arguments.get("query")
-        params["q"] = query if query else "*"
-        data = self._get("taxonomy", params)
-        if isinstance(data, dict) and data.get("status") == "error":
-            return data
-        if not isinstance(data, list):
-            return {
-                "status": "error",
-                "error": "Unexpected response shape from Gramene taxonomy endpoint",
-            }
-        return {"status": "success", "count": len(data), "data": data}
+        params: Dict[str, Any] = {"q": query if query else "*"}
+        return self._paged_search("taxonomy", params, arguments)
 
     def _search_pathways(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         query = arguments.get("query")
         if not query:
             return {"status": "error", "error": "Missing required parameter: query"}
-        params = {
-            "q": query,
-            "rows": self._rows(arguments),
-            "start": self._start(arguments),
-        }
-        data = self._get("pathways", params)
-        if isinstance(data, dict) and data.get("status") == "error":
-            return data
-        if not isinstance(data, list):
-            return {
-                "status": "error",
-                "error": "Unexpected response shape from Gramene pathways endpoint",
-            }
-        return {"status": "success", "count": len(data), "data": data}
+        return self._paged_search("pathways", {"q": query}, arguments)
 
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         handlers = {
