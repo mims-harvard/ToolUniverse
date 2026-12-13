@@ -313,6 +313,12 @@ class TopDBTool(BaseTool):
                     "end": _int(attrs.get("End")),
                     "experiment_type": (exp or {}).get("Type"),
                     "experiment_subtype": (exp or {}).get("Subtype"),
+                    # The PubMed article the observation is cited from (TopDB's
+                    # `Ref`). Without it an evidence record states where a
+                    # residue sits and what assay placed it there, but not the
+                    # paper that reported it -- the one thing needed to cite or
+                    # check the assignment the tool exists to surface.
+                    "reference_pubmed": _attrs(exp).get("Ref"),
                 }
             )
 
