@@ -174,13 +174,29 @@
                     "type": [
                       "number",
                       "null"
-                    ]
+                    ],
+                    "description": "Global normalised QMEAN4 score (qmean4_norm_score). Read from the old key qmean4_global_score it was null on every model that carried QMEAN."
                   },
                   "qmean_z_score": {
                     "type": [
                       "number",
                       "null"
-                    ]
+                    ],
+                    "description": "QMEAN4 global z-score (qmean4_z_score). Read from the old key qmean_z_score it was always null."
+                  },
+                  "qmean_avg_local_score": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "description": "Mean per-residue QMEANDisCo score (avg_local_score)."
+                  },
+                  "qmean": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "description": "Full QMEAN block: all 18 sub-scores (qmean4/qmean6 norm and z scores, avg_local_score and its error, and the packing/interaction/torsion/cbeta/ss_agreement/acc_agreement component scores)."
                   },
                   "oligo_state": {
                     "type": [
@@ -383,7 +399,29 @@
                   "type": [
                     "number",
                     "null"
-                  ]
+                  ],
+                  "description": "Global normalised QMEAN4 score (qmean4_norm_score). Read from the old key qmean4_global_score it was always null."
+                },
+                "qmean_z_score": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "description": "QMEAN4 global z-score (qmean4_z_score)."
+                },
+                "qmean_avg_local_score": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "description": "Mean per-residue QMEANDisCo score (avg_local_score)."
+                },
+                "qmean": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "description": "Full QMEAN block: all 18 sub-scores for the best model."
                 },
                 "oligo_state": {
                   "type": [

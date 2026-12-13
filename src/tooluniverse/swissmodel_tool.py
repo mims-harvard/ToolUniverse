@@ -126,11 +126,20 @@ class SwissModelTool(BaseTool):
         if ligands:
             model["ligands"] = ligands
         model["ligand_count"] = len(ligands)
-        # Quality metrics
+        # Quality metrics. The repository API renamed its QMEAN fields: the
+        # global normalised score and its z-score now arrive as
+        # ``qmean4_norm_score`` / ``qmean4_z_score`` (alongside the QMEAN6
+        # variants and the QMEANDisCo ``avg_local_score``). Reading the old
+        # ``qmean4_global_score`` / ``qmean_z_score`` keys returned None for
+        # every model that actually carried QMEAN, so the one quality number
+        # the docstring promises was silently null. Read the current keys and
+        # pass the whole QMEAN block through so no sub-score is lost.
         qmean = s.get("qmean")
         if isinstance(qmean, dict):
-            model["qmean_global"] = qmean.get("qmean4_global_score")
-            model["qmean_z_score"] = qmean.get("qmean_z_score")
+            model["qmean_global"] = qmean.get("qmean4_norm_score")
+            model["qmean_z_score"] = qmean.get("qmean4_z_score")
+            model["qmean_avg_local_score"] = qmean.get("avg_local_score")
+            model["qmean"] = qmean
         # Complex partners if any
         complex_with = s.get("in_complex_with", {})
         if complex_with:
@@ -396,11 +405,9 @@ class SwissModelTool(BaseTool):
             # The summary built its own narrower dict than _flatten_structure,
             # so the provider, the ligands and the oligomeric state were
             # missing here even after the model list carried them.
+            # _flatten_structure already reads the current QMEAN keys and
+            # passes the whole block through, so no extra (stale-key) read here.
             summary["best_model"] = self._flatten_structure(best)
-            if "qmean" in best and isinstance(best["qmean"], dict):
-                summary["best_model"]["qmean_global"] = best["qmean"].get(
-                    "qmean4_global_score"
-                )
         else:
             summary["best_model"] = None
 
