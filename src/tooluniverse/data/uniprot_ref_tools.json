@@ -126,7 +126,7 @@
   },
   {
     "name": "UniProtRef_get_disease",
-    "description": "Get detailed information about a specific disease from the UniProt controlled disease vocabulary by its ID. Returns the full disease definition, alternative names, cross-references to OMIM/MeSH/MedGen/SNOMED, and protein association counts. Example: DI-01559 returns 'Breast-ovarian cancer, familial, 1' with links to OMIM:604370 and MeSH:D001943.",
+    "description": "Get detailed information about a specific disease from the UniProt controlled disease vocabulary by its ID. Returns the full disease definition, alternative names, cross-references to OMIM/MeSH/MedGen/SNOMED, the controlled keywords UniProt links to the disease (e.g. KW-0523 'Neurodegeneration'), and protein association counts. Example: DI-01559 returns 'Breast-ovarian cancer, familial, 1' with links to OMIM:604370 and MeSH:D001943.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -205,6 +205,15 @@
                 "integer",
                 "number"
               ]
+            },
+            "keywords": {
+              "type": "array",
+              "items": {
+                "type": [
+                  "object",
+                  "string"
+                ]
+              }
             }
           },
           "required": [

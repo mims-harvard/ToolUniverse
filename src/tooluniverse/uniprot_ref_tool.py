@@ -204,6 +204,13 @@ class UniProtRefTool(BaseTool):
                 "unreviewed_protein_count": r.get("statistics", {}).get(
                     "unreviewedProteinCount"
                 ),
+                # The controlled keywords UniProt links to the disease (e.g.
+                # KW-0523 "Neurodegeneration"). The sibling search returns
+                # them and the disease record carries them, but this detail
+                # lookup -- the tool a caller reaches for the full entry --
+                # dropped them, so the annotation terms that tie the disease
+                # to the keyword vocabulary had no path to the caller.
+                "keywords": r.get("keywords") or [],
             },
             "metadata": {
                 "source": "UniProt Controlled Disease Vocabulary",
