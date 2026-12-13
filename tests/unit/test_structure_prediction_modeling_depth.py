@@ -174,7 +174,7 @@ _BATCH_FAKE = {
                     "to": 351,
                     "provider": "SWISSMODEL",
                     "coordinates": "https://swissmodel.expasy.org/repository/uniprot/P04637.pdb?range=12-351",
-                    "qmean": {"qmean4_global_score": 0.7, "qmean_z_score": -1.1},
+                    "qmean": {"qmean4_norm_score": 0.7, "qmean4_z_score": -1.1},
                 }
             ],
         },
@@ -285,7 +285,7 @@ _MODELS_FAKE = {
                 "to": 312,
                 "provider": "SWISSMODEL",
                 "coordinates": "https://swissmodel.expasy.org/repository/uniprot/P04637.pdb",
-                "qmean": {"qmean4_global_score": 0.68, "qmean_z_score": -1.3},
+                "qmean": {"qmean4_norm_score": 0.68, "qmean4_z_score": -1.3},
             }
         ],
     },
