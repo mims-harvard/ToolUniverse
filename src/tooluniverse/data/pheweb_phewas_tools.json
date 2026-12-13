@@ -124,6 +124,11 @@
                   },
                   "ac": {"type": ["number", "null"], "description": "Allele count, where the instance reports it instead of a frequency"},
                   "an": {"type": ["number", "null"], "description": "Allele number"},
+                  "case_af": {"type": ["number", "null"], "description": "Allele frequency among cases (UKB-TOPMed binary phenotypes); the per-group signal, not recoverable from the pooled af"},
+                  "control_af": {"type": ["number", "null"], "description": "Allele frequency among controls (UKB-TOPMed binary phenotypes)"},
+                  "tstat": {"type": ["number", "null"], "description": "Association test statistic, where the instance reports it (UKB-TOPMed)"},
+                  "r2": {"type": ["number", "null"], "description": "Imputation quality r-squared, where the instance reports it (BioBank Japan); a p-value from a poorly-imputed variant is unreliable"},
+                  "original_phenocode": {"type": ["string", "null"], "description": "The instance's own phenotype code before harmonisation (BioBank Japan)"},
                   "citation": {"type": ["string", "null"], "description": "What to cite for this association"},
                   "alternative_link": {"type": ["string", "null"], "description": "The instance's own page for it"}
                 }
@@ -273,6 +278,11 @@
                   },
                   "ac": {"type": ["number", "null"], "description": "Allele count, where the instance reports it instead of a frequency"},
                   "an": {"type": ["number", "null"], "description": "Allele number"},
+                  "case_af": {"type": ["number", "null"], "description": "Allele frequency among cases (UKB-TOPMed binary phenotypes); the per-group signal, not recoverable from the pooled af"},
+                  "control_af": {"type": ["number", "null"], "description": "Allele frequency among controls (UKB-TOPMed binary phenotypes)"},
+                  "tstat": {"type": ["number", "null"], "description": "Association test statistic, where the instance reports it (UKB-TOPMed)"},
+                  "r2": {"type": ["number", "null"], "description": "Imputation quality r-squared, where the instance reports it (BioBank Japan); a p-value from a poorly-imputed variant is unreliable"},
+                  "original_phenocode": {"type": ["string", "null"], "description": "The instance's own phenotype code before harmonisation (BioBank Japan)"},
                   "citation": {"type": ["string", "null"], "description": "What to cite for this association"},
                   "alternative_link": {"type": ["string", "null"], "description": "The instance's own page for it"}
                 }
@@ -422,6 +432,11 @@
                   },
                   "ac": {"type": ["number", "null"], "description": "Allele count, where the instance reports it instead of a frequency"},
                   "an": {"type": ["number", "null"], "description": "Allele number"},
+                  "case_af": {"type": ["number", "null"], "description": "Allele frequency among cases (UKB-TOPMed binary phenotypes); the per-group signal, not recoverable from the pooled af"},
+                  "control_af": {"type": ["number", "null"], "description": "Allele frequency among controls (UKB-TOPMed binary phenotypes)"},
+                  "tstat": {"type": ["number", "null"], "description": "Association test statistic, where the instance reports it (UKB-TOPMed)"},
+                  "r2": {"type": ["number", "null"], "description": "Imputation quality r-squared, where the instance reports it (BioBank Japan); a p-value from a poorly-imputed variant is unreliable"},
+                  "original_phenocode": {"type": ["string", "null"], "description": "The instance's own phenotype code before harmonisation (BioBank Japan)"},
                   "citation": {"type": ["string", "null"], "description": "What to cite for this association"},
                   "alternative_link": {"type": ["string", "null"], "description": "The instance's own page for it"}
                 }
