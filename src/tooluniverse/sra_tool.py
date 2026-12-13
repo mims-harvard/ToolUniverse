@@ -299,6 +299,20 @@ class SRATool(BaseTool):
                 if bioproject is not None:
                     result["bioproject"] = bioproject.text
 
+                # The SRA sample (SRS...) and its BioSample (SAMN...) are both
+                # carried in the eSummary expxml but were parsed past: a caller
+                # got the experiment's study and bioproject while the sample it
+                # measured, and the BioSample that holds the host/tissue/disease
+                # metadata, were dropped on the floor.
+                sample = root.find("Sample")
+                if sample is not None:
+                    result["sample_accession"] = sample.attrib.get("acc")
+                    result["sample_name"] = sample.attrib.get("name") or None
+
+                biosample = root.find("Biosample")
+                if biosample is not None:
+                    result["biosample"] = (biosample.text or "").strip() or None
+
                 experiment = root.find("Experiment")
                 if experiment is not None:
                     result["experiment_accession"] = experiment.attrib.get("acc")
