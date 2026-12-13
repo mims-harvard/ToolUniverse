@@ -1,7 +1,7 @@
 """
 EMPIAR_get_entry
 
-Get detailed information about a specific EMPIAR entry including image sets, citations, cross-ref...
+Get detailed information about a specific EMPIAR entry including image sets (with voxel type), au...
 """
 
 from typing import Any, Optional, Callable
@@ -16,7 +16,7 @@ def EMPIAR_get_entry(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Get detailed information about a specific EMPIAR entry including image sets, citations, cross-ref...
+    Get detailed information about a specific EMPIAR entry including image sets (with voxel type), au...
 
     Parameters
     ----------

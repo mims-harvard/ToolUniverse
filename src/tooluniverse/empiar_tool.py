@@ -136,6 +136,16 @@ class EMPIARTool(BaseTool):
                 entry_data = raw[key]
                 break
 
+        # The entry's authors arrive wrapped as {"author": {name, orcid}};
+        # flatten that one level. Every entry carries an author list and it
+        # was dropped entirely. corresponding_author is the same wrapper over
+        # one author.
+        authors = [
+            (a.get("author") or {}) if isinstance(a, dict) else {}
+            for a in entry_data.get("authors", [])
+        ]
+        corr = (entry_data.get("corresponding_author") or {}).get("author") or {}
+
         # Extract key fields
         result = {
             "empiar_id": empiar_id,
@@ -148,18 +158,51 @@ class EMPIARTool(BaseTool):
             "experiment_type": entry_data.get("experiment_type", ""),
             "scale": entry_data.get("scale", ""),
             "entry_doi": entry_data.get("entry_doi", ""),
+            # Who deposited the dataset. Present on every entry and dropped.
+            "authors": [
+                {"name": a.get("name"), "author_orcid": a.get("author_orcid")}
+                for a in authors
+            ],
+            "corresponding_author": {
+                "first_name": corr.get("first_name"),
+                "last_name": corr.get("last_name"),
+                "author_orcid": corr.get("author_orcid"),
+                "organization": corr.get("organization"),
+                "country": corr.get("country"),
+            }
+            if corr
+            else None,
             "cross_references": entry_data.get("cross_references", []),
             "related_pdb_entries": entry_data.get("related_pdb_entries", []),
+            # The other cross-reference lists the API answers beside the two
+            # above. The tool kept EMDB and PDB links but dropped the links to
+            # IDR, to other EMPIAR entries, to BioStudies and the grant
+            # provenance -- the same class of record.
+            "empiar_references": entry_data.get("empiar_references", []),
+            "idr_references": entry_data.get("idr_references", []),
+            "biostudies_references": entry_data.get("biostudies_references", []),
+            "grant_references": entry_data.get("grant_references", []),
+            # How the entry has changed since deposition.
+            "version_history": entry_data.get("version_history", []),
             "imagesets": [
                 {
                     "name": img.get("name", ""),
                     "category": img.get("category", ""),
                     "data_format": img.get("data_format", ""),
+                    # The voxel data type (e.g. "32 BIT FLOAT", "SIGNED
+                    # BYTE"): core metadata for reading the raw image stack,
+                    # present on every imageset and dropped.
+                    "voxel_type": img.get("voxel_type"),
                     "num_images_or_tilt_series": img.get("num_images_or_tilt_series"),
                     "pixel_width": img.get("pixel_width"),
                     "pixel_height": img.get("pixel_height"),
                     "image_width": img.get("image_width"),
                     "image_height": img.get("image_height"),
+                    # Where the files sit in the entry and any segmentations
+                    # that accompany them -- how a caller locates the actual
+                    # images this archive exists to serve.
+                    "directory": img.get("directory"),
+                    "segmentations": img.get("segmentations") or [],
                     "details": img.get("details", ""),
                 }
                 for img in entry_data.get("imagesets", [])
@@ -167,8 +210,17 @@ class EMPIARTool(BaseTool):
             "citation": [
                 {
                     "title": cit.get("title", ""),
+                    # The citation's authors and full bibliographic coordinates.
+                    # Every citation carries an author list, and volume/issue/
+                    # pages, all dropped -- a citation with no authors and no
+                    # locus cannot be resolved or cited.
+                    "authors": cit.get("authors") or [],
                     "journal": cit.get("journal", ""),
                     "year": cit.get("year", ""),
+                    "volume": cit.get("volume"),
+                    "issue": cit.get("issue"),
+                    "first_page": cit.get("first_page"),
+                    "last_page": cit.get("last_page"),
                     "doi": cit.get("doi"),
                     "pubmedid": cit.get("pubmedid"),
                 }
@@ -178,6 +230,9 @@ class EMPIARTool(BaseTool):
                 {
                     "first_name": pi.get("first_name", ""),
                     "last_name": pi.get("last_name", ""),
+                    # The PI's ORCID and country, both answered and dropped.
+                    "author_orcid": pi.get("author_orcid"),
+                    "country": pi.get("country"),
                     "organization": pi.get("organization", ""),
                 }
                 for pi in entry_data.get("principal_investigator", [])
