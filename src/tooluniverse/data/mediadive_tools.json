@@ -162,7 +162,7 @@
   {
     "name": "MediaDive_get_ingredient",
     "type": "MediaDiveTool",
-    "description": "Retrieve one MediaDive ingredient's chemical identifiers, synonyms, and how widely it is used. Example: ingredient_id=3 (Agar) returns CAS 9002-18-0, ChEBI, PubChem, and formula (C12H18O9)n. Use MediaDive_search_ingredients to find an ingredient_id by name.",
+    "description": "Retrieve one MediaDive ingredient's chemical identifiers (CAS, ChEBI, PubChem, KEGG, BRENDA, MetaCyc), physical properties (formula, molecular mass, density), synonyms, and how widely it is used. Example: ingredient_id=3 (Agar) returns CAS 9002-18-0, ChEBI, PubChem, and formula (C12H18O9)n. Use MediaDive_search_ingredients to find an ingredient_id by name.",
     "fields": {
       "operation": "get_ingredient"
     },
@@ -193,8 +193,12 @@
             "chebi_id": {"type": ["integer", "null"]},
             "kegg_compound": {"type": ["string", "null"]},
             "pubchem_id": {"type": ["integer", "null"]},
+            "brenda_ligand": {"type": ["string", "integer", "null"]},
+            "metacyc": {"type": ["string", "null"]},
             "formula": {"type": ["string", "null"]},
             "molecular_mass": {"type": ["number", "null"]},
+            "density": {"type": ["number", "null"]},
+            "complex_compound": {"type": ["integer", "null"]},
             "used_in_media_count": {"type": "integer"},
             "total_used_in_media_sample": {"type": "integer"},
             "used_in_media_sample": {"type": "array", "items": {"type": ["string", "integer"]}}

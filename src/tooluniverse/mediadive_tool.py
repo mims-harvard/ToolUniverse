@@ -305,8 +305,22 @@ class MediaDiveTool(BaseTool):
                 "chebi_id": data.get("ChEBI"),
                 "kegg_compound": data.get("KEGG-Compound"),
                 "pubchem_id": data.get("PubChem"),
+                # BRENDA and MetaCyc are two more chemical-identifier
+                # cross-references the API carries alongside the KEGG/ChEBI/
+                # PubChem/CAS this tool already surfaces (ingredient 4,
+                # distilled water, has MetaCyc "WATER"); dropping them while
+                # keeping the others is the same omission under a tool whose
+                # stated job is an ingredient's chemical identifiers.
+                "brenda_ligand": data.get("BRENDA-Ligand"),
+                "metacyc": data.get("MetaCyc"),
                 "formula": data.get("formula"),
                 "molecular_mass": data.get("mass"),
+                # Physical property in the same class as the surfaced mass and
+                # formula (water = 1.00293), and the flag marking a chemically
+                # undefined/complex substance -- the ingredient-level parallel
+                # of the complex_medium that get_medium already returns.
+                "density": data.get("density"),
+                "complex_compound": data.get("complex_compound"),
                 "used_in_media_count": len(media_ids[:20]),
                 "total_used_in_media_sample": len(media_ids),
                 "used_in_media_sample": media_ids[:20],
