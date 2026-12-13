@@ -355,9 +355,115 @@
                   "string",
                   "null"
                 ]
+              },
+              "nutrient_id": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "USDA internal nutrient id, the stable identifier a name is not."
+              },
+              "derivation_code": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "How the value was obtained, e.g. 'A' (Analytical, a measurement) or 'LCCD' (calculated from a daily-value percentage)."
+              },
+              "derivation_description": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The derivation in words -- the difference between a measurement and an estimate."
+              },
+              "data_points": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "Number of analyses the amount was derived from (Foundation/SR Legacy foods); null for Branded foods."
+              },
+              "min": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Minimum analysed value across data points; null when not reported."
+              },
+              "max": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Maximum analysed value across data points; null when not reported."
+              },
+              "median": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Median analysed value across data points; null when not reported."
               }
             }
           }
+        },
+        "foodCategory": {
+          "type": [
+            "object",
+            "string",
+            "null"
+          ],
+          "description": "USDA food category: a {id, code, description} object for Foundation/SR Legacy foods, a plain string for Branded foods."
+        },
+        "scientificName": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Scientific (binomial) name of the food organism, e.g. 'Musa acuminata Colla' (Foundation foods)."
+        },
+        "brandName": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Brand name of a Branded food."
+        },
+        "brandedFoodCategory": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The manufacturer's category for a Branded food."
+        },
+        "gtinUpc": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "GTIN/UPC barcode of a Branded food -- a stable product identifier."
+        },
+        "marketCountry": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Country where a Branded food is marketed."
+        },
+        "householdServingFullText": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Human-readable household serving, e.g. '1 cup'."
+        },
+        "labelNutrients": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "description": "The manufacturer's Nutrition Facts panel per labelled serving (Branded foods): the consumer-facing values, distinct from the analytical nutrients array."
         }
       }
     }

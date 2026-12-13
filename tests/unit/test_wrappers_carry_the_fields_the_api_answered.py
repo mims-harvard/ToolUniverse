@@ -1564,6 +1564,35 @@ UPSTREAM_KEYS = [
         "whether a nutrient value was measured or calculated",
     ),
     (
+        "fooddata_central_tool.py",
+        'fn.get("foodNutrientDerivation")',
+        "whether a value in the DETAIL profile was analysed or calculated -- "
+        "the search operation carried this and get_food did not",
+    ),
+    (
+        "fooddata_central_tool.py",
+        'fn.get("dataPoints")',
+        "how many analyses a Foundation/SR nutrient amount was derived from, "
+        "with its min/max/median spread",
+    ),
+    (
+        "fooddata_central_tool.py",
+        'data.get("labelNutrients")',
+        "the manufacturer's Nutrition Facts panel for a Branded food, the "
+        "consumer-facing values the detail tool is expected to carry",
+    ),
+    (
+        "fooddata_central_tool.py",
+        'data.get("gtinUpc", "")',
+        "the UPC barcode identifying a Branded food product",
+    ),
+    (
+        "fooddata_central_tool.py",
+        'data.get("foodCategory")',
+        "the USDA food category, a 'food attribute' the tool's description "
+        "promises and dropped",
+    ),
+    (
         "cellxgene_discovery_tool.py",
         'collection.get("publisher_metadata")',
         "the paper a collection belongs to, so it can be cited",
@@ -3790,6 +3819,31 @@ def test_a_nutrient_value_says_how_it_was_obtained():
     source = _source("fooddata_central_tool.py")
     assert 'n.get("derivationDescription")' in source
     assert 'n.get("nutrientNumber")' in source
+
+
+def test_the_detail_profile_is_as_complete_as_its_description_claims():
+    """get_food promises "complete nutrient profile ... and food attributes".
+
+    The DETAIL operation (FoodDataCentral_get_food) returned each nutrient as
+    a bare {name, number, amount, unit} -- dropping the per-value derivation
+    its own sibling search operation carries, so a caller could not tell
+    banana Water (derivation "A", Analytical, 6 data points, 75.9-80.6 g)
+    from a value "Calculated from a daily value percentage". Measured live on
+    2026-12-12: 1105073 (Foundation) and 2057648 (Branded).
+
+    The record also dropped every food attribute but brandOwner: the
+    foodCategory ("Fruits and Fruit Juices"), scientificName ("Musa acuminata
+    Colla"), and for Branded foods the brandName, brandedFoodCategory, UPC
+    barcode (gtinUpc 094395000172) and labelNutrients -- the manufacturer's
+    Nutrition Facts panel.
+    """
+    source = _source("fooddata_central_tool.py")
+    assert 'fn.get("foodNutrientDerivation")' in source
+    assert 'fn.get("dataPoints")' in source
+    assert 'data.get("labelNutrients")' in source
+    assert 'data.get("gtinUpc", "")' in source
+    assert 'data.get("foodCategory")' in source
+    assert 'data.get("scientificName")' in source
 
 
 def test_a_cellxgene_collection_can_be_cited_and_is_not_zero_cells():
