@@ -328,9 +328,7 @@ class FDAGSRSTool(BaseTool):
                 "display_name": n.get("displayName"),
                 "standardized_name": n.get("stdName"),
                 "languages": [lang for lang in (n.get("languages") or []) if lang],
-                "jurisdictions": [
-                    j for j in (n.get("nameJurisdiction") or []) if j
-                ],
+                "jurisdictions": [j for j in (n.get("nameJurisdiction") or []) if j],
                 # Which pharmacopoeia or document establishes the name.
                 "citations": _citations(n, reference_index),
                 "deprecated": bool(n.get("deprecated")),
@@ -410,10 +408,18 @@ class FDAGSRSTool(BaseTool):
                 "smiles": s.get("smiles", ""),
                 "formula": s.get("formula", ""),
                 "molfile": s.get("molfile", ""),
-                "inchiKey": s.get("inchiKey", ""),
+                # The /structure endpoint exposes the InChIKey under
+                # ``_inchiKey`` and leaves plain ``inchiKey`` null, so reading
+                # only ``inchiKey`` dropped it on every chemical (the same
+                # fallback get_substance already applies).
+                "inchiKey": s.get("_inchiKey") or s.get("inchiKey", ""),
                 "mwt": s.get("mwt", ""),
                 "charge": s.get("charge", ""),
-                "stereoChemistry": s.get("stereoChemistry", ""),
+                # The endpoint's key is lowercase ``stereochemistry``; reading
+                # ``stereoChemistry`` returned "" for every substance although
+                # the value (e.g. 'ACHIRAL') was present.
+                "stereoChemistry": s.get("stereochemistry")
+                or s.get("stereoChemistry", ""),
                 "opticalActivity": s.get("opticalActivity", ""),
                 "atropisomerism": s.get("atropisomerism", ""),
             },
