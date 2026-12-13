@@ -59,6 +59,40 @@ def test_complete_result_set_says_so(monkeypatch):
     assert r["next_start"] is None
 
 
+def test_lookahead_never_exceeds_the_200_cap(monkeypatch):
+    """At/above the 200-row cap the effective request stays 200 (no 201).
+
+    Gramene enforces a 200-row page; the look-ahead must not send 201, so at
+    the cap has_more is derived from a full page rather than a sentinel row.
+    """
+    tool = _tool("search_genes")
+    captured = {}
+
+    def fake_get(collection, params):
+        captured["rows"] = params["rows"]
+        return [{"_id": f"g{i}"} for i in range(params["rows"])]  # full page
+
+    monkeypatch.setattr(tool, "_get", fake_get)
+    r = tool._search_genes({"query": "kinase", "rows": 99999})
+
+    assert captured["rows"] == 200  # never 201
+    assert r["rows"] == 200 and r["count"] == 200
+    assert r["has_more"] is True  # full page => possible truncation
+    assert r["next_start"] == 200
+
+
+def test_cap_page_shorter_than_200_is_complete(monkeypatch):
+    tool = _tool("search_genes")
+
+    def fake_get(collection, params):
+        return [{"_id": f"g{i}"} for i in range(150)]  # fewer than the cap
+
+    monkeypatch.setattr(tool, "_get", fake_get)
+    r = tool._search_genes({"query": "kinase", "rows": 200})
+    assert r["has_more"] is False
+    assert r["next_start"] is None
+
+
 def test_error_from_upstream_is_passed_through(monkeypatch):
     tool = _tool("search_species")
     monkeypatch.setattr(

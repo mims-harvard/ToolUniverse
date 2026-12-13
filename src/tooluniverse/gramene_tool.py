@@ -86,13 +86,16 @@ class GrameneTool(BaseTool):
             }
         return data
 
-    @staticmethod
-    def _rows(arguments: Dict[str, Any]) -> int:
+    # Gramene caps a page at 200 rows; a larger request is clamped here.
+    _MAX_ROWS = 200
+
+    @classmethod
+    def _rows(cls, arguments: Dict[str, Any]) -> int:
         rows = arguments.get("rows")
         if rows is None:
             return 10
         try:
-            return max(1, min(int(rows), 200))
+            return max(1, min(int(rows), cls._MAX_ROWS))
         except (TypeError, ValueError):
             return 10
 
@@ -115,14 +118,21 @@ class GrameneTool(BaseTool):
         The Gramene collection endpoints return a bare list of matched docs
         with no total count (no Solr-style numFound), so a caller who asked for
         `rows` records and got exactly `rows` could not tell whether that was
-        the whole result set or a silent truncation. Request one look-ahead row
-        beyond the page, trim it off, and report has_more / next_start from
-        whether it was there -- the same look-ahead the sibling GO tool uses.
+        the whole result set or a silent truncation.
+
+        Below the 200-row page cap, request one look-ahead row beyond the page
+        and report has_more from whether it came back -- an exact signal. At the
+        cap (rows == 200) a sentinel row cannot be fetched without exceeding the
+        limit Gramene enforces, so request exactly 200 and treat a full page as
+        possible truncation. Either way the effective request never exceeds the
+        cap, and the extra row (when any) is trimmed before returning.
         """
         rows = self._rows(arguments)
         start = self._start(arguments)
+        rows_to_request = min(rows + 1, self._MAX_ROWS)
+        have_sentinel = rows_to_request > rows
         params = dict(base_params)
-        params["rows"] = rows + 1
+        params["rows"] = rows_to_request
         params["start"] = start
 
         data = self._get(collection, params)
@@ -134,7 +144,13 @@ class GrameneTool(BaseTool):
                 "error": f"Unexpected response shape from Gramene {collection} endpoint",
             }
 
-        has_more = len(data) > rows
+        if have_sentinel:
+            # An exact look-ahead: more exist iff the sentinel row came back.
+            has_more = len(data) > rows
+        else:
+            # At the cap we cannot look past the page, so a full page means
+            # more may exist; disclose it conservatively.
+            has_more = len(data) >= rows
         page = data[:rows]
         return {
             "status": "success",
