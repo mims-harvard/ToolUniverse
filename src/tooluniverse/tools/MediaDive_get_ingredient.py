@@ -1,7 +1,7 @@
 """
 MediaDive_get_ingredient
 
-Retrieve one MediaDive ingredient's chemical identifiers, synonyms, and how widely it is used. Ex...
+Retrieve one MediaDive ingredient's chemical identifiers (CAS, ChEBI, PubChem, KEGG, BRENDA, Meta...
 """
 
 from typing import Any, Optional, Callable
@@ -16,7 +16,7 @@ def MediaDive_get_ingredient(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Retrieve one MediaDive ingredient's chemical identifiers, synonyms, and how widely it is used. Ex...
+    Retrieve one MediaDive ingredient's chemical identifiers (CAS, ChEBI, PubChem, KEGG, BRENDA, Meta...
 
     Parameters
     ----------
