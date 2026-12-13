@@ -2,7 +2,7 @@
   {
     "type": "MetaboLightsRESTTool",
     "name": "metabolights_list_studies",
-    "description": "List all MetaboLights studies with pagination. Returns a list of study IDs (e.g., 'MTBLS1', 'MTBLS2'). Use metabolights_get_study to get detailed information for a specific study ID.",
+    "description": "List MetaboLights studies with pagination. MetaboLights holds thousands of public studies (3,805 as of 2026-12) and this returns one page of study IDs (e.g., 'MTBLS1', 'MTBLS2') at a time. total_count reports how many studies exist in all, and has_more / next_page signal when more pages remain, so the paged result is never mistaken for the whole catalogue. Use metabolights_get_study to get detailed information for a specific study ID.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -27,10 +27,53 @@
       "return_format": "JSON"
     },
     "return_schema": {
-      "type": "array",
-      "description": "List of study identifiers",
-      "items": {
-        "type": "string"
+      "type": "object",
+      "description": "One page of study identifiers with the catalogue total and continuation.",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "data": {
+          "type": "array",
+          "description": "Study identifiers on this page (e.g. 'MTBLS1').",
+          "items": {
+            "type": "string"
+          }
+        },
+        "url": {
+          "type": "string"
+        },
+        "count": {
+          "type": "integer",
+          "description": "Number of study IDs on this page (== len(data))."
+        },
+        "total_count": {
+          "type": "integer",
+          "description": "Total number of public MetaboLights studies, across all pages."
+        },
+        "returned": {
+          "type": "integer",
+          "description": "Number of study IDs returned on this page."
+        },
+        "page": {
+          "type": "integer",
+          "description": "Zero-based page index of this response."
+        },
+        "size": {
+          "type": "integer",
+          "description": "Page size used for this response."
+        },
+        "has_more": {
+          "type": "boolean",
+          "description": "Whether more studies remain beyond this page."
+        },
+        "next_page": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Page index to request next, or null when this is the last page."
+        }
       }
     },
     "test_examples": [

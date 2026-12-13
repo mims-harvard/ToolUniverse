@@ -11499,11 +11499,16 @@ def test_a_reply_that_is_a_list_of_strings_is_not_declared_as_an_object():
     a FASTA record, a BibTeX citation, a human-readable line -- and were
     declared the same way.
     """
+    # metabolights_list_studies was listed here, but its run() does not answer
+    # a bare list: measured live on origin/main it returns a dict envelope
+    # {status, data, url, count} with the study ids under `data`. The old
+    # "array" return_schema described the inner list and mis-declared the whole
+    # reply; it now declares that object (plus the catalogue total it paginates
+    # against), so it is no longer an array-typed reply and does not belong here.
     for tool in (
         "ModelDB_list_models",
         "OncoTree_list_tissues",
         "UniBind_list_tfs",
-        "metabolights_list_studies",
         "VEuPathDB_list_record_types",
     ):
         rs = _config(tool)["return_schema"]
