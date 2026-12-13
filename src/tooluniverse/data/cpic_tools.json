@@ -865,7 +865,7 @@
       "additionalProperties": false
     },
     "fields": {
-      "endpoint": "https://api.cpicpgx.org/v1/pair?select=genesymbol,drugid,cpiclevel,guidelineid,usedforrecommendation,clinpgxlevel,pgxtesting,drug(name)"
+      "endpoint": "https://api.cpicpgx.org/v1/pair?select=pairid,genesymbol,drugid,cpiclevel,guidelineid,usedforrecommendation,clinpgxlevel,pgxtesting,citations,removed,removeddate,removedreason,drug(name)"
     },
     "type": "CPICSearchPairsTool",
     "test_examples": [
@@ -915,6 +915,41 @@
                   "null",
                   "string"
                 ]
+              },
+              "pairid": {
+                "type": [
+                  "integer",
+                  "number"
+                ],
+                "description": "CPIC's stable numeric identifier for the gene-drug pair, e.g. 110083."
+              },
+              "citations": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string"
+                },
+                "description": "PubMed IDs supporting the pair, e.g. [\"30801677\"], or null when CPIC records none. The literature evidence behind the pair; the sibling CPIC allele tool surfaces citations for the same reason."
+              },
+              "removed": {
+                "type": "boolean",
+                "description": "True when CPIC has withdrawn this pair. The /pair endpoint returns withdrawn pairs alongside active ones (61 of 635 pairs are removed; e.g. CYP2D6 returns 2 removed among 81), so without this flag a withdrawn pair reads as a current one."
+              },
+              "removeddate": {
+                "type": [
+                  "null",
+                  "string"
+                ],
+                "description": "Date the pair was withdrawn (ISO date), or null if not removed."
+              },
+              "removedreason": {
+                "type": [
+                  "null",
+                  "string"
+                ],
+                "description": "CPIC's stated reason for withdrawing the pair, or null if not removed."
               },
               "drug": {
                 "type": [
