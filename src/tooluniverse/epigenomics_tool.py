@@ -866,6 +866,12 @@ class EpigenomicsTool(BaseTool):
                 "n_samples": uid_data.get("n_samples", 0),
                 "date_published": uid_data.get("pdat"),
                 "pubmed_ids": uid_data.get("pubmedids") or [],
+                # The NCBI BioProject accession (e.g. PRJNA1373229). GEO's
+                # esummary answers it on every sequencing series and it is the
+                # cross-reference into SRA, where the raw reads behind a
+                # methylation/ChIP dataset actually live. Dropping it left the
+                # "details" with no route to the underlying data.
+                "bioproject": uid_data.get("bioproject") or None,
                 # No cap here: this call names one series, so the whole sample
                 # list is what was asked for.
                 **_geo_sample_rows(uid_data, None),
