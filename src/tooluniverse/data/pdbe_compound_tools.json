@@ -1,7 +1,7 @@
 [
   {
     "name": "PDBe_get_compound_summary",
-    "description": "Get detailed chemical compound information from PDBe by PDB chemical component ID. Returns complete SMILES, systematic names, and all cross-references without the former 15-reference cutoff, with explicit counts, plus formula, weight, charge, type, InChI, and first observation. Useful for protein-ligand and chemical-evidence analysis.",
+    "description": "Get detailed chemical compound information from PDBe by PDB chemical component ID. Returns complete SMILES, systematic names, common/trade synonyms, and all cross-references without the former 15-reference cutoff, with explicit counts, plus formula, weight, charge, type, one-letter code, InChI, computed physico-chemical properties (logP, TPSA, ring/rotatable-bond counts, H-bond donors/acceptors, etc.), related stereoisomers, and creation/revision dates. Useful for protein-ligand and chemical-evidence analysis.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -81,6 +81,9 @@
                   "program": {
                     "type": "string"
                   },
+                  "version": {
+                    "type": ["string", "null"]
+                  },
                   "value": {
                     "type": "string"
                   }
@@ -99,6 +102,9 @@
                   "program": {
                     "type": "string"
                   },
+                  "version": {
+                    "type": ["string", "null"]
+                  },
                   "name": {
                     "type": "string"
                   }
@@ -107,6 +113,67 @@
             },
             "systematic_name_count": {
               "type": "integer"
+            },
+            "synonyms": {
+              "type": "array",
+              "description": "Common/trade synonyms from ChEMBL, DrugBank, wwPDB, etc. Distinct from the IUPAC-style systematic_names.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "origin": {
+                    "type": ["string", "null"]
+                  },
+                  "value": {
+                    "type": ["string", "null"]
+                  }
+                }
+              }
+            },
+            "synonym_count": {
+              "type": "integer"
+            },
+            "stereoisomers": {
+              "type": "array",
+              "description": "Related stereoisomer components, each a distinct PDB chemical component ID.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "chem_comp_id": {
+                    "type": ["string", "null"]
+                  },
+                  "name": {
+                    "type": ["string", "null"]
+                  }
+                }
+              }
+            },
+            "one_letter_code": {
+              "type": ["string", "null"],
+              "description": "One-letter code for polymer-component compounds (modified amino acids/nucleotides); 'X' for non-polymers."
+            },
+            "compound_classes": {
+              "type": ["array", "null"],
+              "description": "PDBe compound class annotations, or null when PDBe records none."
+            },
+            "carb_identifiers": {
+              "type": ["array", "object", "null"],
+              "description": "Carbohydrate identifiers (GlyTouCan, etc.) for saccharide components, or null."
+            },
+            "phys_chem_properties": {
+              "type": ["object", "null"],
+              "description": "Computed physico-chemical descriptors: crippen_clog_p, tpsa, num_rings, num_rotatable_bonds, num_hbd, num_hba, exactmw, num_heavy_atoms, fraction_csp3, and related RDKit/Lipinski properties. Null when PDBe records none."
+            },
+            "subcomponent_occurrences": {
+              "type": ["array", "object", "null"],
+              "description": "Subcomponents this compound is built from (for polymers/branched entities), or null."
+            },
+            "superseded_by": {
+              "type": ["string", "array", "null"],
+              "description": "Replacement compound ID(s) if this component is obsolete, else null."
+            },
+            "revision_date": {
+              "type": ["string", "null"],
+              "description": "Date the compound definition was last revised."
             },
             "cross_references": {
               "type": "array",
