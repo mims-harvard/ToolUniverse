@@ -178,7 +178,8 @@ class RheaReactionTool(BaseTool):
             "query": f"RHEA:{rhea_id}",
             "columns": (
                 "rhea-id,equation,ec,uniprot,pubmed,"
-                "reaction-xref(KEGG),reaction-xref(MetaCyc)"
+                "reaction-xref(KEGG),reaction-xref(MetaCyc),"
+                "reaction-xref(Reactome),reaction-xref(EcoCyc)"
             ),
             "format": "tsv",
             "limit": 1,
@@ -249,6 +250,15 @@ class RheaReactionTool(BaseTool):
         pubmed_ids = self._split_multi(tsv.get("PubMed", ""))
         kegg = self._split_multi(tsv.get("Cross-reference (KEGG)", ""))
         metacyc = self._split_multi(tsv.get("Cross-reference (MetaCyc)", ""))
+        # Rhea exposes Reactome and EcoCyc reaction cross-references through the
+        # same TSV mechanism as KEGG and MetaCyc, and they are populated for
+        # real reactions (e.g. RHEA:16169 -> Reactome:R-HSA-70606.5,
+        # EcoCyc:GLUTAMINESYN-RXN). They were silently dropped: a reaction
+        # record that links to KEGG and MetaCyc but not to the Reactome pathway
+        # or the EcoCyc metabolic reaction it belongs to is an incomplete set
+        # of the cross-references the reaction actually carries.
+        reactome = self._split_multi(tsv.get("Cross-reference (Reactome)", ""))
+        ecocyc = self._split_multi(tsv.get("Cross-reference (EcoCyc)", ""))
 
         enzyme_count_raw = tsv.get("Enzymes", "")
         try:
@@ -270,6 +280,8 @@ class RheaReactionTool(BaseTool):
             "pubmed_ids": pubmed_ids,
             "kegg_xrefs": kegg,
             "metacyc_xrefs": metacyc,
+            "reactome_xrefs": reactome,
+            "ecocyc_xrefs": ecocyc,
         }
 
         return {
