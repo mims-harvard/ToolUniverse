@@ -203,35 +203,56 @@ class NHANESTool(BaseTool):
                     continue
                 html = resp.text
                 # Each row has 8 <td> cells: VarName, VarDesc, FileName,
-                # FileDesc, CycleBegin, CycleEnd, Component, Constraints
+                # FileDesc, CycleBegin, CycleEnd, Component, UseConstraints.
+                # The last cell is "None" for a public file or "RDC Only" for
+                # one withheld from the public site and released only through
+                # an approved NHANES Research Data Center project (136 of the
+                # 885 Laboratory 2017-2018 variables are RDC Only). Dropping it
+                # meant a restricted file (e.g. HSV_J_R, Herpes Simplex Virus
+                # Type 2) came back with a public download_url that 404s,
+                # indistinguishable from a file a caller can actually fetch.
                 rows = re.findall(
                     r"<td>([^<]+)</td>\s*<td>([^<]+)</td>"
                     r"<td>([^<]+)</td>\s*<td>([^<]+)</td>"
                     r"<td>[^<]*</td>\s*<td>[^<]*</td>"
-                    r"<td>[^<]*</td>\s*<td>[^<]*</td>",
+                    r"<td>[^<]*</td>\s*<td>([^<]*)</td>",
                     html,
                 )
-                for var_name, var_desc, file_name, file_desc in rows:
+                for var_name, var_desc, file_name, file_desc, use_constraints in rows:
                     if search_term and not any(
                         search_term in s.lower() for s in [var_desc, var_name, file_desc]
                     ):
                         continue
                     if file_name not in seen_files:
                         seen_files.add(file_name)
-                        datasets.append(
-                            {
-                                "file_name": file_name,
-                                "file_description": file_desc,
-                                "component": component,
-                                "matching_variable": var_name,
-                                "variable_description": var_desc,
-                                "cycle": cycle,
-                                "download_url": (
-                                    f"https://wwwn.cdc.gov/Nchs/Nhanes/"
-                                    f"{cycle}/DataFiles/{file_name}.XPT"
-                                ),
-                            }
+                        constraint = use_constraints.strip() or "None"
+                        public = constraint.lower() == "none"
+                        public_url = (
+                            f"https://wwwn.cdc.gov/Nchs/Nhanes/"
+                            f"{cycle}/DataFiles/{file_name}.XPT"
                         )
+                        row = {
+                            "file_name": file_name,
+                            "file_description": file_desc,
+                            "component": component,
+                            "matching_variable": var_name,
+                            "variable_description": var_desc,
+                            "cycle": cycle,
+                            "use_constraints": constraint,
+                            "publicly_downloadable": public,
+                            # A restricted file is not on the public CDC site,
+                            # so a public download_url would 404; return null
+                            # for it rather than a link that cannot be fetched.
+                            "download_url": public_url if public else None,
+                        }
+                        if not public:
+                            row["access_note"] = (
+                                f"Restricted ('{constraint}'): this file is not "
+                                "on the public NHANES site and requires an "
+                                "approved NHANES Research Data Center (RDC) "
+                                "project. download_url is null for that reason."
+                            )
+                        datasets.append(row)
             except Exception:
                 continue
 
