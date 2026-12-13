@@ -378,6 +378,10 @@ class HuBMAPSampleTool(BaseTool):
                 "uuid": src.get("uuid"),
                 "entity_type": src.get("entity_type"),
                 "sample_category": src.get("sample_category"),
+                # The specimen's own free-text description, e.g. "Tissue block
+                # from right upper lobe, embedded and frozen in OCT." The tool
+                # promises the "full record" but dropped it on every call.
+                "description": src.get("description"),
                 "organ_code": code,
                 "organ_name": ORGAN_CODE_NAMES.get(code) if code else None,
                 "group_name": src.get("group_name"),
@@ -414,6 +418,28 @@ class HuBMAPSampleTool(BaseTool):
                 ],
                 "descendant_count": len(src.get("descendant_ids") or []),
                 "immediate_descendant_ids": src.get("immediate_descendant_ids") or [],
+                # Upstream provenance, the mirror of `descendants`: the Donor,
+                # Organ and parent Block/Section this specimen was derived
+                # from. The tool could navigate down the biospecimen hierarchy
+                # but not up, so a Section's parent Block was unreachable. Same
+                # whichever-key-exists shape as `descendants`.
+                "ancestors": [
+                    {
+                        key: ancestor[key]
+                        for key in (
+                            "uuid",
+                            "hubmap_id",
+                            "entity_type",
+                            "sample_category",
+                            "organ",
+                        )
+                        if key in ancestor
+                    }
+                    for ancestor in (src.get("ancestors") or [])
+                    if isinstance(ancestor, dict)
+                ],
+                "ancestor_count": len(src.get("ancestor_ids") or []),
+                "immediate_ancestor_ids": src.get("immediate_ancestor_ids") or [],
             },
         }
 

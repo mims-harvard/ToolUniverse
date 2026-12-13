@@ -143,7 +143,7 @@
   },
   {
     "name": "HuBMAP_get_sample",
-    "description": "Get the full record for a single HuBMAP tissue Sample by its HuBMAP ID, including its CCF/RUI spatial registration. For spatially-registered blocks and sections this returns rui_location: the 3-D dimensions (x/y/z + units) of the tissue, the placement_target reference organ in the Common Coordinate Framework (e.g. a 3-D kidney/heart/lung model), and ccf_annotations -- the list of CCF/UBERON anatomical structures the specimen overlaps. Also returns sample_category, organ, owning group, protocol URL, and the parent donor's HuBMAP ID. Obtain valid sample IDs from HuBMAP_search_samples. Example: HBM658.BXNB.873.",
+    "description": "Get the full record for a single HuBMAP tissue Sample by its HuBMAP ID, including its CCF/RUI spatial registration. For spatially-registered blocks and sections this returns rui_location: the 3-D dimensions (x/y/z + units) of the tissue, the placement_target reference organ in the Common Coordinate Framework (e.g. a 3-D kidney/heart/lung model), and ccf_annotations -- the list of CCF/UBERON anatomical structures the specimen overlaps. Also returns the specimen's own free-text description (e.g. 'Tissue block from right upper lobe, embedded and frozen in OCT.'), sample_category, organ, owning group, protocol URL, the parent donor's HuBMAP ID, and the biospecimen provenance in both directions -- ancestors (the donor, organ and parent block/section this specimen came from) and descendants (what was derived from it). Obtain valid sample IDs from HuBMAP_search_samples. Example: HBM658.BXNB.873.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -195,6 +195,7 @@
                 "null"
               ]
             },
+            "description": {"type": ["string", "null"], "description": "The specimen's own free-text description (e.g. 'Tissue block from right upper lobe, embedded and frozen in OCT.'); null where the record has none."},
             "organ_code": {
               "type": [
                 "string",
@@ -243,6 +244,9 @@
             "descendants": {"type": "array", "items": {"type": "object"}, "description": "What was made from this sample. Each row carries whichever of uuid/hubmap_id/entity_type/dataset_type/status/sample_category this index stores -- uuid for all of them, dataset_type for most."},
             "descendant_count": {"type": "integer", "description": "Length of descendant_ids, which is longer than `descendants`: HBM658.BXNB.873 lists 67 ids and 45 entities, so the two upstream lists disagree."},
             "immediate_descendant_ids": {"type": "array", "items": {"type": "string"}, "description": "Only the entities derived directly from this sample."},
+            "ancestors": {"type": "array", "items": {"type": "object"}, "description": "Upstream provenance (mirror of `descendants`): the donor, organ and parent block/section this specimen came from. Each row carries whichever of uuid/hubmap_id/entity_type/sample_category/organ this index stores."},
+            "ancestor_count": {"type": "integer", "description": "Length of ancestor_ids."},
+            "immediate_ancestor_ids": {"type": "array", "items": {"type": "string"}, "description": "Only the entity this sample was derived directly from (e.g. a section's parent block)."},
             "rui_location": {
               "type": [
                 "object",
