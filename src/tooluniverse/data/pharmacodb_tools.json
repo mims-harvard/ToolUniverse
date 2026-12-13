@@ -568,6 +568,34 @@
                 ],
                 "description": "Effect size estimate"
               },
+              "lower_analytic": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Lower bound of the analytic confidence interval around the effect estimate"
+              },
+              "upper_analytic": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Upper bound of the analytic confidence interval around the effect estimate"
+              },
+              "lower_permutation": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Lower bound of the permutation-derived confidence interval"
+              },
+              "upper_permutation": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Upper bound of the permutation-derived confidence interval"
+              },
               "pvalue_analytic": {
                 "type": [
                   "number",
@@ -575,12 +603,47 @@
                 ],
                 "description": "Analytic p-value"
               },
+              "pvalue_permutation": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Permutation-test p-value"
+              },
               "fdr_analytic": {
                 "type": [
                   "number",
                   "null"
                 ],
-                "description": "FDR-corrected p-value"
+                "description": "FDR-corrected analytic p-value"
+              },
+              "fdr_permutation": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "FDR-corrected permutation-test p-value"
+              },
+              "significant_permutation": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "Whether the association is significant by the permutation test (1 = significant, 0 = not)"
+              },
+              "permutation_done": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "Whether a permutation test was performed (1 = yes, 0 = no)"
+              },
+              "df": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "Degrees of freedom of the statistical model"
               },
               "sens_stat": {
                 "type": "string",
@@ -701,6 +764,13 @@
                 "null"
               ]
             },
+            "gene_annotation": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "description": "Gene annotation (HGNC symbol, chromosome, genomic coordinates, strand); present for the gene->targets direction"
+            },
             "compound_id": {
               "type": [
                 "integer",
@@ -713,6 +783,13 @@
                 "null"
               ]
             },
+            "compound_uid": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "PharmacoDB compound UID (e.g., PDBC00066); present for the compound->targets direction"
+            },
             "targets": {
               "type": "array",
               "items": {
@@ -723,6 +800,20 @@
                   },
                   "target_name": {
                     "type": "string"
+                  },
+                  "genes": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "description": "Genes the target maps to (PharmacoDB id and Ensembl gene id); present for the compound->targets direction"
+                  },
+                  "compounds": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "description": "Compounds that act on the target (PharmacoDB id and name); present for the gene->targets direction"
                   }
                 }
               }
@@ -758,8 +849,16 @@
                   "compound_name": {
                     "type": "string"
                   },
+                  "compound_uid": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "PharmacoDB compound UID (e.g., PDBC00066)"
+                  },
                   "targets": {
-                    "type": "array"
+                    "type": "array",
+                    "description": "Targets with their mapped genes (PharmacoDB id and Ensembl gene id)"
                   }
                 }
               }
