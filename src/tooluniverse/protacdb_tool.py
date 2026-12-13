@@ -108,25 +108,41 @@ class ProtacDBTool(BaseTool):
                 "error": "At least one of 'target' or 'e3_ligase' is required",
             }
 
+        # E3-ligase-only search is not supported by PROTAC-DB's API, and must
+        # not be answered with a silently empty result. Only the target-search
+        # endpoint carries the per-compound `e3_ligase` field; the browse
+        # endpoint this path used does not return `e3_ligase` on any record and
+        # ignores an e3 filter, so the former client-side filter matched nothing
+        # and every e3-only query returned num_results: 0 with status: success,
+        # regardless of how many such PROTACs exist (CRBN has thousands). Fail
+        # loudly and point the caller at the supported query instead.
+        if e3_ligase and not target:
+            return {
+                "status": "error",
+                "error": (
+                    "PROTAC-DB's API filters by E3 ligase only alongside a "
+                    "target: supply 'target' together with 'e3_ligase' (e.g. "
+                    "target='BRD4', e3_ligase='CRBN'). There is no endpoint that "
+                    "lists every PROTAC for an E3 ligase on its own, so this "
+                    "query cannot be answered and is not reported as empty. To "
+                    "discover targets first, use ProtacDB_search_targets."
+                ),
+            }
+
+        # Target search (optionally narrowed to one E3 ligase server-side).
         session = self._get_session_with_xsrf()
+        path = f"search/target={requests.utils.quote(target, safe='')}&dataset=protac"
+        if e3_ligase:
+            path += f"&e3={requests.utils.quote(e3_ligase, safe='')}"
+        url = f"{PROTACDB_BASE_URL}/{path}"
 
-        if target:
-            # Build search URL: path-params format used by PROTAC-DB
-            path = (
-                f"search/target={requests.utils.quote(target, safe='')}&dataset=protac"
-            )
-            if e3_ligase:
-                path += f"&e3={requests.utils.quote(e3_ligase, safe='')}"
-            url = f"{PROTACDB_BASE_URL}/{path}"
-        else:
-            # E3-only: browse all compounds, filter client-side
-            url = f"{PROTACDB_BASE_URL}/browse/compound?dataset=protac"
-
+        requested = max(1, max_results)
+        effective_rows = min(requested, 100)
         files = self._build_files(
             session,
             {
                 "page": "1",
-                "rows": str(min(max_results, 100)),
+                "rows": str(effective_rows),
                 "column_name": "none",
                 "sort_way": "none",
             },
@@ -158,19 +174,26 @@ class ProtacDBTool(BaseTool):
         meta = data[-1] if isinstance(data[-1], dict) and "total" in data[-1] else {}
         compounds: List[Dict] = [item for item in data[:-1] if isinstance(item, dict)]
 
-        # Client-side E3 filter for browse-all mode
-        if not target and e3_ligase:
-            compounds = [
-                c
-                for c in compounds
-                if e3_ligase.upper() in str(c.get("e3_ligase", "")).upper()
-            ]
-
+        # `meta["total"]` is how many PROTACs matched THIS query, not the size of
+        # the database -- report it as such, and disclose both the single-page
+        # cap and any clamp of max_results above 100 rather than letting a short
+        # page look like the whole match set.
+        returned = len(compounds)
+        total_matching = meta.get("total")
+        has_more = (
+            isinstance(total_matching, int) and returned < total_matching
+        ) or requested > effective_rows
         return {
             "status": "success",
             "data": compounds,
-            "num_results": len(compounds),
-            "total_in_db": meta.get("total"),
+            "returned": returned,
+            "total_matching": total_matching,
+            "has_more": has_more,
+            "truncated": has_more,
+            "result_limit": effective_rows,
+            "max_results_capped": requested > effective_rows,
+            # retained for backward compatibility
+            "num_results": returned,
         }
 
     def _get_protac(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
