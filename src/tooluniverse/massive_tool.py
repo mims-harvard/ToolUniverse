@@ -203,6 +203,15 @@ class MassIVETool(BaseTool):
         result["contacts"] = self._parse_cv_groups(data.get("contacts", []))
         result["publications"] = self._parse_cv_groups(data.get("publications", []))
 
+        # The detail record carries a `datasetLink` block holding the dataset's
+        # MassIVE landing-page URI and its FTP download location -- i.e. how to
+        # actually reach the raw data. The compact search response omits this
+        # block, so this detail view is the only place it is exposed; surface
+        # it rather than dropping it.
+        result["dataset_links"] = self._extract_all_cv_values(
+            data.get("datasetLink", [])
+        )
+
         modifications = []
         for mod in data.get("modifications", []):
             if isinstance(mod, dict) and mod.get("name"):
