@@ -656,7 +656,7 @@
   },
   {
     "name": "GlyGen_get_glycoprotein",
-    "description": "Get detailed glycoprotein information from GlyGen by UniProt accession. Returns all gene names with evidence and all glycosylation annotations, preserving subtype, site, attached glycan, and evidence qualifiers; also reports associated disease/pathway/SNV/publication counts. Example: P14210 (Hepatocyte Growth Factor) has 77 glycosylation annotations.",
+    "description": "Get detailed glycoprotein information from GlyGen by UniProt accession. Returns all gene names with evidence and all glycosylation annotations, preserving subtype, site, attached glycan, and evidence qualifiers; the associated diseases, SNVs (with their effect on glycosylation), pathways and publications beside their counts; tissue expression; disease (differential) expression from BioXpress; and glyco-biomarkers from BiomarkerKB. Example: P14210 (Hepatocyte Growth Factor) has 77 glycosylation annotations.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -994,6 +994,128 @@
                   }
                 }
               }
+            },
+            "expression_disease": {
+              "type": "array",
+              "description": "Where the protein is differentially expressed in disease (BioXpress), the parallel of expression_tissue -- the direction of the change and whether it is significant, per Disease Ontology term",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "The disease, as GlyGen names it"
+                  },
+                  "url": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "trend": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Direction of the expression change, e.g. up or down"
+                  },
+                  "significant": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Whether GlyGen marks the change significant, e.g. Yes or No"
+                  },
+                  "disease": {
+                    "type": "array",
+                    "description": "The disease as one or more ontology records (recommended_name with id, resource and description)",
+                    "items": {
+                      "type": "object"
+                    }
+                  },
+                  "evidence": {
+                    "type": "array",
+                    "description": "GlyGen's evidence records: the source database, the id and a link",
+                    "items": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            },
+            "expression_disease_count": {
+              "type": "integer",
+              "description": "Total disease-expression records GlyGen holds for the protein, beside the (possibly capped) list"
+            },
+            "expression_disease_truncated": {
+              "type": "boolean"
+            },
+            "biomarkers": {
+              "type": "array",
+              "description": "Glyco-biomarkers GlyGen associates with the protein (BiomarkerKB): the biomarker, its role and the condition it marks, with evidence. A glycoprotein-to-disease link particular to GlyGen that reached the caller not even as a count",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "biomarker_id": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "biomarker_canonical_id": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "biomarker": {
+                    "type": [
+                      "array",
+                      "string",
+                      "null"
+                    ],
+                    "description": "What the biomarker measures, e.g. a change in abundance"
+                  },
+                  "assessed_biomarker_entity": {
+                    "type": [
+                      "array",
+                      "object",
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "best_biomarker_role": {
+                    "type": "array",
+                    "description": "Roles, e.g. prognostic, diagnostic",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "condition": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "description": "The condition the biomarker is for, as an ontology record"
+                  },
+                  "evidence": {
+                    "type": "array",
+                    "description": "GlyGen's evidence records: the source database, the id and a link",
+                    "items": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            },
+            "biomarker_count": {
+              "type": "integer",
+              "description": "Total biomarker records GlyGen holds for the protein, beside the (possibly capped) list"
+            },
+            "biomarkers_truncated": {
+              "type": "boolean"
             },
             "publication_count": {
               "type": [

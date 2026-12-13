@@ -604,6 +604,53 @@ class GlyGenTool(BaseTool):
             for t in (raw.get("expression_tissue") or [])
             if isinstance(t, dict)
         ]
+
+        # Where the protein is differentially expressed in disease, which runs
+        # exactly parallel to expression_tissue above and was the half of
+        # GlyGen's expression data that never reached the caller. P14210
+        # answers 12 of these -- each the disease (as a Disease Ontology
+        # record), the direction of the change and whether it is significant,
+        # from BioXpress. A tissue-expression answer with the disease half
+        # silently missing reads as the whole of what GlyGen says about where
+        # the protein turns up.
+        expression_disease, expr_disease_total, expr_disease_cut = _capped(
+            raw.get("expression_disease")
+        )
+        result["expression_disease"] = [
+            {
+                "name": e.get("name"),
+                "url": e.get("url"),
+                "trend": e.get("trend"),
+                "significant": e.get("significant"),
+                "disease": e.get("disease") or [],
+                "evidence": e.get("evidence") or [],
+            }
+            for e in expression_disease
+        ]
+        result["expression_disease_count"] = expr_disease_total
+        result["expression_disease_truncated"] = expr_disease_cut
+
+        # The glyco-biomarkers GlyGen associates with the protein, from
+        # BiomarkerKB: the biomarker, its role (prognostic, diagnostic...) and
+        # the condition it is a biomarker for, with the evidence. This is a
+        # glycoprotein-to-disease link particular to GlyGen and answered by no
+        # UniProt tool, and it reached the caller not at all -- not even as a
+        # count.
+        biomarkers, biomarker_total, biomarkers_cut = _capped(raw.get("biomarkers"))
+        result["biomarkers"] = [
+            {
+                "biomarker_id": b.get("biomarker_id"),
+                "biomarker_canonical_id": b.get("biomarker_canonical_id"),
+                "biomarker": b.get("biomarker"),
+                "assessed_biomarker_entity": b.get("assessed_biomarker_entity"),
+                "best_biomarker_role": b.get("best_biomarker_role") or [],
+                "condition": b.get("condition"),
+                "evidence": b.get("evidence") or [],
+            }
+            for b in biomarkers
+        ]
+        result["biomarker_count"] = biomarker_total
+        result["biomarkers_truncated"] = biomarkers_cut
         # Deliberately not carried, because the catalogue answers them
         # elsewhere and whole: the sequence itself, the 202 cross-references,
         # the domain list and the structures, all of which the UniProt family
