@@ -252,6 +252,13 @@ class CellModelPassportsTool(BaseTool):
                         "method": meta.get("method"),
                         "data_source": meta.get("data_source"),
                         "dataset_id": meta.get("dataset_id"),
+                        # Microarray rows carry no dataset_id; dataset_model_id
+                        # is then their only dataset/sample identifier, so
+                        # dropping it left those files with no dataset linkage.
+                        "dataset_model_id": meta.get("dataset_model_id"),
+                        # "0"/"1": whether this file fed the model's reference
+                        # molecular annotation (provenance for the DepMap view).
+                        "used_for_annotation": meta.get("used_for_annotation"),
                     }
                 )
 
