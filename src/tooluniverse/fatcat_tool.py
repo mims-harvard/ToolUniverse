@@ -92,6 +92,14 @@ class FatcatMetadataParser(HTMLParser):
                 self.metadata["abstract"] = content
             elif name == "citation_pdf_url":
                 self.metadata["pdf_url"] = content
+            elif name == "citation_volume":
+                self.metadata["volume"] = content
+            elif name == "citation_issue":
+                self.metadata["issue"] = content
+            elif name == "citation_first_page":
+                self.metadata["pages"] = content
+            elif name == "citation_issn":
+                self.metadata["issn"] = content
 
 
 @register_tool("FatcatScholarTool")
@@ -186,6 +194,10 @@ class FatcatScholarTool(BaseTool):
                 "publisher": None,
                 "abstract": None,
                 "pdf_url": None,
+                "volume": None,
+                "issue": None,
+                "pages": None,
+                "issn": None,
                 "url": r.get("url", ""),
                 "source": "Fatcat/IA Scholar",
                 "metadata_complete": False,
@@ -207,6 +219,10 @@ class FatcatScholarTool(BaseTool):
                     result["publisher"] = meta_parser.metadata.get("publisher")
                     result["abstract"] = meta_parser.metadata.get("abstract")
                     result["pdf_url"] = meta_parser.metadata.get("pdf_url")
+                    result["volume"] = meta_parser.metadata.get("volume")
+                    result["issue"] = meta_parser.metadata.get("issue")
+                    result["pages"] = meta_parser.metadata.get("pages")
+                    result["issn"] = meta_parser.metadata.get("issn")
                     result["metadata_complete"] = True
                 else:
                     metadata_fetch_failures += 1
