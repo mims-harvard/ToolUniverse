@@ -218,7 +218,12 @@ class EnsemblPhenotypeTool(BaseTool):
 
         phenotypes = []
         for entry in raw:
-            attrs = entry.get("attributes", {})
+            attrs = entry.get("attributes", {}) or {}
+            # The gene endpoint names this attribute `external_id` (the OMIM,
+            # Orphanet, GenCC/HGNC accession for the disease), not
+            # `external_reference` as the term endpoint does. Reading only
+            # `external_reference` returned null on every row although a third
+            # of them carry a source-specific disease id. Accept either spelling.
             phenotypes.append(
                 {
                     "description": entry.get("description", ""),
@@ -226,7 +231,8 @@ class EnsemblPhenotypeTool(BaseTool):
                     "location": entry.get("location"),
                     "gene_ensembl_id": entry.get("Gene"),
                     "ontology_accessions": entry.get("ontology_accessions", []),
-                    "external_references": attrs.get("external_reference"),
+                    "external_references": attrs.get("external_reference")
+                    or attrs.get("external_id"),
                 }
             )
 
