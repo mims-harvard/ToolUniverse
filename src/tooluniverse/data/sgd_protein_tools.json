@@ -130,7 +130,7 @@
   {
     "name": "SGD_get_ptm_sites",
     "type": "SGDProteinTool",
-    "description": "Get curated post-translational modification (PTM) sites for a budding-yeast (Saccharomyces cerevisiae) gene from the Saccharomyces Genome Database (SGD). Returns modified residues such as phosphorylation, ubiquitination, acetylation, methylation, and succinylation, each with the modification type, the residue letter, its position in the protein sequence, and the supporting reference (citation + PubMed ID). The 'locus' argument accepts a standard gene name (e.g. 'ACT1'), a systematic name (e.g. 'YAL001C'), or an SGD ID (e.g. 'S000001855'). No API key required.",
+    "description": "Get curated post-translational modification (PTM) sites for a budding-yeast (Saccharomyces cerevisiae) gene from the Saccharomyces Genome Database (SGD). Returns modified residues such as phosphorylation, ubiquitination, acetylation, methylation, and succinylation, each with the modification type, the residue letter, its position in the protein sequence, the supporting reference (citation + PubMed ID), and the enzyme(s) SGD records as carrying out or regulating the site with the role each plays (e.g. the kinase for a phosphosite), returned under 'modifier' and 'regulators' where SGD curates them. The 'locus' argument accepts a standard gene name (e.g. 'ACT1'), a systematic name (e.g. 'YAL001C'), or an SGD ID (e.g. 'S000001855'). No API key required.",
     "category": "sgd_protein",
     "fields": {
       "endpoint": "posttranslational_details"
@@ -220,6 +220,38 @@
                       "string",
                       "null"
                     ]
+                  },
+                  "regulators": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "link": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "role": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "note": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      }
+                    }
                   }
                 }
               }
