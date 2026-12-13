@@ -3753,6 +3753,41 @@ def test_a_cellxgene_collection_can_be_cited_and_is_not_zero_cells():
     assert '"datasets_with_cell_count"' in source
 
 
+def test_cellxgene_get_collection_returns_the_schema_it_already_declared():
+    """The detail handler returned 8 of the 22 top-level fields it declares.
+
+    `CxGDisc_get_collection`'s return_schema declared `publication`, the
+    aggregated `tissues`/`diseases`/`organisms`/`assays` with their ontology
+    ids, `collection_url`, `contact_email`, the publication dates and
+    `datasets_with_cell_count` -- every collection-level field the sibling
+    listing handler had already been fixed to carry. But `_get_collection`
+    built none of them, so an agent that read the schema to decide a
+    collection could be cited, or to ask which tissues it covers, called the
+    tool and got a record with neither. The detail endpoint answers the same
+    `publisher_metadata` and per-dataset `tissue`/`disease`/`organism`/`assay`
+    arrays the helpers already read. Measured on the Human Breast Cell Atlas
+    (48259aa8-f168-4bf5-b797-af8e88da6637): 8 top-level keys before, 22 after,
+    with the paper now citable (Nat Genet 2024).
+
+    Counted rather than substring-matched: `_publication(c)` and
+    `_ontology_terms(` both already occurred in `_list_collections`, so a bare
+    `in` test would have passed against the unfixed file and guarded nothing.
+    """
+    source = _source("cellxgene_discovery_tool.py")
+    assert source.count("_publication(c)") == 2, (
+        "_get_collection must build the publication block the schema declares, "
+        "as _list_collections already does (1 call before the fix, 2 after)"
+    )
+    assert source.count("_ontology_terms(") == 9, (
+        "_get_collection must aggregate tissue/disease/organism/assay with "
+        "their ontology ids, as the listing handler does (5 occurrences "
+        "before the fix counting the def, 9 after)"
+    )
+    assert source.count('c.get("collection_url")') == 2, (
+        "the detail record must carry the collection's own CZI URL"
+    )
+
+
 def test_an_availability_answer_says_when_the_generic_was_approved():
     """ "A generic exists" and "a generic was approved in 2015" differ.
 

@@ -264,6 +264,25 @@ class CellxGeneDiscoveryTool(BaseTool):
                 }
             )
 
+        # The detail endpoint carries the same collection-level metadata the
+        # listing does -- the paper, the aggregated tissue/disease/organism/
+        # assay vocabularies with their ontology ids, the dates and the
+        # contact fields. The return_schema already declares all of it, but
+        # this handler returned eight of its twenty-two top-level fields, so an
+        # agent that read the schema and asked for a collection's citation or
+        # the tissues it covers got a record with neither. Build them here from
+        # the same helpers the sibling listing handler uses.
+        raw_datasets = c.get("datasets") or []
+        counted = [
+            ds.get("cell_count")
+            for ds in raw_datasets
+            if isinstance(ds, dict) and isinstance(ds.get("cell_count"), int)
+        ]
+        tissue_terms = _ontology_terms(raw_datasets, "tissue")
+        disease_terms = _ontology_terms(raw_datasets, "disease")
+        organism_terms = _ontology_terms(raw_datasets, "organism")
+        assay_terms = _ontology_terms(raw_datasets, "assay")
+
         return {
             "status": "success",
             "data": {
@@ -272,9 +291,23 @@ class CellxGeneDiscoveryTool(BaseTool):
                 "description": c.get("description"),
                 "doi": c.get("doi"),
                 "contact_name": c.get("contact_name"),
+                "contact_email": c.get("contact_email"),
+                "collection_url": c.get("collection_url"),
+                "published_at": c.get("published_at"),
+                "revised_at": c.get("revised_at"),
+                "publication": _publication(c),
                 "links": c.get("links"),
                 "dataset_count": len(datasets),
+                "datasets_with_cell_count": len(counted),
                 "datasets": datasets,
+                "tissues": tissue_terms["rows"],
+                "tissue_count": tissue_terms["total"],
+                "tissues_truncated": tissue_terms["truncated"],
+                "diseases": disease_terms["rows"],
+                "disease_count": disease_terms["total"],
+                "organisms": organism_terms["rows"],
+                "assays": assay_terms["rows"],
+                "assay_count": assay_terms["total"],
             },
             "metadata": {
                 "source": "CZI CellxGene Discovery",
