@@ -68,6 +68,48 @@ def _source_name(node: Any) -> "str | None":
     return None
 
 
+def _url_value(node: Any) -> "str | None":
+    """ORCID wraps a URL as {"value": "..."}; take the string either way."""
+    if isinstance(node, dict):
+        return node.get("value")
+    return node if isinstance(node, str) else None
+
+
+def _org_fields(org: Any) -> Dict[str, Any]:
+    """An affiliation's institution identity.
+
+    The name alone cannot be matched to a register, so the
+    disambiguated-organization id (a ROR / GRID / Ringgold identifier and its
+    source) is what verifies which institution this is; the API carries the
+    city and region beside the country, and only the country was kept.
+    """
+    if not isinstance(org, dict):
+        return {
+            "organization": None,
+            "organization_identifier": None,
+            "organization_identifier_source": None,
+            "city": None,
+            "region": None,
+            "country": None,
+        }
+    address = org.get("address") or {}
+    if not isinstance(address, dict):
+        address = {}
+    disambiguated = org.get("disambiguated-organization") or {}
+    if not isinstance(disambiguated, dict):
+        disambiguated = {}
+    return {
+        "organization": org.get("name"),
+        "organization_identifier": disambiguated.get(
+            "disambiguated-organization-identifier"
+        ),
+        "organization_identifier_source": disambiguated.get("disambiguation-source"),
+        "city": address.get("city"),
+        "region": address.get("region"),
+        "country": address.get("country"),
+    }
+
+
 @register_tool("ORCIDTool")
 class ORCIDTool(BaseTool):
     """
@@ -273,6 +315,12 @@ class ORCIDTool(BaseTool):
                         "external_ids": s.get("external-ids", {}).get(
                             "external-id", []
                         ),
+                        # The work's own URL and who asserted it. An ORCID
+                        # work is an assertion by a source (the researcher, or
+                        # a client such as Crossref or Scopus); dropping the
+                        # source hides whether the entry was self-claimed.
+                        "url": _url_value(s.get("url")),
+                        "source": _source_name(s.get("source")),
                     }
                 )
 
@@ -400,14 +448,16 @@ class ORCIDTool(BaseTool):
                 employments.append(
                     {
                         "group_index": group_index,
-                        "organization": emp.get("organization", {}).get("name"),
+                        **_org_fields(emp.get("organization")),
                         "department": emp.get("department-name"),
                         "role": emp.get("role-title"),
                         "start_date": emp.get("start-date"),
                         "end_date": emp.get("end-date"),
-                        "country": emp.get("organization", {})
-                        .get("address", {})
-                        .get("country"),
+                        "put_code": emp.get("put-code"),
+                        "url": _url_value(emp.get("url")),
+                        # Who asserted the affiliation: an ORCID record is an
+                        # assertion by a source, and its provenance was dropped.
+                        "source": _source_name(emp.get("source")),
                     }
                 )
 
@@ -449,6 +499,8 @@ class ORCIDTool(BaseTool):
                 if not isinstance(s, dict):
                     raise ValueError("ORCID returned a malformed funding summary")
                 org = s.get("organization", {}) or {}
+                org_address = org.get("address", {}) or {}
+                org_disambiguated = org.get("disambiguated-organization", {}) or {}
                 fundings.append(
                     {
                         "group_index": group_index,
@@ -460,9 +512,18 @@ class ORCIDTool(BaseTool):
                         .get("value"),
                         "type": s.get("type"),
                         "organization": org.get("name"),
-                        "organization_country": (org.get("address", {}) or {}).get(
-                            "country"
+                        # The funder's register id (ROR / GRID / Ringgold) and
+                        # the city/region the API carries beside the country,
+                        # of which only the country had been kept.
+                        "organization_identifier": org_disambiguated.get(
+                            "disambiguated-organization-identifier"
                         ),
+                        "organization_identifier_source": org_disambiguated.get(
+                            "disambiguation-source"
+                        ),
+                        "organization_city": org_address.get("city"),
+                        "organization_region": org_address.get("region"),
+                        "organization_country": org_address.get("country"),
                         "start_date": s.get("start-date"),
                         "end_date": s.get("end-date"),
                         "url": (s.get("url", {}) or {}).get("value")
@@ -471,6 +532,9 @@ class ORCIDTool(BaseTool):
                         "external_ids": (s.get("external-ids", {}) or {}).get(
                             "external-id", []
                         ),
+                        # Who asserted the funding record (the researcher or a
+                        # client); the assertion's provenance was dropped.
+                        "source": _source_name(s.get("source")),
                     }
                 )
 
