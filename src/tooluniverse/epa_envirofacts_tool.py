@@ -20,6 +20,15 @@ from .tool_registry import register_tool
 EFSERVICE = "https://data.epa.gov/efservice"
 
 
+def _clean(value: Any) -> Any:
+    """Normalise Envirofacts' 'NA'/empty sentinels to None."""
+    if value is None:
+        return None
+    if isinstance(value, str) and value.strip().upper() in ("", "NA"):
+        return None
+    return value
+
+
 class _EnvirofactsBase(BaseTool):
     table = ""
     state_col = ""
@@ -223,6 +232,20 @@ class EPATRIFacilitiesTool(_EnvirofactsBase):
             "zip_code": r.get("zip_code"),
             "epa_region": r.get("region"),
             "closed": r.get("fac_closed_ind"),
+            # Where the facility is, who owns it, and how to find its full FRS
+            # record -- all answered by Envirofacts and all previously dropped.
+            # pref_latitude/pref_longitude are the preferred decimal-degree
+            # coordinates (longitude is reported as degrees West, i.e. a
+            # positive value in the Americas); fac_latitude/fac_longitude are a
+            # packed DDMMSS integer, so the pref_* pair is surfaced instead.
+            "latitude": r.get("pref_latitude"),
+            "longitude": r.get("pref_longitude"),
+            "parent_company": _clean(r.get("standardized_parent_company"))
+            or _clean(r.get("parent_co_name")),
+            # epa_registry_id is the FRS Registry ID -- the join key into the
+            # Facility Registry Service record that EPA_search_frs_facilities
+            # returns as `registry_id`. (frs_id is null on nearly every row.)
+            "frs_registry_id": r.get("epa_registry_id"),
         }
 
     @staticmethod
@@ -264,6 +287,14 @@ class EPAFRSFacilitiesTool(_EnvirofactsBase):
             # parent_registry_id, which is null for nearly every row) is the
             # real FRS identifier confirmed present in live API responses.
             "state": r.get("state_code"),
+            # ZIP, county and EPA region are standard address fields that
+            # Envirofacts answers and the sibling TRI search already returns;
+            # site_type_name says whether the site is stationary, a vessel, etc.
+            # All four were dropped here. std_* are the FRS-standardised forms.
+            "zip_code": r.get("std_postal_code") or r.get("postal_code"),
+            "county": r.get("std_county_name") or r.get("county_name"),
+            "epa_region": r.get("epa_region_code"),
+            "site_type": r.get("site_type_name"),
             "registry_id": r.get("registry_id"),
             "federal_facility": r.get("federal_facility_code"),
             "tribal_land": r.get("tribal_land_name"),
