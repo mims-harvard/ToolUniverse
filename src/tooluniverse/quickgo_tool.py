@@ -158,6 +158,13 @@ class QuickGOTool(BaseTool):
                     "annotation_id": r.get("id"),
                     "date": r.get("date"),
                     "with_from": r.get("withFrom") or [],
+                    # The annotation extension: the relation + target that
+                    # refine where/how this GO annotation applies
+                    # (occurs_in a cell type, has_input a substrate,
+                    # part_of a process). A qualifier such as
+                    # "acts_upstream_of GO:0008285" is incomplete without its
+                    # "occurs_in" extension, and nothing else carried it.
+                    "extensions": r.get("extensions") or [],
                     "taxon_id": r.get("taxonId"),
                     "gene_product_type": r.get("geneProductType"),
                     "target_sets": r.get("targetSets") or [],
@@ -274,6 +281,11 @@ class QuickGOTool(BaseTool):
                     # difference between a computed annotation a reader can
                     # check and one they cannot.
                     "with_from": r.get("withFrom") or [],
+                    # The annotation extension: the relation + target that
+                    # refine where/how this GO annotation applies (occurs_in a
+                    # cell type, has_input a substrate, part_of a process).
+                    # The by-gene direction of this tool returns it too.
+                    "extensions": r.get("extensions") or [],
                     "interacting_taxon_id": r.get("interactingTaxonId"),
                     "gene_product_type": r.get("geneProductType"),
                 }

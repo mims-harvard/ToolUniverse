@@ -157,6 +157,13 @@
                   "type": "object"
                 }
               },
+              "extensions": {
+                "type": "array",
+                "description": "Annotation extension: the relation and target that refine where/how this GO annotation applies (e.g. occurs_in a cell type, has_input a substrate, part_of a process)",
+                "items": {
+                  "type": "object"
+                }
+              },
               "gene_product_type": {
                 "type": [
                   "string",
@@ -367,6 +374,13 @@
               "with_from": {
                 "type": "array",
                 "description": "What an IEA or IC was inferred FROM, which is the difference between a computed annotation a reader can check and one they cannot",
+                "items": {
+                  "type": "object"
+                }
+              },
+              "extensions": {
+                "type": "array",
+                "description": "Annotation extension: the relation and target that refine where/how this GO annotation applies (e.g. occurs_in a cell type, has_input a substrate, part_of a process)",
                 "items": {
                   "type": "object"
                 }
