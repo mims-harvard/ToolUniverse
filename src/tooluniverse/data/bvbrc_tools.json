@@ -968,6 +968,34 @@
                   "null"
                 ]
               },
+              "testing_standard": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Breakpoint standard used to interpret the measurement, e.g. 'CLSI, EUCAST'. The same MIC can be called resistant under one standard and susceptible under another, so the phenotype cannot be re-interpreted without it. Populated on roughly a third of rows."
+              },
+              "testing_standard_year": {
+                "type": [
+                  "integer",
+                  "number",
+                  "null"
+                ],
+                "description": "Year/edition of the breakpoint standard, e.g. 2018. Breakpoints are revised over time, so the year pins which thresholds were applied."
+              },
+              "pmid": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": [
+                    "integer",
+                    "string"
+                  ]
+                },
+                "description": "PubMed id(s) of the publication reporting this AMR phenotype, e.g. [35861536]. The citation behind the 'evidence' the tool promises; absent on rows BV-BRC did not link to a paper."
+              },
               "evidence": {
                 "type": [
                   "string",
@@ -979,10 +1007,7 @@
                   "integer",
                   "null"
                 ],
-                "items": {
-                  "type": "integer"
-                },
-                "description": "NCBI taxonomy ids for the structure's source organisms, e.g. [2697049] (SARS-CoV-2). A list, since a complex can span organisms."
+                "description": "NCBI taxonomy id of the tested genome's organism."
               }
             }
           }
@@ -1567,6 +1592,13 @@
                   "null"
                 ]
               },
+              "function": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Full curated functional description of the gene, e.g. 'class C extended-spectrum beta-lactamase ADC-76'. Usually more specific than `product` (often naming the exact allele family)."
+              },
               "property": {
                 "type": [
                   "string",
@@ -1584,6 +1616,35 @@
                   "string",
                   "null"
                 ]
+              },
+              "identity": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Percent sequence identity of the homology hit that called this specialty gene, e.g. 100. The match quality -- a 100% exact match and a distant homolog are different claims that `evidence` (the method) does not distinguish."
+              },
+              "e_value": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ],
+                "description": "BLAST E-value of the hit, e.g. '1e-225' (returned as a string). How statistically significant the match is."
+              },
+              "query_coverage": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Percent of the query sequence covered by the hit, e.g. 100. A high identity over low coverage is a partial match."
+              },
+              "subject_coverage": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Percent of the reference (subject) sequence covered by the hit, e.g. 100."
               },
               "organism": {
                 "type": [
