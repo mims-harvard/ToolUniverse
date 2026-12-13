@@ -1,7 +1,7 @@
 [
   {
     "name": "UniProtLocations_get_location",
-    "description": "Get detailed information about a UniProt subcellular location by its ID. Returns the location name, definition, category (Cellular component, Topology, Orientation), Gene Ontology mappings, associated UniProt keyword, protein count statistics (reviewed/unreviewed), hierarchical relationships (parent and child locations), and synonyms. Use this to understand where proteins are localized within cells.",
+    "description": "Get detailed information about a UniProt subcellular location by its ID. Returns the location name, definition, category (Cellular component, Topology, Orientation), Gene Ontology mappings, associated UniProt keyword, protein count statistics (reviewed/unreviewed), hierarchical relationships (parent and child locations), synonyms, literature references (PubMed/DOI, where curated), and external resource links. Use this to understand where proteins are localized within cells.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -112,6 +112,20 @@
             },
             "children": {
               "type": "array"
+            },
+            "references": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Literature citations for the location, e.g. 'PubMed=15738951' / 'DOI=10.1038/nrmicro1097'. Present only where UniProt curated them; empty list otherwise."
+            },
+            "links": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "External resource URLs for the location. Present only where UniProt curated them; empty list otherwise."
             }
           },
           "required": [
@@ -134,7 +148,7 @@
   },
   {
     "name": "UniProtLocations_search",
-    "description": "Search UniProt subcellular locations with official cursor pagination. Returns definitions, categories, GO mappings, and protein statistics; metadata reports the true upstream total and next_cursor.",
+    "description": "Search UniProt subcellular locations with official cursor pagination. Returns definitions, categories, GO mappings, protein statistics, literature references and external links; metadata reports the true upstream total and next_cursor.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -270,6 +284,20 @@
                     }
                   }
                 }
+              },
+              "references": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Literature citations for the location, e.g. 'PubMed=15738951'. Present only where UniProt curated them; empty list otherwise."
+              },
+              "links": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "External resource URLs for the location. Present only where UniProt curated them; empty list otherwise."
               }
             }
           }

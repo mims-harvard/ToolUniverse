@@ -112,6 +112,16 @@ class UniProtLocationsTool(BaseTool):
                 }
             )
 
+        # Literature citations and external resource links for the location.
+        # Both are lists of strings in the UniProt record (references as
+        # "PubMed=15738951" / "DOI=10.1038/nrmicro1097", links as URLs) and
+        # were previously dropped: the detail record carried the provenance
+        # for the location's definition and nothing surfaced it. Sparse across
+        # the vocabulary (references on ~20, links on ~15 of 568 locations as
+        # of 2026-12) but substantive where present.
+        references = [r for r in (data.get("references") or []) if r]
+        links = [ln for ln in (data.get("links") or []) if ln]
+
         return {
             "id": data.get("id"),
             "name": data.get("name"),
@@ -126,6 +136,8 @@ class UniProtLocationsTool(BaseTool):
             "unreviewed_protein_count": stats.get("unreviewedProteinCount"),
             "part_of": is_part_of,
             "children": contains,
+            "references": references,
+            "links": links,
         }
 
     def _get_location(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
