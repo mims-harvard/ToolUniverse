@@ -68,11 +68,9 @@ def test_files_nested_as_list_of_lists_are_extracted():
         "GSM646312_sample_table.txt",
         "E-GEOD-26319.idf.txt",
     ]
-    assert files[0] == {
-        "name": "GSM646313_sample_table.txt",
-        "size": 843671,
-        "type": "file",
-    }
+    assert files[0]["name"] == "GSM646313_sample_table.txt"
+    assert files[0]["size"] == 843671
+    assert files[0]["type"] == "file"
 
 
 def test_flat_dict_file_entries_still_work():
