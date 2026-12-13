@@ -296,7 +296,7 @@
     },
     {
         "name": "USDA_plants_get_characteristics",
-        "description": "Get the USDA PLANTS morphology/physiology, growth-requirement, and reproduction characteristics for a plant by its PLANTS symbol (e.g. 'ABBA'). Returns a list of characteristic name/value/category entries (e.g. active growth period, shade tolerance, drought tolerance, mature height, bloom period). Resolves the symbol to the plant id automatically. No API key required. The response metadata carries a `plant` block naming the taxon the symbol resolved to -- scientific and common name, rank, lineage, native status per region and the states USDA has distribution data for -- because USDA redirects a synonym symbol to the accepted taxon without saying so.",
+        "description": "Get the USDA PLANTS morphology/physiology, growth-requirement, and reproduction characteristics for a plant by its PLANTS symbol (e.g. 'ABBA'). Returns a list of characteristic name/value/category entries (e.g. active growth period, shade tolerance, drought tolerance, mature height, bloom period). Resolves the symbol to the plant id automatically. No API key required. The response metadata carries a `plant` block naming the taxon the symbol resolved to -- scientific and common name, rank, lineage, native status per region and the states USDA has distribution data for -- because USDA redirects a synonym symbol to the accepted taxon without saying so. For crop and forage species USDA records many characteristics per cultivar, so a characteristic name recurs once per cultivar with its own value; each row carries `cultivar_name` (and `synonym_name`) to distinguish them, and the metadata lists the cultivars present.",
         "parameter": {
             "type": "object",
             "properties": {
@@ -351,6 +351,20 @@
                                     "null"
                                 ],
                                 "description": "Its value for this plant."
+                            },
+                            "cultivar_name": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "description": "The cultivar this value was recorded for, or null for the species. USDA records characteristics per cultivar for crop/forage species, so a characteristic name recurs once per cultivar with its own value; this field is what distinguishes those otherwise-duplicate rows. The metadata lists all cultivars present and flags when per-cultivar data is returned."
+                            },
+                            "synonym_name": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "description": "The synonymised name this value was recorded under, or null."
                             }
                         }
                     }
