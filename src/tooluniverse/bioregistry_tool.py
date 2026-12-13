@@ -122,6 +122,35 @@ class BioregistryTool(BaseTool):
             if data.get("publications"):
                 result["publications"] = data["publications"]
                 result["publications_count"] = len(data["publications"])
+            # Core registry metadata the old wrapper dropped: the data license,
+            # the canonical preferred_prefix casing, the resource version, the
+            # provider URL formatters that resolve this prefix, the maintainer
+            # contact, the source repository, and the identifier-construction
+            # rules (banana / namespace_in_lui / rdf_uri_format). Each is
+            # surfaced only when the record carries it.
+            for passthrough in (
+                "license",
+                "preferred_prefix",
+                "version",
+                "contact",
+                "repository",
+                "providers",
+                "rdf_uri_format",
+                "banana",
+                "namespace_in_lui",
+                "depends_on",
+                "appears_in",
+                "download_json",
+                "download_obo",
+                "download_owl",
+            ):
+                if data.get(passthrough):
+                    result[passthrough] = data[passthrough]
+            # Deprecation is a flag: surface it whenever the record states it,
+            # including an explicit False, so a deprecated prefix is never
+            # returned as a plain success with no signal.
+            if "deprecated" in data:
+                result["deprecated"] = data["deprecated"]
             return {"status": "success", "data": result}
         except Exception as e:
             return {"status": "error", "error": str(e)}
