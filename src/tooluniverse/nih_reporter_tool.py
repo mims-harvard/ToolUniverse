@@ -29,15 +29,25 @@ _SEARCH_FIELDS = "projecttitle,terms,abstracttext"
 _INCLUDE_FIELDS = [
     "ProjectTitle",
     "ProjectNum",
+    "CoreProjectNum",
     "ApplId",
     "FiscalYear",
+    "ActivityCode",
+    "FundingMechanism",
     "AwardAmount",
+    "DirectCostAmt",
+    "IndirectCostAmt",
     "Organization",
     "ContactPiName",
+    "PrincipalInvestigators",
+    "ProgramOfficers",
     "AgencyIcAdmin",
+    "AgencyIcFundings",
     "ProjectStartDate",
     "ProjectEndDate",
     "AbstractText",
+    "PhrText",
+    "ProjectDetailUrl",
 ]
 
 
@@ -45,11 +55,35 @@ def _summarize(project: Dict[str, Any]) -> Dict[str, Any]:
     """Condense one RePORTER project record."""
     org = project.get("organization") or {}
     agency = project.get("agency_ic_admin") or {}
+    # RePORTER lists every investigator on a multi-PI award, each with the
+    # profile_id that joins to that researcher's whole portfolio; the row used
+    # to keep only contact_pi_name, which names one person on a team award and
+    # cannot be joined to anything. Carry the full list and keep the contact
+    # name for continuity.
+    investigators = [
+        {
+            "profile_id": pi.get("profile_id"),
+            "full_name": pi.get("full_name"),
+            "is_contact_pi": pi.get("is_contact_pi"),
+            "title": pi.get("title"),
+        }
+        for pi in (project.get("principal_investigators") or [])
+    ]
+    officers = [
+        po.get("full_name") for po in (project.get("program_officers") or [])
+    ]
     return {
         "project_num": project.get("project_num"),
+        # core_project_num groups every fiscal-year slice of one grant
+        # (R01AG090773); project_num is this year's application
+        # (5R01AG090773-03). A funding-landscape question about the life of a
+        # grant has to group on the core number.
+        "core_project_num": project.get("core_project_num"),
         "appl_id": project.get("appl_id"),
         "title": project.get("project_title"),
         "principal_investigator": project.get("contact_pi_name"),
+        "principal_investigators": investigators,
+        "program_officers": officers,
         "organization": org.get("org_name"),
         # RePORTER answers with eighteen organization fields and the row kept
         # one. Where the money went is half of what a funding-landscape
@@ -69,11 +103,25 @@ def _summarize(project: Dict[str, Any]) -> Dict[str, Any]:
         or ((org.get("org_duns") or [None])[0]),
         "organization_ipf_code": org.get("org_ipf_code"),
         "funding_institute": agency.get("name"),
+        # The per-IC breakdown: which institute(s) paid, and how much of the
+        # award each one carried in each fiscal year. funding_institute names
+        # only the administering IC.
+        "agency_ic_fundings": project.get("agency_ic_fundings"),
+        "activity_code": project.get("activity_code"),
+        "funding_mechanism": project.get("funding_mechanism"),
         "fiscal_year": project.get("fiscal_year"),
         "award_amount": project.get("award_amount"),
+        # award_amount is the total; direct vs indirect (F&A) is the split a
+        # budget question turns on.
+        "direct_cost_amt": project.get("direct_cost_amt"),
+        "indirect_cost_amt": project.get("indirect_cost_amt"),
         "project_start_date": project.get("project_start_date"),
         "project_end_date": project.get("project_end_date"),
         "abstract": project.get("abstract_text"),
+        # The Project Narrative / public-health relevance statement, a distinct
+        # text field from the scientific abstract.
+        "public_health_relevance": project.get("phr_text"),
+        "project_detail_url": project.get("project_detail_url"),
     }
 
 
