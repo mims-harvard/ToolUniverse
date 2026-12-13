@@ -55,6 +55,13 @@
             ],
             "description": "Which category it belongs to."
           },
+          "category_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Human-readable name of category_id (e.g. 'Transcription', 'Pathways', 'Ontologies'), resolved from the datasetStatistics categories map."
+          },
           "num_terms": {
             "type": [
               "integer",
@@ -78,6 +85,13 @@
               "null"
             ],
             "description": "Mean set size. Very large sets produce significant overlaps easily."
+          },
+          "source_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The library's source/download URL (provenance), as Enrichr reports it per library."
           }
         }
       }

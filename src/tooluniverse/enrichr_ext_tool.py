@@ -99,6 +99,16 @@ class EnrichrExtTool(BaseTool):
             resp.raise_for_status()
             data = resp.json()
             libraries = data.get("statistics", [])
+            # datasetStatistics also answers a `categories` list mapping each
+            # categoryId to its human-readable name (1 -> "Transcription",
+            # 2 -> "Pathways", ...). Returning the bare category_id left the
+            # caller an opaque integer with the resolver dropped from the same
+            # response; surface the name beside it.
+            category_names = {
+                c.get("categoryId"): c.get("name")
+                for c in data.get("categories", [])
+                if isinstance(c, dict)
+            }
             if category:
                 cat_lower = category.lower()
                 libraries = [
@@ -115,6 +125,10 @@ class EnrichrExtTool(BaseTool):
                         "gene_coverage": lib.get("geneCoverage"),
                         "genes_per_term": lib.get("genesPerTerm"),
                         "category_id": lib.get("categoryId"),
+                        "category_name": category_names.get(lib.get("categoryId")),
+                        # The library's source/download URL -- its provenance.
+                        # Enrichr answers it per library and it was dropped.
+                        "source_url": lib.get("link") or None,
                     }
                 )
             return {"status": "success", "data": result}
