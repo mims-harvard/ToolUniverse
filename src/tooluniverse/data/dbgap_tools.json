@@ -61,7 +61,7 @@
   {
     "name": "DbGaP_get_study",
     "type": "DbGaPTool",
-    "description": "Retrieve one dbGaP study's full public metadata by its phs accession: description, medical conditions studied, release date, and phenotype/molecular dataset and variable counts. Example: phs_id='phs000681' returns the Diabetes Prevention Program Genetics study with 4 phenotype datasets and 15 variables. Metadata only -- the underlying genotype/phenotype data requires Data Access Committee approval. Use DbGaP_search_studies to find a phs_id.",
+    "description": "Retrieve one dbGaP study's full public metadata by its phs accession: description, medical conditions studied, release date, study design, sponsor, consent groups (data-use limitations), molecular data types, computed ancestry, and phenotype/molecular dataset, variable, subject and sample counts. Example: phs_id='phs000681' returns the Diabetes Prevention Program Genetics study with 4 phenotype datasets, 15 variables, 2535 subjects, and the DS-DHD-IRB consent group. Metadata only -- the underlying genotype/phenotype data requires Data Access Committee approval. Use DbGaP_search_studies to find a phs_id.",
     "fields": {
       "operation": "get_study"
     },
@@ -86,9 +86,16 @@
           "type": "object",
           "properties": {
             "phs_id": {"type": ["string", "null"]},
+            "study_version": {"type": ["string", "null"], "description": "The versioned dbGaP accession, e.g. 'phs000681.v2.p1'. phs_id is the unversioned id; consent groups and counts are stated against this version."},
             "title": {"type": ["string", "null"]},
             "status": {"type": ["string", "null"]},
             "description": {"type": ["string", "null"]},
+            "study_design": {"type": "array", "items": {"type": "string"}, "description": "FHIR study-design category text, e.g. ['Clinical Trial']."},
+            "sponsor": {"type": ["object", "null"], "description": "The sponsoring organization.", "properties": {"display": {"type": ["string", "null"], "description": "Organization name, e.g. 'National Institute of Diabetes and Digestive and Kidney Diseases'."}, "reference": {"type": ["string", "null"], "description": "FHIR reference, e.g. 'Organization/NIDDK'."}}},
+            "consent_groups": {"type": "array", "description": "Data-use limitations a requester must satisfy, the defining attribute of a controlled-access dbGaP study. Empty for an open study.", "items": {"type": "object", "properties": {"code": {"type": ["string", "null"], "description": "Consent group code, e.g. 'phs000681.v2.p1 - 1'."}, "display": {"type": ["string", "null"], "description": "Abbreviation, e.g. 'DS-DHD-IRB' (disease-specific, IRB approval required)."}}}},
+            "molecular_data_types": {"type": "array", "description": "The kinds of molecular data the study holds, e.g. 'SNP Genotypes (Array)'; the substance behind molecular_dataset_count.", "items": {"type": "object", "properties": {"code": {"type": ["string", "null"]}, "display": {"type": ["string", "null"]}}}},
+            "markersets": {"type": "array", "description": "Genotyping marker sets, e.g. 'custom_array'.", "items": {"type": "object", "properties": {"code": {"type": ["string", "null"]}, "display": {"type": ["string", "null"]}}}},
+            "computed_ancestry": {"type": "array", "description": "Computed ancestry breakdown: subjects per population, e.g. {ancestry: 'EUR', count: 1312}.", "items": {"type": "object", "properties": {"ancestry": {"type": ["string", "null"], "description": "Population code, e.g. 'EUR', 'AFR'."}, "count": {"type": ["integer", "null"], "description": "Number of subjects assigned to it."}}}},
             "conditions": {"type": "array", "items": {"type": "string"}},
             "condition_codes": {
               "type": "array",
@@ -120,7 +127,11 @@
             "phenotype_dataset_count": {"type": ["integer", "null"]},
             "molecular_dataset_count": {"type": ["integer", "null"]},
             "variable_count": {"type": ["integer", "null"]},
-            "document_count": {"type": ["integer", "null"]}
+            "document_count": {"type": ["integer", "null"]},
+            "analysis_count": {"type": ["integer", "null"], "description": "Number of analysis datasets."},
+            "subject_count": {"type": ["integer", "null"], "description": "Number of subjects in the study."},
+            "sample_count": {"type": ["integer", "null"], "description": "Number of samples in the study."},
+            "substudy_count": {"type": ["integer", "null"], "description": "Number of sub-studies."}
           }
         },
         {
