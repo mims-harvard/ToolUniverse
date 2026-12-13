@@ -478,6 +478,12 @@ class GTDBTool(BaseTool):
         history_result = self._make_request("genome/{}/taxon-history".format(accession))
         taxon_history = history_result["data"] if history_result["ok"] else []
 
+        # The GTDB taxonomy -- the entire point of this database -- is answered
+        # under the camelCase key ``metadataTaxonomy`` (per-rank gtdbDomain..
+        # gtdbSpecies plus ncbi_taxonomy and the representative flags). The
+        # wrapper read ``metadata_taxonomy``, a key the card never sends, so
+        # ``gtdb_taxonomy`` was an empty {} on every genome lookup even though
+        # the return_schema promised "domain to species rank assignments".
         return {
             "status": "success",
             "data": {
@@ -485,7 +491,21 @@ class GTDBTool(BaseTool):
                 "metadata_nucleotide": data.get("metadata_nucleotide", {}),
                 "metadata_gene": data.get("metadata_gene", {}),
                 "metadata_ncbi": data.get("metadata_ncbi", {}),
-                "gtdb_taxonomy": data.get("metadata_taxonomy", {}),
+                "gtdb_taxonomy": data.get("metadataTaxonomy", {}),
+                # NCBI taxonomy as structured (taxon, taxonId) ranks, and the
+                # type-material status that decides a name's nomenclatural
+                # standing -- both answered by the card and both dropped before.
+                "ncbi_taxonomy": data.get("ncbiTaxonomyFiltered", []),
+                "type_designation": data.get("gtdbTypeDesignation"),
+                "metadata_type_material": data.get("metadata_type_material", {}),
+                # Which GTDB species cluster this genome belongs to and how
+                # large that cluster is.
+                "species_representative": data.get("speciesRepName"),
+                "species_cluster_count": data.get("speciesClusterCount"),
+                # Marker-gene / rRNA subunit completeness summaries.
+                "marker_summary": data.get("markerSummary", {}),
+                "subunit_summary": data.get("subunit_summary"),
+                "lpsn_url": data.get("lpsnUrl"),
                 "taxon_history": taxon_history,
             },
         }

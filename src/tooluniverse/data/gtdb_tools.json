@@ -693,7 +693,64 @@
             },
             "gtdb_taxonomy": {
               "type": "object",
-              "description": "GTDB taxonomic classification with domain to species rank assignments"
+              "description": "GTDB taxonomic classification: per-rank fields (gtdbDomain..gtdbSpecies), ncbi_taxonomy string and the representative-genome flags"
+            },
+            "ncbi_taxonomy": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "description": "NCBI taxonomy as structured (taxon, taxonId) rank entries"
+            },
+            "type_designation": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "GTDB type-material designation for this genome (e.g. 'type strain of species', 'not type material')"
+            },
+            "metadata_type_material": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "description": "Full type-material record across GTDB, LPSN and DSMZ"
+            },
+            "species_representative": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Accession/name of the representative genome of this genome's GTDB species cluster"
+            },
+            "species_cluster_count": {
+              "type": [
+                "integer",
+                "number",
+                "null"
+              ],
+              "description": "Number of genomes in this genome's GTDB species cluster"
+            },
+            "marker_summary": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "description": "Bacterial/archaeal marker-gene completeness summary"
+            },
+            "subunit_summary": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "rRNA subunit summary (e.g. '5S/16S/23S')"
+            },
+            "lpsn_url": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "LPSN (List of Prokaryotic names) URL for the species, when available"
             },
             "taxon_history": {
               "type": "array",
