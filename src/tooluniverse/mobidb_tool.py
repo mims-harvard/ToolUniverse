@@ -124,7 +124,16 @@ class MobiDBTool(BaseTool):
         # Extract key disorder data
         prediction = data.get("prediction-disorder-mobidb_lite", {})
         curated_disorder = data.get("curated-disorder-disprot", {})
-        curated_lip = data.get("curated-lip-disprot", {})
+        # Linear interacting peptides: read the merged curated set, not the
+        # single DisProt source. MobiDB aggregates curated LIPs from DisProt,
+        # DIBS, ELM, IDEAL, LMPID, MFIB and MoMAP into "curated-lip-merge";
+        # "curated-lip-disprot" is one source among those and is often a strict
+        # subset -- e.g. P04637 has 2 DisProt LIP regions but 4 merged, and
+        # Q9Y6K9 has no DisProt LIP entry at all yet 5 merged regions, so the
+        # DisProt-only read reported zero curated LIPs for a protein MobiDB
+        # curates. The field is described generically as "linear interacting
+        # peptides", so the complete merged set is what it promises.
+        curated_lip = data.get("curated-lip-merge", {})
 
         # Extract PTM info
         ptms = data.get("ptms", {})
@@ -181,6 +190,7 @@ class MobiDBTool(BaseTool):
                 "curated_lip": {
                     "regions": curated_lip.get("regions", []),
                     "content_count": curated_lip.get("content_count"),
+                    "content_fraction": curated_lip.get("content_fraction"),
                 },
                 "ptm_summary": ptm_summary,
                 "localization": data.get("localization", []),
