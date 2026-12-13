@@ -108,6 +108,12 @@
                 "string",
                 "null"
               ]
+            },
+            "metagenome": {
+              "type": [
+                "string",
+                "null"
+              ]
             }
           },
           "not": {
@@ -132,7 +138,7 @@
   },
   {
     "name": "EBITaxonomy_get_by_scientific_name",
-    "description": "Look up taxonomy by scientific (Latin) name using the EBI Taxonomy service. Returns taxonomy ID, lineage, rank, division, and genetic codes. Handles subspecies and strain names. Example: 'Escherichia coli' returns taxId 562 with full bacterial lineage.",
+    "description": "Look up taxonomy by scientific (Latin) name using the EBI Taxonomy service. Returns taxonomy ID, lineage, rank, division, the nuclear and mitochondrial genetic codes, authority, alternative names (synonyms), and the submittable/binomial/formal-name/metagenome flags. Handles subspecies and strain names. Example: 'Escherichia coli' returns taxId 562 with full bacterial lineage.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -206,7 +212,43 @@
                   "null"
                 ]
               },
+              "mitochondrial_genetic_code": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
               "authority": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "other_names": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "submittable": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "binomial": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "formal_name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "metagenome": {
                 "type": [
                   "string",
                   "null"
@@ -231,7 +273,7 @@
   },
   {
     "name": "EBITaxonomy_search_by_name",
-    "description": "Search for organisms by any name (scientific, common, or synonym) in EBI Taxonomy. Unlike scientific name lookup, this accepts common names like 'mouse', 'fruit fly', or 'baker's yeast'. Returns matching taxa with their IDs, scientific names, and lineage. Example: 'mouse' returns Mus musculus (10090) and Mus (10088).",
+    "description": "Search for organisms by any name (scientific, common, or synonym) in EBI Taxonomy. Unlike scientific name lookup, this accepts common names like 'mouse', 'fruit fly', or 'baker's yeast'. Returns matching taxa with their IDs, scientific names, lineage, rank, division, the nuclear and mitochondrial genetic codes, authority, synonyms, and the submittable/binomial/formal-name/metagenome flags. Example: 'mouse' returns Mus musculus (10090) and Mus (10088).",
     "parameter": {
       "type": "object",
       "properties": {
@@ -299,7 +341,49 @@
                   "null"
                 ]
               },
+              "genetic_code": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "mitochondrial_genetic_code": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
               "authority": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "other_names": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "submittable": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "binomial": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "formal_name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "metagenome": {
                 "type": [
                   "string",
                   "null"
@@ -324,7 +408,7 @@
   },
   {
     "name": "EBITaxonomy_suggest",
-    "description": "Get taxonomy name suggestions matching a partial query from EBI Taxonomy. Type-ahead style search that returns matching organism names and taxonomy IDs. Useful for finding the correct taxonomy ID when you only know part of the organism name. Example: 'human' suggests Homo sapiens (9606), human metagenome (646099), etc.",
+    "description": "Get taxonomy name suggestions matching a partial query from EBI Taxonomy. Type-ahead style search that returns matching organism names, taxonomy IDs, authority, synonyms (otherNames), and the binomial/metagenome flags. The suggest endpoint does not report rank. Useful for finding the correct taxonomy ID when you only know part of the organism name. Example: 'human' suggests Homo sapiens (9606), human metagenome (646099), etc.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -374,13 +458,25 @@
                   "null"
                 ]
               },
-              "rank": {
+              "authority": {
                 "type": [
                   "string",
                   "null"
                 ]
               },
-              "display_name": {
+              "other_names": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "binomial": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "metagenome": {
                 "type": [
                   "string",
                   "null"

@@ -12384,3 +12384,65 @@ def test_gdc_clinical_carries_the_ajcc_tnm_components_and_disease_course():
         assert f'"{key}": dx.get(' in source, f"GDC clinical diagnosis dropped {key}"
     schema = json.dumps(_config("GDC_get_clinical_data").get("return_schema"))
     assert "ajcc_pathologic_t/n/m" in schema
+
+
+def test_ebi_taxonomy_lookups_return_the_full_ena_record():
+    """Three handlers read the same ENA record and selected three widths.
+
+    `tax-id/`, `scientific-name/` and `any-name/` all answer the identical
+    14-field taxon record (measured 2026-12-12 on taxId 9606: authority,
+    binomial, commonName, division, formalName, geneticCode, lineage,
+    metagenome, mitochondrialGeneticCode, otherNames, rank, scientificName,
+    submittable, taxId). `get_by_id` returned 13 of them; `get_by_scientific_name`
+    returned 8 and `search_by_name` 7 -- dropping the mitochondrial genetic
+    code the description promises as "genetic codes" (plural), the synonyms in
+    otherNames, and the submittable/binomial/formal-name flags. `search_by_name`
+    dropped the nuclear geneticCode as well.
+
+    The gap is between siblings over one endpoint shape, so the anchor is a
+    count: `mitochondrialGeneticCode` is read with `data.get` in get_by_id and
+    must now be read with `item.get` in both list handlers. `geneticCode` must
+    be read in both (it was in scientific-name only). `otherNames` reaches none
+    of the three before the fix.
+    """
+    source = _source("ebi_taxonomy_tool.py")
+    assert source.count('item.get("mitochondrialGeneticCode")') == 2, (
+        "scientific-name and any-name lookups must both carry the "
+        "mitochondrial genetic code the description promises"
+    )
+    assert source.count('item.get("geneticCode")') == 2, (
+        "any-name lookup must carry the nuclear genetic code too"
+    )
+    assert source.count('item.get("otherNames"') == 3, (
+        "all three list handlers (scientific-name, any-name, suggest) must "
+        "carry the synonyms in otherNames"
+    )
+    for tool in (
+        "EBITaxonomy_get_by_scientific_name",
+        "EBITaxonomy_search_by_name",
+    ):
+        schema = json.dumps(_config(tool).get("return_schema") or {})
+        assert '"mitochondrial_genetic_code"' in schema, tool
+        assert '"binomial"' in schema and '"formal_name"' in schema, tool
+
+
+def test_ebi_taxonomy_suggest_reads_only_fields_it_is_sent():
+    """suggest-for-search returns a narrower record, and two of the five fields
+    the wrapper read were never in it.
+
+    The endpoint answers taxId, scientificName, commonName, authority,
+    otherNames, binomial and the metagenome flag -- but no `rank` and no
+    `displayName`. The old mapping read `rank` and `displayName` (null on every
+    suggestion) and dropped the synonyms, authority and the metagenome flag.
+    A field present and always null does not make the caller look again, so
+    the fabricated reads are removed and the real ones added.
+    """
+    source = _source("ebi_taxonomy_tool.py")
+    assert 'item.get("displayName")' not in source, (
+        "the suggest endpoint never sends displayName; a field that is null on "
+        "every call is worse than an absent one"
+    )
+    schema = json.dumps(_config("EBITaxonomy_suggest").get("return_schema") or {})
+    assert '"display_name"' not in schema
+    assert '"rank"' not in schema
+    assert '"other_names"' in schema and '"authority"' in schema
