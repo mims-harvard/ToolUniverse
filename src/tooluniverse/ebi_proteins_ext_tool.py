@@ -374,6 +374,15 @@ class EBIProteinsExtTool(BaseTool):
                     "position_start": f.get("begin"),
                     "position_end": f.get("end"),
                     "description": f.get("description"),
+                    # The peptide the modification sits on, and whether it maps
+                    # uniquely to this protein. Every PTM feature carries both
+                    # (101 of 101 on P04637), and the two sibling proteomics
+                    # handlers in this module return them; only this one did
+                    # not, so a PTM site arrived with no way to tell which
+                    # observed peptide carried it or whether that peptide is
+                    # shared with another protein.
+                    "peptide": f.get("peptide"),
+                    "unique": f.get("unique"),
                     "xrefs": _feature_xrefs(f),
                     # The modifications themselves. The response nests each
                     # PTM under `ptms` with its name, the residue it sits on

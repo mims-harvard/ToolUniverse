@@ -479,7 +479,7 @@
   "EBIProteins_get_mutagenesis": "26d0a6a978f1847a868ad0f218c69711",
   "EBIProteins_get_proteins_by_genomic_loc": "51391214d4ff7998bb70396c2d7182f3",
   "EBIProteins_get_proteomics_peptides": "a5ef752079c3a8c61659568e1cef1556",
-  "EBIProteins_get_proteomics_ptm": "a3243369893b4f26fe033f93dce39172",
+  "EBIProteins_get_proteomics_ptm": "ac0d1ebe459857385aa8c4d61455b77e",
   "EBIProteins_get_rna_editing": "09888f3634d998938f18cb1d7a9fb435",
   "EBIProteins_get_structural_features": "bf890f91501e3affba473835f8613a4e",
   "EBIProteins_get_variation": "cbf923c91595d1e4161f7b2492014e80",
