@@ -13,7 +13,7 @@ No authentication required.
 
 import re
 import requests
-from math import log2
+from math import isfinite, log2
 from typing import Any, Dict, List, Optional, Tuple
 
 from .base_tool import BaseTool
@@ -251,6 +251,19 @@ BIOMARKER_SETS: Dict[str, List[str]] = {
 def _normalize(name: str) -> str:
     """Lowercase, strip whitespace, remove trailing acid/ate variants for matching."""
     return re.sub(r"\s+", " ", name.strip().lower())
+
+
+def _sig(value: float, digits: int = 6) -> float:
+    """Round a p-value/FDR to significant figures, not decimal places.
+
+    round(p, 6) collapses every p-value below 5e-7 to 0.0, so the most
+    significant pathways in an enrichment result were reported as p = 0.0 and
+    FDR = 0.0 -- a value a hypergeometric test never produces. Keeping
+    significant figures preserves 8.08e-12 while still shortening 0.0314159.
+    """
+    if not isinstance(value, (int, float)) or not isfinite(value) or value == 0:
+        return value
+    return float(f"{value:.{digits}g}")
 
 
 @register_tool("MetaboAnalystTool")
@@ -497,7 +510,7 @@ class MetaboAnalystTool(BaseTool):
                 {
                     "pathway_id": pid,
                     "pathway_name": pw["pathway_name"],
-                    "p_value": round(p_value, 6),
+                    "p_value": _sig(p_value),
                     "fold_enrichment": round(fold_enrichment, 2),
                     "hit_count": x,
                     "pathway_size": m,
@@ -513,7 +526,7 @@ class MetaboAnalystTool(BaseTool):
         for i, r in enumerate(results):
             rank = i + 1
             fdr = r["p_value"] * n_tests / rank
-            r["fdr"] = round(min(fdr, 1.0), 6)
+            r["fdr"] = _sig(min(fdr, 1.0))
 
         return {
             "status": "success",
@@ -675,7 +688,7 @@ class MetaboAnalystTool(BaseTool):
             results.append(
                 {
                     "metabolite_set": set_name,
-                    "p_value": round(p_value, 6),
+                    "p_value": _sig(p_value),
                     "fold_enrichment": round(fold_enrichment, 2),
                     "hit_count": x,
                     "set_size": m,
@@ -690,7 +703,7 @@ class MetaboAnalystTool(BaseTool):
         for i, r in enumerate(results):
             rank = i + 1
             fdr = r["p_value"] * n_tests / rank
-            r["fdr"] = round(min(fdr, 1.0), 6)
+            r["fdr"] = _sig(min(fdr, 1.0))
 
         return {
             "status": "success",
