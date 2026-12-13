@@ -1,7 +1,7 @@
 """
 PDBe_get_structure_ligands
 
-Get ligands (drug-like molecules, cofactors, ions) bound in a PDB structure. Ligands and annotati...
+Get ligands (drug-like molecules, cofactors, ions) bound in a PDB structure. Each ligand carries ...
 """
 
 from typing import Any, Optional, Callable
@@ -20,7 +20,7 @@ def PDBe_get_structure_ligands(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Get ligands (drug-like molecules, cofactors, ions) bound in a PDB structure. Ligands and annotati...
+    Get ligands (drug-like molecules, cofactors, ions) bound in a PDB structure. Each ligand carries ...
 
     Parameters
     ----------

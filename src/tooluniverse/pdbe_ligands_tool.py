@@ -141,7 +141,9 @@ class PDBeLigandsTool(BaseTool):
                         "type": ann.get("type"),
                         "interacting_entity_id": interacting.get("entity_id"),
                         "interacting_chain": interacting.get("auth_asym_id"),
+                        "interacting_struct_asym_id": interacting.get("struct_asym_id"),
                         "interacting_uniprot": interacting.get("best_unp_accession"),
+                        "interacting_ec_number": interacting.get("ec_number"),
                     }
                 )
 
@@ -151,8 +153,14 @@ class PDBeLigandsTool(BaseTool):
                     "chem_comp_name": lig.get("chem_comp_name"),
                     "weight": lig.get("weight"),
                     "chain_id": lig.get("chain_id"),
+                    "struct_asym_id": lig.get("struct_asym_id"),
                     "entity_id": lig.get("entity_id"),
+                    "residue_number": lig.get("residue_number"),
                     "author_residue_number": lig.get("author_residue_number"),
+                    "author_insertion_code": lig.get("author_insertion_code"),
+                    "alternate_conformers": lig.get("alternate_conformers"),
+                    "bm_id": lig.get("bm_id"),
+                    "branch_name": lig.get("branch_name"),
                     "carbohydrate_polymer": lig.get("carbohydrate_polymer", False),
                     "annotations": annotation_info,
                     "annotations_total": len(annotations),
@@ -254,6 +262,7 @@ class PDBeLigandsTool(BaseTool):
                             "residue_number": res.get("residue_number"),
                             "residue_name": res.get("residue_name"),
                             "author_residue_number": res.get("author_residue_number"),
+                            "author_insertion_code": res.get("author_insertion_code"),
                             "observed_ratio": res.get("observed_ratio"),
                         }
                     )

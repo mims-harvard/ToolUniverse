@@ -1,7 +1,7 @@
 [
     {
         "name": "PDBe_get_structure_ligands",
-        "description": "Get ligands (drug-like molecules, cofactors, ions) bound in a PDB structure. Ligands and annotations within each ligand are independently paginated. Inspect total/returned/truncated/next-offset fields at both levels; large structures can contain hundreds or thousands of ligand instances.",
+        "description": "Get ligands (drug-like molecules, cofactors, ions) bound in a PDB structure. Each ligand carries its full identity (auth chain_id, label struct_asym_id, residue_number, author_residue_number, insertion code, bound-molecule bm_id) plus interaction annotations (interacting chain, UniProt accession and EC number). Ligands and annotations within each ligand are independently paginated. Inspect total/returned/truncated/next-offset fields at both levels; large structures can contain hundreds or thousands of ligand instances.",
         "parameter": {
             "type": "object",
             "properties": {
@@ -69,9 +69,15 @@
                                     "chem_comp_id": {"type": "string", "description": "3-letter chemical component code"},
                                     "chem_comp_name": {"type": "string", "description": "Full chemical name"},
                                     "weight": {"type": "number", "description": "Molecular weight in Da"},
-                                    "chain_id": {"type": "string"},
+                                    "chain_id": {"type": "string", "description": "Author (auth_asym_id) chain identifier"},
+                                    "struct_asym_id": {"type": ["string", "null"], "description": "PDBe/mmCIF label asym id; join key to the residue_listing and other PDBe endpoints"},
                                     "entity_id": {"type": "integer"},
+                                    "residue_number": {"type": ["integer", "null"], "description": "PDBe residue number (distinct from author_residue_number)"},
                                     "author_residue_number": {"type": "integer"},
+                                    "author_insertion_code": {"type": ["string", "null"], "description": "Author insertion code; needed to uniquely place the ligand residue"},
+                                    "alternate_conformers": {"type": ["integer", "null"], "description": "Number of modeled alternate conformers"},
+                                    "bm_id": {"type": ["string", "null"], "description": "PDBe bound-molecule id grouping this ligand monomer (e.g. 'bm1')"},
+                                    "branch_name": {"type": ["string", "null"], "description": "Branched-entity (oligosaccharide) name, empty for discrete ligands"},
                                     "carbohydrate_polymer": {"type": "boolean"},
                                     "annotations": {
                                         "type": "array",
@@ -86,7 +92,9 @@
                                                     ]
                                                 },
                                                 "interacting_chain": {"type": ["string", "null"]},
-                                                "interacting_uniprot": {"type": ["string", "null"]}
+                                                "interacting_struct_asym_id": {"type": ["string", "null"], "description": "Label asym id of the interacting entity"},
+                                                "interacting_uniprot": {"type": ["string", "null"]},
+                                                "interacting_ec_number": {"type": ["string", "null"], "description": "EC number of the interacting enzyme entity, when annotated"}
                                             }
                                         }
                                     },
@@ -138,7 +146,7 @@
     },
     {
         "name": "PDBe_get_residue_listing",
-        "description": "Get per-residue information for a PDB structure, optionally filtered by chain. Molecules, chains within each molecule, and residues within each chain are independently paginated. Inspect total/returned/truncated/next-offset fields at every level to avoid silently missing residues.",
+        "description": "Get per-residue information for a PDB structure, optionally filtered by chain. Each residue carries its PDBe number, author number, author insertion code (distinguishing e.g. 52 from 52A) and observed_ratio. Molecules, chains within each molecule, and residues within each chain are independently paginated. Inspect total/returned/truncated/next-offset fields at every level to avoid silently missing residues.",
         "parameter": {
             "type": "object",
             "properties": {
@@ -255,6 +263,7 @@
                                                             "residue_number": {"type": "integer"},
                                                             "residue_name": {"type": "string"},
                                                             "author_residue_number": {"type": "integer"},
+                                                            "author_insertion_code": {"type": ["string", "null"], "description": "Author insertion code; distinguishes residues sharing an author number (e.g. 52 vs 52A)"},
                                                             "observed_ratio": {"type": "number"}
                                                         }
                                                     }
