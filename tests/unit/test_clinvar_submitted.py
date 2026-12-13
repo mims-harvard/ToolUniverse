@@ -279,3 +279,71 @@ def test_run_bad_xml_does_not_raise():
         result = tool.run({"variant_id": "13961"})
     assert result["status"] == "error"
     assert "parse" in result["error"].lower()
+
+
+# --- Classification/Comment (submitter rationale) ---------------------------
+
+# One submission carries a Classification/Comment (the submitter's free-text
+# rationale, shown in the ClinVar UI as "Comment on classification"); the other
+# carries none. Measured on VCV000013961: 27 of 45 submissions have one.
+XML_WITH_COMMENT = b"""<?xml version="1.0" encoding="UTF-8" ?>
+<ClinVarResult-Set>
+  <VariationArchive VariationID="13961" VariationName="BRAF V600E"
+      Accession="VCV000013961" RecordType="classified"
+      NumberOfSubmissions="2" NumberOfSubmitters="2">
+    <ClassifiedRecord>
+      <Classifications>
+        <GermlineClassification>
+          <ReviewStatus>criteria provided, multiple submitters</ReviewStatus>
+          <Description>Pathogenic</Description>
+        </GermlineClassification>
+      </Classifications>
+      <ClinicalAssertionList>
+        <ClinicalAssertion>
+          <ClinVarAccession Accession="SCV004565360" Version="1" Type="SCV"
+              SubmitterName="Somatic Lab" />
+          <Classification>
+            <ReviewStatus>no assertion criteria provided</ReviewStatus>
+            <SomaticClinicalImpact>Tier I - Strong</SomaticClinicalImpact>
+            <Comment Type="public">Variant has Tier I (strong) clinical significance as a diagnostic inclusion criterion in diffuse midline glioma, H3 K27M-mutant.</Comment>
+          </Classification>
+        </ClinicalAssertion>
+        <ClinicalAssertion>
+          <ClinVarAccession Accession="SCV001450230" Version="1" Type="SCV"
+              SubmitterName="No-Comment Lab" />
+          <Classification DateLastEvaluated="2014-07-11">
+            <ReviewStatus>criteria provided, single submitter</ReviewStatus>
+            <GermlineClassification>Pathogenic</GermlineClassification>
+          </Classification>
+        </ClinicalAssertion>
+      </ClinicalAssertionList>
+    </ClassifiedRecord>
+  </VariationArchive>
+</ClinVarResult-Set>
+"""
+
+
+def test_submission_carries_classification_comment():
+    """Each submission must surface the submitter's Classification/Comment.
+
+    The aggregate ClinVar tools cannot carry per-submitter prose, so dropping
+    the submitter's own rationale leaves a caller unable to tell why two
+    submitters disagree -- a silent field-axis drop. Guards against reverting
+    to the citations-only parse that omitted it.
+    """
+    tool = _make_tool()
+    with patch(
+        "tooluniverse.clinvar_submitted_tool.requests.get",
+        return_value=_FakeResponse(XML_WITH_COMMENT),
+    ):
+        result = tool.run({"variant_id": "VCV000013961"})
+
+    assert result["status"] == "success"
+    subs = result["data"]["submissions"]
+    assert "comment" in subs[0], "submission record dropped the 'comment' field"
+    assert subs[0]["comment"] == (
+        "Variant has Tier I (strong) clinical significance as a diagnostic "
+        "inclusion criterion in diffuse midline glioma, H3 K27M-mutant."
+    )
+    # A submission with no rationale reports None, not a missing key.
+    assert subs[1]["comment"] is None
