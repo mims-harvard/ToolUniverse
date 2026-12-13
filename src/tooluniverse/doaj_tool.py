@@ -217,29 +217,64 @@ class DOAJTool(BaseTool):
                 b = r.get("bibjson", {})
                 title = b.get("title")
                 publisher = b.get("publisher")
-                eissn = None
-                pissn = None
+
+                # A DOAJ journal record carries its ISSNs as direct bibjson
+                # keys (bibjson.eissn / bibjson.pissn), not in an `identifier`
+                # list the way article records do. Reading only the article
+                # spelling returned eissn/pissn null on every journal -- the
+                # ISSN is a journal's primary identifier. Read the direct keys,
+                # keeping the identifier-list fallback for any older record.
+                eissn = b.get("eissn")
+                pissn = b.get("pissn")
                 for i in b.get("identifier", []):
-                    if i.get("type") == "eissn":
+                    if not isinstance(i, dict):
+                        continue
+                    if i.get("type") == "eissn" and not eissn:
                         eissn = i.get("id")
-                    if i.get("type") == "pissn":
+                    if i.get("type") == "pissn" and not pissn:
                         pissn = i.get("id")
-                homepage_url = None
-                for link_item in b.get("link", []):
-                    if link_item.get("url"):
-                        homepage_url = link_item.get("url")
-                        break
+
+                # The journal homepage is at bibjson.ref.journal; a journal
+                # record has no `link` list, so looping it returned url null
+                # every time. Prefer ref.journal, fall back to a link list.
+                ref = b.get("ref") if isinstance(b.get("ref"), dict) else {}
+                homepage_url = ref.get("journal")
+                if not homepage_url:
+                    for link_item in b.get("link", []):
+                        if isinstance(link_item, dict) and link_item.get("url"):
+                            homepage_url = link_item.get("url")
+                            break
+
                 subjects = [
-                    s.get("term") for s in b.get("subject", []) if s.get("term")
+                    s.get("term")
+                    for s in b.get("subject", [])
+                    if isinstance(s, dict) and s.get("term")
                 ]
+                keywords = [
+                    kw for kw in (b.get("keywords") or []) if isinstance(kw, str) and kw
+                ]
+
+                # DOAJ is the Directory of Open Access Journals: the open-access
+                # licence, the article-processing charge and the DOAJ Seal are
+                # the substance of a journal record and were all dropped. The
+                # Seal is recorded as admin.ticked in this API version.
+                admin = r.get("admin") if isinstance(r.get("admin"), dict) else {}
                 items.append(
                     {
+                        "journal_id": r.get("id"),
                         "title": title,
                         "publisher": publisher,
                         "eissn": eissn,
                         "pissn": pissn,
                         "subjects": subjects,
+                        "keywords": keywords,
+                        "language": b.get("language", []),
+                        "license": b.get("license", []),
+                        "apc": b.get("apc"),
+                        "oa_start": b.get("oa_start"),
                         "url": homepage_url,
+                        "seal": admin.get("ticked"),
+                        "last_full_review": admin.get("last_full_review"),
                         "source": "DOAJ",
                     }
                 )

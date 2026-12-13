@@ -1756,6 +1756,36 @@ UPSTREAM_KEYS = [
         "tools read a different one",
     ),
     (
+        "dandi_tool.py",
+        'payload.get("contributor")',
+        "the authors, organisations and funders credited with the dandiset -- a "
+        '"full metadata" record returned no contributors and no funding at all',
+    ),
+    (
+        "dandi_tool.py",
+        'payload.get("relatedResource")',
+        "the publication the recordings support (name, DOI/URL and relation), "
+        "the citation that connects the data to its paper",
+    ),
+    (
+        "dandi_tool.py",
+        'payload.get("about")',
+        "the subject matter of the recordings (anatomy / disease / approach with "
+        "ontology ids), which the detail tool dropped entirely",
+    ),
+    (
+        "dandi_tool.py",
+        'payload.get("access")',
+        "the access requirement the metadata record states (open vs embargoed); "
+        "the search tool has embargo_status but get_dataset had no access signal",
+    ),
+    (
+        "dandi_tool.py",
+        'a.get("modified")',
+        "when an asset last changed -- DANDI backfills and re-uploads files, so "
+        "a row with only created could not show a file had been updated",
+    ),
+    (
         "magicapp_tool.py",
         '"institutionShortName"',
         "the organisation that published the guideline, one of the five fields "
@@ -2483,6 +2513,11 @@ UPSTREAM_KEYS = [
         'raw.get("sraAccession")',
         "the ENA/SRA accession cross-reference the module docstring promises ('cross-referenced to ENA, ArrayExpress, EVA'); the old get_sample never read it",
     ),
+    (
+        "bioimage_archive_tool.py",
+        '"section": section',
+        "BioImageArchive_get_study kept only section_type and four cherry-picked section attributes, dropping the whole study body -- the Authors, Organizations, Protocols and Experiment subsections and the section links -- for a tool whose job is the detailed study record",
+    ),
 ]
 
 
@@ -2925,6 +2960,13 @@ DECLARED = [
     ("miRBase_get_mirna_publications", "pub_id"),
     ("DANDI_search_datasets", "version_is_published"),
     ("DANDI_search_datasets", "draft_asset_count"),
+    ("DANDI_get_dataset", "contributors"),
+    ("DANDI_get_dataset", "related_resources"),
+    ("DANDI_get_dataset", "access"),
+    ("DANDI_get_dataset", "about"),
+    ("DANDI_get_dataset", "identifier"),
+    ("DANDI_get_dataset", "protocol"),
+    ("DANDI_list_assets", "modified"),
     ("MAGICapp_list_guidelines", "institutionName"),
     ("MAGICapp_list_guidelines", "publishLastSearchDate"),
     ("MAGICapp_list_guidelines", "isLatestPublished"),
@@ -3043,12 +3085,23 @@ DECLARED = [
     ("Ensembl_get_assembly_info", "coord_system"),
     ("DbGaP_get_study", "condition_codes"),
     ("DbGaP_get_study", "keyword_codes"),
+    ("DbGaP_get_study", "consent_groups"),
+    ("DbGaP_get_study", "molecular_data_types"),
+    ("DbGaP_get_study", "markersets"),
+    ("DbGaP_get_study", "computed_ancestry"),
+    ("DbGaP_get_study", "study_design"),
+    ("DbGaP_get_study", "sponsor"),
+    ("DbGaP_get_study", "study_version"),
+    ("DbGaP_get_study", "subject_count"),
+    ("DbGaP_get_study", "sample_count"),
+    ("DbGaP_get_study", "analysis_count"),
     ("DbGaP_search_studies", "condition_codes"),
     ("ClinVar_search_by_region", "gene_count"),
     ("ClinVar_search_by_region", "accession"),
     ("ClinVar_search_by_region", "review_status"),
     ("BioSamples_get_sample", "sra_accession"),
     ("BioSamples_get_sample", "external_reference_count"),
+    ("BioImageArchive_get_study", "section"),
 ]
 
 
@@ -4253,6 +4306,34 @@ def test_a_dandiset_row_says_which_version_its_counts_describe():
     assert "compare draft_asset_count" in source
 
 
+def test_a_dandiset_record_keeps_its_authors_publications_and_access():
+    """`get_dataset` is the detail tool and its description says "full metadata".
+
+    Measured live on 000020 (2026-12-13): the version metadata document answers
+    24 top-level keys and the wrapper returned 12 of them -- name, description,
+    license, keywords, the assetsSummary counts, date and citation -- and
+    dropped `contributor` (Nathan Gouwens + the Allen Institute, with ORCID and
+    ROR), `relatedResource` (the Cell paper the patch-seq recordings support),
+    `about` (visual cortex, UBERON:0000411), `access` (dandi:OpenAccess),
+    `protocol`, and the canonical `identifier`/`url`. For a record the tool's
+    own description calls "full metadata", the authors, the funding, the linked
+    publication and the access status are the substance, not a lean-list row.
+
+    `list_assets` kept `created` and dropped the sibling `modified`, so a
+    re-uploaded file read as untouched.
+    """
+    source = _source("dandi_tool.py")
+    assert 'payload.get("contributor")' in source
+    assert 'payload.get("relatedResource")' in source
+    assert 'payload.get("about")' in source
+    assert 'payload.get("access")' in source
+    assert 'payload.get("identifier")' in source
+    assert 'payload.get("url")' in source
+    assert 'payload.get("protocol")' in source
+    # The companion field on the asset listing, keyed on the asset dict `a`.
+    assert 'a.get("modified")' in source
+
+
 def test_an_assay_row_says_how_big_the_screen_was():
     """Name and method cannot tell a 125,000-compound screen from an empty one.
 
@@ -5098,6 +5179,44 @@ def test_a_study_condition_keeps_its_mesh_code():
     assert "def _concept_codes" in source
     assert "_ENTRY_TERM_SYSTEM_MARKER" in source
     assert source.count("_concept_codes(") == 4, "one handler still omits it"
+
+
+def test_a_dbgap_study_says_what_consent_and_data_it_holds():
+    """A controlled-access study record with no consent group and no data type.
+
+    `DbGaP_get_study` returned the conditions, the release date and four
+    counts, and dropped the facts that decide whether a controlled-access
+    study is worth applying for. Measured on phs000681 (Diabetes Prevention
+    Program Genetics), the FHIR ResearchStudy resource carries, and the
+    wrapper did not pass on:
+
+    - StudyConsents: the DS-DHD-IRB consent group (code
+      "phs000681.v2.p1 - 1") -- the data-use limitation, the defining
+      attribute of a dbGaP study, and the first thing a requester must
+      satisfy. phs000007 (Framingham) has two.
+    - MolecularDataTypes: "SNP Genotypes (Array)" -- the substance behind the
+      molecular_dataset_count of 2 the tool already reported. phs000007 has
+      21.
+    - Content NumSubjects/NumSamples: 2535 each, the study's size, absent
+      though the sibling counts beside them were returned.
+    - ComputedAncestry: EUR 1312 and the rest of the population breakdown,
+      first-order metadata for a genotype-phenotype archive.
+    - category ("Clinical Trial"), sponsor (NIDDK), and the versioned
+      accession phs000681.v2.p1 against which all of the above are stated.
+    """
+    source = _source("dbgap_tool.py")
+    assert "def _nested_codings" in source
+    assert "def _computed_ancestry" in source
+    assert '"ResearchStudy-StudyConsents", "StudyConsent"' in source
+    assert '"ResearchStudy-MolecularDataTypes"' in source
+    assert '"consent_groups"' in source
+    assert '"molecular_data_types"' in source
+    assert '"computed_ancestry"' in source
+    assert '"sponsor"' in source
+    assert "_study_version(" in source
+    # the subject/sample size, dropped though its sibling counts were kept
+    assert '"NumSubjects"' in source
+    assert '"NumSamples"' in source
 
 
 def test_a_region_hit_says_which_genes_the_deletion_removes():
@@ -7526,27 +7645,27 @@ def test_a_stereochemistry_verdict_can_be_checked():
 def test_the_number_that_says_whether_an_interface_is_real():
     """PISA reports the buried area and a p-value, and only the area was declared.
 
-    A large interface is not automatically a biological one. `pvalue` is
+    A large interface is not automatically a biological one. `p_value` is
     PISA's probability that an interface this hydrophobic arises by chance -
     below about 0.5 is what PISA treats as specific - so a big area with a
-    high p-value is a crystal contact. `symop` says the same thing another
-    way: 'x,y,z' is the asymmetric unit, anything else is a symmetry mate.
-    Neither was declared, so the one number that tells a caller whether to
-    believe the interface was unreachable from the schema.
+    high p-value is a crystal contact. `css_score` (the complexation
+    significance score) says the same thing another way, and `solvation_energy`
+    is the energy term that makes the interface favourable. Without them the
+    one number that tells a caller whether to believe the interface would be
+    unreachable from the schema.
     """
     schema = json.dumps(_config("PDBePISA_get_interfaces").get("return_schema"))
     for field in (
-        '"pvalue"',
-        '"symop"',
-        '"int_solv_en"',
-        '"int_nres"',
-        '"ss_bonds"',
-        '"cov_bonds"',
+        '"p_value"',
+        '"css_score"',
+        '"solvation_energy"',
+        '"interface_residues"',
+        '"n_ss_bonds"',
     ):
         assert field in schema, f"PDBePISA_get_interfaces returns {field} undeclared"
     assert "crystal" in schema, (
-        "the declaration has to say what a high p-value or a non-identity "
-        "symop means, or the number is just a number"
+        "the declaration has to say what a high p-value or a low CSS means, "
+        "or the number is just a number"
     )
 
 
@@ -8136,7 +8255,7 @@ def test_the_long_tail_of_the_sibling_sweep_is_declared():
             ('"hasEvent"', '"goBiologicalProcess"', '"hasDiagram"'),
         ),
         ("cBioPortal_get_molecular_profiles", ('"studyId"', '"patientLevel"')),
-        ("PDBePISA_get_assemblies", ('"n_dissociable"', '"symmetry_number"')),
+        ("PDBePISA_get_assemblies", ('"dissociation_energy"', '"symmetry_number"')),
         ("GlyGen_get_glycan", ('"composition"', '"classification"', '"byonic"')),
         ("GlyGen_get_site", ('"start_aa"', '"all_sites_count"')),
         ("PharmGKB_search_genes", ('"cpicGene"', '"pharmVarGene"')),

@@ -197,6 +197,13 @@
                 "string",
                 "null"
               ]
+            },
+            "section": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "description": "The full study section as returned by BioStudies: its attributes plus subsections (Authors, Organizations, Protocols, Experiments and file groups) and links. Previously only section_type and four section attributes were surfaced."
             }
           },
           "not": {

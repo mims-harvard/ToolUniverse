@@ -422,6 +422,14 @@ class BVBRCTool(BaseTool):
             "measurement_unit",
             "laboratory_typing_method",
             "computational_method",
+            # The breakpoint standard (CLSI/EUCAST) and its year decide how a
+            # raw MIC maps to resistant/susceptible, so two labs can call the
+            # same measurement differently; without them the phenotype cannot
+            # be re-interpreted. pmid is the supporting publication -- the
+            # citation behind the "evidence" the description promises.
+            "testing_standard",
+            "testing_standard_year",
+            "pmid",
             "evidence",
             "taxon_id",
         ]
@@ -668,9 +676,21 @@ class BVBRCTool(BaseTool):
             "feature_id",
             "gene",
             "product",
+            # `function` carries the full curated description (e.g. the
+            # specific KPC/ADC allele family), which is usually richer and
+            # more specific than the short `product` string.
+            "function",
             "property",
             "source",
             "evidence",
+            # A specialty gene is called by homology, and identity/e_value/
+            # coverage are how good that call is -- a 100%-identity exact
+            # match and a 40% distant homolog read the same without them.
+            # `evidence` names only the method (BLAST/BLAT), not its quality.
+            "identity",
+            "e_value",
+            "query_coverage",
+            "subject_coverage",
             # `organism` is the organism of BV-BRC's *reference annotation
             # source*, not of the genome carrying the hit, and the two
             # routinely disagree -- sp_gene row genome_id=550.1655 reports

@@ -56,6 +56,16 @@ class TestGetStudy:
         assert "Diabetes" in data["title"]
         assert data["phenotype_dataset_count"] == 4
         assert data["variable_count"] == 15
+        # Controlled-access facts the record carries: the consent group that
+        # governs data access, the molecular data type, and the study size.
+        assert any(
+            c.get("display") == "DS-DHD-IRB" for c in data["consent_groups"]
+        )
+        assert any(
+            "SNP" in (m.get("code") or "") for m in data["molecular_data_types"]
+        )
+        assert data["subject_count"] == 2535
+        assert data["study_version"] == "phs000681.v2.p1"
 
     def test_unknown_study(self, tu):
         result = tu.tools.DbGaP_get_study(phs_id="NOTAREAL")

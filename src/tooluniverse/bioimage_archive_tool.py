@@ -248,6 +248,13 @@ class BioImageArchiveTool(BaseTool):
                 "imaging_method": imaging_method,
                 "attributes": attributes,
                 "section_type": section_type,
+                # The study body lives in `section`: its own attributes plus
+                # the subsections (Authors, Organizations, Protocols,
+                # Experiments and their file groups) and links. The old wrapper
+                # kept only section_type and four cherry-picked section
+                # attributes, dropping all of this for a tool whose job is the
+                # detailed study record. Pass the full section through.
+                "section": section,
             },
             "metadata": {
                 "source": "BioImage Archive (EBI BioStudies)",
