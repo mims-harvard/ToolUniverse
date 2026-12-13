@@ -137,6 +137,13 @@ def _study(raw: Dict[str, Any], max_associations: int) -> Dict[str, Any]:
             # The spread behind that mean. A cohort with mean age 52 and SD 3
             # is not the one with SD 20, and an EWAS is read against age.
             "sd_age": c.get("sdAge"),
+            # The range behind that mean. EWAS Atlas reports minAge/maxAge
+            # alongside meanAge, and on some cohorts the range is the only age
+            # information present -- ES00047 ("aging") carries minAge 52,
+            # maxAge 78 with meanAge null, so dropping the range left that
+            # cohort with no reported age at all.
+            "min_age": c.get("minAge"),
+            "max_age": c.get("maxAge"),
             "male_fraction": c.get("malePercentage"),
         }
         for c in raw.get("cohortList") or []
