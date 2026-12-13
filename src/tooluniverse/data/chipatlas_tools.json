@@ -773,7 +773,7 @@
   {
     "name": "ChIPAtlas_get_experiment_metadata",
     "type": "ChIPAtlasTool",
-    "description": "ChIP-Atlas single-experiment structured metadata: given one experiment accession (SRX/DRX/ERX), return its antigen class and antigen, cell-type class and cell type, title, and the full parsed sample attributes (antibody, source, cell line, etc.). One accession can map to multiple genome assemblies; filter with the optional 'genome' parameter. Use for: resolving what an SRX experiment actually measured, looking up the antibody/cell line behind a peak set, validating experiment IDs returned by other ChIP-Atlas tools.",
+    "description": "ChIP-Atlas single-experiment structured metadata: given one experiment accession (SRX/DRX/ERX), return its antigen class and antigen, cell-type class and cell type, title, the full parsed sample attributes (antibody, source, cell line, etc.), the cell/tissue provenance (primary tissue, tissue diagnosis) in 'cell_type_info', and the processing-log QC in 'read_info' (number of reads, percent mapped, percent duplicates, number of peaks). One accession can map to multiple genome assemblies; filter with the optional 'genome' parameter. Use for: resolving what an SRX experiment actually measured, looking up the antibody/cell line behind a peak set, judging sequencing depth and peak count, validating experiment IDs returned by other ChIP-Atlas tools.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -859,6 +859,18 @@
                       "null"
                     ]
                   },
+                  "cell_type_info": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string"
+                    }
+                  },
+                  "cell_type_info_raw": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
                   "title": {
                     "type": [
                       "string",
@@ -870,6 +882,41 @@
                     "additionalProperties": {
                       "type": "string"
                     }
+                  },
+                  "read_info": {
+                    "type": "object",
+                    "properties": {
+                      "number_of_reads": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ]
+                      },
+                      "percent_mapped": {
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
+                      "percent_duplicates": {
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
+                      "number_of_peaks": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ]
+                      }
+                    }
+                  },
+                  "read_info_raw": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
                   }
                 }
               }
