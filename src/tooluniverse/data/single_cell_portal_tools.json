@@ -2,7 +2,7 @@
   {
     "name": "SCP_search_studies",
     "type": "SingleCellPortalTool",
-    "description": "Keyword search across the Broad Institute Single Cell Portal, which hosts 1000+ single-cell studies covering 80M+ cells. Searches study titles, descriptions, and metadata. Returns accession, title, cell count, gene count, and study URL. Example: query='glioblastoma'. Complements CxGDisc_search_datasets (CELLxGENE) and SCXA_list_experiments (EBI), which index different study sets. Descriptions are truncated; use SCP_get_study for the full text.",
+    "description": "Keyword search across the Broad Institute Single Cell Portal, which hosts 1000+ single-cell studies covering 80M+ cells. Searches study titles, descriptions, and metadata. Returns accession, title, cell count, gene count, study URL, study source, and a per-study metadata block (species, disease, organ, sex, library preparation protocol). Example: query='glioblastoma'. Complements CxGDisc_search_datasets (CELLxGENE) and SCXA_list_experiments (EBI), which index different study sets. Descriptions are truncated; use SCP_get_study for the full text. Note: only this search endpoint exposes the metadata block; the catalog endpoint behind SCP_list_studies / SCP_get_study returns it as null.",
     "fields": {
       "operation": "search_studies"
     },
@@ -79,6 +79,72 @@
                   "null"
                 ],
                 "description": "Portal URL for the study"
+              },
+              "study_source": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Which portal the study comes from, e.g. 'SCP'. Populated by SCP_search_studies; null for SCP_list_studies / SCP_get_study, whose catalog endpoint omits it."
+              },
+              "metadata": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "description": "Study-level facet metadata from the search endpoint. Populated by SCP_search_studies; null for SCP_list_studies / SCP_get_study, whose catalog endpoint omits it.",
+                "properties": {
+                  "species": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Organism(s), e.g. ['Homo sapiens']"
+                  },
+                  "disease": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Disease(s) studied, e.g. ['COVID-19']"
+                  },
+                  "organ": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Organ/tissue(s) profiled, e.g. ['blood']"
+                  },
+                  "sex": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Donor sex(es), e.g. ['female', 'male']"
+                  },
+                  "library_preparation_protocol": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Single-cell library preparation protocol(s)"
+                  }
+                }
               }
             }
           }
@@ -117,7 +183,7 @@
   {
     "name": "SCP_list_studies",
     "type": "SingleCellPortalTool",
-    "description": "List the public Single Cell Portal study catalog (1000+ studies), sorted by cell count descending. Optionally filter by a minimum cell count or a keyword matched against title and description. Use this to find the largest available single-cell studies, or to survey what the portal holds. Returns accession, title, cell count, gene count, and study URL.",
+    "description": "List the public Single Cell Portal study catalog (1000+ studies), sorted by cell count descending. Optionally filter by a minimum cell count or a keyword matched against title and description. Use this to find the largest available single-cell studies, or to survey what the portal holds. Returns accession, title, cell count, gene count, and study URL. The catalog endpoint does not carry per-study metadata (species, disease, organ), so study_source and metadata come back null here; use SCP_search_studies to get them.",
     "fields": {
       "operation": "list_studies"
     },
@@ -195,6 +261,72 @@
                   "null"
                 ],
                 "description": "Portal URL for the study"
+              },
+              "study_source": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Which portal the study comes from, e.g. 'SCP'. Populated by SCP_search_studies; null for SCP_list_studies / SCP_get_study, whose catalog endpoint omits it."
+              },
+              "metadata": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "description": "Study-level facet metadata from the search endpoint. Populated by SCP_search_studies; null for SCP_list_studies / SCP_get_study, whose catalog endpoint omits it.",
+                "properties": {
+                  "species": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Organism(s), e.g. ['Homo sapiens']"
+                  },
+                  "disease": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Disease(s) studied, e.g. ['COVID-19']"
+                  },
+                  "organ": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Organ/tissue(s) profiled, e.g. ['blood']"
+                  },
+                  "sex": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Donor sex(es), e.g. ['female', 'male']"
+                  },
+                  "library_preparation_protocol": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Single-cell library preparation protocol(s)"
+                  }
+                }
               }
             }
           }
@@ -231,7 +363,7 @@
   {
     "name": "SCP_get_study",
     "type": "SingleCellPortalTool",
-    "description": "Retrieve one Single Cell Portal study by accession, with its full untruncated description. Accessions look like 'SCP1' and are returned by SCP_search_studies and SCP_list_studies. Private or detached studies are not exposed by the public API and will return an error.",
+    "description": "Retrieve one Single Cell Portal study by accession, with its full untruncated description. Accessions look like 'SCP1' and are returned by SCP_search_studies and SCP_list_studies. Private or detached studies are not exposed by the public API and will return an error. The catalog endpoint this uses does not carry per-study metadata (species, disease, organ), so study_source and metadata come back null; use SCP_search_studies to get them for a study.",
     "fields": {
       "operation": "get_study"
     },
@@ -284,6 +416,20 @@
                 "null"
               ],
               "description": "Portal URL for the study"
+            },
+            "study_source": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Which portal the study comes from. Null here: the public catalog endpoint SCP_get_study uses omits it. Use SCP_search_studies for it."
+            },
+            "metadata": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "description": "Study-level facet metadata (species, disease, organ, sex, library preparation protocol). Null here: the public catalog endpoint SCP_get_study uses omits it. Use SCP_search_studies for it."
             }
           },
           "description": "A single study record",

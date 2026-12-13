@@ -25,6 +25,12 @@ def _summarize_study(study: Dict[str, Any], description_chars: int) -> Dict[str,
 
     SCP descriptions embed whole paper abstracts, so they are truncated to
     keep responses usable in a model context window.
+
+    The search endpoint attaches a ``metadata`` facet block (species, disease,
+    organ, sex, library preparation protocol) and a ``study_source`` to each
+    study; both are the substance of "what is this study about" and are passed
+    through verbatim. The public catalog endpoint (/site/studies) does not
+    carry them, so for SCP_list_studies / SCP_get_study they come back null.
     """
     description = study.get("description") or ""
     if description_chars >= 0 and len(description) > description_chars:
@@ -39,6 +45,9 @@ def _summarize_study(study: Dict[str, Any], description_chars: int) -> Dict[str,
             f"https://singlecell.broadinstitute.org/single_cell/study/{accession}"
         )
 
+    raw_metadata = study.get("metadata")
+    metadata = raw_metadata if isinstance(raw_metadata, dict) else None
+
     return {
         "accession": accession,
         "name": (study.get("name") or "").strip(),
@@ -46,6 +55,8 @@ def _summarize_study(study: Dict[str, Any], description_chars: int) -> Dict[str,
         "cell_count": study.get("cell_count"),
         "gene_count": study.get("gene_count"),
         "study_url": study_url,
+        "study_source": study.get("study_source"),
+        "metadata": metadata,
     }
 
 
