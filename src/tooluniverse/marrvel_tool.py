@@ -671,6 +671,17 @@ class MARRVELDioptOrthologTool(BaseTool):
             phenotypes = _normalize_phenotypes(gene2.get("phenotypes"))
             impc = _normalize_phenotypes(gene2.get("impcPhenotypes"))
             gos = gene2.get("gos")
+            # Each ortholog carries the identifiers that address it in its own
+            # model-organism resource: gene2.xref (ensemblId, and mgiId for
+            # mouse / zfinId / rgdId / sgdId etc. for the other organisms),
+            # plus flyBaseId for fly and the locusType. These were dropped, so
+            # an ortholog named only by symbol + Entrez could not be opened in
+            # MGI, FlyBase, ZFIN or Ensembl -- the step after "pick a model
+            # organism" that this tool's description is for. Pass the whole
+            # xref through so no organism's cross-reference is silently lost.
+            ortholog_xref = gene2.get("xref")
+            if not isinstance(ortholog_xref, dict):
+                ortholog_xref = {}
             normalized.append(
                 {
                     "organism_taxon_id": taxon,
@@ -678,6 +689,11 @@ class MARRVELDioptOrthologTool(BaseTool):
                     "ortholog_symbol": gene2.get("symbol"),
                     "ortholog_entrez_id": gene2.get("entrezId"),
                     "ortholog_uniprot_id": gene2.get("uniprotKBId"),
+                    "ortholog_ensembl_id": ortholog_xref.get("ensemblId"),
+                    "ortholog_mgi_id": ortholog_xref.get("mgiId"),
+                    "ortholog_flybase_id": gene2.get("flyBaseId"),
+                    "ortholog_locus_type": gene2.get("locusType"),
+                    "ortholog_xref": ortholog_xref,
                     "diopt_score": o.get("score"),
                     "confidence": o.get("confidence"),
                     "best_score": o.get("bestScore"),
