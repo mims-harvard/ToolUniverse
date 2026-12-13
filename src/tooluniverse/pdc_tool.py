@@ -506,7 +506,20 @@ class PDCTool(BaseTool):
         }
 
     def _get_clinical_data(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
-        """Get clinical metadata for samples in a study."""
+        """Get clinical metadata for cases in a study.
+
+        PDC's ``paginatedCaseDemographicsPerStudy`` endpoint carries far more
+        than the gender/ethnicity/race the wrapper used to select. The
+        ``demographics`` block also holds the vital status and survival timing
+        (``vital_status``, ``days_to_death``, ``days_to_birth``,
+        ``year_of_birth``, ``age_at_index``, ``cause_of_death``) that any
+        proteomics-clinical association analysis needs, and the same Case node
+        exposes a full ``diagnoses`` block (primary diagnosis, tumor grade,
+        AJCC pathologic stage/T/N/M, age at diagnosis, days to last follow-up
+        and recurrence) that the tool's own description promised and never
+        returned. Both are selected here; the Case list is passed through
+        verbatim, so the added fields reach the caller unchanged.
+        """
         pdc_study_id = arguments.get("pdc_study_id")
         if not pdc_study_id:
             return {
@@ -531,9 +544,35 @@ class PDCTool(BaseTool):
                     disease_type
                     primary_site
                     demographics {
+                        demographic_id
+                        demographic_submitter_id
                         gender
                         ethnicity
                         race
+                        vital_status
+                        days_to_birth
+                        days_to_death
+                        year_of_birth
+                        age_at_index
+                        cause_of_death
+                    }
+                    diagnoses {
+                        diagnosis_id
+                        primary_diagnosis
+                        tumor_grade
+                        tumor_stage
+                        tissue_or_organ_of_origin
+                        morphology
+                        ajcc_pathologic_stage
+                        ajcc_pathologic_t
+                        ajcc_pathologic_n
+                        ajcc_pathologic_m
+                        age_at_diagnosis
+                        days_to_last_follow_up
+                        days_to_recurrence
+                        prior_malignancy
+                        classification_of_tumor
+                        site_of_resection_or_biopsy
                     }
                 }
             }
