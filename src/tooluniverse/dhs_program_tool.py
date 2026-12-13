@@ -218,7 +218,24 @@ class DHSProgramTool(BaseTool):
                 "indicator": r.get("Indicator"),
                 "value": r.get("Value"),
                 "characteristic": r.get("CharacteristicLabel"),
+                # Which subgroup dimension the characteristic belongs to
+                # ('Total', 'Sex', 'Wealth quintile', 'Region', 'Age in months',
+                # ...). Without it a label such as '<6' or 'Highest' is
+                # ambiguous about what it breaks the indicator down by.
+                "characteristic_category": r.get("CharacteristicCategory") or None,
                 "denominator_weighted": r.get("DenominatorWeighted") or None,
+                # Unweighted sample size (number of cases): the N a reader needs
+                # to judge an estimate's reliability. The API sends it beside
+                # the weighted denominator; returning only the weighted one left
+                # the actual sample size out.
+                "denominator_unweighted": r.get("DenominatorUnweighted") or None,
+                # 95% confidence-interval bounds, sent as numeric strings for
+                # the indicators that carry them (e.g. mortality rates); empty
+                # on indicators without a published CI.
+                "ci_low": r.get("CILow") or None,
+                "ci_high": r.get("CIHigh") or None,
+                # Number of decimal places the value is reported to.
+                "precision": r.get("Precision"),
             }
             for r in results
         ]

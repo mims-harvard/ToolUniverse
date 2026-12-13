@@ -95,7 +95,12 @@
               "indicator": {"type": ["string", "null"]},
               "value": {"type": ["number", "null"]},
               "characteristic": {"type": ["string", "null"]},
-              "denominator_weighted": {"type": ["string", "null"]}
+              "characteristic_category": {"type": ["string", "null"], "description": "Subgroup dimension the characteristic breaks the indicator down by (e.g. 'Total', 'Sex', 'Wealth quintile', 'Region', 'Age in months')."},
+              "denominator_weighted": {"type": ["number", "string", "null"]},
+              "denominator_unweighted": {"type": ["number", "string", "null"], "description": "Unweighted sample size (number of cases) behind the value."},
+              "ci_low": {"type": ["number", "string", "null"], "description": "Lower 95% confidence bound where the indicator carries a published CI (empty otherwise)."},
+              "ci_high": {"type": ["number", "string", "null"], "description": "Upper 95% confidence bound where the indicator carries a published CI (empty otherwise)."},
+              "precision": {"type": ["integer", "null"], "description": "Number of decimal places the value is reported to."}
             }
           }
         },

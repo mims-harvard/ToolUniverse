@@ -377,7 +377,7 @@
   "DGIdb_get_drug_info": "3e19a1bada8ec5f668a25d1a516754d1",
   "DGIdb_get_gene_druggability": "e936ffd2b07ea5aebf532c9371aec39d",
   "DGIdb_get_gene_info": "badb5f4464ce1ad9577bc5e431034826",
-  "DHSProgram_get_data": "537a626d14f46367c4363ad04efae619",
+  "DHSProgram_get_data": "e7d929f3216b0ef6966190083312b861",
   "DHSProgram_search_indicators": "0386b86c00f7db70429763d1501bbca1",
   "DNA_calculate_gc_content": "c9715b560397101acb23704024709e4c",
   "DNA_codon_optimize": "92bca6d0afb9fe45a7d4fb11469e0cbe",
