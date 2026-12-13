@@ -148,7 +148,7 @@
   {
     "type": "UniBindRESTTool",
     "name": "UniBind_get_dataset",
-    "description": "Retrieve full direct transcription factor (TF)-DNA binding-site detail for one UniBind dataset by its dataset_id (e.g. 'EXP030726.neural_stem_cells.SMAD3', obtained from UniBind_search_datasets). Returns the TF name, cell line/tissue, biological condition, source identifiers (GEO/ENCODE/PubMed), the JASPAR motif IDs used, and a list of TFBS model blocks. Each TFBS model gives the JASPAR motif (jaspar_id + version), total number of predicted binding sites (total_tfbs), the PWM score threshold, the centrality distance threshold, the CentriMo adjusted enrichment p-value, and direct download URLs for the binding sites in BED format, the underlying sequences in FASTA, and a summary plot. These are motif-anchored, base-pair-resolution, experimentally supported direct binding sites - distinct from raw ChIP-seq peaks. Public, no API key.",
+    "description": "Retrieve full direct transcription factor (TF)-DNA binding-site detail for one UniBind dataset by its dataset_id (e.g. 'EXP030726.neural_stem_cells.SMAD3', obtained from UniBind_search_datasets). Returns the TF name, the total number of underlying ChIP-seq peaks (total_peaks), cell line/tissue, biological condition, source identifiers (GEO/ENCODE/PubMed), the JASPAR motif IDs used, and a list of TFBS model blocks. Each TFBS model gives the JASPAR motif (jaspar_id + version), total number of predicted binding sites (total_tfbs), the PWM score threshold, the centrality distance threshold, the CentriMo adjusted enrichment p-value, and direct download URLs for the binding sites in BED format, the underlying sequences in FASTA, and a summary plot. These are motif-anchored, base-pair-resolution, experimentally supported direct binding sites - distinct from raw ChIP-seq peaks. Public, no API key.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -191,6 +191,14 @@
                 "string",
                 "null"
               ]
+            },
+            "total_peaks": {
+              "type": [
+                "string",
+                "integer",
+                "null"
+              ],
+              "description": "Total number of ChIP-seq peaks underlying this experiment, e.g. '9180'. Returned as a string by the upstream API."
             },
             "cell_line": {
               "type": "array",
