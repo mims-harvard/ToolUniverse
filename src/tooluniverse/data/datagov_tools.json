@@ -129,6 +129,22 @@
               "url": {
                 "type": ["string", "null"],
                 "description": "Dataset page URL on Data.gov"
+              },
+              "description_truncated": {
+                "type": "boolean",
+                "description": "True when the description was capped at 500 characters"
+              },
+              "description_length": {
+                "type": ["integer", "null"],
+                "description": "Full length of the dataset description before any capping"
+              },
+              "identifier": {
+                "type": ["string", "null"],
+                "description": "Dataset's persistent identifier, often a DOI"
+              },
+              "access_level": {
+                "type": ["string", "null"],
+                "description": "Catalog access level: 'public', 'non-public' or 'restricted public'"
               }
             }
           }

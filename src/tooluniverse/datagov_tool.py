@@ -109,10 +109,16 @@ class DataGovTool(BaseTool):
                     }
                 )
 
+            full_description = pkg.get("description") or ""
             datasets.append(
                 {
                     "title": pkg.get("title", ""),
-                    "description": (pkg.get("description") or "")[:500] or None,
+                    "description": full_description[:500] or None,
+                    # The description is capped at 500 chars to keep results
+                    # compact; disclose when that happened and the full length
+                    # so a caller knows the text was cut rather than ended.
+                    "description_truncated": len(full_description) > 500,
+                    "description_length": len(full_description) or None,
                     "organization": org.get("slug") or org.get("name"),
                     "organization_title": org.get("name"),
                     "metadata_modified": pkg.get("last_harvested_date"),
@@ -124,6 +130,14 @@ class DataGovTool(BaseTool):
                         if pkg.get("slug")
                         else None
                     ),
+                    # The dataset's own persistent identifier - frequently a
+                    # DOI (e.g. 'https://doi.org/10.23719/1390082') - which the
+                    # slug-based catalog URL above only approximates.
+                    "identifier": pkg.get("identifier"),
+                    # Access level reported by the catalog: 'public',
+                    # 'non-public' or 'restricted public'. A search can return
+                    # a non-public record, and nothing else in the row says so.
+                    "access_level": pkg.get("access_level"),
                 }
             )
 
