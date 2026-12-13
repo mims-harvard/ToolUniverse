@@ -29,7 +29,7 @@
             "topic",
             "all"
           ],
-          "description": "Result return format (default: topic). topic returns the full structured health-topic record (title, meta description, aliases, full summary, topic groups). brief returns the condensed search-result fields (title, alternate title, full summary, group names and a match snippet, which is surfaced as meta_desc); it carries no language attribute, so the language is derived from db. all returns the brief fields plus the same structured record as topic, and is parsed identically to topic. All three produce the same output keys.",
+          "description": "Result return format (default: topic). topic returns the full structured health-topic record (title, meta description, aliases, full summary, topic groups, MeSH headings, authoritative source sites, related topics, other-language editions, see-references and the responsible NIH institute). brief returns the condensed search-result fields (title, alternate title, full summary, group names and a match snippet, which is surfaced as meta_desc); it carries no language attribute, so the language is derived from db. all returns the brief fields plus the same structured record as topic, and is parsed identically to topic. All three produce the same output keys.",
           "default": "topic"
         },
         "retstart": {
@@ -53,7 +53,7 @@
     "fields": {
       "endpoint": "https://wsearch.nlm.nih.gov/ws/query?db={db}&term={term}&rettype={rettype}&retstart={retstart}&retmax={retmax}",
       "input_description": "Input parameters:\n- term: keyword to search (URL encoded);\n- db: database name; only healthTopics and healthTopicsSpanish return results (the other enum values are accepted but always yield zero results);\n- rettype: return format, options: topic (default), brief, all;\n- retstart: zero-based result offset;\n- retmax: requested page size.",
-      "output_description": "Returns {\"topics\": [...]} where each entry has title, meta_desc, url, language, rank, also_called, summary (complete, with summary_length) and groups, parsed from the wsearch XML, plus pagination metadata: total_available, returned, offset, limit, has_more, and next_offset. The same keys are produced for all three rettype values. On zero results the tool returns an error naming the cause, including an explicit note when the requested db is one that MedlinePlus wsearch does not serve."
+      "output_description": "Returns {\"topics\": [...]} where each entry has title, meta_desc, url, language, rank, also_called, summary (complete, with summary_length), groups, and -- for rettype=topic/all -- mesh_headings, sites, related_topics, other_languages, see_references and primary_institute, parsed from the wsearch XML, plus pagination metadata: total_available, returned, offset, limit, has_more, and next_offset. The same keys are produced for all three rettype values (the record-only fields are empty for rettype=brief). On zero results the tool returns an error naming the cause, including an explicit note when the requested db is one that MedlinePlus wsearch does not serve."
     },
     "type": "MedlinePlusRESTTool",
     "test_examples": [
@@ -109,6 +109,94 @@
                 "type": "array",
                 "items": {
                   "type": ["string", "object"]
+                }
+              },
+              "mesh_headings": {
+                "type": "array",
+                "description": "MeSH descriptors MedlinePlus assigns the topic (e.g. D003920 'Diabetes Mellitus'), for cross-referencing. Populated for rettype=topic/all; empty for rettype=brief.",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "term": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "sites": {
+                "type": "array",
+                "description": "Authoritative external resources MedlinePlus links from the topic -- the 'Learn More' links that are a core part of the page. Populated for rettype=topic/all; empty for rettype=brief.",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "title": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "string"
+                    },
+                    "organization": {
+                      "type": "string"
+                    },
+                    "categories": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              "related_topics": {
+                "type": "array",
+                "description": "Other MedlinePlus health topics the page links to, each with title and url. Populated for rettype=topic/all; empty for rettype=brief.",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "title": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "other_languages": {
+                "type": "array",
+                "description": "Editions of this topic in other languages, each with the language name and url. Populated for rettype=topic/all; empty for rettype=brief.",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "language": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "see_references": {
+                "type": "array",
+                "description": "Alternative search terms (see-references) MedlinePlus indexes the topic under. Populated for rettype=topic/all; empty for rettype=brief.",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "primary_institute": {
+                "type": "object",
+                "description": "The NIH institute responsible for the topic, with name and url. Populated for rettype=topic/all; empty object for rettype=brief.",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "url": {
+                    "type": "string"
+                  }
                 }
               }
             }
