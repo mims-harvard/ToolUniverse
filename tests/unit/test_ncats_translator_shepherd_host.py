@@ -71,7 +71,20 @@ SHEPHERD_RESPONSE = {
                             "resource_role": "aggregator_knowledge_source",
                         },
                     ],
-                    "attributes": [],
+                    "attributes": [
+                        {
+                            "attribute_type_id": "biolink:knowledge_level",
+                            "value": "knowledge_assertion",
+                        },
+                        {
+                            "attribute_type_id": "biolink:clinical_approval_status",
+                            "value": "approved_for_condition",
+                        },
+                        {
+                            "attribute_type_id": "biolink:max_research_phase",
+                            "value": "clinical_trial_phase_4",
+                        },
+                    ],
                 }
             },
         },
@@ -115,6 +128,10 @@ def test_a_shepherd_response_parses_into_rows():
             "score": 0.999999996260506,
             "knowledge_sources": ["infores:multiomics-clinicaltrials"],
             "publication_count": 0,
+            "predicates": ["biolink:treats"],
+            "knowledge_levels": ["knowledge_assertion"],
+            "clinical_approval_status": ["approved_for_condition"],
+            "max_research_phase": ["clinical_trial_phase_4"],
         }
     ]
 
