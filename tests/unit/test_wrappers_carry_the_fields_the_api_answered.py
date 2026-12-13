@@ -1756,6 +1756,36 @@ UPSTREAM_KEYS = [
         "tools read a different one",
     ),
     (
+        "dandi_tool.py",
+        'payload.get("contributor")',
+        "the authors, organisations and funders credited with the dandiset -- a "
+        '"full metadata" record returned no contributors and no funding at all',
+    ),
+    (
+        "dandi_tool.py",
+        'payload.get("relatedResource")',
+        "the publication the recordings support (name, DOI/URL and relation), "
+        "the citation that connects the data to its paper",
+    ),
+    (
+        "dandi_tool.py",
+        'payload.get("about")',
+        "the subject matter of the recordings (anatomy / disease / approach with "
+        "ontology ids), which the detail tool dropped entirely",
+    ),
+    (
+        "dandi_tool.py",
+        'payload.get("access")',
+        "the access requirement the metadata record states (open vs embargoed); "
+        "the search tool has embargo_status but get_dataset had no access signal",
+    ),
+    (
+        "dandi_tool.py",
+        'a.get("modified")',
+        "when an asset last changed -- DANDI backfills and re-uploads files, so "
+        "a row with only created could not show a file had been updated",
+    ),
+    (
         "magicapp_tool.py",
         '"institutionShortName"',
         "the organisation that published the guideline, one of the five fields "
@@ -2910,6 +2940,13 @@ DECLARED = [
     ("miRBase_get_mirna_publications", "pub_id"),
     ("DANDI_search_datasets", "version_is_published"),
     ("DANDI_search_datasets", "draft_asset_count"),
+    ("DANDI_get_dataset", "contributors"),
+    ("DANDI_get_dataset", "related_resources"),
+    ("DANDI_get_dataset", "access"),
+    ("DANDI_get_dataset", "about"),
+    ("DANDI_get_dataset", "identifier"),
+    ("DANDI_get_dataset", "protocol"),
+    ("DANDI_list_assets", "modified"),
     ("MAGICapp_list_guidelines", "institutionName"),
     ("MAGICapp_list_guidelines", "publishLastSearchDate"),
     ("MAGICapp_list_guidelines", "isLatestPublished"),
@@ -4234,6 +4271,34 @@ def test_a_dandiset_row_says_which_version_its_counts_describe():
     assert '"draft_asset_count"' in source
     # The note the search returns says so in words, not only in the schema.
     assert "compare draft_asset_count" in source
+
+
+def test_a_dandiset_record_keeps_its_authors_publications_and_access():
+    """`get_dataset` is the detail tool and its description says "full metadata".
+
+    Measured live on 000020 (2026-12-13): the version metadata document answers
+    24 top-level keys and the wrapper returned 12 of them -- name, description,
+    license, keywords, the assetsSummary counts, date and citation -- and
+    dropped `contributor` (Nathan Gouwens + the Allen Institute, with ORCID and
+    ROR), `relatedResource` (the Cell paper the patch-seq recordings support),
+    `about` (visual cortex, UBERON:0000411), `access` (dandi:OpenAccess),
+    `protocol`, and the canonical `identifier`/`url`. For a record the tool's
+    own description calls "full metadata", the authors, the funding, the linked
+    publication and the access status are the substance, not a lean-list row.
+
+    `list_assets` kept `created` and dropped the sibling `modified`, so a
+    re-uploaded file read as untouched.
+    """
+    source = _source("dandi_tool.py")
+    assert 'payload.get("contributor")' in source
+    assert 'payload.get("relatedResource")' in source
+    assert 'payload.get("about")' in source
+    assert 'payload.get("access")' in source
+    assert 'payload.get("identifier")' in source
+    assert 'payload.get("url")' in source
+    assert 'payload.get("protocol")' in source
+    # The companion field on the asset listing, keyed on the asset dict `a`.
+    assert 'a.get("modified")' in source
 
 
 def test_an_assay_row_says_how_big_the_screen_was():
