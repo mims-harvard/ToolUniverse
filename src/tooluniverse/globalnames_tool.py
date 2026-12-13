@@ -129,10 +129,16 @@ class GlobalNamesTool(BaseTool):
 
         results = []
         for entry in data.get("names", []):
-            best = entry.get("bestResult") or {}
+            matches = entry.get("results") or []
+            # With withAllMatches the API drops `bestResult` entirely and
+            # returns only `results` (sorted best-first), and it also omits
+            # `dataSourcesNum`. Reading `bestResult` alone then leaves every
+            # primary field null on a `status: success` response. Fall back to
+            # the top-scored result so the best match is reported either way.
+            best = entry.get("bestResult") or (matches[0] if matches else {})
             record = {
                 "query_name": entry.get("name"),
-                "match_type": entry.get("matchType"),
+                "match_type": entry.get("matchType") or best.get("matchType"),
                 "matched_name": best.get("matchedName"),
                 "matched_canonical": best.get("matchedCanonicalFull"),
                 "current_name": best.get("currentName"),
@@ -145,11 +151,18 @@ class GlobalNamesTool(BaseTool):
                 "outlink": best.get("outlink"),
                 "classification_path": best.get("classificationPath"),
                 "classification_ranks": best.get("classificationRanks"),
+                # The numeric ids running parallel to classification_path and
+                # classification_ranks: the handles to each rank in the match's
+                # own data source, dropped while the names beside them were kept.
+                "classification_ids": best.get("classificationIds"),
                 "edit_distance": best.get("editDistance"),
-                "num_data_sources": entry.get("dataSourcesNum"),
+                "num_data_sources": (
+                    entry.get("dataSourcesNum")
+                    if entry.get("dataSourcesNum") is not None
+                    else (len(matches) if matches else None)
+                ),
             }
             if all_matches:
-                matches = entry.get("results") or []
                 record["all_matches"] = [
                     {
                         "data_source_id": m.get("dataSourceId"),
@@ -183,12 +196,27 @@ class GlobalNamesTool(BaseTool):
         query = arguments.get("query")
         if query and str(query).strip():
             q = str(query).strip().lower()
-            sources = [s for s in sources if q in str(s.get("title", "")).lower()]
+            # Match either the full title or the short title. The short title
+            # ("ITIS") is what GlobalNames_verify reports as the match source,
+            # so a caller who holds that string could otherwise never find the
+            # source whose full title is "Integrated Taxonomic Information
+            # SystemITIS".
+            sources = [
+                s
+                for s in sources
+                if q in str(s.get("title", "")).lower()
+                or q in str(s.get("titleShort", "")).lower()
+            ]
 
         results = [
             {
                 "id": s.get("id"),
                 "title": s.get("title"),
+                # The short title is how GlobalNames_verify names the source a
+                # match came from (`data_source`), so it is the key that joins a
+                # verify result back to this list; it differs from `title`
+                # ("ITIS" vs "Integrated Taxonomic Information SystemITIS").
+                "title_short": s.get("titleShort"),
                 "record_count": s.get("recordCount"),
                 "curation": s.get("curation"),
                 "is_outlink_ready": s.get("isOutlinkReady"),
