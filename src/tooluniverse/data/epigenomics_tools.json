@@ -1390,6 +1390,13 @@
                 "null"
               ]
             },
+            "bioproject": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "NCBI BioProject accession (e.g. PRJNA1373229) -- the cross-reference into SRA where the raw reads behind the dataset live."
+            },
             "supplementary_data": {
               "type": [
                 "array",
