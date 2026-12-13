@@ -1,7 +1,7 @@
 [
   {
     "name": "UniRef_get_cluster",
-    "description": "Get detailed information about a UniProt UniRef protein sequence cluster. UniRef clusters group related protein sequences at different identity thresholds: UniRef100 (identical sequences + sub-fragments), UniRef90 (90%+ identity), UniRef50 (50%+ identity). Returns cluster name, member count, representative member details (protein name, organism, accession, sequence length), common taxon, seed sequence, update date, and full protein sequence. Use this to understand protein sequence families and find representative sequences.",
+    "description": "Get detailed information about a UniProt UniRef protein sequence cluster. UniRef clusters group related protein sequences at different identity thresholds: UniRef100 (identical sequences + sub-fragments), UniRef90 (90%+ identity), UniRef50 (50%+ identity). Returns cluster name, member count, representative member details (protein name, organism, accession, sequence length, and the same sequence's UniRef50/UniRef100/UniParc ids), common taxon, seed sequence, update date, and full protein sequence. Use this to understand protein sequence families and find representative sequences.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -135,9 +135,30 @@
                   "items": {
                     "type": "string"
                   }
+                },
+                "uniref50_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "The representative sequence's UniRef50 cluster."
+                },
+                "uniref100_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Its UniRef100 cluster."
+                },
+                "uniparc_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Its UniParc identifier."
                 }
               },
-              "description": "Representative (longest) member details"
+              "description": "Representative (longest) member details, including its same-sequence ids at the other identity thresholds (UniRef50/UniRef100/UniParc)."
             },
             "sequence": {
               "type": [
