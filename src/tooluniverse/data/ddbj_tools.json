@@ -133,6 +133,34 @@
               },
               "description": "Library sources (DRA)"
             },
+            "library_selection": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Library selection methods, e.g. 'cDNA', 'PCR', 'RANDOM' (DRA experiment)"
+            },
+            "library_layout": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Library layout, 'SINGLE' or 'PAIRED' (DRA experiment)"
+            },
+            "library_name": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Submitter's library name (DRA experiment)"
+            },
+            "library_construction_protocol": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Library construction protocol text (DRA experiment)"
+            },
             "instrument_model": {
               "type": "array",
               "items": {
@@ -146,6 +174,92 @@
                 "type": "string"
               },
               "description": "Sequencing platforms (DRA)"
+            },
+            "strain": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Strain name (BioSample / DRA sample)"
+            },
+            "isolate": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Isolate name (BioSample / DRA sample)"
+            },
+            "host": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Host organism the sample was taken from (BioSample)"
+            },
+            "sample_model": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "BioSample package/model, e.g. 'MIGS.ba'"
+            },
+            "collection_date": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Sample collection date (BioSample / DRA sample)"
+            },
+            "geo_location": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Geographic origin of the sample (BioSample / DRA sample)"
+            },
+            "publication": {
+              "type": "array",
+              "description": "Linked publications; id is a DOI or PubMed id and url resolves it.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "DOI or PubMed id"
+                  },
+                  "title": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Publication title, when provided"
+                  },
+                  "date": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Publication date, when provided"
+                  },
+                  "reference": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Citation text, when provided"
+                  },
+                  "url": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Resolvable URL for the publication"
+                  }
+                }
+              }
             },
             "url": {
               "type": [

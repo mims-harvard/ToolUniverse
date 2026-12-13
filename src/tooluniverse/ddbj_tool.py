@@ -73,6 +73,28 @@ def _as_list(value: Any) -> List[Any]:
     return value if isinstance(value, list) else [value]
 
 
+def _publications(value: Any) -> List[Dict[str, Any]]:
+    """DDBJ returns publications as a list of {id, title, date, reference, url}.
+
+    The id is a DOI or PubMed id and the url resolves it; this is the record's
+    literature provenance, and a get_entry answer that drops it leaves a
+    caller unable to cite the study.
+    """
+    out = []
+    for pub in _as_list(value):
+        if isinstance(pub, dict):
+            out.append(
+                {
+                    "id": pub.get("id"),
+                    "title": pub.get("title"),
+                    "date": pub.get("date"),
+                    "reference": pub.get("reference"),
+                    "url": pub.get("url"),
+                }
+            )
+    return out
+
+
 def _organizations(value: Any) -> List[str]:
     """DDBJ returns organization as a list of dicts; keep the names."""
     out = []
@@ -271,8 +293,22 @@ class DDBJTool(BaseTool):
                 "date_published": raw.get("datePublished"),
                 "library_strategy": _as_list(raw.get("libraryStrategy")),
                 "library_source": _as_list(raw.get("librarySource")),
+                "library_selection": _as_list(raw.get("librarySelection")),
+                "library_layout": raw.get("libraryLayout"),
+                "library_name": raw.get("libraryName"),
+                "library_construction_protocol": raw.get(
+                    "libraryConstructionProtocol"
+                ),
                 "instrument_model": _as_list(raw.get("instrumentModel")),
                 "platform": _as_list(raw.get("platform")),
+                # Sample-defining descriptors (BioSample / DRA sample records).
+                "strain": raw.get("strain"),
+                "isolate": raw.get("isolate"),
+                "host": raw.get("host"),
+                "sample_model": _as_list(raw.get("model")),
+                "collection_date": raw.get("collectionDate"),
+                "geo_location": raw.get("geoLocName"),
+                "publication": _publications(raw.get("publication")),
                 "url": raw.get("url"),
                 "cross_reference_count": len(raw.get("dbXrefs") or []),
                 # A count on its own does not say what was counted. The types
