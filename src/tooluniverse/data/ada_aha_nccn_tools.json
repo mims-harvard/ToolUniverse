@@ -83,12 +83,19 @@
             "properties": {
               "title": {"type": "string"},
               "abstract": {"type": "string"},
+              "abstract_truncated": {"type": "boolean"},
+              "abstract_full_length": {"type": "integer"},
+              "authors": {"type": "array", "items": {"type": "string"}},
+              "publication_types": {"type": "array", "items": {"type": "string"}},
               "year": {"type": ["integer", "null"]},
               "pmid": {"type": "string"},
               "url": {"type": "string"},
               "pmc_url": {"type": ["string", "null"]},
               "doi": {"type": "string"},
               "journal": {"type": "string"},
+              "volume": {"type": "string"},
+              "issue": {"type": "string"},
+              "pages": {"type": "string"},
               "publication_date": {"type": "string"}
             }
           }
@@ -190,12 +197,19 @@
             "properties": {
               "title": {"type": "string"},
               "abstract": {"type": "string"},
+              "abstract_truncated": {"type": "boolean"},
+              "abstract_full_length": {"type": "integer"},
+              "authors": {"type": "array", "items": {"type": "string"}},
+              "publication_types": {"type": "array", "items": {"type": "string"}},
               "year": {"type": ["integer", "null"]},
               "pmid": {"type": "string"},
               "url": {"type": "string"},
               "pmc_url": {"type": ["string", "null"]},
               "doi": {"type": "string"},
               "journal": {"type": "string"},
+              "volume": {"type": "string"},
+              "issue": {"type": "string"},
+              "pages": {"type": "string"},
               "publication_date": {"type": "string"}
             }
           }
@@ -244,12 +258,19 @@
             "properties": {
               "title": {"type": "string"},
               "abstract": {"type": "string"},
+              "abstract_truncated": {"type": "boolean"},
+              "abstract_full_length": {"type": "integer"},
+              "authors": {"type": "array", "items": {"type": "string"}},
+              "publication_types": {"type": "array", "items": {"type": "string"}},
               "year": {"type": ["integer", "null"]},
               "pmid": {"type": "string"},
               "url": {"type": "string"},
               "pmc_url": {"type": ["string", "null"]},
               "doi": {"type": "string"},
               "journal": {"type": "string"},
+              "volume": {"type": "string"},
+              "issue": {"type": "string"},
+              "pages": {"type": "string"},
               "publication_date": {"type": "string"}
             }
           }
@@ -298,12 +319,19 @@
             "properties": {
               "title": {"type": "string"},
               "abstract": {"type": "string"},
+              "abstract_truncated": {"type": "boolean"},
+              "abstract_full_length": {"type": "integer"},
+              "authors": {"type": "array", "items": {"type": "string"}},
+              "publication_types": {"type": "array", "items": {"type": "string"}},
               "year": {"type": ["integer", "null"]},
               "pmid": {"type": "string"},
               "url": {"type": "string"},
               "pmc_url": {"type": ["string", "null"]},
               "doi": {"type": "string"},
               "journal": {"type": "string"},
+              "volume": {"type": "string"},
+              "issue": {"type": "string"},
+              "pages": {"type": "string"},
               "publication_date": {"type": "string"}
             }
           }
@@ -389,12 +417,19 @@
             "properties": {
               "title": {"type": "string"},
               "abstract": {"type": "string"},
+              "abstract_truncated": {"type": "boolean"},
+              "abstract_full_length": {"type": "integer"},
+              "authors": {"type": "array", "items": {"type": "string"}},
+              "publication_types": {"type": "array", "items": {"type": "string"}},
               "year": {"type": ["integer", "null"]},
               "pmid": {"type": "string"},
               "url": {"type": "string"},
               "pmc_url": {"type": ["string", "null"]},
               "doi": {"type": "string"},
               "journal": {"type": "string"},
+              "volume": {"type": "string"},
+              "issue": {"type": "string"},
+              "pages": {"type": "string"},
               "publication_date": {"type": "string"}
             }
           }

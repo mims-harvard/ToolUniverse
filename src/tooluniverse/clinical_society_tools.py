@@ -147,9 +147,29 @@ def _build_article_result(pmid, summary, abstract=""):
     year_match = re.search(r"(\d{4})", pubdate)
     year = int(year_match.group(1)) if year_match else None
 
-    return {
+    # PubMed stamps every record's publication types -- "Practice Guideline",
+    # "Guideline", "Review", "Editorial", "Comment". For a tool whose job is to
+    # find clinical practice guidelines, this is the field that says whether a
+    # hit IS one, and it reached no caller. `authors` is the writing committee a
+    # guideline is attributed to; volume/issue/pages are the citation locus
+    # needed to cite it. All were dropped on every search/listing row.
+    authors = [
+        a.get("name", "")
+        for a in summary.get("authors", [])
+        if isinstance(a, dict) and a.get("name")
+    ]
+
+    # The abstract was cut to 2000 characters in silence -- a caller could not
+    # tell a 2000-char abstract from one that ends there. Disclose it per row.
+    full_abstract = abstract or ""
+    abstract_truncated = len(full_abstract) > 2000
+
+    result = {
         "title": summary.get("title", ""),
-        "abstract": abstract[:2000] if abstract else "",
+        "abstract": full_abstract[:2000],
+        "abstract_truncated": abstract_truncated,
+        "authors": authors,
+        "publication_types": summary.get("pubtype", []),
         "year": year,
         "pmid": pmid,
         "url": f"https://pubmed.ncbi.nlm.nih.gov/{pmid}/",
@@ -158,8 +178,14 @@ def _build_article_result(pmid, summary, abstract=""):
         else None,
         "doi": doi,
         "journal": summary.get("source", ""),
+        "volume": summary.get("volume", ""),
+        "issue": summary.get("issue", ""),
+        "pages": summary.get("pages", ""),
         "publication_date": pubdate,
     }
+    if abstract_truncated:
+        result["abstract_full_length"] = len(full_abstract)
+    return result
 
 
 def _search_and_fetch(query, limit=5, sort="relevance"):
