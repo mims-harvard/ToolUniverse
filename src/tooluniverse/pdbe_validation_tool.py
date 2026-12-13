@@ -82,29 +82,34 @@ class PDBeValidationTool(BaseTool):
                 "error": f"No validation data found for PDB {pdb_id}",
             }
 
+        # The endpoint returns a variable set of percentile metrics depending
+        # on the structure's experimental method. The wrapper used to read
+        # only three (Ramachandran, rotamer, clashscore) and silently drop the
+        # rest -- notably `percent-RSRZ-outliers` (real-space electron-density
+        # fit, the headline X-ray reliability metric), `DCC_Rfree` (model-vs-
+        # data agreement) and `RNAsuiteness` (the only backbone-geometry metric
+        # for RNA). An RNA entry such as 1ehz has neither Ramachandran nor
+        # rotamer scores, so the old wrapper returned clashscore alone and hid
+        # both RNA-relevant metrics. Every metric shares the same
+        # rawvalue/absolute/relative shape, so each is read by name and any
+        # not in the friendly-name map is passed through under its own key.
+        metric_names = {
+            "percent-rama-outliers": "ramachandran_outliers",
+            "percent-rota-outliers": "rotamer_outliers",
+            "clashscore": "clashscore",
+            "percent-RSRZ-outliers": "rsrz_outliers",
+            "DCC_Rfree": "dcc_rfree",
+            "RNAsuiteness": "rna_suiteness",
+        }
         quality_metrics = {}
-        rama = entry.get("percent-rama-outliers", {})
-        if rama:
-            quality_metrics["ramachandran_outliers"] = {
-                "raw_value": rama.get("rawvalue"),
-                "absolute_percentile": rama.get("absolute"),
-                "relative_percentile": rama.get("relative"),
-            }
-
-        rota = entry.get("percent-rota-outliers", {})
-        if rota:
-            quality_metrics["rotamer_outliers"] = {
-                "raw_value": rota.get("rawvalue"),
-                "absolute_percentile": rota.get("absolute"),
-                "relative_percentile": rota.get("relative"),
-            }
-
-        clash = entry.get("clashscore", {})
-        if clash:
-            quality_metrics["clashscore"] = {
-                "raw_value": clash.get("rawvalue"),
-                "absolute_percentile": clash.get("absolute"),
-                "relative_percentile": clash.get("relative"),
+        for api_key, value in entry.items():
+            if not isinstance(value, dict):
+                continue
+            friendly = metric_names.get(api_key, api_key)
+            quality_metrics[friendly] = {
+                "raw_value": value.get("rawvalue"),
+                "absolute_percentile": value.get("absolute"),
+                "relative_percentile": value.get("relative"),
             }
 
         return {
@@ -140,6 +145,25 @@ class PDBeValidationTool(BaseTool):
         molecules = []
         total_outliers = 0
 
+        def _residue(res, model_id):
+            # author_insertion_code and alt_code uniquely locate a residue
+            # when a chain has insertion codes or alternate conformations;
+            # dropping them collapsed e.g. 52 and 52A into one row. model_id
+            # says which model the outlier is in -- without it a multi-model
+            # (NMR) entry's residues were flattened into one list with no way
+            # to tell model 1's outliers from model 5's.
+            return {
+                "model_id": model_id,
+                "residue_number": res.get("residue_number"),
+                "author_residue_number": res.get(
+                    "author_residue_number",
+                    res.get("residue_number"),
+                ),
+                "author_insertion_code": res.get("author_insertion_code"),
+                "alt_code": res.get("alt_code"),
+                "outlier_types": list(res.get("outlier_types", [])),
+            }
+
         mol_data = entry.get("molecules", [])
         for mol in mol_data:
             entity_id = mol.get("entity_id")
@@ -153,42 +177,23 @@ class PDBeValidationTool(BaseTool):
                 # Models is a list of {model_id, residues} objects
                 if isinstance(models, list):
                     for model in models:
-                        residues = model.get("residues", [])
-                        for res in residues:
-                            outlier_types = list(res.get("outlier_types", []))
-                            if outlier_types:
-                                outlier_residues.append(
-                                    {
-                                        "residue_number": res.get("residue_number"),
-                                        "author_residue_number": res.get(
-                                            "author_residue_number",
-                                            res.get("residue_number"),
-                                        ),
-                                        "outlier_types": outlier_types,
-                                    }
-                                )
+                        model_id = model.get("model_id")
+                        for res in model.get("residues", []):
+                            if res.get("outlier_types"):
+                                outlier_residues.append(_residue(res, model_id))
                                 total_outliers += 1
                 elif isinstance(models, dict):
                     # Fallback for dict format
                     for model_id, residues in models.items():
                         for res in residues:
-                            outlier_types = list(res.get("outlier_types", []))
-                            if outlier_types:
-                                outlier_residues.append(
-                                    {
-                                        "residue_number": res.get("residue_number"),
-                                        "author_residue_number": res.get(
-                                            "author_residue_number",
-                                            res.get("residue_number"),
-                                        ),
-                                        "outlier_types": outlier_types,
-                                    }
-                                )
+                            if res.get("outlier_types"):
+                                outlier_residues.append(_residue(res, model_id))
                                 total_outliers += 1
 
                 chains.append(
                     {
                         "chain_id": chain_id,
+                        "struct_asym_id": chain.get("struct_asym_id"),
                         "outlier_residues": outlier_residues,
                     }
                 )

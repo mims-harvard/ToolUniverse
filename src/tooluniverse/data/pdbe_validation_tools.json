@@ -1,7 +1,7 @@
 [
   {
     "name": "PDBeValidation_get_quality_scores",
-    "description": "Get global quality validation scores for a PDB structure from PDBe. Returns percentile rankings for Ramachandran outliers, rotamer outliers, and clashscore. Each metric has a raw value, an absolute percentile (compared to all structures), and a relative percentile (compared to structures at similar resolution). Higher percentile = better quality. Essential for assessing whether a structure is reliable enough for downstream analysis. Example: 4HHB (hemoglobin) has clashscore raw=141.11 (absolute: 0.0%, relative: 0.0% - very poor by modern standards); 1TUP (p53-DNA complex) has similar vintage quality issues.",
+    "description": "Get global quality validation percentile scores for a PDB structure from PDBe. Returns every percentile metric the entry carries -- which depends on the experimental method: Ramachandran outliers, rotamer outliers and clashscore for proteins; percent-RSRZ-outliers and DCC_Rfree (real-space electron-density fit and model-vs-data agreement) for X-ray structures; RNAsuiteness for RNA. Each metric has a raw value, an absolute percentile (vs all structures) and a relative percentile (vs structures at similar resolution). Higher percentile = better quality. Essential for assessing whether a structure is reliable enough for downstream analysis. Example: 4HHB (hemoglobin) has clashscore raw=142.32 (absolute 0.0% - very poor by modern standards); 1EHZ (tRNA) reports RNAsuiteness and RSRZ rather than Ramachandran/rotamer.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -41,50 +41,186 @@
                   "type": "object",
                   "properties": {
                     "raw_value": {
-                      "type": "number",
-                      "description": "Percentage of Ramachandran outliers"
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     },
                     "absolute_percentile": {
-                      "type": "number",
+                      "type": [
+                        "number",
+                        "null"
+                      ],
                       "description": "Percentile vs all structures (0-100)"
                     },
                     "relative_percentile": {
-                      "type": "number",
-                      "description": "Percentile vs similar resolution structures (0-100)"
+                      "type": [
+                        "number",
+                        "null"
+                      ],
+                      "description": "Percentile vs similar-resolution structures (0-100)"
                     }
-                  }
+                  },
+                  "description": "Ramachandran backbone-conformation outliers"
                 },
                 "rotamer_outliers": {
                   "type": "object",
                   "properties": {
                     "raw_value": {
-                      "type": "number"
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     },
                     "absolute_percentile": {
-                      "type": "number"
+                      "type": [
+                        "number",
+                        "null"
+                      ],
+                      "description": "Percentile vs all structures (0-100)"
                     },
                     "relative_percentile": {
-                      "type": "number"
+                      "type": [
+                        "number",
+                        "null"
+                      ],
+                      "description": "Percentile vs similar-resolution structures (0-100)"
                     }
-                  }
+                  },
+                  "description": "Sidechain rotamer outliers"
                 },
                 "clashscore": {
                   "type": "object",
                   "properties": {
                     "raw_value": {
-                      "type": "number",
-                      "description": "Number of clashes per 1000 atoms"
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     },
                     "absolute_percentile": {
-                      "type": "number"
+                      "type": [
+                        "number",
+                        "null"
+                      ],
+                      "description": "Percentile vs all structures (0-100)"
                     },
                     "relative_percentile": {
-                      "type": "number"
+                      "type": [
+                        "number",
+                        "null"
+                      ],
+                      "description": "Percentile vs similar-resolution structures (0-100)"
                     }
-                  }
+                  },
+                  "description": "All-atom steric clashes per 1000 atoms"
+                },
+                "rsrz_outliers": {
+                  "type": "object",
+                  "properties": {
+                    "raw_value": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "absolute_percentile": {
+                      "type": [
+                        "number",
+                        "null"
+                      ],
+                      "description": "Percentile vs all structures (0-100)"
+                    },
+                    "relative_percentile": {
+                      "type": [
+                        "number",
+                        "null"
+                      ],
+                      "description": "Percentile vs similar-resolution structures (0-100)"
+                    }
+                  },
+                  "description": "Real-space R-value Z-score outliers (electron-density fit; X-ray)"
+                },
+                "dcc_rfree": {
+                  "type": "object",
+                  "properties": {
+                    "raw_value": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "absolute_percentile": {
+                      "type": [
+                        "number",
+                        "null"
+                      ],
+                      "description": "Percentile vs all structures (0-100)"
+                    },
+                    "relative_percentile": {
+                      "type": [
+                        "number",
+                        "null"
+                      ],
+                      "description": "Percentile vs similar-resolution structures (0-100)"
+                    }
+                  },
+                  "description": "Density correlation / R-free agreement (X-ray)"
+                },
+                "rna_suiteness": {
+                  "type": "object",
+                  "properties": {
+                    "raw_value": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "absolute_percentile": {
+                      "type": [
+                        "number",
+                        "null"
+                      ],
+                      "description": "Percentile vs all structures (0-100)"
+                    },
+                    "relative_percentile": {
+                      "type": [
+                        "number",
+                        "null"
+                      ],
+                      "description": "Percentile vs similar-resolution structures (0-100)"
+                    }
+                  },
+                  "description": "RNA backbone-conformation quality (RNA entries)"
                 }
               },
-              "description": "Structure quality validation metrics with percentile scores"
+              "description": "Structure quality validation metrics with percentile scores",
+              "additionalProperties": {
+                "type": "object",
+                "properties": {
+                  "raw_value": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "absolute_percentile": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "description": "Percentile vs all structures (0-100)"
+                  },
+                  "relative_percentile": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "description": "Percentile vs similar-resolution structures (0-100)"
+                  }
+                },
+                "description": "Any other percentile metric the entry carries, passed through under its API key"
+              }
             }
           },
           "not": {
@@ -158,11 +294,26 @@
                         "chain_id": {
                           "type": "string"
                         },
+                        "struct_asym_id": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "PDBe structural asym (entity instance) chain id"
+                        },
                         "outlier_residues": {
                           "type": "array",
                           "items": {
                             "type": "object",
                             "properties": {
+                              "model_id": {
+                                "type": [
+                                  "integer",
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "Model this outlier is in; distinguishes models in a multi-model (NMR) entry"
+                              },
                               "residue_number": {
                                 "type": [
                                   "integer",
@@ -191,6 +342,20 @@
                                   "null"
                                 ],
                                 "description": "The residue number AS THE AUTHORS NUMBERED IT -- what a paper, a figure and a structure viewer show. It is not the sequence index also returned here, and the two differ whenever the construct has tags, gaps or a non-1 start, so an outlier located by the index alone is read off at the wrong residue."
+                              },
+                              "author_insertion_code": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "Author insertion code; distinguishes residues such as 52 and 52A"
+                              },
+                              "alt_code": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "Alternate-conformation code the outlier belongs to"
                               }
                             }
                           }

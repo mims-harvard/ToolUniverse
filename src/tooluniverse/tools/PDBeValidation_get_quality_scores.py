@@ -1,7 +1,7 @@
 """
 PDBeValidation_get_quality_scores
 
-Get global quality validation scores for a PDB structure from PDBe. Returns percentile rankings f...
+Get global quality validation percentile scores for a PDB structure from PDBe. Returns every perc...
 """
 
 from typing import Any, Optional, Callable
@@ -16,7 +16,7 @@ def PDBeValidation_get_quality_scores(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Get global quality validation scores for a PDB structure from PDBe. Returns percentile rankings f...
+    Get global quality validation percentile scores for a PDB structure from PDBe. Returns every perc...
 
     Parameters
     ----------
