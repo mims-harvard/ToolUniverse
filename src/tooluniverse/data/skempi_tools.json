@@ -2,7 +2,7 @@
   {
     "name": "SKEMPI_search_by_structure",
     "type": "SKEMPITool",
-    "description": "List every experimentally measured binding-affinity mutation for a protein-protein complex in SKEMPI 2.0, with wild-type and mutant dissociation constants and a derived ddG in kcal/mol. Positive ddG means the mutation weakens binding. Use this to obtain measured ground truth for comparison against predicted effects from DynaMut2 or sequence-model scores. Example: pdb_id='1CSE'. SKEMPI covers roughly 350 complexes, so many PDB entries have no measurements.",
+    "description": "List every experimentally measured binding-affinity mutation for a protein-protein complex in SKEMPI 2.0, with wild-type and mutant dissociation constants, a derived ddG in kcal/mol, and the experimental method (SPR, ITC, fluorescence, etc.). Positive ddG means the mutation weakens binding. Use this to obtain measured ground truth for comparison against predicted effects from DynaMut2 or sequence-model scores. Example: pdb_id='1CSE'. SKEMPI covers roughly 350 complexes, so many PDB entries have no measurements.",
     "fields": {
       "operation": "search_by_structure"
     },
@@ -64,6 +64,14 @@
                   "description": "Mutation in SKEMPI cleaned notation"
                 }
               },
+              "mutations_pdb": {
+                "type": "array",
+                "description": "Same substitutions in the PDB author residue numbering (SKEMPI Mutation(s)_PDB); maps onto the deposited structure, unlike the cleaned notation",
+                "items": {
+                  "type": "string",
+                  "description": "Mutation in PDB numbering"
+                }
+              },
               "mutation_count": {
                 "type": "integer",
                 "description": "Number of substitutions"
@@ -117,6 +125,13 @@
                 ],
                 "description": "Derived binding ddG; positive means the mutation weakens binding"
               },
+              "method": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Experimental method used to measure the affinity, e.g. SPR, ITC, FL (fluorescence), SFFL, IASP, ELISA, KinExA"
+              },
               "pubmed_id": {
                 "type": [
                   "string",
@@ -160,7 +175,7 @@
   {
     "name": "SKEMPI_get_mutation",
     "type": "SKEMPITool",
-    "description": "Retrieve the measured binding effect of one specific substitution in a protein-protein complex. Mutations use SKEMPI's cleaned notation of wild-type residue, chain, position, mutant residue, e.g. 'LI38G' for Leu38 to Gly on chain I. Returns the wild-type and mutant Kd and the derived ddG in kcal/mol. Use SKEMPI_search_by_structure first to see which substitutions were measured. Example: pdb_id='1CSE', mutation='LI38G'.",
+    "description": "Retrieve the measured binding effect of one specific substitution in a protein-protein complex. Mutations use SKEMPI's cleaned notation of wild-type residue, chain, position, mutant residue, e.g. 'LI38G' for Leu38 to Gly on chain I. Returns the wild-type and mutant Kd, the derived ddG in kcal/mol, and the experimental method. Use SKEMPI_search_by_structure first to see which substitutions were measured. Example: pdb_id='1CSE', mutation='LI38G'.",
     "fields": {
       "operation": "get_mutation"
     },
@@ -213,6 +228,14 @@
                   "description": "Mutation in SKEMPI cleaned notation"
                 }
               },
+              "mutations_pdb": {
+                "type": "array",
+                "description": "Same substitutions in the PDB author residue numbering (SKEMPI Mutation(s)_PDB); maps onto the deposited structure, unlike the cleaned notation",
+                "items": {
+                  "type": "string",
+                  "description": "Mutation in PDB numbering"
+                }
+              },
               "mutation_count": {
                 "type": "integer",
                 "description": "Number of substitutions"
@@ -265,6 +288,13 @@
                   "null"
                 ],
                 "description": "Derived binding ddG; positive means the mutation weakens binding"
+              },
+              "method": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Experimental method used to measure the affinity, e.g. SPR, ITC, FL (fluorescence), SFFL, IASP, ELISA, KinExA"
               },
               "pubmed_id": {
                 "type": [
@@ -364,6 +394,14 @@
                   "description": "Mutation in SKEMPI cleaned notation"
                 }
               },
+              "mutations_pdb": {
+                "type": "array",
+                "description": "Same substitutions in the PDB author residue numbering (SKEMPI Mutation(s)_PDB); maps onto the deposited structure, unlike the cleaned notation",
+                "items": {
+                  "type": "string",
+                  "description": "Mutation in PDB numbering"
+                }
+              },
               "mutation_count": {
                 "type": "integer",
                 "description": "Number of substitutions"
@@ -416,6 +454,13 @@
                   "null"
                 ],
                 "description": "Derived binding ddG; positive means the mutation weakens binding"
+              },
+              "method": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Experimental method used to measure the affinity, e.g. SPR, ITC, FL (fluorescence), SFFL, IASP, ELISA, KinExA"
               },
               "pubmed_id": {
                 "type": [
