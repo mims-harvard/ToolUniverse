@@ -1,7 +1,7 @@
 [
   {
     "name": "ClinGenAllele_lookup_hgvs",
-    "description": "Look up a genetic variant by HGVS expression in the ClinGen Allele Registry to get its canonical allele identifier (CA ID) and cross-references to ClinVar, dbSNP, COSMIC, gnomAD, and other databases. Accepts genomic (NC_*), coding (NM_*), or protein (NP_*) HGVS expressions. Returns complete external database records, genomic alleles, transcript alleles (with HGVS forms, coordinates, protein effects and gene identifiers), and explicit counts; no 5/10-record cutoffs. COORDINATES: every genomic_alleles row reports start/end in 0-based interbase (half-open) form and carries a 'coordinate_system' field saying so; the 1-based genomic position used by HGVS, VCF and gnomAD is start+1 (e.g. start 32332711 = g.32332712). Each row also carries 'reference_sequence', the registry RefSeq URI (e.g. http://reg.genome.network/refseq/RS000061) identifying the sequence the coordinates are counted against - for RefSeqGene/LRG rows that have no reference_genome and no chromosome, this is the only field identifying the coordinate frame.",
+    "description": "Look up a genetic variant by HGVS expression in the ClinGen Allele Registry to get its canonical allele identifier (CA ID) and cross-references to ClinVar, dbSNP, COSMIC, gnomAD, and other databases. Accepts genomic (NC_*), coding (NM_*), or protein (NP_*) HGVS expressions. Returns complete external database records, genomic alleles, transcript alleles (with HGVS forms, coordinates, protein effects, gene identifiers and MANE Select/Plus Clinical designation), the MANE Select transcript surfaced separately as 'mane_select_transcript', the allele 'allele_type', and explicit counts; no 5/10-record cutoffs. COORDINATES: every genomic_alleles row reports start/end in 0-based interbase (half-open) form and carries a 'coordinate_system' field saying so; the 1-based genomic position used by HGVS, VCF and gnomAD is start+1 (e.g. start 32332711 = g.32332712). Each row also carries 'reference_sequence', the registry RefSeq URI (e.g. http://reg.genome.network/refseq/RS000061) identifying the sequence the coordinates are counted against - for RefSeqGene/LRG rows that have no reference_genome and no chromosome, this is the only field identifying the coordinate frame.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -34,6 +34,13 @@
             "string",
             "null"
           ]
+        },
+        "allele_type": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The registry's classification of the allele itself, e.g. 'nucleotide' or 'amino-acid-change'."
         },
         "community_standard_title": {
           "type": [
@@ -188,6 +195,47 @@
                   "null"
                 ],
                 "description": "Which coordinate convention the positions on this transcript allele use. Measured as '0-based interbase (half-open)' on all 65 transcript alleles of the example -- NOT the 1-based inclusive convention HGVS and genome browsers use, so a position copied out without converting is off by one. Its sibling ClinGenAllele_get_allele returns the same field."
+              },
+              "mane_status": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "MANE designation of this transcript: 'MANE Select' (the single clinically canonical transcript) or 'MANE Plus Clinical'; null for transcripts with no MANE assignment."
+              },
+              "mane_version": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "mane_refseq_hgvs": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "RefSeq coding HGVS of the MANE transcript (e.g. 'NM_000546.6:c.743G>A')."
+              },
+              "mane_ensembl_hgvs": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Ensembl coding HGVS of the MANE transcript (e.g. 'ENST00000269305.9:c.743G>A')."
+              },
+              "mane_refseq_protein_hgvs": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "RefSeq protein HGVS of the MANE transcript (e.g. 'NP_000537.3:p.Arg248Gln')."
+              },
+              "mane_ensembl_protein_hgvs": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Ensembl protein HGVS of the MANE transcript (e.g. 'ENSP00000269305.4:p.Arg248Gln')."
               }
             }
           }
@@ -203,13 +251,119 @@
         },
         "transcript_allele_count": {
           "type": "integer"
+        },
+        "mane_select_transcript": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "description": "The MANE Select transcript allele (the clinically canonical transcript), picked out of transcript_alleles; null if none is MANE Select.",
+          "properties": {
+            "hgvs": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": "string"
+              }
+            },
+            "gene_symbol": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "protein_effect": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "reference_sequence": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "ClinGen registry RefSeq URI for the transcript this HGVS is expressed against (e.g. 'http://reg.genome.network/refseq/RS914116')."
+            },
+            "protein_effect_details": {
+              "type": [
+                "object",
+                "null"
+              ]
+            },
+            "coordinates": {
+              "type": "array"
+            },
+            "gene": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "gene_ncbi_id": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "coordinate_system": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Which coordinate convention the positions on this transcript allele use. Measured as '0-based interbase (half-open)' on all 65 transcript alleles of the example -- NOT the 1-based inclusive convention HGVS and genome browsers use, so a position copied out without converting is off by one. Its sibling ClinGenAllele_get_allele returns the same field."
+            },
+            "mane_status": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "MANE designation of this transcript: 'MANE Select' (the single clinically canonical transcript) or 'MANE Plus Clinical'; null for transcripts with no MANE assignment."
+            },
+            "mane_version": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "mane_refseq_hgvs": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "RefSeq coding HGVS of the MANE transcript (e.g. 'NM_000546.6:c.743G>A')."
+            },
+            "mane_ensembl_hgvs": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Ensembl coding HGVS of the MANE transcript (e.g. 'ENST00000269305.9:c.743G>A')."
+            },
+            "mane_refseq_protein_hgvs": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "RefSeq protein HGVS of the MANE transcript (e.g. 'NP_000537.3:p.Arg248Gln')."
+            },
+            "mane_ensembl_protein_hgvs": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Ensembl protein HGVS of the MANE transcript (e.g. 'ENSP00000269305.4:p.Arg248Gln')."
+            }
+          }
         }
       }
     }
   },
   {
     "name": "ClinGenAllele_get_allele",
-    "description": "Get detailed information for a canonical allele by its ClinGen Allele Registry CA ID. Returns cross-references to ClinVar, dbSNP, COSMIC, gnomAD, genomic coordinates, and transcript-level HGVS expressions. Returns complete external database records, genomic alleles, transcript alleles (with HGVS forms, coordinates, protein effects and gene identifiers), and explicit counts; no 5/10-record cutoffs. COORDINATES: every genomic_alleles row reports start/end in 0-based interbase (half-open) form and carries a 'coordinate_system' field saying so; the 1-based genomic position used by HGVS, VCF and gnomAD is start+1 (e.g. start 32332711 = g.32332712). Each row also carries 'reference_sequence', the registry RefSeq URI (e.g. http://reg.genome.network/refseq/RS000061) identifying the sequence the coordinates are counted against - for RefSeqGene/LRG rows that have no reference_genome and no chromosome, this is the only field identifying the coordinate frame.",
+    "description": "Get detailed information for a canonical allele by its ClinGen Allele Registry CA ID. Returns cross-references to ClinVar, dbSNP, COSMIC, gnomAD, genomic coordinates, and transcript-level HGVS expressions. Returns complete external database records, genomic alleles, transcript alleles (with HGVS forms, coordinates, protein effects, gene identifiers and MANE Select/Plus Clinical designation), the MANE Select transcript surfaced separately as 'mane_select_transcript', the allele 'allele_type', and explicit counts; no 5/10-record cutoffs. COORDINATES: every genomic_alleles row reports start/end in 0-based interbase (half-open) form and carries a 'coordinate_system' field saying so; the 1-based genomic position used by HGVS, VCF and gnomAD is start+1 (e.g. start 32332711 = g.32332712). Each row also carries 'reference_sequence', the registry RefSeq URI (e.g. http://reg.genome.network/refseq/RS000061) identifying the sequence the coordinates are counted against - for RefSeqGene/LRG rows that have no reference_genome and no chromosome, this is the only field identifying the coordinate frame.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -247,6 +401,13 @@
             "string",
             "null"
           ]
+        },
+        "allele_type": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The registry's classification of the allele itself, e.g. 'nucleotide' or 'amino-acid-change'."
         },
         "community_standard_title": {
           "type": [
@@ -401,6 +562,47 @@
                   "null"
                 ],
                 "description": "Which coordinate convention the positions on this transcript allele use. Measured as '0-based interbase (half-open)' on all 65 transcript alleles of the example -- NOT the 1-based inclusive convention HGVS and most browsers use, so a position copied out without converting is off by one."
+              },
+              "mane_status": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "MANE designation of this transcript: 'MANE Select' (the single clinically canonical transcript) or 'MANE Plus Clinical'; null for transcripts with no MANE assignment."
+              },
+              "mane_version": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "mane_refseq_hgvs": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "RefSeq coding HGVS of the MANE transcript (e.g. 'NM_000546.6:c.743G>A')."
+              },
+              "mane_ensembl_hgvs": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Ensembl coding HGVS of the MANE transcript (e.g. 'ENST00000269305.9:c.743G>A')."
+              },
+              "mane_refseq_protein_hgvs": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "RefSeq protein HGVS of the MANE transcript (e.g. 'NP_000537.3:p.Arg248Gln')."
+              },
+              "mane_ensembl_protein_hgvs": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Ensembl protein HGVS of the MANE transcript (e.g. 'ENSP00000269305.4:p.Arg248Gln')."
               }
             }
           }
@@ -416,6 +618,112 @@
         },
         "transcript_allele_count": {
           "type": "integer"
+        },
+        "mane_select_transcript": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "description": "The MANE Select transcript allele (the clinically canonical transcript), picked out of transcript_alleles; null if none is MANE Select.",
+          "properties": {
+            "hgvs": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": "string"
+              }
+            },
+            "gene_symbol": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "protein_effect": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "reference_sequence": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "ClinGen registry RefSeq URI for the transcript this HGVS is expressed against (e.g. 'http://reg.genome.network/refseq/RS914116')."
+            },
+            "protein_effect_details": {
+              "type": [
+                "object",
+                "null"
+              ]
+            },
+            "coordinates": {
+              "type": "array"
+            },
+            "gene": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "gene_ncbi_id": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "coordinate_system": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Which coordinate convention the positions on this transcript allele use. Measured as '0-based interbase (half-open)' on all 65 transcript alleles of the example -- NOT the 1-based inclusive convention HGVS and most browsers use, so a position copied out without converting is off by one."
+            },
+            "mane_status": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "MANE designation of this transcript: 'MANE Select' (the single clinically canonical transcript) or 'MANE Plus Clinical'; null for transcripts with no MANE assignment."
+            },
+            "mane_version": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "mane_refseq_hgvs": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "RefSeq coding HGVS of the MANE transcript (e.g. 'NM_000546.6:c.743G>A')."
+            },
+            "mane_ensembl_hgvs": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Ensembl coding HGVS of the MANE transcript (e.g. 'ENST00000269305.9:c.743G>A')."
+            },
+            "mane_refseq_protein_hgvs": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "RefSeq protein HGVS of the MANE transcript (e.g. 'NP_000537.3:p.Arg248Gln')."
+            },
+            "mane_ensembl_protein_hgvs": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Ensembl protein HGVS of the MANE transcript (e.g. 'ENSP00000269305.4:p.Arg248Gln')."
+            }
+          }
         }
       }
     }
