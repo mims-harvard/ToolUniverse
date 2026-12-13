@@ -2162,7 +2162,7 @@
   "Synapse_search_entities": "812ecf0b975bc05ac1288dcea4d7ff92",
   "T3DB_get_toxin": "e77ade13a84b8e3896e44d52ce5084ef",
   "T3DB_search_toxins": "46568107a1f11baa724cafcb85189bf0",
-  "TCDB_get_transporter": "f1e2955c4f7947719c1b3f6219c5e198",
+  "TCDB_get_transporter": "2a2e04a42af2ad8278959f1edf5af5cb",
   "TCDB_search_by_substrate": "52f02a2ff87decd99d09e77c22c9baa6",
   "TCDB_search_family": "ff09ad6f76ae0bef561a5ae120e7210d",
   "TCIA_get_body_part_values": "69b80afdfa0ee3ad3688b5b28d099b25",
