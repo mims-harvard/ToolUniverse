@@ -225,6 +225,15 @@ class CryoETTool(BaseTool):
                 cellName
                 cellTypeId
                 cellStrainName
+                cellStrainId
+                cellComponentName
+                cellComponentId
+                diseaseName
+                diseaseOntologyId
+                developmentStageName
+                developmentStageOntologyId
+                assayLabel
+                assayOntologyId
                 sampleType
                 depositionId
                 samplePreparation
@@ -236,6 +245,7 @@ class CryoETTool(BaseTool):
                 datasetPublications
                 relatedDatabaseEntries
                 keyPhotoUrl
+                keyPhotoThumbnailUrl
                 s3Prefix
                 httpsPrefix
                 fileSize

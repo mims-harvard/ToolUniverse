@@ -164,7 +164,7 @@
     "required_packages": [
       "requests"
     ],
-    "description": "Get full metadata for a specific CryoET Data Portal dataset by its numeric ID. Returns complete dataset information including organism taxonomy, tissue/cell identifiers, sample preparation details, publication references, data access paths (S3 and HTTPS), and file size. Use this after `CryoET_list_datasets` to retrieve detailed information for a specific dataset. The dataset ID is an integer (e.g. 10053, 10174).",
+    "description": "Get full metadata for a specific CryoET Data Portal dataset by its numeric ID. Returns complete dataset information including organism taxonomy, tissue/cell identifiers (including cellStrainId and subcellular component), the sample's disease (diseaseName/diseaseOntologyId, e.g. 'HIV infectious disease' / MONDO:0005109), developmental stage, imaging assay, sample preparation details, publication references, data access paths (S3 and HTTPS), and file size. Use this after `CryoET_list_datasets` to retrieve detailed information for a specific dataset. The dataset ID is an integer (e.g. 10053, 10174).",
     "parameter": {
       "type": "object",
       "properties": {
@@ -229,6 +229,42 @@
                 "cellStrainName": {
                   "type": "string"
                 },
+                "cellStrainId": {
+                  "type": ["string", "null"],
+                  "description": "Cross-reference ID for the cell strain, e.g. 'CVCL_2959' (Cellosaurus), 'NCBITaxon:284812', 'WBStrain00050783'; the string 'not_reported' where none is recorded. The join key for the strain that cellStrainName names."
+                },
+                "cellComponentName": {
+                  "type": ["string", "null"],
+                  "description": "Subcellular component the sample targets; the string 'not_reported' where none is recorded."
+                },
+                "cellComponentId": {
+                  "type": ["string", "null"],
+                  "description": "Ontology ID for cellComponentName; the string 'not_reported' where none is recorded."
+                },
+                "diseaseName": {
+                  "type": ["string", "null"],
+                  "description": "Disease the sample is characterised against, e.g. 'HIV infectious disease' on dataset 10174; 'normal' for a non-disease sample."
+                },
+                "diseaseOntologyId": {
+                  "type": ["string", "null"],
+                  "description": "Ontology ID for diseaseName, e.g. 'MONDO:0005109'; 'PATO:0000461' for a normal sample."
+                },
+                "developmentStageName": {
+                  "type": ["string", "null"],
+                  "description": "Developmental stage of the organism, e.g. 'newborn stage (0-28 days)' (10174) or 'L1 larval stage' (10004); 'unknown' where not recorded."
+                },
+                "developmentStageOntologyId": {
+                  "type": ["string", "null"],
+                  "description": "Ontology ID for developmentStageName, e.g. 'HsapDv:0000262', 'WBls:0000818'; 'unknown' where not recorded."
+                },
+                "assayLabel": {
+                  "type": ["string", "null"],
+                  "description": "Imaging assay used, e.g. 'microscopy assay'."
+                },
+                "assayOntologyId": {
+                  "type": ["string", "null"],
+                  "description": "Ontology ID for assayLabel, e.g. 'EFO:0002909'."
+                },
                 "sampleType": {
                   "type": "string"
                 },
@@ -270,6 +306,10 @@
                 },
                 "keyPhotoUrl": {
                   "type": "string"
+                },
+                "keyPhotoThumbnailUrl": {
+                  "type": ["string", "null"],
+                  "description": "Thumbnail image URL for the dataset's key photo."
                 },
                 "s3Prefix": {
                   "type": "string"
