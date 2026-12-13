@@ -6866,6 +6866,54 @@ def test_a_grant_says_where_the_money_went():
     )
 
 
+def test_a_grant_names_every_pi_and_what_it_funds():
+    """RePORTER answers a funding record and the row kept a thin slice of it.
+
+    The tool is named for NIH-funded research and its description promises
+    "principal investigator" and "funding amount". Measured live on a CRISPR
+    search 2026-12-12, before the fix, each row carried only contact_pi_name
+    (a string) -- so on a multi-PI award the co-PIs and the profile_id that
+    joins an investigator to their whole portfolio were gone -- and only the
+    total award_amount, with:
+
+      - principal_investigators  the full investigator list, each with
+                                 profile_id and is_contact_pi
+      - core_project_num         groups every fiscal-year slice of one grant;
+                                 project_num is only this year's application
+      - agency_ic_fundings       which institute(s) paid and how much
+                                 (total/direct/indirect) per year
+      - direct_cost_amt /        the award's direct vs indirect (F&A) split
+        indirect_cost_amt
+      - program_officers         who at NIH administers the award
+      - phr_text                 the Project Narrative, distinct from abstract
+      - project_detail_url       the link back to the RePORTER record
+
+    all dropped. A funding-landscape question cannot be answered from one name
+    and one total.
+    """
+    source = _source("nih_reporter_tool.py")
+    for key in (
+        "principal_investigators",
+        "program_officers",
+        "core_project_num",
+        "agency_ic_fundings",
+        "direct_cost_amt",
+        "indirect_cost_amt",
+        "phr_text",
+        "project_detail_url",
+    ):
+        assert key in source, f"RePORTER answers with {key} and it is dropped"
+    for tool in ("NIHReporter_search_projects", "NIHReporter_get_project"):
+        schema = json.dumps(_config(tool).get("return_schema"))
+        assert '"principal_investigators"' in schema, (
+            f"{tool}: the investigator list is returned and undeclared"
+        )
+        assert '"core_project_num"' in schema and '"agency_ic_fundings"' in schema
+        assert "profile_id" in schema, (
+            f"{tool}: profile_id is the join key and must be declared"
+        )
+
+
 def test_a_bulk_download_can_be_verified():
     """Mcule gave a 2.4 GB URL and dropped the checksum beside it.
 

@@ -52,6 +52,13 @@
                   "null"
                 ]
               },
+              "core_project_num": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The grant's core project number (e.g. 'R01AG090773'), stable across all fiscal-year slices of the award. project_num is this year's application (e.g. '5R01AG090773-03'); group on core_project_num to span the life of a grant."
+              },
               "appl_id": {
                 "type": [
                   "integer",
@@ -69,6 +76,56 @@
                   "string",
                   "null"
                 ]
+              },
+              "principal_investigators": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "description": "Every investigator on the award (multi-PI awards list more than one). principal_investigator carries only the contact PI's name.",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "profile_id": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "description": "RePORTER's stable identifier for this investigator; joins to the researcher's full grant portfolio."
+                    },
+                    "full_name": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "is_contact_pi": {
+                      "type": [
+                        "boolean",
+                        "null"
+                      ]
+                    },
+                    "title": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              },
+              "program_officers": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "description": "Full names of the NIH program officers administering the award.",
+                "items": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
               },
               "organization": {
                 "type": [
@@ -167,6 +224,102 @@
                   "null"
                 ],
                 "description": "NIH's internal institution profile code for the awardee."
+              },
+              "agency_ic_fundings": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "description": "Per-institute funding breakdown: which IC(s) paid and how much (total/direct/indirect) in each fiscal year. funding_institute names only the administering IC.",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "fy": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "code": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "name": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "abbreviation": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "total_cost": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "direct_cost_ic": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "indirect_cost_ic": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              },
+              "activity_code": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "NIH activity code / grant mechanism, e.g. 'R01', 'R21', 'U01'."
+              },
+              "funding_mechanism": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Funding-mechanism category, e.g. 'Non-SBIR/STTR', 'SBIR/STTR'."
+              },
+              "direct_cost_amt": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Direct costs for the fiscal year, in US dollars. award_amount is the total; this is the direct portion."
+              },
+              "indirect_cost_amt": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Indirect (facilities & administrative) costs for the fiscal year, in US dollars."
+              },
+              "public_health_relevance": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The Project Narrative / public-health relevance statement, a distinct text field from the scientific abstract."
+              },
+              "project_detail_url": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Link to the full project record on reporter.nih.gov."
               }
             }
           }
@@ -238,6 +391,13 @@
                 "null"
               ]
             },
+            "core_project_num": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "The grant's core project number (e.g. 'R01AG090773'), stable across all fiscal-year slices of the award. project_num is this year's application (e.g. '5R01AG090773-03'); group on core_project_num to span the life of a grant."
+            },
             "appl_id": {
               "type": [
                 "integer",
@@ -255,6 +415,56 @@
                 "string",
                 "null"
               ]
+            },
+            "principal_investigators": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "description": "Every investigator on the award (multi-PI awards list more than one). principal_investigator carries only the contact PI's name.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "profile_id": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "description": "RePORTER's stable identifier for this investigator; joins to the researcher's full grant portfolio."
+                  },
+                  "full_name": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "is_contact_pi": {
+                    "type": [
+                      "boolean",
+                      "null"
+                    ]
+                  },
+                  "title": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              }
+            },
+            "program_officers": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "description": "Full names of the NIH program officers administering the award.",
+              "items": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
             },
             "organization": {
               "type": [
@@ -346,6 +556,102 @@
                 "null"
               ],
               "description": "Postal code of the awardee institution."
+            },
+            "agency_ic_fundings": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "description": "Per-institute funding breakdown: which IC(s) paid and how much (total/direct/indirect) in each fiscal year. funding_institute names only the administering IC.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "fy": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "code": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "name": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "abbreviation": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "total_cost": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "direct_cost_ic": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "indirect_cost_ic": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  }
+                }
+              }
+            },
+            "activity_code": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "NIH activity code / grant mechanism, e.g. 'R01', 'R21', 'U01'."
+            },
+            "funding_mechanism": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Funding-mechanism category, e.g. 'Non-SBIR/STTR', 'SBIR/STTR'."
+            },
+            "direct_cost_amt": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Direct costs for the fiscal year, in US dollars. award_amount is the total; this is the direct portion."
+            },
+            "indirect_cost_amt": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Indirect (facilities & administrative) costs for the fiscal year, in US dollars."
+            },
+            "public_health_relevance": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "The Project Narrative / public-health relevance statement, a distinct text field from the scientific abstract."
+            },
+            "project_detail_url": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Link to the full project record on reporter.nih.gov."
             }
           }
         },
