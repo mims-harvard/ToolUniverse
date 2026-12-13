@@ -119,7 +119,7 @@
   {
     "name": "FourDN_get_file_metadata",
     "type": "FourDNTool",
-    "description": "Get detailed metadata for specific 4DN files including Hi-C contact matrices, TAD (Topologically Associating Domain) calls, A/B compartment annotations, and chromatin loop lists. Returns file type, format, size (check before downloading - files can be GBs), description, associated experiment, and biosource information. Prerequisites: Requires file accession - obtain by using FourDN_search_data with item_type='File'. Use for: checking file details before download, understanding processing pipeline, accessing quality metrics.",
+    "description": "Get detailed metadata for specific 4DN files including Hi-C contact matrices, TAD (Topologically Associating Domain) calls, A/B compartment annotations, and chromatin loop lists. Returns file type, format, size (check before downloading - files can be GBs), description, genome_assembly (the reference the coordinates are aligned to, e.g. GRCh38), the associated experiment/experiment-set linkage (experiments, source_experiments, experiment_sets), and both an authenticated download_url and a no-authentication open_data_url (direct S3) for released files. For biosource/cell type and experimental design, follow the experiment linkage into FourDN_get_experiment_metadata. Prerequisites: Requires file accession - obtain by using FourDN_search_data with item_type='File'. Use for: checking file details before download, understanding processing pipeline, accessing quality metrics.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -177,8 +177,33 @@
             "null"
           ]
         },
+        "data_status": {
+          "type": ["string", "null"],
+          "description": "Release status of the file record (e.g. 'released')."
+        },
+        "genome_assembly": {
+          "type": ["string", "null"],
+          "description": "Reference genome the file's coordinates are aligned to (e.g. 'GRCh38', 'GRCm39'); null for files with no assembly."
+        },
+        "experiments": {
+          "type": "array",
+          "description": "Experiment record @ids this file is directly linked to (empty for reference/ancillary files)."
+        },
+        "source_experiments": {
+          "type": "array",
+          "description": "UUIDs of the experiment(s) a processed file was derived from."
+        },
+        "experiment_sets": {
+          "type": "array",
+          "description": "Experiment-set (replicate set) @ids this file belongs to."
+        },
         "download_url": {
-          "type": "string"
+          "type": "string",
+          "description": "Authenticated download endpoint (@@download); requires a 4DN access key."
+        },
+        "open_data_url": {
+          "type": ["string", "null"],
+          "description": "Public, no-authentication direct S3 download URL for released files; null when not openly released."
         },
         "metadata": {
           "type": [
@@ -205,7 +230,7 @@
   {
     "name": "FourDN_get_experiment_metadata",
     "type": "FourDNTool",
-    "description": "Get metadata for 4DN experiments including experimental design, biosource information, protocol details, and associated files. Returns experiment type (Hi-C variants, ATAC-seq, ChIP-seq), cell type, processing status, and list of output files. Prerequisites: Requires experiment accession - obtain by using FourDN_search_data with item_type='Experiment'. Use for: understanding experimental context, finding all files from experiment, checking data provenance.",
+    "description": "Get metadata for 4DN experiments including experimental design, biosource information, protocol details, and associated files. Returns experiment type (Hi-C variants, ATAC-seq, ChIP-seq), experiment_summary (one-line human-readable summary naming the cell type/tissue and key design), cell type, processing status, replicate experiment_sets, and list of output files. Note: with the compact frame used here biosample is an @id reference and the biosource array may be empty; experiment_summary carries the cell type in text. Prerequisites: Requires experiment accession - obtain by using FourDN_search_data with item_type='Experiment'. Use for: understanding experimental context, finding all files from experiment, checking data provenance.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -245,6 +270,10 @@
             "null"
           ]
         },
+        "experiment_summary": {
+          "type": ["string", "null"],
+          "description": "One-line human-readable summary naming the cell type/tissue and key design (e.g. 'in situ Hi-C on cerebellar granule neuron - 14 days old with MboI')."
+        },
         "biosample": {
           "type": "object"
         },
@@ -265,6 +294,10 @@
         },
         "files": {
           "type": "array"
+        },
+        "experiment_sets": {
+          "type": "array",
+          "description": "Experiment-set (replicate set) @ids this experiment belongs to."
         },
         "metadata": {
           "type": [

@@ -181,6 +181,13 @@ class FourDNTool(BaseTool):
                     file_format.split("/")[-2] if "/" in file_format else file_format
                 )
 
+            # The portal keys a file's experiment linkage under the plural
+            # ``experiments`` / ``source_experiments`` / ``experiment_sets``;
+            # there is no singular ``experiment`` key, so the old
+            # ``api_data.get("experiment")`` returned None on every file ever
+            # fetched while the description promised "associated experiment".
+            # ``biosource`` is likewise never a top-level file field (it lives
+            # on the experiment), so it was null every call too.
             result = {
                 "status": "success",
                 "accession": file_accession,
@@ -189,9 +196,18 @@ class FourDNTool(BaseTool):
                 "file_size": api_data.get("file_size"),
                 "description": api_data.get("description"),
                 "data_status": api_data.get("status"),
-                "biosource": api_data.get("biosource"),
-                "experiment": api_data.get("experiment"),
+                # Genome assembly a Hi-C contact matrix / loop list is aligned
+                # to (e.g. GRCh38, GRCm39) -- coordinates are meaningless
+                # without it, and it was dropped on every call.
+                "genome_assembly": api_data.get("genome_assembly"),
+                "experiments": api_data.get("experiments") or [],
+                "source_experiments": api_data.get("source_experiments") or [],
+                "experiment_sets": api_data.get("experiment_sets") or [],
                 "download_url": (f"{FOURDN_BASE_URL}/{file_accession}/@@download"),
+                # Public, no-authentication download for released files (direct
+                # S3). The @@download URL above requires a 4DN access key; this
+                # one does not, and it was dropped.
+                "open_data_url": api_data.get("open_data_url"),
             }
 
             # Only include full metadata if explicitly requested
@@ -255,12 +271,22 @@ class FourDNTool(BaseTool):
                 "status": "success",
                 "accession": experiment_accession,
                 "experiment_type": exp_type_name,
+                # Human-readable one-line summary that names the cell type /
+                # tissue and key design (e.g. "in situ Hi-C on cerebellar
+                # granule neuron - 14 days old with MboI"). With frame=object
+                # ``biosample`` is a bare @id ref and ``biosource`` is empty,
+                # so this summary was the only place the cell type survived --
+                # and it was dropped, though the description promises cell type.
+                "experiment_summary": api_data.get("experiment_summary"),
                 "biosample": biosample,
                 "biosource": biosource_list,
                 "biosource_summary": biosource_summary,
                 "description": api_data.get("description"),
                 "data_status": api_data.get("status"),
                 "files": files,
+                # The replicate set(s) this experiment belongs to, for grouping
+                # replicates of the same condition.
+                "experiment_sets": api_data.get("experiment_sets") or [],
             }
 
             # Only include full metadata if explicitly requested
