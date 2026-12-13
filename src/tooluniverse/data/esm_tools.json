@@ -294,6 +294,13 @@
               },
               "description": "Per-residue pLDDT confidence scores (0-100)"
             },
+            "coordinates": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "description": "Predicted backbone atom coordinates, shape (L, 37, 3): per residue, 37 atom positions [x, y, z] in Angstroms (standard 37-atom representation). null if the model returned no structure."
+            },
             "coordinates_shape": {
               "type": [
                 "array",
