@@ -176,6 +176,27 @@
                           "null"
                         ]
                       },
+                      "sample_accession": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "SRA sample accession (SRS...) the experiment measured; dropped before this fix."
+                      },
+                      "sample_name": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "Submitter's sample name, when present."
+                      },
+                      "biosample": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "BioSample accession (SAMN...) linking to the sample's host/tissue/disease metadata; use NCBI_SRA_link_to_biosample or the BioSample tools to resolve it."
+                      },
                       "submitter": {
                         "type": [
                           "string",
@@ -247,7 +268,7 @@
   },
   {
     "name": "SRA_get_experiment",
-    "description": "Get detailed metadata for the first NCBI SRA record matching an accession. Returns the complete run array present in that record's eSummary plus runs_returned and runs_complete. For study/sample accessions with multiple experiment records, use SRA_search_experiments to enumerate them rather than assuming this single-record lookup represents the whole study.",
+    "description": "Get detailed metadata for the first NCBI SRA record matching an accession. Returns the complete run array present in that record's eSummary plus runs_returned and runs_complete, and the sample_accession (SRS) and biosample (SAMN) that link the experiment to its sample metadata. For study/sample accessions with multiple experiment records, use SRA_search_experiments to enumerate them rather than assuming this single-record lookup represents the whole study.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -374,6 +395,27 @@
                     "string",
                     "null"
                   ]
+                },
+                "sample_accession": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "SRA sample accession (SRS...) the experiment measured; dropped before this fix."
+                },
+                "sample_name": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Submitter's sample name, when present."
+                },
+                "biosample": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "BioSample accession (SAMN...) linking to the sample's host/tissue/disease metadata; use NCBI_SRA_link_to_biosample or the BioSample tools to resolve it."
                 },
                 "submitter": {
                   "type": [
