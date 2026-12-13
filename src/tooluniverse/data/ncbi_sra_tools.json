@@ -239,14 +239,59 @@
               "experiment_accession": {
                 "type": "string"
               },
+              "experiment_title": {
+                "type": "string",
+                "description": "Experiment title, e.g. 'RNA-Seq (polyA+) analysis of DLBCL cell line HS0798'."
+              },
+              "design_description": {
+                "type": "string",
+                "description": "Free-text library construction / experimental design description (DESIGN_DESCRIPTION)."
+              },
+              "library_name": {
+                "type": "string",
+                "description": "Submitter's library name (LIBRARY_NAME)."
+              },
               "study_accession": {
                 "type": "string"
               },
               "study_title": {
                 "type": "string"
               },
+              "study_abstract": {
+                "type": "string",
+                "description": "Study abstract / description (STUDY_ABSTRACT)."
+              },
+              "study_type": {
+                "type": "string",
+                "description": "Existing study type classification, e.g. 'Transcriptome Analysis', 'Whole Genome Sequencing', 'Other'."
+              },
               "sample_accession": {
                 "type": "string"
+              },
+              "sample_title": {
+                "type": "string",
+                "description": "Sample title, e.g. 'human B cell lymphoma cell line DB'."
+              },
+              "sample_attributes": {
+                "type": "array",
+                "description": "Biological sample metadata as submitted (cell line, tissue, disease, treatment, source, etc.) from SAMPLE_ATTRIBUTES. Present when the submission carries any sample attributes.",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "tag": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "value": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                }
               },
               "organism": {
                 "type": "string"
@@ -305,14 +350,59 @@
           "experiment_accession": {
             "type": "string"
           },
+          "experiment_title": {
+            "type": "string",
+            "description": "Experiment title."
+          },
+          "design_description": {
+            "type": "string",
+            "description": "Free-text experimental design description (DESIGN_DESCRIPTION)."
+          },
+          "library_name": {
+            "type": "string",
+            "description": "Submitter's library name (LIBRARY_NAME)."
+          },
           "study_accession": {
             "type": "string"
           },
           "study_title": {
             "type": "string"
           },
+          "study_abstract": {
+            "type": "string",
+            "description": "Study abstract / description (STUDY_ABSTRACT)."
+          },
+          "study_type": {
+            "type": "string",
+            "description": "Existing study type classification."
+          },
           "sample_accession": {
             "type": "string"
+          },
+          "sample_title": {
+            "type": "string",
+            "description": "Sample title."
+          },
+          "sample_attributes": {
+            "type": "array",
+            "description": "Biological sample metadata (cell line, tissue, disease, treatment, source, etc.) from SAMPLE_ATTRIBUTES.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "tag": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "value": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              }
+            }
           },
           "organism": {
             "type": "string"
