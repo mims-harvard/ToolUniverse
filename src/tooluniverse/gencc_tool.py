@@ -75,6 +75,61 @@ def _gene_matches(record: Dict[str, str], gene_symbol: str) -> bool:
     )
 
 
+def _split_pmids(raw: str) -> List[str]:
+    """GenCC packs the supporting PMIDs of a submission into one string,
+    comma-delimited (15,889 of 31,868 submissions carry more than one)."""
+    if not raw:
+        return []
+    return [p.strip() for p in raw.replace(";", ",").split(",") if p.strip()]
+
+
+def _clean(value: str):
+    """Normalise a GenCC cell: strip, drop the non-breaking spaces GenCC
+    leaves in some URLs (e.g. 'PMID:\xa028106320'), empty string -> None."""
+    if not value:
+        return None
+    v = value.replace("\xa0", " ").strip()
+    return v or None
+
+
+def _submission_row(r: Dict[str, str]) -> Dict[str, Any]:
+    """One GenCC submission in the shape the tool returns.
+
+    Both search handlers call this, so a gene search and a disease search
+    carry the identical record (they used to each build their own and could
+    drift). Beyond the harmonised gene/disease/classification labels, the
+    substance of a GenCC submission is the evidence behind the call, and none
+    of it reached the caller: the PMIDs the assertion rests on (filled on
+    77% of submissions), the curator's public report URL (45%) and the
+    assertion-criteria framework it followed (96%). A "Definitive"
+    classification arrived with no way to read or cite why. The submitter's
+    own disease target (disease_original_curie / _title, 100%) is kept beside
+    the harmonised MONDO because harmonisation can retarget it, and the
+    submission uuid with the GenCC curies for classification, inheritance and
+    submitter are the keys to join or follow up.
+    """
+    return {
+        "uuid": r.get("uuid"),
+        "gene_symbol": r.get("gene_symbol", ""),
+        "gene_curie": r.get("gene_curie", ""),
+        "disease_title": r.get("disease_title", ""),
+        "disease_curie": r.get("disease_curie", ""),
+        "disease_original_curie": r.get("disease_original_curie", ""),
+        "disease_original_title": r.get("disease_original_title", ""),
+        "classification": r.get("classification_title", ""),
+        "classification_curie": r.get("classification_curie", ""),
+        "mode_of_inheritance": r.get("moi_title", ""),
+        "mode_of_inheritance_curie": r.get("moi_curie", ""),
+        "submitter": r.get("submitter_title", ""),
+        "submitter_curie": r.get("submitter_curie", ""),
+        "submitted_date": r.get("submitted_as_date", ""),
+        "pmids": _split_pmids(r.get("submitted_as_pmids", "")),
+        "public_report_url": _clean(r.get("submitted_as_public_report_url")),
+        "assertion_criteria_url": _clean(r.get("submitted_as_assertion_criteria_url")),
+        "notes": _clean(r.get("submitted_as_notes")),
+    }
+
+
 def _download_gencc_data() -> List[Dict[str, str]]:
     """Download and parse GenCC TSV data with caching."""
     now = time.time()
@@ -181,18 +236,7 @@ class GenCCTool(BaseTool):
                 if key in seen:
                     continue
                 seen.add(key)
-                results.append(
-                    {
-                        "gene_symbol": r.get("gene_symbol", ""),
-                        "gene_curie": r.get("gene_curie", ""),
-                        "disease_title": r.get("disease_title", ""),
-                        "disease_curie": r.get("disease_curie", ""),
-                        "classification": r.get("classification_title", ""),
-                        "mode_of_inheritance": r.get("moi_title", ""),
-                        "submitter": r.get("submitter_title", ""),
-                        "submitted_date": r.get("submitted_as_date", ""),
-                    }
-                )
+                results.append(_submission_row(r))
 
             # Sort by classification strength
             results.sort(
@@ -276,18 +320,7 @@ class GenCCTool(BaseTool):
                 if key in seen:
                     continue
                 seen.add(key)
-                results.append(
-                    {
-                        "gene_symbol": r.get("gene_symbol", ""),
-                        "gene_curie": r.get("gene_curie", ""),
-                        "disease_title": r.get("disease_title", ""),
-                        "disease_curie": r.get("disease_curie", ""),
-                        "classification": r.get("classification_title", ""),
-                        "mode_of_inheritance": r.get("moi_title", ""),
-                        "submitter": r.get("submitter_title", ""),
-                        "submitted_date": r.get("submitted_as_date", ""),
-                    }
-                )
+                results.append(_submission_row(r))
 
             # Sort by classification strength
             results.sort(
