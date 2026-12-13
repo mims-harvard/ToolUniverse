@@ -438,6 +438,10 @@ class SGDTool(BaseTool):
                     # resolvable reference cannot be checked against the paper
                     # the code refers to.
                     "reference_pubmed_id": (g.get("reference") or {}).get("pubmed_id"),
+                    # The full human-readable citation, which the sibling
+                    # SGD_get_phenotypes returns as reference_citation. The row
+                    # carried only the abbreviated display_name and the PMID.
+                    "reference_citation": (g.get("reference") or {}).get("citation"),
                 }
             )
 
@@ -570,8 +574,16 @@ class SGDTool(BaseTool):
                 {
                     "regulator": locus1.get("display_name"),
                     "regulator_sgdid": self._sgdid_from_link(locus1.get("link")),
+                    # The systematic name (YBR160W), the canonical,
+                    # unambiguous yeast gene identifier. The row carried the
+                    # common name and the SGD id but not the systematic name,
+                    # which the sibling SGD_get_interactions already returns as
+                    # bait_systematic_name/hit_systematic_name. It is the key a
+                    # caller joins a regulatory network to other datasets on.
+                    "regulator_systematic_name": locus1.get("format_name"),
                     "target": locus2.get("display_name"),
                     "target_sgdid": self._sgdid_from_link(locus2.get("link")),
+                    "target_systematic_name": locus2.get("format_name"),
                     "regulation_of": r.get("regulation_of"),
                     "direction": r.get("direction"),
                     "happens_during": r.get("happens_during"),

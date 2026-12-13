@@ -589,6 +589,13 @@
                   "string",
                   "null"
                 ]
+              },
+              "reference_citation": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Full human-readable citation for the reference"
               }
             }
           }
@@ -950,6 +957,13 @@
                   "null"
                 ]
               },
+              "regulator_systematic_name": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Regulator systematic name (e.g., YBR160W)"
+              },
               "target": {
                 "type": [
                   "string",
@@ -962,6 +976,13 @@
                   "string",
                   "null"
                 ]
+              },
+              "target_systematic_name": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Target systematic name"
               },
               "regulation_of": {
                 "type": [
