@@ -112,7 +112,46 @@
           },
           "actual_enrollment": {"type": ["integer", "null"]},
           "age_range": {"type": ["string", "null"]},
+          "age_unit": {"type": ["string", "null"], "description": "Unit for age_range, e.g. 'Years'"},
           "gender_included": {"type": ["string", "null"]},
+          "gender": {
+            "type": ["array", "null"],
+            "items": {"type": "string"},
+            "description": "Subject sex distribution"
+          },
+          "race": {
+            "type": ["array", "null"],
+            "items": {"type": "string"},
+            "description": "Subject race distribution"
+          },
+          "ethnicity": {
+            "type": ["array", "null"],
+            "items": {"type": "string"},
+            "description": "Subject ethnicity distribution"
+          },
+          "arm_names": {
+            "type": ["array", "null"],
+            "items": {"type": "string"},
+            "description": "Study arm/cohort names"
+          },
+          "arm_accessions": {
+            "type": ["array", "null"],
+            "items": {"type": "string"},
+            "description": "ImmPort arm accessions, the join key to arm-level data"
+          },
+          "controlled_study": {"type": ["string", "null"], "description": "Whether the study is a controlled study (Y/N)"},
+          "clinicaltrials_links": {
+            "type": ["array", "null"],
+            "items": {"type": "string"},
+            "description": "Links to the study's ClinicalTrials.gov registration"
+          },
+          "has_lab_test": {"type": ["string", "null"], "description": "Whether the study holds lab-test data (Y/N)"},
+          "has_assessment": {"type": ["string", "null"], "description": "Whether the study holds assessment data (Y/N)"},
+          "analyte_preferred_counts": {
+            "type": ["array", "null"],
+            "items": {"type": "string"},
+            "description": "Markers measured with per-marker counts, e.g. 'CD8 (15)'"
+          },
           "pubmed_ids": {
             "type": [
               "array",
@@ -131,6 +170,16 @@
             "items": {
               "type": "string"
             }
+          },
+          "contract_grant_names": {
+            "type": ["array", "null"],
+            "items": {"type": "string"},
+            "description": "Funding grant name(s) behind the study"
+          },
+          "contract_grant_external_ids": {
+            "type": ["array", "null"],
+            "items": {"type": "string"},
+            "description": "External grant id(s), e.g. an NIH award number"
           },
           "study_pi": {
             "type": [
