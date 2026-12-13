@@ -165,6 +165,32 @@
         "detail": {},
         "status_code": {
           "type": "integer"
+        },
+        "total_results": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Exact number of upstream matches OLS reported (numFound / page.totalElements); null if unavailable. May far exceed the rows returned."
+        },
+        "total_results_exact": {
+          "type": "boolean",
+          "description": "True when total_results is an exact upstream count."
+        },
+        "has_more": {
+          "type": "boolean",
+          "description": "True when the upstream total exceeds the rows returned; this tool exposes no offset, so narrow the query to see the rest."
+        },
+        "truncated": {
+          "type": "boolean",
+          "description": "Alias of has_more: the returned set is only the first page of a larger result."
+        },
+        "result_set_complete": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "True when every upstream match was returned; null if the total is unknown."
         }
       },
       "additionalProperties": true
@@ -529,6 +555,32 @@
         "detail": {},
         "status_code": {
           "type": "integer"
+        },
+        "total_results": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Exact number of upstream matches OLS reported (numFound / page.totalElements); null if unavailable. May far exceed the rows returned."
+        },
+        "total_results_exact": {
+          "type": "boolean",
+          "description": "True when total_results is an exact upstream count."
+        },
+        "has_more": {
+          "type": "boolean",
+          "description": "True when the upstream total exceeds the rows returned; this tool exposes no offset, so narrow the query to see the rest."
+        },
+        "truncated": {
+          "type": "boolean",
+          "description": "Alias of has_more: the returned set is only the first page of a larger result."
+        },
+        "result_set_complete": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "True when every upstream match was returned; null if the total is unknown."
         }
       },
       "additionalProperties": true
@@ -854,6 +906,32 @@
         "detail": {},
         "status_code": {
           "type": "integer"
+        },
+        "total_results": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Exact number of upstream matches OLS reported (numFound / page.totalElements); null if unavailable. May far exceed the rows returned."
+        },
+        "total_results_exact": {
+          "type": "boolean",
+          "description": "True when total_results is an exact upstream count."
+        },
+        "has_more": {
+          "type": "boolean",
+          "description": "True when the upstream total exceeds the rows returned; this tool exposes no offset, so narrow the query to see the rest."
+        },
+        "truncated": {
+          "type": "boolean",
+          "description": "Alias of has_more: the returned set is only the first page of a larger result."
+        },
+        "result_set_complete": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "True when every upstream match was returned; null if the total is unknown."
         }
       },
       "additionalProperties": true
