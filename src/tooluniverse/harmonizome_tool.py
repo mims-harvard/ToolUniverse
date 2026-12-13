@@ -20,6 +20,30 @@ HARMONIZOME_BASE_URL = "https://maayanlab.cloud/Harmonizome/api/1.0"
 HARMONIZOME_SITE = "https://maayanlab.cloud/Harmonizome"
 
 
+def _gene_families(data: Dict[str, Any]) -> list:
+    """The HGNC gene families a gene belongs to.
+
+    A Harmonizome gene record carries `hgncRootFamilies` -- the gene's HGNC
+    family classification (STAT3 is in "SH2 domain containing"). It is a
+    gene-level annotation the gene record answers alongside the name and
+    proteins, and every gene handler dropped it, so the family a gene belongs
+    to never reached the caller.
+    """
+    families = []
+    for f in data.get("hgncRootFamilies") or []:
+        if not isinstance(f, dict):
+            continue
+        href = f.get("href")
+        families.append(
+            {
+                "name": f.get("name"),
+                "href": href,
+                "url": f"{HARMONIZOME_SITE}{href}" if href else None,
+            }
+        )
+    return families
+
+
 @register_tool("HarmonizomeTool")
 class HarmonizomeTool(BaseTool):
     """
@@ -116,6 +140,7 @@ class HarmonizomeTool(BaseTool):
                 "description": data.get("description"),
                 "synonyms": data.get("synonyms", []),
                 "proteins": proteins,
+                "gene_families": _gene_families(data),
             },
             "metadata": {
                 "source": "Harmonizome (maayanlab.cloud/Harmonizome)",
@@ -325,6 +350,7 @@ class HarmonizomeTool(BaseTool):
                                 # also called.
                                 "synonyms": g.get("synonyms") or [],
                                 "description": g.get("description"),
+                                "gene_families": _gene_families(g),
                             }
                         )
                 elif gene_resp.status_code != 404:
@@ -424,6 +450,7 @@ class HarmonizomeTool(BaseTool):
                         "ncbi_entrez_gene_id": g.get("ncbiEntrezGeneId"),
                         "synonyms": g.get("synonyms") or [],
                         "description": g.get("description"),
+                        "gene_families": _gene_families(g),
                     }
                 )
 
