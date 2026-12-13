@@ -1,7 +1,7 @@
 [
   {
     "name": "IMPC_get_gene_summary",
-    "description": "Get mouse gene summary from IMPC including phenotyping status, viability, ortholog info, and MP/HP term annotations. Query by human gene symbol or MGI ID. No API key needed. Essential for safety/liability triangulation via mouse KO phenotypes.",
+    "description": "Get mouse gene summary from IMPC including phenotyping status, viability, ortholog info, and the top-level MP phenotype systems the knockout affects (significant_top_level_mp_terms) and those tested without a significant call (not_significant_top_level_mp_terms). Query by human gene symbol or MGI ID. No API key needed. Per-term MP annotations come from IMPC_get_phenotypes_by_gene; this summary core does not carry them. Essential for safety/liability triangulation via mouse KO phenotypes.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -97,19 +97,57 @@
               "type": "boolean"
             },
             "mp_terms": {
-              "type": "array"
+              "type": "array",
+              "description": "Per-term MP annotations are not carried by the 'gene' summary core (empty here); use IMPC_get_phenotypes_by_gene.",
+              "items": {
+                "type": "string"
+              }
             },
             "mp_ids": {
-              "type": "array"
+              "type": "array",
+              "description": "Per-term MP ids are not carried by the 'gene' summary core (empty here); use IMPC_get_phenotypes_by_gene.",
+              "items": {
+                "type": "string"
+              }
             },
             "top_level_mp_terms": {
-              "type": "array"
+              "type": "array",
+              "description": "Top-level MP systems with a significant call; mirrors significant_top_level_mp_terms. Read from significant_top_level_mp_terms in the 'gene' core (the old top_level_mp_term key is never populated and returned [] every call).",
+              "items": {
+                "type": "string"
+              }
+            },
+            "significant_top_level_mp_terms": {
+              "type": "array",
+              "description": "Top-level MP phenotype systems in which the knockout has a significant call, e.g. 'nervous system phenotype'. Nxn (MGI:109331): vision/eye, muscle, nervous system.",
+              "items": {
+                "type": "string"
+              }
+            },
+            "not_significant_top_level_mp_terms": {
+              "type": "array",
+              "description": "Top-level MP phenotype systems tested without a significant call.",
+              "items": {
+                "type": "string"
+              }
             },
             "hp_terms": {
-              "type": "array"
+              "type": "array",
+              "description": "Human-phenotype (HP) annotations are not carried by the 'gene' summary core (empty here).",
+              "items": {
+                "type": "string"
+              }
             },
             "disease_associations": {
-              "type": "array"
+              "type": "array",
+              "description": "Disease associations are not carried by the 'gene' summary core (empty here).",
+              "items": {
+                "type": "object"
+              }
+            },
+            "phenotype_detail_tool": {
+              "type": "string",
+              "description": "The sibling tool that returns per-term MP phenotype calls: IMPC_get_phenotypes_by_gene."
             },
             "allele_names": {
               "type": "array",
