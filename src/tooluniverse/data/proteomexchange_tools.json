@@ -37,10 +37,30 @@
             "title": {
               "type": "string"
             },
+            "description": {
+              "type": [
+                "null",
+                "string"
+              ]
+            },
             "species": {
               "type": "array",
               "items": {
                 "type": "string"
+              }
+            },
+            "keywords": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "value": {
+                    "type": "string"
+                  }
+                }
               }
             },
             "identifiers": {
@@ -63,6 +83,12 @@
                 "type": "string"
               }
             },
+            "modifications": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
             "publications": {
               "type": "array",
               "items": {
@@ -79,6 +105,70 @@
                       "null",
                       "string"
                     ]
+                  },
+                  "citation": {
+                    "type": [
+                      "null",
+                      "string"
+                    ]
+                  }
+                }
+              }
+            },
+            "contacts": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": [
+                      "null",
+                      "string"
+                    ]
+                  },
+                  "email": {
+                    "type": [
+                      "null",
+                      "string"
+                    ]
+                  },
+                  "affiliation": {
+                    "type": [
+                      "null",
+                      "string"
+                    ]
+                  },
+                  "role": {
+                    "type": [
+                      "null",
+                      "string"
+                    ]
+                  }
+                }
+              }
+            },
+            "hosting_repository": {
+              "type": [
+                "null",
+                "string"
+              ]
+            },
+            "announce_date": {
+              "type": [
+                "null",
+                "string"
+              ]
+            },
+            "dataset_links": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "value": {
+                    "type": "string"
                   }
                 }
               }
@@ -88,6 +178,20 @@
                 "integer",
                 "number"
               ]
+            },
+            "data_files": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "uri": {
+                    "type": "string"
+                  }
+                }
+              }
             }
           },
           "required": [
