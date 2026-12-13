@@ -10,12 +10,60 @@ API: https://run.opencravat.org/submit/annotate (single variant, no auth)
 API: https://run.opencravat.org/submit/annotators (list available annotators)
 """
 
+import json
 import requests
 from typing import Dict, Any
 from .base_tool import BaseTool
 from .tool_registry import register_tool
 
 OPENCRAVAT_BASE_URL = "https://run.opencravat.org/submit"
+
+
+def _parse_all_mappings(raw):
+    """Turn OpenCRAVAT's ``crx.all_mappings`` into structured per-transcript rows.
+
+    The field arrives as a JSON string mapping a gene to a list of
+    ``[protein_id, protein_change, consequence, transcript, coding_change]``
+    tuples, e.g.::
+
+        {"BRAF": [["A0A2U3TZI2", "p.Val640Glu", "missense_variant",
+                   "ENST00000288602.11", "c.1919T>A"], ...]}
+
+    Each row is the same variant's effect on a different transcript, so the
+    protein numbering can differ from the single line crx reports.
+    """
+    if raw in (None, "", "{}"):
+        return []
+    if isinstance(raw, str):
+        try:
+            raw = json.loads(raw)
+        except (ValueError, TypeError):
+            return []
+    if not isinstance(raw, dict):
+        return []
+
+    rows = []
+    for gene, mappings in raw.items():
+        if not isinstance(mappings, list):
+            continue
+        for entry in mappings:
+            if not isinstance(entry, (list, tuple)):
+                continue
+            padded = list(entry) + [None] * (5 - len(entry))
+            protein_id, protein_change, consequence, transcript, coding_change = padded[
+                :5
+            ]
+            rows.append(
+                {
+                    "gene": gene,
+                    "protein_id": protein_id or None,
+                    "protein_change": protein_change or None,
+                    "consequence": consequence or None,
+                    "transcript": transcript or None,
+                    "coding_change": coding_change or None,
+                }
+            )
+    return rows
 
 
 @register_tool("OpenCRAVATTool")
@@ -92,6 +140,15 @@ class OpenCRAVATTool(BaseTool):
             "coding_change": crx.get("cchange"),
             "consequence": crx.get("so"),
             "transcript": crx.get("transcript"),
+            "coding": crx.get("coding"),
+            "exon_number": crx.get("exonno"),
+            # crx reports the consequence on ONE transcript; `all_mappings`
+            # carries the variant's effect on every transcript it maps to, and
+            # the protein numbering can differ between isoforms (BRAF
+            # chr7:140753336 A>T is p.Val600Glu on one transcript and
+            # p.Val640Glu on another). Reporting only crx's single line hides
+            # that. Parse the per-transcript records instead of dropping them.
+            "all_mappings": _parse_all_mappings(crx.get("all_mappings")),
             "chrom": crx.get("chrom", chrom),
             "pos": crx.get("pos", pos),
             "ref_base": crx.get("ref_base", ref_base),

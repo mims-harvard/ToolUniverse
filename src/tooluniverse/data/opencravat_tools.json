@@ -71,6 +71,23 @@
                 "coding_change": {"type": ["string", "null"]},
                 "consequence": {"type": ["string", "null"]},
                 "transcript": {"type": ["string", "null"]},
+                "coding": {"type": ["string", "null"], "description": "Whether the variant falls in a coding region (e.g. 'Yes')."},
+                "exon_number": {"type": ["integer", "string", "null"], "description": "Exon number the variant falls in, from crx.exonno."},
+                "all_mappings": {
+                    "type": "array",
+                    "description": "The variant's effect on every transcript it maps to (from crx.all_mappings). Protein numbering can differ between isoforms, so this is not redundant with the single transcript in amino_acid_change/transcript.",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "gene": {"type": ["string", "null"]},
+                            "protein_id": {"type": ["string", "null"]},
+                            "protein_change": {"type": ["string", "null"]},
+                            "consequence": {"type": ["string", "null"]},
+                            "transcript": {"type": ["string", "null"]},
+                            "coding_change": {"type": ["string", "null"]}
+                        }
+                    }
+                },
                 "chrom": {"type": "string"},
                 "pos": {"type": "integer"},
                 "ref_base": {"type": "string"},
