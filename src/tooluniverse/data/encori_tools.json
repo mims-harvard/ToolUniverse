@@ -102,6 +102,97 @@
                   "null"
                 ],
                 "description": "In how many cancer types the miRNA-target pair was observed, e.g. 5. The breadth of support."
+              },
+              "mirna_id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "miRBase accession of the miRNA, e.g. 'MIMAT0000076'. Stable across miRBase releases even when the miRNA name is renamed."
+              },
+              "gene_type": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Biotype of the target gene, e.g. 'protein_coding'."
+              },
+              "degradome_experiments": {
+                "type": "integer",
+                "description": "Number of degradome-seq experiments supporting cleavage at this site, e.g. 0. Complements clip_experiments."
+              },
+              "chromosome": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Chromosome of the predicted binding site, e.g. 'chr1'."
+              },
+              "strand": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Strand of the binding site, '+' or '-'."
+              },
+              "narrow_start": {
+                "type": [
+                  "integer",
+                  "number",
+                  "string",
+                  "null"
+                ],
+                "description": "Start of the narrow (core) binding peak, e.g. 1563231."
+              },
+              "narrow_end": {
+                "type": [
+                  "integer",
+                  "number",
+                  "string",
+                  "null"
+                ],
+                "description": "End of the narrow (core) binding peak, e.g. 1563237."
+              },
+              "broad_start": {
+                "type": [
+                  "integer",
+                  "number",
+                  "string",
+                  "null"
+                ],
+                "description": "Start of the broad binding peak, e.g. 1563230."
+              },
+              "broad_end": {
+                "type": [
+                  "integer",
+                  "number",
+                  "string",
+                  "null"
+                ],
+                "description": "End of the broad binding peak, e.g. 1563258."
+              },
+              "tdmd_score": {
+                "type": [
+                  "number",
+                  "string",
+                  "null"
+                ],
+                "description": "ENCORI target-directed miRNA degradation (TDMD) score for the site, e.g. 0.6607."
+              },
+              "phylop": {
+                "type": [
+                  "number",
+                  "string",
+                  "null"
+                ],
+                "description": "phyloP evolutionary conservation score of the site, e.g. 0.503. Higher = more conserved."
+              },
+              "cell_tissue": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Cell line / tissue the CLIP evidence came from, e.g. '22RV1'. A site seen only in one cell line should not be read as general."
               }
             }
           }
@@ -529,8 +620,26 @@
               "total_experiments": {
                 "type": "integer"
               },
+              "total_seq_types": {
+                "type": "integer",
+                "description": "Number of distinct sequencing (assay) types supporting the duplex, e.g. 1."
+              },
               "total_reads": {
                 "type": "integer"
+              },
+              "interaction_locus": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Genomic coordinates of both arms of the base-paired duplex, e.g. 'chr11:65502708:65502753:+|chr1:169873528:169873591:-'. For an RNA-RNA interaction this locates the duplex on the genome."
+              },
+              "alignment": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The base-pairing alignment string for the duplex (sequence over match/mismatch track), e.g. 'GCUCCUUGGU-...,|||||:|||: ...'. The direct evidence of how the two RNAs pair."
               },
               "free_energy": {
                 "type": [

@@ -201,6 +201,12 @@ class ENCORITool(BaseTool):
             return {"status": "error", "error": parsed["error"]}
 
         idx = {h: i for i, h in enumerate(parsed["header"])}
+
+        def col(f: List[str], name: str) -> Any:
+            """Column value by header name, or None when absent/short."""
+            i = idx.get(name)
+            return f[i] if i is not None and i < len(f) else None
+
         rows = []
         for ln in parsed["lines"][1:]:
             f = ln.split("\t")
@@ -210,14 +216,44 @@ class ENCORITool(BaseTool):
             rows.append(
                 {
                     "mirna": f[idx["miRNAname"]],
+                    # ENCORI's stable miRBase accession (e.g. MIMAT0000076).
+                    # The miRNA name alone can be renamed/retired across miRBase
+                    # releases; the accession is the one durable identifier and
+                    # the only way to reconcile a row against miRBase.
+                    "mirna_id": col(f, "miRNAid"),
                     "gene": f[idx["geneName"]],
                     "gene_id": f[idx["geneID"]],
+                    "gene_type": col(f, "geneType"),
                     "clip_experiments": _to_int(f[idx["clipExpNum"]], 0),
+                    # Degradome-seq experiment support for the same site.
+                    "degradome_experiments": _to_int(col(f, "degraExpNum"), 0),
                     "predicted_by": programs,
                     "n_programs": len(programs),
                     "pan_cancer_num": _to_int(f[idx["pancancerNum"]], 0)
                     if "pancancerNum" in idx
                     else None,
+                    # Binding-site genomic coordinates. ENCORI answers these on
+                    # every miRNA-target row and the wrapper dropped all of
+                    # them, so a caller could not locate the predicted site on
+                    # the transcript -- even though the sibling RBPTarget
+                    # handler in this same file already surfaces exactly these
+                    # columns. Without a locus, two CLIP sites for the same
+                    # miRNA->gene pair in different cell lines collapse to
+                    # indistinguishable rows.
+                    "chromosome": col(f, "chromosome"),
+                    "strand": col(f, "strand"),
+                    "narrow_start": _to_num(col(f, "narrowStart")),
+                    "narrow_end": _to_num(col(f, "narrowEnd")),
+                    "broad_start": _to_num(col(f, "broadStart")),
+                    "broad_end": _to_num(col(f, "broadEnd")),
+                    # TDMD (target-directed miRNA degradation) score and phyloP
+                    # conservation of the site -- both real ENCORI metrics the
+                    # wrapper never surfaced.
+                    "tdmd_score": _to_num(col(f, "TDMDScore")),
+                    "phylop": _to_num(col(f, "phyloP")),
+                    # Cell line / tissue the CLIP evidence came from, as the
+                    # RBPTarget handler already reports for its rows.
+                    "cell_tissue": col(f, "cellline/tissue"),
                 }
             )
 
@@ -412,7 +448,17 @@ class ENCORITool(BaseTool):
                     "partner_type": d.get("pairGeneType"),
                     "interaction_num": _to_int(d.get("interactionNum"), 0),
                     "total_experiments": _to_int(d.get("totalExpNum"), 0),
+                    "total_seq_types": _to_int(d.get("totalSeqTypeNum"), 0),
                     "total_reads": _to_int(d.get("totalReadsNum"), 0),
+                    # The duplex itself. interactionLocus gives the genomic
+                    # coordinates of BOTH arms of the base-paired duplex
+                    # ("chr11:...:+|chr1:...:-") and alignment gives the actual
+                    # base-pairing string. For an RNA-RNA interaction record
+                    # these two columns ARE the interaction; the wrapper dropped
+                    # both, leaving a caller with partner names and support
+                    # counts but no evidence of where or how the two RNAs pair.
+                    "interaction_locus": d.get("interactionLocus"),
+                    "alignment": d.get("alignment"),
                     "free_energy": _to_num(d.get("FreeEnergy")),
                     "align_score": _to_num(d.get("AlignScore(Smith-Waterman)")),
                     "cell_tissue": d.get("CellLine/Tissue"),
