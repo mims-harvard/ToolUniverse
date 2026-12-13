@@ -73,7 +73,7 @@
             },
             "annotations": {
               "type": "object",
-              "description": "One resumable annotation page per category, each with term, description, number_of_genes, and input_genes"
+              "description": "One resumable annotation page per category, each with term, description, number_of_genes, input_genes, ratio_in_set (fraction of the query set carrying the term), and preferred_names (STRING preferred symbols the input resolved to)"
             }
           },
           "not": {
