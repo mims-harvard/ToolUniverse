@@ -120,11 +120,19 @@ class AOPWikiListTool:
                         "error": "AOPWiki pagination totals changed while pages were being retrieved",
                     }
 
+                # AOPWiki's /aops.json index carries each AOP's full record,
+                # including its scientific ``abstract`` -- which the per-AOP
+                # detail endpoint (/aops/{id}.json, used by AOPWiki_get_aop)
+                # does NOT return. The abstract is kept here so a `search` can
+                # surface it for the (small) matched set without a second
+                # fetch; the full-catalog path strips it back out below to stay
+                # a lean catalog listing.
                 page_items = [
                     {
                         "id": it.get("id"),
                         "title": it.get("title"),
                         "short_name": it.get("short_name"),
+                        "abstract": it.get("abstract"),
                     }
                     for it in items
                     if isinstance(it, dict)
@@ -165,16 +173,37 @@ class AOPWikiListTool:
         # fetched list here rather than making callers pull ~600 AOPs and grep.
         search = (search_argument or "").strip().lower()
         if not search:
+            # The full catalog stays lean: ~600 abstracts are tens of MB and
+            # would swamp a catalog listing, so the abstract is dropped here
+            # and offered on the search path instead.
+            catalog = [
+                {
+                    "id": a.get("id"),
+                    "title": a.get("title"),
+                    "short_name": a.get("short_name"),
+                }
+                for a in aops
+            ]
             return {
                 "status": "success",
-                "data": aops,
-                "count": len(aops),
+                "data": catalog,
+                "count": len(catalog),
                 "total_aops": expected_total,
                 "metadata": metadata,
             }
 
+        # A search returns a small matched set, so carry each matched AOP's
+        # scientific abstract through -- it is already in hand from the index
+        # fetch and is available from no other AOPWiki JSON endpoint. Matching
+        # stays on title/short_name (see note), so the abstract is content, not
+        # a filter input.
         matches = [
-            a
+            {
+                "id": a.get("id"),
+                "title": a.get("title"),
+                "short_name": a.get("short_name"),
+                "abstract": a.get("abstract"),
+            }
             for a in aops
             if search in str(a.get("title") or "").lower()
             or search in str(a.get("short_name") or "").lower()

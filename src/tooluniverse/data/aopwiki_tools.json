@@ -2,7 +2,7 @@
   {
     "name": "AOPWiki_list_aops",
     "type": "AOPWikiListTool",
-    "description": "List the complete AOP-Wiki Adverse Outcome Pathway catalog. Every upstream page is fetched and checked against stable pagination totals; the tool returns an error rather than an apparently complete list when pages, totals, or IDs conflict. Optional search is a case-insensitive local title/short-name filter over that verified complete catalog.",
+    "description": "List the complete AOP-Wiki Adverse Outcome Pathway catalog. Every upstream page is fetched and checked against stable pagination totals; the tool returns an error rather than an apparently complete list when pages, totals, or IDs conflict. Optional search is a case-insensitive local title/short-name filter over that verified complete catalog. When search is given, each matched AOP also carries its scientific abstract (a one-paragraph summary of the pathway); the full-catalog listing omits it to stay lean. The abstract is returned by no other AOP-Wiki tool - the per-AOP detail endpoint behind AOPWiki_get_aop does not include it.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -31,6 +31,13 @@
               "string",
               "null"
             ]
+          },
+          "abstract": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "One-paragraph scientific summary of the AOP (may contain HTML). Present only on rows returned by a search; omitted on the full-catalog listing. Available from no other AOP-Wiki tool."
           }
         }
       }
@@ -58,7 +65,7 @@
   {
     "name": "AOPWiki_get_aop",
     "type": "AOPWikiDetailTool",
-    "description": "Get one AOP-Wiki pathway with stressors, typed molecular initiating events, key events, adverse outcomes, and directed event pairs. The source_relation value is preserved only as an opaque AOP association reference: it is not safe to use as /relationships/{id}, because live AOP-Wiki values can resolve to an unrelated pair or no record.",
+    "description": "Get one AOP-Wiki pathway with stressors, typed molecular initiating events, key events, adverse outcomes, and directed event pairs. The source_relation value is preserved only as an opaque AOP association reference: it is not safe to use as /relationships/{id}, because live AOP-Wiki values can resolve to an unrelated pair or no record. This per-AOP endpoint returns pathway structure only, not the AOP narrative text; the scientific abstract is available from AOPWiki_list_aops when called with a search.",
     "parameter": {
       "type": "object",
       "properties": {
