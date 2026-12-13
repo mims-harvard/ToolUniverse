@@ -227,6 +227,12 @@ class UniBindRESTTool(BaseTool):
         data = {
             "dataset_id": raw.get("tf_id") or dataset_id,
             "tf_name": raw.get("tf_name"),
+            # Total number of ChIP-seq peaks underlying this experiment. The
+            # dataset detail record carries it (and the search_datasets rows
+            # return it), but get_dataset had dropped it -- so a caller looking
+            # at one dataset's binding-site detail lost the size of the
+            # experiment it came from.
+            "total_peaks": raw.get("total_peaks"),
             "cell_line": raw.get("cell_line") or [],
             "biological_condition": raw.get("biological_condition") or [],
             "identifier": raw.get("identifier") or [],
