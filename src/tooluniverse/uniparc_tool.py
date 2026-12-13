@@ -103,6 +103,34 @@ class UniParcTool(BaseTool):
                         if organism
                         else None,
                         "taxon_id": organism.get("taxonId") if organism else None,
+                        # The version of the sequence in the source database and
+                        # UniParc's own cross-reference version. For a sequence
+                        # archive these say which revision of a RefSeq/Ensembl/
+                        # UniProtKB record carried this exact sequence; the row
+                        # named the database and accession but not the version.
+                        "version": xref.get("version"),
+                        "version_i": xref.get("versionI"),
+                        # When this database record first appeared and was last
+                        # updated -- the per-record provenance the archive
+                        # exists to track. The entry-level search already
+                        # reports oldest/most-recent across all cross-refs; the
+                        # per-cross-reference dates were dropped.
+                        "created": xref.get("created"),
+                        "last_updated": xref.get("lastUpdated"),
+                        # The NCBI GI, a secondary identifier for NCBI records,
+                        # and the PDB chain this sequence maps to.
+                        "ncbi_gi": xref.get("ncbiGi"),
+                        "chain": xref.get("chain"),
+                        # Which reference proteome(s) this record belongs to and
+                        # on which chromosome/component -- dropped whole.
+                        "proteomes": [
+                            {
+                                "id": p.get("id"),
+                                "component": p.get("component"),
+                            }
+                            for p in (xref.get("proteomes") or [])
+                            if isinstance(p, dict)
+                        ],
                     }
                 )
 
