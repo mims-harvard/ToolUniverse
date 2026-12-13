@@ -1,7 +1,7 @@
 """
 get_binding_affinity_by_pdb_id
 
-Retrieve binding affinity constants (Kd, Ki, IC50) associated with ligands in a PDB entry.
+Retrieve binding affinity constants associated with ligands in a PDB entry. Each record names the...
 """
 
 from typing import Any, Optional, Callable
@@ -16,7 +16,7 @@ def get_binding_affinity_by_pdb_id(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Retrieve binding affinity constants (Kd, Ki, IC50) associated with ligands in a PDB entry.
+    Retrieve binding affinity constants associated with ligands in a PDB entry. Each record names the...
 
     Parameters
     ----------

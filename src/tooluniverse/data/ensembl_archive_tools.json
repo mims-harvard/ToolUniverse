@@ -71,6 +71,13 @@
                 "null"
               ],
               "description": "Current version of the identifier, e.g. 21. An Ensembl id's version increments when its sequence or structure changes, so this is what says whether a stored id is still current."
+            },
+            "peptide": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Peptide sequence for a translation (ENSP) ID; null for gene/transcript IDs."
             }
           },
           "not": {
@@ -156,6 +163,27 @@
                       "string",
                       "null"
                     ]
+                  },
+                  "version": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "description": "Current numeric version of the identifier (e.g. 21)."
+                  },
+                  "possible_replacement": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "description": "Replacement IDs if this ID was retired; empty when the ID is still current."
+                  },
+                  "peptide": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Peptide sequence for a translation (ENSP) ID; null for gene/transcript IDs."
                   }
                 }
               }

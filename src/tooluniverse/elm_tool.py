@@ -132,6 +132,7 @@ class ELMTool(BaseTool):
             refs = row.get("References", "")
             methods = row.get("Methods", "")
             pdb = row.get("PDB", "")
+            accessions = row.get("Accessions", "")
 
             results.append(
                 {
@@ -139,6 +140,18 @@ class ELMTool(BaseTool):
                     "elm_identifier": elm_id,
                     "elm_type": elm_type,
                     "protein_name": row.get("ProteinName", ""),
+                    # The TSV carries the UniProt accession the instance is
+                    # defined on (Primary_Acc) and every UniProt accession it
+                    # maps to (Accessions). The record had no UniProt accession
+                    # at all -- only the ELM instance id and the UniProt entry
+                    # NAME -- so a caller could not link a returned motif back
+                    # to the protein it belongs to, nor tell when a hit matched
+                    # on an isoform/orthologue rather than the queried
+                    # accession. Both are surfaced from the row.
+                    "primary_acc": row.get("Primary_Acc", ""),
+                    "accessions": [a.strip() for a in accessions.split() if a.strip()]
+                    if accessions
+                    else [],
                     "start": int(start) if start.isdigit() else None,
                     "end": int(end) if end.isdigit() else None,
                     "references": [r.strip() for r in refs.split(" ") if r.strip()]

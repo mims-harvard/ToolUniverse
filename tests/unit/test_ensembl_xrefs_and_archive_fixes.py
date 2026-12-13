@@ -118,3 +118,78 @@ def test_archive_400_falls_back_to_generic_message_when_no_body(monkeypatch):
 
     assert result["status"] == "error"
     assert "Invalid Ensembl ID format" in result["error"]
+
+
+def _batch_tool():
+    return EnsemblArchiveTool({"name": "archive_test", "fields": {"endpoint": "batch_lookup"}})
+
+
+def test_batch_lookup_surfaces_version_replacement_and_peptide():
+    """Silent-failure guard: the batch handler dropped `version`,
+    `possible_replacement` and `peptide` while the single-ID handler
+    (_get_id_history) returned all three. The archive endpoint sends the
+    identical record shape to both the GET and POST routes, so the batch
+    answer could not say which version an ID is at, or -- despite the tool's
+    own description promising "identifying deprecated IDs, and finding their
+    replacements" -- what a retired ID was replaced by.
+
+    The upstream fields, confirmed live, are named exactly `version`,
+    `possible_replacement` and `peptide`.
+    """
+    tool = _batch_tool()
+    # Shape mirrors the live POST /archive/id response, with a retired ID
+    # that carries a real replacement.
+    upstream = [
+        {
+            "id": "ENSG00000141510",
+            "latest": "ENSG00000141510.21",
+            "version": 21,
+            "release": "116",
+            "assembly": "GRCh38",
+            "is_current": "1",
+            "type": "Gene",
+            "possible_replacement": [],
+            "peptide": None,
+        },
+        {
+            # Live shape of a retired ID (confirmed for ENSG00000261657):
+            # is_current is an empty string and possible_replacement carries
+            # the replacement stable IDs with a confidence score.
+            "id": "ENSG00000261657",
+            "latest": "ENSG00000261657.1",
+            "version": 1,
+            "release": "75",
+            "assembly": "GRCh37",
+            "is_current": "",
+            "type": "Gene",
+            "possible_replacement": [
+                {"stable_id": "ENSG00000144741", "score": 1}
+            ],
+            "peptide": None,
+        },
+    ]
+    with patch(
+        "tooluniverse.ensembl_archive_tool.requests.post",
+        return_value=_resp(upstream),
+    ):
+        result = tool.run({"ensembl_ids": "ENSG00000141510,ENSG00000261657"})
+
+    assert result["status"] == "success"
+    entries = result["data"]["entries"]
+    assert len(entries) == 2
+    for entry in entries:
+        assert "version" in entry
+        assert "possible_replacement" in entry
+        assert "peptide" in entry
+
+    current, retired = entries
+    assert current["version"] == 21
+    assert current["possible_replacement"] == []
+    assert current["is_current"] is True
+    # The field the description is named for: a retired ID's replacement must
+    # survive the batch route, not only the single-ID route.
+    assert retired["is_current"] is False
+    assert retired["possible_replacement"] == [
+        {"stable_id": "ENSG00000144741", "score": 1}
+    ]
+    assert retired["version"] == 1

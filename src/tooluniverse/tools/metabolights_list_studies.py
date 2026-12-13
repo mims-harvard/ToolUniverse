@@ -1,7 +1,7 @@
 """
 metabolights_list_studies
 
-List all MetaboLights studies with pagination. Returns a list of study IDs (e.g., 'MTBLS1', 'MTBL...
+List MetaboLights studies with pagination. MetaboLights holds thousands of public studies (3,805 ...
 """
 
 from typing import Any, Optional, Callable
@@ -15,9 +15,9 @@ def metabolights_list_studies(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> list[Any] | dict[str, Any]:
+) -> dict[str, Any]:
     """
-    List all MetaboLights studies with pagination. Returns a list of study IDs (e.g., 'MTBLS1', 'MTBL...
+    List MetaboLights studies with pagination. MetaboLights holds thousands of public studies (3,805 ...
 
     Parameters
     ----------
@@ -34,7 +34,7 @@ def metabolights_list_studies(
 
     Returns
     -------
-    list[Any] | dict[str, Any]
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

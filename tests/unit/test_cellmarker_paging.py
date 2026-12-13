@@ -25,6 +25,17 @@ def _frame(rows):
         "cell_marker",
         "source",
         "supports",
+        "cellontology_id",
+        "uberon_id",
+        "gene_id",
+        "gene_name",
+        "gene_type",
+        "uniprot_id",
+        "technology_seq",
+        "pmid",
+        "title",
+        "journal",
+        "year",
     ]
     return pd.DataFrame(
         [

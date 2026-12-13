@@ -49,6 +49,13 @@
               ],
               "description": "GenBank/RefSeq assembly accession (e.g., GCA_000001405.29)"
             },
+            "default_coord_system_version": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Coordinate system version coordinates are expressed in (e.g. GRCh38), the authoritative version for interpreting a position -- distinct from the patch-level assembly_name (GRCh38.p14)"
+            },
             "assembly_date": {
               "type": [
                 "string",
@@ -69,6 +76,20 @@
                 "null"
               ],
               "description": "Date of last genebuild update"
+            },
+            "genebuild_initial_release_date": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "When the gene annotation was first released"
+            },
+            "genebuild_start_date": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "When the genebuild started"
             },
             "golden_path_length": {
               "type": [
@@ -338,6 +359,13 @@
                       "null"
                     ],
                     "description": "The Ensembl release the entry is from, so an assembly can be pinned to a version"
+                  },
+                  "aliases": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Alternate names Ensembl accepts for the species (e.g. human: hsapiens, hsap, 9606); the other handles a name-resolution catalog can be searched by. Populated for 68 of 356 species"
                   }
                 }
               },

@@ -153,6 +153,21 @@ class EnsemblMapTool(BaseTool):
                         "end": m.get("end"),
                         "strand": m.get("strand"),
                         "coord_system": m.get("coord_system"),
+                        # The assembly the genomic coordinates are expressed in
+                        # (e.g. "GRCh38"). A chromosomal position with no
+                        # assembly is ambiguous -- the same number is a
+                        # different base in GRCh37 -- and this tool's entire job
+                        # is producing genomic coordinates, so dropping it left
+                        # every result uninterpretable against a reference.
+                        "assembly_name": m.get("assembly_name"),
+                        # When the protein/cDNA range crosses exon boundaries the
+                        # response is several ordered segments; `rank` is that
+                        # order (the description promises coordinates "across 3
+                        # exons") and `gap` marks a segment mapping to a gap
+                        # rather than aligned sequence. Without them the segments
+                        # are an unordered set and a gap looks like real sequence.
+                        "rank": m.get("rank"),
+                        "gap": m.get("gap"),
                     }
                     for m in mappings
                 ]
