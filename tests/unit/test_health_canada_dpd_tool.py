@@ -277,6 +277,37 @@ def test_get_product_joins_every_sub_resource(http):
     assert data["atc"] == [{"code": "L01EA01", "name": "IMATINIB"}]
 
 
+def test_get_product_surfaces_expiration_and_lot_from_status(http):
+    """The status record carries expiration_date and lot_number.
+
+    They are null/empty while a product is Marketed and only populate once it
+    is cancelled or expired -- exactly when a caller reading the record needs
+    them. Drug code 2064 (ATASOL FORTE, Cancelled Post Market) answers
+    expiration_date "2023-08-31" and lot_number "KK824701"; the wrapper used to
+    read neither, so a cancelled product's most relevant dates were dropped
+    while the call still reported success. Red on origin/main, green after.
+    """
+    http("drugproduct", _load("drugproduct_2064.json"), id=2064)
+    http("status", _load("status_2064.json"), id=2064)
+    result = _run("HealthCanadaDPD_get_product", {"drug_code": 2064})
+    assert result["status"] == "success"
+    data = result["data"]
+    assert data["status"] == "Cancelled Post Market"
+    assert data["expiration_date"] == "2023-08-31"
+    assert data["lot_number"] == "KK824701"
+    # The return_schema must declare what the wrapper now returns.
+    schema = json.dumps(CONFIGS["HealthCanadaDPD_get_product"]["return_schema"])
+    assert '"expiration_date"' in schema and '"lot_number"' in schema
+
+
+def test_get_product_marketed_has_null_expiration_and_lot(http):
+    """While Marketed both fields are present and empty, not absent."""
+    _serve_gleevec_73824(http)
+    data = _run("HealthCanadaDPD_get_product", {"drug_code": 73824})["data"]
+    assert data["expiration_date"] is None
+    assert data["lot_number"] is None
+
+
 def test_get_product_by_din_looks_up_the_code_first(http):
     http("drugproduct", _load("drugproduct_din_02253275.json"), din="02253275")
     _serve_gleevec_73824(http)

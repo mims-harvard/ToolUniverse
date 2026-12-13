@@ -381,6 +381,15 @@ class HealthCanadaDPDTool(BaseTool):
                 "status": status.get("status"),
                 "status_date": status.get("history_date"),
                 "original_market_date": status.get("original_market_date"),
+                # The status record also carries when the authorization lapsed
+                # and the final production lot. Both are null/empty while a
+                # product is Marketed and only populate once it is cancelled or
+                # expired -- exactly when a caller asking for the record needs
+                # them: drug_code 2064 answers expiration_date "2023-08-31" and
+                # lot_number "KK824701". Dropping them reported a product's
+                # status without its most relevant dates.
+                "expiration_date": status.get("expiration_date") or None,
+                "lot_number": status.get("lot_number") or None,
                 "dosage_forms": [
                     r.get("pharmaceutical_form_name")
                     for r in self._get_list("form", id=code)
