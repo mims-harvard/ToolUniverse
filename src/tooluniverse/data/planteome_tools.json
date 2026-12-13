@@ -2,7 +2,7 @@
   {
     "name": "Planteome_search_terms",
     "type": "PlanteomeTool",
-    "description": "Search Planteome (a Global Core Biodata Resource) for plant ontology terms by keyword, across the Plant Ontology, Plant Trait Ontology, Plant Stress Ontology, and crop-specific ontologies together. Example: query='pollen' returns terms like 'pollen development' (GO:0009555) and crop-specific pollen traits. Complements ToolUniverse's generic GO tools (OLS/QuickGO), which don't carry plant-specific trait/structure ontologies.",
+    "description": "Search Planteome (a Global Core Biodata Resource) for plant ontology terms by keyword, across the Plant Ontology, Plant Trait Ontology, Plant Stress Ontology, and crop-specific ontologies together. Example: query='pollen' returns terms like 'pollen development' (GO:0009555) and crop-specific pollen traits. Each term carries its id, label, definition, definition_xref (the citation behind the definition), alternate_id (merged accessions), idspace (GO/PO/TO), subset (slim membership), synonyms and obsolete flag. Complements ToolUniverse's generic GO tools (OLS/QuickGO), which don't carry plant-specific trait/structure ontologies.",
     "fields": {
       "operation": "search_terms"
     },
@@ -49,6 +49,43 @@
                   "string",
                   "null"
                 ]
+              },
+              "definition_xref": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string"
+                },
+                "description": "Citation(s) behind the definition, e.g. ['GOC:mtg_plant']."
+              },
+              "alternate_id": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string"
+                },
+                "description": "Secondary/merged accessions this term absorbed, so a lookup of an old id lands here."
+              },
+              "idspace": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The ontology the accession belongs to, e.g. GO, PO, TO."
+              },
+              "subset": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string"
+                },
+                "description": "Slim/subset membership, e.g. ['Gymnosperms', 'Angiosperm']."
               },
               "source": {
                 "type": [
@@ -103,7 +140,7 @@
   {
     "name": "Planteome_get_term",
     "type": "PlanteomeTool",
-    "description": "Get a single Planteome ontology term by its accession ID (from Planteome_search_terms or Planteome_search_annotations results). Example: term_id='GO:0009555' returns the full definition of 'pollen development'.",
+    "description": "Get a single Planteome ontology term by its accession ID (from Planteome_search_terms or Planteome_search_annotations results). Example: term_id='GO:0009555' returns the full definition of 'pollen development', with its definition_xref (citation behind the definition), alternate_id (merged accessions), idspace (GO/PO/TO), subset (slim membership), synonyms and obsolete flag.",
     "fields": {
       "operation": "get_term"
     },
@@ -143,6 +180,43 @@
                 "string",
                 "null"
               ]
+            },
+            "definition_xref": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": "string"
+              },
+              "description": "Citation(s) behind the definition, e.g. ['GOC:mtg_plant']."
+            },
+            "alternate_id": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": "string"
+              },
+              "description": "Secondary/merged accessions this term absorbed, so a lookup of an old id lands here."
+            },
+            "idspace": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "The ontology the accession belongs to, e.g. GO, PO, TO."
+            },
+            "subset": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": "string"
+              },
+              "description": "Slim/subset membership, e.g. ['Gymnosperms', 'Angiosperm']."
             },
             "source": {
               "type": [

@@ -27,10 +27,25 @@ from .tool_registry import register_tool
 
 PLANTEOME_API_URL = "https://browser.planteome.org/api"
 
+# The fields that make up an ontology term. Besides the label, definition
+# (`description`), synonyms and obsolete flag, a term lookup carries its
+# provenance and identity: `definition_xref` is the citation(s) behind the
+# definition (e.g. ['GOC:mtg_plant'] for GO:0009555 -- a definition a reader
+# can check vs one they cannot), `alternate_id` is the secondary/merged
+# accessions the term absorbed (GO:0009555 absorbed GO:0009564, GO:0048231, so
+# a lookup of either lands here), `idspace` is the ontology the accession
+# belongs to (GO/PO/TO) and `subset` is the slim/subset membership (e.g.
+# ['Gymnosperms', 'Angiosperm'] on PO terms). The rest of a Planteome Solr
+# document is `*_closure*`, `*_searchable` and `*_graph_json` ancestor
+# expansions that restate the term's own hierarchy and are left out on purpose.
 _TERM_FIELDS = (
     "id",
     "annotation_class_label",
     "description",
+    "definition_xref",
+    "alternate_id",
+    "idspace",
+    "subset",
     "source",
     "is_obsolete",
     "synonym",
