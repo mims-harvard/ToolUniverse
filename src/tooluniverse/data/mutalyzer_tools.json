@@ -29,6 +29,29 @@
     "return_schema": {
       "type": "object",
       "properties": {
+        "error_details": {
+          "type": "array",
+          "description": "Present only when the description is rejected (status error). Mutalyzer answers an invalid or non-retrievable description with the specific diagnostics that validation exists to report, instead of an opaque HTTP failure.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The diagnostic code, e.g. 'ESYNTAXUEOF' (syntax) or 'ERETR' (reference could not be retrieved)."
+              },
+              "details": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "What the diagnostic means, in words."
+              }
+            }
+          }
+        },
         "input_description": {
           "type": [
             "string",
