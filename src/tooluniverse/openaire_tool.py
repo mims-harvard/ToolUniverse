@@ -312,6 +312,38 @@ class OpenAIRETool(BaseTool):
                 return []
             return value if isinstance(value, list) else [value]
 
+        def _classname(value):
+            """The @classname of an OpenAIRE coded field, e.g. 'Open Access'."""
+            if isinstance(value, dict):
+                return value.get("@classname") or value.get("@classid")
+            return None
+
+        def _subjects(result_obj):
+            """Distinct subject / keyword strings for the record."""
+            out = []
+            for subj in _as_list(result_obj.get("subject")):
+                name = self._scalar(subj)
+                if name is not None and str(name) not in out:
+                    out.append(str(name))
+            return out
+
+        def _citation_count(result_obj):
+            """BIP! citation count if OpenAIRE computed one, else None.
+
+            The ``measure`` block carries several indicators; only the
+            ``citationCount`` one is a plain count. A missing measure block
+            means "not computed", which is not the same as zero citations, so
+            it returns None rather than 0.
+            """
+            for m in _as_list(result_obj.get("measure")):
+                if isinstance(m, dict) and m.get("@id") == "citationCount":
+                    score = m.get("@score")
+                    try:
+                        return int(score)
+                    except (TypeError, ValueError):
+                        return None
+            return None
+
         def _result_url(result_obj):
             children = result_obj.get("children", {})
             if not isinstance(children, dict):
@@ -387,6 +419,15 @@ class OpenAIRETool(BaseTool):
                     "year": year,
                     "doi": doi,
                     "url": url,
+                    # OpenAIRE is an open-science aggregator; the access status
+                    # is its signature field and was dropped. The abstract is
+                    # what the keyword search matches on, and subjects are the
+                    # record's own keywords/FOS classification.
+                    "abstract": self._scalar(result_obj.get("description")),
+                    "access_right": _classname(result_obj.get("bestaccessright")),
+                    "language": _classname(result_obj.get("language")),
+                    "subjects": _subjects(result_obj),
+                    "citation_count": _citation_count(result_obj),
                     "type": prod_type,
                     "source": "OpenAIRE",
                 }
