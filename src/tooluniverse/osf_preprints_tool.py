@@ -109,8 +109,25 @@ class OSFPreprintsTool(BaseTool):
                     "title": title,
                     "description": attrs.get("description"),
                     "date_published": date_published,
+                    "date_created": attrs.get("date_created"),
+                    "date_modified": attrs.get("date_modified"),
                     "published": is_published,
+                    # A preprint can be withdrawn/retracted or still in
+                    # moderation; is_published alone does not say so. The
+                    # review state and the withdrawal fields let a caller tell
+                    # a live preprint from a withdrawn one before citing it.
+                    "reviews_state": attrs.get("reviews_state"),
+                    "date_withdrawn": attrs.get("date_withdrawn"),
+                    "withdrawal_justification": attrs.get("withdrawal_justification"),
+                    # Discipline taxonomy and author keywords: the two fields
+                    # that say what a preprint is about, which is what a search
+                    # is for. OSF returns both inline in the search response.
+                    "subjects": attrs.get("subjects"),
+                    "tags": attrs.get("tags"),
                     "doi": doi,
+                    # The date of the peer-reviewed version, where the
+                    # preprint was later published in a journal.
+                    "original_publication_date": attrs.get("original_publication_date"),
                     "url": url,
                     "provider": provider_data.get("id"),
                     "source": "OSF Preprints",
