@@ -32,7 +32,15 @@ def _results(payload: Dict[str, Any]) -> Any:
 
 
 def _external_references(results: Dict[str, Any]) -> List[Dict[str, Any]]:
-    """Flatten Orphanet's ExternalReference list into id/source pairs."""
+    """Flatten Orphanet's ExternalReference list into id/source pairs.
+
+    ``validation_status`` and ``icd_url`` were dropped before. The validation
+    status ("Validated" vs "Not yet validated") is the mapping's provenance --
+    the sibling Orphanet_get_icd_mapping tool surfaces it, and a cross-reference
+    with no quality flag has to be taken on faith. ``icd_url`` is the direct
+    WHO ICD-11 browse link Orphanet supplies for ICD-11 references (null for the
+    other sources).
+    """
     refs = results.get("ExternalReference")
     out = []
     for ref in refs if isinstance(refs, list) else []:
@@ -44,6 +52,43 @@ def _external_references(results: Dict[str, Any]) -> List[Dict[str, Any]]:
                 "reference": ref.get("Reference"),
                 "relation": ref.get("DisorderMappingRelation"),
                 "icd_relation": ref.get("DisorderMappingICDRelation"),
+                "validation_status": ref.get("DisorderMappingValidationStatus"),
+                "icd_url": ref.get("DisorderMappingICDRefUrl"),
+            }
+        )
+    return out
+
+
+def _disorder_relations(results: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """Surface Orphanet's disorder-to-disorder relationships.
+
+    ``DisorderDisorderAssociation`` records how one ORPHAcode relates to
+    another -- most importantly "Moved to" and "Referred to", which signal that
+    a disorder has been deprecated or redirected to another concept (e.g.
+    "Marfan syndrome type 1" is moved to "MASS syndrome", ORPHAcode 99715). The
+    wrapper dropped the whole block, so a caller handed a moved or obsolete
+    record got no sign of it. Both the root and the target disorder are surfaced
+    because which side carries the related concept depends on the association
+    type.
+    """
+    rels = results.get("DisorderDisorderAssociation")
+    out = []
+    for assoc in rels if isinstance(rels, list) else []:
+        if not isinstance(assoc, dict):
+            continue
+        root = assoc.get("RootDisorder") if isinstance(assoc.get("RootDisorder"), dict) else {}
+        target = (
+            assoc.get("TargetDisorder")
+            if isinstance(assoc.get("TargetDisorder"), dict)
+            else {}
+        )
+        out.append(
+            {
+                "association_type": assoc.get("DisorderDisorderAssociationType"),
+                "root_orphacode": root.get("ORPHAcode"),
+                "root_preferred_term": root.get("Preferred term"),
+                "target_orphacode": target.get("ORPHAcode"),
+                "target_preferred_term": target.get("Preferred term"),
             }
         )
     return out
@@ -161,6 +206,7 @@ class OrphadataTool(BaseTool):
                 "definition": definition,
                 "orphanet_url": record.get("OrphanetURL"),
                 "external_references": _external_references(record),
+                "disorder_relations": _disorder_relations(record),
                 "last_updated": record.get("Date"),
             },
             "metadata": {
@@ -302,6 +348,7 @@ class OrphadataTool(BaseTool):
                 }
             )
 
+        total_available = len(out)
         limit = arguments.get("limit")
         if isinstance(limit, int) and limit > 0:
             out = out[:limit]
@@ -313,6 +360,10 @@ class OrphadataTool(BaseTool):
                 "orphacode": code,
                 "preferred_term": disorder.get("Preferred term"),
                 "returned": len(out),
+                # A caller-supplied limit cut the list silently before: returned
+                # equalled the cap and nothing said how many annotations existed.
+                "total_available": total_available,
+                "has_more": len(out) < total_available,
                 "source": "Orphadata / Orphanet",
             },
         }
