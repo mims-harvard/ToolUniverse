@@ -30,6 +30,10 @@ class WikipediaSearchTool(BaseTool):
         query = arguments.get("query", "").strip()
         limit = arguments.get("limit", 10)
         language = arguments.get("language", "en")
+        try:
+            offset = max(0, int(arguments.get("offset", 0)))
+        except (TypeError, ValueError):
+            offset = 0
 
         if not query:
             return {"status": "error", "error": "`query` parameter is required."}
@@ -44,6 +48,13 @@ class WikipediaSearchTool(BaseTool):
             "list": "search",
             "srsearch": query,
             "srlimit": limit,
+            "sroffset": offset,
+            # totalhits gives the true size of the result set, and
+            # suggestion the did-you-mean term; without srinfo the tool could
+            # not tell the caller a page of 10 apart from the 1,000+ matches
+            # the query actually had.
+            "srinfo": "totalhits|suggestion",
+            "srprop": "size|wordcount|timestamp|snippet",
             "format": "json",
             "srnamespace": 0,  # Only search in main namespace (articles)
         }
@@ -63,12 +74,18 @@ class WikipediaSearchTool(BaseTool):
                     "error": f"Wikipedia API error: {data['error']}",
                 }
 
-            search_results = data.get("query", {}).get("search", [])
+            query_block = data.get("query", {})
+            search_results = query_block.get("search", [])
             results = []
             for item in search_results:
                 results.append(
                     {
                         "title": item.get("title", ""),
+                        # The stable page id, which is in every search row and
+                        # is what Wikipedia_get_content/get_summary resolve a
+                        # title to internally; returning only the title left
+                        # the caller to re-search for it.
+                        "pageid": item.get("pageid"),
                         "snippet": item.get("snippet", ""),
                         "size": item.get("size", 0),
                         "wordcount": item.get("wordcount", 0),
@@ -76,10 +93,28 @@ class WikipediaSearchTool(BaseTool):
                     }
                 )
 
+            # searchinfo.totalhits is the size of the whole result set; the
+            # `continue.sroffset` cursor says there is another page. Reporting
+            # len(results) as `total_results` hid both.
+            search_info = query_block.get("searchinfo", {})
+            total_hits = search_info.get("totalhits")
+            next_offset = data.get("continue", {}).get("sroffset")
+            has_more = next_offset is not None
+
             return {
                 "query": query,
                 "language": language,
+                "offset": offset,
+                # Kept as the per-page count it has always documented.
                 "total_results": len(results),
+                "returned": len(results),
+                # The true number of articles matching the query.
+                "total_hits": total_hits,
+                "suggestion": search_info.get("suggestion"),
+                "has_more": has_more,
+                "next_offset": next_offset,
+                "truncated": has_more or offset > 0,
+                "result_set_complete": offset == 0 and not has_more,
                 "results": results,
             }
 

@@ -2,7 +2,7 @@
   {
     "type": "WikipediaSearchTool",
     "name": "Wikipedia_search",
-    "description": "Search Wikipedia articles using MediaWiki API. Returns a list of matching articles with titles, snippets, and metadata. No API key required.",
+    "description": "Search Wikipedia articles using MediaWiki API. Returns a page of matching articles with titles, page IDs, snippets, and metadata, plus total_hits (the full number of matches) and pagination controls. Page further by passing offset while has_more is true. No API key required.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -21,6 +21,12 @@
           "type": "string",
           "description": "Wikipedia language code (e.g., 'en' for English, 'zh' for Chinese, 'fr' for French). Default: 'en'",
           "default": "en"
+        },
+        "offset": {
+          "type": "integer",
+          "description": "Zero-based index of the first result to return, for paging through the full match set. Pass the response's next_offset to get the next page. Default: 0",
+          "default": 0,
+          "minimum": 0
         }
       },
       "required": ["query"]
@@ -31,7 +37,15 @@
       "properties": {
         "query": {"type": "string", "description": "The search query"},
         "language": {"type": "string", "description": "Wikipedia language code used"},
-        "total_results": {"type": "integer", "description": "Number of results returned"},
+        "offset": {"type": "integer", "description": "Zero-based index of the first result in this page"},
+        "total_results": {"type": "integer", "description": "Number of results returned in this page (same as returned)"},
+        "returned": {"type": "integer", "description": "Number of results returned in this page"},
+        "total_hits": {"type": ["integer", "null"], "description": "Total number of articles matching the query across all pages (MediaWiki searchinfo.totalhits)"},
+        "suggestion": {"type": ["string", "null"], "description": "Did-you-mean spelling suggestion from MediaWiki, if any"},
+        "has_more": {"type": "boolean", "description": "True when more results exist beyond this page"},
+        "next_offset": {"type": ["integer", "null"], "description": "offset to pass for the next page, or null when there are no more results"},
+        "truncated": {"type": "boolean", "description": "True when this page is not the complete result set"},
+        "result_set_complete": {"type": "boolean", "description": "True when this single page is the entire result set"},
         "results": {
           "type": "array",
           "description": "List of search results",
@@ -39,6 +53,7 @@
             "type": "object",
             "properties": {
               "title": {"type": "string", "description": "Article title"},
+              "pageid": {"type": ["integer", "null"], "description": "Wikipedia page ID (stable identifier for the article)"},
               "snippet": {"type": "string", "description": "Text snippet from the article"},
               "size": {"type": "integer", "description": "Article size in bytes"},
               "wordcount": {"type": "integer", "description": "Word count"},
