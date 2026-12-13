@@ -205,7 +205,9 @@ class MculeTool(BaseTool):
             }
 
         data = result["data"]
-        properties = data.get("properties", {})
+        properties = data.get("properties")
+        if not isinstance(properties, dict):
+            properties = {}
 
         compound = {
             "mcule_id": data.get("mcule_id", mcule_id),
@@ -216,18 +218,24 @@ class MculeTool(BaseTool):
             "formula": data.get("formula"),
             "stereo_type": data.get("stereo_type"),
             "cas_numbers": data.get("cas_numbers", []),
-            "properties": {
-                "mol_mass": properties.get("mol_mass"),
-                "logp": properties.get("logp"),
-                "h_bond_acceptors": properties.get("h_bond_acceptors"),
-                "h_bond_donors": properties.get("h_bond_donors"),
-                "rotatable_bonds": properties.get("rotatable_bonds"),
-                "psa": properties.get("psa"),
-                "r5_violations": properties.get("r5_violations"),
-                "rings": properties.get("rings"),
-                "heavy_atoms": properties.get("heavy_atoms"),
-                "stereocenters": properties.get("stereocenters"),
-            },
+            # The MDL molfile (the 2D structure record) and the components of
+            # a multi-component compound (salts/mixtures) are part of the full
+            # chemical record this detail tool promises. A sourcing caller
+            # needs `components` to tell a single compound from a mixture, and
+            # `mol` is the only representation here that carries 2D
+            # coordinates. Both were dropped.
+            "mol": data.get("mol"),
+            "components": data.get("components", []),
+            # Pass Mcule's full property set through rather than a hand-picked
+            # ten. The sixteen that were dropped include the defined /
+            # undefined / unknown stereocenter and cis-trans bond breakdown --
+            # which, for a compound-PURCHASING platform, is what tells a single
+            # defined stereoisomer from a stereo-mixture, and which the ten
+            # kept only as the `stereocenters` total and `stereo_type`. They
+            # also include molar refractivity and the Rule-of-3 fragment filter
+            # (r3_violations), the companion to the r5_violations already kept.
+            # All are scalar descriptors from the response already fetched.
+            "properties": dict(properties),
         }
 
         return {

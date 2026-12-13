@@ -68,7 +68,7 @@
   {
     "name": "Mcule_get_compound",
     "type": "MculeTool",
-    "description": "Get detailed compound information from Mcule by its Mcule ID. Returns SMILES, InChIKey, standard InChI, molecular formula, CAS numbers, stereo type, and molecular properties (molecular mass, LogP, H-bond donors/acceptors, rotatable bonds, polar surface area, Lipinski Rule-of-5 violations, ring count, heavy atoms, stereocenters). Use after Mcule_lookup_compound to get full chemical data. Public endpoint, no auth required (rate limit: 10/min).",
+    "description": "Get detailed compound information from Mcule by its Mcule ID. Returns SMILES, InChIKey, standard InChI, molecular formula, CAS numbers, stereo type, the MDL molfile (2D structure), any mixture components, and the full computed property set (molecular mass, LogP, H-bond donors/acceptors, rotatable bonds, polar surface area, Rule-of-5 and Rule-of-3 violations, ring count, atom counts, molar refractivity, and the defined/undefined/unknown stereocenter and cis-trans bond breakdown). Use after Mcule_lookup_compound to get full chemical data. Public endpoint, no auth required (rate limit: 10/min).",
     "parameter": {
       "type": "object",
       "properties": {
@@ -161,21 +161,21 @@
             },
             "h_bond_acceptors": {
               "type": [
-                "integer",
+                "number",
                 "null"
               ],
               "description": "Number of hydrogen bond acceptors"
             },
             "h_bond_donors": {
               "type": [
-                "integer",
+                "number",
                 "null"
               ],
               "description": "Number of hydrogen bond donors"
             },
             "rotatable_bonds": {
               "type": [
-                "integer",
+                "number",
                 "null"
               ],
               "description": "Number of rotatable bonds"
@@ -189,34 +189,160 @@
             },
             "r5_violations": {
               "type": [
-                "integer",
+                "number",
                 "null"
               ],
               "description": "Lipinski Rule-of-5 violations"
             },
+            "r3_violations": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Rule-of-3 (fragment-likeness) violations"
+            },
             "rings": {
               "type": [
-                "integer",
+                "number",
                 "null"
               ],
               "description": "Number of rings"
             },
             "heavy_atoms": {
               "type": [
-                "integer",
+                "number",
                 "null"
               ],
               "description": "Number of heavy (non-hydrogen) atoms"
             },
-            "stereocenters": {
+            "atoms": {
               "type": [
-                "integer",
+                "number",
                 "null"
               ],
-              "description": "Number of stereocenters"
+              "description": "Total number of atoms"
+            },
+            "hydrogens": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Number of hydrogen atoms"
+            },
+            "heteroatoms": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Number of heteroatoms"
+            },
+            "halogen_atoms": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Number of halogen atoms"
+            },
+            "o_and_n_atoms": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Number of oxygen and nitrogen atoms"
+            },
+            "non_organic_atoms": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Number of non-organic atoms"
+            },
+            "refractivity": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Molar refractivity"
+            },
+            "stereocenters": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Total number of stereocenters"
+            },
+            "known_stereocenters": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Number of stereocenters with defined configuration"
+            },
+            "undef_stereocenters": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Number of stereocenters with undefined configuration (a purchasable compound with undefined stereocenters is a stereo-mixture, not a single isomer)"
+            },
+            "unknown_stereocenters": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Number of stereocenters of unknown status"
+            },
+            "ct_bonds": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Total number of cis/trans (double) bonds"
+            },
+            "known_ct_bonds": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Number of cis/trans bonds with defined geometry"
+            },
+            "undef_ct_bonds": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Number of cis/trans bonds with undefined geometry"
+            },
+            "unknown_ct_bonds": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Number of cis/trans bonds of unknown status"
+            },
+            "components": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Number of distinct components (a value > 1 indicates a mixture/salt)"
             }
           },
-          "description": "Computed molecular properties"
+          "description": "Computed molecular descriptors from Mcule, passed through in full. Includes the defined/undefined stereocenter and cis-trans bond breakdown that tells a single stereoisomer from a stereo-mixture."
+        },
+        "mol": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "MDL molfile (2D structure record with atom coordinates)"
+        },
+        "components": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "description": "Component records for a multi-component compound (salts/mixtures); empty for a single compound"
         }
       }
     },
