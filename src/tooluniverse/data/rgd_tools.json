@@ -63,7 +63,14 @@
                 "string",
                 "null"
               ],
-              "description": "What the gene does."
+              "description": "AGR-aggregated functional summary (GO / disease associations)."
+            },
+            "merged_description": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Fuller functional summary that also names the pathways the gene PARTICIPATES IN and the chemicals/genes it INTERACTS WITH; superset of 'description'."
             },
             "type": {
               "type": [
@@ -71,6 +78,27 @@
                 "null"
               ],
               "description": "Gene type, e.g. 'protein-coding'."
+            },
+            "so_acc_id": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Sequence Ontology accession for the gene class, e.g. 'SO:0001217' (protein_coding_gene)."
+            },
+            "species_type_key": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "RGD species type key (3 = rat, 1 = human, 2 = mouse)."
+            },
+            "gene_source": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Source database the gene record was built from, e.g. 'NCBI'."
             },
             "ensembl_symbol": {
               "type": [
@@ -80,12 +108,40 @@
               ],
               "description": "The symbol Ensembl uses, where it differs."
             },
+            "ensembl_gene_type": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Ensembl biotype for the gene, e.g. 'protein-coding'."
+            },
+            "ensembl_full_name": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Full gene name as recorded in Ensembl."
+            },
+            "nomenclature_source": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Source of the official nomenclature, where recorded."
+            },
             "refseq_status": {
               "type": [
                 "string",
                 "null"
               ],
               "description": "RefSeq's curation status for the gene, e.g. 'VALIDATED', 'PROVISIONAL'. A provisional record has not been reviewed."
+            },
+            "ncbi_annotation_status": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "NCBI annotation status for the gene, where recorded."
             }
           }
         },

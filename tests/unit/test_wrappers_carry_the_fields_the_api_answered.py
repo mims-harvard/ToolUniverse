@@ -1248,6 +1248,19 @@ UPSTREAM_KEYS = [
         "the diseases a gene hit is associated with, which is why RGD is searched",
     ),
     (
+        "rgd_tool.py",
+        'data.get("mergedDescription")',
+        "the pathways the gene PARTICIPATES IN and the chemicals/genes it "
+        "INTERACTS WITH -- the functional summary get_gene's description "
+        "promises, dropped when only agrDescription was returned",
+    ),
+    (
+        "rgd_tool.py",
+        'data.get("ensemblGeneType")',
+        "the Ensembl biotype half of the Ensembl cross-reference the get_gene "
+        "description promises, where only the Ensembl symbol was returned",
+    ),
+    (
         "rgd_strain_tool.py",
         'rec.get("lastStatus")',
         "whether a strain can still be obtained",

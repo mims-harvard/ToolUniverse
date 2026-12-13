@@ -101,9 +101,31 @@ class RGDTool(BaseTool):
                 "symbol": data.get("symbol"),
                 "name": data.get("name"),
                 "description": data.get("agrDescription") or data.get("description"),
+                # The description promises a functional summary with pathways
+                # and interactions, but `agrDescription` carries only the GO /
+                # disease summary. `mergedDescription` is the field that holds
+                # the "PARTICIPATES IN ... pathway" and "INTERACTS WITH ..."
+                # text, so returning only agrDescription silently dropped the
+                # pathways and interactions the tool is documented to return.
+                "merged_description": data.get("mergedDescription"),
                 "type": data.get("type"),
+                # Sequence Ontology class of the gene (e.g. SO:0001217 =
+                # protein_coding_gene). The sibling get_orthologs and
+                # resolve_symbol wrappers already surface it; get_gene dropped
+                # it, so the one gene the caller asked about carried less
+                # classification than its own orthologs.
+                "so_acc_id": data.get("soAccId"),
+                "species_type_key": data.get("speciesTypeKey"),
+                "gene_source": data.get("geneSource"),
                 "ensembl_symbol": data.get("ensemblGeneSymbol"),
+                # The Ensembl cross-reference the description promises is more
+                # than the symbol: the Ensembl biotype and full name were in
+                # the record and were dropped.
+                "ensembl_gene_type": data.get("ensemblGeneType"),
+                "ensembl_full_name": data.get("ensemblFullName"),
+                "nomenclature_source": data.get("nomenSource"),
                 "refseq_status": data.get("refSeqStatus"),
+                "ncbi_annotation_status": data.get("ncbiAnnotStatus"),
             },
             "metadata": {"source": "RGD", "query_id": rgd_id},
         }
