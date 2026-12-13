@@ -63,6 +63,99 @@ def _last_data_change(summary: Dict[str, Any]) -> Optional[str]:
     )
 
 
+def _assay_results(assay: Dict[str, Any]) -> list:
+    """The assay's readout (TID) definitions - what each activity column means.
+
+    PubChem's description JSON carries a ``results`` list naming and describing
+    every measured endpoint (TID): its name, free-text description, PubChem data
+    type and unit codes, and the ``ac``/``tc`` flags marking the active- and
+    total-concentration columns. Without these the concise activity table's
+    columns are uninterpretable TID numbers.
+    """
+    out = []
+    for r in assay.get("results") or []:
+        if not isinstance(r, dict):
+            continue
+        out.append(
+            {
+                "tid": r.get("tid"),
+                "name": r.get("name"),
+                "description": r.get("description") or [],
+                "type": r.get("type"),
+                "unit": r.get("unit"),
+                "is_active_concentration": bool(r.get("ac")),
+                "is_total_concentration": bool(r.get("tc")),
+            }
+        )
+    return out
+
+
+def _assay_xrefs(assay: Dict[str, Any]) -> list:
+    """Cross-references PubChem attaches to the assay.
+
+    Each ``xref`` entry is ``{"xref": {<type>: <value>}, "comment": <str>}`` and
+    carries the assay's publications (``pmid``), related assays (``aid``), source
+    URLs (``dburl``), target genes (``gene``), taxonomy and protein ids. These
+    are the assay's provenance and citations and were dropped entirely.
+    """
+    out = []
+    for x in assay.get("xref") or []:
+        if not isinstance(x, dict):
+            continue
+        ref = x.get("xref")
+        if isinstance(ref, dict) and ref:
+            for ref_type, ref_value in ref.items():
+                out.append(
+                    {
+                        "type": ref_type,
+                        "value": ref_value,
+                        "comment": x.get("comment"),
+                    }
+                )
+    return out
+
+
+def _target_entry(t: Dict[str, Any]) -> Dict[str, Any]:
+    """One assay target with its molecule identifiers and organism.
+
+    The target's ``mol_id`` may carry a ``gi``, a ``protein_accession``, a
+    ``nucleotide_accession`` or similar; the earlier wrapper read only ``gi`` and
+    so dropped the identifier on protein_accession-keyed targets. The organism
+    (taxonomy name and id) is also surfaced.
+    """
+    mol_id = t.get("mol_id") if isinstance(t.get("mol_id"), dict) else {}
+    entry = {
+        "name": t.get("name"),
+        "molecule_type": t.get("molecule_type"),
+        # Full identifier block: gi / protein_accession / nucleotide_accession.
+        "mol_id": mol_id or None,
+        # gi kept as a named convenience; None when the target is keyed on an
+        # accession instead.
+        "gi": mol_id.get("gi"),
+        "protein_accession": mol_id.get("protein_accession"),
+    }
+    org = (t.get("organism") or {}).get("org") or {}
+    entry["organism"] = org.get("taxname")
+    taxon_id = None
+    for db in org.get("db") or []:
+        if isinstance(db, dict) and db.get("db") == "taxon":
+            taxon_id = (db.get("tag") or {}).get("id")
+            break
+    entry["taxonomy_id"] = taxon_id
+    return entry
+
+
+def _assay_deposit_date(source: Dict[str, Any]) -> Optional[str]:
+    std = (source.get("date") or {}).get("std")
+    if not isinstance(std, dict) or not std.get("year"):
+        return None
+    return "%04d-%02d-%02d" % (
+        int(std.get("year")),
+        int(std.get("month") or 1),
+        int(std.get("day") or 1),
+    )
+
+
 @register_tool("PubChemBioAssayTool")
 class PubChemBioAssayTool(BaseTool):
     """
@@ -138,28 +231,30 @@ class PubChemBioAssayTool(BaseTool):
             "aid": aid_info.get("id"),
             "name": assay.get("name"),
             "source_name": source.get("name"),
+            # Depositor's own id for the assay and the deposit date: provenance
+            # the earlier wrapper dropped while keeping only the source name.
+            "source_id": (source.get("source_id") or {}).get("str"),
+            "deposit_date": _assay_deposit_date(source),
             "description": assay.get("description", []),
             "protocol": assay.get("protocol", []),
             "comment": assay.get("comment", []),
+            # The readout (TID) definitions - what each activity column means.
+            "results": _assay_results(assay),
+            # Cross-references: publications (pmid), related assays (aid),
+            # source URLs, target genes. The assay's provenance and citations.
+            "xref": _assay_xrefs(assay),
         }
 
         # Extract target info if present
         targets = assay.get("target", [])
         if targets:
-            result["targets"] = []
-            for t in targets:
-                mol_id = t.get("mol_id")
-                target_entry = {
-                    "name": t.get("name"),
-                    "molecule_type": t.get("molecule_type"),
-                }
-                if mol_id:
-                    target_entry["gi"] = mol_id.get("gi")
-                result["targets"].append(target_entry)
+            result["targets"] = [_target_entry(t) for t in targets]
 
         result["description_count"] = len(result["description"])
         result["protocol_count"] = len(result["protocol"])
         result["comment_count"] = len(result["comment"])
+        result["result_definition_count"] = len(result["results"])
+        result["xref_count"] = len(result["xref"])
 
         return {
             "status": "success",
