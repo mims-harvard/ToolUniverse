@@ -2866,7 +2866,7 @@
   "ols_get_ontology_info": "a67a6500c4adae4312c823c0fa78bed9",
   "ols_get_term_ancestors": "9733c681ae86ce8791b927268d1e52fd",
   "ols_get_term_children": "b99409923674f88b96739d295f9572ed",
-  "ols_get_term_info": "09ef34403e8580530f8f8df6385659c4",
+  "ols_get_term_info": "7c649bfe00271949e23639fd62f278ed",
   "ols_get_term_xrefs": "05d81a79fe25bbe83218047c87e58817",
   "ols_list_ontologies": "7deb195b79b870255237084c61f089f8",
   "ols_search_efo_terms": "fc50852fce8cd4eadb5cd6682e90cb57",

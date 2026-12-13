@@ -799,6 +799,13 @@
           },
           "description": "Other ids this term is known by, including ids merged into it"
         },
+        "term_replaced_by": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "For an obsolete term, the IRI of the term that replaces it (OLS term_replaced_by). Null when the term is current or no replacement is recorded. A caller holding an obsolete id needs this to find the term to use instead."
+        },
         "synonym_scopes": {
           "type": [
             "array",

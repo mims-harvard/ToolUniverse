@@ -3548,6 +3548,31 @@ def test_an_ols_search_hit_carries_the_definition_it_arrived_with():
     assert '"items"' in schema, "the terms array declared nothing about its rows"
 
 
+def test_an_obsolete_ols_term_says_what_replaced_it():
+    """ols_get_term_info reported is_obsolete and withheld the replacement.
+
+    EFO:0000270 is "obsolete_asthma" and OLS answers
+    `term_replaced_by: http://purl.obolibrary.org/obo/MONDO_0004979` in the same
+    record. The DetailedTermInfo model carried is_obsolete and alternative_ids
+    (the ids merged INTO the term) but not its mirror -- what the obsolete term
+    was replaced BY -- so a caller holding a stale id was told the term is dead
+    and not what to use instead, the one fact the lookup is for. The EFO-specific
+    tool (efo_tool.py) already discloses this; the generic OLS term tool did not.
+
+    Measured live 2026-12-12: before the fix ols_get_term_info(EFO:0000270) had
+    no term_replaced_by key; after, it carries the MONDO replacement IRI, and a
+    current term (HP:0001903) carries null.
+    """
+    source = _source("ols_tool.py")
+    assert '"term_replaced_by"' in source, (
+        "DetailedTermInfo still drops the obsolete-term replacement pointer"
+    )
+    schema = json.dumps(_config("ols_get_term_info").get("return_schema") or {})
+    assert '"term_replaced_by"' in schema, (
+        "term_replaced_by is returned for obsolete terms and undeclared"
+    )
+
+
 def test_a_gbif_tree_walker_returns_the_keys_to_walk_with():
     """Seven rank names, no rank keys, on a tool for navigating a tree.
 
