@@ -215,6 +215,12 @@ class GetSPLBySetIDTool(BaseTool):
                 "setid": data.get("setid", str(setid).strip()),
                 "title": data.get("title"),
                 "spl_version": data.get("spl_version"),
+                # The media resource's own data block carries the publish date
+                # of the SPL version these images belong to, and it was being
+                # dropped -- so a caller displaying a label's figures had no
+                # "as of" date for them without a second call to the history
+                # resource. DailyMed renders it as prose, e.g. "Dec 11, 2026".
+                "published_date": data.get("published_date"),
                 "media": data.get("media", []) or [],
             }
         else:  # history

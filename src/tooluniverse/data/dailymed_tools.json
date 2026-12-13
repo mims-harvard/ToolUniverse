@@ -454,6 +454,13 @@
                 "null"
               ]
             },
+            "published_date": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Publish date of the SPL version these media belong to, as prose, e.g. 'Dec 11, 2026'. The 'as of' date for the figures, read from the media resource's own data block."
+            },
             "media": {
               "type": "array",
               "items": {
