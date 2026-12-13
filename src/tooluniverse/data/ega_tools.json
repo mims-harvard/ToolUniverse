@@ -2,7 +2,7 @@
   {
     "name": "EGA_get_study",
     "type": "EGATool",
-    "description": "Resolve an EGA (European Genome-phenome Archive) study accession to its public metadata: title, description, study type, and publication. Example: accession='EGAS00000000001' returns the WTCCC bipolar disorder case-control study. Metadata only -- the underlying controlled-access sequence/genotype data requires separate Data Access Committee approval. Use EGA_get_study_datasets to find the study's dataset accessions.",
+    "description": "Resolve an EGA (European Genome-phenome Archive) study accession to its public metadata: title, description, abstract, study type, and publication. Example: accession='EGAS00000000001' returns the WTCCC bipolar disorder case-control study. Metadata only -- the underlying controlled-access sequence/genotype data requires separate Data Access Committee approval. Use EGA_get_study_datasets to find the study's dataset accessions.",
     "fields": {
       "operation": "get_study"
     },
@@ -46,6 +46,13 @@
                 "null"
               ]
             },
+            "abstract": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "The study's full scientific abstract; a separate, usually longer field than the short description."
+            },
             "study_type": {
               "type": [
                 "string",
@@ -54,6 +61,10 @@
             },
             "pubmed_ids": {
               "type": "array"
+            },
+            "external_links": {
+              "type": "array",
+              "description": "Links the study points out to (project pages, related resources)."
             },
             "is_released": {
               "type": [
@@ -171,6 +182,13 @@
                 "null"
               ]
             },
+            "is_in_beacon": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "Whether the dataset is discoverable through the GA4GH Beacon network."
+            },
             "is_released": {
               "type": [
                 "boolean",
@@ -182,6 +200,13 @@
                 "string",
                 "null"
               ]
+            },
+            "is_deprecated": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "Whether EGA has deprecated (withdrawn) this dataset."
             }
           }
         },
