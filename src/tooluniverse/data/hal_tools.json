@@ -2,7 +2,7 @@
   {
     "type": "HALTool",
     "name": "HAL_search_archive",
-    "description": "Search the French HAL open archive via its public API. Returns documents with title, authors, year, DOI, URL, abstract, and source.",
+    "description": "Search the French HAL open archive via its public API. Returns a results list of documents (title, authors, year, DOI, URL, abstract, source) wrapped with metadata reporting total_results (the full number of matching documents HAL found), returned, truncated and has_more, so a caller can tell a page from the whole result set. At most 100 documents are returned per call (max_results).",
     "parameter": {
       "type": "object",
       "properties": {
@@ -23,47 +23,99 @@
     "return_schema": {
       "oneOf": [
         {
-          "type": "array",
-          "description": "List of HAL documents matching the search query",
-          "items": {
-            "type": "object",
-            "properties": {
-              "title": {
-                "type": "string",
-                "description": "Title of the document"
-              },
-              "authors": {
-                "type": "array",
-                "items": {
+          "type": "object",
+          "description": "HAL search results with row-count metadata",
+          "required": [
+            "results"
+          ],
+          "properties": {
+            "status": {
+              "type": "string"
+            },
+            "results": {
+              "type": "array",
+              "description": "List of HAL documents matching the search query",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Title of the document"
+                  },
+                  "authors": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "List of author names"
+                  },
+                  "year": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "description": "Publication year"
+                  },
+                  "doi": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Digital Object Identifier (if available)"
+                  },
+                  "url": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "URL to the document on HAL"
+                  },
+                  "abstract": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Abstract of the document"
+                  },
+                  "source": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Source identifier (always 'HAL' when present)"
+                  }
+                }
+              }
+            },
+            "metadata": {
+              "type": "object",
+              "description": "Row-axis disclosure for the result set",
+              "properties": {
+                "query": {
                   "type": "string"
                 },
-                "description": "List of author names"
-              },
-              "year": {
-                "type": "integer",
-                "description": "Publication year"
-              },
-              "doi": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "description": "Digital Object Identifier (if available)"
-              },
-              "url": {
-                "type": "string",
-                "description": "URL to the document on HAL"
-              },
-              "abstract": {
-                "type": "string",
-                "description": "Abstract of the document"
-              },
-              "source": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "description": "Source identifier (always 'HAL' when present)"
+                "total_results": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "Total documents HAL found for the query (numFound); results is a page of at most 100 of these"
+                },
+                "returned": {
+                  "type": "integer",
+                  "description": "Number of documents in results"
+                },
+                "truncated": {
+                  "type": "boolean",
+                  "description": "True when total_results exceeds returned"
+                },
+                "has_more": {
+                  "type": "boolean",
+                  "description": "True when more documents match than were returned"
+                }
               }
             }
           }
