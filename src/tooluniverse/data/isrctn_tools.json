@@ -321,7 +321,18 @@
                                     "string",
                                     "null"
                                 ],
-                                "description": "The design in more detail, e.g. 'Randomised parallel trial'. Whether randomisation happened is here, not in primary_study_design."
+                                "description": "The design in more detail, e.g. 'Randomised parallel trial'. The structured randomisation/masking/control values are in study_design."
+                            },
+                            "study_design": {
+                                "type": "object",
+                                "description": "Interventional design specifics from trialDesign/interventionalTrialDesign. primary_study_design only gives the top-level label ('Interventional'); this is whether the trial is randomised, blinded, how arms are assigned, the control type and the clinical purpose.",
+                                "properties": {
+                                    "allocation": {"type": ["string", "null"], "description": "Randomisation, e.g. 'Randomized controlled trial', 'Non-randomized controlled trial', 'N/A: single arm study'."},
+                                    "masking": {"type": ["string", "null"], "description": "Blinding, e.g. 'Open (masking not used)', 'Double-blind'."},
+                                    "assignment": {"type": ["string", "null"], "description": "How participants are assigned to arms (free text)."},
+                                    "control": {"type": ["string", "null"], "description": "Control type, e.g. 'Placebo', 'Active', 'Historical'."},
+                                    "purposes": {"type": "array", "items": {"type": "string"}, "description": "Clinical purpose(s), e.g. 'Treatment', 'Prevention', 'Diagnosis'."}
+                                }
                             },
                             "phase": {
                                 "type": [
@@ -661,7 +672,7 @@
     },
     {
         "name": "ISRCTN_get_trial",
-        "description": "Retrieve a single ISRCTN clinical trial by its ISRCTN id (e.g. 'ISRCTN12336055'). Returns the full record: title, scientific title, acronym, study hypothesis, plain-English summary, primary and secondary study design, phase, conditions, interventions, primary and secondary outcomes, inclusion/exclusion eligibility (gender, age range, healthy volunteers), sponsors, funders, contacts, recruitment countries, recruitment start/end dates, drug names, target and final enrolment, IPD-sharing statement, end date, and cross-reference ids (DOI, EudraCT, ClinicalTrials.gov). No API key required.",
+        "description": "Retrieve a single ISRCTN clinical trial by its ISRCTN id (e.g. 'ISRCTN12336055'). Returns the full record: title, scientific title, acronym, study hypothesis, plain-English summary, primary and secondary study design plus the structured study_design (randomisation/allocation, masking, arm assignment, control type and clinical purpose), phase, conditions, interventions, primary and secondary outcomes, inclusion/exclusion eligibility (gender, age range, healthy volunteers), sponsors, funders, contacts, recruitment countries, recruitment start/end dates, drug names, target and final enrolment, IPD-sharing statement, end date, and cross-reference ids (DOI, EudraCT, ClinicalTrials.gov). No API key required.",
         "parameter": {
             "type": "object",
             "properties": {
@@ -774,7 +785,18 @@
                                 "string",
                                 "null"
                             ],
-                            "description": "The design in more detail, e.g. 'Randomised parallel trial'. Whether randomisation happened is here, not in primary_study_design."
+                            "description": "The design in more detail, e.g. 'Randomised parallel trial'. The structured randomisation/masking/control values are in study_design."
+                        },
+                        "study_design": {
+                            "type": "object",
+                            "description": "Interventional design specifics from trialDesign/interventionalTrialDesign. primary_study_design only gives the top-level label ('Interventional'); this is whether the trial is randomised, blinded, how arms are assigned, the control type and the clinical purpose.",
+                            "properties": {
+                                "allocation": {"type": ["string", "null"], "description": "Randomisation, e.g. 'Randomized controlled trial', 'Non-randomized controlled trial', 'N/A: single arm study'."},
+                                "masking": {"type": ["string", "null"], "description": "Blinding, e.g. 'Open (masking not used)', 'Double-blind'."},
+                                "assignment": {"type": ["string", "null"], "description": "How participants are assigned to arms (free text)."},
+                                "control": {"type": ["string", "null"], "description": "Control type, e.g. 'Placebo', 'Active', 'Historical'."},
+                                "purposes": {"type": "array", "items": {"type": "string"}, "description": "Clinical purpose(s), e.g. 'Treatment', 'Prevention', 'Diagnosis'."}
+                            }
                         },
                         "phase": {
                             "type": [
