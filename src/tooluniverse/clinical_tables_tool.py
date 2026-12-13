@@ -214,12 +214,26 @@ class ClinicalTablesTool(BaseTool):
         )
 
     def _search_conditions(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
-        """Patient problem-list autocomplete with ICD-10-CM/ICD-9 crosswalk."""
+        """Patient problem-list autocomplete with ICD-10-CM/ICD-9 crosswalk.
+
+        The crosswalk is the named purpose, so it carries the readable target
+        of each mapping and not only the opaque code: ``icd10cm`` is the
+        structured [{code, name}] list the endpoint answers alongside the flat
+        ``icd10cm_codes`` (e.g. J45.909 -> "Unspecified asthma, uncomplicated"),
+        and ``term_icd9_text`` is the ICD-9 descriptor beside ``term_icd9_code``.
+        Without them a caller gets a bare code and cannot tell which condition
+        it maps to without a second lookup.
+        """
         return self._search(
             "conditions",
             arguments,
             display_fields=["primary_name", "consumer_name"],
-            extra_fields=["icd10cm_codes", "term_icd9_code"],
+            extra_fields=[
+                "icd10cm",
+                "icd10cm_codes",
+                "term_icd9_code",
+                "term_icd9_text",
+            ],
         )
 
     def _search_disease_names(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
@@ -233,12 +247,21 @@ class ClinicalTablesTool(BaseTool):
         )
 
     def _search_hcpcs(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
-        """US procedure/durable-medical-equipment billing code autocomplete."""
+        """US procedure/durable-medical-equipment billing code autocomplete.
+
+        The default ``display`` column is an abbreviated short descriptor
+        (e.g. "Inj daptomycin (xellia)"); the endpoint also answers
+        ``long_desc``, the official full HCPCS descriptor that disambiguates
+        the code ("Injection, daptomycin (xellia), not therapeutically
+        equivalent to j0878 or j0872, 1 mg"), and ``obsolete``, which says
+        whether the code is still valid for billing. Both are surfaced so a
+        caller is not left with a cryptic abbreviation of unknown currency.
+        """
         return self._search(
             "hcpcs",
             arguments,
             display_fields=["code", "display"],
-            extra_fields=[],
+            extra_fields=["long_desc", "obsolete"],
         )
 
     def _search_star_alleles(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
