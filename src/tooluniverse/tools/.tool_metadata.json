@@ -1864,7 +1864,7 @@
   "ProteomicsDB_get_expression_summary": "47b05cc4b0df957eadb88973690741aa",
   "ProteomicsDB_get_peptides_for_protein": "cf5c27bd5af8ab6393eee90cd60819e1",
   "ProteomicsDB_get_protein_expression": "fe8359356bdabfea60353f089547ac57",
-  "ProteomicsDB_get_protein_meltome": "a7d3f82577f2fdeb64c279ce66b90279",
+  "ProteomicsDB_get_protein_meltome": "f901c265b7f0233007dfa0a601aee741",
   "ProteomicsDB_list_tissues": "d86a11ae049cf80b8c4906eb1acd846a",
   "ProteomicsDB_search_proteins": "05f2d12adf506b3ea548bb751c82951b",
   "PubChemBioAssay_get_assay": "b28c162cc0d553743bd4b0271fb72cc1",
