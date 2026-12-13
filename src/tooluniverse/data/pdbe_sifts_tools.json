@@ -75,14 +75,28 @@
                       "integer",
                       "null"
                     ],
-                    "description": "UniProt sequence start covered"
+                    "description": "UniProt sequence start covered (unp_start; UniProt numbering)"
                   },
                   "uniprot_end": {
                     "type": [
                       "integer",
                       "null"
                     ],
-                    "description": "UniProt sequence end covered"
+                    "description": "UniProt sequence end covered (unp_end; UniProt numbering)"
+                  },
+                  "pdb_start": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "description": "Observed-residue start in the PDB entry numbering (not UniProt)"
+                  },
+                  "pdb_end": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "description": "Observed-residue end in the PDB entry numbering (not UniProt)"
                   },
                   "resolution": {
                     "type": [
@@ -262,6 +276,20 @@
                           ],
                           "description": "PDB residue end"
                         },
+                        "pdb_start_author": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "description": "PDB residue start in author numbering"
+                        },
+                        "pdb_end_author": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "description": "PDB residue end in author numbering"
+                        },
                         "uniprot_start": {
                           "type": [
                             "integer",
@@ -275,6 +303,20 @@
                             "null"
                           ],
                           "description": "UniProt residue end"
+                        },
+                        "coverage": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "description": "Fraction of the chain covered by this SIFTS mapping segment"
+                        },
+                        "identity": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "description": "Sequence identity of the SIFTS mapping alignment (0-1)"
                         }
                       }
                     },
@@ -422,13 +464,29 @@
                           "type": [
                             "integer",
                             "null"
-                          ]
+                          ],
+                          "description": "UniProt sequence start covered (unp_start; UniProt numbering)"
                         },
                         "uniprot_end": {
                           "type": [
                             "integer",
                             "null"
-                          ]
+                          ],
+                          "description": "UniProt sequence end covered (unp_end; UniProt numbering)"
+                        },
+                        "pdb_start": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "description": "Observed-residue start in PDB entry numbering (not UniProt)"
+                        },
+                        "pdb_end": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "description": "Observed-residue end in PDB entry numbering (not UniProt)"
                         },
                         "coverage": {
                           "type": [
