@@ -1836,6 +1836,30 @@ UPSTREAM_KEYS = [
         "the checksum that makes a download manifest verifiable",
     ),
     (
+        "hca_tool.py",
+        'project.get("projectDescription")',
+        "the abstract that says what a project is, so a search row names it "
+        "with substance rather than a bare title",
+    ),
+    (
+        "hca_tool.py",
+        'project.get("accessions")',
+        "the GEO/INSDC cross-references (GSE93421, SRP096558, PRJNA360949 on "
+        "the first project) -- the join key from an HCA project to the raw "
+        "data in GEO, SRA and ArrayExpress",
+    ),
+    (
+        "hca_tool.py",
+        'project.get("publications") or []',
+        "the project's publications with their DOIs, so a result can be cited",
+    ),
+    (
+        "hca_tool.py",
+        'hit.get("fileTypeSummaries") or []',
+        "what data the project holds (fastq, h5, loom and their counts), so a "
+        "raw-only project is distinguishable from one with a processed matrix",
+    ),
+    (
         "ndex_tool.py",
         "def _cx_attributes",
         "the per-node and per-edge measurements that make a network a finding "
@@ -4185,6 +4209,15 @@ def test_an_hca_project_says_which_species_and_which_assay():
     The file manifest is a list of downloads that could not be verified:
     sha256, version, uuid, and `isIntermediate`, which is how a final matrix
     is told from an intermediate.
+
+    A later pass found the project row still named a project without saying
+    what it is or how to reach the raw data behind it. `projectDescription`
+    is the abstract; `publications` carries the paper's DOI; `accessions` is
+    the GEO/INSDC cross-reference (GSE93421 / SRP096558 / PRJNA360949 on the
+    first project), the join key from an HCA project to GEO, SRA and
+    ArrayExpress; and `fileTypeSummaries` says what data the project holds and
+    how much. The search also capped at `size` with only `total` disclosed, so
+    `returned`/`has_more`/`next` now say when a page was partial.
     """
     source = _source("hca_tool.py")
     assert '"genusSpecies": _facet(donors, "genusSpecies")' in source
@@ -4192,6 +4225,11 @@ def test_an_hca_project_says_which_species_and_which_assay():
     assert 'f.get("sha256")' in source
     assert "def _facet" in source
     assert 'specimens[0].get("organ")' not in source
+    assert 'project.get("projectDescription")' in source
+    assert 'project.get("accessions")' in source
+    assert 'project.get("publications") or []' in source
+    assert 'hit.get("fileTypeSummaries") or []' in source
+    assert 'pagination.get("next")' in source
 
 
 def test_a_network_edge_carries_what_was_measured_on_it():
