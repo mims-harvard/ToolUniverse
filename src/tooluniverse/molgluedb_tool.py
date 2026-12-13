@@ -38,16 +38,31 @@ _HEADERS = {
     "Accept": "application/json",
 }
 
-_FIELDS = (
+# The record MolGlueDB answers carries ~70 fields. Surfacing a fixed 20 of
+# them silently dropped the rest, including data that is the substance of what
+# these tools promise: the full InChI (``StdInChl`` -- the API's own spelling),
+# the degron type, the ternary-complex EC50 and the recruiting-protein affinity
+# (both degradation-potency measures), the structural ligand code in the PDB
+# entry, every physicochemical descriptor the module advertises (ExactMass,
+# clogP, logS, tPSA, HBA/HBD counts, ring counts, ...), and the western-blot /
+# anti-proliferation / ADMET / PK degradation evidence. The tool now returns
+# the whole record, so nothing the upstream answered is lost. ``_PREFERRED``
+# only fixes a readable order for the most-used fields; every other key the
+# record carries is appended unchanged after them.
+_PREFERRED = (
     "id",
+    "DATAID",
     "Name",
     "SMILES",
-    "IUPAC",
     "StdInChIKey",
+    "StdInChl",
+    "IUPAC",
     "Formula",
+    "ExactMass",
     "MolWeight",
     "Pharmacophore",
     "Core",
+    "DegronType",
     "ModeOfAction",
     "ResearchStage",
     "PrimaryTarget",
@@ -56,14 +71,39 @@ _FIELDS = (
     "SecondaryTargetDegInfo",
     "RecruitingProtein",
     "RecruitingProtein_UniProtID",
+    "RecruitingProtein_Affinity",
+    "TernaryEC50",
     "PDB",
+    "glueCodeInPDB",
+    "CryoEM",
+    "AntiCellProliferation",
+    "ADMET_profile",
+    "PK",
+    "InVivoPD",
+    "SafetyPharmacology",
+    "TherapeuticUsage",
+    "ProteomicsActivityDescription",
+    "ProteomicsFolderName",
     "SourceName",
+    "SourceType",
+    "SourceAddress",
     "SourceAddress_Website",
 )
 
 
 def _summarize(rec: Dict[str, Any]) -> Dict[str, Any]:
-    return {field: rec.get(field) for field in _FIELDS}
+    """Return the full MolGlueDB record, most-used fields first.
+
+    Nothing the upstream answered is dropped: every key not named in
+    ``_PREFERRED`` is appended after the preferred ones in its original order.
+    """
+    if not isinstance(rec, dict):
+        return rec
+    ordered: Dict[str, Any] = {key: rec.get(key) for key in _PREFERRED if key in rec}
+    for key, value in rec.items():
+        if key not in ordered:
+            ordered[key] = value
+    return ordered
 
 
 @register_tool("MolGlueDBTool")
@@ -156,8 +196,7 @@ class MolGlueDBTool(BaseTool):
         except (TypeError, ValueError):
             return {
                 "status": "error",
-                "error": "compound_id is required and must be an integer, "
-                "e.g. 1.",
+                "error": "compound_id is required and must be an integer, e.g. 1.",
             }
 
         resp = requests.get(
