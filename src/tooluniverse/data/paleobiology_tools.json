@@ -21,7 +21,7 @@
       ]
     },
     "fields": {
-      "endpoint": "https://paleobiodb.org/data1.2/occs/list.json?taxon_name={taxon}&limit={limit}",
+      "endpoint": "https://paleobiodb.org/data1.2/occs/list.json?taxon_name={taxon}&limit={limit}&show=class,coords,loc,strat,lith,env",
       "return_format": "JSON"
     },
     "return_schema": {
@@ -32,152 +32,6 @@
           "items": {
             "type": "object",
             "properties": {
-              "occurrence_no": {
-                "type": "string"
-              },
-              "record_type": {
-                "type": "string"
-              },
-              "reid_no": {
-                "type": "string"
-              },
-              "flags": {
-                "type": "string"
-              },
-              "collection_no": {
-                "type": "string"
-              },
-              "identified_name": {
-                "type": "string"
-              },
-              "identified_rank": {
-                "type": "string"
-              },
-              "identified_no": {
-                "type": "string"
-              },
-              "accepted_name": {
-                "type": "string"
-              },
-              "accepted_rank": {
-                "type": "string"
-              },
-              "accepted_no": {
-                "type": "string"
-              },
-              "early_interval": {
-                "type": "string"
-              },
-              "late_interval": {
-                "type": "string"
-              },
-              "early_age": {
-                "type": "number"
-              },
-              "late_age": {
-                "type": "number"
-              },
-              "reference_no": {
-                "type": "string"
-              },
-              "is_representative": {
-                "type": "string"
-              },
-              "formation": {
-                "type": "string"
-              },
-              "member": {
-                "type": "string"
-              },
-              "lithology": {
-                "type": "string"
-              },
-              "lithology1": {
-                "type": "string"
-              },
-              "lithology2": {
-                "type": "string"
-              },
-              "environment": {
-                "type": "string"
-              },
-              "taphonomy": {
-                "type": "string"
-              },
-              "preservation": {
-                "type": "string"
-              },
-              "lithadj1": {
-                "type": "string"
-              },
-              "lithadj2": {
-                "type": "string"
-              },
-              "geogscale": {
-                "type": "string"
-              },
-              "geogname": {
-                "type": "string"
-              },
-              "state": {
-                "type": "string"
-              },
-              "county": {
-                "type": "string"
-              },
-              "lat": {
-                "type": "number"
-              },
-              "lng": {
-                "type": "number"
-              },
-              "geogcomments": {
-                "type": "string"
-              },
-              "collection_name": {
-                "type": "string"
-              },
-              "collection_aka": {
-                "type": "string"
-              },
-              "collection_type": {
-                "type": "string"
-              },
-              "collection_comments": {
-                "type": "string"
-              },
-              "stratscale": {
-                "type": "string"
-              },
-              "stratcomments": {
-                "type": "string"
-              },
-              "lithadjcomments": {
-                "type": "string"
-              },
-              "taxonomy": {
-                "type": "object",
-                "properties": {
-                  "phylum": {
-                    "type": "string"
-                  },
-                  "class": {
-                    "type": "string"
-                  },
-                  "order": {
-                    "type": "string"
-                  },
-                  "family": {
-                    "type": "string"
-                  },
-                  "genus": {
-                    "type": "string"
-                  },
-                  "species": {
-                    "type": "string"
-                  }
-                }
-              },
               "cid": {
                 "type": [
                   "string",
@@ -261,6 +115,111 @@
                   "null"
                 ],
                 "description": "Accepted taxon name, e.g. 'Tyrannosaurus'."
+              },
+              "phl": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Phylum of the accepted taxon, e.g. 'Chordata'."
+              },
+              "cll": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Class of the accepted taxon, e.g. 'Reptilia'."
+              },
+              "odl": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Order of the accepted taxon. PBDB writes 'NO_ORDER_SPECIFIED' where the order is not assigned, which is not the same as unknown."
+              },
+              "fml": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Family of the accepted taxon, e.g. 'Tyrannosauridae'."
+              },
+              "gnl": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Genus of the accepted taxon, e.g. 'Tyrannosaurus'."
+              },
+              "cc2": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "ISO country code where the fossil was collected, e.g. 'US'."
+              },
+              "stp": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "State or province of collection, e.g. 'Colorado'."
+              },
+              "cny": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "County of collection, e.g. 'Jefferson'."
+              },
+              "lat": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Latitude of the collection in decimal degrees, returned as a string, e.g. '39.751331'."
+              },
+              "lng": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Longitude of the collection in decimal degrees, returned as a string, e.g. '-105.203766'."
+              },
+              "sfm": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Geological formation the occurrence was found in, e.g. 'Denver'."
+              },
+              "sgr": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Stratigraphic group, where recorded."
+              },
+              "env": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Interpreted depositional environment, e.g. 'terrestrial indet.'."
+              },
+              "lt1": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Primary lithology of the collection, e.g. 'sandstone'; 'not reported' where unrecorded."
+              },
+              "lt2": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Secondary lithology, where recorded."
               }
             }
           }
