@@ -60,6 +60,33 @@
             "count": {
               "type": "integer"
             },
+            "returned": {
+              "type": "integer",
+              "description": "Number of records in this page (equals count)"
+            },
+            "rows": {
+              "type": "integer",
+              "description": "Page size requested"
+            },
+            "start": {
+              "type": "integer",
+              "description": "Offset of this page"
+            },
+            "has_more": {
+              "type": "boolean",
+              "description": "True when more matching records exist beyond this page (detected by a look-ahead row)"
+            },
+            "truncated": {
+              "type": "boolean",
+              "description": "Alias of has_more: whether the result set was cut by paging"
+            },
+            "next_start": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "start value to pass for the next page, or null when the result set is complete"
+            },
             "data": {
               "type": "array"
             }
@@ -139,6 +166,33 @@
             },
             "count": {
               "type": "integer"
+            },
+            "returned": {
+              "type": "integer",
+              "description": "Number of records in this page (equals count)"
+            },
+            "rows": {
+              "type": "integer",
+              "description": "Page size requested"
+            },
+            "start": {
+              "type": "integer",
+              "description": "Offset of this page"
+            },
+            "has_more": {
+              "type": "boolean",
+              "description": "True when more matching records exist beyond this page (detected by a look-ahead row)"
+            },
+            "truncated": {
+              "type": "boolean",
+              "description": "Alias of has_more: whether the result set was cut by paging"
+            },
+            "next_start": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "start value to pass for the next page, or null when the result set is complete"
             },
             "data": {
               "type": "array"

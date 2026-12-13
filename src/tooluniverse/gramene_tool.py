@@ -106,64 +106,69 @@ class GrameneTool(BaseTool):
         except (TypeError, ValueError):
             return 0
 
+    # ---- pagination --------------------------------------------------
+    def _paged_search(
+        self, collection: str, base_params: Dict[str, Any], arguments: Dict[str, Any]
+    ) -> Dict[str, Any]:
+        """Run a Gramene search and disclose whether more rows exist.
+
+        The Gramene collection endpoints return a bare list of matched docs
+        with no total count (no Solr-style numFound), so a caller who asked for
+        `rows` records and got exactly `rows` could not tell whether that was
+        the whole result set or a silent truncation. Request one look-ahead row
+        beyond the page, trim it off, and report has_more / next_start from
+        whether it was there -- the same look-ahead the sibling GO tool uses.
+        """
+        rows = self._rows(arguments)
+        start = self._start(arguments)
+        params = dict(base_params)
+        params["rows"] = rows + 1
+        params["start"] = start
+
+        data = self._get(collection, params)
+        if isinstance(data, dict) and data.get("status") == "error":
+            return data
+        if not isinstance(data, list):
+            return {
+                "status": "error",
+                "error": f"Unexpected response shape from Gramene {collection} endpoint",
+            }
+
+        has_more = len(data) > rows
+        page = data[:rows]
+        return {
+            "status": "success",
+            "count": len(page),
+            "returned": len(page),
+            "rows": rows,
+            "start": start,
+            "has_more": has_more,
+            "truncated": has_more,
+            "next_start": start + len(page) if has_more else None,
+            "data": page,
+        }
+
     # ---- operations --------------------------------------------------
     def _search_genes(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         query = arguments.get("query")
         if not query:
             return {"status": "error", "error": "Missing required parameter: query"}
-        params = {
-            "q": query,
-            "rows": self._rows(arguments),
-            "start": self._start(arguments),
-        }
+        params: Dict[str, Any] = {"q": query}
         taxon_id = arguments.get("taxon_id")
         if taxon_id is not None:
             params["taxon_id"] = taxon_id
-        data = self._get("genes", params)
-        if isinstance(data, dict) and data.get("status") == "error":
-            return data
-        if not isinstance(data, list):
-            return {
-                "status": "error",
-                "error": "Unexpected response shape from Gramene genes endpoint",
-            }
-        return {"status": "success", "count": len(data), "data": data}
+        return self._paged_search("genes", params, arguments)
 
     def _search_species(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
-        params: Dict[str, Any] = {
-            "rows": self._rows(arguments),
-            "start": self._start(arguments),
-        }
         query = arguments.get("query")
-        params["q"] = query if query else "*"
-        data = self._get("taxonomy", params)
-        if isinstance(data, dict) and data.get("status") == "error":
-            return data
-        if not isinstance(data, list):
-            return {
-                "status": "error",
-                "error": "Unexpected response shape from Gramene taxonomy endpoint",
-            }
-        return {"status": "success", "count": len(data), "data": data}
+        params: Dict[str, Any] = {"q": query if query else "*"}
+        return self._paged_search("taxonomy", params, arguments)
 
     def _search_pathways(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         query = arguments.get("query")
         if not query:
             return {"status": "error", "error": "Missing required parameter: query"}
-        params = {
-            "q": query,
-            "rows": self._rows(arguments),
-            "start": self._start(arguments),
-        }
-        data = self._get("pathways", params)
-        if isinstance(data, dict) and data.get("status") == "error":
-            return data
-        if not isinstance(data, list):
-            return {
-                "status": "error",
-                "error": "Unexpected response shape from Gramene pathways endpoint",
-            }
-        return {"status": "success", "count": len(data), "data": data}
+        return self._paged_search("pathways", {"q": query}, arguments)
 
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         handlers = {
