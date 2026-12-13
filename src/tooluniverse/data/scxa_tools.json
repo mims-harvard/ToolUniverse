@@ -101,7 +101,7 @@
   },
   {
     "name": "SCXA_search_gene",
-    "description": "Search the EBI Single Cell Expression Atlas for single-cell experiments where a specific gene is expressed. Accepts gene symbols (TP53, BRCA1) or Ensembl IDs (ENSG00000141510). Returns matching scRNA-seq experiments with cell counts, technology, PubMed IDs, and DOIs. Useful for finding single-cell datasets studying a gene of interest. Example: TP53 returns 15 experiments including ovarian cancer, lung atlas datasets.",
+    "description": "Search the EBI Single Cell Expression Atlas for single-cell experiments where a specific gene is expressed. Accepts gene symbols (TP53, BRCA1) or Ensembl IDs (ENSG00000141510). Returns matching scRNA-seq experiments with cell counts, experiment type, experimental factors, a direct link, PubMed IDs, and DOIs (the search endpoint does not report the sequencing technology; use SCXA_list_experiments for that). Useful for finding single-cell datasets studying a gene of interest. Example: TP53 returns 15 experiments including ovarian cancer, lung atlas datasets.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -155,7 +155,15 @@
             ],
             "items": {
               "type": "string"
-            }
+            },
+            "description": "Sequencing technology. The /search endpoint does not return it (always null here); use SCXA_list_experiments for the technology platform."
+          },
+          "experiment_type": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Experiment type, e.g. 'Single-cell RNA-Seq mRNA baseline'."
           },
           "experimental_factors": {
             "type": [
@@ -164,7 +172,15 @@
             ],
             "items": {
               "type": "string"
-            }
+            },
+            "description": "Experimental factors from the search element's `factors` field, e.g. ['injury', 'disease']."
+          },
+          "url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Direct SCXA link to the gene's view in this experiment."
           },
           "pubmed_ids": {
             "type": [

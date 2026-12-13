@@ -281,6 +281,14 @@ class SCExpressionAtlasTool(BaseTool):
         results = []
         for r in raw.get("results", []):
             elem = r.get("element", {})
+            # The /search element names the experimental factors `factors`
+            # (e.g. ["injury"]); the earlier read of `experimentalFactors`
+            # (the key used by /experiments) is absent here, so every search
+            # hit reported experimental_factors: null. `type` carries the
+            # experiment type ("Single-cell RNA-Seq mRNA baseline"), and `url`
+            # points at the gene's page in that experiment. The /search
+            # endpoint does not carry technologyType; the sequencing platform
+            # is available from SCXA_list_experiments.
             results.append(
                 {
                     "accession": elem.get("experimentAccession"),
@@ -288,7 +296,9 @@ class SCExpressionAtlasTool(BaseTool):
                     "species": elem.get("species"),
                     "num_cells": elem.get("numberOfAssays"),
                     "technology": elem.get("technologyType"),
-                    "experimental_factors": elem.get("experimentalFactors"),
+                    "experiment_type": elem.get("type"),
+                    "experimental_factors": elem.get("factors"),
+                    "url": elem.get("url"),
                     "pubmed_ids": elem.get("pubMedIds"),
                     "dois": elem.get("dois"),
                 }
