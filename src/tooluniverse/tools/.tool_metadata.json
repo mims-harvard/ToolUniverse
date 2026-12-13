@@ -1865,7 +1865,7 @@
   "ProteomicsDB_get_protein_meltome": "a7d3f82577f2fdeb64c279ce66b90279",
   "ProteomicsDB_list_tissues": "d86a11ae049cf80b8c4906eb1acd846a",
   "ProteomicsDB_search_proteins": "05f2d12adf506b3ea548bb751c82951b",
-  "PubChemBioAssay_get_assay": "a9fd3e7c9aaab6ebc3a41d6b929a8337",
+  "PubChemBioAssay_get_assay": "b28c162cc0d553743bd4b0271fb72cc1",
   "PubChemBioAssay_get_assay_summary": "51c9d31b3ce63c59e0bd078e98022473",
   "PubChemBioAssay_get_concise_activity_table": "6d66f5cb16bf27c1ced6d5552966a31d",
   "PubChemBioAssay_search_by_gene": "7dd1ba01ef5bc3ceadf6cd2abdca2244",

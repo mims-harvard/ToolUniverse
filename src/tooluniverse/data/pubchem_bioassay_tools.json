@@ -52,6 +52,20 @@
               ],
               "description": "Data source organization"
             },
+            "source_id": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Depositor's own identifier for the assay"
+            },
+            "deposit_date": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Date the assay was deposited (YYYY-MM-DD), when available"
+            },
             "description": {
               "type": "array",
               "items": {
@@ -82,6 +96,85 @@
             "comment_count": {
               "type": "integer"
             },
+            "result_definition_count": {
+              "type": "integer"
+            },
+            "xref_count": {
+              "type": "integer"
+            },
+            "results": {
+              "type": "array",
+              "description": "Readout (TID) definitions - what each activity column of the assay measures",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "tid": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "name": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "description": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "type": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "description": "PubChem result data-type code"
+                  },
+                  "unit": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "description": "PubChem unit code"
+                  },
+                  "is_active_concentration": {
+                    "type": "boolean"
+                  },
+                  "is_total_concentration": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            },
+            "xref": {
+              "type": "array",
+              "description": "Cross-references: publications (pmid), related assays (aid), source URLs (dburl), target genes (gene), taxonomy and protein ids",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "description": "Cross-reference type (pmid, aid, dburl, gene, taxonomy, protein_gi, ...)"
+                  },
+                  "value": {
+                    "type": [
+                      "string",
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "comment": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              }
+            },
             "targets": {
               "type": "array",
               "items": {
@@ -104,6 +197,34 @@
                       "integer",
                       "null"
                     ]
+                  },
+                  "protein_accession": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Target protein accession when the assay keys its target on one instead of a gi"
+                  },
+                  "mol_id": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "description": "Full molecule identifier block (gi / protein_accession / nucleotide_accession)"
+                  },
+                  "organism": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Target organism taxonomy name"
+                  },
+                  "taxonomy_id": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "description": "NCBI taxonomy id of the target organism"
                   }
                 }
               },
