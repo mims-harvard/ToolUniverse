@@ -2739,7 +2739,7 @@
   },
   {
     "name": "get_binding_affinity_by_pdb_id",
-    "description": "Retrieve binding affinity constants (Kd, Ki, IC50) associated with ligands in a PDB entry.",
+    "description": "Retrieve binding affinity constants associated with ligands in a PDB entry. Each record names the ligand (comp_id), the measurement type (Kd, Ki, IC50, EC50 or &Delta;G -- a value is uninterpretable without it), the value, unit and symbol, the source database (provenance_code), and reference_sequence_identity (how closely the assayed construct matches this entry's sequence).",
     "label": [
       "Binding",
       "Affinity",
@@ -2766,10 +2766,13 @@
         ]
       },
       "return_fields": [
+        "rcsb_binding_affinity.comp_id",
+        "rcsb_binding_affinity.type",
         "rcsb_binding_affinity.value",
         "rcsb_binding_affinity.unit",
+        "rcsb_binding_affinity.symbol",
         "rcsb_binding_affinity.provenance_code",
-        "rcsb_binding_affinity.symbol"
+        "rcsb_binding_affinity.reference_sequence_identity"
       ]
     },
     "test_examples": [
@@ -2795,7 +2798,37 @@
                     "type": [
                       "array",
                       "null"
-                    ]
+                    ],
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "comp_id": {
+                          "type": "string",
+                          "description": "Chemical component ID of the ligand the affinity was measured for."
+                        },
+                        "type": {
+                          "type": "string",
+                          "description": "Measurement type, e.g. Kd, Ki, IC50, EC50 or &Delta;G; a value cannot be interpreted without it."
+                        },
+                        "value": {
+                          "type": "number"
+                        },
+                        "unit": {
+                          "type": ["string", "null"]
+                        },
+                        "symbol": {
+                          "type": ["string", "null"]
+                        },
+                        "provenance_code": {
+                          "type": ["string", "null"],
+                          "description": "Source database of the measurement, e.g. BindingDB, PDBBind."
+                        },
+                        "reference_sequence_identity": {
+                          "type": ["number", "null"],
+                          "description": "Percent identity between the assayed construct and this entry's polymer sequence."
+                        }
+                      }
+                    }
                   }
                 }
               }
