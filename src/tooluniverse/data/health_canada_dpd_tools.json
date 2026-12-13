@@ -322,7 +322,7 @@
   {
     "name": "HealthCanadaDPD_get_product",
     "type": "HealthCanadaDPDTool",
-    "description": "Get one drug product's record from the Health Canada Drug Product Database (DPD) by drug_code or DIN: brand name, company, active ingredients with strengths, marketing status (Marketed, Approved, Cancelled Post Market ...) with its date and the original market date, dosage forms, routes of administration, schedules (Prescription, OTC, Narcotic ...), ATC code and pharmaceutical standard. Example: drug_code=73824 (GLEEVEC 100 mg tablet) gives imatinib 100 MG, Marketed, Oral, PRESCRIPTION, ATC L01EA01.",
+    "description": "Get one drug product's record from the Health Canada Drug Product Database (DPD) by drug_code or DIN: brand name, company, active ingredients with strengths, marketing status (Marketed, Approved, Cancelled Post Market ...) with its date, the original market date, and (for cancelled or expired products) the expiration date and final lot number, dosage forms, routes of administration, schedules (Prescription, OTC, Narcotic ...), ATC code and pharmaceutical standard. Example: drug_code=73824 (GLEEVEC 100 mg tablet) gives imatinib 100 MG, Marketed, Oral, PRESCRIPTION, ATC L01EA01.",
     "fields": {
       "operation": "get_product"
     },
@@ -474,6 +474,20 @@
                 "string",
                 "null"
               ]
+            },
+            "expiration_date": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Date the authorization lapsed; null while Marketed, set once cancelled or expired"
+            },
+            "lot_number": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Final production lot from the status record; usually empty until a product is cancelled"
             },
             "dosage_forms": {
               "type": "array",
