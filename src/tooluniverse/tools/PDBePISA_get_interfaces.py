@@ -1,7 +1,7 @@
 """
 PDBePISA_get_interfaces
 
-Analyze protein-protein and protein-ligand interfaces in a crystal structure using PDBePISA. Retu...
+Analyze protein-protein and protein-ligand interfaces in a crystal structure using PDBePISA. Subm...
 """
 
 from typing import Any, Optional, Callable
@@ -16,7 +16,7 @@ def PDBePISA_get_interfaces(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Analyze protein-protein and protein-ligand interfaces in a crystal structure using PDBePISA. Retu...
+    Analyze protein-protein and protein-ligand interfaces in a crystal structure using PDBePISA. Subm...
 
     Parameters
     ----------

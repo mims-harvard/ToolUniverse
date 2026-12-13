@@ -7509,27 +7509,27 @@ def test_a_stereochemistry_verdict_can_be_checked():
 def test_the_number_that_says_whether_an_interface_is_real():
     """PISA reports the buried area and a p-value, and only the area was declared.
 
-    A large interface is not automatically a biological one. `pvalue` is
+    A large interface is not automatically a biological one. `p_value` is
     PISA's probability that an interface this hydrophobic arises by chance -
     below about 0.5 is what PISA treats as specific - so a big area with a
-    high p-value is a crystal contact. `symop` says the same thing another
-    way: 'x,y,z' is the asymmetric unit, anything else is a symmetry mate.
-    Neither was declared, so the one number that tells a caller whether to
-    believe the interface was unreachable from the schema.
+    high p-value is a crystal contact. `css_score` (the complexation
+    significance score) says the same thing another way, and `solvation_energy`
+    is the energy term that makes the interface favourable. Without them the
+    one number that tells a caller whether to believe the interface would be
+    unreachable from the schema.
     """
     schema = json.dumps(_config("PDBePISA_get_interfaces").get("return_schema"))
     for field in (
-        '"pvalue"',
-        '"symop"',
-        '"int_solv_en"',
-        '"int_nres"',
-        '"ss_bonds"',
-        '"cov_bonds"',
+        '"p_value"',
+        '"css_score"',
+        '"solvation_energy"',
+        '"interface_residues"',
+        '"n_ss_bonds"',
     ):
         assert field in schema, f"PDBePISA_get_interfaces returns {field} undeclared"
     assert "crystal" in schema, (
-        "the declaration has to say what a high p-value or a non-identity "
-        "symop means, or the number is just a number"
+        "the declaration has to say what a high p-value or a low CSS means, "
+        "or the number is just a number"
     )
 
 
@@ -8119,7 +8119,7 @@ def test_the_long_tail_of_the_sibling_sweep_is_declared():
             ('"hasEvent"', '"goBiologicalProcess"', '"hasDiagram"'),
         ),
         ("cBioPortal_get_molecular_profiles", ('"studyId"', '"patientLevel"')),
-        ("PDBePISA_get_assemblies", ('"n_dissociable"', '"symmetry_number"')),
+        ("PDBePISA_get_assemblies", ('"dissociation_energy"', '"symmetry_number"')),
         ("GlyGen_get_glycan", ('"composition"', '"classification"', '"byonic"')),
         ("GlyGen_get_site", ('"start_aa"', '"all_sites_count"')),
         ("PharmGKB_search_genes", ('"cpicGene"', '"pharmVarGene"')),
