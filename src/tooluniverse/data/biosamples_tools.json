@@ -59,7 +59,8 @@
               ]
             },
             "characteristics": {
-              "type": "object"
+              "type": "object",
+              "description": "Sample characteristics keyed by attribute name; each value is a list of {text, ontologyTerms?, unit?, tag?} objects, preserving the EFO/NCBITaxon ontology URIs and units that were previously dropped."
             },
             "external_references": {
               "type": [
@@ -70,6 +71,17 @@
                 "type": "object"
               },
               "description": "Links to the same sample in other archives, each with its 'url', e.g. the ENA browser record. How a BioSample is joined to the sequencing data taken from it."
+            },
+            "sra_accession": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "The sample's ENA/SRA accession cross-reference (BioSamples raw key 'sraAccession'); null when the sample has none."
+            },
+            "external_reference_count": {
+              "type": "integer",
+              "description": "Number of external_references the sample carries; all are returned (the previous wrapper silently kept only the first 10)."
             }
           },
           "not": {

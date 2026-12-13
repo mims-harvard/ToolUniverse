@@ -221,17 +221,33 @@ class BioSamplesTool(BaseTool):
         response.raise_for_status()
         raw = response.json()
 
-        # Parse characteristics into a clean dict
+        # Parse characteristics, preserving the ontology cross-references and
+        # unit that make a value standardized and interpretable. The old parser
+        # collapsed each value to its `text`, dropping the ontologyTerms (the
+        # EFO/NCBITaxon URIs that are the standardized part of the annotation)
+        # and the unit (so age "65-69" lost its "year"). Each value is now a
+        # dict carrying text plus ontologyTerms/unit/tag when present.
         characteristics = {}
         for key, values in raw.get("characteristics", {}).items():
-            if values and isinstance(values, list):
-                chars = []
-                for v in values:
-                    text = v.get("text", "")
-                    if text:
-                        chars.append(text)
-                if chars:
-                    characteristics[key] = chars[0] if len(chars) == 1 else chars
+            if not (values and isinstance(values, list)):
+                continue
+            parsed = []
+            for v in values:
+                if not isinstance(v, dict):
+                    continue
+                entry = {"text": v.get("text", "")}
+                ontology_terms = v.get("ontologyTerms")
+                if ontology_terms:
+                    entry["ontologyTerms"] = ontology_terms
+                unit = v.get("unit")
+                if unit:
+                    entry["unit"] = unit
+                tag = v.get("tag")
+                if tag:
+                    entry["tag"] = tag
+                parsed.append(entry)
+            if parsed:
+                characteristics[key] = parsed
 
         result = {
             "accession": raw.get("accession"),
@@ -240,16 +256,21 @@ class BioSamplesTool(BaseTool):
             "status": raw.get("status"),
             "release_date": raw.get("release"),
             "update_date": raw.get("update"),
+            # The archive cross-reference the docstring promises ("cross-
+            # referenced to ENA, ArrayExpress, EVA"); None when absent.
+            "sra_accession": raw.get("sraAccession"),
             "characteristics": characteristics,
         }
 
-        # Add external references if present
-        ext_refs = raw.get("externalReferences", [])
+        # Add external references if present. The old wrapper silently kept only
+        # the first 10; surface every reference and disclose the count so a
+        # truncation is never hidden.
+        ext_refs = raw.get("externalReferences", []) or []
         if ext_refs:
             result["external_references"] = [
-                {"url": ref.get("url"), "duo": ref.get("duo", [])}
-                for ref in ext_refs[:10]
+                {"url": ref.get("url"), "duo": ref.get("duo", [])} for ref in ext_refs
             ]
+            result["external_reference_count"] = len(ext_refs)
 
         return {
             "status": "success",

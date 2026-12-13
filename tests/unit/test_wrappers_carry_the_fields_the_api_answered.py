@@ -2468,6 +2468,21 @@ UPSTREAM_KEYS = [
         'node.get("level_name")',
         "the structural classification the description promises; the old wrapper iterated the classification dict as a list and returned [] on every call",
     ),
+    (
+        "biosamples_tool.py",
+        'v.get("ontologyTerms")',
+        "BioSamples_get_sample collapsed each characteristic to its text, dropping the EFO/NCBITaxon ontology URIs that are the standardized, machine-resolvable part of organism/disease/material/sex annotations",
+    ),
+    (
+        "biosamples_tool.py",
+        'v.get("unit")',
+        "the unit on a characteristic value, without which a numeric characteristic is unreadable -- age '65-69' came back with no 'year'",
+    ),
+    (
+        "biosamples_tool.py",
+        'raw.get("sraAccession")',
+        "the ENA/SRA accession cross-reference the module docstring promises ('cross-referenced to ENA, ArrayExpress, EVA'); the old get_sample never read it",
+    ),
 ]
 
 
@@ -3032,6 +3047,8 @@ DECLARED = [
     ("ClinVar_search_by_region", "gene_count"),
     ("ClinVar_search_by_region", "accession"),
     ("ClinVar_search_by_region", "review_status"),
+    ("BioSamples_get_sample", "sra_accession"),
+    ("BioSamples_get_sample", "external_reference_count"),
 ]
 
 
