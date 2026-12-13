@@ -271,28 +271,63 @@ class NextstrainTool(BaseTool):
             elif not isinstance(val, dict):
                 root_info[key] = val
 
-        # Data provenance
-        provenance = meta.get("data_provenance", [])
-        prov_names = []
-        for p in provenance:
+        # Data provenance. Each source carries both a name and the URL that
+        # lets a caller cite it; dropping the URL left an uncitable name.
+        provenance = []
+        for p in meta.get("data_provenance", []):
             if isinstance(p, dict):
-                prov_names.append(p.get("name", ""))
+                provenance.append(
+                    {"name": p.get("name", ""), "url": p.get("url")}
+                )
 
-        # Maintainers
+        # Maintainers (name + URL, same reason as provenance).
         maintainers = []
         for m in meta.get("maintainers", []):
             if isinstance(m, dict):
-                maintainers.append(m.get("name", ""))
+                maintainers.append(
+                    {"name": m.get("name", ""), "url": m.get("url")}
+                )
+
+        # The build's own prose summary -- the single most descriptive field
+        # in `meta`, previously dropped entirely.
+        description = meta.get("description")
+
+        # Gene/CDS map of the pathogen genome: which genes exist and their
+        # coordinates. The upstream `genome_annotations` is keyed by gene name;
+        # the per-gene `seqid` is an internal build path, so it is dropped.
+        genome_annotations = {}
+        for gene, ann in (meta.get("genome_annotations") or {}).items():
+            if isinstance(ann, dict):
+                genome_annotations[gene] = {
+                    "start": ann.get("start"),
+                    "end": ann.get("end"),
+                    "strand": ann.get("strand"),
+                    "type": ann.get("type"),
+                }
+
+        # The geographic resolutions the build maps (e.g. 'country', 'region');
+        # the per-place lat/long demes are for drawing the map, so only the
+        # resolution keys are surfaced.
+        geo_resolutions = [
+            gr.get("key")
+            for gr in (meta.get("geo_resolutions") or [])
+            if isinstance(gr, dict) and gr.get("key") is not None
+        ]
 
         result = {
             "dataset": dataset,
             "title": meta.get("title", ""),
             "updated": meta.get("updated", ""),
             "build_url": meta.get("build_url", ""),
+            "description": description,
             "num_sequences": num_sequences,
-            "data_provenance": prov_names,
+            "data_provenance": provenance,
             "maintainers": maintainers,
             "root_attributes": root_info,
+            "genome_annotations": genome_annotations,
+            "geo_resolutions": geo_resolutions,
+            "filters": meta.get("filters", []),
+            "panels": meta.get("panels", []),
         }
 
         # Color-by options (complete list -- these are short keys, so nothing is
