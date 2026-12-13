@@ -2,7 +2,7 @@
   {
     "name": "Orphadata_get_disorder",
     "type": "OrphadataTool",
-    "description": "Retrieve a rare disease from Orphanet by ORPHAcode, with synonyms, disorder type, and cross-references to OMIM, ICD-10, ICD-11, MeSH, UMLS, and MedDRA. Orphadata is the machine-readable distribution of Orphanet and a Global Core Biodata Resource. Example: orphacode=558 (Marfan syndrome). Use Orphadata_search_by_name to find ORPHAcodes from a disease name.",
+    "description": "Retrieve a rare disease from Orphanet by ORPHAcode, with synonyms, disorder type, cross-references to OMIM, ICD-10, ICD-11, MeSH, UMLS, and MedDRA (each with its validation status), and any disorder-to-disorder relationships such as 'Moved to' / 'Referred to' that flag a deprecated or redirected code. Orphadata is the machine-readable distribution of Orphanet and a Global Core Biodata Resource. Example: orphacode=558 (Marfan syndrome). Use Orphadata_search_by_name to find ORPHAcodes from a disease name.",
     "fields": {
       "operation": "get_disorder"
     },
@@ -119,6 +119,67 @@
                       "null"
                     ],
                     "description": "ICD-specific mapping relation"
+                  },
+                  "validation_status": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Orphanet validation status of this mapping, e.g. 'Validated' or 'Not yet validated'"
+                  },
+                  "icd_url": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Direct WHO ICD-11 browse URL for ICD-11 references; null for other sources"
+                  }
+                }
+              }
+            },
+            "disorder_relations": {
+              "type": "array",
+              "description": "Disorder-to-disorder relationships from Orphanet, notably 'Moved to' / 'Referred to', which signal that this ORPHAcode has been deprecated or redirected to another concept. Empty when the disorder has no such relationship.",
+              "items": {
+                "type": "object",
+                "description": "",
+                "properties": {
+                  "association_type": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Relationship type, e.g. 'Moved to', 'Referred to'"
+                  },
+                  "root_orphacode": {
+                    "type": [
+                      "integer",
+                      "string",
+                      "null"
+                    ],
+                    "description": "ORPHAcode of the root disorder in the relationship"
+                  },
+                  "root_preferred_term": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Preferred term of the root disorder"
+                  },
+                  "target_orphacode": {
+                    "type": [
+                      "integer",
+                      "string",
+                      "null"
+                    ],
+                    "description": "ORPHAcode of the target disorder, when present"
+                  },
+                  "target_preferred_term": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Preferred term of the target disorder, when present"
                   }
                 }
               }

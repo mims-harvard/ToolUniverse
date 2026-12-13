@@ -1,7 +1,7 @@
 """
 Orphadata_get_disorder
 
-Retrieve a rare disease from Orphanet by ORPHAcode, with synonyms, disorder type, and cross-refer...
+Retrieve a rare disease from Orphanet by ORPHAcode, with synonyms, disorder type, cross-reference...
 """
 
 from typing import Any, Optional, Callable
@@ -17,7 +17,7 @@ def Orphadata_get_disorder(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Retrieve a rare disease from Orphanet by ORPHAcode, with synonyms, disorder type, and cross-refer...
+    Retrieve a rare disease from Orphanet by ORPHAcode, with synonyms, disorder type, cross-reference...
 
     Parameters
     ----------
