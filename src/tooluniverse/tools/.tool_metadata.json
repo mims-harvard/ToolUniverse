@@ -1691,6 +1691,8 @@
   "OrthoDB_get_orthologs": "835d0bda0d861f81609279d83ad4c8a1",
   "OrthoDB_search_groups": "728377aa14243f82b7b2e37e1d7dd2d6",
   "OutputSummarizationComposer": "9d673e70ffe8ebf10b4e45769b5eca3c",
+  "OxO_get_ontology_mappings": "64ad3eccdd2822f0c6444e267e69464e",
+  "OxO_search_ontology_mappings": "2ba5f1ee523eafe74e157b9c6762929c",
   "PANTHER_enrichment": "ea11f34a5c84fb077f595c57e55746ee",
   "PANTHER_gene_info": "016349ec0e001a723d2875d373930911",
   "PANTHER_ortholog": "6a268a04690416a4a1f10c201925b586",
