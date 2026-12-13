@@ -141,8 +141,17 @@ class PDBeSIFTSTool(BaseTool):
                 {
                     "pdb_id": e.get("pdb_id"),
                     "chain_id": e.get("chain_id"),
-                    "uniprot_start": e.get("start"),
-                    "uniprot_end": e.get("end"),
+                    # The UniProt sequence range this structure covers is
+                    # `unp_start`/`unp_end`. The wrapper used to report the PDB
+                    # observed-residue numbering (`start`/`end`) under the
+                    # `uniprot_*` names: for 1tup that gave 1-219 when the TP53
+                    # domain is UniProt 94-312 -- a UniProt coverage claim off
+                    # by the chain's offset on every row. Both numberings are
+                    # now carried, each under its own name.
+                    "uniprot_start": e.get("unp_start"),
+                    "uniprot_end": e.get("unp_end"),
+                    "pdb_start": e.get("start"),
+                    "pdb_end": e.get("end"),
                     "resolution": e.get("resolution"),
                     "experimental_method": e.get("experimental_method"),
                     "coverage": e.get("coverage"),
@@ -211,8 +220,20 @@ class PDBeSIFTSTool(BaseTool):
                         "chain_id": m.get("chain_id"),
                         "pdb_start": m.get("start", {}).get("residue_number"),
                         "pdb_end": m.get("end", {}).get("residue_number"),
+                        "pdb_start_author": m.get("start", {}).get(
+                            "author_residue_number"
+                        ),
+                        "pdb_end_author": m.get("end", {}).get(
+                            "author_residue_number"
+                        ),
                         "uniprot_start": m.get("unp_start"),
                         "uniprot_end": m.get("unp_end"),
+                        # How much of the chain this segment covers and the
+                        # sequence identity of the alignment -- the confidence
+                        # of the SIFTS mapping, dropped before so a mapping
+                        # could not be told from a weak or partial one.
+                        "coverage": m.get("coverage"),
+                        "identity": m.get("identity"),
                     }
                 )
 
@@ -351,8 +372,13 @@ class PDBeSIFTSTool(BaseTool):
             pdb_entries[pdb_id]["chains"].append(
                 {
                     "chain_id": e.get("chain_id"),
-                    "uniprot_start": e.get("start"),
-                    "uniprot_end": e.get("end"),
+                    # Same correction as best_structures: the UniProt range is
+                    # `unp_start`/`unp_end`; `start`/`end` are the PDB observed
+                    # numbering, now surfaced as `pdb_start`/`pdb_end`.
+                    "uniprot_start": e.get("unp_start"),
+                    "uniprot_end": e.get("unp_end"),
+                    "pdb_start": e.get("start"),
+                    "pdb_end": e.get("end"),
                     "coverage": e.get("coverage"),
                 }
             )
