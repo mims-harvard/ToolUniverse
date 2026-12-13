@@ -2,7 +2,7 @@
   {
     "type": "ScreenCcreTool",
     "name": "SCREEN_search_cCREs_by_region",
-    "description": "Query the ENCODE SCREEN Registry of candidate cis-Regulatory Elements (cCREs) overlapping a genomic region. Returns experimentally grounded regulatory annotations: each cCRE's element type (PLS=promoter-like, pELS/dELS=proximal/distal enhancer-like, CTCF-only, DNase-H3K4me3) and its DNase, H3K4me3 (promoter), H3K27ac (enhancer), and CTCF z-scores aggregated across ENCODE biosamples. This is the curated regulatory-genomics counterpart to sequence-to-track deep-learning predictors (Enformer/Borzoi), which have no public REST endpoint. Use it to find which regulatory elements lie in a locus and how strong their chromatin signals are. Coordinates are genome-build specific; default assembly is GRCh38. Reliability note: queries the SCREEN staging GraphQL endpoint (the production host is rate-limited/unavailable for the API), so it may be intermittently unstable.",
+    "description": "Query the ENCODE SCREEN Registry of candidate cis-Regulatory Elements (cCREs) overlapping a genomic region. Returns experimentally grounded regulatory annotations: each cCRE's element type (PLS=promoter-like, pELS/dELS=proximal/distal enhancer-like, CTCF-only, DNase-H3K4me3) and its DNase, H3K4me3 (promoter), H3K27ac (enhancer), and CTCF z-scores aggregated across ENCODE biosamples. This is the curated regulatory-genomics counterpart to sequence-to-track deep-learning predictors (Enformer/Borzoi), which have no public REST endpoint. Each cCRE also carries the protein-coding gene(s) SCREEN associates with it (nearby_genes), linking the element to the gene it likely regulates. Use it to find which regulatory elements lie in a locus, how strong their chromatin signals are, and which gene(s) they act near. Coordinates are genome-build specific; default assembly is GRCh38. Reliability note: queries the SCREEN staging GraphQL endpoint (the production host is rate-limited/unavailable for the API), so it may be intermittently unstable.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -135,6 +135,13 @@
               "null"
             ],
             "description": "The element's own width in base pairs. It was used to compute `end` and then dropped, and a cCRE's length is one of its reported properties."
+          },
+          "nearby_genes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Protein-coding gene symbol(s) SCREEN associates with this cCRE (genesallpc.pc), e.g. ['HBB','SSU72P3','HBD'] for the beta-globin promoter/enhancer elements. SCREEN carries this per element, but the wrapper previously never requested it, so a locus scan returned regulatory elements with coordinates and signals yet no link to the gene(s) they act near -- the central question for a candidate regulatory element. Empty list when SCREEN reports none."
           }
         }
       }

@@ -111,6 +111,24 @@ class ScreenCcreTool(BaseTool):
         return chrom if chrom.startswith("chr") else f"chr{chrom}"
 
     @staticmethod
+    def _nearby_genes(genesallpc) -> list:
+        """Protein-coding gene symbols SCREEN associates with a cCRE.
+
+        Reads genesallpc.pc.intersecting_genes[].name. Returns [] when SCREEN
+        reports none, so the key is always present rather than sometimes
+        missing. Order is as SCREEN returns it.
+        """
+        if not isinstance(genesallpc, dict):
+            return []
+        pc = genesallpc.get("pc") or {}
+        genes = pc.get("intersecting_genes") or []
+        names = []
+        for g in genes:
+            if isinstance(g, dict) and g.get("name"):
+                names.append(g["name"])
+        return names
+
+    @staticmethod
     def _graphql_error(payload: Dict[str, Any]) -> str:
         """Join GraphQL error messages into one string for the error envelope."""
         return "SCREEN query error: " + "; ".join(
@@ -152,8 +170,9 @@ class ScreenCcreTool(BaseTool):
             rank_promoter_start:$rf, rank_promoter_end:$rc
           ){
             chrom start len pct
-            ctcf_zscore dnase_zscore enhancer_zscore promoter_zscore maxz
+            ctcf_zscore dnase_zscore enhancer_zscore promoter_zscore
             info{ accession isproximal ctcfmax k4me3max k27acmax }
+            genesallpc{ pc{ intersecting_genes{ name } } }
           }
         }
         """
@@ -197,6 +216,14 @@ class ScreenCcreTool(BaseTool):
                     "k4me3_max": info.get("k4me3max"),
                     "k27ac_max": info.get("k27acmax"),
                     "ctcf_max": info.get("ctcfmax"),
+                    # The protein-coding gene(s) SCREEN reports for this cCRE.
+                    # SCREEN carries them per element (genesallpc.pc) but the
+                    # wrapper never asked, so a locus scan returned regulatory
+                    # elements with coordinates and signals yet no link to the
+                    # gene they act near -- the central question for a cCRE.
+                    # Verified at the beta-globin locus: the HBB promoter/
+                    # enhancer elements come back with ['HBB','SSU72P3','HBD'].
+                    "nearby_genes": self._nearby_genes(r.get("genesallpc")),
                 }
             )
         return {
