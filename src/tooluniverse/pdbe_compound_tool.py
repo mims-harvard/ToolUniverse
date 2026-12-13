@@ -108,6 +108,7 @@ class PDBECompoundTool(BaseTool):
             smiles.append(
                 {
                     "program": s.get("program"),
+                    "version": s.get("version"),
                     "value": s.get("name"),
                 }
             )
@@ -128,7 +129,30 @@ class PDBECompoundTool(BaseTool):
             sys_names.append(
                 {
                     "program": sn.get("program"),
+                    "version": sn.get("version"),
                     "name": sn.get("name"),
+                }
+            )
+
+        # Common/trade synonyms (ChEMBL, DrugBank, wwPDB, ...). Distinct from
+        # the IUPAC-style systematic_names -- CFF carries 64 of these and none
+        # reached the caller before.
+        synonyms = []
+        for syn in compound.get("synonyms") or []:
+            synonyms.append(
+                {
+                    "origin": syn.get("origin"),
+                    "value": syn.get("value"),
+                }
+            )
+
+        # Related stereoisomer components, each a distinct PDB chem component.
+        stereoisomers = []
+        for si in compound.get("stereoisomers") or []:
+            stereoisomers.append(
+                {
+                    "chem_comp_id": si.get("chem_comp_id"),
+                    "name": si.get("name"),
                 }
             )
 
@@ -141,17 +165,27 @@ class PDBECompoundTool(BaseTool):
                 "weight": compound.get("weight"),
                 "formal_charge": compound.get("formal_charge"),
                 "compound_type": compound.get("compound_type"),
+                "one_letter_code": compound.get("one_letter_code"),
+                "compound_classes": compound.get("compound_classes"),
                 "inchi": compound.get("inchi"),
                 "inchi_key": compound.get("inchi_key"),
                 "smiles": smiles,
                 "smiles_count": len(smiles),
                 "systematic_names": sys_names,
                 "systematic_name_count": len(sys_names),
+                "synonyms": synonyms,
+                "synonym_count": len(synonyms),
+                "stereoisomers": stereoisomers,
+                "carb_identifiers": compound.get("carb_identifiers"),
+                "phys_chem_properties": compound.get("phys_chem_properties"),
                 "cross_references": cross_links,
                 "cross_reference_count": len(cross_links),
                 "first_observed_in": compound.get("first_observed_in") or [],
+                "subcomponent_occurrences": compound.get("subcomponent_occurrences"),
                 "release_status": compound.get("release_status"),
+                "superseded_by": compound.get("superseded_by"),
                 "creation_date": compound.get("creation_date"),
+                "revision_date": compound.get("revision_date"),
             },
             "metadata": {
                 "source": "PDBe Graph API (ebi.ac.uk/pdbe)",
