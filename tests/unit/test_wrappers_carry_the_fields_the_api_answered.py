@@ -1365,8 +1365,8 @@ UPSTREAM_KEYS = [
     ),
     (
         "bgee_tool.py",
-        'call.get("fdr")',
-        "the FDR behind a present/absent expression call",
+        'call.get("pValue")',
+        "the FDR-corrected p-value behind a present/absent expression call",
     ),
     (
         "bgee_tool.py",
@@ -2719,7 +2719,7 @@ DECLARED = [
     ("DrugCentral_get_drug", "dosages"),
     ("DrugCentral_get_targets", "swissprot_entries"),
     ("DrugCentral_search", "cross_references"),
-    ("Bgee_get_gene_expression", "fdr"),
+    ("Bgee_get_gene_expression", "p_value"),
     ("Bgee_search_genes", "matched_text"),
     ("Bgee_list_species", "parent_taxon_id"),
     ("MedlinePlus_get_genetics_condition_by_name", "cross_references"),
@@ -3406,16 +3406,21 @@ def test_a_drugcentral_signal_comes_with_the_threshold_it_is_measured_against():
     assert '"adverse_event_signals_truncated"' in source
 
 
-def test_a_bgee_expression_call_reports_its_fdr():
-    """`quality: "gold"` is the summary of the FDR, not the FDR.
+def test_a_bgee_expression_call_reports_its_p_value():
+    """`quality: "gold"` is the summary of the call's p-value, not the p-value.
 
-    All 145 calls for TP53 carry `fdr` and all 145 lost it, while the
-    qualitative grade derived from it was kept. The gene the response was
-    answered for was dropped too, so a wrong gene id and a gene with no calls
-    were the same empty answer.
+    Bgee sends the FDR-corrected p-value of each present/absent call under
+    `pValue` (e.g. "1.69e-4"). An earlier version read a non-existent `fdr`
+    key, so all 366 calls for TP53 reported `fdr: null` while the qualitative
+    grade derived from the p-value was kept -- a field present and wrong, which
+    is worse than one that is absent. The fix reads the key the API actually
+    sends, so this guards both that the new read is there and that the wrong
+    one is gone. The gene the response was answered for is still carried, so a
+    wrong gene id and a gene with no calls stay distinguishable.
     """
     source = _source("bgee_tool.py")
-    assert 'call.get("fdr")' in source
+    assert 'call.get("pValue")' in source
+    assert 'call.get("fdr")' not in source
     assert '"cluster_index": call.get("clusterIndex")' in source
     assert '"gene": {' in source
 

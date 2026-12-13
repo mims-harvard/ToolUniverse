@@ -307,10 +307,12 @@ class BgeeTool(BaseTool):
                 "expression_state": call.get("expressionState"),
                 "quality": call.get("expressionQuality"),
                 "data_types": call.get("dataTypesWithData", []),
-                # The FDR is the statistic the present/absent call rests on, and
-                # it was dropped from every one of the 145 calls for TP53 while
-                # the qualitative "gold" that summarises it was kept.
-                "fdr": call.get("fdr"),
+                # The FDR-corrected p-value is the statistic the present/absent
+                # call rests on. Bgee sends it under `pValue` (e.g. "1.69e-4");
+                # an earlier version read a non-existent `fdr` key and so
+                # reported null on every one of the 366 calls for TP53 while the
+                # qualitative "gold" that summarises it was kept.
+                "p_value": call.get("pValue"),
                 # Bgee groups tissues into expression-level clusters and the
                 # index is how its own display orders them.
                 "cluster_index": call.get("clusterIndex"),
