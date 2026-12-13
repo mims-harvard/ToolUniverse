@@ -161,18 +161,33 @@ def _slim_vernacular(rec: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def _slim_parsed(rec: Dict[str, Any]) -> Dict[str, Any]:
+    """Project a GBIF name-parser record onto a stable, useful subset.
+
+    The subset carried `bracketAuthorship` but not `bracketYear`, so for a
+    recombined name such as "Panthera leo (Linnaeus, 1758)" -- where the
+    original describer and year sit in brackets -- the author arrived and the
+    year did not, although the tool's description promises both. It also
+    dropped `canonicalNameWithMarker`, the only canonical form that keeps the
+    rank marker ("Quercus robur subsp. robur" vs the marker-less canonical
+    "Quercus robur robur") and the hybrid sign ("xAgropogon"), and `notho`,
+    which states that a name is a hybrid and at which rank -- both lost once
+    the plain canonical name has stripped the marker.
+    """
     keys = [
         "scientificName",
         "type",
         "canonicalName",
+        "canonicalNameWithMarker",
         "canonicalNameComplete",
         "genusOrAbove",
         "specificEpithet",
         "infraSpecificEpithet",
+        "notho",
         "rankMarker",
         "authorship",
         "bracketAuthorship",
         "year",
+        "bracketYear",
         "parsed",
         "parsedPartially",
     ]
