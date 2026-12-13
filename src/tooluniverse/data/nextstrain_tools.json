@@ -115,7 +115,7 @@
   },
   {
     "name": "Nextstrain_get_dataset",
-    "description": "Get metadata and phylogenetic summary for a Nextstrain pathogen dataset. Returns title, update date, sequence count, provenance, maintainers, root attributes, and the complete list of available coloring dimensions with an explicit count. Large datasets such as seasonal H3N2 expose more than 15 colorings.",
+    "description": "Get metadata and phylogenetic summary for a Nextstrain pathogen dataset. Returns title, update date, the build's prose description, sequence count, provenance and maintainers (each with name and URL), root attributes, the genome annotation (genes/CDS with coordinates), the geographic resolutions and filters the build exposes, the visualization panels, and the complete list of available coloring dimensions with an explicit count. Large datasets such as seasonal H3N2 expose more than 15 colorings.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -166,17 +166,102 @@
                 "null"
               ]
             },
+            "description": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "The build's own prose summary/acknowledgements, as shown on the Nextstrain page."
+            },
             "num_sequences": {
               "type": "integer"
             },
             "data_provenance": {
               "type": "array",
+              "description": "Upstream data sources, each with its name and citation URL.",
               "items": {
-                "type": "string"
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "url": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
               }
             },
             "maintainers": {
               "type": "array",
+              "description": "Dataset maintainers, each with name and URL.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "url": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              }
+            },
+            "genome_annotations": {
+              "type": "object",
+              "description": "Gene/CDS map keyed by gene name; each carries start, end, strand and type. The 'nuc' entry gives the whole genome span.",
+              "additionalProperties": {
+                "type": "object",
+                "properties": {
+                  "start": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "end": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "strand": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "type": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              }
+            },
+            "geo_resolutions": {
+              "type": "array",
+              "description": "The geographic resolution keys the build maps, e.g. 'country', 'region'.",
+              "items": {
+                "type": "string"
+              }
+            },
+            "filters": {
+              "type": "array",
+              "description": "Attributes the build can be filtered by, e.g. 'country', 'author'.",
+              "items": {
+                "type": "string"
+              }
+            },
+            "panels": {
+              "type": "array",
+              "description": "Visualization panels the build provides, e.g. 'tree', 'map', 'entropy'.",
               "items": {
                 "type": "string"
               }
