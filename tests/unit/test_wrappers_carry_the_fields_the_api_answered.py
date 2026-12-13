@@ -2468,6 +2468,11 @@ UPSTREAM_KEYS = [
         'node.get("level_name")',
         "the structural classification the description promises; the old wrapper iterated the classification dict as a list and returned [] on every call",
     ),
+    (
+        "bioimage_archive_tool.py",
+        '"section": section',
+        "BioImageArchive_get_study kept only section_type and four cherry-picked section attributes, dropping the whole study body -- the Authors, Organizations, Protocols and Experiment subsections and the section links -- for a tool whose job is the detailed study record",
+    ),
 ]
 
 
@@ -3032,6 +3037,7 @@ DECLARED = [
     ("ClinVar_search_by_region", "gene_count"),
     ("ClinVar_search_by_region", "accession"),
     ("ClinVar_search_by_region", "review_status"),
+    ("BioImageArchive_get_study", "section"),
 ]
 
 
