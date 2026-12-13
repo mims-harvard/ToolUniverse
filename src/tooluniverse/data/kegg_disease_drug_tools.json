@@ -69,7 +69,7 @@
   {
     "name": "KEGG_get_disease",
     "type": "KEGGExtTool",
-    "description": "Get detailed KEGG disease information including disease name, category, description, associated genes (with mutations/translocations), pathways, therapeutic drugs, database cross-references (ICD-10, MeSH, OMIM), and references. Example: H00001 returns B-cell acute lymphoblastic leukemia with BCR-ABL, MLL-AF4, E2A-PBX1 gene fusions and 10+ associated pathways. Use KEGG_search_disease to find disease IDs.",
+    "description": "Get detailed KEGG disease information including disease name, category, description, associated genes (with mutations/translocations), pathways, perturbed KEGG networks (nt###### ids, accepted by KEGG_get_network), BRITE classification, therapeutic drugs, database cross-references (ICD-10, MeSH, OMIM), and references. Example: H00001 returns B-cell acute lymphoblastic leukemia with BCR-ABL, MLL-AF4, E2A-PBX1 gene fusions and 10+ associated pathways. Use KEGG_search_disease to find disease IDs.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -138,6 +138,34 @@
           "items": {
             "type": "string"
           }
+        },
+        "networks": {
+          "type": "array",
+          "description": "Perturbed KEGG network entries this disease maps to, as 'ntNNNNNN Name' lines. The nt###### id is accepted directly by KEGG_get_network.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "brite": {
+          "type": "array",
+          "description": "BRITE classification lines for this disease (indentation encodes the hierarchy).",
+          "items": {
+            "type": "string"
+          }
+        },
+        "raw_fields": {
+          "type": "object",
+          "description": "Every top-level KEGG flat-file section mapped to its content lines, so no section can be silently dropped.",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "raw_data": {
+          "type": "string",
+          "description": "The unparsed KEGG flat-file record."
         }
       }
     },
@@ -256,7 +284,7 @@
   {
     "name": "KEGG_get_drug",
     "type": "KEGGExtTool",
-    "description": "Get detailed KEGG drug information including names, formula, molecular weight, drug targets, associated pathways, indicated diseases, efficacy description, cross-references (DrugBank, PubChem, CAS), and marketed products. Example: D00109 (aspirin) returns formula C9H8O4, targets PTGS1/PTGS2 (cyclooxygenase 1/2), and indications for pain/inflammation. Use KEGG_search_drug to find drug IDs.",
+    "description": "Get detailed KEGG drug information including names, formula, molecular weight, drug targets, associated pathways, indicated diseases, efficacy description, drug classification (drug_class), ATC codes, metabolizing enzymes (metabolism, e.g. CYP3A4), drug-drug interactions, BRITE classification, cross-references (DrugBank, PubChem, CAS), and marketed products. Example: D00109 (aspirin) returns formula C9H8O4, targets PTGS1/PTGS2 (cyclooxygenase 1/2), and indications for pain/inflammation; D01441 (imatinib) returns ATC code L01EA01 and metabolism by CYP3A4. Use KEGG_search_drug to find drug IDs.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -339,6 +367,62 @@
           "items": {
             "type": "string"
           }
+        },
+        "drug_class": {
+          "type": "array",
+          "description": "KEGG drug classification lines, e.g. 'DG03161  BCR-ABL inhibitor' (indentation encodes the DG-group hierarchy).",
+          "items": {
+            "type": "string"
+          }
+        },
+        "atc_codes": {
+          "type": "array",
+          "description": "WHO ATC classification codes parsed from the REMARK 'ATC code:' line, e.g. ['L01EA01'].",
+          "items": {
+            "type": "string"
+          }
+        },
+        "remark": {
+          "type": "array",
+          "description": "REMARK lines: therapeutic category, ATC code, chemical structure group, 'Same as' cross-references.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "metabolism": {
+          "type": "array",
+          "description": "Enzymes that metabolise the drug, e.g. 'Enzyme: CYP3A4 [HSA:1576]'.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "interactions": {
+          "type": "array",
+          "description": "Drug-drug interaction lines from the KEGG INTERACTION section.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "brite": {
+          "type": "array",
+          "description": "BRITE classification lines for this drug (indentation encodes the hierarchy).",
+          "items": {
+            "type": "string"
+          }
+        },
+        "raw_fields": {
+          "type": "object",
+          "description": "Every top-level KEGG flat-file section mapped to its content lines, so no section can be silently dropped.",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "raw_data": {
+          "type": "string",
+          "description": "The unparsed KEGG flat-file record."
         }
       }
     },

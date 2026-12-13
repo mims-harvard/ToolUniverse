@@ -41,7 +41,7 @@
   {
     "name": "KEGG_get_network",
     "type": "KEGGExtTool",
-    "description": "Get detailed KEGG network information including signaling pathway definition (e.g., EGF -> EGFR -> RAS -> RAF -> MEK -> ERK), associated disease classes, linked diseases, drug targets, and pathway elements. KEGG networks model specific molecular interaction cascades perturbed in disease. Example: N00001 returns EGF-EGFR-RAS-ERK signaling pathway linked to colorectal cancer, melanoma, breast cancer, and 7+ other cancer types. For N#####-style perturbed-network IDs, `genes` gives the gene symbols (with Entrez IDs and descriptions) that map the numeric IDs in `expanded`, and `pathways` cross-references the canonical KEGG PATHWAY map(s) (e.g. hsa04668) the network belongs to. For nt######-style disease/map-class network IDs, `elements` instead lists the child N##### networks that compose it (`genes`/`pathways` are empty for that ID family).",
+    "description": "Get detailed KEGG network information including network type, signaling pathway definition (e.g., EGF -> EGFR -> RAS -> RAF -> MEK -> ERK), associated disease classes, linked diseases, drug targets, pathway elements, and references. KEGG networks model specific molecular interaction cascades perturbed in disease. Example: N00001 returns EGF-EGFR-RAS-ERK signaling pathway linked to colorectal cancer, melanoma, breast cancer, and 7+ other cancer types. For N#####-style perturbed-network IDs, `genes` gives the gene symbols (with Entrez IDs and descriptions) that map the numeric IDs in `expanded`, and `pathways` cross-references the canonical KEGG PATHWAY map(s) (e.g. hsa04668) the network belongs to. For nt######-style disease/map-class network IDs, `elements` instead lists the child N##### networks that compose it (`genes`/`pathways` are empty for that ID family).",
     "parameter": {
       "type": "object",
       "properties": {
@@ -60,8 +60,12 @@
       "properties": {
         "network_id": {"type": "string"},
         "name": {"type": ["string", "null"]},
+        "type": {"type": ["string", "null"], "description": "KEGG network TYPE, e.g. 'Reference' or 'Variant'; tells which network family the id belongs to."},
         "definition": {"type": ["string", "null"]},
         "expanded": {"type": ["string", "null"]},
+        "references": {"type": "array", "description": "Literature REFERENCE lines for the network.", "items": {"type": "string"}},
+        "raw_fields": {"type": "object", "description": "Every top-level KEGG flat-file section mapped to its content lines, so no section can be silently dropped.", "additionalProperties": {"type": "array", "items": {"type": "string"}}},
+        "raw_data": {"type": "string", "description": "The unparsed KEGG flat-file record."},
         "classes": {"type": "array", "items": {"type": "string"}},
         "diseases": {"type": "array", "items": {"type": "string"}},
         "drugs": {"type": "array", "items": {"type": "string"}},
@@ -138,7 +142,7 @@
   {
     "name": "KEGG_get_variant",
     "type": "KEGGExtTool",
-    "description": "Get detailed KEGG variant information including gene name, mutation type (gain/loss of function), specific mutations with ClinVar/dbSNP/COSMIC cross-references, associated signaling networks, diseases, and targeted drugs. Example: hsa_var:673v1 (BRAF) returns V600E and V600K mutations with ClinVar:13961, dbSNP:rs113488022, COSM:476, linked to melanoma and thyroid cancer, targeted by dabrafenib and encorafenib.",
+    "description": "Get detailed KEGG variant information including gene name, mutation type (gain/loss of function), specific mutations with ClinVar/dbSNP/COSMIC (incl. COSMIC Fusion and OMIM variant) cross-references, associated signaling networks, diseases, targeted drugs, and references. Example: hsa_var:673v1 (BRAF) returns V600E and V600K mutations with ClinVar:13961, dbSNP:rs113488022, COSM:476, linked to melanoma and thyroid cancer, targeted by dabrafenib and encorafenib.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -168,13 +172,18 @@
               "mutation": {"type": "string"},
               "clinvar": {"type": "array", "items": {"type": "string"}},
               "dbsnp": {"type": "array", "items": {"type": "string"}},
-              "cosmic": {"type": "array", "items": {"type": "string"}}
+              "cosmic": {"type": "array", "items": {"type": "string"}},
+              "cosmic_fusion": {"type": "array", "description": "COSMIC Fusion (COSF) identifiers.", "items": {"type": "string"}},
+              "omim_variant": {"type": "array", "description": "OMIM allelic variant (OmimVar) identifiers.", "items": {"type": "string"}}
             }
           }
         },
         "networks": {"type": "array", "items": {"type": "string"}},
         "diseases": {"type": "array", "items": {"type": "string"}},
-        "drugs": {"type": "array", "items": {"type": "string"}}
+        "drugs": {"type": "array", "items": {"type": "string"}},
+        "references": {"type": "array", "description": "Literature REFERENCE lines for the variant.", "items": {"type": "string"}},
+        "raw_fields": {"type": "object", "description": "Every top-level KEGG flat-file section mapped to its content lines, so no section can be silently dropped.", "additionalProperties": {"type": "array", "items": {"type": "string"}}},
+        "raw_data": {"type": "string", "description": "The unparsed KEGG flat-file record."}
       }
     },
     "test_examples": [
