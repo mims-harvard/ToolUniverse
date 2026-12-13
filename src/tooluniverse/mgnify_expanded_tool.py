@@ -119,6 +119,13 @@ class MGnifyExpandedTool(BaseTool):
         data = raw.get("data", {})
         attrs = data.get("attributes", {})
 
+        # The single-genome record was thinner than a row of
+        # MGnify_search_genomes over the same /genomes attributes: the search
+        # handler (see _genome_search) already carried busco_completeness,
+        # rna_5s, the NCBI cross-accession, the ENA study accession, the
+        # create/update timestamps and num_genomes_total, and this detail
+        # handler -- the tool whose record IS the genome -- dropped them.
+        # Carry the full attribute set the /genomes/{id} record answers.
         result = {
             "genome_id": data.get("id"),
             "accession": attrs.get("accession"),
@@ -130,19 +137,39 @@ class MGnifyExpandedTool(BaseTool):
             "gc_content": attrs.get("gc-content"),
             "completeness": attrs.get("completeness"),
             "contamination": attrs.get("contamination"),
+            "busco_completeness": attrs.get("busco-completeness"),
             "num_proteins": attrs.get("num-proteins"),
+            # MIMAG quality criteria: a "high-quality" MAG needs the 5S, 16S
+            # and 23S rRNAs and at least 18 tRNAs. rna_5s completed the set;
+            # the eukaryotic 5.8S/18S/28S and non-coding RNA counts round it out.
+            "rna_5s": attrs.get("rna-5s"),
             "rna_16s": attrs.get("rna-16s"),
             "rna_23s": attrs.get("rna-23s"),
+            "rna_5_8s": attrs.get("rna-5-8s"),
+            "rna_18s": attrs.get("rna-18s"),
+            "rna_28s": attrs.get("rna-28s"),
+            "nc_rnas": attrs.get("nc-rnas"),
             "trnas": attrs.get("trnas"),
             "geographic_origin": attrs.get("geographic-origin"),
             "geographic_range": attrs.get("geographic-range"),
+            # Where the genome is accessioned elsewhere. A MAG with no ENA or
+            # NCBI/IMG/PATRIC accession cannot be fetched from anywhere else.
             "ena_genome_accession": attrs.get("ena-genome-accession"),
             "ena_sample_accession": attrs.get("ena-sample-accession"),
+            "ena_study_accession": attrs.get("ena-study-accession"),
+            "ncbi_genome_accession": attrs.get("ncbi-genome-accession"),
+            "ncbi_sample_accession": attrs.get("ncbi-sample-accession"),
+            "ncbi_study_accession": attrs.get("ncbi-study-accession"),
+            "img_genome_accession": attrs.get("img-genome-accession"),
+            "patric_genome_accession": attrs.get("patric-genome-accession"),
             "pangenome_size": attrs.get("pangenome-size"),
             "pangenome_core_size": attrs.get("pangenome-core-size"),
             "pangenome_accessory_size": attrs.get("pangenome-accessory-size"),
+            "num_genomes_total": attrs.get("num-genomes-total"),
             "eggnog_coverage": attrs.get("eggnog-coverage"),
             "ipr_coverage": attrs.get("ipr-coverage"),
+            "first_created": attrs.get("first-created"),
+            "last_update": attrs.get("last-update"),
         }
 
         return {
@@ -372,7 +399,15 @@ class MGnifyExpandedTool(BaseTool):
             "study_name": attrs.get("study-name"),
             "study_abstract": attrs.get("study-abstract"),
             "bioproject": attrs.get("bioproject"),
+            # The ENA/SRA secondary study accession (e.g. 'ERP104174'): the
+            # join key back to the raw sequencing study in ENA/SRA, which the
+            # study record always carries and this detail handler dropped.
+            "secondary_accession": attrs.get("secondary-accession"),
             "centre_name": attrs.get("centre-name"),
+            # SUBMITTED vs HARVESTED -- whether MGnify took the study from a
+            # submitter or imported it -- and when it was publicly released.
+            "data_origination": attrs.get("data-origination"),
+            "public_release_date": attrs.get("public-release-date"),
             "is_public": (not is_private) if is_private is not None else None,
             "last_update": attrs.get("last-update"),
             "samples_count": attrs.get("samples-count"),
@@ -524,6 +559,7 @@ class MGnifyExpandedTool(BaseTool):
             attrs = item.get("attributes", {})
             fmt = attrs.get("file-format") or {}
             desc = attrs.get("description") or {}
+            checksum = attrs.get("file-checksum") or {}
             results.append(
                 {
                     "file_id": item.get("id"),
@@ -537,6 +573,12 @@ class MGnifyExpandedTool(BaseTool):
                     "description": desc.get("description"),
                     "file_format": fmt.get("name"),
                     "compression": fmt.get("compression"),
+                    # The file's checksum and algorithm, so a download can be
+                    # verified for integrity. Carried beside the URL the caller
+                    # fetches; MGnify nests them under `file-checksum`.
+                    "file_checksum": checksum.get("checksum") or None,
+                    "checksum_algorithm": checksum.get("checksum-algorithm")
+                    or None,
                     "group_type": attrs.get("group-type"),
                     "download_url": (item.get("links") or {}).get("self"),
                 }
