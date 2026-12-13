@@ -125,8 +125,16 @@ class TheraSAbDabTool(BaseTool):
         records = []
         seen = set()
         for href in href_pattern.findall(response.text):
-            # The HTML escapes '&' as '&amp;'; restore before parsing.
-            query = urlparse(href.replace("&amp;", "&")).query
+            # The HTML escapes param separators as '&amp;' AND literal
+            # characters inside values as numeric entities, e.g. an
+            # apostrophe in "Bispecific (VH-VK-VH'-VL Homodimer)" is
+            # '&#39;'. A plain .replace("&amp;", "&") left '&#39;' in place,
+            # so parse_qs split the query at its '&' and silently dropped
+            # every field after it (target, status, VH/VL sequences) for the
+            # 18 records whose values carry such entities. html.unescape
+            # resolves '&amp;' to the real separator and '&#39;' to a literal
+            # apostrophe in one pass, before the query is split.
+            query = urlparse(html_lib.unescape(href)).query
             params = parse_qs(query, keep_blank_values=True)
 
             def get(key):
@@ -275,21 +283,21 @@ class TheraSAbDabTool(BaseTool):
         return therapeutics
 
     def _load_all_therapeutics(self) -> List[Dict[str, Any]]:
-        """Load all therapeutics from Thera-SAbDab (with caching)."""
-        if TheraSAbDabTool._therapeutics_cache is not None:
-            return TheraSAbDabTool._therapeutics_cache
+        """Load all therapeutics from Thera-SAbDab.
 
-        # Query the "all therapeutics" endpoint
-        url = f"{THERASABDAB_BASE_URL}/search/"
-        params = {"all": "true"}
-
-        response = requests.get(url, params=params, timeout=self.timeout)
-        response.raise_for_status()
-
-        therapeutics = self._parse_search_results(response.text)
-        TheraSAbDabTool._therapeutics_cache = therapeutics
-
-        return therapeutics
+        The ``?all=true`` page embeds the full curated record (isotype, VH/VL
+        sequences, PDB structural coverage, companies, approved/active/
+        discontinued conditions, development technology, notes) in each
+        therapeutic's detail href. The visible table parsed by
+        ``_parse_search_results`` exposes only six columns, so the search,
+        target and summary operations used to drop ~15 fields that the same
+        single fetch already carried. Read the rich records instead so every
+        operation surfaces what Thera-SAbDab -- a sequence/structure database --
+        actually holds. The six columns the thin parser used keep the same keys
+        and values, so filtering and the by_format/by_phase summaries are
+        unchanged.
+        """
+        return self._load_all_sequences()
 
     def _search_therapeutics(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """
