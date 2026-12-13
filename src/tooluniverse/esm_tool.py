@@ -258,6 +258,12 @@ class ESMTool(BaseTool):
                 "sequence_length": len(sequence),
                 "pTM_score": ptm,
                 "plddt_per_residue": plddt,
+                # The description promises "backbone atom coordinates" and the
+                # tool is meant for structure-guided design, which the shape
+                # triple alone -- derivable from the sequence length -- cannot
+                # support. Return the predicted structure the model produced,
+                # not merely its dimensions.
+                "coordinates": coordinates,
                 "coordinates_shape": (
                     [len(coordinates), len(coordinates[0]), len(coordinates[0][0])]
                     if coordinates is not None
