@@ -1,7 +1,7 @@
 """
 IMPC_get_gene_summary
 
-Get mouse gene summary from IMPC including phenotyping status, viability, ortholog info, and MP/H...
+Get mouse gene summary from IMPC including phenotyping status, viability, ortholog info, and the ...
 """
 
 from typing import Any, Optional, Callable
@@ -17,7 +17,7 @@ def IMPC_get_gene_summary(
     validate: bool = True,
 ) -> Optional[dict[str, Any]]:
     """
-    Get mouse gene summary from IMPC including phenotyping status, viability, ortholog info, and MP/H...
+    Get mouse gene summary from IMPC including phenotyping status, viability, ortholog info, and the ...
 
     Parameters
     ----------

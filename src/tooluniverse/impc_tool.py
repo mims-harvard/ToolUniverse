@@ -185,7 +185,15 @@ class IMPCTool(BaseTool):
             "mp_term_synonym,top_level_mp_id,top_level_mp_term,"
             "hp_id,hp_term,disease_id,disease_term,disease_source,"
             "human_curated,mouse_curated,mgi_predicted,impc_predicted,"
-            "has_qc,legacy_phenotype_status"
+            "has_qc,legacy_phenotype_status,phenotyping_data_available,"
+            # The 'gene' core carries the phenotype-system summary under
+            # significant_top_level_mp_terms / not_significant_top_level_mp_terms,
+            # NOT under top_level_mp_term/mp_term (which it does not send at
+            # all). Requesting only the old names returned an empty
+            # top_level_mp_terms on every call -- Nxn (MGI:109331) has
+            # significant vision/eye, muscle and nervous-system phenotypes in
+            # the core while top_level_mp_terms read [].
+            "significant_top_level_mp_terms,not_significant_top_level_mp_terms"
         )
 
         result = self._solr_query(core="gene", query=query, rows=5, fields=fields)
@@ -205,6 +213,15 @@ class IMPCTool(BaseTool):
             }
 
         gene_data = docs[0]
+
+        # The phenotype-system summary the 'gene' core actually carries. These
+        # replace the always-empty top_level_mp_term read: significant lists the
+        # top-level MP systems in which the knockout has a significant call,
+        # not_significant the systems tested without one.
+        significant_systems = gene_data.get("significant_top_level_mp_terms") or []
+        not_significant_systems = (
+            gene_data.get("not_significant_top_level_mp_terms") or []
+        )
 
         # The 'gene' core's phenotype-summary fields (imits_phenotype_complete,
         # mp_id, ...) are inconsistently populated -- confirmed live that App
@@ -247,6 +264,7 @@ class IMPCTool(BaseTool):
                 "production_centre": gene_data.get("production_centre"),
                 "has_phenotype_data": has_real_phenotype_calls
                 or gene_data.get("imits_phenotype_complete") == "1"
+                or bool(significant_systems)
                 or bool(gene_data.get("mp_id")),
                 # The alleles IMPC phenotyped. A gene summary that reports a
                 # phenotype status and not which allele produced it cannot be
@@ -256,9 +274,22 @@ class IMPCTool(BaseTool):
                 "es_cell_status": gene_data.get("es_cell_status"),
                 "mouse_status": gene_data.get("mouse_status"),
                 "assignment_status": gene_data.get("assignment_status"),
+                # The top-level MP phenotype systems the 'gene' core carries.
+                # top_level_mp_terms mirrors significant_top_level_mp_terms (the
+                # systems with a significant call) so existing callers keep a
+                # populated field; the significant / not_significant lists are
+                # surfaced explicitly beside it.
+                "top_level_mp_terms": significant_systems
+                or gene_data.get("top_level_mp_term", []),
+                "significant_top_level_mp_terms": significant_systems,
+                "not_significant_top_level_mp_terms": not_significant_systems,
+                # Per-term MP/HP annotations and disease associations are not in
+                # the 'gene' core (it answers only the system-level summary
+                # above); these read the core's keys for forward-compatibility
+                # and are empty today. Use IMPC_get_phenotypes_by_gene for the
+                # per-term MP calls and IMPC_get_gene_phenotype_hits for stats.
                 "mp_terms": gene_data.get("mp_term", []),
                 "mp_ids": gene_data.get("mp_id", []),
-                "top_level_mp_terms": gene_data.get("top_level_mp_term", []),
                 "hp_terms": gene_data.get("hp_term", []),
                 "disease_associations": [
                     {"disease_id": did, "disease_term": dt}
@@ -269,6 +300,7 @@ class IMPCTool(BaseTool):
                 ]
                 if gene_data.get("disease_id")
                 else [],
+                "phenotype_detail_tool": "IMPC_get_phenotypes_by_gene",
             },
             "source": "IMPC (International Mouse Phenotyping Consortium)",
         }
