@@ -2,7 +2,7 @@
   {
     "name": "SciCrunch_resolve_rrid",
     "type": "SciCrunchRRIDTool",
-    "description": "Resolve any Research Resource Identifier (RRID) via SciCrunch's registry: software/tools (SCR_ prefix), cell lines, model organisms, and plasmids, plus a general fallback for any other RRID. Example: rrid='SCR_002526' (Stereo Investigator software) returns its name, description, and proper citation. For antibody RRIDs (AB_ prefix), AntibodyRegistry_resolve_rrid gives richer antibody-specific fields (target, clonality, host organism).",
+    "description": "Resolve any Research Resource Identifier (RRID) via SciCrunch's registry: software/tools (SCR_ prefix), cell lines, model organisms, and plasmids, plus a general fallback for any other RRID. Example: rrid='SCR_002526' (Stereo Investigator software) returns its name, description, categories, cross-reference identifiers (alternate_identifiers), availability/licence, landing-page URLs, and proper citation. For antibody RRIDs (AB_ prefix), AntibodyRegistry_resolve_rrid gives richer antibody-specific fields (target, clonality, host organism).",
     "fields": {
       "operation": "resolve_rrid"
     },
@@ -30,10 +30,13 @@
             "name": {"type": ["string", "null"]},
             "description": {"type": ["string", "null"]},
             "categories": {"type": "array", "items": {"type": "string"}},
+            "alternate_identifiers": {"type": "array", "items": {"type": "string"}, "description": "Cross-reference identifiers SciCrunch maps this RRID to (Cellosaurus/BTO/CLO/EFO ids for a cell line, repository stock ids for an organism, merged/duplicate RRIDs for a tool)."},
+            "availability": {"type": "array", "items": {"type": "string"}, "description": "Obtainability/licence keywords, e.g. 'Available', 'Restricted'."},
             "keywords": {"type": "array", "items": {"type": "string"}},
             "synonyms": {"type": "array", "items": {"type": "string"}},
             "proper_citation": {"type": ["string", "null"]},
-            "landing_page_urls": {"type": "array", "items": {"type": "string"}}
+            "landing_page_urls": {"type": "array", "items": {"type": "string"}},
+            "alternate_landing_page_urls": {"type": "array", "items": {"type": "string"}, "description": "Mirror/alternate landing pages beside the primary homepage."}
           }
         },
         {
