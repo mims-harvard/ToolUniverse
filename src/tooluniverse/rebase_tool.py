@@ -4,7 +4,8 @@ REBASE restriction enzyme database tool for ToolUniverse.
 
 REBASE (New England Biolabs) is the reference catalogue of restriction
 enzymes and their recognition sequences: ~6,000 enzymes with cleavage
-positions, source organisms, isoschizomers, and commercial availability.
+positions, source organisms, isoschizomers, commercial availability, and the
+literature references that characterized each enzyme.
 
 ToolUniverse already computes with restriction enzymes -- DNA_find_restriction_sites,
 DNA_virtual_digest and DNA_golden_gate_design -- but those work from a curated
@@ -53,13 +54,48 @@ def _site_to_regex(site: str) -> Optional[str]:
     return "".join(_IUPAC[c] for c in cleaned)
 
 
+def _parse_references(text: str) -> Dict[str, str]:
+    """Parse the numbered citation list at the tail of the allenz flat file.
+
+    Each enzyme's field <8> is a comma-separated list of reference numbers; the
+    citations themselves are listed once, after all enzyme blocks, as
+    ``<n>.  <citation>`` with the number right-justified (so a leading-space
+    tolerant match is required). Returns ``{reference_number: citation}``.
+    """
+    refs: Dict[str, str] = {}
+    for line in text.splitlines():
+        if line.startswith("<"):
+            continue
+        match = re.match(r"^\s*(\d+)\.\s+(.+)$", line)
+        if match:
+            refs[match.group(1)] = match.group(2).strip()
+    return refs
+
+
+def _resolve_references(raw: str, references: Dict[str, str]) -> List[Dict[str, Any]]:
+    """Expand a field <8> string ('63,891,1012') into resolved citations.
+
+    ``citation`` is the literature reference from the same file, or None when a
+    reference number has no entry in the list.
+    """
+    resolved: List[Dict[str, Any]] = []
+    for token in (raw or "").split(","):
+        ref_id = token.strip()
+        if not ref_id:
+            continue
+        resolved.append({"ref_id": ref_id, "citation": references.get(ref_id)})
+    return resolved
+
+
 def _parse_allenz(text: str) -> List[Dict[str, Any]]:
     """Parse the REBASE allenz flat file into enzyme records.
 
     Records are blocks of <n>-tagged lines: 1 name, 2 prototype,
     3 microorganism, 4 source, 5 recognition sequence, 6 methylation,
-    7 commercial suppliers, 8 references.
+    7 commercial suppliers, 8 references. Field 8 holds reference numbers that
+    index the citation list at the tail of the same file.
     """
+    references = _parse_references(text)
     enzymes: List[Dict[str, Any]] = []
     current: Dict[str, str] = {}
     for line in text.splitlines():
@@ -69,7 +105,7 @@ def _parse_allenz(text: str) -> List[Dict[str, Any]]:
         field, value = match.group(1), match.group(2).strip()
         if field == "1":
             if current.get("name"):
-                enzymes.append(_finalize(current))
+                enzymes.append(_finalize(current, references))
             current = {"name": value}
         elif field == "2":
             current["prototype"] = value
@@ -83,12 +119,14 @@ def _parse_allenz(text: str) -> List[Dict[str, Any]]:
             current["methylation"] = value
         elif field == "7":
             current["suppliers"] = value
+        elif field == "8":
+            current["references"] = value
     if current.get("name"):
-        enzymes.append(_finalize(current))
+        enzymes.append(_finalize(current, references))
     return enzymes
 
 
-def _finalize(record: Dict[str, str]) -> Dict[str, Any]:
+def _finalize(record: Dict[str, str], references: Dict[str, str]) -> Dict[str, Any]:
     """Normalize one parsed block into the shape the tool returns."""
     site = record.get("site", "")
     return {
@@ -101,6 +139,7 @@ def _finalize(record: Dict[str, str]) -> Dict[str, Any]:
         "methylation": record.get("methylation") or None,
         "commercially_available": bool(record.get("suppliers")),
         "supplier_codes": record.get("suppliers") or None,
+        "references": _resolve_references(record.get("references", ""), references),
     }
 
 

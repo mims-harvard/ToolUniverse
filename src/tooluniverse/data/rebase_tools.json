@@ -2,7 +2,7 @@
   {
     "name": "REBASE_get_enzyme",
     "type": "REBASETool",
-    "description": "Look up a restriction enzyme in REBASE, the reference catalogue of ~6,000 enzymes from New England Biolabs. Returns the recognition sequence with its cut point, whether the cut leaves blunt or sticky ends, the source organism, methylation sensitivity, commercial availability, and isoschizomers. Example: name='EcoRI' returns G^AATTC. The DNA_find_restriction_sites and DNA_virtual_digest calculators work from 25 curated enzymes; use this to look up anything outside that set.",
+    "description": "Look up a restriction enzyme in REBASE, the reference catalogue of ~6,000 enzymes from New England Biolabs. Returns the recognition sequence with its cut point, whether the cut leaves blunt or sticky ends, the source organism, methylation sensitivity, commercial availability, isoschizomers, and the literature references that characterized the enzyme. Example: name='EcoRI' returns G^AATTC. The DNA_find_restriction_sites and DNA_virtual_digest calculators work from 25 curated enzymes; use this to look up anything outside that set.",
     "fields": {
       "operation": "get_enzyme"
     },
@@ -74,6 +74,26 @@
                 "null"
               ],
               "description": "REBASE single-letter supplier codes"
+            },
+            "references": {
+              "type": "array",
+              "description": "Literature references that characterized the enzyme, from REBASE's own citation list in the same file",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "ref_id": {
+                    "type": "string",
+                    "description": "REBASE reference number"
+                  },
+                  "citation": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Citation text, or null when the reference number has no entry"
+                  }
+                }
+              }
             },
             "isoschizomer_count": {
               "type": "integer",
@@ -222,6 +242,26 @@
                 ],
                 "description": "REBASE single-letter supplier codes"
               },
+              "references": {
+                "type": "array",
+                "description": "Literature references that characterized the enzyme, from REBASE's own citation list in the same file",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "ref_id": {
+                      "type": "string",
+                      "description": "REBASE reference number"
+                    },
+                    "citation": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Citation text, or null when the reference number has no entry"
+                    }
+                  }
+                }
+              },
               "cut_site_count": {
                 "type": [
                   "integer",
@@ -339,6 +379,26 @@
                   "null"
                 ],
                 "description": "REBASE single-letter supplier codes"
+              },
+              "references": {
+                "type": "array",
+                "description": "Literature references that characterized the enzyme, from REBASE's own citation list in the same file",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "ref_id": {
+                      "type": "string",
+                      "description": "REBASE reference number"
+                    },
+                    "citation": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Citation text, or null when the reference number has no entry"
+                    }
+                  }
+                }
               }
             }
           }
