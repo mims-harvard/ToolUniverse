@@ -618,7 +618,7 @@
   "EnsemblVEP_annotate_rsid": "5d1c760ec861963d40a3f967a6e3eaa1",
   "EnsemblVEP_variant_recoder": "124cdca5ffefb5f915d172d5f995262d",
   "EnsemblVar_get_population_frequencies": "fe75f2b5aec42d2a77780cd4db1692ac",
-  "EnsemblVar_get_variant_consequences": "881656772791236617565a3ef31f57fe",
+  "EnsemblVar_get_variant_consequences": "19b3313c40175b5a96f5b56207c58c4e",
   "Ensembl_get_assembly_info": "25e6a042903bf4724b81613f95a3cc65",
   "Ensembl_get_cross_references": "f60b20d6f5c1bb45ca9a246ecacfd400",
   "Ensembl_get_gene_overlapping_features": "0fc51df8b3f480d2b7f92b3bf283565d",
