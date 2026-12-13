@@ -147,6 +147,118 @@
                 "type": "string"
               },
               "description": "Regions the species has been found in, e.g. ['North America', 'Europe']. Broader than geographic_origin, which is this genome's own provenance."
+            },
+            "busco_completeness": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "BUSCO completeness percentage, a second completeness estimate beside CheckM's `completeness`."
+            },
+            "rna_5s": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Percent coverage of the 5S rRNA gene. With 16S/23S this completes the MIMAG rRNA criteria for a high-quality MAG."
+            },
+            "rna_5_8s": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Percent coverage of the 5.8S rRNA gene (eukaryotic)."
+            },
+            "rna_18s": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Percent coverage of the 18S rRNA gene (eukaryotic)."
+            },
+            "rna_28s": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Percent coverage of the 28S rRNA gene (eukaryotic)."
+            },
+            "nc_rnas": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Number of non-coding RNAs detected, e.g. 63."
+            },
+            "ena_genome_accession": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "ENA accession for the assembled genome, if deposited there."
+            },
+            "ena_study_accession": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "ENA study the genome belongs to, e.g. 'ERP105624'."
+            },
+            "ncbi_genome_accession": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "NCBI assembly accession for the genome, if cross-referenced."
+            },
+            "ncbi_sample_accession": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "NCBI BioSample accession, if cross-referenced."
+            },
+            "ncbi_study_accession": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "NCBI BioProject/study accession, if cross-referenced."
+            },
+            "img_genome_accession": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "JGI IMG genome accession, if cross-referenced."
+            },
+            "patric_genome_accession": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "PATRIC/BV-BRC genome accession, if cross-referenced."
+            },
+            "num_genomes_total": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Number of genomes in this species cluster, e.g. 4."
+            },
+            "first_created": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "When MGnify first created the genome record, ISO 8601."
+            },
+            "last_update": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "When MGnify last updated the genome record, ISO 8601."
             }
           },
           "not": {
@@ -533,6 +645,27 @@
                 "null"
               ],
               "description": "When MGnify last changed the study, ISO 8601."
+            },
+            "secondary_accession": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "ENA/SRA secondary study accession, e.g. 'ERP104174'. The join key back to the raw sequencing study."
+            },
+            "data_origination": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "How MGnify obtained the study: 'SUBMITTED' or 'HARVESTED'."
+            },
+            "public_release_date": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "When the study was publicly released, ISO 8601 (null if not set)."
             }
           },
           "not": {
@@ -1114,6 +1247,20 @@
                   "string",
                   "null"
                 ]
+              },
+              "file_checksum": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Checksum of the download file, to verify its integrity after fetching download_url."
+              },
+              "checksum_algorithm": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Algorithm used for file_checksum, e.g. 'md5'."
               }
             }
           }
