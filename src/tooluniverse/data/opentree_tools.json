@@ -51,9 +51,20 @@
                 ],
                 "description": "Open Tree Taxonomy identifier"
               },
+              "rank": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Taxonomic rank of the matched taxon (e.g. species, genus)"
+              },
               "is_synonym": {
                 "type": "boolean",
                 "description": "Whether matched name is a synonym"
+              },
+              "is_approximate_match": {
+                "type": "boolean",
+                "description": "Whether the match is a fuzzy/approximate (e.g. misspelled) match rather than exact"
               },
               "score": {
                 "type": "number",
@@ -65,6 +76,10 @@
                   "null"
                 ],
                 "description": "Nomenclature code (ICZN, ICN, etc.)"
+              },
+              "num_matches": {
+                "type": "integer",
+                "description": "Total number of TNRS matches for this name; only the best is returned, so >1 indicates an ambiguous name whose alternatives were not surfaced"
               }
             }
           }
@@ -229,6 +244,13 @@
               ],
               "description": "Taxonomic rank of the MRCA"
             },
+            "mrca_unique_name": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Disambiguated unique name of the MRCA taxon"
+            },
             "mrca_node_id": {
               "type": [
                 "string",
@@ -242,6 +264,10 @@
                 "null"
               ],
               "description": "Number of descendant tips in the synthetic tree"
+            },
+            "mrca_is_named_node": {
+              "type": "boolean",
+              "description": "True when mrca_name is the MRCA node's own named taxon; False when the MRCA is an unnamed node and mrca_name is the nearest named ancestor instead"
             }
           },
           "not": {
@@ -303,6 +329,10 @@
                 "type": "string"
               },
               "description": "Study IDs supporting the topology"
+            },
+            "broken": {
+              "type": "object",
+              "description": "Requested OTT IDs that are broken (not monophyletic) in the synthetic tree, mapped to the surrogate node they were reattached to. Such taxa appear in the Newick at a surrogate node, not their own."
             }
           },
           "not": {
