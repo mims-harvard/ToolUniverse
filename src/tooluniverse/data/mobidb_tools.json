@@ -141,9 +141,15 @@
                     "integer",
                     "null"
                   ]
+                },
+                "content_fraction": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
                 }
               },
-              "description": "Linear interacting peptides"
+              "description": "Linear interacting peptides (LIPs) curated across all evidence sources (DisProt, DIBS, ELM, IDEAL, LMPID, MFIB, MoMAP), read from MobiDB's merged 'curated-lip-merge' set rather than DisProt alone."
             },
             "ptm_summary": {
               "type": "object",
