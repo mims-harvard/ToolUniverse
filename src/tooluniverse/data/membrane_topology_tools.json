@@ -374,6 +374,13 @@
                       "null"
                     ],
                     "description": "Experiment subtype"
+                  },
+                  "reference_pubmed": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "PubMed identifier of the article the observation is cited from (TopDB 'Ref'), e.g. '10926528'. The citation needed to verify or reference the topology assignment."
                   }
                 }
               }
