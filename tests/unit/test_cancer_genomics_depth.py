@@ -167,9 +167,12 @@ class TestCBioPortalCNA(unittest.TestCase):
                 return _make_response(genes)
             return _make_response([])
 
-        with patch.object(tool.session, "get", side_effect=fake_get), patch.object(
-            tool.session, "post", return_value=_make_response(cna_data)
-        ) as post:
+        with (
+            patch.object(tool.session, "get", side_effect=fake_get),
+            patch.object(
+                tool.session, "post", return_value=_make_response(cna_data)
+            ) as post,
+        ):
             result = tool.run(
                 {
                     "study_id": "brca_tcga_pan_can_atlas_2018",
@@ -222,6 +225,96 @@ class TestCBioPortalCNA(unittest.TestCase):
         self.assertEqual(result["status"], "error")
         self.assertIn("Entrez", result["error"])
 
+    def test_inexact_gene_match_is_disclosed_not_substituted(self):
+        """A keyword search that resolves to a *different* gene is disclosed.
+
+        cBioPortal's keyword search is a prefix search, so 'CD20' returns the
+        unrelated gene 'CD200' first. The tool must not silently return CD200's
+        copy-number calls as CD20's: it keeps the top hit (no data dropped) but
+        discloses that the match was not exact, which gene was chosen, and the
+        other candidates.
+        """
+        tool = _cbio_tool()
+
+        profiles = [
+            {
+                "molecularProfileId": "brca_tcga_pan_can_atlas_2018_gistic",
+                "molecularAlterationType": "COPY_NUMBER_ALTERATION",
+                "datatype": "DISCRETE",
+            }
+        ]
+        keyword_hits = [
+            {"entrezGeneId": 4345, "hugoGeneSymbol": "CD200"},
+            {"entrezGeneId": 914, "hugoGeneSymbol": "CD2"},
+        ]
+        cna_data = [{"sampleId": "S1", "entrezGeneId": 4345, "alteration": 2}]
+
+        def fake_get(url, timeout=None):
+            if "molecular-profiles" in url:
+                return _make_response(profiles)
+            # Exact /genes/{id} lookup: CD20 is not an exact symbol -> 404.
+            if "/genes/CD20" in url:
+                return _make_response({"message": "Gene not found"}, status_code=404)
+            # Keyword search returns CD200 (a different gene) first.
+            if "keyword=CD20" in url:
+                return _make_response(keyword_hits)
+            return _make_response([])
+
+        with (
+            patch.object(tool.session, "get", side_effect=fake_get),
+            patch.object(tool.session, "post", return_value=_make_response(cna_data)),
+        ):
+            result = tool.run(
+                {
+                    "study_id": "brca_tcga_pan_can_atlas_2018",
+                    "gene_list": "CD20",
+                    "alteration_type": "AMP",
+                }
+            )
+
+        # Data is not dropped: the top hit is still used.
+        self.assertEqual(result["status"], "success")
+        self.assertEqual(result["entrez_gene_ids"], [4345])
+        # But the non-exact resolution is disclosed.
+        res = result["gene_resolutions"][0]
+        self.assertEqual(res["requested"], "CD20")
+        self.assertEqual(res["resolution"], "inexact_keyword_match")
+        self.assertEqual(res["resolved_symbol"], "CD200")
+        self.assertIn("CD2", [c["hugoGeneSymbol"] for c in res["candidates"]])
+        self.assertIn("gene_resolution_note", result)
+        self.assertIn("CD200", result["gene_resolution_note"])
+
+    def test_exact_gene_uses_exact_endpoint(self):
+        """An exact symbol resolves via /genes/{id} and reports 'exact'."""
+        tool = _cbio_tool()
+        profiles = [
+            {
+                "molecularProfileId": "brca_tcga_pan_can_atlas_2018_gistic",
+                "molecularAlterationType": "COPY_NUMBER_ALTERATION",
+                "datatype": "DISCRETE",
+            }
+        ]
+        cna_data = [{"sampleId": "S1", "entrezGeneId": 2064, "alteration": 2}]
+
+        def fake_get(url, timeout=None):
+            if "molecular-profiles" in url:
+                return _make_response(profiles)
+            if "/genes/ERBB2" in url:
+                return _make_response({"entrezGeneId": 2064, "hugoGeneSymbol": "ERBB2"})
+            return _make_response([])
+
+        with (
+            patch.object(tool.session, "get", side_effect=fake_get),
+            patch.object(tool.session, "post", return_value=_make_response(cna_data)),
+        ):
+            result = tool.run(
+                {"study_id": "brca_tcga_pan_can_atlas_2018", "gene_list": "ERBB2"}
+            )
+        self.assertEqual(result["status"], "success")
+        self.assertEqual(result["entrez_gene_ids"], [2064])
+        self.assertEqual(result["gene_resolutions"][0]["resolution"], "exact")
+        self.assertNotIn("gene_resolution_note", result)
+
     def test_missing_study_returns_error(self):
         """A missing study_id yields a structured error."""
         tool = _cbio_tool()
@@ -232,7 +325,9 @@ class TestCBioPortalCNA(unittest.TestCase):
     def test_http_failure_returns_error_not_raise(self):
         """An HTTP failure is caught and returned as a structured error."""
         tool = _cbio_tool()
-        with patch.object(tool.session, "get", side_effect=RuntimeError("network down")):
+        with patch.object(
+            tool.session, "get", side_effect=RuntimeError("network down")
+        ):
             result = tool.run(
                 {"study_id": "brca_tcga_pan_can_atlas_2018", "gene_list": "ERBB2"}
             )
