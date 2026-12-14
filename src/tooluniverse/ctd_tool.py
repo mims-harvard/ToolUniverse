@@ -390,14 +390,18 @@ class CTDTool(BaseTool):
         if isinstance(page_args, dict):
             return page_args
         limit, offset = page_args
-        mondo_id, disease_label = self._resolve_disease(term)
+        mondo_id, disease_label, resolve_note = self._resolve_disease(term)
         if not mondo_id:
             return {
                 "status": "error",
                 "error": f"'{term}' could not be resolved to a disease known to CTD/MONDO.",
                 "metadata": metadata,
             }
-        metadata["resolved_disease"] = {"mondo_id": mondo_id, "label": disease_label}
+        resolved_disease = {"mondo_id": mondo_id, "label": disease_label}
+        if resolve_note:
+            resolved_disease["note"] = resolve_note["message"]
+            resolved_disease["other_candidates"] = resolve_note["candidates"]
+        metadata["resolved_disease"] = resolved_disease
         resp = requests.get(
             f"{MYDISEASE_BASE}/disease/{mondo_id}",
             params={"fields": "ctd.chemical_related_to_disease"},
@@ -413,8 +417,26 @@ class CTDTool(BaseTool):
         _add_page_metadata(metadata, total_results, len(edges), limit, offset)
         return {"status": "success", "data": edges, "metadata": metadata}
 
+    @staticmethod
+    def _mondo_label(hit: Dict[str, Any]) -> Optional[str]:
+        """Extract a MONDO label from a document whose ``mondo`` block may be a
+        dict or (for biothings-merged documents) a list of dicts."""
+        mondo = hit.get("mondo")
+        if isinstance(mondo, list):
+            mondo = mondo[0] if mondo else {}
+        return (mondo or {}).get("label")
+
     def _resolve_disease(self, term: str) -> tuple:
-        """Resolve a disease name, MONDO CURIE, or MeSH ID to (mondo_id, label)."""
+        """Resolve a disease name, MONDO CURIE, or MeSH ID.
+
+        Returns ``(mondo_id, label, note)``. ``note`` is ``None`` for an
+        unambiguous resolution (a CURIE, a MeSH xref, or a free-text term that
+        matches a MONDO label exactly, case-insensitively). It is a dict with a
+        ``message`` and the ranked ``candidates`` only when a free-text term has
+        NO exact MONDO label and was therefore resolved to a *different*, more
+        specific disease, so the caller can disclose which record was actually
+        used instead of silently chaining it downstream.
+        """
         prefix, value = _term_and_prefix(term)
         if _MONDO_RE.match(term):
             mondo_id = term.upper()
@@ -422,8 +444,8 @@ class CTDTool(BaseTool):
             mesh_id = value if prefix else term
             hits = self._search(f'mondo.xrefs.mesh:"{_escape(mesh_id)}"', "mondo.label")
             if not hits:
-                return None, None
-            return hits[0].get("_id"), (hits[0].get("mondo") or {}).get("label")
+                return None, None, None
+            return hits[0].get("_id"), self._mondo_label(hits[0]), None
         else:
             # Plain free-text search over the whole mydisease.info index also
             # matches DOID/OMIM/etc. documents that carry no `mondo` block at
@@ -432,10 +454,52 @@ class CTDTool(BaseTool):
             # `mondo.label` field keeps results anchored to MONDO documents,
             # which is what `/v1/disease/<id>` and the ctd cross-reference
             # both expect.
-            hits = self._search(f'mondo.label:"{_escape(term)}"', "mondo.label", size=1)
+            #
+            # `mondo.label:"X"` is an Elasticsearch phrase query, NOT an exact
+            # match: it also ranks labels that merely CONTAIN the phrase, so
+            # with size=1 a general term silently resolved to a more specific
+            # disease (confirmed live: "diabetes" -> MONDO:0015967 "monogenic
+            # diabetes"; "cell lung" -> "squamous cell lung carcinoma"). Fetch
+            # several, prefer an exact (case-insensitive) label match when one
+            # exists, and when none does, disclose the chosen record and the
+            # other candidates rather than chaining a differently-named
+            # disease's id into the downstream CTD lookup unannounced.
+            hits = self._search(f'mondo.label:"{_escape(term)}"', "mondo.label", size=25)
             if not hits:
-                return None, None
-            return hits[0].get("_id"), (hits[0].get("mondo") or {}).get("label")
+                return None, None, None
+            term_norm = term.strip().lower()
+            exact = next(
+                (
+                    h
+                    for h in hits
+                    if (self._mondo_label(h) or "").strip().lower() == term_norm
+                ),
+                None,
+            )
+            if exact is not None:
+                return exact.get("_id"), self._mondo_label(exact), None
+            candidates: List[Dict[str, Any]] = []
+            seen: set = set()
+            for h in hits:
+                cid = h.get("_id")
+                if cid and cid not in seen:
+                    seen.add(cid)
+                    candidates.append(
+                        {"mondo_id": cid, "label": self._mondo_label(h)}
+                    )
+            top = hits[0]
+            note = {
+                "message": (
+                    f"No MONDO disease is labelled exactly '{term}'. The search "
+                    f"matched '{term}' as a sub-phrase of {len(candidates)} more "
+                    "specific MONDO label(s); the top-ranked record "
+                    f"('{self._mondo_label(top)}', {top.get('_id')}) was used. "
+                    "Re-run with an exact MONDO label or CURIE to select a "
+                    "different disease."
+                ),
+                "candidates": candidates[:10],
+            }
+            return top.get("_id"), self._mondo_label(top), note
 
         resp = requests.get(
             f"{MYDISEASE_BASE}/disease/{mondo_id}",
@@ -444,10 +508,10 @@ class CTDTool(BaseTool):
             timeout=self.timeout,
         )
         if resp.status_code == 404:
-            return None, None
+            return None, None, None
         resp.raise_for_status()
         doc = resp.json()
-        return mondo_id, (doc.get("mondo") or {}).get("label")
+        return mondo_id, self._mondo_label(doc), None
 
     def _search(
         self,
