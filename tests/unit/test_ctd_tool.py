@@ -375,3 +375,78 @@ def test_ctd_missing_input_terms_returns_error():
 
     assert result["status"] == "error"
     assert "input_terms" in result["error"]
+
+
+@pytest.mark.unit
+@patch("tooluniverse.ctd_tool.requests.get")
+def test_ctd_disease_name_without_exact_mondo_label_discloses_chosen_record(mock_get):
+    """A free-text disease term that is NOT an exact MONDO label (e.g.
+    "diabetes", which the mydisease phrase query ranks under the more specific
+    "monogenic diabetes") must not silently chain a differently-named disease's
+    id into the CTD lookup. The chosen record and the other candidates are
+    disclosed so the caller can tell the chemicals belong to that record."""
+
+    mock_get.side_effect = [
+        make_query_response(
+            [
+                {"_id": "MONDO:0015967", "mondo": {"label": "monogenic diabetes"}},
+                {"_id": "MONDO:0005015", "mondo": {"label": "diabetes mellitus"}},
+            ]
+        ),
+        make_disease_response(
+            {
+                "ctd": {
+                    "chemical_related_to_disease": [{"chemical_name": "metformin"}]
+                }
+            }
+        ),
+    ]
+
+    tool = make_ctd_tool(input_type="disease", report_type="chems_curated")
+    result = tool.run({"input_terms": "diabetes"})
+
+    assert result["status"] == "success"
+    resolved = result["metadata"]["resolved_disease"]
+    assert resolved["mondo_id"] == "MONDO:0015967"
+    assert resolved["label"] == "monogenic diabetes"
+    assert "diabetes" in resolved["note"]
+    assert {"mondo_id": "MONDO:0015967", "label": "monogenic diabetes"} in resolved[
+        "other_candidates"
+    ]
+    assert {"mondo_id": "MONDO:0005015", "label": "diabetes mellitus"} in resolved[
+        "other_candidates"
+    ]
+
+
+@pytest.mark.unit
+@patch("tooluniverse.ctd_tool.requests.get")
+def test_ctd_disease_name_prefers_exact_mondo_label_over_rank(mock_get):
+    """When an exact (case-insensitive) MONDO label exists it is used even if
+    the phrase query ranks a more specific label first, and an exact match adds
+    no disambiguation note."""
+
+    mock_get.side_effect = [
+        make_query_response(
+            [
+                {"_id": "MONDO:0004784", "mondo": {"label": "allergic asthma"}},
+                {"_id": "MONDO:0004979", "mondo": {"label": "Asthma"}},
+            ]
+        ),
+        make_disease_response(
+            {
+                "ctd": {
+                    "chemical_related_to_disease": [{"chemical_name": "budesonide"}]
+                }
+            }
+        ),
+    ]
+
+    tool = make_ctd_tool(input_type="disease", report_type="chems_curated")
+    result = tool.run({"input_terms": "asthma"})
+
+    assert result["status"] == "success"
+    resolved = result["metadata"]["resolved_disease"]
+    assert resolved["mondo_id"] == "MONDO:0004979"
+    assert resolved["label"] == "Asthma"
+    assert "note" not in resolved
+    assert "other_candidates" not in resolved
