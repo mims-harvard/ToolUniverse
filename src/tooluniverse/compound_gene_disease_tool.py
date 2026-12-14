@@ -54,6 +54,7 @@ class CompoundGeneDiseaseAssociationTool(BaseTool):
 
         results_by_source: Dict[str, Any] = {}
         sources_failed: List[str] = []
+        notes: List[str] = []
 
         def _try_tool(source_name, tool_name, args):
             """Call a tool and handle errors gracefully."""
@@ -98,7 +99,7 @@ class CompoundGeneDiseaseAssociationTool(BaseTool):
         # itself has 6084 for LMNA). Resolve the gene symbol to its Ensembl
         # ID first and query its associated-diseases list instead.
         if disease:
-            r = self._opentargets_disease_genes(tu, disease, sources_failed)
+            r = self._opentargets_disease_genes(tu, disease, sources_failed, notes)
         else:
             r = self._opentargets_gene_diseases(tu, gene, sources_failed)
         results_by_source["OpenTargets"] = self._extract_genes_or_diseases(
@@ -139,7 +140,6 @@ class CompoundGeneDiseaseAssociationTool(BaseTool):
             r, "ClinVar", query_by_disease=bool(disease)
         )
 
-        notes: List[str] = []
         clinvar_failed = any(f.startswith("ClinVar:") for f in sources_failed)
         # Only the gene->disease direction has the ClinVar data-shape limitation
         # (its rows carry no disease name). In the disease->gene direction ClinVar
@@ -343,7 +343,7 @@ class CompoundGeneDiseaseAssociationTool(BaseTool):
             return {"status": "error", "error": str(e)}
 
     def _opentargets_disease_genes(
-        self, tu, disease: str, sources_failed: List[str]
+        self, tu, disease: str, sources_failed: List[str], notes: List[str]
     ) -> Dict[str, Any]:
         """Resolve a disease name to its OpenTargets EFO id, then fetch its real
         associated-targets (gene) list -- the disease-direction parallel of
@@ -353,7 +353,22 @@ class CompoundGeneDiseaseAssociationTool(BaseTool):
         disease, so without this chaining a disease-query's OpenTargets
         contribution was just the queried disease echoed back instead of its
         associated genes (the disease-direction twin of the gene-direction bug
-        already fixed by Fix-R30D-6)."""
+        already fixed by Fix-R30D-6).
+
+        `get_disease_id_description_by_name` is a fuzzy free-text search, so any
+        string comes back with a relevance-ranked hit list whose top entry is
+        often a differently-named record (diseaseName="CF" -> "cystic
+        fibrosis"; "alzheimer" -> "Alzheimer disease"; "type 2 diabetes" ->
+        "type 2 diabetes mellitus"). Taking hits[0]'s id blindly made the
+        associated-genes list that followed belong to whichever disease the
+        search ranked first, labelled under the caller's query with nothing
+        signalling the substitution -- the identity-fabrication twin of
+        Fix-R28D-2 on the gene direction. Disease names are free text, so an
+        exact-name-or-error rule (used there for gene symbols) would reject
+        ordinary queries; instead, prefer an exact (case-insensitive) name
+        match when present, and whenever the chosen record is NOT one, disclose
+        which disease was actually used -- its name and id -- plus the other
+        candidates, so the caller can verify it or re-query."""
         try:
             search = tu.run_one_function(
                 {
@@ -365,7 +380,33 @@ class CompoundGeneDiseaseAssociationTool(BaseTool):
             if not hits:
                 sources_failed.append(f"OpenTargets: no disease match for '{disease}'")
                 return {"status": "error", "error": f"No disease match for '{disease}'"}
-            efo_id = hits[0].get("id")
+            requested = disease.strip().lower()
+            exact = next(
+                (h for h in hits if (h.get("name") or "").strip().lower() == requested),
+                None,
+            )
+            chosen = exact if exact is not None else hits[0]
+            efo_id = chosen.get("id")
+            if exact is None:
+                chosen_name = chosen.get("name") or efo_id
+                others = [
+                    h.get("name")
+                    for h in hits[1:6]
+                    if h.get("name") and h is not chosen
+                ]
+                notes.append(
+                    f"OpenTargets has no disease whose name exactly matches the "
+                    f"query '{disease}'; the associated-genes it contributed here "
+                    f"are for the closest text match it returned, '{chosen_name}' "
+                    f"({efo_id})."
+                    + (
+                        f" Other candidates OpenTargets returned: {', '.join(others)}."
+                        if others
+                        else ""
+                    )
+                    + " If that is not the disease you meant, re-query with its "
+                    "exact OpenTargets disease name."
+                )
             result = tu.run_one_function(
                 {
                     "name": "OpenTargets_get_associated_targets_by_disease_efoId",
