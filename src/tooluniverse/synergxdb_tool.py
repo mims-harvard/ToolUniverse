@@ -15,7 +15,7 @@ Reference: Seo et al., NAR 2020 (PMID: 32442307)
 """
 
 import requests
-from typing import Dict, Any, Optional
+from typing import Dict, Any, List, Optional
 from .base_tool import BaseTool
 from .tool_registry import register_tool
 
@@ -188,10 +188,29 @@ class SYNERGxDBTool(BaseTool):
         "5 fluorouracil": "fluorouracil",
     }
 
-    def _resolve_drug_id_by_name(self, name: str) -> Optional[int]:
-        """Resolve a drug name to SYNERGxDB integer drug ID via client-side name matching.
+    @staticmethod
+    def _drug_id(drug: Dict[str, Any]) -> Any:
+        return drug.get("idDrug") or drug.get("drug_id") or drug.get("id")
 
-        Returns the first matching drug ID, or None if not found.
+    @staticmethod
+    def _drug_display_name(drug: Dict[str, Any]) -> str:
+        return str(drug.get("drug_name", drug.get("name", "")))
+
+    def _resolve_drug(self, name: str) -> Optional[Dict[str, Any]]:
+        """Resolve a drug name to a SYNERGxDB drug, with provenance.
+
+        Returns a dict with ``id`` (the SYNERGxDB integer drug ID), ``matched_name``
+        (the drug name SYNERGxDB actually stores), ``match_type`` ("exact",
+        "synonym", or "substring"), and, for a non-exact ("substring") match,
+        ``other_candidates`` -- the other drugs whose stored name also contained
+        the query. ``None`` when nothing matched.
+
+        The substring pass is a loose fallback: a query like "platin" contains no
+        exact SYNERGxDB drug name but is a substring of Carboplatin,
+        Diamminedichloroplatinum (cisplatin) and Oxaliplatin. Picking the first by
+        list order and feeding its ID into a synergy lookup would hand back one
+        arbitrary drug's data as if it were the requested one, so the caller is
+        told which drug was chosen and what else matched.
         """
         result = self._make_request("drugs/")
         if not result.get("ok"):
@@ -202,28 +221,59 @@ class SYNERGxDBTool(BaseTool):
         name_lower = name.lower().strip()
         # Feature-45A-03: check synonym mapping first (e.g., "cisplatin" → "diamminedichloroplatinum")
         effective_name = self._DRUG_SYNONYMS.get(name_lower, name_lower)
+
         # Feature-47A-02: prefer exact match over substring match to avoid "Desmethyl Erlotinib"
         # matching before "Erlotinib" when drug_name_1="erlotinib" is requested.
-        # Two-pass: pass 1 = exact, pass 2 = substring fallback.
-        for drug in drugs:
-            drug_name = str(drug.get("drug_name", drug.get("name", ""))).lower()
-            if effective_name == drug_name:
-                return drug.get("idDrug") or drug.get("drug_id") or drug.get("id")
-        for drug in drugs:
-            drug_name = str(drug.get("drug_name", drug.get("name", ""))).lower()
-            if effective_name in drug_name:
-                return drug.get("idDrug") or drug.get("drug_id") or drug.get("id")
-        # If synonym lookup failed, try original name (exact then substring)
-        if effective_name != name_lower:
+        # Try, in order: exact on the synonym-expanded name, exact on the original
+        # name, then the substring fallback. Exact matches are unambiguous and need
+        # no candidate disclosure; the substring fallback does.
+        for candidate in (effective_name, name_lower):
             for drug in drugs:
-                drug_name = str(drug.get("drug_name", drug.get("name", ""))).lower()
-                if name_lower == drug_name:
-                    return drug.get("idDrug") or drug.get("drug_id") or drug.get("id")
+                if candidate == self._drug_display_name(drug).lower():
+                    return {
+                        "id": self._drug_id(drug),
+                        "matched_name": self._drug_display_name(drug),
+                        "match_type": "synonym" if candidate != name_lower else "exact",
+                        "other_candidates": [],
+                    }
+            if effective_name == name_lower:
+                break
+
+        # Substring fallback -- collect every containment match so the arbitrary
+        # first-by-list-order pick can be disclosed alongside its alternatives.
+        substring_hits: List[Dict[str, Any]] = []
+        seen_ids = set()
+        for probe in (effective_name, name_lower):
             for drug in drugs:
-                drug_name = str(drug.get("drug_name", drug.get("name", ""))).lower()
-                if name_lower in drug_name:
-                    return drug.get("idDrug") or drug.get("drug_id") or drug.get("id")
+                if probe in self._drug_display_name(drug).lower():
+                    did = self._drug_id(drug)
+                    if did in seen_ids:
+                        continue
+                    seen_ids.add(did)
+                    substring_hits.append(
+                        {"id": did, "name": self._drug_display_name(drug)}
+                    )
+            if effective_name == name_lower:
+                break
+
+        if substring_hits:
+            chosen = substring_hits[0]
+            return {
+                "id": chosen["id"],
+                "matched_name": chosen["name"],
+                "match_type": "substring",
+                "other_candidates": substring_hits[1:],
+            }
         return None
+
+    def _resolve_drug_id_by_name(self, name: str) -> Optional[int]:
+        """Resolve a drug name to SYNERGxDB integer drug ID.
+
+        Thin wrapper over :meth:`_resolve_drug` that returns only the ID, kept for
+        backward compatibility. Returns the matching drug ID, or None if not found.
+        """
+        resolved = self._resolve_drug(name)
+        return resolved["id"] if resolved else None
 
     def _search_combos(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Search drug combination synergy scores."""
@@ -296,6 +346,11 @@ class SYNERGxDBTool(BaseTool):
 
         # Feature-43A-01/02: accept drug_name_1/drug_name_2 (and intuitive drug1/drug2 aliases)
         # that auto-resolve to integer drug IDs via the /drugs/ endpoint.
+        # name_resolutions records non-exact (substring) resolutions so the caller
+        # can tell when a loose name was collapsed to one arbitrary drug and what
+        # else matched -- otherwise the synergy data below would be returned as if
+        # it belonged to the requested name.
+        name_resolutions: List[Dict[str, Any]] = []
         for id_key, name_key in (
             ("drug_id_1", "drug_name_1"),
             ("drug_id_1", "drug1"),
@@ -304,7 +359,7 @@ class SYNERGxDBTool(BaseTool):
         ):
             name_val = arguments.get(name_key)
             if name_val and not arguments.get(id_key):
-                resolved = self._resolve_drug_id_by_name(str(name_val))
+                resolved = self._resolve_drug(str(name_val))
                 if resolved is None:
                     return {
                         "status": "error",
@@ -314,10 +369,35 @@ class SYNERGxDBTool(BaseTool):
                         "and biologics (monoclonal antibodies) are not included. "
                         "Use SYNERGxDB_list_drugs with a query to search available drugs.",
                     }
+                if resolved["match_type"] == "substring":
+                    note = {
+                        "parameter": name_key,
+                        "requested": str(name_val),
+                        "resolved_to": resolved["matched_name"],
+                        "drug_id": resolved["id"],
+                        "match_type": "substring",
+                        "message": (
+                            f"'{name_val}' is not an exact SYNERGxDB drug name; it was "
+                            f"matched as a substring to '{resolved['matched_name']}' "
+                            f"(drug ID {resolved['id']}). The synergy results below are for "
+                            f"that drug."
+                        ),
+                    }
+                    if resolved["other_candidates"]:
+                        note["other_candidates"] = resolved["other_candidates"]
+                        note["message"] += (
+                            " Other drugs also contained this substring: "
+                            + ", ".join(
+                                f"{c['name']} (ID {c['id']})"
+                                for c in resolved["other_candidates"]
+                            )
+                            + ". Pass drug_id_1/drug_id_2 explicitly to select one."
+                        )
+                    name_resolutions.append(note)
                 if id_key == "drug_id_1":
-                    drug_id_1 = resolved
+                    drug_id_1 = resolved["id"]
                 else:
-                    drug_id_2 = resolved
+                    drug_id_2 = resolved["id"]
 
         # Feature-37A-05: accept dataset as string name and convert to integer ID
         if dataset is not None and isinstance(dataset, str) and not dataset.isdigit():
@@ -603,13 +683,16 @@ class SYNERGxDBTool(BaseTool):
                     "SYNERGxDB covers cytotoxic chemotherapy combinations from 9 studies; "
                     "use SYNERGxDB_list_drugs to verify drug availability." + _bcl2_hint
                 )
-            return {
+            empty = {
                 "status": "success",
                 "data": [],
                 "count": 0,
                 "message": msg,
             }
-        return {
+            if name_resolutions:
+                empty["name_resolution"] = name_resolutions
+            return empty
+        populated = {
             "status": "success",
             "data": data,
             "count": len(data),
@@ -628,6 +711,9 @@ class SYNERGxDBTool(BaseTool):
                 else None,
             },
         }
+        if name_resolutions:
+            populated["name_resolution"] = name_resolutions
+        return populated
 
     def _get_combo_matrix(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Get dose-response matrix for a specific drug combination."""
