@@ -723,6 +723,203 @@
         }
       }
     },
+    "mcp_auto_loader_aimosti": {
+      "endpoint": "https://www.aimosti.com/mcp",
+      "tools": {
+        "check_medications": {
+          "contract": {
+            "inputSchema": {
+              "additionalProperties": false,
+              "properties": {
+                "medications": {
+                  "items": {
+                    "maxLength": 100,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "maxItems": 10,
+                  "minItems": 1,
+                  "title": "Medications",
+                  "type": "array"
+                }
+              },
+              "required": [
+                "medications"
+              ],
+              "title": "check_medicationsArguments",
+              "type": "object"
+            },
+            "name": "check_medications",
+            "outputSchema": {
+              "additionalProperties": true,
+              "title": "check_medicationsDictOutput",
+              "type": "object"
+            }
+          }
+        },
+        "get_guide": {
+          "contract": {
+            "inputSchema": {
+              "additionalProperties": false,
+              "properties": {
+                "slug": {
+                  "maxLength": 100,
+                  "minLength": 1,
+                  "title": "Slug",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slug"
+              ],
+              "title": "get_guideArguments",
+              "type": "object"
+            },
+            "name": "get_guide",
+            "outputSchema": {
+              "additionalProperties": true,
+              "title": "get_guideDictOutput",
+              "type": "object"
+            }
+          }
+        },
+        "lookup_condition": {
+          "contract": {
+            "inputSchema": {
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "maxLength": 100,
+                  "minLength": 1,
+                  "title": "Name",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name"
+              ],
+              "title": "lookup_conditionArguments",
+              "type": "object"
+            },
+            "name": "lookup_condition",
+            "outputSchema": {
+              "additionalProperties": true,
+              "title": "lookup_conditionDictOutput",
+              "type": "object"
+            }
+          }
+        },
+        "lookup_gene": {
+          "contract": {
+            "inputSchema": {
+              "additionalProperties": false,
+              "properties": {
+                "symbol": {
+                  "maxLength": 100,
+                  "minLength": 1,
+                  "title": "Symbol",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "symbol"
+              ],
+              "title": "lookup_geneArguments",
+              "type": "object"
+            },
+            "name": "lookup_gene",
+            "outputSchema": {
+              "additionalProperties": true,
+              "title": "lookup_geneDictOutput",
+              "type": "object"
+            }
+          }
+        },
+        "lookup_medication": {
+          "contract": {
+            "inputSchema": {
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "maxLength": 100,
+                  "minLength": 1,
+                  "title": "Name",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name"
+              ],
+              "title": "lookup_medicationArguments",
+              "type": "object"
+            },
+            "name": "lookup_medication",
+            "outputSchema": {
+              "additionalProperties": true,
+              "title": "lookup_medicationDictOutput",
+              "type": "object"
+            }
+          }
+        },
+        "search_guides": {
+          "contract": {
+            "inputSchema": {
+              "additionalProperties": false,
+              "properties": {
+                "query": {
+                  "maxLength": 100,
+                  "minLength": 1,
+                  "title": "Query",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "query"
+              ],
+              "title": "search_guidesArguments",
+              "type": "object"
+            },
+            "name": "search_guides",
+            "outputSchema": {
+              "additionalProperties": true,
+              "title": "search_guidesDictOutput",
+              "type": "object"
+            }
+          }
+        },
+        "what_a_dna_file_reads": {
+          "contract": {
+            "inputSchema": {
+              "additionalProperties": false,
+              "properties": {
+                "file_type": {
+                  "anyOf": [
+                    {
+                      "maxLength": 100,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "title": "File Type"
+                }
+              },
+              "title": "what_a_dna_file_readsArguments",
+              "type": "object"
+            },
+            "name": "what_a_dna_file_reads",
+            "outputSchema": {
+              "additionalProperties": true,
+              "title": "what_a_dna_file_readsDictOutput",
+              "type": "object"
+            }
+          }
+        }
+      }
+    },
     "mcp_auto_loader_deepdna": {
       "endpoint": "https://deepdna.ai/mcp",
       "tools": {

@@ -36,6 +36,18 @@
     ]
   },
   {
+    "name": "AIMOSTI_MCP_URL",
+    "requirement": "required",
+    "type": "endpoint",
+    "domain": "Genomics & Variants",
+    "register_url": "https://www.aimosti.com/developers",
+    "purpose": "Endpoint URL for the opt-in Aimosti DNA reference MCP connection.",
+    "without": "Leave blank to keep this third-party MCP connection disabled. To enable, set this to https://www.aimosti.com/mcp \u2014 the public endpoint needs no account or key.",
+    "used_by": [
+      "mcp_auto_loader_aimosti.json"
+    ]
+  },
+  {
     "name": "ALPHA_GENOME_API_KEY",
     "requirement": "required",
     "type": "api_key",

@@ -76,6 +76,10 @@ MCP_ENDPOINTS = {
         "DEEPDNA_MCP_URL",
         "https://deepdna.ai/mcp",
     ),
+    "mcp_auto_loader_aimosti": (
+        "AIMOSTI_MCP_URL",
+        "https://www.aimosti.com/mcp",
+    ),
 }
 
 
