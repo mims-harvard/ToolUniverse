@@ -42,6 +42,10 @@ async def strict_server(
         return {"value": value}
 
     @registry.remote_tool
+    def echo_nullable_integer(value: int | None = 0) -> dict:
+        return {"value": value}
+
+    @registry.remote_tool
     def echo_string(value: str) -> dict:
         return {"value": value}
 
@@ -93,6 +97,18 @@ async def test_required_any_accepts_all_json_types(
 
         result = await client.call_tool("echo_any", {"value": value})
         assert json.loads(result.content[0].text) == {"value": value}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("arguments", "expected"), [({}, 0), ({"value": None}, None), ({"value": 7}, 7)]
+)
+async def test_nullable_default_applies_only_when_omitted(
+    strict_server: SMCP, arguments: dict[str, Any], expected: int | None
+) -> None:
+    async with Client(strict_server) as client:
+        result = await client.call_tool("echo_nullable_integer", arguments)
+        assert json.loads(result.content[0].text) == {"value": expected}
 
 
 @pytest.mark.asyncio

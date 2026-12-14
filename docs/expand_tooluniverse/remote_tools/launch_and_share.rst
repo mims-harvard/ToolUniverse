@@ -23,6 +23,10 @@ Create ``my_model.py``:
 returns the original function unchanged, so ordinary unit tests can call
 ``predict(...)`` directly.
 
+To let callers disable a threshold, declare ``threshold: float | None = 0.5``.
+Omitting ``threshold`` in an MCP call uses ``0.5``. Setting ``threshold`` to JSON
+``null`` passes ``None`` to the function.
+
 Run Locally or on a LAN
 -----------------------
 
