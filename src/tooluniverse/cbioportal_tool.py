@@ -212,21 +212,132 @@ class CBioPortalRESTTool(BaseTool):
         )
         return result
 
-    def _get_gene_entrez_ids(self, gene_symbols: str) -> list[int]:
-        """Convert gene symbols to Entrez IDs"""
-        genes = [g.strip() for g in gene_symbols.split(",")]
-        entrez_ids = []
+    def _resolve_one_gene(self, gene: str) -> Dict[str, Any]:
+        """Resolve one gene token to a cBioPortal gene record (never raises).
 
-        for gene in genes:
+        Fix-SF: the old path searched ``/genes?keyword=<gene>`` and trusted the
+        first hit's ``entrezGeneId`` without checking that it was the requested
+        gene. cBioPortal's keyword search is a prefix/substring search, so a
+        request for a token that is not an exact cBioPortal symbol silently
+        resolved to a *different* gene and that gene's mutations / copy-number
+        calls were then returned as the requested gene's (confirmed live:
+        ``/genes?keyword=CD20`` returns ``CD200`` first, a different gene).
+        Resolution now prefers cBioPortal's exact ``/genes/{id}`` endpoint
+        (which matches a HUGO symbol or an Entrez id exactly). A keyword
+        fallback is kept so recognised aliases / previous symbols still
+        resolve, but a non-exact pick is disclosed -- the chosen record and the
+        other candidates -- instead of being passed off as the requested gene.
+        """
+        gene = gene.strip()
+        result: Dict[str, Any] = {
+            "requested": gene,
+            "entrez_gene_id": None,
+            "resolved_symbol": None,
+            "resolution": "not_found",
+        }
+        # 1. Exact lookup. /genes/{id} is case-sensitive and matches a HUGO
+        #    symbol or an Entrez id exactly; try the token as given and
+        #    upper-cased (cBioPortal symbols are upper-case).
+        for candidate in dict.fromkeys([gene, gene.upper()]):
+            if not candidate:
+                continue
             response = self.session.get(
-                f"{self.base_url}/genes?keyword={gene}", timeout=self.timeout
+                f"{self.base_url}/genes/{quote(candidate, safe='')}",
+                timeout=self.timeout,
             )
             if response.status_code == 200:
-                gene_data = response.json()
-                if gene_data:
-                    entrez_ids.append(gene_data[0].get("entrezGeneId"))
+                rec = response.json()
+                if isinstance(rec, dict) and rec.get("entrezGeneId") is not None:
+                    result.update(
+                        entrez_gene_id=rec.get("entrezGeneId"),
+                        resolved_symbol=rec.get("hugoGeneSymbol"),
+                        resolution="exact",
+                    )
+                    return result
+        # 2. Keyword fallback (aliases / previous symbols).
+        response = self.session.get(
+            f"{self.base_url}/genes?keyword={quote(gene, safe='')}",
+            timeout=self.timeout,
+        )
+        hits = response.json() if response.status_code == 200 else []
+        if not isinstance(hits, list):
+            hits = []
+        if not hits:
+            return result
+        # A hit whose symbol equals the request (case-insensitive) is still exact.
+        exact = next(
+            (
+                h
+                for h in hits
+                if str(h.get("hugoGeneSymbol", "")).upper() == gene.upper()
+            ),
+            None,
+        )
+        if exact is not None:
+            result.update(
+                entrez_gene_id=exact.get("entrezGeneId"),
+                resolved_symbol=exact.get("hugoGeneSymbol"),
+                resolution="exact",
+            )
+            return result
+        # Non-exact: keyword matched a different symbol. Keep the top hit so no
+        # data is dropped, but disclose the choice and the alternatives.
+        top = hits[0]
+        result.update(
+            entrez_gene_id=top.get("entrezGeneId"),
+            resolved_symbol=top.get("hugoGeneSymbol"),
+            resolution="inexact_keyword_match",
+            candidates=[
+                {
+                    "hugoGeneSymbol": h.get("hugoGeneSymbol"),
+                    "entrezGeneId": h.get("entrezGeneId"),
+                }
+                for h in hits[:10]
+            ],
+        )
+        return result
 
+    def _get_gene_entrez_ids(
+        self, gene_symbols: str, resolutions: Optional[list] = None
+    ) -> list[int]:
+        """Convert gene symbols to Entrez IDs.
+
+        When ``resolutions`` is provided it is filled with one record per
+        requested gene describing how it resolved (exact / inexact keyword
+        match / not found), so a caller can surface a non-exact match rather
+        than present another gene's data as the requested gene's.
+        """
+        entrez_ids = []
+        for gene in (g.strip() for g in gene_symbols.split(",")):
+            if not gene:
+                continue
+            resolved = self._resolve_one_gene(gene)
+            if resolutions is not None:
+                resolutions.append(resolved)
+            if resolved.get("entrez_gene_id") is not None:
+                entrez_ids.append(resolved["entrez_gene_id"])
         return entrez_ids
+
+    @staticmethod
+    def _gene_resolution_note(resolutions: list) -> Optional[str]:
+        """A caller-facing note when any gene did not resolve exactly."""
+        parts = []
+        for r in resolutions:
+            if r.get("resolution") == "inexact_keyword_match":
+                parts.append(
+                    f"'{r.get('requested')}' is not an exact cBioPortal gene "
+                    f"symbol; returned data is for '{r.get('resolved_symbol')}' "
+                    f"(Entrez {r.get('entrez_gene_id')}), the top keyword match "
+                    "-- see gene_resolutions[].candidates for alternatives."
+                )
+        missing = [
+            r.get("requested")
+            for r in resolutions
+            if r.get("resolution") == "not_found"
+        ]
+        if missing:
+            parts.append("No cBioPortal gene matched: " + ", ".join(missing) + ".")
+        return " ".join(parts) if parts else None
 
     def _resolve_molecular_profile_id(
         self,
@@ -362,13 +473,15 @@ class CBioPortalRESTTool(BaseTool):
                 ),
             }
 
-        # Resolve gene symbols -> Entrez IDs.
-        entrez_ids = self._get_gene_entrez_ids(gene_list)
+        # Resolve gene symbols -> Entrez IDs, keeping how each one resolved.
+        gene_resolutions: list = []
+        entrez_ids = self._get_gene_entrez_ids(gene_list, resolutions=gene_resolutions)
         entrez_ids = [e for e in entrez_ids if e is not None]
         if not entrez_ids:
             return {
                 "status": "error",
                 "error": f"Could not find Entrez IDs for genes: {gene_list}",
+                "gene_resolutions": gene_resolutions,
             }
 
         sample_list_id = arguments.get("sample_list_id") or f"{study_id}_all"
@@ -394,7 +507,7 @@ class CBioPortalRESTTool(BaseTool):
             label = self._ALTERATION_LABELS.get(rec.get("alteration"), "unknown")
             counts[label] = counts.get(label, 0) + 1
 
-        return {
+        result = {
             "status": "success",
             "data": data,
             "url": url,
@@ -407,9 +520,17 @@ class CBioPortalRESTTool(BaseTool):
             "molecular_profile": profile_found.get("profile"),
             "molecular_profile_resolution": profile_found.get("resolution"),
             "entrez_gene_ids": entrez_ids,
+            # Which gene each returned Entrez id came from, and whether the
+            # symbol resolved exactly or via a non-exact keyword match, so a
+            # caller is never handed one gene's CNA as another's.
+            "gene_resolutions": gene_resolutions,
             "alteration_type": event_type,
             "alteration_counts": counts,
         }
+        note = self._gene_resolution_note(gene_resolutions)
+        if note:
+            result["gene_resolution_note"] = note
+        return result
 
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         try:
@@ -476,12 +597,19 @@ class CBioPortalRESTTool(BaseTool):
                         ),
                     }
 
-                # Get gene Entrez IDs
-                entrez_ids = self._get_gene_entrez_ids(gene_list)
+                # Get gene Entrez IDs, keeping how each symbol resolved.
+                gene_resolutions: list = []
+                entrez_ids = self._get_gene_entrez_ids(
+                    gene_list, resolutions=gene_resolutions
+                )
 
                 if not entrez_ids:
                     error_msg = f"Could not find Entrez IDs for genes: {gene_list}"
-                    return {"status": "error", "error": error_msg}
+                    return {
+                        "status": "error",
+                        "error": error_msg,
+                        "gene_resolutions": gene_resolutions,
+                    }
 
                 # Use the new API endpoint. projection=DETAILED is required
                 # for the per-record `gene` object (carrying hugoGeneSymbol):
@@ -507,7 +635,7 @@ class CBioPortalRESTTool(BaseTool):
                 response.raise_for_status()
                 data = response.json()
 
-                return {
+                mut_result = {
                     "status": "success",
                     "data": data,
                     "url": url,
@@ -522,7 +650,14 @@ class CBioPortalRESTTool(BaseTool):
                     # which the caller could not tell before.
                     "molecular_profile_resolution": profile_found.get("resolution"),
                     "entrez_gene_ids": entrez_ids,
+                    # Which gene each Entrez id came from and whether the symbol
+                    # resolved exactly or via a non-exact keyword match.
+                    "gene_resolutions": gene_resolutions,
                 }
+                note = self._gene_resolution_note(gene_resolutions)
+                if note:
+                    mut_result["gene_resolution_note"] = note
+                return mut_result
 
             # cBioPortal_get_clinical_data declares an optional
             # `clinical_attribute_id` filter that maps to the API's
