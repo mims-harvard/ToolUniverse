@@ -108,10 +108,15 @@ jobs:
           echo "Authenticating with MCP Registry using GitHub OIDC..."
           ./mcp-publisher login github-oidc
 
-      - name: Validate server.json (dry run)
+      - name: Validate server.json
         run: |
-          echo "Running dry-run validation..."
-          ./mcp-publisher publish --dry-run
+          echo "Validating server.json..."
+          # The mcp-publisher binary is downloaded at `latest`; its CLI dropped
+          # the `publish --dry-run` flag in favour of a dedicated `validate`
+          # subcommand ("Validate server.json without publishing"). Using the
+          # removed flag failed every release at this step with
+          # "flag provided but not defined: -dry-run".
+          ./mcp-publisher validate
 
       - name: Publish to MCP Registry
         id: mcp_publish
