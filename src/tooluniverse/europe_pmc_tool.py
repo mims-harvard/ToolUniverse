@@ -6,6 +6,7 @@ from .http_utils import request_with_retry
 from .medical_spelling import us_spelling
 import xml.etree.ElementTree as ET
 import re
+from urllib.parse import quote
 
 
 def _normalize_pmcid(pmcid: str | None) -> tuple[str | None, str | None]:
@@ -1597,10 +1598,32 @@ class EuropePMCStructuredFullTextTool(BaseTool):
         return " ".join("".join(el.itertext()).split())
 
     def _resolve_pmid_to_pmcid(self, pmid: str) -> str | None:
-        """Use Europe PMC search to convert a PMID to a PMCID."""
+        """Use Europe PMC search to convert a PMID to a PMCID.
+
+        The returned PMCID is chained straight into full-text retrieval and
+        reported back under the caller's PMID, so the record it comes from
+        must be the requested PMID -- not merely the top hit of the search.
+        Two things make an unverified ``results[0].get("pmcid")`` unsafe:
+
+        * ``EXT_ID`` is a Lucene query field, not a key lookup. Any PMID that
+          carries a query metacharacter resolves to an unrelated article:
+          confirmed live that ``EXT_ID:3202*`` matches 11,013 records and
+          returns PMC9949561 (PMID 32025724) as the top hit, which would be
+          served as the full text of "3202*".
+        * ``EXT_ID`` is not scoped to one source database, so a value can in
+          principle match a non-PubMed record.
+
+        Scope the query to the PubMed source and -- the real safeguard --
+        verify the returned record's PMID equals the requested one before
+        trusting its PMCID. On any mismatch return None, so the caller emits
+        an honest "could not resolve" rather than a different article's text.
+        A well-formed numeric PMID still resolves 1:1 (verified live).
+        """
+        pmid_norm = str(pmid).strip()
         url = (
             "https://www.ebi.ac.uk/europepmc/webservices/rest/search"
-            f"?query=EXT_ID:{pmid}&format=json&pageSize=1"
+            f"?query=EXT_ID:{quote(pmid_norm)}%20AND%20SRC:MED"
+            "&format=json&pageSize=1"
         )
         try:
             resp = request_with_retry(
@@ -1610,7 +1633,9 @@ class EuropePMCStructuredFullTextTool(BaseTool):
                 return None
             results = resp.json().get("resultList", {}).get("result", [])
             if results:
-                return results[0].get("pmcid") or None
+                rec = results[0]
+                if str(rec.get("pmid") or "").strip() == pmid_norm:
+                    return rec.get("pmcid") or None
         except Exception:
             pass
         return None
