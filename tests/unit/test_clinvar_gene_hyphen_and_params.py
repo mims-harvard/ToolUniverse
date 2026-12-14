@@ -265,3 +265,44 @@ def test_gene_database_lookup_failure_does_not_crash_or_error():
     assert mock_request.call_count == 2
     assert result["status"] == "success"
     assert result["data"]["total_count"] == 0
+
+
+def test_deprecated_gene_substitution_is_disclosed():
+    """When a deprecated symbol ("GBA") is auto-substituted with its current
+    official symbol ("GBA1") and the rerun finds records, the response must say
+    so -- search_params still echoes the caller's input, so the substitution
+    would otherwise be invisible and the variants would look like they belong
+    to the requested symbol."""
+    tool = _tool()
+    with patch.object(
+        ClinVarSearchVariants,
+        "_make_request",
+        side_effect=[
+            _esearch_result(0),
+            _gene_db_result(["2629"]),
+            _gene_summary_result("2629", "GBA1"),
+            _esearch_result(786, query_translation="GBA1[gene]"),
+        ],
+    ):
+        result = tool.run({"gene": "GBA"})
+
+    data = result["data"]
+    assert data["resolved_gene_symbol"] == "GBA1"
+    assert "GBA" in data["gene_symbol_note"]
+    assert "GBA1" in data["gene_symbol_note"]
+    assert data["search_params"]["gene"] == "GBA"
+
+
+def test_non_substituted_gene_has_no_resolved_symbol_disclosure():
+    """A gene that ClinVar's [gene] index recognizes directly must not carry a
+    symbol-substitution note."""
+    tool = _tool()
+    with patch.object(
+        ClinVarSearchVariants,
+        "_make_request",
+        return_value=_esearch_result(1624, query_translation="BRCA2[gene]"),
+    ):
+        result = tool.run({"gene": "BRCA2"})
+
+    assert "resolved_gene_symbol" not in result["data"]
+    assert "gene_symbol_note" not in result["data"]
