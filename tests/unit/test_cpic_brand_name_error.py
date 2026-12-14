@@ -64,7 +64,9 @@ class TestRequestFailureDistinctFromGenuineNotFound:
 
         with patch(
             "tooluniverse.cpic_search_pairs_tool.requests.get",
-            side_effect=requests.exceptions.ConnectionError("simulated connection failure"),
+            side_effect=requests.exceptions.ConnectionError(
+                "simulated connection failure"
+            ),
         ):
             result = tool.run({"drug": "simvastatin"})
 
@@ -176,10 +178,14 @@ class TestExactMatchPreferredOverSubstring:
         with patch(
             "tooluniverse.cpic_search_pairs_tool.requests.get", return_value=resp
         ):
-            guideline_id, drug_id = _resolve_drug_to_guideline_id("citalopram")
+            guideline_id, drug_id, matched_name, exact, others = (
+                _resolve_drug_to_guideline_id("citalopram")
+            )
 
         assert guideline_id == 100413
         assert drug_id == "RxNorm:2556"
+        assert matched_name == "citalopram"
+        assert exact is True
 
     def test_no_exact_match_falls_back_to_first_fuzzy_hit(self):
         rows = [
@@ -192,10 +198,18 @@ class TestExactMatchPreferredOverSubstring:
         with patch(
             "tooluniverse.cpic_search_pairs_tool.requests.get", return_value=resp
         ):
-            guideline_id, drug_id = _resolve_drug_to_guideline_id("citalop")
+            guideline_id, drug_id, matched_name, exact, others = (
+                _resolve_drug_to_guideline_id("citalop")
+            )
 
         assert guideline_id == 100413
         assert drug_id == "RxNorm:321988"
+        # The fuzzy fallback resolved to a specific, differently-named drug;
+        # the resolver must report that it was NOT an exact match and name it,
+        # so the caller can disclose the substitution instead of chaining it
+        # silently.
+        assert matched_name == "escitalopram"
+        assert exact is False
 
     def test_end_to_end_recommendations_use_the_exact_drug(self):
         tool = CPICGetRecommendationsTool({"name": "CPIC_get_recommendations"})
@@ -217,9 +231,7 @@ class TestExactMatchPreferredOverSubstring:
                     ]
                 )
             assert params.get("drugid") == "eq.RxNorm:8183"
-            return _resp(
-                [{"drugid": "RxNorm:8183", "drug": {"name": "phenytoin"}}]
-            )
+            return _resp([{"drugid": "RxNorm:8183", "drug": {"name": "phenytoin"}}])
 
         with patch(
             "tooluniverse.cpic_search_pairs_tool.requests.get", side_effect=fake_get
@@ -227,3 +239,58 @@ class TestExactMatchPreferredOverSubstring:
             result = tool.run({"drug": "phenytoin"})
 
         assert result["data"]["recommendations"][0]["drug"]["name"] == "phenytoin"
+        # An exact drug-name match must NOT emit a resolution note, but the
+        # response should still state which drug it answered for.
+        assert result["data"]["resolved_drug"] == "phenytoin"
+        assert "resolution_note" not in result["data"]
+
+
+class TestNonExactResolutionIsDisclosed:
+    """A drug-name query that is not an exact CPIC drug name resolves, via the
+    fuzzy `ilike` lookup, to a *specific* drug whose guideline and identifier
+    are then chained into the /recommendation filter. Confirmed live that
+    'citalopr' resolves to escitalopram and 'statin' to pitavastatin. The
+    response must disclose the chosen drug (and the other candidates) rather
+    than returning a different drug's dosing guidance as the one asked for."""
+
+    def test_partial_name_discloses_the_drug_it_resolved_to(self):
+        """A non-exact drug query must name the drug it resolved to, the
+        requested term and the other candidates, so the caller is never
+        handed a different drug's dosing guidance silently."""
+        tool = CPICGetRecommendationsTool({"name": "CPIC_get_recommendations"})
+
+        def fake_get(url, params=None, **kwargs):
+            if url.endswith("/drug"):
+                return _resp(
+                    [
+                        {
+                            "name": "escitalopram",
+                            "guidelineid": 100413,
+                            "drugid": "RxNorm:321988",
+                        },
+                        {
+                            "name": "citalopram",
+                            "guidelineid": 100413,
+                            "drugid": "RxNorm:2556",
+                        },
+                    ]
+                )
+            # The fuzzy top hit (escitalopram) is what gets chained downstream.
+            assert params.get("drugid") == "eq.RxNorm:321988"
+            return _resp(
+                [{"drugid": "RxNorm:321988", "drug": {"name": "escitalopram"}}]
+            )
+
+        with patch(
+            "tooluniverse.cpic_search_pairs_tool.requests.get", side_effect=fake_get
+        ):
+            result = tool.run({"drug": "citalopr"})
+
+        data = result["data"]
+        assert data["requested_drug"] == "citalopr"
+        assert data["resolved_drug"] == "escitalopram"
+        note = data["resolution_note"]
+        assert "citalopr" in note
+        assert "escitalopram" in note
+        # The other candidate the fuzzy query matched must be surfaced too.
+        assert "citalopram" in note
