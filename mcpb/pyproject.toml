@@ -92,3 +92,14 @@ dependencies = [
 # launcher needs. Without this uv tries to build "tooluniverse-mcpb-native"
 # itself and fails once there is no source tree under src/.
 package = false
+
+# A resolution constraint, NOT a declared dependency (so the bundle's
+# dependency list stays "tooluniverse" and nothing else). caio 1.0.0 -- pulled
+# transitively via aiofile 3.14.0 -- ships only manylinux_2_34 wheels, which
+# build.sh's `uv sync --frozen --dry-run --no-build` for x86_64-unknown-linux-gnu
+# rejects as "no binary distribution" (uv's default glibc floor for that target
+# is older than 2.34), failing the bundle build on the v1.6.4 release. Keep caio
+# on the broad-glibc 0.9.x line (which also resolves the compatible aiofile
+# 3.8.8). Remove once caio ships lower-glibc wheels again or the bundle's
+# dry-run target adopts manylinux_2_34.
+constraint-dependencies = ["caio<1.0.0"]
