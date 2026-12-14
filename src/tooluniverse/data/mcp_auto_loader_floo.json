@@ -1,0 +1,64 @@
+[
+  {
+    "api_key_info": {
+      "FLOO_KEY": {
+        "domain": "Models & Infrastructure",
+        "purpose": "API key for the opt-in Floo MCP connection, sent as an Authorization: Bearer header to https://api.getfloo.com/mcp.",
+        "register_url": "https://getfloo.com/docs/guides/mcp",
+        "type": "secret",
+        "without": "Leave blank to keep this third-party MCP connection disabled. To enable, create a Floo account and API key and set FLOO_KEY in the environment."
+      }
+    },
+    "description": "Opt-in connection to the Floo MCP server (https://api.getfloo.com/mcp). Floo - build and run production web apps with your agent: hosting, Postgres, auth, scheduled jobs and storage, managed through MCP. Discovers Floo's tools (about 40) for creating and deploying apps, provisioning managed Postgres, running isolated code-execution sandboxes, managing secrets/env, scheduled jobs and file storage, so a ToolUniverse agent can ship and operate a real web app for a research workflow, for example a data-collection front end or a results dashboard backed by Postgres. Requires a Floo API key in the FLOO_KEY environment variable, sent as a Bearer token; the key is never stored in this config.",
+    "http_headers_from_env": {
+      "Authorization": {
+        "env": "FLOO_KEY",
+        "prefix": "Bearer "
+      }
+    },
+    "name": "mcp_auto_loader_floo",
+    "parameter": {
+      "properties": {
+        "operation": {
+          "description": "Discover Floo tools, generate proxy configurations, or call one discovered tool.",
+          "enum": [
+            "discover",
+            "generate_configs",
+            "call_tool"
+          ],
+          "type": "string"
+        },
+        "tool_arguments": {
+          "description": "Arguments for the selected Floo tool, matching the inputSchema reported by discover.",
+          "type": "object"
+        },
+        "tool_name": {
+          "description": "Discovered Floo MCP tool name, required when operation is call_tool.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "operation"
+      ],
+      "type": "object"
+    },
+    "required_api_keys": [
+      "FLOO_KEY"
+    ],
+    "return_schema": {
+      "additionalProperties": true,
+      "description": "Floo MCP discovery data or structured tool result.",
+      "type": "object"
+    },
+    "server_url": "https://api.getfloo.com/mcp",
+    "test_examples": [
+      {
+        "operation": "discover"
+      }
+    ],
+    "timeout": 30,
+    "tool_prefix": "floo_",
+    "transport": "http",
+    "type": "MCPAutoLoaderTool"
+  }
+]
