@@ -47,11 +47,21 @@ def _paging_note(
 
 def _resolve_drug_to_guideline_id(
     drug_name: str,
-) -> Optional[Tuple[int, Optional[str]]]:
+) -> Optional[Tuple[int, Optional[str], str, bool, list]]:
     """Look up CPIC guideline ID and CPIC drug identifier for a drug name.
 
-    Returns (guideline_id, drugid) tuple, or None if genuinely not found
-    (the request succeeded but no matching drug/guideline exists). Raises
+    Returns a ``(guideline_id, drugid, matched_name, exact, other_matches)``
+    tuple, or None if genuinely not found (the request succeeded but no
+    matching drug/guideline exists). ``matched_name`` is the CPIC drug name
+    actually chosen, ``exact`` is True only when it equals the requested name
+    case-insensitively, and ``other_matches`` lists the other drug names the
+    fuzzy query also matched. The caller needs these to disclose which drug it
+    resolved to: a non-exact query (a partial string or a typo) still resolves
+    to a *specific* CPIC drug and chains that drug's guideline/identifier into
+    /recommendation, so the response must say which drug was chosen rather
+    than letting the caller read a different drug's dosing guidance as the one
+    they asked for (confirmed live: 'citalopr' resolves to escitalopram,
+    'statin' to pitavastatin). Raises
     requests.exceptions.RequestException on a request failure (network
     error, timeout, HTTP error) -- Fix-R56A-1: this used to swallow those
     the same way as a genuine "not found", so a transient CPIC API hiccup
@@ -100,7 +110,19 @@ def _resolve_drug_to_guideline_id(
     )
     row = exact or rows[0]
     if row.get("guidelineid"):
-        return row["guidelineid"], row.get("drugid")
+        matched_name = row.get("name") or ""
+        other_matches = [
+            r.get("name")
+            for r in rows
+            if r.get("name") and r.get("name") != matched_name
+        ]
+        return (
+            row["guidelineid"],
+            row.get("drugid"),
+            matched_name,
+            bool(exact),
+            other_matches,
+        )
     return None
 
 
@@ -120,6 +142,9 @@ class CPICGetRecommendationsTool(BaseTool):
         # NameError when the caller passed guideline_id directly.
         drug_id: Optional[str] = None
         drug: Optional[str] = None
+        resolved_drug: Optional[str] = None
+        resolved_exact: bool = True
+        other_matches: list = []
 
         if guideline_id is None:
             drug = arguments.get("drug") or arguments.get("drug_name")
@@ -154,7 +179,13 @@ class CPICGetRecommendationsTool(BaseTool):
                         "available guidelines."
                     ),
                 }
-            guideline_id, drug_id = result
+            (
+                guideline_id,
+                drug_id,
+                resolved_drug,
+                resolved_exact,
+                other_matches,
+            ) = result
 
         limit = arguments.get("limit", 50) or 50
         offset = arguments.get("offset", 0) or 0
@@ -299,6 +330,33 @@ class CPICGetRecommendationsTool(BaseTool):
                 "total_count": unpaged_total,
                 "offset": offset,
             }
+            # Disclose which CPIC drug a drug-name query actually resolved to.
+            # When the query was not an exact drug-name match, CPIC's fuzzy
+            # `ilike` lookup still resolves to a *specific* drug whose guideline
+            # and identifier are then chained into the /recommendation filter
+            # above -- so the response must name that drug (and the other
+            # candidates it matched) rather than returning a different drug's
+            # dosing guidance as the one the caller asked for. Confirmed live:
+            # 'citalopr' -> escitalopram, 'statin' -> pitavastatin.
+            if resolved_drug is not None:
+                result["requested_drug"] = drug
+                result["resolved_drug"] = resolved_drug
+                if not resolved_exact:
+                    disclosure = (
+                        f"CPIC has no drug named exactly '{drug}'. These "
+                        f"recommendations are for '{resolved_drug}'"
+                        + (f" (CPIC drug identifier {drug_id})" if drug_id else "")
+                        + f", guideline {guideline_id} -- the closest partial "
+                        "match to the requested name."
+                    )
+                    if other_matches:
+                        disclosure += (
+                            f" Other CPIC drugs also matching '{drug}': "
+                            + ", ".join(other_matches)
+                            + ". Re-run with the exact generic drug name to "
+                            "select a different one."
+                        )
+                    result["resolution_note"] = disclosure
             truncation_note = _paging_note(
                 "recommendations",
                 offset,
