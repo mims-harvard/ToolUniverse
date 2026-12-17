@@ -557,7 +557,9 @@ print(json.dumps(results))
             highlights = item.get("highlights")
             snippet = (
                 "\n\n".join(
-                    text for text in highlights if isinstance(text, str) and text.strip()
+                    text
+                    for text in highlights
+                    if isinstance(text, str) and text.strip()
                 )
                 if isinstance(highlights, list)
                 else ""
