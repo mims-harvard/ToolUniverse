@@ -29,7 +29,7 @@
         "name": "web_fetch_exa",
         "title": "Fetch a webpage's content (Exa)",
         "description": "Read one or more webpages' full content as clean markdown. Use after exa_web_search_exa when the search result content is insufficient, or to read any known URL directly. Batch multiple URLs in one call.",
-        "contract_sha256": "c52bc77073c7d3ba0fcc0f08e3bd2a0e90fd2327d50f64ad765e9549194e1dd0",
+        "contract_sha256": "1a062f7f399a77b9c0dda7fe9351ac002c86d680464f967ff41d4f850f0fc346",
         "annotations": {"readOnlyHint": true, "destructiveHint": false, "idempotentHint": true, "openWorldHint": true}
       }
     ],
