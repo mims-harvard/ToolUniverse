@@ -80,8 +80,8 @@ _YEARS = re.compile(r"^(\d{4})(?:\s*[-\u2013]\s*(\d{4}))?$")
 _BAD_ATTRIBUTE = re.compile(r"invalid attribute in filter string: (\w+)")
 
 # path -> (answer, time it was fetched from WHO, monotonic time of the fetch)
-_catalogue: Dict[str, Tuple[Any, str, float]] = {}
-_catalogue_lock = threading.Lock()
+_CATALOGUE_CACHE: Dict[str, Tuple[Any, str, float]] = {}
+_CATALOGUE_LOCK = threading.Lock()
 
 
 class _WHOEuropeError(Exception):
@@ -294,7 +294,7 @@ def _rows(answer: Dict[str, Any], names: Dict[str, str]) -> List[Dict[str, Any]]
     return rows
 
 
-def rank_measures(
+def _rank_measures(
     query: str, measures: List[Dict[str, Any]]
 ) -> Tuple[List[Dict[str, Any]], str]:
     """Measures that match a query, best first, and how they matched.
@@ -423,14 +423,14 @@ class WHOEuropeTool(BaseTool):
 
     def _catalogue(self, path: str) -> Tuple[Any, str]:
         """A catalogue answer and the time it was fetched; kept for an hour."""
-        with _catalogue_lock:
-            entry = _catalogue.get(path)
+        with _CATALOGUE_LOCK:
+            entry = _CATALOGUE_CACHE.get(path)
         if entry and time.monotonic() - entry[2] < CATALOGUE_TTL_S:
             return entry[0], entry[1]
         answer, _ = self._get(path)
         fetched = _now()
-        with _catalogue_lock:
-            _catalogue[path] = (answer, fetched, time.monotonic())
+        with _CATALOGUE_LOCK:
+            _CATALOGUE_CACHE[path] = (answer, fetched, time.monotonic())
         return answer, fetched
 
     def _metadata(
@@ -566,7 +566,7 @@ class WHOEuropeTool(BaseTool):
             found = [m for m in measures if m.get("code") == spelled]
         if not found:
             how = "words of the name"
-            ranked, mode = rank_measures(text, measures)
+            ranked, mode = _rank_measures(text, measures)
             found = ranked if mode == "all_words" else []
         if not found:
             raise _WHOEuropeError(
@@ -666,7 +666,7 @@ class WHOEuropeTool(BaseTool):
             updated_on = known[data_set].get("data_updated_on")
         else:
             measures, retrieved_at = self._catalogue(path)
-        ranked, mode = rank_measures(query, measures)
+        ranked, mode = _rank_measures(query, measures)
         page = ranked[offset : offset + limit]
         note = None
         if not ranked:

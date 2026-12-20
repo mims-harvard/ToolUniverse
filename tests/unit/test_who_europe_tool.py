@@ -73,7 +73,7 @@ def http(monkeypatch):
 
     monkeypatch.setattr(W.requests, "request", fake)
     monkeypatch.setattr("tooluniverse.http_utils.time.sleep", lambda _: None)
-    monkeypatch.setattr(W, "_catalogue", {})
+    monkeypatch.setattr(W, "_CATALOGUE_CACHE", {})
 
     def route(path, body, status=200, output=None, filter=None):
         routes[(path, output, filter)] = (
