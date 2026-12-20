@@ -691,9 +691,20 @@ class WHOEuropeTool(BaseTool):
         else:
             measures, retrieved_at = self._catalogue(path)
         ranked, mode = _rank_measures(query, measures)
-        page = ranked[offset : offset + limit]
         note = None
-        if not ranked:
+        if mode != "code" and _CODE.match(query) and query[-1].isdigit():
+            # Every code ends in digits. A code is looked up, never word-matched.
+            code, ranked = query.upper(), []
+            catalogue = self._catalogue("/measures")[0] if data_set else []
+            if any(m.get("code") == code for m in catalogue):
+                note = (
+                    f"{code} is not a measure of data set {data_set}. Search without "
+                    "data_set, or read its data sets with "
+                    "WHOEurope_get_measure_metadata."
+                )
+            else:
+                note = f"No measure has the code {code}. Search with words instead."
+        elif not ranked:
             note = (
                 "No measure matches. Names use medical terms: try 'cerebrovascular' "
                 "for stroke or 'neoplasm' for cancer, or use fewer words."
@@ -703,6 +714,7 @@ class WHOEuropeTool(BaseTool):
                 "No measure name holds every word of the query. These hold some of "
                 "them, so check the names before you use one."
             )
+        page = ranked[offset : offset + limit]
         return {
             "status": "success",
             "data": [_measure_row(m) for m in page],

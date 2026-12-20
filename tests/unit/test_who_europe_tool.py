@@ -208,6 +208,16 @@ def test_search_by_code_returns_that_measure_only(http):
     assert result["metadata"]["match_mode"] == "code"
 
 
+def test_a_code_is_never_matched_to_a_lookalike(http):
+    # 'hfa' starts 'hfamdb', so word matching would offer other codes.
+    result = _run("search_measures", query="HFA_544", data_set="HFAMDB")
+    assert result["data"] == []
+    assert "HFA_544 is not a measure of data set HFAMDB" in result["metadata"]["note"]
+    result = _run("search_measures", query="HFAMDB_99999")
+    assert result["data"] == []
+    assert "No measure has the code HFAMDB_99999" in result["metadata"]["note"]
+
+
 def test_partial_matches_are_labelled(http):
     result = _run("search_measures", query="autopsy zebra")
     assert {r["code"] for r in result["data"]} == {"HFA_544", "HFA_545"}
