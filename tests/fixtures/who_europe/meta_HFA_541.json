@@ -2,13 +2,16 @@
  "code": "HFA_541",
  "short_name": "Average length of stay, acute care hospitals only",
  "full_name": "Average length of stay, acute care hospitals only",
- "updated_on": "2026-10-23T05:42:35.27",
  "data_updated_on": "2026-10-23T05:42:35.27",
- "metadata_updated_on": "2026-10-22T13:11:45.313",
- "notes_updated_on": null,
- "url": "https://dw.euro.who.int/api/v5/measures/HFA_541",
- "data_mask": -1,
- "export_url": "https://dw.euro.who.int/api/v5/export/HFA_541",
+ "metadata": [
+  {
+   "code": "UNIT_TYPE",
+   "value": {
+    "code": "NUM_DAYS",
+    "label": "number of days"
+   }
+  }
+ ],
  "notes": [
   {
    "note_type": "MEASURE",
@@ -29,252 +32,111 @@
    ]
   }
  ],
- "classifications": [
+ "data_sets": [
   {
-   "short_name": "HFA-DB classification",
-   "full_name": "HFA database indicator classification",
-   "values": [
-    {
-     "label": "Health care utilization and expenditure",
-     "code": "A06",
-     "description": "",
-     "external_reference": "",
-     "external_code": "",
-     "level": 2,
-     "sort_order": 6,
-     "url": "https://dw.euro.who.int/api/v5/categories/A06",
-     "updated_on": "2016-02-16T12:18:50.657"
-    }
-   ],
-   "code": "A",
-   "description": "Indicator classification as used by the WHO European Health for All database.",
-   "external_reference": "HFA",
-   "external_code": "HFADB",
-   "level": 1,
-   "sort_order": 1,
-   "url": "https://dw.euro.who.int/api/v5/categories/A",
-   "updated_on": "2017-07-12T09:32:37.53"
-  },
-  {
-   "short_name": "HFA explorer",
-   "full_name": "Health for All explorer",
-   "values": [
-    {
-     "label": "Health care utilization and expenditure",
-     "code": "L16",
-     "description": "",
-     "external_reference": "",
-     "external_code": "",
-     "level": 2,
-     "sort_order": 6,
-     "url": "https://dw.euro.who.int/api/v5/categories/L16",
-     "updated_on": "2025-07-18T12:07:35.65"
-    }
-   ],
-   "code": "L",
-   "description": "",
-   "external_reference": "",
-   "external_code": "",
-   "level": 1,
-   "sort_order": 12,
-   "url": "https://dw.euro.who.int/api/v5/categories/L",
-   "updated_on": "2026-03-02T11:52:50.493"
-  }
- ],
- "metadata": [
-  {
-   "code": "UNIT_TYPE",
-   "label": "Unit",
-   "value": {
-    "code": "NUM_DAYS",
-    "label": "number of days"
-   },
-   "valid_values": [
-    {
-     "code": "ACCIDENTS_100K",
-     "label": "accidents per 100 000 population",
-     "sort_order": 1
-    }
-   ]
-  },
-  {
-   "code": "EXTERNID",
-   "label": "ID in the originating data source",
-   "value": {
-    "code": "6110",
-    "label": null
-   },
-   "valid_values": []
-  },
-  {
-   "code": "DATA_SOURCE",
-   "label": "Data source",
-   "value": {
-    "code": "HFA",
-    "label": "European Health for All database"
-   },
-   "valid_values": [
-    {
-     "code": "H2020",
-     "label": "Indicators for Health 2020",
-     "sort_order": 1
-    }
-   ]
-  },
-  {
-   "code": "DATA_TYPE_REPRESENTATION",
-   "label": "Data type representation",
-   "value": {
-    "code": "COUNT",
-    "label": "Count"
-   },
-   "valid_values": [
-    {
-     "code": "CATEGORICAL",
-     "label": "Categorical",
-     "sort_order": 1
-    }
-   ]
+   "code": "HFA",
+   "full_name": "European Health for All database (WHO)"
   }
  ],
  "dimensions": [
   {
-   "data_type": "country_ref",
    "code": "COUNTRY",
    "label": "Country",
+   "is_obsolete": false,
    "values": [
     {
      "code": "ALB",
-     "iso2": "AL",
-     "iso3": "ALB",
-     "who_code": "ALB",
      "short_name": "Albania",
-     "full_name": "Albania",
-     "sort_order": 1,
      "present": false
     },
     {
      "code": "AND",
-     "iso2": "AD",
-     "iso3": "AND",
-     "who_code": "AND",
      "short_name": "Andorra",
-     "full_name": "Andorra",
-     "sort_order": 2,
      "present": true
     },
     {
      "code": "KAZ",
-     "iso2": "KZ",
-     "iso3": "KAZ",
-     "who_code": "KAZ",
      "short_name": "Kazakhstan",
-     "full_name": "Kazakhstan",
-     "sort_order": 30,
      "present": true
     },
     {
      "code": "KGZ",
-     "iso2": "KG",
-     "iso3": "KGZ",
-     "who_code": "KGZ",
      "short_name": "Kyrgyzstan",
-     "full_name": "Kyrgyzstan",
-     "sort_order": 31,
      "present": true
     },
     {
      "code": "UZB",
-     "iso2": "UZ",
-     "iso3": "UZB",
-     "who_code": "UZB",
      "short_name": "Uzbekistan",
-     "full_name": "Republic of Uzbekistan",
-     "sort_order": 65,
      "present": true
     }
-   ],
-   "is_obsolete": false
+   ]
   },
   {
-   "data_type": "country_group_ref",
    "code": "COUNTRY_GRP",
    "label": "Supranational group of countries",
+   "is_obsolete": false,
    "values": [
     {
      "code": "WHO_EURO",
      "short_name": "WHO European Region",
-     "full_name": "WHO European Region",
-     "sort_order": 1,
-     "present": true,
-     "type": "european"
+     "present": true
     },
     {
      "code": "EU_MEMBERS",
      "short_name": "Members of the European Union",
-     "full_name": "Members of the European Union",
-     "sort_order": 2,
-     "present": true,
-     "type": "european"
+     "present": true
     },
     {
      "code": "CARINFONET",
      "short_name": "Central Asian Republics Information Network members (CARINFONET)",
-     "full_name": "Central Asian Republics Information Network members (CARINFONET)",
-     "sort_order": 7,
-     "present": true,
-     "type": "european"
+     "present": true
     }
-   ],
-   "is_obsolete": false
+   ]
   },
   {
-   "data_type": "categorical_response_ref",
    "code": "SEX",
    "label": "Sex",
+   "is_obsolete": false,
    "values": [
     {
      "code": "FEMALE",
      "label": "Female",
-     "sort_order": 83,
      "present": false
     },
     {
      "code": "MALE",
      "label": "Male",
-     "sort_order": 84,
      "present": false
     },
     {
      "code": "ALL",
      "label": "All",
-     "sort_order": 85,
      "present": true
     }
-   ],
-   "is_obsolete": false
+   ]
   },
   {
-   "data_type": "integer",
    "code": "YEAR",
    "label": "Year of measure",
-   "lower_bound": 1960,
    "is_obsolete": false,
+   "lower_bound": 1960,
    "upper_bound": 2025
   }
  ],
- "data_sets": [
+ "classifications": [
   {
-   "code": "HFA",
-   "short_name": "European Health for All database",
-   "full_name": "European Health for All database (WHO)",
-   "contact": "",
-   "updated_on": "2026-10-24T08:48:04.987",
-   "data_updated_on": "2026-10-24T08:48:04.987",
-   "metadata_updated_on": "2026-10-22T13:11:46.657",
-   "notes_updated_on": "2026-04-22T09:42:03.207",
-   "url": "https://dw.euro.who.int/api/v5/data_sets/HFA",
-   "export_url": "https://dw.euro.who.int/api/v5/export_data_set/HFA"
+   "values": [
+    {
+     "label": "Health care utilization and expenditure"
+    }
+   ]
+  },
+  {
+   "values": [
+    {
+     "label": "Health care utilization and expenditure"
+    }
+   ]
   }
  ]
 }

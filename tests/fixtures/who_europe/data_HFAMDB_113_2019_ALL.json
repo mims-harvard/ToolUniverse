@@ -2,86 +2,24 @@
  "code": "HFAMDB_113",
  "short_name": "SDR, All causes, per 100 000",
  "full_name": "All causes, per 100 000 population, by sex (age-standardized death rate)",
- "updated_on": "2026-10-23T15:29:38.713",
  "data_updated_on": "2026-10-23T15:29:38.713",
- "metadata_updated_on": "2026-10-22T13:11:05.54",
- "notes_updated_on": null,
- "url": "https://dw.euro.who.int/api/v5/measures/HFAMDB_113",
- "data_mask": 0,
- "export_url": "https://dw.euro.who.int/api/v5/export/HFAMDB_113",
  "metadata": [
   {
    "code": "UNIT_TYPE",
-   "label": "Unit",
    "value": {
     "code": "DTH_100K",
     "label": "deaths per 100 000"
-   },
-   "valid_values": [
-    {
-     "code": "ACCIDENTS_100K",
-     "label": "accidents per 100 000 population",
-     "sort_order": 1
-    }
-   ]
-  },
-  {
-   "code": "EXTERNID",
-   "label": "ID in the originating data source",
-   "value": {
-    "code": "E670000",
-    "label": null
-   },
-   "valid_values": []
-  },
-  {
-   "code": "DATA_SOURCE",
-   "label": "Data source",
-   "value": {
-    "code": "HFAMDB",
-    "label": "European mortality database (MDB)"
-   },
-   "valid_values": [
-    {
-     "code": "H2020",
-     "label": "Indicators for Health 2020",
-     "sort_order": 1
-    }
-   ]
-  },
-  {
-   "code": "DATA_TYPE_REPRESENTATION",
-   "label": "Data type representation",
-   "value": {
-    "code": "RATE",
-    "label": "Rate"
-   },
-   "valid_values": [
-    {
-     "code": "CATEGORICAL",
-     "label": "Categorical",
-     "sort_order": 1
-    }
-   ]
+   }
   }
  ],
  "data_sets": [
   {
    "code": "HFAMDB",
-   "short_name": "European mortality database",
-   "full_name": "European mortality database (MDB)",
-   "contact": "",
-   "updated_on": "2026-10-23T15:53:30.977",
-   "data_updated_on": "2026-10-23T15:53:30.977",
-   "metadata_updated_on": "2026-10-22T13:27:03.153",
-   "notes_updated_on": null,
-   "url": "https://dw.euro.who.int/api/v5/data_sets/HFAMDB",
-   "export_url": "https://dw.euro.who.int/api/v5/export_data_set/HFAMDB"
+   "full_name": "European mortality database (MDB)"
   }
  ],
  "data": [
   {
-   "fact_id": "67258003",
    "attributes": {
     "MEASURE_TYPE": "AVG_PW"
    },
@@ -99,7 +37,6 @@
    }
   },
   {
-   "fact_id": "67259245",
    "attributes": {
     "MEASURE_TYPE": "AGE_STD_RATE"
    },
@@ -117,7 +54,6 @@
    }
   },
   {
-   "fact_id": "67259285",
    "attributes": {
     "MEASURE_TYPE": "AGE_STD_RATE"
    },
@@ -135,7 +71,6 @@
    }
   },
   {
-   "fact_id": "67260401",
    "attributes": {
     "MEASURE_TYPE": "AGE_STD_RATE"
    },
@@ -153,7 +88,6 @@
    }
   },
   {
-   "fact_id": "67260527",
    "attributes": {
     "MEASURE_TYPE": "AVG_PW"
    },

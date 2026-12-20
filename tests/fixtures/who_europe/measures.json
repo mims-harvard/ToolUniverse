@@ -3,147 +3,126 @@
   "code": "HFA_1",
   "short_name": "Mid-year population",
   "full_name": "Mid-year population, by sex",
-  "updated_on": "2026-10-23T05:36:02.28",
   "data_updated_on": "2026-10-23T05:36:02.28"
  },
  {
   "code": "HFA_43",
   "short_name": "Life expectancy at birth (years)",
   "full_name": "Life expectancy at birth (years), by sex",
-  "updated_on": "2026-10-23T05:36:27.057",
   "data_updated_on": "2026-10-23T05:36:27.057"
  },
  {
   "code": "HFA_45",
   "short_name": "Life expectancy at birth (years), females",
   "full_name": "Life expectancy at birth (years), females",
-  "updated_on": "2026-10-23T05:36:28.467",
   "data_updated_on": "2026-10-23T05:36:28.467"
  },
  {
   "code": "HFA_107",
   "short_name": "SDR, ischaemic heart disease, 0–64, per 100 000",
   "full_name": "Ischaemic heart disease, 0–64, per 100 000, by sex (age-standardized death rate)",
-  "updated_on": "2026-10-23T05:37:11.183",
   "data_updated_on": "2026-10-23T05:37:11.183"
  },
  {
   "code": "HFA_110",
   "short_name": "SDR, ischaemic heart disease, all ages, per 100 000",
   "full_name": "Ischaemic heart disease, all ages, per 100 000, by sex (age-standardized death rate)",
-  "updated_on": "2026-10-23T05:37:13.33",
   "data_updated_on": "2026-10-23T05:37:13.33"
  },
  {
   "code": "HFA_541",
   "short_name": "Average length of stay, acute care hospitals only",
   "full_name": "Average length of stay, acute care hospitals only",
-  "updated_on": "2026-10-23T05:42:35.27",
   "data_updated_on": "2026-10-23T05:42:35.27"
  },
  {
   "code": "HFA_542",
   "short_name": "Bed occupancy rate (%), acute care hospitals only",
   "full_name": "Bed occupancy rate (%), acute care hospitals only",
-  "updated_on": "2026-10-23T05:42:36.033",
   "data_updated_on": "2026-10-23T05:42:36.033"
  },
  {
   "code": "HFA_544",
   "short_name": "Autopsy rate (%) for hospital deaths",
   "full_name": "Autopsy rate (%) for hospital deaths",
-  "updated_on": "2026-10-23T05:42:37.683",
   "data_updated_on": "2026-10-23T05:42:37.683"
  },
  {
   "code": "HFA_545",
   "short_name": "Autopsy rate (%) for all deaths",
   "full_name": "Autopsy rate (%) for all deaths",
-  "updated_on": "2026-10-23T05:42:38.457",
   "data_updated_on": "2026-10-23T05:42:38.457"
  },
  {
   "code": "EHEALTH_SURVEY_1",
   "short_name": "National universal health coverage policy or strategy exists",
   "full_name": "A national universal health coverage policy or strategy exists",
-  "updated_on": "2017-06-02T07:39:42.697",
   "data_updated_on": "2017-06-02T07:39:42.697"
  },
  {
   "code": "H2020_18",
   "short_name": "Life expectancy, males",
   "full_name": "Life expectancy at birth (years), males",
-  "updated_on": "2026-07-08T09:25:05.097",
   "data_updated_on": "2018-06-15T08:06:16.077"
  },
  {
   "code": "H2020_21",
   "short_name": "Primary school enrolment",
   "full_name": "Proportion of children of official primary school age not enrolled (number of countries)",
-  "updated_on": "2026-07-08T09:25:05.097",
   "data_updated_on": "2019-10-17T14:21:27.093"
  },
  {
   "code": "HFAMDB_98",
   "short_name": "Deaths(#), All causes",
   "full_name": "All causes, number of deaths, by sex",
-  "updated_on": "2026-10-23T15:29:14.14",
   "data_updated_on": "2026-10-23T15:29:14.14"
  },
  {
   "code": "HFAMDB_113",
   "short_name": "SDR, All causes, per 100 000",
   "full_name": "All causes, per 100 000 population, by sex (age-standardized death rate)",
-  "updated_on": "2026-10-23T15:29:38.713",
   "data_updated_on": "2026-10-23T15:29:38.713"
  },
  {
   "code": "HFAMDB_136",
   "short_name": "Deaths(#), Cerebrovascular diseases",
   "full_name": "Cerebrovascular diseases, number of deaths, by sex",
-  "updated_on": "2026-10-23T15:30:02.28",
   "data_updated_on": "2026-10-23T15:30:02.28"
  },
  {
   "code": "HFAMDB_427",
   "short_name": "Deaths(#), Ischaemic heart disease",
   "full_name": "Ischaemic heart disease, number of deaths, by sex",
-  "updated_on": "2026-10-23T15:40:55.247",
   "data_updated_on": "2026-10-23T15:40:55.247"
  },
  {
   "code": "HFAMDB_771",
   "short_name": "SDR, Suicide and intentional self-harm, per 100 000",
   "full_name": "Suicide and intentional self-harm, per 100 000 population, by sex (age-standardized death rate)",
-  "updated_on": "2026-10-23T15:51:11.073",
   "data_updated_on": "2026-10-23T15:51:11.073"
  },
  {
   "code": "HFAMDB_772",
   "short_name": "Deaths(#), Symptoms, signs, abnormal findings, ill-defined causes",
   "full_name": "Symptoms, signs, abnormal findings, ill-defined causes, number of deaths, by sex",
-  "updated_on": "2026-10-23T15:51:13.313",
   "data_updated_on": "2026-10-23T15:51:13.313"
  },
  {
   "code": "HFAMDB_833",
   "short_name": "Mid-year population, age 10-14 years",
   "full_name": "Mid-year population, age 10-14 years, by sex",
-  "updated_on": "2026-10-23T15:53:14.397",
   "data_updated_on": "2026-10-23T15:53:14.397"
  },
  {
   "code": "HFAMDB_851",
   "short_name": "Classification version used to code underlying cause of death (see Definitions)",
   "full_name": "Classification version used to code underlying cause of death (see Definitions)",
-  "updated_on": "2026-10-23T15:53:26.77",
   "data_updated_on": "2026-10-23T15:53:26.77"
  },
  {
   "code": "CAHB_SURVEY_30",
   "short_name": "Legal obligation for perinatal death audits exists",
   "full_name": "Legal obligation to perform perinatal death audits in hospital exists",
-  "updated_on": "2018-05-02T16:17:54.597",
   "data_updated_on": "2018-05-02T16:17:54.597"
  }
 ]
