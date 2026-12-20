@@ -321,21 +321,35 @@ def _rank_measures(
 
 
 def _page_metadata(total: int, offset: int, returned: int, hint: str) -> Dict[str, Any]:
-    """Row counts in the terms of the GHO tools."""
+    """Row counts in the terms of the GHO tools, with the note worded for a page.
+
+    As in the GHO tools, ``truncated`` says that fewer rows came back than
+    match. ``next_offset`` is always present and None on the last page.
+    """
     end = offset + returned
-    truncated = returned < total
     metadata: Dict[str, Any] = {
         "count": returned,
         "total_available": total,
         "offset": offset,
         "next_offset": end if end < total else None,
-        "truncated": truncated,
+        "truncated": returned < total,
     }
-    if truncated:
-        metadata["truncation_note"] = (
-            f"Partial result: {returned} of {total} matching records were "
-            f"returned; {total - returned} are missing. {hint}"
-        )
+    if returned < total:
+        if not returned:
+            note = (
+                f"Offset {offset} is past the last of the {total} matching records, "
+                "so none were returned. Start again with a lower offset."
+            )
+        else:
+            note = (
+                f"Partial result: records {offset + 1} to {end} of {total} matching "
+                "records were returned."
+            )
+            if end < total:
+                note += f" {total - end} more follow. {hint}"
+            else:
+                note += " This is the last page; lower offsets give the others."
+        metadata["truncation_note"] = note
     return metadata
 
 
@@ -452,7 +466,10 @@ class WHOEuropeTool(BaseTool):
                 "terms": TERMS_URLS,
             }
         }
-        metadata.update({k: v for k, v in extra.items() if v is not None})
+        # next_offset stays when None: it tells a paging loop to stop.
+        metadata.update(
+            {k: v for k, v in extra.items() if v is not None or k == "next_offset"}
+        )
         return metadata
 
     # -- names ------------------------------------------------------------

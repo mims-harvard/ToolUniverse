@@ -216,6 +216,21 @@ def test_search_reports_what_the_limit_left_out(http):
     assert not {r["code"] for r in rest["data"]} & {r["code"] for r in result["data"]}
 
 
+def test_the_last_page_does_not_call_rows_missing(http):
+    total = _run("search_measures", query="deaths", limit=2)["metadata"]
+    total = total["total_available"]
+    last = _run("search_measures", query="deaths", limit=100, offset=2)["metadata"]
+    assert last["next_offset"] is None  # present, so a paging loop can stop
+    assert f"records 3 to {total} of {total}" in last["truncation_note"]
+    assert "last page" in last["truncation_note"]
+    assert "missing" not in last["truncation_note"]
+    assert "Continue" not in last["truncation_note"]
+    past = _run("search_measures", query="deaths", offset=500)["metadata"]
+    assert past["count"] == 0 and past["next_offset"] is None
+    assert "past the last" in past["truncation_note"]
+    assert "Continue" not in past["truncation_note"]
+
+
 def test_search_without_a_match_is_an_explained_success(http):
     result = _run("search_measures", query="zebra")
     assert result["data"] == []
@@ -334,6 +349,17 @@ def test_a_group_code_stands_for_its_members(http):
     assert metadata["count"] == 2 and metadata["truncated"] is True
     assert metadata["total_available"] > 2
     assert "miss whole countries" in metadata["truncation_note"]
+    total = metadata["total_available"]
+    last = _run(
+        "get_measure_data",
+        measure_code="HFAMDB_98",
+        countries="CARINFONET",
+        years="2022-2024",
+        sex="ALL",
+        offset=total - 1,
+    )["metadata"]
+    assert last["count"] == 1 and last["next_offset"] is None
+    assert "last page" in last["truncation_note"]
 
 
 def test_group_averages_are_left_out_and_counted(http):
