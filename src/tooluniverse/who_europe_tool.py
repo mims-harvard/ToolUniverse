@@ -171,7 +171,7 @@ def _year_filter(value: Any) -> Optional[str]:
     """Years as the API's filter value, or None for every year."""
     years: set = set()
     for part in _as_list(value):
-        match = None if isinstance(part, bool) else _YEARS.match(str(part))
+        match = _YEARS.match(str(part))  # str(True) is 'True', so no year
         if not match:
             raise _WHOEuropeError(
                 f"Cannot read {part!r} in years. Give a year (2019), a range "
