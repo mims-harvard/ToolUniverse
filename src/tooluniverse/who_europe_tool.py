@@ -255,8 +255,11 @@ def _caveats(measure: Dict[str, Any]) -> Optional[List[Dict[str, str]]]:
             "origin": "WHO/Europe's note on measure HFAMDB_113",
             "explanation": (
                 "The API attaches this note to some of its death rates only. "
-                "The tool returns it with every mortality measure, because low "
-                "values can come from deaths that were not registered."
+                "The tool returns it with every mortality measure. Deaths that "
+                "were not registered make death counts and death rates too low "
+                "and life expectancy too high. A modelled estimate, such as a "
+                "measure whose name starts with 'Estimated', may already correct "
+                "for them."
             ),
         }
     ]

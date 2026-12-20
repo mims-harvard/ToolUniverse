@@ -619,6 +619,15 @@ def test_the_caveat_goes_with_mortality_measures(code, expected):
     assert bool(W._caveats(measure)) is expected
 
 
+def test_the_caveat_says_which_way_unregistered_deaths_push_a_value():
+    measure = next(m for m in _load("measures.json") if m["code"] == "HFA_43")
+    (caveat,) = W._caveats(measure)
+    # Unregistered deaths push death rates down and life expectancy up.
+    assert "life expectancy too high" in caveat["explanation"]
+    assert "death rates too low" in caveat["explanation"]
+    assert "modelled estimate" in caveat["explanation"]
+
+
 # -- failures -----------------------------------------------------------------
 
 
