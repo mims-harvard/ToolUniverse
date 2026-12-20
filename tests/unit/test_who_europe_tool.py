@@ -161,6 +161,18 @@ def test_a_failing_version_endpoint_does_not_lose_the_answer(http):
     assert result["metadata"]["source"]["api_version"] is None
 
 
+def test_a_failing_version_endpoint_is_asked_once_per_hour(http, monkeypatch):
+    http("/version", None, 500)
+    _run("list_datasets")
+    asked = http.calls.count(("/version", None, None))  # one lookup, with retries
+    _run("list_datasets")
+    _run("search_measures", query="deaths")
+    assert http.calls.count(("/version", None, None)) == asked
+    monkeypatch.setattr(W, "CATALOGUE_TTL_S", 0)
+    _run("list_datasets")
+    assert http.calls.count(("/version", None, None)) == 2 * asked
+
+
 # -- search -------------------------------------------------------------------
 
 

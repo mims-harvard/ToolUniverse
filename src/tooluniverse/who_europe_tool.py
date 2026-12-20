@@ -458,6 +458,9 @@ class WHOEuropeTool(BaseTool):
             api_version = self._catalogue("/version")[0].get("version")
         except (_WHOEuropeError, AttributeError):
             api_version = None
+            # Remember the failure too, or every call would wait for the retries.
+            with _CATALOGUE_LOCK:
+                _CATALOGUE_CACHE["/version"] = ({}, _now(), time.monotonic())
         metadata: Dict[str, Any] = {
             "source": {
                 "name": SOURCE_NAME,
