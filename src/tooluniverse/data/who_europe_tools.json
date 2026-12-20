@@ -576,7 +576,7 @@
                   "string",
                   "null"
                 ],
-                "description": "Group code in a row for a country group. Such rows come back only for measures that have no values by country."
+                "description": "Group code in a row for a country group. Such rows come back only when countries is left out and no country row matches, as for the measures that have no country dimension."
               },
               "year": {
                 "type": [
