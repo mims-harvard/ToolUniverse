@@ -436,6 +436,33 @@ def test_group_averages_on_request(http):
     )
 
 
+def test_survey_non_answers_count_as_no_data(http):
+    """Albania did not take part; the API still sends a row with the value 1."""
+    survey = _load("data_CAHB_SURVEY_30_ALB_KAZ.json")
+    dimensions = _load("dimensions_CAHB_SURVEY_30.json")
+    http("/measures/CAHB_SURVEY_30", survey, output=OUTPUT, filter="COUNTRY:ALB,KAZ")
+    http("/measures/CAHB_SURVEY_30", dimensions, output="dimensions")
+    result = _run(
+        "get_measure_data", measure_code="CAHB_SURVEY_30", countries=["ALB", "KAZ"]
+    )
+    rows = [(r["country"], r["value"], r["answer"]) for r in result["data"]]
+    assert rows == [
+        ("ALB", 1.0, "Did not participate in survey"),
+        ("KAZ", 1.0, "Yes"),
+    ]
+    assert result["data"][0]["other_dimensions"] == {"YES_NO": "DNP"}
+    metadata = result["metadata"]
+    assert metadata["countries_without_data"] == [
+        {"code": "ALB", "name": "Albania", "answer": "Did not participate in survey"}
+    ]
+    assert metadata["years_with_data"] == {"KAZ": ["2016"]}
+    assert "number of responses" in metadata["note"]
+    described = {**dimensions, "metadata": survey["metadata"]}
+    http("/measures/CAHB_SURVEY_30", described, output=DESCRIBE)
+    result = _run("get_measure_metadata", measure_code="CAHB_SURVEY_30")
+    assert "Did not participate in survey" in result["metadata"]["note"]
+
+
 def _serve_group_only_measure(http):
     refused = _load("error_400_country.json")
     for wanted in ("COUNTRY:KAZ", "COUNTRY:KAZ;YEAR:2013"):

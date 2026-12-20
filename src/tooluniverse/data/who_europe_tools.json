@@ -472,7 +472,7 @@
   {
     "name": "WHOEurope_get_measure_data",
     "type": "WHOEuropeTool",
-    "description": "Get the values of one WHO/Europe Data Warehouse measure by country, year and sex, e.g. registered deaths from cerebrovascular diseases in Kyrgyzstan (measure_code 'HFAMDB_136', countries 'KGZ'). countries takes ISO3 codes, names or a group code such as 'CARINFONET' (the five Central Asian countries), which stands for its members. Each row has the numeric value and the value as WHO displays it. Rows are capped at limit: metadata reports total_available, truncated and, when fewer rows came back than match, a truncation_note. WHO/Europe's averages for country groups are left out unless include_group_averages is true. metadata.countries_without_data lists the requested countries that returned nothing, metadata.years_with_data the years found for each country. A country or measure matched by anything other than its exact code or name is disclosed in metadata.name_resolutions, and an ambiguous name returns an error with the candidates. With a mortality measure, metadata.caveats carries WHO/Europe's caveat on under-registration of deaths, marked as added by the tool. Find codes with WHOEurope_search_measures.",
+    "description": "Get the values of one WHO/Europe Data Warehouse measure by country, year and sex, e.g. registered deaths from cerebrovascular diseases in Kyrgyzstan (measure_code 'HFAMDB_136', countries 'KGZ'). countries takes ISO3 codes, names or a group code such as 'CARINFONET' (the five Central Asian countries), which stands for its members. Each row has the numeric value and the value as WHO displays it. Rows are capped at limit: metadata reports total_available, truncated and, when fewer rows came back than match, a truncation_note. WHO/Europe's averages for country groups are left out unless include_group_averages is true. metadata.countries_without_data lists the requested countries that returned nothing, metadata.years_with_data the years found for each country. In a survey measure (unit 'number of responses') each row has the answer, and a non-answer such as 'Did not participate in survey' counts as no data there. A country or measure matched by anything other than its exact code or name is disclosed in metadata.name_resolutions, and an ambiguous name returns an error with the candidates. With a mortality measure, metadata.caveats carries WHO/Europe's caveat on under-registration of deaths, marked as added by the tool. Find codes with WHOEurope_search_measures.",
     "fields": {
       "operation": "get_measure_data"
     },
@@ -612,6 +612,13 @@
                   "null"
                 ],
                 "description": "The value as WHO/Europe displays it, usually rounded"
+              },
+              "answer": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Survey measures only: the label of the response, e.g. 'Yes' or 'Did not participate in survey'. value then counts responses."
               },
               "other_dimensions": {
                 "type": "object",

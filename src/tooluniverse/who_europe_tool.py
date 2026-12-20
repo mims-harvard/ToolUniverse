@@ -65,6 +65,12 @@ _MORTALITY = re.compile(r"\b(deaths?|mortality|dying|life expectancy|suicides?)\
 # Measures that name deaths and count something else.
 _NOT_MORTALITY = re.compile(r"autopsy rate|classification version|death audits")
 
+# Survey measures store the answer as a coded dimension and count responses.
+# These codes mean that the country gave no answer (labels from the API, such
+# as "Did not participate in survey", "No response", "Unknown").
+SURVEY_UNIT = "number of responses"
+_NO_ANSWER = set("DNP NORESP NO_INF_AVAIL UNK NA NODATA NO_DATA NOT_AVAILABLE".split())
+
 # Common names that share no word with the names the API uses.
 _PLACE_ALIASES = {
     "turkey": "TUR",
@@ -838,6 +844,14 @@ class WHOEuropeTool(BaseTool):
                 answer.get("data_updated_on"),
                 name_resolutions=resolutions or None,
                 caveats=_caveats(answer),
+                note=(
+                    "This measure counts survey responses. countries_with_data also "
+                    "holds countries whose only answer is a non-answer, such as "
+                    "'Did not participate in survey'; WHOEurope_get_measure_data "
+                    "lists them in countries_without_data."
+                    if data["unit"] == SURVEY_UNIT
+                    else None
+                ),
             ),
         }
 
@@ -950,10 +964,31 @@ class WHOEuropeTool(BaseTool):
                     "rows asked for."
                 )
 
+        survey = _unit(answer) == SURVEY_UNIT
+        if survey:
+            dimensions = self._measure(code, "dimensions")[0].get("dimensions")
+            labels = {
+                (d.get("code"), v.get("code")): v.get("label")
+                for d in dimensions or []
+                for v in d.get("values") or []
+            }
+            for row in rows:
+                answered = sorted(row["other_dimensions"].items())
+                row["answer"] = "; ".join(str(labels.get(a) or a[1]) for a in answered)
+            notes.append(
+                f"This measure counts survey responses: value is the {SURVEY_UNIT} "
+                "and answer gives the response (its code is in other_dimensions). "
+                "A row whose answer is a non-answer, such as 'Did not participate "
+                "in survey', counts as no data in countries_without_data and "
+                "years_with_data."
+            )
         with_data: Dict[str, set] = {}
+        no_answer: Dict[str, str] = {}
         for row in rows:
             place = row["country"] or row["country_group"]
-            if place and (row["value"] is not None or row["display"]):
+            if survey and _NO_ANSWER & set(row["other_dimensions"].values()):
+                no_answer.setdefault(place, row["answer"])
+            elif place and (row["value"] is not None or row["display"]):
                 found = with_data.setdefault(place, set())
                 if row["year"]:
                     found.add(row["year"])
@@ -981,7 +1016,11 @@ class WHOEuropeTool(BaseTool):
                 },
                 countries_requested=list(requested) or None,
                 countries_without_data=(
-                    [{"code": c, "name": requested[c]} for c in without]
+                    [
+                        {"code": c, "name": requested[c]}
+                        | ({"answer": no_answer[c]} if c in no_answer else {})
+                        for c in without
+                    ]
                     if requested
                     else None
                 ),

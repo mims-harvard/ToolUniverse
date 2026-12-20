@@ -25,3 +25,8 @@ The values are as the API sent them. What was cut:
 - `error_400_country.json`: what a COUNTRY filter on that measure answers (HTTP
   400). An unknown measure code with the same filter gets the same body.
 - `error_404_measure.json`: an unknown measure code without a filter (HTTP 404).
+- `data_CAHB_SURVEY_30_ALB_KAZ.json` and `dimensions_CAHB_SURVEY_30.json`,
+  recorded on 2026-12-21: a survey measure whose rows for Albania and
+  Kazakhstan hold the answers "Did not participate in survey" and "Yes". Only
+  the keys that the tool reads are kept, and the dimensions list keeps 2
+  countries and 1 group.
