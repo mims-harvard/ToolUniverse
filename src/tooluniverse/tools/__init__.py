@@ -1,7 +1,7 @@
 """
 ToolUniverse Tools
 
-Type-safe Python interface to 3081 scientific tools.
+Type-safe Python interface to 3086 scientific tools.
 Each tool is in its own module for minimal import overhead.
 
 Usage:
@@ -2930,6 +2930,11 @@ from .VariantValidator_gene2transcripts import VariantValidator_gene2transcripts
 from .VariantValidator_validate_variant import VariantValidator_validate_variant
 from .WAQI_get_air_quality import WAQI_get_air_quality
 from .WFGY_triage_llm_rag_failure import WFGY_triage_llm_rag_failure
+from .WHOEurope_get_measure_data import WHOEurope_get_measure_data
+from .WHOEurope_get_measure_metadata import WHOEurope_get_measure_metadata
+from .WHOEurope_list_countries import WHOEurope_list_countries
+from .WHOEurope_list_datasets import WHOEurope_list_datasets
+from .WHOEurope_search_measures import WHOEurope_search_measures
 from .WHOGHO_get_indicator_data import WHOGHO_get_indicator_data
 from .WHOGHO_list_dimension_values import WHOGHO_list_dimension_values
 from .WHOGHO_search_indicators import WHOGHO_search_indicators
@@ -6101,6 +6106,11 @@ __all__ = [
     "VariantValidator_validate_variant",
     "WAQI_get_air_quality",
     "WFGY_triage_llm_rag_failure",
+    "WHOEurope_get_measure_data",
+    "WHOEurope_get_measure_metadata",
+    "WHOEurope_list_countries",
+    "WHOEurope_list_datasets",
+    "WHOEurope_search_measures",
     "WHOGHO_get_indicator_data",
     "WHOGHO_list_dimension_values",
     "WHOGHO_search_indicators",

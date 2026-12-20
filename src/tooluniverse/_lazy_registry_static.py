@@ -837,6 +837,7 @@ STATIC_LAZY_REGISTRY = {
     "VSDRemoveSource": "vsd_tool",
     "VisualizationTool": "visualization_tool",
     "WFGYPromptBundleTool": "wfgy_promptbundle_tool",
+    "WHOEuropeTool": "who_europe_tool",
     "WHOGuidelineFullTextTool": "unified_guideline_tools",
     "WHOGuidelinesTool": "unified_guideline_tools",
     "WebAPIDocumentationSearchTool": "web_search_tool",
