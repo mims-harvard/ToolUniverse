@@ -416,6 +416,26 @@ def test_a_measure_without_a_country_dimension_says_so(http):
     assert all(r["country"] is None for r in everyone["data"])
 
 
+def test_no_country_dimension_is_named_even_when_no_year_matches(http):
+    """The API answers [] for a year without data (ENHIS_11 and 2019, live)."""
+    _serve_group_only_measure(http)
+    refused = _load("error_400_country.json")
+    http(
+        "/measures/H2020_21",
+        refused,
+        400,
+        output=OUTPUT,
+        filter="COUNTRY:KAZ;YEAR:2030",
+    )
+    empty = {**_load("data_H2020_21_2013.json"), "data": []}
+    http("/measures/H2020_21", empty, output=OUTPUT, filter="YEAR:2030")
+    result = _run(
+        "get_measure_data", measure_code="H2020_21", countries="KAZ", years=2030
+    )
+    assert result["data"] == []
+    assert "no country dimension" in result["metadata"]["note"]
+
+
 def test_a_missing_sex_dimension_is_named(http):
     _serve_group_only_measure(http)
     refused = {"message": "Bad Request --- invalid attribute in filter string: SEX"}

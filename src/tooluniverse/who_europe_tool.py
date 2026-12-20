@@ -879,11 +879,13 @@ class WHOEuropeTool(BaseTool):
         country_rows = [r for r in rows if r["country"]]
         omitted = None
         if requested:
-            if rows and "COUNTRY" not in filters:
+            if "COUNTRY" not in filters:
+                found = f"{len(rows)} match" if rows else "none match"
                 notes.append(
-                    f"This measure has no country dimension, so it has no value for "
-                    f"a single country. Leave countries out to get its {len(rows)} "
-                    "rows, which are for country groups or the whole Region."
+                    "This measure has no country dimension, so it has no value for "
+                    "a single country. Leave countries out to get its rows, which "
+                    f"are for country groups or the whole Region ({found} the other "
+                    "filters)."
                 )
             rows = country_rows
         elif country_rows and len(country_rows) < len(rows):
