@@ -225,6 +225,26 @@ def test_partial_matches_are_labelled(http):
     assert "every word" in result["metadata"]["note"]
 
 
+def test_complete_matches_rank_by_short_name_then_length():
+    def measure(code, short, full):
+        return {"code": code, "short_name": short, "full_name": full}
+
+    measures = [
+        measure("A_1", "Hospital beds", "Deaths, hospital"),
+        measure("A_2", "Deaths in hospital", "Deaths in hospital, all causes"),
+        measure("A_3", "Deaths in hospital", "Deaths in hospital, by sex"),
+    ]
+    ranked, mode = W._rank_measures("deaths hospital", measures)
+    # Both words in the short name first, then the shorter full name.
+    assert [m["code"] for m in ranked] == ["A_3", "A_2", "A_1"]
+    assert mode == "all_words"
+
+
+def test_stopwords_do_not_have_to_match():
+    stay = {"code": "A_1", "short_name": "Stay", "full_name": "Hospital stay, days"}
+    assert W._rank_measures("stay in the hospital", [stay]) == ([stay], "all_words")
+
+
 def test_search_reports_what_the_limit_left_out(http):
     result = _run("search_measures", query="deaths", limit=2)
     metadata = result["metadata"]
@@ -263,6 +283,7 @@ def test_search_without_a_match_is_an_explained_success(http):
 def test_search_arguments_are_checked(http):
     assert "query is required" in _error("search_measures", query=" ")
     assert "limit must be" in _error("search_measures", query="deaths", limit=0)
+    assert "limit must be" in _error("search_measures", query="deaths", limit=True)
     message = _error("search_measures", query="deaths", data_set="NOPE")
     assert "NOPE" in message and "HFAMDB" in message
 
@@ -286,6 +307,11 @@ def test_metadata_gives_unit_notes_countries_and_years(http):
     assert "<br" not in json.dumps(data)
     assert {n["country"] for n in data["country_notes"]} >= {"ARM"}
     assert "caveats" not in result["metadata"]
+
+
+def test_notes_lose_their_html():
+    html = "<p>Rates <b>per 100&nbsp;000</b> &amp; counts</p><p>Second</p>"
+    assert W._plain_text(html) == "Rates per 100 000 & counts\nSecond"
 
 
 def test_metadata_of_a_mortality_measure_carries_the_caveat(http):
@@ -646,7 +672,10 @@ def test_an_ambiguous_place_is_never_guessed(http, requested):
     assert "matches" in message and "Give the code" in message
 
 
-@pytest.mark.parametrize("requested", ["Australia", "Oman", "Luxemburg", "ZZZ"])
+@pytest.mark.parametrize(
+    "requested",
+    ["Australia", "Oman", "Luxemburg", "ZZZ", "Kyr"],  # 3 letters
+)
 def test_an_unknown_place_is_an_error_not_a_lookalike(http, requested):
     message = _error("get_measure_data", measure_code="HFA_541", countries=requested)
     assert f"matches {requested!r}" in message
