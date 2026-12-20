@@ -13,6 +13,7 @@ def WHOEurope_get_measure_data(
     countries: Optional[str | list[str]] = None,
     years: Optional[str | int | list[Any]] = None,
     sex: Optional[str] = None,
+    include_group_averages: Optional[bool] = None,
     limit: Optional[int] = None,
     offset: Optional[int] = None,
     *,
@@ -33,6 +34,8 @@ def WHOEurope_get_measure_data(
         A year (2023), a range ('2015-2023') or a list of both ([1990, '2000-2005'])....
     sex : str
         'MALE', 'FEMALE' or 'ALL' (both sexes together). Omit to get a row for each s...
+    include_group_averages : bool
+        Also return WHO/Europe's averages for country groups, as rows with country nu...
     limit : int
         Rows to return (default 100, at most 1000). One row is one country, year and ...
     offset : int
@@ -58,6 +61,7 @@ def WHOEurope_get_measure_data(
             "countries": countries,
             "years": years,
             "sex": sex,
+            "include_group_averages": include_group_averages,
             "limit": limit,
             "offset": offset,
         }.items()

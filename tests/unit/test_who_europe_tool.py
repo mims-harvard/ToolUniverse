@@ -384,20 +384,56 @@ def test_a_group_code_stands_for_its_members(http):
     assert "last page" in last["truncation_note"]
 
 
-def test_group_averages_are_left_out_and_counted(http):
+def _serve_death_rates_2019(http):
+    """HFAMDB_113 in 2019: 3 country rows and the averages of 2 groups."""
+    body = _load("data_HFAMDB_113_2019_ALL.json")
+    http("/measures/HFAMDB_113", body, output=OUTPUT, filter="YEAR:2019;SEX:ALL")
+    # A COUNTRY filter leaves the rows for groups out (checked live).
+    countries = [f for f in body["data"] if f["dimensions"]["COUNTRY"]]
     http(
         "/measures/HFAMDB_113",
-        _load("data_HFAMDB_113_2019_ALL.json"),
+        {**body, "data": countries},
         output=OUTPUT,
-        filter="YEAR:2019;SEX:ALL",
+        filter="COUNTRY:KAZ,KGZ,TJK,TKM,UZB;YEAR:2019;SEX:ALL",
     )
+
+
+def test_group_averages_are_left_out_and_counted(http):
+    _serve_death_rates_2019(http)
     result = _run(
         "get_measure_data", measure_code="HFAMDB_113", years=[2019], sex="ALL"
     )
     assert [r["country"] for r in result["data"]] == ["KAZ", "KGZ", "UZB"]
-    assert result["metadata"]["group_average_rows_omitted"] == 2
-    assert "averages" in result["metadata"]["note"]
-    assert "countries_without_data" not in result["metadata"]
+    metadata = result["metadata"]
+    assert metadata["group_average_rows_omitted"] == 2
+    assert "include_group_averages=true" in metadata["note"]
+    assert "AVG_PW" in metadata["note"]
+    assert "repeat" not in metadata["note"]  # the countries alone do not give them
+    assert "countries_without_data" not in metadata
+
+
+def test_group_averages_on_request(http):
+    _serve_death_rates_2019(http)
+    asked = {"measure_code": "HFAMDB_113", "years": 2019, "sex": "ALL"}
+    result = _run("get_measure_data", include_group_averages=True, **asked)
+    rows = [(r["country"], r["country_group"], r["value"]) for r in result["data"]]
+    assert rows[:2] == [(None, "CARINFONET", 888.3), (None, "WHO_EURO", 656.18)]
+    assert [r[0] for r in rows[2:]] == ["KAZ", "KGZ", "UZB"]
+    assert "group_average_rows_omitted" not in result["metadata"]
+    assert "AVG_PW" in result["metadata"]["note"]
+    # A group named in countries gives its members and, on request, its average.
+    result = _run(
+        "get_measure_data",
+        countries="CARINFONET",
+        include_group_averages=True,
+        **asked,
+    )
+    rows = [(r["country"], r["country_group"]) for r in result["data"]]
+    assert rows == [(None, "CARINFONET"), ("KAZ", None), ("KGZ", None), ("UZB", None)]
+    assert "filter=YEAR:2019;SEX:ALL" in result["metadata"]["group_averages_url"]
+    assert "include_group_averages must be" in _error(
+        "get_measure_data", include_group_averages="yes", **asked
+    )
 
 
 def _serve_group_only_measure(http):

@@ -265,6 +265,16 @@ def _caveats(measure: Dict[str, Any]) -> Optional[List[Dict[str, str]]]:
     ]
 
 
+def _group_types(answer: Dict[str, Any]) -> str:
+    """How the API marks its rows for country groups: 'MEASURE_TYPE AVG_PW'."""
+    kinds = {
+        str((fact.get("attributes") or {}).get("MEASURE_TYPE"))
+        for fact in answer.get("data") or []
+        if (fact.get("dimensions") or {}).get("COUNTRY_GRP")
+    }
+    return "MEASURE_TYPE " + ", ".join(sorted(kinds))
+
+
 def _rows(answer: Dict[str, Any], names: Dict[str, str]) -> List[Dict[str, Any]]:
     """The facts of a data answer as flat rows in a stable order."""
     rows = []
@@ -839,6 +849,9 @@ class WHOEuropeTool(BaseTool):
         sex = str(arguments.get("sex") or "").strip().upper()
         if sex and sex not in SEXES:
             raise _WHOEuropeError(f"sex must be one of {', '.join(SEXES)}, not {sex!r}")
+        averages = arguments.get("include_group_averages")
+        if averages is not None and not isinstance(averages, bool):
+            raise _WHOEuropeError("include_group_averages must be true or false")
         resolutions: List[Dict[str, Any]] = []
         code = self._resolve_measure(arguments, resolutions)
 
@@ -889,25 +902,53 @@ class WHOEuropeTool(BaseTool):
         }
         rows = _rows(answer, names)
         country_rows = [r for r in rows if r["country"]]
-        omitted = None
+        group_rows, group_facts = [r for r in rows if not r["country"]], answer
+        omitted: Optional[int] = None
+        groups_url: Optional[str] = None
         if requested:
             if "COUNTRY" not in filters:
-                found = f"{len(rows)} match" if rows else "none match"
+                matched = f"{len(rows)} match" if rows else "none match"
                 notes.append(
                     "This measure has no country dimension, so it has no value for "
                     "a single country. Leave countries out to get its rows, which "
-                    f"are for country groups or the whole Region ({found} the other "
-                    "filters)."
+                    f"are for country groups or the whole Region ({matched} the "
+                    "other filters)."
                 )
-            rows = country_rows
-        elif country_rows and len(country_rows) < len(rows):
-            omitted = len(rows) - len(country_rows)
+            elif averages and groups:
+                # A COUNTRY filter drops the averages and the API has no filter
+                # that keeps one group's, so they come from the wider answer.
+                wider = {k: v for k, v in filters.items() if k != "COUNTRY"}
+                group_facts, groups_url = self._measure(code, output, wider)
+                group_rows = _rows(group_facts, names)
+            group_rows = [r for r in group_rows if r["country_group"] in groups]
+            rows = (group_rows if averages else []) + country_rows
+        elif country_rows and group_rows and not averages:
+            omitted = len(group_rows)
             notes.append(
-                f"{omitted} rows with WHO/Europe's averages for country groups were "
-                "left out, because they repeat what the country rows hold. They are "
-                "in the API answer at source.url."
+                f"{omitted} rows with WHO/Europe's averages for country groups "
+                f"({_group_types(answer)}) were left out. Set "
+                "include_group_averages=true to get them."
             )
             rows = country_rows
+        if averages and any(r["country_group"] for r in rows):
+            notes.append(
+                "Rows with a country_group hold WHO/Europe's average for that group "
+                f"({_group_types(group_facts)}), not the value of a country."
+            )
+        if averages and requested:
+            unmatched = [
+                g for g in groups if g not in {r["country_group"] for r in rows}
+            ]
+            if not groups:
+                notes.append(
+                    "include_group_averages adds the averages of the groups named in "
+                    "countries (such as 'WHO_EURO'); none was named."
+                )
+            elif unmatched:
+                notes.append(
+                    f"WHO/Europe has no average for {', '.join(unmatched)} among the "
+                    "rows asked for."
+                )
 
         with_data: Dict[str, set] = {}
         for row in rows:
@@ -949,6 +990,7 @@ class WHOEuropeTool(BaseTool):
                     c: _year_ranges(with_data[c]) for c in sorted(with_data)
                 },
                 group_average_rows_omitted=omitted,
+                group_averages_url=groups_url,
                 name_resolutions=resolutions or None,
                 caveats=_caveats(answer),
                 note=" ".join(notes) or None,
