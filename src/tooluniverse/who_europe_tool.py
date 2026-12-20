@@ -947,7 +947,7 @@ class WHOEuropeTool(BaseTool):
         if averages and any(r["country_group"] for r in rows):
             notes.append(
                 "Rows with a country_group hold WHO/Europe's average for that group "
-                f"({_group_types(group_facts)}), not the value of a country."
+                f"({_group_types(group_facts)}) and have country null."
             )
         if averages and requested:
             unmatched = [
