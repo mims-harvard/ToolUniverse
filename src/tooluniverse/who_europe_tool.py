@@ -417,10 +417,11 @@ class WHOEuropeTool(BaseTool):
                 "certificate, which only WHO can fix (retry later). This tool does "
                 f"not turn verification off. Detail: {e}"
             )
-        except requests.exceptions.Timeout:
+        except requests.exceptions.Timeout as e:
             raise _WHOEuropeError(
-                f"The {SOURCE_NAME} did not answer within {self.timeout} s. Retry "
-                "later, or narrow the request with countries and years."
+                f"The {SOURCE_NAME} did not answer within {self.timeout} s per "
+                "attempt. Retry later, or narrow the request with countries and "
+                f"years. Detail: {e}"
             )
         except requests.exceptions.RequestException as e:
             raise _WHOEuropeError(f"Could not connect to the {SOURCE_NAME}: {e}")

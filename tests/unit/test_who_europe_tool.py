@@ -656,7 +656,9 @@ def test_tls_failure_names_both_causes(http):
 
 def test_timeout_and_connection_failures_are_explained(http):
     http("/data_sets", requests.exceptions.ReadTimeout("slow"))
-    assert "did not answer within 30 s" in _error("list_datasets")
+    message = _error("list_datasets")
+    assert "did not answer within 30 s" in message
+    assert "3 attempts" in message  # the wait was three timeouts, not one
     http("/data_sets", requests.exceptions.ConnectionError("refused"))
     assert "Could not connect" in _error("list_datasets")
 
