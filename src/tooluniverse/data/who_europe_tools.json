@@ -1,0 +1,819 @@
+[
+  {
+    "name": "WHOEurope_list_datasets",
+    "type": "WHOEuropeTool",
+    "description": "List the data sets of the WHO/Europe Data Warehouse, the public API behind the European Health for All database (HFA) and the European mortality database (HFAMDB), with their codes, names and update dates. The warehouse covers the 53 countries of the WHO European Region, including Central Asia and the South Caucasus, mostly with data that countries report themselves. Other data sets hold health workforce and equipment, child and adolescent health, antimicrobial resistance, vaccination and policy surveys. Pass a code as data_set to WHOEurope_search_measures. For modelled global estimates use the WHOGHO tools.",
+    "fields": {
+      "operation": "list_datasets"
+    },
+    "parameter": {
+      "type": "object",
+      "required": [],
+      "properties": {}
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "array",
+          "description": "Data sets",
+          "items": {
+            "type": "object",
+            "required": [
+              "code"
+            ],
+            "properties": {
+              "code": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Data set code, e.g. 'HFAMDB': pass it as data_set to WHOEurope_search_measures"
+              },
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Short name"
+              },
+              "full_name": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Full name"
+              },
+              "updated_on": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Last change of any kind (data, metadata or notes)"
+              },
+              "data_updated_on": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Last change of the data; null for some older surveys"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "description": "Error response",
+          "required": [
+            "error"
+          ],
+          "properties": {
+            "error": {
+              "type": "string",
+              "description": "Human-readable error message"
+            }
+          }
+        }
+      ]
+    },
+    "test_examples": [
+      {}
+    ]
+  },
+  {
+    "name": "WHOEurope_search_measures",
+    "type": "WHOEuropeTool",
+    "description": "Search the measures (health indicators) of the WHO/Europe Data Warehouse by words of their name or by code, e.g. 'ischaemic heart disease deaths' or 'average length of stay'. Returns code, name, full name and update date, best match first. Every word has to occur in the name or code; when no measure holds all of them, the partial matches come back and metadata.match_mode is 'some_words'. British and American spellings are treated alike (ischaemic and ischemic). Names use medical terms: 'cerebrovascular' for stroke, 'neoplasm' for cancer. Keep to one data set with data_set, e.g. 'HFAMDB' for registered deaths by cause. Pass a code to WHOEurope_get_measure_data for values or to WHOEurope_get_measure_metadata for unit and notes. metadata reports total_available, truncated and next_offset.",
+    "fields": {
+      "operation": "search_measures"
+    },
+    "parameter": {
+      "type": "object",
+      "required": [
+        "query"
+      ],
+      "properties": {
+        "query": {
+          "type": "string",
+          "description": "Words from the measure name, e.g. 'cerebrovascular deaths', or a measure code, e.g. 'HFAMDB_136'."
+        },
+        "data_set": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Code of the data set to search in, e.g. 'HFAMDB' (deaths and death rates by cause) or 'HFA' (Health for All). Omit to search all. WHOEurope_list_datasets lists the codes."
+        },
+        "limit": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "description": "Measures to return (default 20, at most 100)."
+        },
+        "offset": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "description": "Matching measures to skip, for paging (metadata.next_offset)."
+        }
+      }
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "array",
+          "description": "Matching measures, best first",
+          "items": {
+            "type": "object",
+            "required": [
+              "code"
+            ],
+            "properties": {
+              "code": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Measure code: pass it as measure_code to the other tools"
+              },
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Short name"
+              },
+              "full_name": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Full name, usually with the population and unit"
+              },
+              "data_updated_on": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Last change of the data"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "description": "Error response",
+          "required": [
+            "error"
+          ],
+          "properties": {
+            "error": {
+              "type": "string",
+              "description": "Human-readable error message"
+            }
+          }
+        }
+      ]
+    },
+    "test_examples": [
+      {
+        "query": "cerebrovascular diseases number of deaths",
+        "data_set": "HFAMDB",
+        "limit": 5
+      },
+      {
+        "query": "average length of stay acute care"
+      },
+      {
+        "query": "HFA_544"
+      }
+    ]
+  },
+  {
+    "name": "WHOEurope_get_measure_metadata",
+    "type": "WHOEuropeTool",
+    "description": "Describe one measure of the WHO/Europe Data Warehouse before its numbers are used: unit, WHO/Europe's definition and notes, notes by country (sources and breaks in the series), data sets, other dimensions such as sex or age group, the countries that have data, and the first and last year. The years are those of the measure over all countries, so a single country may have fewer; WHOEurope_get_measure_data gives the years of each country. With a mortality measure, metadata.caveats carries WHO/Europe's caveat on under-registration of deaths, marked as added by the tool.",
+    "fields": {
+      "operation": "get_measure_metadata"
+    },
+    "parameter": {
+      "type": "object",
+      "required": [
+        "measure_code"
+      ],
+      "properties": {
+        "measure_code": {
+          "type": "string",
+          "description": "Measure code, e.g. 'HFAMDB_98' (deaths from all causes) or 'HFA_43' (life expectancy at birth). WHOEurope_search_measures finds it. An exact measure name also works; a name that fits several measures returns an error with the candidates."
+        }
+      }
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "description": "Description of the measure",
+          "required": [
+            "code",
+            "countries_with_data",
+            "notes"
+          ],
+          "properties": {
+            "code": {
+              "type": "string",
+              "description": "Measure code"
+            },
+            "name": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Short name"
+            },
+            "full_name": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Full name"
+            },
+            "unit": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Unit of the values, e.g. 'deaths per 100 000'"
+            },
+            "data_sets": {
+              "type": "array",
+              "description": "Data sets that hold the measure",
+              "items": {
+                "type": "object",
+                "required": [
+                  "code"
+                ],
+                "properties": {
+                  "code": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Data set code"
+                  },
+                  "name": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Data set name"
+                  }
+                }
+              }
+            },
+            "classification": {
+              "type": "array",
+              "description": "WHO/Europe's subject headings",
+              "items": {
+                "type": "string"
+              }
+            },
+            "first_year": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "First year with data over all countries"
+            },
+            "last_year": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Last year with data over all countries; some measures hold projections"
+            },
+            "years_note": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "How to read first_year and last_year"
+            },
+            "countries_with_data": {
+              "type": "array",
+              "description": "Countries that have data for the measure",
+              "items": {
+                "type": "object",
+                "required": [
+                  "code"
+                ],
+                "properties": {
+                  "code": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Country code"
+                  },
+                  "name": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Country name"
+                  }
+                }
+              }
+            },
+            "country_groups_with_averages": {
+              "type": "array",
+              "description": "Codes of the country groups for which WHO/Europe publishes an average",
+              "items": {
+                "type": "string"
+              }
+            },
+            "dimensions": {
+              "type": "array",
+              "description": "Dimensions other than country and year",
+              "items": {
+                "type": "object",
+                "required": [
+                  "code"
+                ],
+                "properties": {
+                  "code": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Dimension code, e.g. 'SEX'"
+                  },
+                  "label": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Dimension name"
+                  },
+                  "values_with_data": {
+                    "type": "array",
+                    "description": "Values that have data",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "Value code"
+                        },
+                        "label": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "Value name"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "notes": {
+              "type": "array",
+              "description": "WHO/Europe's notes on the measure, as plain text",
+              "items": {
+                "type": "string"
+              }
+            },
+            "country_notes": {
+              "type": "array",
+              "description": "WHO/Europe's notes on the data of single countries",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "country": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Country code"
+                  },
+                  "note": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Note as plain text"
+                  }
+                }
+              }
+            },
+            "other_notes": {
+              "type": "array",
+              "description": "Notes of any other type",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Note type as the API names it"
+                  },
+                  "code": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "What the note is about"
+                  },
+                  "note": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Note as plain text"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "description": "Error response",
+          "required": [
+            "error"
+          ],
+          "properties": {
+            "error": {
+              "type": "string",
+              "description": "Human-readable error message"
+            }
+          }
+        }
+      ]
+    },
+    "test_examples": [
+      {
+        "measure_code": "HFAMDB_136"
+      },
+      {
+        "measure_code": "HFA_541"
+      }
+    ]
+  },
+  {
+    "name": "WHOEurope_get_measure_data",
+    "type": "WHOEuropeTool",
+    "description": "Get the values of one WHO/Europe Data Warehouse measure by country, year and sex, e.g. registered deaths from cerebrovascular diseases in Kyrgyzstan (measure_code 'HFAMDB_136', countries 'KGZ'). countries takes ISO3 codes, names or a group code such as 'CARINFONET' (the five Central Asian countries), which stands for its members. Each row has the numeric value and the value as WHO displays it. Rows are capped at limit: metadata reports total_available, truncated and, when rows are missing, a truncation_note. metadata.countries_without_data lists the requested countries that returned nothing, metadata.years_with_data the years found for each country. A country or measure matched by anything other than its exact code or name is disclosed in metadata.name_resolutions, and an ambiguous name returns an error with the candidates. With a mortality measure, metadata.caveats carries WHO/Europe's caveat on under-registration of deaths, marked as added by the tool. Find codes with WHOEurope_search_measures.",
+    "fields": {
+      "operation": "get_measure_data"
+    },
+    "parameter": {
+      "type": "object",
+      "required": [
+        "measure_code"
+      ],
+      "properties": {
+        "measure_code": {
+          "type": "string",
+          "description": "Measure code, e.g. 'HFAMDB_98' (deaths from all causes) or 'HFA_43' (life expectancy at birth). WHOEurope_search_measures finds it. An exact measure name also works; a name that fits several measures returns an error with the candidates."
+        },
+        "countries": {
+          "type": [
+            "string",
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "description": "ISO3 codes ('KAZ'), country names ('Kazakhstan') or group codes ('CARINFONET', 'EU_MEMBERS'), as a list or a comma-separated string. A group stands for its member countries. Omit for every country. WHOEurope_list_countries lists the codes."
+        },
+        "years": {
+          "type": [
+            "string",
+            "integer",
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "description": "A year (2023), a range ('2015-2023') or a list of both ([1990, '2000-2005']). Omit for every year."
+        },
+        "sex": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "MALE",
+            "FEMALE",
+            "ALL",
+            null
+          ],
+          "description": "'MALE', 'FEMALE' or 'ALL' (both sexes together). Omit to get a row for each sex that the measure has."
+        },
+        "limit": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "description": "Rows to return (default 100, at most 1000). One row is one country, year and sex."
+        },
+        "offset": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "description": "Rows to skip, for paging (metadata.next_offset)."
+        }
+      }
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "array",
+          "description": "Rows ordered by country, sex, other dimensions and year",
+          "items": {
+            "type": "object",
+            "required": [
+              "country",
+              "year",
+              "value",
+              "display"
+            ],
+            "properties": {
+              "country": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Country code (ISO3); null in a row for a country group"
+              },
+              "country_name": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Country name"
+              },
+              "country_group": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Group code in a row for a country group. Such rows come back only for measures that have no values by country."
+              },
+              "year": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "Year; null for surveys without a year dimension"
+              },
+              "sex": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "'MALE', 'FEMALE' or 'ALL'; null if the measure has no sex dimension"
+              },
+              "value": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Numeric value"
+              },
+              "display": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The value as WHO/Europe displays it, usually rounded"
+              },
+              "other_dimensions": {
+                "type": "object",
+                "description": "Other dimensions of the row by code, e.g. {\"AGE_GRP_LIST\": \"TOTAL\"}",
+                "additionalProperties": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "description": "Error response",
+          "required": [
+            "error"
+          ],
+          "properties": {
+            "error": {
+              "type": "string",
+              "description": "Human-readable error message"
+            }
+          }
+        }
+      ]
+    },
+    "test_examples": [
+      {
+        "measure_code": "HFAMDB_136",
+        "countries": "KGZ",
+        "years": 2023
+      },
+      {
+        "measure_code": "HFA_541",
+        "countries": [
+          "UZB",
+          "KAZ"
+        ],
+        "years": "2020-2024"
+      },
+      {
+        "measure_code": "HFAMDB_98",
+        "countries": "CARINFONET",
+        "years": "2015-2024",
+        "sex": "ALL"
+      }
+    ]
+  },
+  {
+    "name": "WHOEurope_list_countries",
+    "type": "WHOEuropeTool",
+    "description": "List the countries (with ISO3 codes) and the country groups of the WHO/Europe Data Warehouse, or the members of one group, e.g. group 'CARINFONET' (Kazakhstan, Kyrgyzstan, Tajikistan, Turkmenistan and Uzbekistan), 'WHO_EURO' (the 53 Member States of the WHO European Region), 'EU_MEMBERS', 'CIS' or 'NORDIC'. Country codes and group codes can both be passed as countries to WHOEurope_get_measure_data.",
+    "fields": {
+      "operation": "list_countries"
+    },
+    "parameter": {
+      "type": "object",
+      "required": [],
+      "properties": {
+        "group": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Group code or name whose member countries are wanted, e.g. 'CARINFONET'. Omit to list all countries and all groups."
+        }
+      }
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "description": "Countries and country groups",
+          "required": [
+            "countries"
+          ],
+          "properties": {
+            "countries": {
+              "type": "array",
+              "description": "All countries, or the members of the group",
+              "items": {
+                "type": "object",
+                "required": [
+                  "code"
+                ],
+                "properties": {
+                  "code": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Code to pass in countries; the ISO3 code for every country"
+                  },
+                  "iso3": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "The API's three-letter code. It is the ISO3 code for countries; parts of countries and Kosovo have a code that WHO/Europe made up."
+                  },
+                  "iso2": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "ISO2 code, null for parts of countries"
+                  },
+                  "name": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Short name"
+                  },
+                  "full_name": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Full name"
+                  }
+                }
+              }
+            },
+            "groups": {
+              "type": "array",
+              "description": "All country groups; absent when group is given",
+              "items": {
+                "type": "object",
+                "required": [
+                  "code"
+                ],
+                "properties": {
+                  "code": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Group code, e.g. 'CARINFONET'"
+                  },
+                  "name": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Group name"
+                  },
+                  "type": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "'european' or 'custom', as the API states it"
+                  }
+                }
+              }
+            },
+            "group": {
+              "type": "object",
+              "required": [
+                "code"
+              ],
+              "properties": {
+                "code": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Group code, e.g. 'CARINFONET'"
+                },
+                "name": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Group name"
+                },
+                "type": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "'european' or 'custom', as the API states it"
+                }
+              },
+              "description": "The group whose members are listed; absent when group is omitted"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "description": "Error response",
+          "required": [
+            "error"
+          ],
+          "properties": {
+            "error": {
+              "type": "string",
+              "description": "Human-readable error message"
+            }
+          }
+        }
+      ]
+    },
+    "test_examples": [
+      {},
+      {
+        "group": "CARINFONET"
+      }
+    ]
+  }
+]
