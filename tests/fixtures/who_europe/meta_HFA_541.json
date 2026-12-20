@@ -1,0 +1,280 @@
+{
+ "code": "HFA_541",
+ "short_name": "Average length of stay, acute care hospitals only",
+ "full_name": "Average length of stay, acute care hospitals only",
+ "updated_on": "2026-10-23T05:42:35.27",
+ "data_updated_on": "2026-10-23T05:42:35.27",
+ "metadata_updated_on": "2026-10-22T13:11:45.313",
+ "notes_updated_on": null,
+ "url": "https://dw.euro.who.int/api/v5/measures/HFA_541",
+ "data_mask": -1,
+ "export_url": "https://dw.euro.who.int/api/v5/export/HFA_541",
+ "notes": [
+  {
+   "note_type": "MEASURE",
+   "values": [
+    {
+     "code": "HFA_541",
+     "value": "Average length of stay, acute care hospitals only<br/>Indicator code: E992911.T<br/><br/>Same as WHO indicator no. 992901, except that only  short-stay hospitals are taken into account (see also WHO indicator no. 992763).<br/><br/>Bed-days of newborns are excluded in the calculation.<br/><br/><br/><br/>For countries participating in the Joint Eurostat / OECD / WHO Europe data collection on health care activities (for year 2012 those were: Austria, Belgium, Bulgaria, Croatia, Cyprus, Czech   Republic, Denmark,  Estonia,  Finland, France,    Germany, Greece, Hungary,  Iceland, Ireland,  Israel, Italy, Latvia, Lithuania, Luxembourg, Malta,  Netherlands,  Norway, Poland,  Portugal,    Romania,,  Slovak Republic,  Slovenia,  Spain, Sweden, Switzerland, The former  Yugoslav Republic of Macedonia, Turkey and United Kingdom), following definition was used:<br/><br/>Hospital aggregates: Curative (acute) care<br/><br/>Curative  care  comprises  health care   contacts during which  the principal intent is  to  relieve symptoms of illness or injury, to reduce the severity of an illness or injury, or to protect against exacerbation and/or complication of an illness or injury that could threaten life or normal function (HC.1 in the SHA classification).<br/><br/><br/><br/>Inclusion<br/><br/>-  All components   of curative  care of illness (including both  physical   and  mental/psychiatric illnesses) or treatment of injury <br/><br/>- Diagnostic, therapeutic and surgical procedures<br/><br/>- Obstetric services<br/><br/><br/><br/>Exclusion<br/><br/>- Other functions of care (such as rehabilitative care, long-term care and palliative care)\\\"<br/><br/><br/><br/>Data are collected for:<br/><br/>c)  Curative (acute) care average   length  of stay (ALOS): See definitions  of hospital ALOS    and curative care._"
+    }
+   ]
+  },
+  {
+   "note_type": "COUNTRY",
+   "values": [
+    {
+     "code": "ARM",
+     "value": "Source  of data: National Health  Information Analytic Center, Ministry of Health of the Republic of<br/>Armenia http://moh.am/?section=static_pages/index&id=625&subID=824,29.<br/>Data collected annually, reference period: 31 December."
+    }
+   ]
+  }
+ ],
+ "classifications": [
+  {
+   "short_name": "HFA-DB classification",
+   "full_name": "HFA database indicator classification",
+   "values": [
+    {
+     "label": "Health care utilization and expenditure",
+     "code": "A06",
+     "description": "",
+     "external_reference": "",
+     "external_code": "",
+     "level": 2,
+     "sort_order": 6,
+     "url": "https://dw.euro.who.int/api/v5/categories/A06",
+     "updated_on": "2016-02-16T12:18:50.657"
+    }
+   ],
+   "code": "A",
+   "description": "Indicator classification as used by the WHO European Health for All database.",
+   "external_reference": "HFA",
+   "external_code": "HFADB",
+   "level": 1,
+   "sort_order": 1,
+   "url": "https://dw.euro.who.int/api/v5/categories/A",
+   "updated_on": "2017-07-12T09:32:37.53"
+  },
+  {
+   "short_name": "HFA explorer",
+   "full_name": "Health for All explorer",
+   "values": [
+    {
+     "label": "Health care utilization and expenditure",
+     "code": "L16",
+     "description": "",
+     "external_reference": "",
+     "external_code": "",
+     "level": 2,
+     "sort_order": 6,
+     "url": "https://dw.euro.who.int/api/v5/categories/L16",
+     "updated_on": "2025-07-18T12:07:35.65"
+    }
+   ],
+   "code": "L",
+   "description": "",
+   "external_reference": "",
+   "external_code": "",
+   "level": 1,
+   "sort_order": 12,
+   "url": "https://dw.euro.who.int/api/v5/categories/L",
+   "updated_on": "2026-03-02T11:52:50.493"
+  }
+ ],
+ "metadata": [
+  {
+   "code": "UNIT_TYPE",
+   "label": "Unit",
+   "value": {
+    "code": "NUM_DAYS",
+    "label": "number of days"
+   },
+   "valid_values": [
+    {
+     "code": "ACCIDENTS_100K",
+     "label": "accidents per 100 000 population",
+     "sort_order": 1
+    }
+   ]
+  },
+  {
+   "code": "EXTERNID",
+   "label": "ID in the originating data source",
+   "value": {
+    "code": "6110",
+    "label": null
+   },
+   "valid_values": []
+  },
+  {
+   "code": "DATA_SOURCE",
+   "label": "Data source",
+   "value": {
+    "code": "HFA",
+    "label": "European Health for All database"
+   },
+   "valid_values": [
+    {
+     "code": "H2020",
+     "label": "Indicators for Health 2020",
+     "sort_order": 1
+    }
+   ]
+  },
+  {
+   "code": "DATA_TYPE_REPRESENTATION",
+   "label": "Data type representation",
+   "value": {
+    "code": "COUNT",
+    "label": "Count"
+   },
+   "valid_values": [
+    {
+     "code": "CATEGORICAL",
+     "label": "Categorical",
+     "sort_order": 1
+    }
+   ]
+  }
+ ],
+ "dimensions": [
+  {
+   "data_type": "country_ref",
+   "code": "COUNTRY",
+   "label": "Country",
+   "values": [
+    {
+     "code": "ALB",
+     "iso2": "AL",
+     "iso3": "ALB",
+     "who_code": "ALB",
+     "short_name": "Albania",
+     "full_name": "Albania",
+     "sort_order": 1,
+     "present": false
+    },
+    {
+     "code": "AND",
+     "iso2": "AD",
+     "iso3": "AND",
+     "who_code": "AND",
+     "short_name": "Andorra",
+     "full_name": "Andorra",
+     "sort_order": 2,
+     "present": true
+    },
+    {
+     "code": "KAZ",
+     "iso2": "KZ",
+     "iso3": "KAZ",
+     "who_code": "KAZ",
+     "short_name": "Kazakhstan",
+     "full_name": "Kazakhstan",
+     "sort_order": 30,
+     "present": true
+    },
+    {
+     "code": "KGZ",
+     "iso2": "KG",
+     "iso3": "KGZ",
+     "who_code": "KGZ",
+     "short_name": "Kyrgyzstan",
+     "full_name": "Kyrgyzstan",
+     "sort_order": 31,
+     "present": true
+    },
+    {
+     "code": "UZB",
+     "iso2": "UZ",
+     "iso3": "UZB",
+     "who_code": "UZB",
+     "short_name": "Uzbekistan",
+     "full_name": "Republic of Uzbekistan",
+     "sort_order": 65,
+     "present": true
+    }
+   ],
+   "is_obsolete": false
+  },
+  {
+   "data_type": "country_group_ref",
+   "code": "COUNTRY_GRP",
+   "label": "Supranational group of countries",
+   "values": [
+    {
+     "code": "WHO_EURO",
+     "short_name": "WHO European Region",
+     "full_name": "WHO European Region",
+     "sort_order": 1,
+     "present": true,
+     "type": "european"
+    },
+    {
+     "code": "EU_MEMBERS",
+     "short_name": "Members of the European Union",
+     "full_name": "Members of the European Union",
+     "sort_order": 2,
+     "present": true,
+     "type": "european"
+    },
+    {
+     "code": "CARINFONET",
+     "short_name": "Central Asian Republics Information Network members (CARINFONET)",
+     "full_name": "Central Asian Republics Information Network members (CARINFONET)",
+     "sort_order": 7,
+     "present": true,
+     "type": "european"
+    }
+   ],
+   "is_obsolete": false
+  },
+  {
+   "data_type": "categorical_response_ref",
+   "code": "SEX",
+   "label": "Sex",
+   "values": [
+    {
+     "code": "FEMALE",
+     "label": "Female",
+     "sort_order": 83,
+     "present": false
+    },
+    {
+     "code": "MALE",
+     "label": "Male",
+     "sort_order": 84,
+     "present": false
+    },
+    {
+     "code": "ALL",
+     "label": "All",
+     "sort_order": 85,
+     "present": true
+    }
+   ],
+   "is_obsolete": false
+  },
+  {
+   "data_type": "integer",
+   "code": "YEAR",
+   "label": "Year of measure",
+   "lower_bound": 1960,
+   "is_obsolete": false,
+   "upper_bound": 2025
+  }
+ ],
+ "data_sets": [
+  {
+   "code": "HFA",
+   "short_name": "European Health for All database",
+   "full_name": "European Health for All database (WHO)",
+   "contact": "",
+   "updated_on": "2026-10-24T08:48:04.987",
+   "data_updated_on": "2026-10-24T08:48:04.987",
+   "metadata_updated_on": "2026-10-22T13:11:46.657",
+   "notes_updated_on": "2026-04-22T09:42:03.207",
+   "url": "https://dw.euro.who.int/api/v5/data_sets/HFA",
+   "export_url": "https://dw.euro.who.int/api/v5/export_data_set/HFA"
+  }
+ ]
+}

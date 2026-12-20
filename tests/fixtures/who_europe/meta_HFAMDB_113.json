@@ -1,0 +1,292 @@
+{
+ "code": "HFAMDB_113",
+ "short_name": "SDR, All causes, per 100 000",
+ "full_name": "All causes, per 100 000 population, by sex (age-standardized death rate)",
+ "updated_on": "2026-10-23T15:29:38.713",
+ "data_updated_on": "2026-10-23T15:29:38.713",
+ "metadata_updated_on": "2026-10-22T13:11:05.54",
+ "notes_updated_on": null,
+ "url": "https://dw.euro.who.int/api/v5/measures/HFAMDB_113",
+ "data_mask": 0,
+ "export_url": "https://dw.euro.who.int/api/v5/export/HFAMDB_113",
+ "notes": [
+  {
+   "note_type": "MEASURE",
+   "values": [
+    {
+     "code": "HFAMDB_113",
+     "value": "Mortality from any cause of death.<br/><br/>SDR is the age-standardized death rate calculated using the direct method and standard European population structure.<br/>CDR is the crude death rate calculated as a simple ratio: number of registered deaths/ mid-year population (per 100000). <br/><br/>Mortality rates have been calculated by the WHO Regional Office for Europe using the data on deaths by cause/age/sex and mid-year population by age/sex, annually reported to WHO by European Member States. It should be noted that Mortality rates for some countries may be biased due to the under-registration of death cases, particularly in the central Asian republics, the Caucasus countries and some countries in the Balkans region (seenotes on data availability and quality under menu item Help).          "
+    }
+   ]
+  }
+ ],
+ "classifications": [
+  {
+   "short_name": "HFA-MDB classification ",
+   "full_name": "HFA-MDB database indicator classification",
+   "values": [
+    {
+     "label": "All causes of death and infectious diseases",
+     "code": "K00",
+     "description": "",
+     "external_reference": "",
+     "external_code": "",
+     "level": 2,
+     "sort_order": 0,
+     "url": "https://dw.euro.who.int/api/v5/categories/K00",
+     "updated_on": "2016-08-16T15:19:42.313"
+    }
+   ],
+   "code": "K",
+   "description": "Indicator classification as used by the WHO European mortality database",
+   "external_reference": "HFA-MDB",
+   "external_code": "HFAMDB",
+   "level": 1,
+   "sort_order": 11,
+   "url": "https://dw.euro.who.int/api/v5/categories/K",
+   "updated_on": "2016-08-16T15:19:42.66"
+  },
+  {
+   "short_name": "HFA explorer",
+   "full_name": "Health for All explorer",
+   "values": [
+    {
+     "label": "All causes of death and infectious diseases",
+     "code": "L78",
+     "description": "",
+     "external_reference": "",
+     "external_code": "",
+     "level": 2,
+     "sort_order": 68,
+     "url": "https://dw.euro.who.int/api/v5/categories/L78",
+     "updated_on": "2025-07-18T13:59:43.423"
+    }
+   ],
+   "code": "L",
+   "description": "",
+   "external_reference": "",
+   "external_code": "",
+   "level": 1,
+   "sort_order": 12,
+   "url": "https://dw.euro.who.int/api/v5/categories/L",
+   "updated_on": "2026-03-02T11:52:50.493"
+  }
+ ],
+ "metadata": [
+  {
+   "code": "UNIT_TYPE",
+   "label": "Unit",
+   "value": {
+    "code": "DTH_100K",
+    "label": "deaths per 100 000"
+   },
+   "valid_values": [
+    {
+     "code": "ACCIDENTS_100K",
+     "label": "accidents per 100 000 population",
+     "sort_order": 1
+    }
+   ]
+  },
+  {
+   "code": "EXTERNID",
+   "label": "ID in the originating data source",
+   "value": {
+    "code": "E670000",
+    "label": null
+   },
+   "valid_values": []
+  },
+  {
+   "code": "DATA_SOURCE",
+   "label": "Data source",
+   "value": {
+    "code": "HFAMDB",
+    "label": "European mortality database (MDB)"
+   },
+   "valid_values": [
+    {
+     "code": "H2020",
+     "label": "Indicators for Health 2020",
+     "sort_order": 1
+    }
+   ]
+  },
+  {
+   "code": "DATA_TYPE_REPRESENTATION",
+   "label": "Data type representation",
+   "value": {
+    "code": "RATE",
+    "label": "Rate"
+   },
+   "valid_values": [
+    {
+     "code": "CATEGORICAL",
+     "label": "Categorical",
+     "sort_order": 1
+    }
+   ]
+  }
+ ],
+ "dimensions": [
+  {
+   "data_type": "categorical_response_ref",
+   "code": "AGE_GRP_LIST",
+   "label": "Age group",
+   "values": [
+    {
+     "code": "TOTAL",
+     "label": "Total",
+     "sort_order": 129,
+     "present": true
+    }
+   ],
+   "is_obsolete": false
+  },
+  {
+   "data_type": "country_ref",
+   "code": "COUNTRY",
+   "label": "Country",
+   "values": [
+    {
+     "code": "ALB",
+     "iso2": "AL",
+     "iso3": "ALB",
+     "who_code": "ALB",
+     "short_name": "Albania",
+     "full_name": "Albania",
+     "sort_order": 1,
+     "present": true
+    },
+    {
+     "code": "AND",
+     "iso2": "AD",
+     "iso3": "AND",
+     "who_code": "AND",
+     "short_name": "Andorra",
+     "full_name": "Andorra",
+     "sort_order": 2,
+     "present": false
+    },
+    {
+     "code": "KAZ",
+     "iso2": "KZ",
+     "iso3": "KAZ",
+     "who_code": "KAZ",
+     "short_name": "Kazakhstan",
+     "full_name": "Kazakhstan",
+     "sort_order": 30,
+     "present": true
+    },
+    {
+     "code": "KGZ",
+     "iso2": "KG",
+     "iso3": "KGZ",
+     "who_code": "KGZ",
+     "short_name": "Kyrgyzstan",
+     "full_name": "Kyrgyzstan",
+     "sort_order": 31,
+     "present": true
+    },
+    {
+     "code": "UZB",
+     "iso2": "UZ",
+     "iso3": "UZB",
+     "who_code": "UZB",
+     "short_name": "Uzbekistan",
+     "full_name": "Republic of Uzbekistan",
+     "sort_order": 65,
+     "present": true
+    }
+   ],
+   "is_obsolete": false
+  },
+  {
+   "data_type": "country_group_ref",
+   "code": "COUNTRY_GRP",
+   "label": "Supranational group of countries",
+   "values": [
+    {
+     "code": "WHO_EURO",
+     "short_name": "WHO European Region",
+     "full_name": "WHO European Region",
+     "sort_order": 1,
+     "present": true,
+     "type": "european"
+    },
+    {
+     "code": "EU_MEMBERS",
+     "short_name": "Members of the European Union",
+     "full_name": "Members of the European Union",
+     "sort_order": 2,
+     "present": true,
+     "type": "european"
+    },
+    {
+     "code": "CARINFONET",
+     "short_name": "Central Asian Republics Information Network members (CARINFONET)",
+     "full_name": "Central Asian Republics Information Network members (CARINFONET)",
+     "sort_order": 7,
+     "present": true,
+     "type": "european"
+    }
+   ],
+   "is_obsolete": false
+  },
+  {
+   "data_type": "categorical_response_ref",
+   "code": "SEX",
+   "label": "Sex",
+   "values": [
+    {
+     "code": "FEMALE",
+     "label": "Female",
+     "sort_order": 83,
+     "present": true
+    },
+    {
+     "code": "MALE",
+     "label": "Male",
+     "sort_order": 84,
+     "present": true
+    },
+    {
+     "code": "ALL",
+     "label": "All",
+     "sort_order": 85,
+     "present": true
+    }
+   ],
+   "is_obsolete": false
+  },
+  {
+   "data_type": "categorical_response_ref",
+   "code": "SUBNATIONAL_MDB",
+   "label": "Subnational country codes for HFA-MDB",
+   "values": [],
+   "is_obsolete": false
+  },
+  {
+   "data_type": "integer",
+   "code": "YEAR",
+   "label": "Year of measure",
+   "lower_bound": 1968,
+   "is_obsolete": false,
+   "upper_bound": 2024
+  }
+ ],
+ "data_sets": [
+  {
+   "code": "HFAMDB",
+   "short_name": "European mortality database",
+   "full_name": "European mortality database (MDB)",
+   "contact": "",
+   "updated_on": "2026-10-23T15:53:30.977",
+   "data_updated_on": "2026-10-23T15:53:30.977",
+   "metadata_updated_on": "2026-10-22T13:27:03.153",
+   "notes_updated_on": null,
+   "url": "https://dw.euro.who.int/api/v5/data_sets/HFAMDB",
+   "export_url": "https://dw.euro.who.int/api/v5/export_data_set/HFAMDB"
+  }
+ ]
+}

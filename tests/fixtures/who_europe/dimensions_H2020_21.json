@@ -1,0 +1,132 @@
+{
+ "code": "H2020_21",
+ "short_name": "Primary school enrolment",
+ "full_name": "Proportion of children of official primary school age not enrolled (number of countries)",
+ "updated_on": "2026-07-08T09:25:05.097",
+ "data_updated_on": "2019-10-17T14:21:27.093",
+ "metadata_updated_on": "2026-07-08T09:25:05.097",
+ "notes_updated_on": null,
+ "url": "https://dw.euro.who.int/api/v5/measures/H2020_21",
+ "data_mask": null,
+ "export_url": "https://dw.euro.who.int/api/v5/export/H2020_21",
+ "dimensions": [
+  {
+   "data_type": "country_group_ref",
+   "code": "COUNTRY_GRP",
+   "label": "Supranational group of countries",
+   "values": [
+    {
+     "code": "WHO_EURO",
+     "short_name": "WHO European Region",
+     "full_name": "WHO European Region",
+     "sort_order": 1,
+     "present": true,
+     "type": "european"
+    },
+    {
+     "code": "EU_MEMBERS",
+     "short_name": "Members of the European Union",
+     "full_name": "Members of the European Union",
+     "sort_order": 2,
+     "present": false,
+     "type": "european"
+    },
+    {
+     "code": "EU_BEFORE_MAY2004",
+     "short_name": "Members of the EU before May 2004 (EU15)",
+     "full_name": "Members of the European Union before May 2004 (EU15)",
+     "sort_order": 3,
+     "present": false,
+     "type": "european"
+    },
+    {
+     "code": "EU_AFTER_MAY2004",
+     "short_name": "Members of the EU after May 2004 (EU13)",
+     "full_name": "Members of the European Union after May 2004 (EU13)",
+     "sort_order": 4,
+     "present": false,
+     "type": "european"
+    },
+    {
+     "code": "CIS",
+     "short_name": "Commonwealth of Independent States",
+     "full_name": "Commonwealth of Independent States",
+     "sort_order": 6,
+     "present": false,
+     "type": "european"
+    },
+    {
+     "code": "CARINFONET",
+     "short_name": "Central Asian Republics Information Network members (CARINFONET)",
+     "full_name": "Central Asian Republics Information Network members (CARINFONET)",
+     "sort_order": 7,
+     "present": false,
+     "type": "european"
+    },
+    {
+     "code": "SEEHN",
+     "short_name": "South-eastern Europe Health Network members (SEEHN)",
+     "full_name": "South-eastern Europe Health Network members (SEEHN)",
+     "sort_order": 8,
+     "present": false,
+     "type": "european"
+    },
+    {
+     "code": "NORDIC",
+     "short_name": "Nordic countries",
+     "full_name": "Nordic countries",
+     "sort_order": 9,
+     "present": false,
+     "type": "european"
+    }
+   ],
+   "is_obsolete": false
+  },
+  {
+   "data_type": "categorical_response_ref",
+   "code": "SCHOOL_ENROL",
+   "label": "Percentage of children not enrolled in school",
+   "values": [
+    {
+     "code": "UNK",
+     "label": "Unknown",
+     "sort_order": 83,
+     "present": true
+    },
+    {
+     "code": "1",
+     "label": "≤ 1%",
+     "sort_order": 84,
+     "present": true
+    },
+    {
+     "code": "1_3",
+     "label": ">1% and ≤ 3%",
+     "sort_order": 85,
+     "present": true
+    },
+    {
+     "code": "3_5",
+     "label": ">3% and ≤ 5%",
+     "sort_order": 86,
+     "present": true
+    },
+    {
+     "code": "5",
+     "label": ">5%",
+     "sort_order": 87,
+     "present": true
+    }
+   ],
+   "is_obsolete": false
+  },
+  {
+   "data_type": "integer",
+   "code": "YEAR",
+   "label": "Year of measure",
+   "lower_bound": 1971,
+   "is_obsolete": false,
+   "upper_bound": 2017
+  }
+ ]
+}

@@ -1,0 +1,142 @@
+[
+ {
+  "code": "WHO_EURO",
+  "short_name": "WHO European Region",
+  "full_name": "WHO European Region",
+  "sort_order": 1,
+  "type": "european"
+ },
+ {
+  "code": "EU_MEMBERS",
+  "short_name": "Members of the European Union",
+  "full_name": "Members of the European Union",
+  "sort_order": 2,
+  "type": "european"
+ },
+ {
+  "code": "EU_BEFORE_MAY2004",
+  "short_name": "Members of the EU before May 2004 (EU15)",
+  "full_name": "Members of the European Union before May 2004 (EU15)",
+  "sort_order": 3,
+  "type": "european"
+ },
+ {
+  "code": "EU_AFTER_MAY2004",
+  "short_name": "Members of the EU after May 2004 (EU13)",
+  "full_name": "Members of the European Union after May 2004 (EU13)",
+  "sort_order": 4,
+  "type": "european"
+ },
+ {
+  "code": "EU_BEFORE_FEB2020",
+  "short_name": "Members of the EU before Feb 2020",
+  "full_name": "Members of the European Union before Feb 2020",
+  "sort_order": 5,
+  "type": "european"
+ },
+ {
+  "code": "CIS",
+  "short_name": "Commonwealth of Independent States",
+  "full_name": "Commonwealth of Independent States",
+  "sort_order": 6,
+  "type": "european"
+ },
+ {
+  "code": "CARINFONET",
+  "short_name": "Central Asian Republics Information Network members (CARINFONET)",
+  "full_name": "Central Asian Republics Information Network members (CARINFONET)",
+  "sort_order": 7,
+  "type": "european"
+ },
+ {
+  "code": "SEEHN",
+  "short_name": "South-eastern Europe Health Network members (SEEHN)",
+  "full_name": "South-eastern Europe Health Network members (SEEHN)",
+  "sort_order": 8,
+  "type": "european"
+ },
+ {
+  "code": "NORDIC",
+  "short_name": "Nordic countries",
+  "full_name": "Nordic countries",
+  "sort_order": 9,
+  "type": "european"
+ },
+ {
+  "code": "SMALL",
+  "short_name": "Small countries",
+  "full_name": "Small countries",
+  "sort_order": 10,
+  "type": "european"
+ },
+ {
+  "code": "HBSC_MEMBER",
+  "short_name": "HBSC countries",
+  "full_name": "HBSC countries",
+  "sort_order": 11,
+  "type": "custom"
+ },
+ {
+  "code": "EURO_SURVEIL",
+  "short_name": "WHO Euro surveillance countries",
+  "full_name": "WHO Euro surveillance countries",
+  "sort_order": 12,
+  "type": "custom"
+ },
+ {
+  "code": "WESTERN_BALKANS",
+  "short_name": "Western Balkans",
+  "full_name": "Western Balkans",
+  "sort_order": 13,
+  "type": "european"
+ },
+ {
+  "code": "EASTERN_PARTNERSHIP",
+  "short_name": "Eastern Partnership countries",
+  "full_name": "Eastern Partnership countries",
+  "sort_order": 14,
+  "type": "european"
+ },
+ {
+  "code": "CENTRAL_ASIA",
+  "short_name": "Central Asia",
+  "full_name": "Central Asia (WHO European Region Member States in the UN M49 subregion)",
+  "sort_order": 15,
+  "type": "custom"
+ },
+ {
+  "code": "WESTERN_ASIA",
+  "short_name": "Western Asia",
+  "full_name": "Western Asia (WHO European Region Member States in the UN M49 subregion)",
+  "sort_order": 16,
+  "type": "custom"
+ },
+ {
+  "code": "EASTERN_EUROPE",
+  "short_name": "Eastern Europe",
+  "full_name": "Eastern Europe (WHO European Region Member States in the UN M49 subregion)",
+  "sort_order": 17,
+  "type": "european"
+ },
+ {
+  "code": "NORTHERN_EUROPE",
+  "short_name": "Northern Europe",
+  "full_name": "Northern Europe (WHO European Region Member States in the UN M49 subregion)",
+  "sort_order": 18,
+  "type": "european"
+ },
+ {
+  "code": "SOUTHERN_EUROPE",
+  "short_name": "Southern Europe",
+  "full_name": "Southern Europe (WHO European Region Member States in the UN M49 subregion)",
+  "sort_order": 19,
+  "type": "european"
+ },
+ {
+  "code": "WESTERN_EUROPE",
+  "short_name": "Western Europe",
+  "full_name": "Western Europe (WHO European Region Member States in the UN M49 subregion)",
+  "sort_order": 20,
+  "type": "european"
+ }
+]

@@ -1,0 +1,596 @@
+[
+ {
+  "code": "ALB",
+  "iso2": "AL",
+  "iso3": "ALB",
+  "who_code": "ALB",
+  "short_name": "Albania",
+  "full_name": "Albania",
+  "sort_order": 1
+ },
+ {
+  "code": "AND",
+  "iso2": "AD",
+  "iso3": "AND",
+  "who_code": "AND",
+  "short_name": "Andorra",
+  "full_name": "Andorra",
+  "sort_order": 2
+ },
+ {
+  "code": "ARM",
+  "iso2": "AM",
+  "iso3": "ARM",
+  "who_code": "ARM",
+  "short_name": "Armenia",
+  "full_name": "Armenia",
+  "sort_order": 3
+ },
+ {
+  "code": "AUT",
+  "iso2": "AT",
+  "iso3": "AUT",
+  "who_code": "AUT",
+  "short_name": "Austria",
+  "full_name": "Austria",
+  "sort_order": 4
+ },
+ {
+  "code": "AZE",
+  "iso2": "AZ",
+  "iso3": "AZE",
+  "who_code": "AZE",
+  "short_name": "Azerbaijan",
+  "full_name": "Azerbaijan",
+  "sort_order": 5
+ },
+ {
+  "code": "BLR",
+  "iso2": "BY",
+  "iso3": "BLR",
+  "who_code": "BLR",
+  "short_name": "Belarus",
+  "full_name": "Belarus",
+  "sort_order": 6
+ },
+ {
+  "code": "BEL",
+  "iso2": "BE",
+  "iso3": "BEL",
+  "who_code": "BEL",
+  "short_name": "Belgium",
+  "full_name": "Belgium",
+  "sort_order": 7
+ },
+ {
+  "code": "BE-BRU",
+  "iso2": "",
+  "iso3": "BRU",
+  "who_code": "",
+  "short_name": "Belgium (Bruxelles)",
+  "full_name": "Belgium (Bruxelles)",
+  "sort_order": 8
+ },
+ {
+  "code": "BE-VLG",
+  "iso2": "",
+  "iso3": "VLG",
+  "who_code": "",
+  "short_name": "Belgium (Flanders)",
+  "full_name": "Belgium (Flanders)",
+  "sort_order": 9
+ },
+ {
+  "code": "BE-WAL",
+  "iso2": "",
+  "iso3": "WAL",
+  "who_code": "",
+  "short_name": "Belgium (Wallonia)",
+  "full_name": "Belgium (Wallonia)",
+  "sort_order": 10
+ },
+ {
+  "code": "BIH",
+  "iso2": "BA",
+  "iso3": "BIH",
+  "who_code": "BIH",
+  "short_name": "Bosnia and Herzegovina",
+  "full_name": "Bosnia and Herzegovina",
+  "sort_order": 11
+ },
+ {
+  "code": "BGR",
+  "iso2": "BG",
+  "iso3": "BGR",
+  "who_code": "BUL",
+  "short_name": "Bulgaria",
+  "full_name": "Bulgaria",
+  "sort_order": 12
+ },
+ {
+  "code": "CAN",
+  "iso2": "CA",
+  "iso3": "CAN",
+  "who_code": "",
+  "short_name": "Canada",
+  "full_name": "Canada",
+  "sort_order": 13
+ },
+ {
+  "code": "HRV",
+  "iso2": "HR",
+  "iso3": "HRV",
+  "who_code": "CRO",
+  "short_name": "Croatia",
+  "full_name": "Croatia",
+  "sort_order": 14
+ },
+ {
+  "code": "CYP",
+  "iso2": "CY",
+  "iso3": "CYP",
+  "who_code": "CYP",
+  "short_name": "Cyprus",
+  "full_name": "Cyprus",
+  "sort_order": 15
+ },
+ {
+  "code": "CZE",
+  "iso2": "CZ",
+  "iso3": "CZE",
+  "who_code": "CZH",
+  "short_name": "Czechia",
+  "full_name": "Czech Republic",
+  "sort_order": 16
+ },
+ {
+  "code": "DNK",
+  "iso2": "DK",
+  "iso3": "DNK",
+  "who_code": "DEN",
+  "short_name": "Denmark",
+  "full_name": "Denmark",
+  "sort_order": 17
+ },
+ {
+  "code": "EST",
+  "iso2": "EE",
+  "iso3": "EST",
+  "who_code": "EST",
+  "short_name": "Estonia",
+  "full_name": "Estonia",
+  "sort_order": 18
+ },
+ {
+  "code": "FIN",
+  "iso2": "FI",
+  "iso3": "FIN",
+  "who_code": "FIN",
+  "short_name": "Finland",
+  "full_name": "Finland",
+  "sort_order": 19
+ },
+ {
+  "code": "FRA",
+  "iso2": "FR",
+  "iso3": "FRA",
+  "who_code": "FRA",
+  "short_name": "France",
+  "full_name": "France",
+  "sort_order": 20
+ },
+ {
+  "code": "GEO",
+  "iso2": "GE",
+  "iso3": "GEO",
+  "who_code": "GEO",
+  "short_name": "Georgia",
+  "full_name": "Georgia",
+  "sort_order": 21
+ },
+ {
+  "code": "DEU",
+  "iso2": "DE",
+  "iso3": "DEU",
+  "who_code": "DEU",
+  "short_name": "Germany",
+  "full_name": "Germany",
+  "sort_order": 22
+ },
+ {
+  "code": "GRC",
+  "iso2": "GR",
+  "iso3": "GRC",
+  "who_code": "GRE",
+  "short_name": "Greece",
+  "full_name": "Greece",
+  "sort_order": 23
+ },
+ {
+  "code": "GRL",
+  "iso2": "GL",
+  "iso3": "GRL",
+  "who_code": "",
+  "short_name": "Greenland",
+  "full_name": "Greenland",
+  "sort_order": 24
+ },
+ {
+  "code": "HUN",
+  "iso2": "HU",
+  "iso3": "HUN",
+  "who_code": "HUN",
+  "short_name": "Hungary",
+  "full_name": "Hungary",
+  "sort_order": 25
+ },
+ {
+  "code": "ISL",
+  "iso2": "IS",
+  "iso3": "ISL",
+  "who_code": "ICE",
+  "short_name": "Iceland",
+  "full_name": "Iceland",
+  "sort_order": 26
+ },
+ {
+  "code": "IRL",
+  "iso2": "IE",
+  "iso3": "IRL",
+  "who_code": "IRE",
+  "short_name": "Ireland",
+  "full_name": "Ireland",
+  "sort_order": 27
+ },
+ {
+  "code": "ISR",
+  "iso2": "IL",
+  "iso3": "ISR",
+  "who_code": "ISR",
+  "short_name": "Israel",
+  "full_name": "Israel",
+  "sort_order": 28
+ },
+ {
+  "code": "ITA",
+  "iso2": "IT",
+  "iso3": "ITA",
+  "who_code": "ITA",
+  "short_name": "Italy",
+  "full_name": "Italy",
+  "sort_order": 29
+ },
+ {
+  "code": "KAZ",
+  "iso2": "KZ",
+  "iso3": "KAZ",
+  "who_code": "KAZ",
+  "short_name": "Kazakhstan",
+  "full_name": "Kazakhstan",
+  "sort_order": 30
+ },
+ {
+  "code": "KGZ",
+  "iso2": "KG",
+  "iso3": "KGZ",
+  "who_code": "KGZ",
+  "short_name": "Kyrgyzstan",
+  "full_name": "Kyrgyzstan",
+  "sort_order": 31
+ },
+ {
+  "code": "LVA",
+  "iso2": "LV",
+  "iso3": "LVA",
+  "who_code": "LVA",
+  "short_name": "Latvia",
+  "full_name": "Latvia",
+  "sort_order": 32
+ },
+ {
+  "code": "LTU",
+  "iso2": "LT",
+  "iso3": "LTU",
+  "who_code": "LTU",
+  "short_name": "Lithuania",
+  "full_name": "Lithuania",
+  "sort_order": 33
+ },
+ {
+  "code": "LUX",
+  "iso2": "LU",
+  "iso3": "LUX",
+  "who_code": "LUX",
+  "short_name": "Luxembourg",
+  "full_name": "Luxembourg",
+  "sort_order": 34
+ },
+ {
+  "code": "MLT",
+  "iso2": "MT",
+  "iso3": "MLT",
+  "who_code": "MAT",
+  "short_name": "Malta",
+  "full_name": "Malta",
+  "sort_order": 35
+ },
+ {
+  "code": "MCO",
+  "iso2": "MC",
+  "iso3": "MCO",
+  "who_code": "MON",
+  "short_name": "Monaco",
+  "full_name": "Monaco",
+  "sort_order": 36
+ },
+ {
+  "code": "MNE",
+  "iso2": "ME",
+  "iso3": "MNE",
+  "who_code": "MNE",
+  "short_name": "Montenegro",
+  "full_name": "Montenegro",
+  "sort_order": 37
+ },
+ {
+  "code": "NLD",
+  "iso2": "NL",
+  "iso3": "NLD",
+  "who_code": "NET",
+  "short_name": "Netherlands",
+  "full_name": "Netherlands",
+  "sort_order": 38
+ },
+ {
+  "code": "MKD",
+  "iso2": "MK",
+  "iso3": "MKD",
+  "who_code": "MKD",
+  "short_name": "North Macedonia",
+  "full_name": "North Macedonia",
+  "sort_order": 39
+ },
+ {
+  "code": "NOR",
+  "iso2": "NO",
+  "iso3": "NOR",
+  "who_code": "NOR",
+  "short_name": "Norway",
+  "full_name": "Norway",
+  "sort_order": 40
+ },
+ {
+  "code": "POL",
+  "iso2": "PL",
+  "iso3": "POL",
+  "who_code": "POL",
+  "short_name": "Poland",
+  "full_name": "Poland",
+  "sort_order": 41
+ },
+ {
+  "code": "PRT",
+  "iso2": "PT",
+  "iso3": "PRT",
+  "who_code": "POR",
+  "short_name": "Portugal",
+  "full_name": "Portugal",
+  "sort_order": 42
+ },
+ {
+  "code": "MDA",
+  "iso2": "MD",
+  "iso3": "MDA",
+  "who_code": "MDA",
+  "short_name": "Republic of Moldova",
+  "full_name": "Republic of Moldova",
+  "sort_order": 43
+ },
+ {
+  "code": "ROU",
+  "iso2": "RO",
+  "iso3": "ROU",
+  "who_code": "ROM",
+  "short_name": "Romania",
+  "full_name": "Romania",
+  "sort_order": 44
+ },
+ {
+  "code": "RUS",
+  "iso2": "RU",
+  "iso3": "RUS",
+  "who_code": "RUS",
+  "short_name": "Russian Federation",
+  "full_name": "Russian Federation",
+  "sort_order": 45
+ },
+ {
+  "code": "SMR",
+  "iso2": "SM",
+  "iso3": "SMR",
+  "who_code": "SMR",
+  "short_name": "San Marino",
+  "full_name": "San Marino",
+  "sort_order": 46
+ },
+ {
+  "code": "SRB",
+  "iso2": "RS",
+  "iso3": "SRB",
+  "who_code": "SRB",
+  "short_name": "Serbia",
+  "full_name": "Serbia",
+  "sort_order": 47
+ },
+ {
+  "code": "RS-SRB",
+  "iso2": "",
+  "iso3": "SR1",
+  "who_code": "",
+  "short_name": "Serbia",
+  "full_name": "Serbia (Serbia proper and Vojvodina)",
+  "sort_order": 48
+ },
+ {
+  "code": "SCG",
+  "iso2": "CS",
+  "iso3": "SCG",
+  "who_code": "",
+  "short_name": "Serbia and Montenegro",
+  "full_name": "the former state union of Serbia and Montenegro",
+  "sort_order": 49
+ },
+ {
+  "code": "SVK",
+  "iso2": "SK",
+  "iso3": "SVK",
+  "who_code": "SVK",
+  "short_name": "Slovakia",
+  "full_name": "Slovakia",
+  "sort_order": 50
+ },
+ {
+  "code": "SVN",
+  "iso2": "SI",
+  "iso3": "SVN",
+  "who_code": "SVN",
+  "short_name": "Slovenia",
+  "full_name": "Slovenia",
+  "sort_order": 51
+ },
+ {
+  "code": "ESP",
+  "iso2": "ES",
+  "iso3": "ESP",
+  "who_code": "SPA",
+  "short_name": "Spain",
+  "full_name": "Spain",
+  "sort_order": 52
+ },
+ {
+  "code": "SWE",
+  "iso2": "SE",
+  "iso3": "SWE",
+  "who_code": "SWE",
+  "short_name": "Sweden",
+  "full_name": "Sweden",
+  "sort_order": 53
+ },
+ {
+  "code": "CHE",
+  "iso2": "CH",
+  "iso3": "CHE",
+  "who_code": "SWI",
+  "short_name": "Switzerland",
+  "full_name": "Switzerland",
+  "sort_order": 54
+ },
+ {
+  "code": "TJK",
+  "iso2": "TJ",
+  "iso3": "TJK",
+  "who_code": "TJK",
+  "short_name": "Tajikistan",
+  "full_name": "Tajikistan",
+  "sort_order": 55
+ },
+ {
+  "code": "TUR",
+  "iso2": "TR",
+  "iso3": "TUR",
+  "who_code": "TUR",
+  "short_name": "Türkiye",
+  "full_name": "Türkiye",
+  "sort_order": 56
+ },
+ {
+  "code": "TKM",
+  "iso2": "TM",
+  "iso3": "TKM",
+  "who_code": "TKM",
+  "short_name": "Turkmenistan",
+  "full_name": "Turkmenistan",
+  "sort_order": 57
+ },
+ {
+  "code": "UKR",
+  "iso2": "UA",
+  "iso3": "UKR",
+  "who_code": "UKR",
+  "short_name": "Ukraine",
+  "full_name": "Ukraine",
+  "sort_order": 58
+ },
+ {
+  "code": "GBR",
+  "iso2": "GB",
+  "iso3": "GBR",
+  "who_code": "UNK",
+  "short_name": "United Kingdom",
+  "full_name": "United Kingdom",
+  "sort_order": 59
+ },
+ {
+  "code": "GB-ENG",
+  "iso2": "",
+  "iso3": "ENG",
+  "who_code": "",
+  "short_name": "United Kingdom (England)",
+  "full_name": "United Kingdom (England)",
+  "sort_order": 60
+ },
+ {
+  "code": "GB-NIR",
+  "iso2": "",
+  "iso3": "NIR",
+  "who_code": "",
+  "short_name": "United Kingdom (Northern Ireland)",
+  "full_name": "United Kingdom (Northern Ireland)",
+  "sort_order": 61
+ },
+ {
+  "code": "GB-SCT",
+  "iso2": "",
+  "iso3": "SCT",
+  "who_code": "",
+  "short_name": "United Kingdom (Scotland)",
+  "full_name": "United Kingdom (Scotland)",
+  "sort_order": 62
+ },
+ {
+  "code": "GB-WLS",
+  "iso2": "",
+  "iso3": "WLS",
+  "who_code": "",
+  "short_name": "United Kingdom (Wales)",
+  "full_name": "United Kingdom (Wales)",
+  "sort_order": 63
+ },
+ {
+  "code": "USA",
+  "iso2": "US",
+  "iso3": "USA",
+  "who_code": "",
+  "short_name": "USA",
+  "full_name": "United States of America",
+  "sort_order": 64
+ },
+ {
+  "code": "UZB",
+  "iso2": "UZ",
+  "iso3": "UZB",
+  "who_code": "UZB",
+  "short_name": "Uzbekistan",
+  "full_name": "Republic of Uzbekistan",
+  "sort_order": 65
+ },
+ {
+  "code": "RS-XKX",
+  "iso2": "",
+  "iso3": "XKX",
+  "who_code": "",
+  "short_name": "Kosovo[1]",
+  "full_name": "Kosovo (in accordance with Security Council resolution 1244 (1999))",
+  "sort_order": 66
+ }
+]

@@ -1,0 +1,72 @@
+{
+ "code": "HFAMDB",
+ "short_name": "European mortality database",
+ "full_name": "European mortality database (MDB)",
+ "updated_on": "2026-10-23T15:53:30.977",
+ "data_updated_on": "2026-10-23T15:53:30.977",
+ "measures": [
+  {
+   "code": "HFA_1",
+   "short_name": "Mid-year population",
+   "full_name": "Mid-year population, by sex",
+   "updated_on": "2026-10-23T05:36:02.28",
+   "data_updated_on": "2026-10-23T05:36:02.28"
+  },
+  {
+   "code": "HFAMDB_98",
+   "short_name": "Deaths(#), All causes",
+   "full_name": "All causes, number of deaths, by sex",
+   "updated_on": "2026-10-23T15:29:14.14",
+   "data_updated_on": "2026-10-23T15:29:14.14"
+  },
+  {
+   "code": "HFAMDB_113",
+   "short_name": "SDR, All causes, per 100 000",
+   "full_name": "All causes, per 100 000 population, by sex (age-standardized death rate)",
+   "updated_on": "2026-10-23T15:29:38.713",
+   "data_updated_on": "2026-10-23T15:29:38.713"
+  },
+  {
+   "code": "HFAMDB_136",
+   "short_name": "Deaths(#), Cerebrovascular diseases",
+   "full_name": "Cerebrovascular diseases, number of deaths, by sex",
+   "updated_on": "2026-10-23T15:30:02.28",
+   "data_updated_on": "2026-10-23T15:30:02.28"
+  },
+  {
+   "code": "HFAMDB_427",
+   "short_name": "Deaths(#), Ischaemic heart disease",
+   "full_name": "Ischaemic heart disease, number of deaths, by sex",
+   "updated_on": "2026-10-23T15:40:55.247",
+   "data_updated_on": "2026-10-23T15:40:55.247"
+  },
+  {
+   "code": "HFAMDB_771",
+   "short_name": "SDR, Suicide and intentional self-harm, per 100 000",
+   "full_name": "Suicide and intentional self-harm, per 100 000 population, by sex (age-standardized death rate)",
+   "updated_on": "2026-10-23T15:51:11.073",
+   "data_updated_on": "2026-10-23T15:51:11.073"
+  },
+  {
+   "code": "HFAMDB_772",
+   "short_name": "Deaths(#), Symptoms, signs, abnormal findings, ill-defined causes",
+   "full_name": "Symptoms, signs, abnormal findings, ill-defined causes, number of deaths, by sex",
+   "updated_on": "2026-10-23T15:51:13.313",
+   "data_updated_on": "2026-10-23T15:51:13.313"
+  },
+  {
+   "code": "HFAMDB_833",
+   "short_name": "Mid-year population, age 10-14 years",
+   "full_name": "Mid-year population, age 10-14 years, by sex",
+   "updated_on": "2026-10-23T15:53:14.397",
+   "data_updated_on": "2026-10-23T15:53:14.397"
+  },
+  {
+   "code": "HFAMDB_851",
+   "short_name": "Classification version used to code underlying cause of death (see Definitions)",
+   "full_name": "Classification version used to code underlying cause of death (see Definitions)",
+   "updated_on": "2026-10-23T15:53:26.77",
+   "data_updated_on": "2026-10-23T15:53:26.77"
+  }
+ ]
+}

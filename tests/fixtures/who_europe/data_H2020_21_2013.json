@@ -1,0 +1,171 @@
+{
+ "code": "H2020_21",
+ "short_name": "Primary school enrolment",
+ "full_name": "Proportion of children of official primary school age not enrolled (number of countries)",
+ "updated_on": "2026-07-08T09:25:05.097",
+ "data_updated_on": "2019-10-17T14:21:27.093",
+ "metadata_updated_on": "2026-07-08T09:25:05.097",
+ "notes_updated_on": null,
+ "url": "https://dw.euro.who.int/api/v5/measures/H2020_21",
+ "data_mask": null,
+ "export_url": "https://dw.euro.who.int/api/v5/export/H2020_21",
+ "metadata": [
+  {
+   "code": "UNIT_TYPE",
+   "label": "Unit",
+   "value": {
+    "code": "NUM_CNTR",
+    "label": "number of countries"
+   },
+   "valid_values": [
+    {
+     "code": "ACCIDENTS_100K",
+     "label": "accidents per 100 000 population",
+     "sort_order": 1
+    }
+   ]
+  },
+  {
+   "code": "EXTERNID",
+   "label": "ID in the originating data source",
+   "value": {
+    "code": "HFA_618 0420 DERIVED",
+    "label": null
+   },
+   "valid_values": []
+  },
+  {
+   "code": "DATA_SOURCE",
+   "label": "Data source",
+   "value": {
+    "code": "H2020",
+    "label": "Indicators for Health 2020"
+   },
+   "valid_values": [
+    {
+     "code": "H2020",
+     "label": "Indicators for Health 2020",
+     "sort_order": 1
+    }
+   ]
+  },
+  {
+   "code": "DATA_TYPE_REPRESENTATION",
+   "label": "Data type representation",
+   "value": {
+    "code": "COUNT",
+    "label": "Count"
+   },
+   "valid_values": [
+    {
+     "code": "CATEGORICAL",
+     "label": "Categorical",
+     "sort_order": 1
+    }
+   ]
+  }
+ ],
+ "data_sets": [
+  {
+   "code": "H2020",
+   "short_name": "Indicators for Health 2020",
+   "full_name": "Indicators for monitoring Health 2020 policy targets (WHO)",
+   "contact": "",
+   "updated_on": "2026-07-08T09:25:05.1",
+   "data_updated_on": "2019-10-17T14:21:29.96",
+   "metadata_updated_on": "2019-07-15T13:17:05.453",
+   "notes_updated_on": "2026-07-08T09:25:05.1",
+   "url": "https://dw.euro.who.int/api/v5/data_sets/H2020",
+   "export_url": "https://dw.euro.who.int/api/v5/export_data_set/H2020"
+  },
+  {
+   "code": "JMF",
+   "short_name": "Joint Monitoring Framework (JMF)",
+   "full_name": "Joint Monitoring Framework (JMF)",
+   "contact": "euhiu@who.int",
+   "updated_on": "2026-10-23T05:43:37.26",
+   "data_updated_on": "2026-10-23T05:43:37.26",
+   "metadata_updated_on": "2026-10-22T13:11:46.41",
+   "notes_updated_on": "2022-12-05T12:02:44.24",
+   "url": "https://dw.euro.who.int/api/v5/data_sets/JMF",
+   "export_url": "https://dw.euro.who.int/api/v5/export_data_set/JMF"
+  }
+ ],
+ "data": [
+  {
+   "fact_id": "32069093",
+   "attributes": {
+    "MEASURE_TYPE": "AVG_PW"
+   },
+   "dimensions": {
+    "COUNTRY_GRP": "WHO_EURO",
+    "SCHOOL_ENROL": "1",
+    "YEAR": "2013"
+   },
+   "value": {
+    "display": "9",
+    "numeric": 9.0
+   }
+  },
+  {
+   "fact_id": "32069094",
+   "attributes": {
+    "MEASURE_TYPE": "AVG_PW"
+   },
+   "dimensions": {
+    "COUNTRY_GRP": "WHO_EURO",
+    "SCHOOL_ENROL": "1_3",
+    "YEAR": "2013"
+   },
+   "value": {
+    "display": "11",
+    "numeric": 11.0
+   }
+  },
+  {
+   "fact_id": "32069095",
+   "attributes": {
+    "MEASURE_TYPE": "AVG_PW"
+   },
+   "dimensions": {
+    "COUNTRY_GRP": "WHO_EURO",
+    "SCHOOL_ENROL": "3_5",
+    "YEAR": "2013"
+   },
+   "value": {
+    "display": "11",
+    "numeric": 11.0
+   }
+  },
+  {
+   "fact_id": "32069096",
+   "attributes": {
+    "MEASURE_TYPE": "AVG_PW"
+   },
+   "dimensions": {
+    "COUNTRY_GRP": "WHO_EURO",
+    "SCHOOL_ENROL": "5",
+    "YEAR": "2013"
+   },
+   "value": {
+    "display": "7",
+    "numeric": 7.0
+   }
+  },
+  {
+   "fact_id": "32069155",
+   "attributes": {
+    "MEASURE_TYPE": "AVG_PW"
+   },
+   "dimensions": {
+    "COUNTRY_GRP": "WHO_EURO",
+    "SCHOOL_ENROL": "UNK",
+    "YEAR": "2013"
+   },
+   "value": {
+    "display": "15",
+    "numeric": 15.0
+   }
+  }
+ ]
+}
