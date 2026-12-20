@@ -89,3 +89,24 @@ def test_measures_that_the_filter_does_not_fit(tu):
     )
     assert unknown["status"] == "error"
     assert "no measure HFA_99999" in unknown["error"]
+
+
+def test_a_regional_average_and_a_survey_non_answer(tu):
+    """The Region's own average on request, and Albania outside a survey."""
+    result = _run(
+        tu,
+        "get_measure_data",
+        measure_code="HFAMDB_113",
+        countries="WHO_EURO",
+        years=2019,
+        sex="ALL",
+        include_group_averages=True,
+    )
+    first = result["data"][0]
+    assert (first["country"], first["country_group"]) == (None, "WHO_EURO")
+    assert 500 < first["value"] < 800  # 656.18 on 2026-12-21; WHO may revise it
+    survey = _run(
+        tu, "get_measure_data", measure_code="CAHB_SURVEY_30", countries="ALB"
+    )
+    assert survey["data"][0]["answer"] == "Did not participate in survey"
+    assert [c["code"] for c in survey["metadata"]["countries_without_data"]] == ["ALB"]
