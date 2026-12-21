@@ -1,0 +1,59 @@
+[
+  {
+    "name": "ANMF_search_monographs",
+    "description": "Search the Australasian Neonatal Medicines Formulary (ANMF), a consensus clinical formulary of 180+ newborn and preterm neonatal drug monographs published by NSW Health (Australia/New Zealand, CC BY-NC 4.0, anmfonline.org). Returns matching monograph names, versions, years, and PDF URLs for newborn/preterm dosing, gestational-age (GA/PMA) and postnatal-age (PNA) intervals, and NICU monitoring.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "description": "Medication name or keyword to search in ANMF neonatal monographs (e.g., 'gentamicin', 'piperacillin-tazobactam', 'vancomycin', 'ampicillin', 'metronidazole', 'amikacin', 'caffeine'). Leave empty to list monographs."
+        },
+        "limit": {
+          "type": "integer",
+          "description": "Maximum number of matching monographs to return (default: 10, max: 25).",
+          "default": 10
+        }
+      },
+      "required": ["query"]
+    },
+    "fields": {
+      "operation": "search"
+    },
+    "type": "ANMFNeonatalFormularyTool",
+    "test_examples": [
+      {"query": "gentamicin", "limit": 5},
+      {"query": "vancomycin", "limit": 5}
+    ]
+  },
+  {
+    "name": "ANMF_get_monograph",
+    "description": "Retrieve gestational-age/postmenstrual-age (GA/PMA) and postnatal-age (PNA) stratified neonatal dosing tables, therapeutic drug monitoring (TDM) targets, administration alerts, and interaction notes from the Australasian Neonatal Medicines Formulary (ANMF; Australia/New Zealand newborn/preterm consensus formulary, CC BY-NC 4.0).",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "drug": {
+          "type": "string",
+          "description": "Generic neonatal medication name (e.g., 'gentamicin', 'piperacillin-tazobactam', 'vancomycin', 'ampicillin', 'metronidazole', 'amikacin', 'cefotaxime', 'fluconazole')."
+        },
+        "query": {
+          "type": "string",
+          "description": "Optional topic or section focus within the monograph (e.g., 'trough', 'monitoring', 'renal', 'interactions', 'compatibility', 'continuous')."
+        },
+        "url": {
+          "type": "string",
+          "description": "Optional direct ANMF monograph PDF URL returned by ANMF_search_monographs."
+        }
+      },
+      "required": ["drug"]
+    },
+    "fields": {
+      "operation": "get_monograph"
+    },
+    "type": "ANMFNeonatalFormularyTool",
+    "test_examples": [
+      {"drug": "gentamicin", "query": "trough"},
+      {"drug": "piperacillin-tazobactam"}
+    ]
+  }
+]

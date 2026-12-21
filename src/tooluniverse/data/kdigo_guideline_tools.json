@@ -1,0 +1,55 @@
+[
+  {
+    "name": "KDIGO_list_guidelines",
+    "description": "List KDIGO (Kidney Disease: Improving Global Outcomes) international nephrology clinical practice guidelines published at kdigo.org (covering CKD evaluation and management, acute kidney injury [AKI], blood pressure in CKD, diabetes in CKD, anemia, lipids, glomerular diseases, and drug stewardship in kidney disease). Use to identify the guideline topic before calling KDIGO_search_guideline.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "description": "Optional topic filter (e.g., 'ckd', 'aki', 'diabetes', 'blood pressure', 'lipids')."
+        }
+      },
+      "required": []
+    },
+    "fields": {
+      "operation": "list"
+    },
+    "type": "KDIGOGuidelineTool",
+    "test_examples": [
+      {"query": "ckd"},
+      {"query": "aki"}
+    ]
+  },
+  {
+    "name": "KDIGO_search_guideline",
+    "description": "Search KDIGO (Kidney Disease: Improving Global Outcomes) international nephrology clinical practice guideline summaries and PDFs for renal dosing, eGFR thresholds, medication stewardship, RAS/ACE inhibitor management, metformin/SGLT2i use in CKD, nephrotoxin avoidance, and contrast/AKI management. Returns matching KDIGO Recommendations and Practice Points.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "topic": {
+          "type": "string",
+          "description": "KDIGO guideline topic (e.g., 'ckd', 'aki', 'diabetes in ckd', 'blood pressure in ckd', 'anemia', 'lipids'). Defaults to CKD if omitted."
+        },
+        "query": {
+          "type": "string",
+          "description": "Clinical drug or management keywords to match within the guideline (e.g., 'metformin eGFR 45', 'RAS inhibitor ACEi creatinine potassium', 'NSAID nephrotoxic', 'contrast AKI')."
+        },
+        "max_passages": {
+          "type": "integer",
+          "description": "Maximum number of matching Recommendation / Practice Point passages to return (default: 6, max: 12).",
+          "default": 6
+        }
+      },
+      "required": ["query"]
+    },
+    "fields": {
+      "operation": "search"
+    },
+    "type": "KDIGOGuidelineTool",
+    "test_examples": [
+      {"topic": "ckd", "query": "RAS inhibitor ACEi creatinine potassium", "max_passages": 5},
+      {"topic": "ckd", "query": "metformin eGFR", "max_passages": 5}
+    ]
+  }
+]
