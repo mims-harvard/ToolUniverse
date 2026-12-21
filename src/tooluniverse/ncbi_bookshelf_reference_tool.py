@@ -31,6 +31,7 @@ import functools
 import json
 import math
 import re
+import threading
 import sqlite3
 from pathlib import Path
 
@@ -47,6 +48,23 @@ from .ncbi_bookshelf_index import (
     read_meta,
     sqlite_problem,
 )
+from .clinical_query_terms import (
+    DOSE_ASPECT_WORDS,
+    DOSE_PATTERN,
+    POPULATION_STEMS,
+    SALT_FORM_WORDS,
+    clinical_terms,
+    drug_lexicon,
+    has_population_sign,
+    parse_clinical_query,
+)
+from .reference_sentence_index import QUERIES as SENTENCE_QUERIES
+from .reference_sentence_index import WORD as SENTENCE_WORD
+from .reference_sentence_index import candidates as sentence_candidates
+from .reference_sentence_index import open_index as open_sentence_index
+from .reference_sentence_index import prepare as prepare_sentence_index
+from .reference_sentence_index import sentences as split_sentences
+from .reference_sentence_index import stems as reference_stems
 from .tool_registry import register_tool
 
 MAX_OUTPUT_CHARS = 8000
@@ -1586,3 +1604,628 @@ class StatPearlsManagementTool(StatPearlsSearchTool):
         for (part, _key, _hint), lost in zip(slots, omitted):
             if lost:
                 part["truncated"] = True
+
+# ---------------------------------------------------------------------------
+# Reference_find_statements: sentences on a medicine in a patient condition
+# ---------------------------------------------------------------------------
+
+# Severity words and function words left out of a medicine or condition
+# phrase: a match needs every other word of the phrase.
+_PHRASE_MODIFIERS = frozenset(
+    "severe mild moderate advanced significant known history patient patients "
+    "with and the of in or a an".split()
+)
+# Within a group, sentences saying how the medicine is used come first.
+_USE_PATTERN = re.compile(
+    r"\b\d[\d,.]*\s*(?:mg|g|grams?|mcg|units?)\b|\bdos(?:e|es|ing|age)\b|\blimit|\bavoid|"
+    r"contraindicat|\breduc|\bmonitor|\bnot exceed|\bmaximum|\bpreferred|\bsafe",
+    re.I,
+)
+_PRIORITY_SECTIONS = ("treatment", "management", "evaluation", "complication")
+# Function words of a long condition phrase ("patients on dialysis after
+# surgery for ..."); as single words they would match almost any sentence.
+# Used only by the relaxed match.
+_RELAXED_STOP = frozenset(
+    "for on to at by from after before during without within into due who whom "
+    "which that this these those is are was were be has have had not no per than "
+    "then while also other such via vs versus taking receiving using use plus but "
+    "as if".split()
+)
+_DIGITS = re.compile(r"^\d+$")
+_EXACT_MATCHING = (
+    "the sentence names the medicine (word stems); the condition or a synonym is "
+    "named in the sentence, its section heading or its chapter title"
+)
+_EXACT_ORDER = (
+    "condition chapters' Treatment/Management, Evaluation and Complications "
+    "sections first, then other condition-chapter sections, then drug chapters, "
+    "then the rest"
+)
+
+
+def _phrase(text):
+    """A phrase's content stems (severity words and stopwords dropped)."""
+    return frozenset(
+        stem
+        for stem, word in zip(
+            reference_stems(text),
+            SENTENCE_WORD.findall(str(text or "").lower()),
+        )
+        if word not in _PHRASE_MODIFIERS and len(word) > 1
+    )
+
+
+def _names_any(stems, phrases):
+    return any(p and p <= stems for p in phrases)
+
+
+def _source_title(source):
+    return BOOKS[source]["book_title"] if "book_title" in BOOKS[source] else source
+
+
+def _statement(source, title, section, sentences, i, kind):
+    return {
+        "source": _source_title(source),
+        "title": title,
+        "section": section,
+        "sentence": " ".join(sentences[i].split()),
+        "before": " ".join(sentences[i - 1].split()) if i else "",
+        "after": " ".join(sentences[i + 1].split()) if i + 1 < len(sentences) else "",
+        "chapter_kind": kind,
+    }
+
+
+def _exact_hits(source, title, section, sentences, sentence_stems, meds, conds):
+    """Sentences of one section that name a medicine phrase and a condition
+    phrase (the condition may instead be in the section heading or chapter
+    title; in the medicine's own chapter the medicine may be implied)."""
+    hits = []
+    title_stems = set(reference_stems(title))
+    section_stems = set(reference_stems(section))
+    condition_chapter = _names_any(title_stems, conds)
+    drug_chapter = _names_any(title_stems, meds)
+    for i, sentence in enumerate(sentences):
+        st = sentence_stems[i]
+        if not (_names_any(st, meds) or (drug_chapter and _names_any(st, conds))):
+            continue
+        if not (
+            _names_any(st, conds)
+            or condition_chapter
+            or _names_any(section_stems, conds)
+        ):
+            continue
+        rank = (
+            0
+            if condition_chapter
+            and any(k in str(section).lower() for k in _PRIORITY_SECTIONS)
+            else 1
+            if condition_chapter
+            else 2
+            if drug_chapter
+            else 3
+        )
+        hit = _statement(
+            source,
+            title,
+            section,
+            sentences,
+            i,
+            "condition" if condition_chapter else "drug" if drug_chapter else "other",
+        )
+        hit["_rank"] = (rank, 0 if _USE_PATTERN.search(sentence) else 1)
+        hits.append(hit)
+    return hits
+
+
+def _condition_words(phrases):
+    """Content words of the condition phrases as (stem, word), first seen
+    first, without bare numbers ("stage 3")."""
+    out = {}
+    for phrase in phrases:
+        words = SENTENCE_WORD.findall(str(phrase or "").lower())
+        for stem, word in zip(reference_stems(phrase), words):
+            if (
+                word in _PHRASE_MODIFIERS
+                or word in _RELAXED_STOP
+                or len(word) <= 1
+                or _DIGITS.match(word)
+            ):
+                continue
+            out.setdefault(stem, word)
+    return list(out.items())
+
+
+def _relaxed_hits(
+    source,
+    title,
+    section,
+    sentences,
+    sentence_stems,
+    meds,
+    words,
+    matched,
+    medicine_only,
+):
+    """Collect one section's relaxed-match sentences: naming the medicine and
+    at least one condition word (``matched``), or, in the medicine's own
+    chapter or record, naming the medicine only (``medicine_only``)."""
+    word_stems = [s for s, _w in words]
+    word_of = dict(words)
+    title_stems = set(reference_stems(title))
+    section_stems = set(reference_stems(section))
+    drug_chapter = _names_any(title_stems, meds)
+    for i, sentence in enumerate(sentences):
+        st = sentence_stems[i]
+        names_medicine = _names_any(st, meds)
+        in_sentence = [x for x in word_stems if x in st]
+        if not (names_medicine or (drug_chapter and in_sentence)):
+            continue
+        found = [
+            x for x in word_stems if x in st or x in section_stems or x in title_stems
+        ]
+        condition_chapter = any(x in title_stems for x in word_stems)
+        rank = (
+            0
+            if condition_chapter
+            and any(k in str(section).lower() for k in _PRIORITY_SECTIONS)
+            else 1
+            if condition_chapter
+            else 2
+            if drug_chapter
+            else 3
+        )
+        hit = _statement(
+            source,
+            title,
+            section,
+            sentences,
+            i,
+            "condition" if condition_chapter else "drug" if drug_chapter else "other",
+        )
+        use = 0 if _USE_PATTERN.search(sentence) else 1
+        if found:
+            hit["matched_condition_words"] = [word_of[x] for x in found]
+            hit["_words"], hit["_order"] = found, (rank, use)
+            matched.append(hit)
+        elif names_medicine and drug_chapter:
+            # only the medicine's own chapter or record says something reliable
+            hit["chapter_kind"] = "drug"
+            hit["_rank"] = (source != "statpearls", use)
+            medicine_only.append(hit)
+
+
+@register_tool("ReferenceFindStatementsTool")
+class ReferenceFindStatementsTool(_BookshelfIndexTool):
+    """Sentences on a medicine in a patient condition, from the local
+    StatPearls, LiverTox and LactMed indexes.
+
+    A sentence matches when it names the medicine (or one of its other
+    names: medicine_synonyms, the name without salt / dosage-form words, the
+    generic name LactMed or LiverTox lists a brand or synonym under, and the
+    generic name in the clinical query module's drug-name lists) and the condition or
+    one of its synonyms is named in the sentence, its section heading or its
+    chapter title. When nothing matches the whole condition, a relaxed match
+    (any condition word, ranked by word rarity) and then the medicine's own
+    chapter are tried, and the reply says which rule was used."""
+
+    SOURCE = "statpearls"
+    MAX_STATEMENTS = 25
+    MAX_MEDICINE_ONLY = 10
+    _prepared = set()
+    _prepare_lock = threading.Lock()
+
+    def __init__(self, tool_config):
+        super().__init__(tool_config)
+        self._prepare_sentence_index()
+
+    def _bookshelf_dir(self):
+        return Path(self.fields.get("index_dir") or default_index_dir()).expanduser()
+
+    def _prepare_sentence_index(self):
+        """Make the sentence index's local copy and warm it once per process
+        (never fails the load)."""
+        key = str(self._bookshelf_dir())
+        with self._prepare_lock:
+            if key in self._prepared:
+                return
+            self._prepared.add(key)
+        try:
+            prepare_sentence_index(key)
+        except Exception:  # an unprepared index is still read per call
+            pass
+
+    def run(self, arguments=None):
+        """As the other Bookshelf tools, without their output bound: the
+        reply holds at most MAX_STATEMENTS sentences."""
+        arguments = arguments or {}
+        try:
+            conn = self.connect()
+        except _IndexUnavailable as exc:
+            return _error(str(exc), "index_unavailable")
+        try:
+            return self.query(conn, arguments)
+        except Exception as exc:  # never raise out of run()
+            return _error(
+                "reference search failed: %s: %s" % (type(exc).__name__, exc),
+                "internal_error",
+            )
+        finally:
+            conn.close()
+
+    def query(self, conn, arguments):
+        medicine = arguments.get("medicine")
+        condition = arguments.get("condition")
+        if not (
+            isinstance(medicine, str)
+            and medicine.strip()
+            and isinstance(condition, str)
+            and condition.strip()
+        ):
+            return _error(
+                "medicine and condition are required, e.g. medicine='acetaminophen', "
+                "condition='severe hepatic impairment'.",
+                "invalid_argument",
+            )
+        synonyms = arguments.get("synonyms") or []
+        if isinstance(synonyms, str):
+            synonyms = re.split(r"[;,]", synonyms)
+        synonyms = [str(s).strip() for s in synonyms if str(s).strip()]
+        given = [
+            str(x).strip()
+            for x in (arguments.get("medicine_synonyms") or [])
+            if str(x).strip()
+        ]
+        try:
+            generic_added = [
+                x for x in _lexicon_generic_names(medicine) if x not in given
+            ]
+        except Exception:  # a failed name lookup must not fail the search
+            generic_added = []
+        medicine_synonyms = given + generic_added
+        try:
+            names_added = _record_names(
+                self._bookshelf_dir(), medicine, medicine_synonyms
+            )
+        except Exception:  # a failed name lookup must not fail the search
+            names_added = []
+        meds = [_phrase(m) for m in [medicine] + medicine_synonyms + names_added]
+        conds = [_phrase(c) for c in [condition] + synonyms]
+        db = open_sentence_index(self._bookshelf_dir())
+        if db is None:
+            reply = self._scan(conn, medicine, condition, synonyms, meds, conds)
+        else:
+            try:
+                reply = self._indexed(db, medicine, condition, synonyms, meds, conds)
+            finally:
+                db.close()
+        meta = reply["metadata"]
+        if names_added:
+            meta["medicine_names_used"] = [medicine] + medicine_synonyms + names_added
+        self._cap(
+            reply, medicine, medicine_synonyms, condition, arguments.get("synonyms")
+        )
+        if generic_added:
+            meta["generic_names_added"] = generic_added
+        return reply
+
+    def _indexed(self, db, medicine, condition, synonyms, meds, conds):
+        hits = []
+        for (
+            _sid,
+            source,
+            _so,
+            _ro,
+            title,
+            section,
+            text,
+        ) in sentence_candidates(db, meds, conds):
+            sentences = split_sentences(text)
+            stems = [set(reference_stems(s)) for s in sentences]
+            hits += _exact_hits(source, title, section, sentences, stems, meds, conds)
+        if hits:
+            return self._exact_reply(medicine, condition, synonyms, hits)
+        words = _condition_words([condition] + synonyms)
+        word_stems = [s for s, _w in words]
+        matched, medicine_only = [], []
+        singles = [frozenset([s]) for s in word_stems]
+        for (
+            _sid,
+            source,
+            _so,
+            _ro,
+            title,
+            section,
+            text,
+        ) in sentence_candidates(db, meds, singles):
+            sentences = split_sentences(text)
+            stems = [set(reference_stems(s)) for s in sentences]
+            _relaxed_hits(
+                source,
+                title,
+                section,
+                sentences,
+                stems,
+                meds,
+                words,
+                matched,
+                medicine_only,
+            )
+        try:
+            total = int(dict(db.execute("SELECT k, v FROM meta")).get("sentences") or 0)
+        except (sqlite3.Error, ValueError):
+            total = 0
+        weights = {}
+        for stem in word_stems:
+            try:
+                df = db.execute(
+                    "SELECT count(*) FROM sents WHERE sents MATCH ?",
+                    ('st:"%s"' % stem,),
+                ).fetchone()[0]
+            except sqlite3.Error:
+                df = 0
+            weights[stem] = math.log((total + 1.0) / (1.0 + df)) if total else 1.0
+        return self._relaxed_reply(
+            medicine, condition, synonyms, words, weights, matched, medicine_only
+        )
+
+    def _scan(self, conn, medicine, condition, synonyms, meds, conds):
+        """Every sentence of the three books, in one pass: the exact hits and,
+        until one is found, the relaxed candidates and each condition word's
+        sentence count (the counts the sentence index would give)."""
+        words = _condition_words([condition] + synonyms)
+        word_stems = [s for s, _w in words]
+        df, n_sentences = dict.fromkeys(word_stems, 0), 0
+        hits, matched, medicine_only = [], [], []
+        root = self.index_path().parent
+        for source, sql in SENTENCE_QUERIES.items():
+            path = root / BOOKS[source]["index_file"]
+            if not path.is_file():
+                continue
+            db = (
+                conn
+                if source == "statpearls"
+                else sqlite3.connect(
+                    path.resolve().as_uri() + "?mode=ro&immutable=1", uri=True
+                )
+            )
+            try:
+                for title, section, text in db.execute(sql):
+                    sentences = split_sentences(text)
+                    stems = [set(reference_stems(s)) for s in sentences]
+                    n_sentences += len(sentences)
+                    for st in stems:
+                        for x in word_stems:
+                            if x in st:
+                                df[x] += 1
+                    hits += _exact_hits(
+                        source, title, section, sentences, stems, meds, conds
+                    )
+                    if not hits:
+                        _relaxed_hits(
+                            source,
+                            title,
+                            section,
+                            sentences,
+                            stems,
+                            meds,
+                            words,
+                            matched,
+                            medicine_only,
+                        )
+            finally:
+                if db is not conn:
+                    db.close()
+        if hits:
+            return self._exact_reply(medicine, condition, synonyms, hits)
+        weights = {
+            x: math.log((n_sentences + 1.0) / (1.0 + df[x])) if n_sentences else 1.0
+            for x in word_stems
+        }
+        return self._relaxed_reply(
+            medicine, condition, synonyms, words, weights, matched, medicine_only
+        )
+
+    def _reply(self, data, metadata):
+        return {
+            "status": "success",
+            "data": data,
+            "metadata": metadata,
+            "source": self.source_block(),
+            "license": self.book["citation"],
+        }
+
+    def _exact_reply(self, medicine, condition, synonyms, hits):
+        hits.sort(key=lambda h: h["_rank"])
+        for h in hits:
+            del h["_rank"]
+        return self._reply(
+            hits,
+            {
+                "medicine": medicine,
+                "condition": condition,
+                "synonyms": synonyms,
+                "returned": len(hits),
+                "matching": _EXACT_MATCHING,
+                "order": _EXACT_ORDER,
+            },
+        )
+
+    def _relaxed_reply(
+        self, medicine, condition, synonyms, words, weights, matched, medicine_only
+    ):
+        for hit in matched:
+            hit["_rank"] = (
+                -round(sum(weights[x] for x in hit.pop("_words")), 6),
+            ) + hit.pop("_order")
+        base = {
+            "medicine": medicine,
+            "condition": condition,
+            "synonyms": synonyms,
+            "condition_words_tried": [w for _s, w in words],
+        }
+        if matched:
+            rule, pool, cap = "condition_words", matched, self.MAX_STATEMENTS
+            note = (
+                "No sentence matched the whole condition '%s'. RELAXED MATCH: these sentences "
+                "name the medicine and at least one word of the condition (listed in "
+                "matched_condition_words per sentence), ranked by how many and how specific the "
+                "matched words are. A sentence may concern only part of the condition or a "
+                "different condition: check each one against the patient. For a stricter search, "
+                "call again with a shorter condition (one concept, e.g. 'mitral valve "
+                "prosthesis') and its synonyms." % condition
+            )
+            matching = (
+                "relaxed: the sentence names the medicine (word stems); at least one content "
+                "word of the condition or a synonym is named in the sentence, its section "
+                "heading or its chapter title"
+            )
+            order = (
+                "summed specificity of the matched condition words (rarer words weigh more), "
+                "then condition chapters' Treatment/Management, Evaluation and Complications "
+                "sections, other condition-chapter sections, drug chapters, the rest"
+            )
+        elif medicine_only:
+            rule, pool, cap = "medicine_only", medicine_only, self.MAX_MEDICINE_ONLY
+            note = (
+                "No sentence naming the medicine mentions any word of the condition '%s'. "
+                "MEDICINE-ONLY FALLBACK: these sentences name the medicine but say nothing "
+                "about the condition; do not cite them as evidence about the condition."
+                % condition
+            )
+            matching = (
+                "medicine only: sentences of the medicine's own chapter or record (word "
+                "stems); the condition is not matched"
+            )
+            order = "StatPearls first, then sentences on dose, limits, avoidance or monitoring"
+        else:
+            return self._reply(
+                [],
+                dict(
+                    base,
+                    returned=0,
+                    match_rule="none",
+                    matching=_EXACT_MATCHING,
+                    relaxed_note="No sentence matched the whole condition, any word of it, or "
+                    "the medicine alone. Check the medicine's spelling or try its generic name.",
+                ),
+            )
+        pool.sort(key=lambda h: h["_rank"])
+        data = pool[:cap]
+        for h in data:
+            del h["_rank"]
+        meta = dict(
+            base,
+            returned=len(data),
+            matched_before_cap=len(pool),
+            match_rule=rule,
+            exact_match_returned=0,
+            relaxed_note=note,
+            matching=matching,
+            order=order,
+        )
+        if len(pool) > cap:
+            meta["cap_note"] = "showing the first %d of %d relaxed matches" % (
+                cap,
+                len(pool),
+            )
+        return self._reply(data, meta)
+
+    def _cap(self, reply, medicine, medicine_synonyms, condition, synonyms):
+        """At most MAX_STATEMENTS exact hits: sentences that themselves name
+        both the medicine and the condition first (stable), then the cut,
+        disclosed in the metadata."""
+        data = reply["data"]
+        n = len(data)
+        if n <= self.MAX_STATEMENTS:
+            return
+        medicine_terms = set(
+            clinical_terms(" ".join([medicine] + list(medicine_synonyms)))
+        )
+        condition_terms = set(
+            clinical_terms(
+                " ".join(
+                    [condition]
+                    + ([str(x) for x in synonyms] if isinstance(synonyms, list) else [])
+                )
+            )
+        )
+        condition_terms -= medicine_terms
+
+        def names_both(hit):
+            terms = set(clinical_terms(hit.get("sentence") or ""))
+            return -(bool(terms & medicine_terms) + bool(terms & condition_terms))
+
+        reply["data"] = sorted(data, key=names_both)[: self.MAX_STATEMENTS]
+        meta = reply["metadata"]
+        meta["returned"] = self.MAX_STATEMENTS
+        meta["matched_before_cap"] = n
+        meta["cap_note"] = (
+            "showing the first %d of %d matching sentences (best-ranked first); for fewer, "
+            "more specific hits give a narrower condition, e.g. the patient group and the "
+            "question ('third trimester pregnancy', 'creatinine clearance below 30')."
+            % (self.MAX_STATEMENTS, n)
+        )
+
+
+def _lexicon_generic_names(medicine):
+    """The name without trailing salt / form words, and its generic name in
+    the drug lexicon, when either differs from the name given."""
+    words = re.findall(r"[a-z0-9]+(?:-[a-z0-9]+)*", str(medicine).lower())
+    while words and words[-1] in SALT_FORM_WORDS:
+        words.pop()
+    base = " ".join(words)
+    out = []
+    if base and base != str(medicine).strip().lower():
+        out.append(base)
+    generic = drug_lexicon().get(base)
+    if generic and generic != base:
+        out.append(generic)
+    return out
+
+
+def _record_generic_name(bookshelf_dir, name):
+    """The single-drug record title LactMed (first) or LiverTox lists this name
+    under as a synonym or trade name. Group records (LiverTox "Cephalosporins,
+    Parenteral") list member drugs as ingredients and are never used."""
+    for book in ("lactmed", "livertox"):
+        path = Path(bookshelf_dir) / BOOKS[book]["index_file"]
+        if not path.is_file():
+            continue
+        try:
+            conn = sqlite3.connect(
+                path.resolve().as_uri() + "?mode=ro&immutable=1", uri=True
+            )
+            conn.row_factory = sqlite3.Row
+            try:
+                record, _how, _others = resolve_record(conn, name)
+                if record is None or record["kind"] not in ("synonym", "trade_name"):
+                    continue
+                group = conn.execute(
+                    "SELECT 1 FROM names WHERE record_id = ? AND kind = 'master_list_ingredient' LIMIT 1",
+                    (record["record_id"],),
+                ).fetchone()
+            finally:
+                conn.close()
+        except sqlite3.Error:
+            continue
+        if not group:
+            return [record["title"]]
+    return []
+
+
+def _record_names(bookshelf_dir, medicine, medicine_synonyms):
+    """Other names of the medicine not already given: each given name without
+    salt / form / strength words (name_variants) and the generic name LactMed
+    or LiverTox lists it under."""
+    given = [medicine] + list(medicine_synonyms)
+    names = []
+    for name in given:
+        names += [norm for norm, _how in name_variants(name)]
+        names += _record_generic_name(bookshelf_dir, name)
+    seen, extra = {_phrase(n) for n in given}, []
+    for n in names:
+        p = _phrase(n)
+        if p and p not in seen:
+            seen.add(p)
+            extra.append(n)
+    return extra

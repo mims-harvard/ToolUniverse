@@ -1,7 +1,7 @@
 """
 ToolUniverse Tools
 
-Type-safe Python interface to 3081 scientific tools.
+Type-safe Python interface to 3083 scientific tools.
 Each tool is in its own module for minimal import overhead.
 
 Usage:
@@ -2289,6 +2289,7 @@ from .PHIbase_get_entry import PHIbase_get_entry
 from .PHIbase_search_by_gene import PHIbase_search_by_gene
 from .PHIbase_search_by_pathogen import PHIbase_search_by_pathogen
 from .PKAI_predict_sidechain_pka import PKAI_predict_sidechain_pka
+from .PMC_search_fulltext import PMC_search_fulltext
 from .PMC_search_papers import PMC_search_papers
 from .POWO_get_taxon import POWO_get_taxon
 from .POWO_search_plants import POWO_search_plants
@@ -2594,6 +2595,7 @@ from .Reactome_map_uniprot_to_pathways import Reactome_map_uniprot_to_pathways
 from .Reactome_map_uniprot_to_reactions import Reactome_map_uniprot_to_reactions
 from .Reactome_query_by_ids import Reactome_query_by_ids
 from .ReferenceInfoAnalyzer import ReferenceInfoAnalyzer
+from .Reference_find_statements import Reference_find_statements
 from .Refget_get_metadata import Refget_get_metadata
 from .Refget_get_sequence import Refget_get_sequence
 from .Refget_service_info import Refget_service_info
@@ -5516,6 +5518,7 @@ __all__ = [
     "PHIbase_search_by_gene",
     "PHIbase_search_by_pathogen",
     "PKAI_predict_sidechain_pka",
+    "PMC_search_fulltext",
     "PMC_search_papers",
     "POWO_get_taxon",
     "POWO_search_plants",
@@ -5781,6 +5784,7 @@ __all__ = [
     "Reactome_map_uniprot_to_reactions",
     "Reactome_query_by_ids",
     "ReferenceInfoAnalyzer",
+    "Reference_find_statements",
     "Refget_get_metadata",
     "Refget_get_sequence",
     "Refget_service_info",

@@ -546,5 +546,34 @@
         "section": "Hepatotoxicity"
       }
     ]
+  },
+  {
+    "name": "Reference_find_statements",
+    "type": "ReferenceFindStatementsTool",
+    "description": "Use to find how references say a medicine should be used in a patient condition (dose, limit, avoid, monitor). Searches every sentence of the local clinical references (StatPearls chapters, LiverTox and LactMed entries) that names the medicine (a brand or salt name is also searched under its generic name) and the condition or one of its synonyms, condition chapters' management sections first; at most 25 sentences are returned. Give one medicine and a short condition (e.g. 'severe hepatic impairment'). Read the hits; they are the evidence.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "medicine": {
+          "type": "string",
+          "description": "The medicine (generic name), e.g. 'acetaminophen'."
+        },
+        "condition": {
+          "type": "string",
+          "description": "The patient's condition as the question states it, e.g. 'severe hepatic impairment'."
+        },
+        "synonyms": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Other names or reference titles under which the condition is covered, e.g. ['cirrhosis', 'chronic liver disease', 'liver failure']."
+        }
+      },
+      "required": [
+        "medicine",
+        "condition"
+      ]
+    }
   }
 ]
