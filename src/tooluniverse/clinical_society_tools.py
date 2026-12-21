@@ -12,7 +12,10 @@ import re
 import time
 import xml.etree.ElementTree as ET
 
-import pdfplumber
+try:
+    import pdfplumber
+except ImportError:
+    pdfplumber = None
 import requests
 from bs4 import BeautifulSoup
 
@@ -51,6 +54,22 @@ def _rate_limit():
         time.sleep(0.4)
 
 
+def _eutils_get(url, params=None, timeout=25, retries=3):
+    """GET with polite rate limiting and exponential backoff on NCBI HTTP 429 / 5xx."""
+    last_resp = None
+    for attempt in range(retries + 1):
+        _rate_limit()
+        resp = requests.get(url, params=params, timeout=timeout)
+        last_resp = resp
+        if resp.status_code in (429, 500, 502, 503, 504) and attempt < retries:
+            time.sleep(0.8 * (2 ** attempt))
+            continue
+        resp.raise_for_status()
+        return resp
+    last_resp.raise_for_status()
+    return last_resp
+
+
 def _pubmed_search(query, limit=10, sort="date"):
     """Search PubMed and return list of PMIDs."""
     params = _eutils_params(
@@ -62,8 +81,7 @@ def _pubmed_search(query, limit=10, sort="date"):
             "sort": sort,
         }
     )
-    resp = requests.get(f"{EUTILS_BASE}/esearch.fcgi", params=params, timeout=20)
-    resp.raise_for_status()
+    resp = _eutils_get(f"{EUTILS_BASE}/esearch.fcgi", params=params, timeout=20)
     data = resp.json()
     return data.get("esearchresult", {}).get("idlist", [])
 
@@ -79,8 +97,7 @@ def _pubmed_summaries(pmids):
             "retmode": "json",
         }
     )
-    resp = requests.get(f"{EUTILS_BASE}/esummary.fcgi", params=params, timeout=20)
-    resp.raise_for_status()
+    resp = _eutils_get(f"{EUTILS_BASE}/esummary.fcgi", params=params, timeout=20)
     data = resp.json()
     result = data.get("result", {})
     # Remove the 'uids' key if present
@@ -100,8 +117,7 @@ def _pubmed_abstracts(pmids):
             "rettype": "abstract",
         }
     )
-    resp = requests.get(f"{EUTILS_BASE}/efetch.fcgi", params=params, timeout=30)
-    resp.raise_for_status()
+    resp = _eutils_get(f"{EUTILS_BASE}/efetch.fcgi", params=params, timeout=30)
 
     abstracts = {}
     try:
@@ -186,6 +202,172 @@ def _build_article_result(pmid, summary, abstract=""):
     if abstract_truncated:
         result["abstract_full_length"] = len(full_abstract)
     return result
+
+
+
+def _fetch_pmc_passages(pmc_id, query=None, max_chars=6000, header=None):
+    """Fetch open-access full-text passages from PMC (BioC JSON with efetch XML fallback).
+
+    When ``query`` is given, scores all non-reference passages by keyword overlap
+    (prioritizing recommendations/dosing tables) instead of returning only the
+    introductory pages.
+    """
+    passages = []
+    # 1. Try PMC OA BioC JSON
+    try:
+        ft_url = (
+            f"https://www.ncbi.nlm.nih.gov/research/bionlp/RESTful/"
+            f"pmcoa.cgi/BioC_json/{pmc_id}/unicode"
+        )
+        ft_resp = requests.get(ft_url, timeout=30)
+        if ft_resp.status_code == 200:
+            ft_data = ft_resp.json()
+            for doc in ft_data.get("documents", []):
+                for passage in doc.get("passages", []):
+                    text = (passage.get("text") or "").strip()
+                    section = passage.get("infons", {}).get("section_type", "")
+                    ptype = passage.get("infons", {}).get("type", "")
+                    if text and ptype != "ref" and section not in ("REF", "COMP_INT"):
+                        passages.append(text)
+    except Exception:
+        pass
+
+    # 2. Fallback to NCBI efetch PMC XML when BioC JSON is absent
+    if not passages:
+        try:
+            _rate_limit()
+            xml_resp = requests.get(
+                f"{EUTILS_BASE}/efetch.fcgi",
+                params=_eutils_params({"db": "pmc", "id": str(pmc_id).replace("PMC", ""), "retmode": "xml"}),
+                timeout=30,
+            )
+            if xml_resp.status_code == 200 and xml_resp.content:
+                root = ET.fromstring(xml_resp.content)
+                for elem in root.findall(".//body//p") + root.findall(".//body//table-wrap"):
+                    txt = " ".join(ET.tostring(elem, encoding="unicode", method="text").split())
+                    if len(txt) >= 35:
+                        passages.append(txt)
+        except Exception:
+            pass
+
+    if not passages:
+        return None
+
+    tag = header or ""
+    budget = max(500, max_chars)
+
+    def _tag_chunks(items):
+        out_chunks, used = [], 0
+        for p in items:
+            seg = p[:850] + ("..." if len(p) > 850 else "")
+            blk = f"{tag} {seg}".strip() if tag else seg
+            if used + len(blk) + 2 > budget:
+                if not out_chunks:
+                    out_chunks.append(blk[:budget])
+                break
+            out_chunks.append(blk)
+            used += len(blk) + 2
+        return "\n\n".join(out_chunks)
+
+    if query and str(query).strip():
+        import math
+        stop = {"for", "the", "and", "with", "in", "of", "to", "a", "an", "or", "on", "is", "are", "use", "using"}
+        q_tokens = [t for t in re.findall(r"[a-z0-9]+", str(query).lower()) if len(t) >= 2 and t not in stop]
+        if q_tokens:
+            n_p = max(1, len(passages))
+            lows = [p.lower() for p in passages]
+            idfs = [math.log((n_p + 1.0) / (sum(1 for text_low in lows if t in text_low) + 1.0)) + 0.5 for t in q_tokens]
+            scored = []
+            for idx, (p, low) in enumerate(zip(passages, lows)):
+                m_idfs = [idf for t, idf in zip(q_tokens, idfs) if t in low]
+                if m_idfs:
+                    bonus = 0.6 if re.search(r"\b(?:recommend|class\s+[i12]|mg|dose|dosing|target|trough|auc|monitor)\b", low) else 0.0
+                    scored.append((sum(m_idfs) + 0.5 * len(m_idfs) + bonus, -idx, p))
+            if scored:
+                scored.sort(reverse=True)
+                return _tag_chunks([p for _, _, p in scored])
+
+    return _tag_chunks(passages)
+
+
+_PUBMED_FILLER_WORDS = frozenset(
+    {
+        "a", "an", "and", "or", "of", "the", "in", "on", "for", "to", "with",
+        "by", "at", "as", "from", "is", "are", "was", "were", "be",
+        "guideline", "guidelines", "guidance", "recommendation", "recommendations",
+        "clinical", "practice", "consensus", "statement", "treatment", "therapy",
+        "management", "approach", "strategy", "options", "option", "choice",
+        "selection", "decisions", "decision", "empirical", "empiric", "initial",
+        "first", "line", "duration", "timing", "coverage", "monotherapy",
+        "combination", "regimen", "regimens", "dosing", "dose", "dosage",
+        "protocol", "evidence", "review", "update", "patient", "patients",
+        "adult", "adults", "use", "using", "vs", "versus",
+    }
+)
+
+
+def _reduced_query_candidates(query_text, max_candidates=3):
+    """Build progressively shorter PubMed fallback queries when a long AND-query returns 0 hits.
+
+    Strips generic meta/filler words (e.g. 'guidelines', 'empirical', 'treatment',
+    'duration') and tries progressively shorter leading content-token prefixes down
+    to a minimum of 2 tokens so unrelated queries do not match noise.
+    """
+    raw_tokens = re.findall(r"[A-Za-z0-9][A-Za-z0-9\-/]*", str(query_text or ""))
+    content = []
+    seen_low = set()
+    for tok in raw_tokens:
+        low = tok.lower()
+        if len(low) < 2 or low in _PUBMED_FILLER_WORDS or low in seen_low:
+            continue
+        seen_low.add(low)
+        content.append(tok)
+    if len(content) < 2:
+        return []
+    orig_norm = " ".join(raw_tokens).lower()
+    candidates = []
+    seen_q = {orig_norm}
+
+    def _add(toks):
+        if len(toks) < 2:
+            return
+        q = " ".join(toks)
+        ql = q.lower()
+        if ql not in seen_q:
+            seen_q.add(ql)
+            candidates.append(q)
+
+    if len(content) <= 5:
+        _add(content)
+    for k in (4, 3, 2):
+        if len(content) >= k:
+            _add(content[:k])
+    return candidates[:max_candidates]
+
+
+def _search_and_fetch_with_fallback(
+    scope_clause, query_text, limit=5, sort="relevance", date_filter=""
+):
+    """Run scoped PubMed search with progressive term-reduction fallback on 0 hits.
+
+    Returns (results, matched_query, fallback_used, fallback_note).
+    """
+    full_q = f"({scope_clause}) AND ({query_text}){date_filter}"
+    results = _search_and_fetch(full_q, limit=limit, sort=sort)
+    if results:
+        return results, query_text, False, None
+
+    for reduced in _reduced_query_candidates(query_text, max_candidates=3):
+        _rate_limit()
+        fb_q = f"({scope_clause}) AND ({reduced}){date_filter}"
+        fb_results = _search_and_fetch(fb_q, limit=limit, sort=sort)
+        if fb_results:
+            note = (
+                f"Full query returned 0 PubMed matches; matched using reduced terms '{reduced}'."
+            )
+            return fb_results, reduced, True, note
+
+    return [], query_text, False, None
 
 
 def _search_and_fetch(query, limit=5, sort="relevance"):
@@ -305,10 +487,16 @@ class ADAStandardsTool(BaseTool):
         if not query_text:
             return {"status": "error", "error": "query parameter is required"}
 
-        pubmed_query = (
-            f'("American Diabetes Association"[Corporate Author]) AND ({query_text})'
+        scope_clause = '"American Diabetes Association"[Corporate Author]'
+        results, matched_q, fb_used, fb_note = _search_and_fetch_with_fallback(
+            scope_clause, query_text, limit=limit
         )
-        return _search_and_fetch(pubmed_query, limit=limit)
+        if fb_used:
+            for item in results:
+                if isinstance(item, dict):
+                    item["matched_query"] = matched_q
+                    item["fallback_note"] = fb_note
+        return results
 
     def _get_section(self, arguments):
         """Fetch content of a specific ADA Standards section via PMC."""
@@ -343,34 +531,14 @@ class ADAStandardsTool(BaseTool):
         }
 
         # Try to fetch full text from PMC if available
+        query = arguments.get("query")
         if pmc_ids:
             pmc_id = pmc_ids[0]
             result["pmc_url"] = f"https://www.ncbi.nlm.nih.gov/pmc/articles/{pmc_id}/"
             _rate_limit()
-            try:
-                ft_url = f"https://www.ncbi.nlm.nih.gov/research/bionlp/RESTful/pmcoa.cgi/BioC_json/{pmc_id}/unicode"
-                ft_resp = requests.get(ft_url, timeout=30)
-                if ft_resp.status_code == 200:
-                    ft_data = ft_resp.json()
-                    # Extract text passages
-                    passages = []
-                    for doc in ft_data.get("documents", []):
-                        for passage in doc.get("passages", []):
-                            text = passage.get("text", "")
-                            section = passage.get("infons", {}).get("section_type", "")
-                            ptype = passage.get("infons", {}).get("type", "")
-                            if (
-                                text
-                                and ptype != "ref"
-                                and section not in ("REF", "COMP_INT")
-                            ):
-                                passages.append(text)
-                    if passages:
-                        # Return first 5000 chars of combined passages
-                        combined = "\n\n".join(passages)
-                        result["full_text_snippet"] = combined[:5000]
-            except Exception:
-                pass  # PMC full text is optional
+            short_title = (result["title"] or "ADA Standards")[:70].rstrip(". ")
+            hdr = f"[ADA Standards: {short_title}, {result['publication_date'] or 'current'}, US]"
+            result["full_text_snippet"] = _fetch_pmc_passages(pmc_id, query=query, max_chars=5500, header=hdr)
 
         return result
 
@@ -436,15 +604,22 @@ class AHAACCGuidelineTool(BaseTool):
         # College of Cardiology Joint Committee..."). Also match on title
         # text so the Corporate Author-only filter doesn't silently exclude
         # current guidelines that follow this newer authorship convention.
-        pubmed_query = (
-            f'(("American Heart Association"[Corporate Author] OR '
-            f'"American College of Cardiology"[Corporate Author] OR '
-            f'"American Heart Association"[Title] OR '
-            f'"American College of Cardiology"[Title]) AND '
-            f'("guideline"[Title] OR "practice guideline"[Publication Type])) '
-            f"AND ({query_text}){date_filter}"
+        scope_clause = (
+            '("American Heart Association"[Corporate Author] OR '
+            '"American College of Cardiology"[Corporate Author] OR '
+            '"American Heart Association"[Title] OR '
+            '"American College of Cardiology"[Title]) AND '
+            '("guideline"[Title] OR "practice guideline"[Publication Type])'
         )
-        return _search_and_fetch(pubmed_query, limit=limit)
+        results, matched_q, fb_used, fb_note = _search_and_fetch_with_fallback(
+            scope_clause, query_text, limit=limit, date_filter=date_filter
+        )
+        if fb_used:
+            for item in results:
+                if isinstance(item, dict):
+                    item["matched_query"] = matched_q
+                    item["fallback_note"] = fb_note
+        return results
 
     def _get_guideline(self, arguments):
         """Fetch full text of an AHA/ACC guideline from PMC by PMID."""
@@ -474,34 +649,14 @@ class AHAACCGuidelineTool(BaseTool):
             "is_open_access": bool(pmc_ids),
         }
 
+        query = arguments.get("query")
         if pmc_ids:
             pmc_id = pmc_ids[0]
             result["pmc_url"] = f"https://www.ncbi.nlm.nih.gov/pmc/articles/{pmc_id}/"
             _rate_limit()
-            try:
-                ft_url = (
-                    f"https://www.ncbi.nlm.nih.gov/research/bionlp/RESTful/"
-                    f"pmcoa.cgi/BioC_json/{pmc_id}/unicode"
-                )
-                ft_resp = requests.get(ft_url, timeout=30)
-                if ft_resp.status_code == 200:
-                    ft_data = ft_resp.json()
-                    passages = []
-                    for doc in ft_data.get("documents", []):
-                        for passage in doc.get("passages", []):
-                            text = passage.get("text", "")
-                            section = passage.get("infons", {}).get("section_type", "")
-                            ptype = passage.get("infons", {}).get("type", "")
-                            if (
-                                text
-                                and ptype != "ref"
-                                and section not in ("REF", "COMP_INT")
-                            ):
-                                passages.append(text)
-                    if passages:
-                        result["full_text_snippet"] = "\n\n".join(passages)[:6000]
-            except Exception:
-                pass
+            short_title = (result["title"] or "AHA/ACC Guideline")[:70].rstrip(". ")
+            hdr = f"[AHA/ACC guideline: {short_title}, {result['publication_date'] or 'current'}, US]"
+            result["full_text_snippet"] = _fetch_pmc_passages(pmc_id, query=query, max_chars=6000, header=hdr)
 
         return result
 
@@ -727,4 +882,138 @@ class NCCNGuidelineTool(BaseTool):
             except Exception:
                 pass  # content remains None; pdf_url still returned
 
+        return result
+
+
+# ---------------------------------------------------------------------------
+# IDSA (Infectious Diseases Society of America) Clinical Practice Guidelines
+# ---------------------------------------------------------------------------
+
+
+@register_tool("IDSAGuidelineTool")
+class IDSAGuidelineTool(BaseTool):
+    """
+    Infectious Diseases Society of America (IDSA) clinical practice guideline tools.
+    Searches IDSA / ASHP-IDSA-PIDS-SIDP guidelines via PubMed/PMC and retrieves
+    abstracts plus open-access PMC full text (with optional keyword passage filtering)
+    or open-access idsociety.org guideline pages.
+    """
+
+    def __init__(self, tool_config):
+        super().__init__(tool_config)
+        self.operation = tool_config.get("fields", {}).get("operation", "search")
+
+    def run(self, arguments):
+        try:
+            if self.operation == "search":
+                return self._search(arguments)
+            if self.operation == "get_guideline":
+                return self._get_guideline(arguments)
+            return {"status": "error", "error": f"Unknown operation: {self.operation}"}
+        except requests.exceptions.RequestException as e:
+            return {"status": "error", "error": f"IDSA request failed: {e}"}
+        except Exception as e:
+            return {"status": "error", "error": f"Error: {e}"}
+
+    def _search(self, arguments):
+        query_text = str(arguments.get("query") or "").strip()
+        limit = max(1, min(int(arguments.get("limit") or 5), 15))
+        year_from = arguments.get("year_from")
+        if not query_text:
+            return {"status": "error", "error": "query parameter is required"}
+
+        date_filter = (
+            f' AND ("{year_from}"[Date - Publication] : "3000"[Date - Publication])'
+            if year_from
+            else ""
+        )
+        scope_clause = (
+            '"Infectious Diseases Society of America"[Corporate Author] OR '
+            '"Infectious Diseases Society of America"[Title] OR '
+            '"IDSA"[Title] OR '
+            '("Clin Infect Dis"[Journal] AND ("guideline"[Title] OR "guidance"[Title] OR "practice guideline"[Publication Type])) OR '
+            '("Am J Health Syst Pharm"[Journal] AND "Infectious Diseases Society of America"[All Fields] AND "consensus"[Title])'
+        )
+        results, matched_q, fb_used, fb_note = _search_and_fetch_with_fallback(
+            scope_clause, query_text, limit=limit, sort="relevance", date_filter=date_filter
+        )
+        out = {
+            "source": "Infectious Diseases Society of America (IDSA)",
+            "jurisdiction": "United States",
+            "query": query_text,
+            "matched_query": matched_q,
+            "fallback_used": fb_used,
+            "guidelines": results,
+        }
+        if fb_note:
+            out["fallback_note"] = fb_note
+        return out
+
+    def _get_guideline(self, arguments):
+        pmid = str(arguments.get("pmid") or "").strip()
+        url = str(arguments.get("url") or "").strip()
+        query = arguments.get("query")
+
+        if url and re.match(r"^https?://(?:www\.)?idsociety\.org/practice-guideline/", url, re.I):
+            resp = requests.get(url, headers={"User-Agent": _UA}, timeout=25)
+            resp.raise_for_status()
+            soup = BeautifulSoup(resp.text, "html.parser")
+            for tag in soup(["script", "style", "nav", "footer", "header"]):
+                tag.decompose()
+            title = (soup.title.get_text(strip=True) if soup.title else url)
+            blocks = [
+                " ".join(el.get_text(" ", strip=True).split())
+                for el in soup.find_all(["h1", "h2", "h3", "p", "li"])
+            ]
+            blocks = [b for b in blocks if len(b) >= 40]
+            short_title = title[:70].rstrip(". ")
+            hdr = f"[IDSA guideline: {short_title}, US]"
+            if query and str(query).strip():
+                q_tokens = [t for t in re.findall(r"[a-z0-9]+", str(query).lower()) if len(t) >= 2]
+                scored = sorted(
+                    ((sum(1 for t in q_tokens if t in b.lower()), -i, b) for i, b in enumerate(blocks) if any(t in b.lower() for t in q_tokens)),
+                    reverse=True,
+                )
+                chosen = [b for _, _, b in scored[:10]]
+                snippet = "\n\n".join(f"{hdr} {b[:850]}" for b in (chosen or blocks[:8]))
+            else:
+                snippet = "\n\n".join(f"{hdr} {b[:850]}" for b in blocks[:10])
+            return {
+                "source": "Infectious Diseases Society of America (IDSA)",
+                "jurisdiction": "United States",
+                "title": title,
+                "url": url,
+                "full_text_snippet": snippet[:6000],
+            }
+
+        if not pmid:
+            return {"status": "error", "error": "Provide 'pmid' (from IDSA_search_guidelines) or an open idsociety.org 'url'."}
+
+        summaries = _pubmed_summaries([pmid])
+        if pmid not in summaries:
+            return {"status": "error", "error": f"PMID {pmid} not found in PubMed"}
+        summary = summaries[pmid]
+        articleids = summary.get("articleids", [])
+        pmc_ids = [a["value"] for a in articleids if a.get("idtype") == "pmc"]
+        _rate_limit()
+        abstracts = _pubmed_abstracts([pmid])
+        result = {
+            "source": "Infectious Diseases Society of America (IDSA)",
+            "jurisdiction": "United States",
+            "title": summary.get("title", ""),
+            "pmid": pmid,
+            "abstract": abstracts.get(pmid, ""),
+            "journal": summary.get("source", ""),
+            "publication_date": summary.get("pubdate", ""),
+            "pmc_url": None,
+            "full_text_snippet": None,
+            "is_open_access": bool(pmc_ids),
+        }
+        if pmc_ids:
+            pmc_id = pmc_ids[0]
+            result["pmc_url"] = f"https://www.ncbi.nlm.nih.gov/pmc/articles/{pmc_id}/"
+            _rate_limit()
+            short_title = (result["title"] or "IDSA Guideline")[:70].rstrip(". ")
+            hdr = f"[IDSA guideline: {short_title}, {result['publication_date'] or 'current'}, US]"
+            result["full_text_snippet"] = _fetch_pmc_passages(pmc_id, query=query, max_chars=6000, header=hdr)
         return result

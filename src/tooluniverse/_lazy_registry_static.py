@@ -427,6 +427,7 @@ STATIC_LAZY_REGISTRY = {
     "ICiteSearchPublicationsTool": "icite_tool",
     "IDCTool": "idc_tool",
     "IDRSearchEngineTool": "idr_searchengine_tool",
+    "IDSAGuidelineTool": "clinical_society_tools",
     "IDTTool": "idt_tool",
     "IEDBPredictionTool": "iedb_prediction_tool",
     "IEDBTool": "iedb_tool",
