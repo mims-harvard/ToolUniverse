@@ -29,6 +29,7 @@ TOOL_NAMES = [
     "StatPearls_get_chapter_section",
     "LactMed_get_drug",
     "LiverTox_get_drug",
+    "Reference_find_statements",
 ]
 LIMIT = 8000
 
@@ -955,6 +956,7 @@ EXAMPLE_ARGS = {
     "StatPearls_get_chapter_section": {"chapter": "Amitriptyline"},
     "LactMed_get_drug": {"drug_name": "metoprolol"},
     "LiverTox_get_drug": {"drug_name": "nabumetone"},
+    "Reference_find_statements": {"medicine": "caffeine", "condition": "breastfeeding"},
 }
 BOOK_OF = {
     "StatPearls_search": "statpearls",
@@ -962,6 +964,7 @@ BOOK_OF = {
     "StatPearls_get_chapter_section": "statpearls",
     "LactMed_get_drug": "lactmed",
     "LiverTox_get_drug": "livertox",
+    "Reference_find_statements": "statpearls",
 }
 
 

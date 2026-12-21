@@ -1573,5 +1573,34 @@
         "pmid": "32226684"
       }
     ]
+  },
+  {
+    "name": "PMC_search_fulltext",
+    "type": "PMCFullTextSearchTool",
+    "description": "Finds what published articles say on a clinical question: dosing and dosing intervals in a patient group (neonates and preterm infants, children, pregnancy, older adults, kidney or liver impairment), treatment choice and alternatives, interactions, monitoring and adverse effects. Searches the full text, including tables, of open-access articles in PubMed Central (guidelines, reviews and primary studies such as dosing and pharmacokinetic studies) and returns the best-matching passages and table rows, best first, each with its article (PMCID, title, year, type). Write the query as a few words: the medicine, the patient group and what you need, e.g. 'gentamicin preterm neonate dosing interval' or 'levofloxacin renal impairment dose'. Several medicines in one query are searched separately; numbers are not needed.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "description": "A few words: the medicine (generic or brand name), the patient group or condition and what you need, e.g. 'vancomycin neonates dosing' or 'first-line treatment community-acquired pneumonia penicillin allergy'."
+        },
+        "max_articles": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "How many articles to read in full (1-10; default 6, or 3 per medicine when the query names several)."
+        }
+      },
+      "required": [
+        "query"
+      ]
+    },
+    "test_examples": [
+      {
+        "query": "gentamicin preterm neonate dosing interval"
+      }
+    ]
   }
 ]
