@@ -2942,8 +2942,9 @@ def _fix5_dedup_rows(rows):
             seen.add(sig)
         if shingles:
             kept_shingles.append((rt, shingles, dose_grams))
-        out.append(row)
-    return out, dropped
+        out.append((_idx, row))
+    out.sort(key=lambda pair: pair[0])
+    return [row for _i, row in out], dropped
 
 
 def _fix5_route_diverse_slice(rows, window):
