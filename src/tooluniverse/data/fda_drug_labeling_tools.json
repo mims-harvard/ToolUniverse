@@ -34159,5 +34159,77 @@
         }
       }
     }
+  },
+  {
+    "name": "FDA_search_label_text",
+    "description": "Provides information on a drug's safety, risks and warnings, drug interactions, metabolism and pharmacogenomics (metabolizer status), pharmacokinetics, dosing and dose adjustments, contraindications, and use in specific populations such as pregnancy, breastfeeding, children, older adults and patients with hepatic or renal impairment, by searching the full text of the drug's FDA labels across all sections (boxed warning, warnings and precautions, contraindications, adverse reactions, drug interactions, use in specific populations (pregnancy, lactation, pediatric and geriatric use, hepatic and renal impairment), pharmacogenomics, clinical pharmacology, metabolism and pharmacokinetics, and dosage and administration). Use when you do not know which section holds the information, or when a section tool did not cover it. Returns the best-matching passages with product, route and section.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "drug_name": {
+          "type": "string",
+          "description": "The drug's generic or brand name, e.g. 'tramadol' or 'Ultram'."
+        },
+        "query": {
+          "type": "string",
+          "description": "The topic to find in the label, in a few words, e.g. 'renal impairment dose', 'QT prolongation', 'use during breastfeeding', 'interaction with a CYP3A4 inhibitor'."
+        }
+      },
+      "required": [
+        "drug_name",
+        "query"
+      ]
+    },
+    "fields": {
+      "search_fields": {
+        "drug_name": [
+          "openfda.brand_name",
+          "openfda.generic_name",
+          "spl_product_data_elements"
+        ]
+      },
+      "return_fields": []
+    },
+    "type": "FDALabelTextSearch",
+    "label": [
+      "FDADrugLabel",
+      "FullTextSearch",
+      "FDA"
+    ],
+    "test_examples": [
+      {
+        "drug_name": "tramadol",
+        "query": "CYP2D6 ultra-rapid metabolizer"
+      },
+      {
+        "drug_name": "acetaminophen",
+        "query": "hepatic impairment"
+      },
+      {
+        "drug_name": "nafcillin",
+        "query": "warfarin"
+      }
+    ],
+    "return_schema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "description": "success, no_match or error"
+        },
+        "labels_searched": {
+          "type": "array"
+        },
+        "sections_with_matches": {
+          "type": "object"
+        },
+        "passages": {
+          "type": "array"
+        },
+        "note": {
+          "type": "string"
+        }
+      }
+    }
   }
 ]
