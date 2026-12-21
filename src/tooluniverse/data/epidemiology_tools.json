@@ -1009,7 +1009,7 @@
   {
     "name": "Epidemiology_pyll",
     "type": "EpidemiologyTool",
-    "description": "Calculate potential years of life lost (PYLL) before a reference age: for each death below the reference age, the years from the age at death to that reference age, summed. Give deaths by age group and a reference_age (default 75; 70 and 65 are also common). Ages within a group are taken at the midpoint, open groups at start plus 2.5 years, matching the yll operation; deaths at or above the reference age contribute 0. Optionally give a population to also return PYLL per 100,000. A premature-mortality measure that needs no life table.",
+    "description": "Calculate potential years of life lost (PYLL) before a reference age: for each death below the reference age, the years from the age at death to that reference age, summed. Give deaths by age group and a reference_age (default 75; 70 and 65 are also common). Ages within a group are taken at the midpoint, open groups at start plus 2.5 years, matching the yll operation; deaths at or above the reference age contribute 0. A closed group that spans the reference age (such as 70-79 with reference age 75) is split on the assumption that its deaths are spread evenly across it, and an open group that starts below the reference age (such as 65+ with reference age 75) returns an error. Optionally give a population to also return PYLL per 100,000. A premature-mortality measure that needs no life table.",
     "parameter": {
       "type": "object",
       "properties": {
