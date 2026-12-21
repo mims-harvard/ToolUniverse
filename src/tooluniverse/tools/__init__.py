@@ -1,7 +1,7 @@
 """
 ToolUniverse Tools
 
-Type-safe Python interface to 3081 scientific tools.
+Type-safe Python interface to 3085 scientific tools.
 Each tool is in its own module for minimal import overhead.
 
 Usage:
@@ -66,6 +66,8 @@ from .AMPSphere_get_family import AMPSphere_get_family
 from .AMPSphere_get_statistics import AMPSphere_get_statistics
 from .AMPSphere_search_amps import AMPSphere_search_amps
 from .AMPSphere_sequence_match import AMPSphere_sequence_match
+from .ANMF_get_monograph import ANMF_get_monograph
+from .ANMF_search_monographs import ANMF_search_monographs
 from .AOPWiki_get_aop import AOPWiki_get_aop
 from .AOPWiki_get_key_event import AOPWiki_get_key_event
 from .AOPWiki_list_aops import AOPWiki_list_aops
@@ -1513,6 +1515,8 @@ from .JensenLabDISEASES_get_gene_diseases import JensenLabDISEASES_get_gene_dise
 from .JensenLabDISEASES_search_textmining_genes import (
     JensenLabDISEASES_search_textmining_genes,
 )
+from .KDIGO_list_guidelines import KDIGO_list_guidelines
+from .KDIGO_search_guideline import KDIGO_search_guideline
 from .KEGG_convert_ids import KEGG_convert_ids
 from .KEGG_find_compound import KEGG_find_compound
 from .KEGG_get_brite_hierarchy import KEGG_get_brite_hierarchy
@@ -3697,6 +3701,8 @@ __all__ = [
     "AMPSphere_get_statistics",
     "AMPSphere_search_amps",
     "AMPSphere_sequence_match",
+    "ANMF_get_monograph",
+    "ANMF_search_monographs",
     "AOPWiki_get_aop",
     "AOPWiki_get_key_event",
     "AOPWiki_list_aops",
@@ -4892,6 +4898,8 @@ __all__ = [
     "JensenLabDISEASES_get_disease_genes",
     "JensenLabDISEASES_get_gene_diseases",
     "JensenLabDISEASES_search_textmining_genes",
+    "KDIGO_list_guidelines",
+    "KDIGO_search_guideline",
     "KEGG_convert_ids",
     "KEGG_find_compound",
     "KEGG_get_brite_hierarchy",
