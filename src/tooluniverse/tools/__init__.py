@@ -1,7 +1,7 @@
 """
 ToolUniverse Tools
 
-Type-safe Python interface to 3081 scientific tools.
+Type-safe Python interface to 3083 scientific tools.
 Each tool is in its own module for minimal import overhead.
 
 Usage:
@@ -1441,6 +1441,8 @@ from .IDR_list_studies import IDR_list_studies
 from .IDR_list_values_for_key import IDR_list_values_for_key
 from .IDR_search_images import IDR_search_images
 from .IDR_search_studies import IDR_search_studies
+from .IDSA_get_guideline import IDSA_get_guideline
+from .IDSA_search_guidelines import IDSA_search_guidelines
 from .IDT_analyze_oligo import IDT_analyze_oligo
 from .IDT_check_self_dimer import IDT_check_self_dimer
 from .IEDB_predict_antigen_processing import IEDB_predict_antigen_processing
@@ -4824,6 +4826,8 @@ __all__ = [
     "IDR_list_values_for_key",
     "IDR_search_images",
     "IDR_search_studies",
+    "IDSA_get_guideline",
+    "IDSA_search_guidelines",
     "IDT_analyze_oligo",
     "IDT_check_self_dimer",
     "IEDB_predict_antigen_processing",

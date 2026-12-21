@@ -10,6 +10,7 @@ from ._shared_client import get_shared_client
 
 def ADA_get_standards_section(
     pmid: str,
+    query: Optional[str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -22,6 +23,8 @@ def ADA_get_standards_section(
     ----------
     pmid : str
         PubMed ID (PMID) of the ADA Standards section to retrieve (e.g., '41358900' f...
+    query : str
+        Optional clinical keywords to extract the most relevant recommendation passag...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -36,7 +39,7 @@ def ADA_get_standards_section(
     # Handle mutable defaults to avoid B006 linting error
 
     # Strip None values so optional parameters don't trigger schema validation errors
-    _args = {k: v for k, v in {"pmid": pmid}.items() if v is not None}
+    _args = {k: v for k, v in {"pmid": pmid, "query": query}.items() if v is not None}
     return get_shared_client().run_one_function(
         {
             "name": "ADA_get_standards_section",
