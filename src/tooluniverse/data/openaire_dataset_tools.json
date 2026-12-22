@@ -83,7 +83,7 @@
                 "type": "object",
                 "properties": {
                   "title": {
-                    "type": "string"
+                    "type": ["string", "null"]
                   },
                   "description": {
                     "type": [
@@ -110,7 +110,7 @@
                     ]
                   },
                   "access_rights": {
-                    "type": "string"
+                    "type": ["string", "null"]
                   },
                   "doi": {
                     "type": [

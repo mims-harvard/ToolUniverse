@@ -1,5 +1,6 @@
 import requests
 from .base_tool import BaseTool
+from .openaire_graph import MAX_PAGE_SIZE, search
 from .tool_registry import register_tool
 
 
@@ -94,8 +95,24 @@ class OpenAIRETool(BaseTool):
                 },
             }
 
+        moved = {"datasets": "dataset", "software": "software"}.get(prod_type)
+        if moved and max_results > MAX_PAGE_SIZE:
+            message = f"max_results must be at most {MAX_PAGE_SIZE} for {prod_type}"
+            return {
+                "status": "error",
+                "error": message,
+                "data": {
+                    "status": "error",
+                    "error": message,
+                    "query": query,
+                    "type": prod_type,
+                    "total_results": 0,
+                    "results": [],
+                },
+            }
+
         endpoint = self._endpoint_for_type(prod_type)
-        if endpoint is None:
+        if endpoint is None and not moved:
             return {
                 # Top-level error, so the result cache and every caller see a
                 # failure; the old inner fields stay in `data` for callers that
@@ -122,9 +139,13 @@ class OpenAIRETool(BaseTool):
             "keywords": query,
         }
         try:
-            resp = requests.get(endpoint, params=params, timeout=20)
-            resp.raise_for_status()
-            data = resp.json()
+            if moved:
+                total_results, records = search(moved, query, page, max_results, 20)
+                data = {}
+            else:
+                resp = requests.get(endpoint, params=params, timeout=20)
+                resp.raise_for_status()
+                data = resp.json()
         except requests.RequestException as e:
             return {
                 # Top-level error, so the result cache and every caller see a
@@ -159,15 +180,17 @@ class OpenAIRETool(BaseTool):
                 },
             }
 
-        if prod_type == "projects":
-            results = self._normalize_projects(data)
+        if moved:
+            results = [self._from_graph(record, prod_type) for record in records]
         else:
-            results = self._normalize(data, prod_type)
-
-        # Total reported by OpenAIRE (across all pages), not just this page
-        total_results = self._total_from_header(data)
-        if total_results is None:
-            total_results = len(results)
+            if prod_type == "projects":
+                results = self._normalize_projects(data)
+            else:
+                results = self._normalize(data, prod_type)
+            # Total reported by OpenAIRE (across all pages), not just this page
+            total_results = self._total_from_header(data)
+            if total_results is None:
+                total_results = len(results)
 
         header = data.get("response", {}).get("header", {})
 
@@ -210,13 +233,28 @@ class OpenAIRETool(BaseTool):
     def _endpoint_for_type(self, prod_type):
         if prod_type == "publications":
             return "https://api.openaire.eu/search/publications"
-        if prod_type == "datasets":
-            return "https://api.openaire.eu/search/datasets"
-        if prod_type == "software":
-            return "https://api.openaire.eu/search/software"
         if prod_type == "projects":
             return "https://api.openaire.eu/search/projects"
         return None
+
+    @staticmethod
+    def _from_graph(record, prod_type):
+        """The Graph API's record in the shape the publication search returns."""
+        date = record["date"]
+        return {
+            "title": record["title"],
+            "authors": record["creators"],
+            "year": int(date[:4]) if date and date[:4].isdigit() else None,
+            "doi": record["doi"],
+            "url": record["url"],
+            "abstract": record["description"],
+            "access_right": record["access"],
+            "language": record["language"],
+            "subjects": record["subjects"],
+            "citation_count": record["citation_count"],
+            "type": prod_type,
+            "source": "OpenAIRE",
+        }
 
     @staticmethod
     def _total_from_header(data):
@@ -402,7 +440,17 @@ class OpenAIRETool(BaseTool):
                 year = int(year_text[:4]) if year_text[:4].isdigit() else date_value
 
             doi = None
-            for pid in _as_list(result_obj.get("pid")):
+            # Most records carry their DOI on an instance, not on the record.
+            children = result_obj.get("children")
+            instances = (
+                _as_list(children.get("instance")) if isinstance(children, dict) else []
+            )
+            pids = _as_list(result_obj.get("pid"))
+            for instance in instances:
+                if isinstance(instance, dict):
+                    pids += _as_list(instance.get("pid"))
+                    pids += _as_list(instance.get("alternateidentifier"))
+            for pid in pids:
                 if isinstance(pid, dict) and pid.get("@classid") == "doi":
                     doi = self._scalar(pid)
                     if doi:
