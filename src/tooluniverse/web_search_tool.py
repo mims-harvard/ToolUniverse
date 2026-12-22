@@ -1,9 +1,10 @@
 """Web search tools for ToolUniverse using DDGS plus opt-in hosted backends
 (Parallel Search MCP, SerpBase, Firecrawl Search, Outcrawl Search, Sofya Search,
-Keenable Search, SpecStream Search API)."""
+Keenable Search, SpecStream Search API, SearchApi)."""
 
 import importlib.util
 import json
+import os
 import re
 import subprocess
 import sys
@@ -88,6 +89,31 @@ SPECSTREAM_PROVIDER_NOTICE = (
 _SPECSTREAM_SAFE_LEVELS = {"on": "strict", "moderate": "moderate", "off": "off"}
 # SpecStream accepts ``num`` from 1 to 100.
 _SPECSTREAM_MAX_NUM = 100
+
+SEARCHAPI_SEARCH_URL = "https://www.searchapi.io/api/v1/search"
+SEARCHAPI_PROVIDER_NOTICE = (
+    "Query sent to SearchApi's hosted third-party Google Search API at "
+    f"{SEARCHAPI_SEARCH_URL}; do not submit sensitive or patient-identifying "
+    "information."
+)
+# ToolUniverse regions mapped to Google's ``gl`` (country) and ``hl`` (language).
+# "cn-zh" needs a full Chinese locale, and "ja-jp" lists the language first.
+_SEARCHAPI_REGIONS = {
+    "us-en": ("us", "en"),
+    "cn-zh": ("cn", "zh-cn"),
+    "uk-en": ("uk", "en"),
+    "de-de": ("de", "de"),
+    "fr-fr": ("fr", "fr"),
+    "ja-jp": ("jp", "ja"),
+}
+# ToolUniverse safesearch levels mapped to Google SafeSearch settings.
+_SEARCHAPI_SAFE_LEVELS = {"on": "active", "moderate": "blur", "off": "off"}
+# A search without results is an HTTP 200 with this ``error``.
+_SEARCHAPI_NO_RESULTS = "Google didn't return any results."
+# Seconds a search may take in total, resolving Google redirects included. Kept
+# below the 60-second request timeout that some MCP clients use, so that slow
+# links cost their URL and not the whole search.
+_SEARCHAPI_TOTAL_BUDGET = 55
 
 
 def _country_code_from_region(region: str) -> str:
@@ -806,6 +832,201 @@ print(json.dumps(results))
 
         return results
 
+    def _search_with_searchapi(
+        self,
+        query: str,
+        max_results: int,
+        region: str = "us-en",
+        safesearch: str = "moderate",
+    ) -> List[Dict[str, Any]]:
+        """Search Google with SearchApi and normalize its organic results.
+
+        Requires SEARCHAPI_API_KEY, resolved per call from the request's
+        credential scope when one is active, otherwise from the environment.
+        One request returns one Google page, so at most about 10 results.
+        ``region`` maps to ``gl`` and ``hl`` and ``safesearch`` to ``safe``.
+
+        Google returns some links as opaque ``google.com/goto`` redirects, which
+        SearchApi marks with a ``link_token``. A redirect is flagged with
+        ``url_is_redirect`` and names its site in the title, unless
+        SEARCHAPI_RESOLVE_LINKS is on and it was exchanged for the publisher URL
+        (see ``_resolve_searchapi_redirects``).
+        """
+        api_key = (self.credential("SEARCHAPI_API_KEY") or "").strip()
+        if not api_key:
+            raise RuntimeError(
+                "SEARCHAPI_API_KEY environment variable is not set. "
+                "Create a key at https://www.searchapi.io."
+            )
+        if not (api_key.isascii() and api_key.isprintable()):
+            # requests would echo the whole header, key included, in its error.
+            raise RuntimeError(
+                "SEARCHAPI_API_KEY contains characters that are not valid in an "
+                "HTTP header."
+            )
+        headers = {
+            "Authorization": f"Bearer {api_key}",
+            "User-Agent": "ToolUniverse/1.0",
+        }
+
+        params: Dict[str, Any] = {"engine": "google", "q": query}
+        if region in _SEARCHAPI_REGIONS:
+            params["gl"], params["hl"] = _SEARCHAPI_REGIONS[region]
+        if safesearch in _SEARCHAPI_SAFE_LEVELS:
+            params["safe"] = _SEARCHAPI_SAFE_LEVELS[safesearch]
+
+        deadline = time.monotonic() + _SEARCHAPI_TOTAL_BUDGET
+        response = requests.get(
+            SEARCHAPI_SEARCH_URL,
+            params=params,
+            headers=headers,
+            timeout=30,
+            allow_redirects=False,
+        )
+
+        try:
+            data = response.json()
+        except ValueError:
+            data = None
+        body_error = data.get("error") if isinstance(data, dict) else None
+        if not isinstance(body_error, str):
+            body_error = None
+
+        if response.status_code == 401:
+            raise RuntimeError("SearchApi rejected SEARCHAPI_API_KEY (HTTP 401).")
+        if response.status_code == 429:
+            detail = f" {body_error}" if body_error else ""
+            raise RuntimeError(f"SearchApi rate limit reached (HTTP 429).{detail}")
+        if response.status_code != 200:
+            message = body_error or response.reason or "request failed"
+            raise RuntimeError(
+                f"SearchApi error (HTTP {response.status_code}): {message}"
+            )
+
+        if body_error == _SEARCHAPI_NO_RESULTS:
+            return []
+        if body_error:
+            raise RuntimeError(f"SearchApi error: {body_error}")
+        if not isinstance(data, dict):
+            raise RuntimeError("SearchApi response was not a JSON object")
+        organic = data.get("organic_results")
+        if organic is None and "search_metadata" in data:
+            # A completed search whose page had no organic results.
+            return []
+        if not isinstance(organic, list):
+            raise RuntimeError("SearchApi response did not include organic_results")
+
+        results = []
+        redirects = {}
+        for item in organic:
+            if not isinstance(item, dict):
+                continue
+            url = item.get("link")
+            if not isinstance(url, str) or not url:
+                continue
+            title = item.get("title")
+            snippet = item.get("snippet")
+            result = {
+                "title": title if isinstance(title, str) else "",
+                "url": url,
+                "snippet": snippet if isinstance(snippet, str) else "",
+                "rank": len(results) + 1,
+            }
+            token = item.get("link_token")
+            if isinstance(token, str) and token:
+                redirects[str(len(results))] = (token, item.get("domain"))
+            results.append(result)
+            if len(results) >= max_results:
+                break
+        if organic and not results:
+            raise RuntimeError("SearchApi organic_results had no usable link")
+
+        # Off by default: it can turn a search of seconds into one of a minute.
+        resolved: Dict[str, str] = {}
+        switch = os.getenv("SEARCHAPI_RESOLVE_LINKS", "").strip().lower()
+        if switch in ("1", "true", "yes", "on"):
+            resolved = self._resolve_searchapi_redirects(
+                {row_id: token for row_id, (token, _) in redirects.items()},
+                headers,
+                deadline,
+            )
+        for row_id, (_, site) in redirects.items():
+            result = results[int(row_id)]
+            if row_id in resolved:
+                result["url"] = resolved[row_id]
+                continue
+            result["url_is_redirect"] = True
+            if isinstance(site, str) and site:
+                result["title"] = f"{result['title']} ({site})".strip()
+
+        return results
+
+    def _resolve_searchapi_redirects(
+        self, pending: Dict[str, str], headers: Dict[str, str], deadline: float
+    ) -> Dict[str, str]:
+        """Exchange SearchApi link tokens for publisher URLs, keyed like ``pending``.
+
+        All tokens go in one Google Resolve call per round. A token that is not
+        ready yet is sent again after the response's ``retry_after``, until
+        ``deadline`` and for at most two rounds in a row without progress.
+        Tokens that do not resolve are left out of the return value: a failure
+        here never turns a successful search into an error.
+        """
+        resolved: Dict[str, str] = {}
+        pending = dict(pending)
+        rounds_without_progress = 0
+        while pending and rounds_without_progress < 2:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                break
+            try:
+                response = requests.post(
+                    SEARCHAPI_SEARCH_URL,
+                    params={"engine": "google_resolve"},
+                    json={
+                        "results": [
+                            {"link_token": token, "id": row_id}
+                            for row_id, token in pending.items()
+                        ]
+                    },
+                    headers=headers,
+                    timeout=remaining,
+                    allow_redirects=False,
+                )
+                data = response.json() if response.status_code == 200 else None
+            except (requests.RequestException, ValueError):
+                break
+            entries = data.get("results") if isinstance(data, dict) else None
+            if not isinstance(entries, list):
+                break
+
+            resolved_before = len(resolved)
+            for entry in entries:
+                row_id = entry.get("id") if isinstance(entry, dict) else None
+                if not isinstance(row_id, str) or row_id not in pending:
+                    continue
+                if entry.get("link_token"):
+                    # With an error it never resolves; without one it is not ready.
+                    if entry.get("error"):
+                        del pending[row_id]
+                    continue
+                del pending[row_id]
+                link = entry.get("link")
+                if isinstance(link, str) and link.startswith(("http://", "https://")):
+                    resolved[row_id] = link
+
+            if len(resolved) > resolved_before:
+                rounds_without_progress = 0
+            else:
+                rounds_without_progress += 1
+            retry_after = data.get("retry_after")
+            wait = max(0, retry_after) if isinstance(retry_after, (int, float)) else 0
+            if not pending or time.monotonic() + wait >= deadline:
+                break
+            time.sleep(wait)
+
+        return resolved
+
     def _search_with_fallback(
         self,
         query: str,
@@ -990,6 +1211,31 @@ print(json.dumps(results))
 
             # Explicit providers fall back to DDGS auto today. Preserve that
             # contract without adding SpecStream to the default provider chain.
+            backends_to_try = ["auto"]
+        elif backend == "searchapi":
+            attempted_backends.append("searchapi")
+            try:
+                results = self._search_with_searchapi(
+                    query=query,
+                    max_results=max_results,
+                    region=region,
+                    safesearch=safesearch,
+                )
+                if results:
+                    return (
+                        results,
+                        "searchapi",
+                        attempted_backends,
+                        None,
+                        provider_errors,
+                    )
+                had_empty_success = True
+            except Exception as error:
+                last_error = str(error)
+                provider_errors["searchapi"] = str(error)
+
+            # Explicit providers fall back to DDGS auto today. Preserve that
+            # contract without adding SearchApi to the default provider chain.
             backends_to_try = ["auto"]
         elif backend == "auto":
             # Try the explicit DuckDuckGo backend first. It tends to fail with
@@ -1316,6 +1562,8 @@ print(json.dumps(results))
                     response["data"]["provider_notice"] = KEENABLE_PROVIDER_NOTICE
                 if "specstream" in attempted_backends:
                     response["data"]["provider_notice"] = SPECSTREAM_PROVIDER_NOTICE
+                if "searchapi" in attempted_backends:
+                    response["data"]["provider_notice"] = SEARCHAPI_PROVIDER_NOTICE
                 return response
 
             # Add rate limiting to be respectful
@@ -1346,6 +1594,8 @@ print(json.dumps(results))
                 result_data["provider_notice"] = KEENABLE_PROVIDER_NOTICE
             if "specstream" in attempted_backends:
                 result_data["provider_notice"] = SPECSTREAM_PROVIDER_NOTICE
+            if "searchapi" in attempted_backends:
+                result_data["provider_notice"] = SEARCHAPI_PROVIDER_NOTICE
 
             return {"status": "success", "data": result_data}
 

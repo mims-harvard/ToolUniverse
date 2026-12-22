@@ -3,6 +3,7 @@
 Unit tests for WebSearchTool failure and fallback behavior.
 """
 
+import json
 import sys
 from pathlib import Path
 
@@ -2956,3 +2957,556 @@ def test_specstream_backend_live_call():
     assert first["url"].startswith("http")
     assert first["rank"] == 1
     assert "api.specstream.ai" in data["provider_notice"]
+
+
+# --- SearchApi ------------------------------------------------------------
+
+
+class _FakeSearchApiResponse:
+    def __init__(self, payload, status_code=200, reason=""):
+        self._payload = payload
+        self.status_code = status_code
+        self.reason = reason
+
+    def json(self):
+        if isinstance(self._payload, Exception):
+            raise self._payload
+        return self._payload
+
+
+_SEARCHAPI_REDIRECT = "https://www.google.com/goto?url=opaque"
+
+
+def _load_web_search_config():
+    path = Path(web_search_tool.__file__).parent / "data" / "web_search_tools.json"
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _searchapi_row(index, *, token=None, **extra):
+    row = {
+        "position": index,
+        "title": f"Title {index}",
+        "link": f"https://example.com/{index}",
+        "domain": "example.com",
+        "snippet": f"Snippet {index}",
+        **extra,
+    }
+    if token:
+        row.update(link=_SEARCHAPI_REDIRECT, link_token=token)
+    return row
+
+
+@pytest.fixture
+def searchapi(monkeypatch):
+    """Fake SearchApi: set ``search`` and ``resolve``, then read the calls."""
+
+    class Fake:
+        search = _FakeSearchApiResponse({"organic_results": [_searchapi_row(1)]})
+        resolve = []
+        gets = []
+        posts = []
+        sleeps = []
+        now = 0.0
+
+    fake = Fake()
+    fake.gets, fake.posts, fake.sleeps = [], [], []
+
+    def fake_get(url, **kwargs):
+        fake.gets.append((url, kwargs))
+        return fake.search
+
+    def fake_post(url, **kwargs):
+        fake.posts.append((url, kwargs))
+        reply = fake.resolve[len(fake.posts) - 1]
+        if isinstance(reply, Exception):
+            raise reply
+        return reply
+
+    def fake_sleep(seconds):
+        fake.sleeps.append(seconds)
+        fake.now += seconds
+
+    monkeypatch.setenv("SEARCHAPI_API_KEY", "sa-test-key")
+    monkeypatch.delenv("SEARCHAPI_RESOLVE_LINKS", raising=False)
+    monkeypatch.setattr(web_search_tool.requests, "get", fake_get)
+    monkeypatch.setattr(web_search_tool.requests, "post", fake_post)
+    monkeypatch.setattr(web_search_tool.time, "sleep", fake_sleep)
+    monkeypatch.setattr(web_search_tool.time, "monotonic", lambda: fake.now)
+    return fake
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("key", "pattern"),
+    [(None, "is not set"), ("  ", "is not set"), ("sa-\nkey", "not valid in an HTTP")],
+)
+def test_searchapi_search_rejects_unusable_keys(monkeypatch, searchapi, key, pattern):
+    if key is None:
+        monkeypatch.delenv("SEARCHAPI_API_KEY")
+    else:
+        monkeypatch.setenv("SEARCHAPI_API_KEY", key)
+
+    with pytest.raises(RuntimeError, match=f"SEARCHAPI_API_KEY.*{pattern}") as excinfo:
+        _new_tool()._search_with_searchapi(query="x", max_results=1)
+
+    assert "sa-" not in str(excinfo.value)
+    assert searchapi.gets == []
+
+
+@pytest.mark.unit
+def test_searchapi_search_sends_documented_request_and_parses_results(
+    monkeypatch, searchapi
+):
+    monkeypatch.setenv("SEARCHAPI_API_KEY", "  sa-test-key\n")
+
+    results = _new_tool()._search_with_searchapi(query="crispr", max_results=5)
+
+    ((url, kwargs),) = searchapi.gets
+    assert url == "https://www.searchapi.io/api/v1/search"
+    assert kwargs["params"] == {
+        "engine": "google",
+        "q": "crispr",
+        "gl": "us",
+        "hl": "en",
+        "safe": "blur",
+    }
+    assert kwargs["headers"]["Authorization"] == "Bearer sa-test-key"
+    assert kwargs["headers"]["User-Agent"] == "ToolUniverse/1.0"
+    assert kwargs["timeout"] == 30
+    assert kwargs["allow_redirects"] is False
+    assert results == [
+        {
+            "title": "Title 1",
+            "url": "https://example.com/1",
+            "snippet": "Snippet 1",
+            "rank": 1,
+        }
+    ]
+    assert searchapi.posts == []
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("region", "gl", "hl"),
+    [
+        ("us-en", "us", "en"),
+        ("cn-zh", "cn", "zh-cn"),
+        ("uk-en", "uk", "en"),
+        ("de-de", "de", "de"),
+        ("fr-fr", "fr", "fr"),
+        ("ja-jp", "jp", "ja"),
+    ],
+)
+def test_searchapi_search_maps_region(searchapi, region, gl, hl):
+    _new_tool()._search_with_searchapi(query="x", max_results=1, region=region)
+
+    params = searchapi.gets[0][1]["params"]
+    assert (params["gl"], params["hl"]) == (gl, hl)
+
+
+@pytest.mark.unit
+def test_searchapi_region_map_covers_the_declared_enum():
+    config = next(t for t in _load_web_search_config() if t["name"] == "web_search")
+    declared = config["parameter"]["properties"]["region"]["enum"]
+
+    assert set(web_search_tool._SEARCHAPI_REGIONS) == set(declared)
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("safesearch", "safe"), [("on", "active"), ("moderate", "blur"), ("off", "off")]
+)
+def test_searchapi_search_maps_safesearch(searchapi, safesearch, safe):
+    _new_tool()._search_with_searchapi(query="x", max_results=1, safesearch=safesearch)
+
+    assert searchapi.gets[0][1]["params"]["safe"] == safe
+
+
+@pytest.mark.unit
+def test_searchapi_search_prefers_the_request_scoped_key(searchapi):
+    tool = _new_tool()
+
+    with credential_context({"SEARCHAPI_API_KEY": "sa-request-key"}):
+        tool._search_with_searchapi(query="x", max_results=1)
+
+    headers = searchapi.gets[0][1]["headers"]
+    assert headers["Authorization"] == "Bearer sa-request-key"
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("status_code", "payload", "pattern"),
+    [
+        (401, {"error": "Invalid API key."}, "rejected SEARCHAPI_API_KEY.*401"),
+        (429, {"error": "slow down"}, "rate limit.*429.*slow down"),
+        (400, {"error": "Unsupported value"}, "400.*Unsupported value"),
+        (302, ValueError("not json"), "302.*Reason"),
+        (502, ValueError("not json"), "502.*Reason"),
+        (200, {"error": "Something else went wrong."}, "Something else went wrong"),
+        (200, {}, "did not include organic_results"),
+        (200, {"organic_results": {}}, "did not include organic_results"),
+        (200, {"organic_results": [None, {"title": "t"}]}, "no usable link"),
+        (200, ["not a dict"], "not a JSON object"),
+        (200, ValueError("not json"), "not a JSON object"),
+    ],
+)
+def test_searchapi_search_surfaces_failures(searchapi, status_code, payload, pattern):
+    searchapi.search = _FakeSearchApiResponse(payload, status_code, "Reason")
+
+    with pytest.raises(RuntimeError, match=pattern):
+        _new_tool()._search_with_searchapi(query="x", max_results=1)
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"error": "Google didn't return any results."},
+        {"organic_results": []},
+        {"search_metadata": {"status": "Success"}, "ai_overview": {}},
+    ],
+)
+def test_searchapi_empty_results_fall_back_without_provider_error(
+    monkeypatch, searchapi, payload
+):
+    searchapi.search = _FakeSearchApiResponse(payload)
+    tool = _new_tool()
+    monkeypatch.setattr(
+        tool,
+        "_search_with_ddgs",
+        lambda **kwargs: [
+            {"title": "F", "url": "https://fallback.example", "snippet": "", "rank": 1}
+        ],
+    )
+
+    data = tool.run({"query": "x", "backend": "searchapi"})["data"]
+
+    assert data["attempted_backends"] == ["searchapi", "auto"]
+    assert data["backend_used"] == "auto"
+    assert "searchapi" not in data.get("provider_errors", {})
+
+
+@pytest.mark.unit
+def test_searchapi_search_skips_malformed_items_and_truncates(searchapi):
+    searchapi.search = _FakeSearchApiResponse(
+        {
+            "organic_results": [
+                None,
+                {"link": ""},
+                {"link": "https://example.com/a", "title": None, "snippet": 3},
+                _searchapi_row(2),
+                _searchapi_row(3, token="beyond-the-limit"),
+            ]
+        }
+    )
+
+    results = _new_tool()._search_with_searchapi(query="x", max_results=2)
+
+    assert [(r["title"], r["url"], r["snippet"], r["rank"]) for r in results] == [
+        ("", "https://example.com/a", "", 1),
+        ("Title 2", "https://example.com/2", "Snippet 2", 2),
+    ]
+    assert searchapi.posts == []
+
+
+def _set_redirect_rows(searchapi):
+    """Rows 1 and 3 are redirects, row 2 is a direct link."""
+    searchapi.search = _FakeSearchApiResponse(
+        {
+            "organic_results": [
+                _searchapi_row(1, token="t1", domain="one.example"),
+                _searchapi_row(2),
+                _searchapi_row(3, token="t3", domain=None),
+            ]
+        }
+    )
+
+
+def _search_and_resolve(monkeypatch, searchapi, *replies):
+    monkeypatch.setenv("SEARCHAPI_RESOLVE_LINKS", "true")
+    _set_redirect_rows(searchapi)
+    searchapi.resolve = [
+        reply if not isinstance(reply, tuple) else _resolve_reply(*reply)
+        for reply in replies
+    ]
+    return _new_tool()._search_with_searchapi(query="x", max_results=10)
+
+
+def _resolve_reply(results, retry_after=None):
+    return _FakeSearchApiResponse({"results": results, "retry_after": retry_after})
+
+
+def _assert_kept_as_redirect(result, title):
+    assert result["url"] == _SEARCHAPI_REDIRECT
+    assert result["url_is_redirect"] is True
+    assert result["title"] == title
+
+
+@pytest.mark.unit
+def test_searchapi_resolves_all_redirects_in_one_call(monkeypatch, searchapi):
+    results = _search_and_resolve(
+        monkeypatch,
+        searchapi,
+        (
+            [
+                {"id": "2", "link": "https://three.example/page"},
+                {"id": "0", "link": "https://one.example/page"},
+            ],
+        ),
+    )
+
+    ((url, kwargs),) = searchapi.posts
+    assert url == "https://www.searchapi.io/api/v1/search"
+    assert kwargs["params"] == {"engine": "google_resolve"}
+    assert kwargs["json"] == {
+        "results": [{"link_token": "t1", "id": "0"}, {"link_token": "t3", "id": "2"}]
+    }
+    assert kwargs["headers"]["Authorization"] == "Bearer sa-test-key"
+    assert kwargs["allow_redirects"] is False
+    assert [r["url"] for r in results] == [
+        "https://one.example/page",
+        "https://example.com/2",
+        "https://three.example/page",
+    ]
+    assert [r["title"] for r in results] == ["Title 1", "Title 2", "Title 3"]
+    assert not any("url_is_redirect" in r for r in results)
+
+
+@pytest.mark.unit
+def test_searchapi_sends_unready_tokens_again_after_retry_after(monkeypatch, searchapi):
+    results = _search_and_resolve(
+        monkeypatch,
+        searchapi,
+        (
+            [
+                {"id": "0", "link": "https://one.example/page"},
+                {"id": "2", "link_token": "t3"},
+            ],
+            4,
+        ),
+        ([{"id": "2", "link": "https://three.example/page"}],),
+    )
+
+    assert searchapi.sleeps == [4]
+    assert searchapi.posts[1][1]["json"] == {
+        "results": [{"link_token": "t3", "id": "2"}]
+    }
+    assert results[2]["url"] == "https://three.example/page"
+
+
+@pytest.mark.unit
+def test_searchapi_does_not_resend_a_token_with_an_error(monkeypatch, searchapi):
+    results = _search_and_resolve(
+        monkeypatch,
+        searchapi,
+        (
+            [
+                {"id": "0", "link_token": "t1", "error": "cannot resolve"},
+                {"id": "2", "link": "https://three.example/page"},
+            ],
+            4,
+        ),
+    )
+
+    assert len(searchapi.posts) == 1
+    _assert_kept_as_redirect(results[0], "Title 1 (one.example)")
+    assert "url_is_redirect" not in results[2]
+
+
+@pytest.mark.unit
+def test_searchapi_stops_after_two_rounds_without_progress(monkeypatch, searchapi):
+    waiting = [{"id": "0", "link_token": "t1"}, {"id": "2", "link_token": "t3"}]
+
+    results = _search_and_resolve(monkeypatch, searchapi, (waiting, 1), (waiting, 1))
+
+    assert len(searchapi.posts) == 2
+    _assert_kept_as_redirect(results[0], "Title 1 (one.example)")
+    _assert_kept_as_redirect(results[2], "Title 3")
+
+
+@pytest.mark.unit
+def test_searchapi_does_not_wait_past_the_total_budget(monkeypatch, searchapi):
+    waiting = [{"id": "0", "link_token": "t1"}, {"id": "2", "link_token": "t3"}]
+
+    results = _search_and_resolve(monkeypatch, searchapi, (waiting, 600))
+
+    assert len(searchapi.posts) == 1
+    assert searchapi.sleeps == []
+    assert searchapi.posts[0][1]["timeout"] == 55
+    assert results[0]["url_is_redirect"] is True
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "reply",
+    [
+        web_search_tool.requests.Timeout("simulated"),
+        _FakeSearchApiResponse({"error": "boom"}, status_code=500),
+        _FakeSearchApiResponse(ValueError("not json")),
+        _FakeSearchApiResponse({"results": "nope"}),
+        _FakeSearchApiResponse({"results": [None, {"id": "9", "link": "https://x"}]}),
+        _FakeSearchApiResponse(
+            {
+                "results": [
+                    {"id": "0", "link": "javascript:alert(1)"},
+                    {"id": "2", "link": None},
+                ]
+            }
+        ),
+    ],
+)
+def test_searchapi_resolve_failure_keeps_the_search(monkeypatch, searchapi, reply):
+    results = _search_and_resolve(monkeypatch, searchapi, reply, reply)
+
+    assert len(results) == 3
+    _assert_kept_as_redirect(results[0], "Title 1 (one.example)")
+    assert results[1]["url"] == "https://example.com/2"
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("switch", [None, "", "false"])
+def test_searchapi_keeps_and_marks_redirects_by_default(monkeypatch, searchapi, switch):
+    if switch is not None:
+        monkeypatch.setenv("SEARCHAPI_RESOLVE_LINKS", switch)
+    _set_redirect_rows(searchapi)
+
+    results = _new_tool()._search_with_searchapi(query="x", max_results=10)
+
+    assert searchapi.posts == []
+    _assert_kept_as_redirect(results[0], "Title 1 (one.example)")
+    assert "url_is_redirect" not in results[1]
+    _assert_kept_as_redirect(results[2], "Title 3")
+
+
+@pytest.mark.unit
+def test_searchapi_run_forwards_controls(searchapi):
+    result = _new_tool().run(
+        {
+            "query": "x",
+            "backend": "searchapi",
+            "region": "ja-jp",
+            "safesearch": "off",
+        }
+    )
+
+    assert searchapi.gets[0][1]["params"] == {
+        "engine": "google",
+        "q": "x",
+        "gl": "jp",
+        "hl": "ja",
+        "safe": "off",
+    }
+    data = result["data"]
+    assert result["status"] == "success"
+    assert data["backend_used"] == "searchapi"
+    assert data["attempted_backends"] == ["searchapi"]
+    assert "www.searchapi.io" in data["provider_notice"]
+    assert "patient-identifying" in data["provider_notice"]
+
+
+@pytest.mark.unit
+def test_searchapi_backend_without_key_falls_back_to_auto(monkeypatch, searchapi):
+    monkeypatch.delenv("SEARCHAPI_API_KEY")
+    tool = _new_tool()
+    monkeypatch.setattr(
+        tool,
+        "_search_with_ddgs",
+        lambda **kwargs: [
+            {"title": "F", "url": "https://fallback.example", "snippet": "", "rank": 1}
+        ],
+    )
+
+    data = tool.run({"query": "x", "backend": "searchapi"})["data"]
+
+    assert data["backend_used"] == "auto"
+    assert data["attempted_backends"] == ["searchapi", "auto"]
+    assert "SEARCHAPI_API_KEY" in data["provider_errors"]["searchapi"]
+    assert data["provider_notice"] == web_search_tool.SEARCHAPI_PROVIDER_NOTICE
+
+
+@pytest.mark.unit
+def test_searchapi_all_provider_failure_keeps_disclosure(monkeypatch):
+    tool = _new_tool()
+
+    def always_fail(**kwargs):
+        raise RuntimeError("simulated provider failure")
+
+    monkeypatch.setattr(tool, "_search_with_searchapi", always_fail)
+    monkeypatch.setattr(tool, "_search_with_ddgs", always_fail)
+    monkeypatch.setattr(tool, "_search_with_duckduckgo_html", always_fail)
+    monkeypatch.setattr(tool, "_search_with_wikipedia_api", always_fail)
+
+    data = tool.run({"query": "x", "backend": "searchapi"})["data"]
+
+    assert data["backend_used"] == "none"
+    assert data["all_providers_failed"] is True
+    assert data["provider_notice"] == web_search_tool.SEARCHAPI_PROVIDER_NOTICE
+
+
+@pytest.mark.unit
+def test_auto_backend_does_not_call_searchapi(monkeypatch, searchapi):
+    tool = _new_tool()
+    monkeypatch.setattr(
+        tool,
+        "_search_with_ddgs",
+        lambda **kwargs: [
+            {"title": "D", "url": "https://default.example", "snippet": "", "rank": 1}
+        ],
+    )
+
+    data = tool.run({"query": "x", "backend": "auto"})["data"]
+
+    assert searchapi.gets == []
+    assert "searchapi" not in data["attempted_backends"]
+    assert "provider_notice" not in data
+
+
+@pytest.mark.unit
+def test_api_documentation_search_forwards_searchapi_backend(searchapi):
+    data = _new_api_docs_tool().run({"query": "FastMCP", "backend": "searchapi"})[
+        "data"
+    ]
+
+    assert len(searchapi.gets) == 1
+    assert data["backend_used"] == "searchapi"
+    assert "www.searchapi.io" in data["provider_notice"]
+
+
+@pytest.mark.unit
+def test_web_search_config_declares_searchapi():
+    configs = {t["name"]: t for t in _load_web_search_config()}
+
+    for name in ("web_search", "web_api_documentation_search"):
+        backend = configs[name]["parameter"]["properties"]["backend"]
+        assert "searchapi" in backend["enum"]
+        assert "https://www.searchapi.io/api/v1/search" in backend["description"]
+    assert "SEARCHAPI_API_KEY" in configs["web_search"]["optional_api_keys"]
+    assert "SEARCHAPI_API_KEY" in configs["web_search"]["api_key_info"]
+
+
+@pytest.mark.integration
+@pytest.mark.network
+@pytest.mark.require_api_keys
+def test_searchapi_backend_live_call():
+    """Opt-in live check against the real endpoint (excluded by default via the
+    `network` and `require_api_keys` markers). Skips without SEARCHAPI_API_KEY."""
+    import os
+
+    if not os.environ.get("SEARCHAPI_API_KEY"):
+        pytest.skip("SEARCHAPI_API_KEY is not set")
+
+    result = _new_tool().run(
+        {
+            "query": "python asyncio event loop",
+            "backend": "searchapi",
+            "max_results": 3,
+        }
+    )
+
+    data = result["data"]
+    assert result["status"] == "success"
+    assert data["backend_used"] == "searchapi", data.get("provider_errors")
+    assert 1 <= data["total_results"] <= 3
+    assert data["results"][0]["url"].startswith("http")
+    assert data["results"][0]["rank"] == 1
+    assert "www.searchapi.io" in data["provider_notice"]
