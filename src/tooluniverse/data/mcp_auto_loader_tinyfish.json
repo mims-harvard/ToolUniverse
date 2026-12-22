@@ -23,7 +23,7 @@
       {
         "name": "search",
         "title": "Search the web (TinyFish)",
-        "description": "Search the web and return ranked results with title, URL and snippet. Filters: recency_minutes or after_date/before_date, include_domains/exclude_domains, location (country code, US by default) and language. domain_type selects web (default), news or research_paper; research_paper takes pub_year_min/pub_year_max instead of date or recency filters. page paginates from 0. An optional free-text purpose is sent to TinyFish with the query.",
+        "description": "Search the web and return ranked results with title, URL and snippet. Filters: recency_minutes or after_date/before_date, include_domains/exclude_domains, location (country code) and language (US and English when neither is set). domain_type selects web (default), news or research_paper; research_paper takes pub_year_min/pub_year_max instead of date or recency filters. page paginates from 0. An optional free-text purpose is sent to TinyFish with the query.",
         "contract_sha256": "60c14d2ceac1eb6cc07951b4346265bb876fe2539de78e0f6734881fd6ab183b",
         "annotations": {
           "destructiveHint": false,
