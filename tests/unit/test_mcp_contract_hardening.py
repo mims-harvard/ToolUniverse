@@ -116,6 +116,33 @@ def test_http_header_configuration_rejects_injection(monkeypatch, mapping):
         client._resolve_http_headers()
 
 
+@pytest.mark.parametrize(
+    "value", ["secret\tvalue", "secret\x01value", "sécret-value", "secret\nvalue"]
+)
+def test_http_header_value_rejects_characters_httpx_would_echo(monkeypatch, value):
+    monkeypatch.setenv("TEST_MCP_TOKEN", value)
+    client = BaseMCPClient(
+        "https://example.test/mcp",
+        http_headers_from_env={"Authorization": {"env": "TEST_MCP_TOKEN"}},
+    )
+
+    with pytest.raises(ValueError) as excinfo:
+        client._resolve_http_headers()
+    assert "secret" not in str(excinfo.value)
+
+
+def test_http_header_value_is_stripped(monkeypatch):
+    monkeypatch.setenv("TEST_MCP_TOKEN", " secret-value \n")
+    client = BaseMCPClient(
+        "https://example.test/mcp",
+        http_headers_from_env={
+            "Authorization": {"env": "TEST_MCP_TOKEN", "prefix": "Bearer "}
+        },
+    )
+
+    assert client._resolve_http_headers() == {"Authorization": "Bearer secret-value"}
+
+
 @pytest.mark.asyncio
 async def test_resolved_auth_header_is_passed_to_streamable_http(
     monkeypatch,

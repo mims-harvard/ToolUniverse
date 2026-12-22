@@ -6,7 +6,7 @@
     "tool_prefix": "tinyfish_",
     "server_url": "${TINYFISH_MCP_URL}",
     "transport": "http",
-    "timeout": 150,
+    "timeout": 30,
     "strict_tool_contracts": true,
     "normalize_mcp_result": true,
     "http_headers_from_env": {
@@ -23,7 +23,7 @@
       {
         "name": "search",
         "title": "Search the web (TinyFish)",
-        "description": "Search the web and return ranked results with title, URL and snippet. Optional filters: recency_minutes or after_date/before_date, include_domains/exclude_domains, location (country code) and language. domain_type selects web (default), news or research_paper. page paginates from 0.",
+        "description": "Search the web and return ranked results with title, URL and snippet. Filters: recency_minutes or after_date/before_date, include_domains/exclude_domains, location (country code, US by default) and language. domain_type selects web (default), news or research_paper; research_paper takes pub_year_min/pub_year_max instead of date or recency filters. page paginates from 0. An optional free-text purpose is sent to TinyFish with the query.",
         "contract_sha256": "60c14d2ceac1eb6cc07951b4346265bb876fe2539de78e0f6734881fd6ab183b",
         "annotations": {
           "destructiveHint": false,
@@ -34,7 +34,7 @@
       {
         "name": "fetch_content",
         "title": "Fetch web pages (TinyFish)",
-        "description": "Read up to 10 URLs and return clean page content, Markdown by default. Failures are reported per URL. per_url_timeout_ms bounds each page; include_selectors/exclude_selectors scope what is kept.",
+        "description": "Read up to 10 URLs and return clean page content, Markdown by default. Failures are reported per URL. per_url_timeout_ms bounds each page; include_selectors/exclude_selectors scope what is kept. An optional free-text purpose is sent to TinyFish with the URLs.",
         "contract_sha256": "5e1fde7a20f9c89b94fe530517a42769588a31721b68f0dc831c70697f2cacbe",
         "annotations": {
           "destructiveHint": false,

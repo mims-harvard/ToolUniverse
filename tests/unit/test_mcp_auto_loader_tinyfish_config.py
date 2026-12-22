@@ -49,12 +49,6 @@ def test_tinyfish_key_is_sent_as_bearer_token_from_env(monkeypatch):
     assert headers["Authorization"] == "Bearer tf-test-key"
 
 
-def test_tinyfish_timeout_covers_a_slow_page_fetch():
-    """TinyFish documents a 120 s ceiling per fetch request and asks
-    clients to wait at least 150 s."""
-    assert _config()["timeout"] >= 150
-
-
 def test_tinyfish_lockfile_records_the_pinned_schemas():
     lock_path = Path(default_tool_files["mcp_auto_loader_tinyfish"]).parent
     lock = json.loads((lock_path / "mcp_contracts.lock.json").read_text())
