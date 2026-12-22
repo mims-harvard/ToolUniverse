@@ -270,8 +270,8 @@
     "type": "email",
     "domain": "Proteins & Structure",
     "register_url": "https://www.ebi.ac.uk/jdispatcher",
-    "purpose": "Contact address sent with EBI Job Dispatcher submissions (MSA, phylogeny, pairwise alignment, Pfam/Phobius/profile search, InterProScan) for fair-use identification.",
-    "without": "Submissions use a shared placeholder address; set EBI_EMAIL so EBI can warn you before fair-use throttling.",
+    "purpose": "Your email address, which EMBL-EBI requires with every sequence analysis job (MSA, phylogeny, pairwise alignment, Pfam/Phobius/profile search, InterProScan).",
+    "without": "These tools ask for an address on each call and do not submit a job without one.",
     "used_by": [
       "ebi_alignment_tools.json",
       "ebi_sequence_tools.json",

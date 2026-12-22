@@ -23,22 +23,27 @@ from .credentials import get_credential
 from .tool_registry import register_tool
 
 _EBI_BASE = "https://www.ebi.ac.uk/Tools/services/rest"
-_DEFAULT_EMAIL = "tooluniverse@example.com"
+MISSING_EMAIL = (
+    "EMBL-EBI requires the email address of the person running the job, and none "
+    "is set. Set the EBI_EMAIL environment variable, or pass the user's own address "
+    "as 'email'. Do not make one up: EMBL-EBI blocks addresses that send too many "
+    "jobs, and an address shared by many users gets all of them blocked."
+)
 
 
 def _contact_email(explicit: Optional[str] = None) -> str:
-    """The EBI fair-use contact email for a job submission.
+    """The address EBI's fair-use rules ask for, or "" when the user gave none.
 
-    EBI asks the client to send a real address so it can warn before throttling
-    a heavy user. Order of preference: an ``email`` passed with the call, then
-    ``EBI_EMAIL`` from the environment or request credentials, then a shared
-    placeholder. ``get_credential`` is called without a fallback on purpose: a
-    fallback would take precedence over the environment variable outside a
-    request context, so the env var would never be read.
+    An ``email`` passed with the call wins over ``EBI_EMAIL`` from the
+    environment or request credentials. There is no default: every install used
+    to send the same placeholder, and EBI blocked that address for everyone.
+    ``get_credential`` is called without a fallback on purpose: a fallback would
+    take precedence over the environment variable outside a request context, so
+    the env var would never be read.
     """
     if explicit and str(explicit).strip():
         return str(explicit).strip()
-    return get_credential("EBI_EMAIL") or _DEFAULT_EMAIL
+    return (get_credential("EBI_EMAIL") or "").strip()
 
 
 # Per-method service config. EBI MSA services do not share a parameter schema:
@@ -61,6 +66,8 @@ def _submit(
     service: str, params: Dict[str, Any], timeout: int
 ) -> Tuple[Optional[str], Optional[str]]:
     """POST a job to an EBI service. Returns (job_id, error)."""
+    if not params.get("email"):
+        return None, MISSING_EMAIL
     resp = requests.post(f"{_EBI_BASE}/{service}/run", data=params, timeout=timeout)
     if resp.status_code != 200:
         return None, _submission_error(service, resp.status_code, resp.text)

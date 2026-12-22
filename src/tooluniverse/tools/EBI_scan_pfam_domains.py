@@ -12,6 +12,7 @@ def EBI_scan_pfam_domains(
     sequence: str,
     database: Optional[str] = None,
     evalue: Optional[float] = None,
+    email: Optional[str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -28,6 +29,8 @@ def EBI_scan_pfam_domains(
         'pfam-a' (default).
     evalue : float
         E-value cutoff, e.g. 0.001.
+    email : str
+        Email address of the person running the job, which EMBL-EBI requires. Default...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -48,6 +51,7 @@ def EBI_scan_pfam_domains(
             "sequence": sequence,
             "database": database,
             "evalue": evalue,
+            "email": email,
         }.items()
         if v is not None
     }
