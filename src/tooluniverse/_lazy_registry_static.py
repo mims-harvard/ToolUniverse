@@ -302,6 +302,8 @@ STATIC_LAZY_REGISTRY = {
     "FDADrugLabelStats": "openfda_tool",
     "FDADrugLabelTool": "openfda_tool",
     "FDAGSRSTool": "fda_gsrs_tool",
+    "FDALabelTextSearch": "openfda_tool",
+    "FDALabelTextSearchTool": "openfda_tool",
     "FDALabelTool": "fda_label_tool",
     "FDAOrangeBookTool": "fda_orange_book_tool",
     "FDAPharmacogenomicBiomarkersTool": "fda_pharmacogenomic_biomarkers_tool",

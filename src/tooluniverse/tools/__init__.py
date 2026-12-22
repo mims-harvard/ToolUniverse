@@ -1,7 +1,7 @@
 """
 ToolUniverse Tools
 
-Type-safe Python interface to 3081 scientific tools.
+Type-safe Python interface to 3082 scientific tools.
 Each tool is in its own module for minimal import overhead.
 
 Usage:
@@ -1185,6 +1185,7 @@ from .FDA_retrieve_patient_medication_info_by_drug_name import (
     FDA_retrieve_patient_medication_info_by_drug_name,
 )
 from .FDA_search_drug_labels import FDA_search_drug_labels
+from .FDA_search_label_text import FDA_search_label_text
 from .FHIRTerminology_expand_valueset import FHIRTerminology_expand_valueset
 from .FHIRTerminology_lookup_code import FHIRTerminology_lookup_code
 from .FPbase_get_protein import FPbase_get_protein
@@ -4580,6 +4581,7 @@ __all__ = [
     "FDA_retrieve_drug_names_by_patient_medication_info",
     "FDA_retrieve_patient_medication_info_by_drug_name",
     "FDA_search_drug_labels",
+    "FDA_search_label_text",
     "FHIRTerminology_expand_valueset",
     "FHIRTerminology_lookup_code",
     "FPbase_get_protein",
