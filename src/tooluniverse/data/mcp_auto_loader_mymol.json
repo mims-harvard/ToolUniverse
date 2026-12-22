@@ -1,0 +1,136 @@
+[
+  {
+    "name": "mcp_auto_loader_mymol",
+    "description": "Opt-in connection to MyMol Chemistry MCP, hosted by ChemIllusion (MolLogic LLC). Discovers six reviewed, read-only tools for biophysical binding-data fitting (Biacore T200 SPR .bme, Octet BLI .frd, MicroCal/PEAQ-ITC .itc/.apj), deterministic 1H NMR peak-table candidate ranking, approximate Tier A 1H/13C NMR shift prediction, and round-trip verified editable ChemDraw (.cdxml) export. Uses the public anonymous Streamable HTTP endpoint (https://chemillusion.com/mcp/marketplace/mcp) with no API key required; nothing is stored for instrument analyses. Results are computational/scientific aids and should be verified against experimental controls.",
+    "type": "MCPAutoLoaderTool",
+    "tool_prefix": "mymol_",
+    "server_url": "${MYMOL_MCP_URL}",
+    "transport": "http",
+    "timeout": 60,
+    "strict_tool_contracts": true,
+    "selected_tools": [
+      "analyze_spr_kinetics",
+      "analyze_bli_kinetics",
+      "analyze_itc_titration",
+      "solve_nmr_structure",
+      "predict_nmr_spectrum",
+      "create_editable_chemistry_artifact"
+    ],
+    "tool_contracts": [
+      {
+        "name": "analyze_spr_kinetics",
+        "title": "Analyze SPR Binding Kinetics",
+        "description": "Process a surface plasmon resonance (SPR) Biacore T200 .bme file (or shipped sample='t200_usp5') and fit 1:1 mass-transport kinetics or Steady State Affinity with column-scaled Jacobian standard errors. Flags non-identifiable or mass-transport-limited fits, compares against stored Biacore evaluation parameters when present, and returns structured observations plus an inline figure. Nothing is stored.",
+        "contract_sha256": "8c3eef4cbe257210e40df3d40a5040e64e0004b7e5ea1e95737a0a228da7418d",
+        "annotations": {
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": true
+        }
+      },
+      {
+        "name": "analyze_bli_kinetics",
+        "title": "Analyze BLI Binding Kinetics",
+        "description": "Process a biolayer interferometry (BLI) kinetics experiment from a Sartorius/ForteBio Octet (.frd/.zip or shipped sample='octet_r8') and fit a 1:1 binding model. Applies HTSettings.efrd when present, returns kon, koff, and KD with standard errors, kobs per sensor, systematic-misfit flags, and an inline figure. Nothing is stored.",
+        "contract_sha256": "ed001936ee5646502aac2734e60dcaf08aab45b6e4d1228cbb6bc17b9cc4e6f2",
+        "annotations": {
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": true
+        }
+      },
+      {
+        "name": "analyze_itc_titration",
+        "title": "Analyze ITC Titration",
+        "description": "Process an isothermal titration calorimetry (ITC) run from a Malvern MicroCal instrument (.itc/.apj or shipped sample='peaq_apj') and fit a one-site binding model. Returns N, K, KD, deltaH, deltaG, -TdeltaS with standard errors, c-value and identifiability flags, injection table, integrated heats, and an inline figure. Nothing is stored.",
+        "contract_sha256": "6fa47d837143a3fd816c2a3a2e9ca373e535e3bf4cb4a262fa8b07b16cf79ad8",
+        "annotations": {
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": true
+        }
+      },
+      {
+        "name": "solve_nmr_structure",
+        "title": "Solve NMR Structure Candidates",
+        "description": "Deterministically score and rank up to 20 candidate SMILES against a measured 1H NMR peak table (and optional DEPT carbon classes). Computes proton-inventory, multiplicity, and Tier A shift-region fit scores, flags unmatched signals and competing isomers, and suggests discriminating follow-up experiments (13C, DEPT, COSY). Cannot establish a unique structure alone.",
+        "contract_sha256": "daf6f91ef2cbdc7dd608e1f7e3757752dcf8806ef10aab51c6224e05178ad27a",
+        "annotations": {
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        }
+      },
+      {
+        "name": "predict_nmr_spectrum",
+        "title": "Predict NMR Spectrum (Tier A)",
+        "description": "Predict atom-indexed 1H or 13C NMR symmetry-grouped environments, first-order multiplicity estimates, and approximate Tier A typical chemical-shift regions from a SMILES string. Not calibrated quantum-chemical shift prediction.",
+        "contract_sha256": "db34cf2979052fcae4f6a7486afb3e3e72a6733b564122b74b1db3c7361b2ee3",
+        "annotations": {
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        }
+      },
+      {
+        "name": "create_editable_chemistry_artifact",
+        "title": "Create Editable Chemistry Artifact",
+        "description": "Create a chemically editable ChemDraw (.cdxml) file from SMILES strings, MDL molblocks, or a reaction SMILES with RDKit canonical isomeric SMILES round-trip verification. Refuses export if round-trip chemistry differs; never labels raster images as chemically editable.",
+        "contract_sha256": "492b086667ee94cb6a9095396968807c58b495fe526a3f1ffde58272f10f7a71",
+        "annotations": {
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        }
+      }
+    ],
+    "required_api_keys": [
+      "MYMOL_MCP_URL"
+    ],
+    "api_key_info": {
+      "MYMOL_MCP_URL": {
+        "domain": "Drugs & Chemistry",
+        "type": "endpoint",
+        "register_url": "https://chemillusion.com/docs/mymol-chemistry-mcp.html",
+        "purpose": "Endpoint URL for the opt-in MyMol Chemistry MCP connection (SPR/BLI/ITC biophysical fitting, deterministic NMR candidate ranking, and editable CDXML export).",
+        "without": "Leave blank to keep this third-party MCP connection disabled. The public read-only endpoint is https://chemillusion.com/mcp/marketplace/mcp and requires no authentication."
+      }
+    },
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "type": "string",
+          "enum": [
+            "discover",
+            "generate_configs",
+            "call_tool"
+          ],
+          "description": "Discover reviewed tools, generate proxy configurations, or call one reviewed tool."
+        },
+        "tool_name": {
+          "type": "string",
+          "description": "Reviewed MCP tool name, required when operation is call_tool."
+        },
+        "tool_arguments": {
+          "type": "object",
+          "description": "Chemistry or biophysical-analysis arguments for the selected tool."
+        }
+      },
+      "required": [
+        "operation"
+      ]
+    },
+    "return_schema": {
+      "type": "object",
+      "description": "Reviewed MyMol Chemistry MCP discovery data or structured scientific analysis result.",
+      "additionalProperties": true
+    }
+  }
+]

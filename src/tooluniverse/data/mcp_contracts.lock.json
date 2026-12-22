@@ -3307,6 +3307,556 @@
         }
       }
     },
+    "mcp_auto_loader_mymol": {
+      "endpoint": "https://chemillusion.com/mcp/marketplace/mcp",
+      "tools": {
+        "analyze_bli_kinetics": {
+          "contract": {
+            "inputSchema": {
+              "properties": {
+                "file": {
+                  "anyOf": [
+                    {
+                      "description": "The attached Octet BLI experiment: a .zip of the experiment folder (all .frd files, plus HTSettings.efrd when present), or a single .frd file.",
+                      "properties": {
+                        "download_url": {
+                          "type": "string"
+                        },
+                        "file_id": {
+                          "type": "string"
+                        },
+                        "file_name": {
+                          "type": "string"
+                        },
+                        "mime_type": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "download_url"
+                      ],
+                      "title": "HostFile",
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "File"
+                },
+                "fit": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "title": "Fit"
+                },
+                "include_curves": {
+                  "default": false,
+                  "title": "Include Curves",
+                  "type": "boolean"
+                },
+                "reference_sensor": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "title": "Reference Sensor"
+                },
+                "sample": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "title": "Sample"
+                }
+              },
+              "title": "_mk_analyze_bli_kineticsArguments",
+              "type": "object"
+            },
+            "name": "analyze_bli_kinetics",
+            "outputSchema": null
+          }
+        },
+        "analyze_itc_titration": {
+          "contract": {
+            "inputSchema": {
+              "properties": {
+                "control_member": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "title": "Control Member"
+                },
+                "exclude_injections": {
+                  "anyOf": [
+                    {
+                      "items": {
+                        "type": "integer"
+                      },
+                      "type": "array"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "title": "Exclude Injections"
+                },
+                "file": {
+                  "anyOf": [
+                    {
+                      "description": "The attached MicroCal ITC run: a VP-ITC or iTC200 .itc file, a PEAQ-ITC .apj project, or a .zip containing one of them.",
+                      "properties": {
+                        "download_url": {
+                          "type": "string"
+                        },
+                        "file_id": {
+                          "type": "string"
+                        },
+                        "file_name": {
+                          "type": "string"
+                        },
+                        "mime_type": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "download_url"
+                      ],
+                      "title": "HostFile",
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "File"
+                },
+                "fix_n": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "title": "Fix N"
+                },
+                "include_curves": {
+                  "default": false,
+                  "title": "Include Curves",
+                  "type": "boolean"
+                },
+                "sample": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "title": "Sample"
+                },
+                "zip_member": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "title": "Zip Member"
+                }
+              },
+              "title": "_mk_analyze_itc_titrationArguments",
+              "type": "object"
+            },
+            "name": "analyze_itc_titration",
+            "outputSchema": null
+          }
+        },
+        "analyze_spr_kinetics": {
+          "contract": {
+            "inputSchema": {
+              "properties": {
+                "exclude_edge_s": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "title": "Exclude Edge S"
+                },
+                "file": {
+                  "anyOf": [
+                    {
+                      "description": "The attached Biacore T200 SPR evaluation file: a .bme OLE compound file, or a .zip containing one.",
+                      "properties": {
+                        "download_url": {
+                          "type": "string"
+                        },
+                        "file_id": {
+                          "type": "string"
+                        },
+                        "file_name": {
+                          "type": "string"
+                        },
+                        "mime_type": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "download_url"
+                      ],
+                      "title": "HostFile",
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "File"
+                },
+                "include_curves": {
+                  "default": false,
+                  "title": "Include Curves",
+                  "type": "boolean"
+                },
+                "item": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "title": "Item"
+                },
+                "mode": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "title": "Mode"
+                },
+                "sample": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "title": "Sample"
+                },
+                "zip_member": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "title": "Zip Member"
+                }
+              },
+              "title": "_mk_analyze_spr_kineticsArguments",
+              "type": "object"
+            },
+            "name": "analyze_spr_kinetics",
+            "outputSchema": null
+          }
+        },
+        "create_editable_chemistry_artifact": {
+          "contract": {
+            "inputSchema": {
+              "properties": {
+                "molblocks": {
+                  "anyOf": [
+                    {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "title": "Molblocks"
+                },
+                "output_format": {
+                  "default": "cdxml",
+                  "title": "Output Format",
+                  "type": "string"
+                },
+                "reaction_smiles": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "title": "Reaction Smiles"
+                },
+                "smiles_list": {
+                  "anyOf": [
+                    {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "title": "Smiles List"
+                }
+              },
+              "title": "create_editable_chemistry_artifactArguments",
+              "type": "object"
+            },
+            "name": "create_editable_chemistry_artifact",
+            "outputSchema": {
+              "properties": {
+                "result": {
+                  "additionalProperties": true,
+                  "title": "Result",
+                  "type": "object"
+                }
+              },
+              "required": [
+                "result"
+              ],
+              "title": "create_editable_chemistry_artifactOutput",
+              "type": "object"
+            }
+          }
+        },
+        "predict_nmr_spectrum": {
+          "contract": {
+            "inputSchema": {
+              "properties": {
+                "nucleus": {
+                  "default": "1H",
+                  "title": "Nucleus",
+                  "type": "string"
+                },
+                "smiles": {
+                  "title": "Smiles",
+                  "type": "string"
+                },
+                "solvent": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "title": "Solvent"
+                }
+              },
+              "required": [
+                "smiles"
+              ],
+              "title": "predict_nmr_spectrumArguments",
+              "type": "object"
+            },
+            "name": "predict_nmr_spectrum",
+            "outputSchema": {
+              "properties": {
+                "result": {
+                  "additionalProperties": true,
+                  "title": "Result",
+                  "type": "object"
+                }
+              },
+              "required": [
+                "result"
+              ],
+              "title": "predict_nmr_spectrumOutput",
+              "type": "object"
+            }
+          }
+        },
+        "solve_nmr_structure": {
+          "contract": {
+            "inputSchema": {
+              "properties": {
+                "candidates": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "title": "Candidates",
+                  "type": "array"
+                },
+                "dept_classes": {
+                  "anyOf": [
+                    {
+                      "items": {
+                        "additionalProperties": true,
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "title": "Dept Classes"
+                },
+                "field_mhz": {
+                  "default": 400.0,
+                  "title": "Field Mhz",
+                  "type": "number"
+                },
+                "forbidden_fragments": {
+                  "anyOf": [
+                    {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "title": "Forbidden Fragments"
+                },
+                "formula": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "title": "Formula"
+                },
+                "peaks": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "title": "Peaks",
+                  "type": "array"
+                },
+                "required_fragments": {
+                  "anyOf": [
+                    {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "title": "Required Fragments"
+                },
+                "solvent": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "title": "Solvent"
+                },
+                "suggest_next_experiments": {
+                  "default": true,
+                  "title": "Suggest Next Experiments",
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "peaks",
+                "candidates"
+              ],
+              "title": "solve_nmr_structureArguments",
+              "type": "object"
+            },
+            "name": "solve_nmr_structure",
+            "outputSchema": {
+              "properties": {
+                "result": {
+                  "additionalProperties": true,
+                  "title": "Result",
+                  "type": "object"
+                }
+              },
+              "required": [
+                "result"
+              ],
+              "title": "solve_nmr_structureOutput",
+              "type": "object"
+            }
+          }
+        }
+      }
+    },
     "mcp_auto_loader_noodle": {
       "endpoint": "https://api.helena.bio/noodle/v1/mcp",
       "tools": {
