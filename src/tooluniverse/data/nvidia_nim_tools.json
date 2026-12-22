@@ -1,7 +1,7 @@
 [
   {
     "name": "NvidiaNIM_alphafold2",
-    "description": "Predict protein 3D structure from amino acid sequence using DeepMind's AlphaFold2 via NVIDIA NIM. Returns PDB format structure. Requires NVIDIA_API_KEY. Input: sequence (amino acids), algorithm (jackhmmer/mmseqs2), databases (uniref90, mgnify, small_bfd). Long-running async operation.",
+    "description": "PERMANENTLY UNAVAILABLE (checked 2026-12-22): NVIDIA ended this endpoint on 2026-09-24 and it answers HTTP 410 Gone. Use NvidiaNIM_openfold2, NvidiaNIM_openfold3 or NvidiaNIM_boltz2. Original description: Predict protein 3D structure from amino acid sequence using DeepMind's AlphaFold2 via NVIDIA NIM. Returns PDB format structure. Requires NVIDIA_API_KEY. Input: sequence (amino acids), algorithm (jackhmmer/mmseqs2), databases (uniref90, mgnify, small_bfd). Long-running async operation.",
     "type": "NvidiaNIMTool",
     "parameter": {
       "type": "object",
@@ -86,7 +86,7 @@
   },
   {
     "name": "NvidiaNIM_alphafold2_multimer",
-    "description": "Predict multi-chain protein complex structure using AlphaFold2-Multimer via NVIDIA NIM. Input: sequences (array of 1-6 protein sequences for complex). Returns predicted complex structure. Long-running async operation.",
+    "description": "PERMANENTLY UNAVAILABLE (checked 2026-12-22): NVIDIA ended this endpoint on 2026-09-24 and it answers HTTP 410 Gone. Use NvidiaNIM_openfold3 or NvidiaNIM_boltz2 for complexes. Original description: Predict multi-chain protein complex structure using AlphaFold2-Multimer via NVIDIA NIM. Input: sequences (array of 1-6 protein sequences for complex). Returns predicted complex structure. Long-running async operation.",
     "type": "NvidiaNIMTool",
     "parameter": {
       "type": "object",
@@ -945,7 +945,7 @@
   },
   {
     "name": "NvidiaNIM_esm2_650m",
-    "description": "Generate protein sequence embeddings using ESM2-650M via NVIDIA NIM. 650 million parameter language model for protein sequences. Input: sequences (array of protein sequences, max 1024 AA each), format (npz/json). Output: embedding vectors in specified format. Returns binary npz file or JSON. Fast synchronous response.",
+    "description": "PERMANENTLY UNAVAILABLE (checked 2026-12-22): NVIDIA ended this endpoint on 2026-08-25 and it answers HTTP 410 Gone. Original description: Generate protein sequence embeddings using ESM2-650M via NVIDIA NIM. 650 million parameter language model for protein sequences. Input: sequences (array of protein sequences, max 1024 AA each), format (npz/json). Output: embedding vectors in specified format. Returns binary npz file or JSON. Fast synchronous response.",
     "type": "NvidiaNIMTool",
     "parameter": {
       "type": "object",
@@ -1128,7 +1128,7 @@
   },
   {
     "name": "NvidiaNIM_vista3d",
-    "description": "3D medical image segmentation using VISTA-3D via NVIDIA NIM. Segment organs and structures from CT scans. Input: image URL (NIfTI/NRRD), class prompts, optional point prompts for interactive refinement. Returns ZIP file with segmentation masks. Synchronous response.",
+    "description": "PERMANENTLY UNAVAILABLE (checked 2026-12-22): NVIDIA ended this endpoint on 2026-08-25 and it answers HTTP 410 Gone. Original description: 3D medical image segmentation using VISTA-3D via NVIDIA NIM. Segment organs and structures from CT scans. Input: image URL (NIfTI/NRRD), class prompts, optional point prompts for interactive refinement. Returns ZIP file with segmentation masks. Synchronous response.",
     "type": "NvidiaNIMTool",
     "parameter": {
       "type": "object",

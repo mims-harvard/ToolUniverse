@@ -1,7 +1,7 @@
 """
 FooDB_get_compound
 
-Get a food constituent/chemical from FooDB (the largest food-chemical database) by its FooDB comp...
+NOTE (checked 2026-12-22): foodb.ca answered every program with HTTP 403, so this tool fails; the...
 """
 
 from typing import Any, Optional, Callable
@@ -16,7 +16,7 @@ def FooDB_get_compound(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Get a food constituent/chemical from FooDB (the largest food-chemical database) by its FooDB comp...
+    NOTE (checked 2026-12-22): foodb.ca answered every program with HTTP 403, so this tool fails; the...
 
     Parameters
     ----------

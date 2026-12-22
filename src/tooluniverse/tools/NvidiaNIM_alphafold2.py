@@ -1,7 +1,7 @@
 """
 NvidiaNIM_alphafold2
 
-Predict protein 3D structure from amino acid sequence using DeepMind's AlphaFold2 via NVIDIA NIM....
+PERMANENTLY UNAVAILABLE (checked 2026-12-22): NVIDIA ended this endpoint on 2026-09-24 and it ans...
 """
 
 from typing import Any, Optional, Callable
@@ -22,7 +22,7 @@ def NvidiaNIM_alphafold2(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Predict protein 3D structure from amino acid sequence using DeepMind's AlphaFold2 via NVIDIA NIM....
+    PERMANENTLY UNAVAILABLE (checked 2026-12-22): NVIDIA ended this endpoint on 2026-09-24 and it ans...
 
     Parameters
     ----------

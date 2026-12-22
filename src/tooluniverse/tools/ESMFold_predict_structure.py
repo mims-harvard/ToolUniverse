@@ -1,7 +1,7 @@
 """
 ESMFold_predict_structure
 
-Predict protein 3D structure from amino acid sequence using ESMFold (Meta's ESM-2 language model)...
+PERMANENTLY UNAVAILABLE (checked 2026-12-22): Meta closed the ESMFold service and api.esmatlas.co...
 """
 
 from typing import Any, Optional, Callable
@@ -16,7 +16,7 @@ def ESMFold_predict_structure(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Predict protein 3D structure from amino acid sequence using ESMFold (Meta's ESM-2 language model)...
+    PERMANENTLY UNAVAILABLE (checked 2026-12-22): Meta closed the ESMFold service and api.esmatlas.co...
 
     Parameters
     ----------

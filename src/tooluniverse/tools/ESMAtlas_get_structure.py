@@ -1,7 +1,7 @@
 """
 ESMAtlas_get_structure
 
-Fetch an ESMFold-predicted 3D structure from the ESM Metagenomic Atlas (over 600M metagenomic pro...
+PERMANENTLY UNAVAILABLE (checked 2026-12-22): Meta closed the ESM Metagenomic Atlas and api.esmat...
 """
 
 from typing import Any, Optional, Callable
@@ -17,7 +17,7 @@ def ESMAtlas_get_structure(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Fetch an ESMFold-predicted 3D structure from the ESM Metagenomic Atlas (over 600M metagenomic pro...
+    PERMANENTLY UNAVAILABLE (checked 2026-12-22): Meta closed the ESM Metagenomic Atlas and api.esmat...
 
     Parameters
     ----------

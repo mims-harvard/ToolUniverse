@@ -20,7 +20,7 @@ def Evo2_score_variant(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
     Zero-shot variant-effect scoring with NVIDIA-hosted Evo 2 (Arc Institute genome foundation model)...
 
@@ -49,7 +49,7 @@ def Evo2_score_variant(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

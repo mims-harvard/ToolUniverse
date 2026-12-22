@@ -1,7 +1,7 @@
 """
 ESMAtlas_get_confidence
 
-Get the per-residue confidence of an ESM Metagenomic Atlas prediction by MGnify protein ID (e.g. ...
+PERMANENTLY UNAVAILABLE (checked 2026-12-22): Meta closed the ESM Metagenomic Atlas and api.esmat...
 """
 
 from typing import Any, Optional, Callable
@@ -17,7 +17,7 @@ def ESMAtlas_get_confidence(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Get the per-residue confidence of an ESM Metagenomic Atlas prediction by MGnify protein ID (e.g. ...
+    PERMANENTLY UNAVAILABLE (checked 2026-12-22): Meta closed the ESM Metagenomic Atlas and api.esmat...
 
     Parameters
     ----------

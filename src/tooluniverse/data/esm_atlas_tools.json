@@ -2,7 +2,7 @@
   {
     "name": "ESMAtlas_get_structure",
     "type": "ESMAtlasTool",
-    "description": "Fetch an ESMFold-predicted 3D structure from the ESM Metagenomic Atlas (over 600M metagenomic protein structures) by its MGnify protein ID (e.g. 'MGYP000911143359'). Returns the coordinates as PDB (default) or mmCIF text. Use this for MGnify/metagenomic proteins that have no experimental structure or UniProt/AlphaFold entry. For folding an arbitrary sequence of your own use ESMFold_predict_structure; to search the Atlas by structure use the Foldseek tools.",
+    "description": "PERMANENTLY UNAVAILABLE (checked 2026-12-22): Meta closed the ESM Metagenomic Atlas and api.esmatlas.com answers every request with HTTP 410 Gone. Original description: Fetch an ESMFold-predicted 3D structure from the ESM Metagenomic Atlas (over 600M metagenomic protein structures) by its MGnify protein ID (e.g. 'MGYP000911143359'). Returns the coordinates as PDB (default) or mmCIF text. Use this for MGnify/metagenomic proteins that have no experimental structure or UniProt/AlphaFold entry. For folding an arbitrary sequence of your own use ESMFold_predict_structure; to search the Atlas by structure use the Foldseek tools.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -50,7 +50,7 @@
   {
     "name": "ESMAtlas_get_confidence",
     "type": "ESMAtlasTool",
-    "description": "Get the per-residue confidence of an ESM Metagenomic Atlas prediction by MGnify protein ID (e.g. 'MGYP000911143359'). Returns the per-residue pLDDT array, the mean pLDDT, and the global pTM score. The predicted aligned error (PAE) matrix is large and omitted by default; set include_pae to true to include it. Pair with ESMAtlas_get_structure for the coordinates.",
+    "description": "PERMANENTLY UNAVAILABLE (checked 2026-12-22): Meta closed the ESM Metagenomic Atlas and api.esmatlas.com answers every request with HTTP 410 Gone. Original description: Get the per-residue confidence of an ESM Metagenomic Atlas prediction by MGnify protein ID (e.g. 'MGYP000911143359'). Returns the per-residue pLDDT array, the mean pLDDT, and the global pTM score. The predicted aligned error (PAE) matrix is large and omitted by default; set include_pae to true to include it. Pair with ESMAtlas_get_structure for the coordinates.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -96,7 +96,7 @@
   {
     "name": "ESMAtlas_get_sequence",
     "type": "ESMAtlasTool",
-    "description": "Get the amino-acid sequence of an ESM Metagenomic Atlas / MGnify protein by its MGnify protein ID (e.g. 'MGYP000911143359'). Returns the sequence string and its length. Useful to recover the sequence behind an Atlas structure hit (e.g. from a Foldseek search against the ESM Atlas database).",
+    "description": "PERMANENTLY UNAVAILABLE (checked 2026-12-22): Meta closed the ESM Metagenomic Atlas and api.esmatlas.com answers every request with HTTP 410 Gone. Original description: Get the amino-acid sequence of an ESM Metagenomic Atlas / MGnify protein by its MGnify protein ID (e.g. 'MGYP000911143359'). Returns the sequence string and its length. Useful to recover the sequence behind an Atlas structure hit (e.g. from a Foldseek search against the ESM Atlas database).",
     "parameter": {
       "type": "object",
       "properties": {

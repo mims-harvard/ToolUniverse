@@ -1,7 +1,7 @@
 """
 ESMAtlas_get_sequence
 
-Get the amino-acid sequence of an ESM Metagenomic Atlas / MGnify protein by its MGnify protein ID...
+PERMANENTLY UNAVAILABLE (checked 2026-12-22): Meta closed the ESM Metagenomic Atlas and api.esmat...
 """
 
 from typing import Any, Optional, Callable
@@ -16,7 +16,7 @@ def ESMAtlas_get_sequence(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Get the amino-acid sequence of an ESM Metagenomic Atlas / MGnify protein by its MGnify protein ID...
+    PERMANENTLY UNAVAILABLE (checked 2026-12-22): Meta closed the ESM Metagenomic Atlas and api.esmat...
 
     Parameters
     ----------
