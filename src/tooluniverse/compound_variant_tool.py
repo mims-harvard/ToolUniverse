@@ -9,6 +9,7 @@ import re
 from typing import Any, Dict, List, Optional
 
 from .base_tool import BaseTool
+from .compound_catalog import loaded_catalog
 from .tool_registry import register_tool
 
 _AA_1TO3 = {
@@ -148,6 +149,7 @@ class CompoundVariantAnnotationTool(BaseTool):
 
     def __init__(self, tool_config: Dict[str, Any], **kwargs):
         super().__init__(tool_config)
+        self._tooluniverse = kwargs.get("tooluniverse")
 
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         variant = arguments.get("variant")
@@ -160,10 +162,7 @@ class CompoundVariantAnnotationTool(BaseTool):
                 "error": "At least one of 'variant', 'gene', or 'rsid' is required.",
             }
 
-        from .execute_function import ToolUniverse
-
-        tu = ToolUniverse()
-        tu.load_tools()
+        tu = loaded_catalog(self._tooluniverse)
 
         annotations: Dict[str, Any] = {}
         sources_failed: List[str] = []
