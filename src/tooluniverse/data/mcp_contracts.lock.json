@@ -5355,6 +5355,254 @@
           }
         }
       }
+    },
+    "mcp_auto_loader_tinyfish": {
+      "endpoint": "https://agent.tinyfish.ai/mcp",
+      "tools": {
+        "fetch_content": {
+          "contract": {
+            "inputSchema": {
+              "$schema": "https://json-schema.org/draft/2020-12/schema",
+              "properties": {
+                "exclude_selectors": {
+                  "description": "Array of CSS selectors (1-20 entries, each 1-1000 characters) for elements to remove before extraction \u2014 applied before `include_selectors` scopes what remains, so it also prunes inside selected regions. Entries may themselves use CSS comma-grouping. Entries that match nothing are a no-op, never an error, but URLs that resolve to direct PDF/CSV downloads fail with `selector_unsupported`. Invalid CSS selector syntax is rejected with a 422. Applied post-fetch: caching and routing are unchanged.",
+                  "example": [
+                    ".comments",
+                    ".newsletter-signup"
+                  ],
+                  "items": {
+                    "maxLength": 1000,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "maxItems": 20,
+                  "minItems": 1,
+                  "type": "array"
+                },
+                "format": {
+                  "default": "markdown",
+                  "description": "Output format for extracted content. \"markdown\" (default) is ideal for LLM consumption. \"html\" returns cleaned semantic HTML. \"json\" returns a structured document tree.",
+                  "enum": [
+                    "markdown",
+                    "html",
+                    "json"
+                  ],
+                  "example": "markdown",
+                  "type": "string"
+                },
+                "if_modified_since": {
+                  "description": "Last-Modified validator from a prior fetch of this URL, forwarded verbatim as the If-Modified-Since header on the origin request. Only valid with a single URL \u2014 combining with a batch of URLs returns a 400. tf-fetch does not persist validators; the caller owns replaying them.",
+                  "example": "Wed, 21 Oct 2015 07:28:00 GMT",
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "if_none_match": {
+                  "description": "ETag validator from a prior fetch of this URL, forwarded verbatim as the If-None-Match header on the origin request. Only valid with a single URL \u2014 combining with a batch of URLs returns a 400. tf-fetch does not persist validators; the caller owns replaying them.",
+                  "example": "W/\"abc123\"",
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "iframe_links": {
+                  "default": false,
+                  "description": "Extract the src URLs of <iframe> elements on each page. Useful when a page embeds its main content in a frame (job boards, booking widgets, document viewers): fetch the returned URL to read the embedded content. Iframe links are returned as absolute, deduplicated URLs in the iframe_links array of each result. Script-injected iframes are only present when the page was rendered in a browser.",
+                  "example": false,
+                  "type": "boolean"
+                },
+                "image_links": {
+                  "default": false,
+                  "description": "Extract all image URLs (<img src>) from each page. Useful for finding visual content or media assets. Image links are returned as absolute URLs in the image_links array of each result.",
+                  "example": false,
+                  "type": "boolean"
+                },
+                "include_etag_and_last_modified": {
+                  "description": "Opt-in to receiving `etag` / `last_modified` validators (and `not_modified` detection) on each result. Defaults to false \u2014 tf-fetch omits these fields unless requested. Independent of `if_none_match` / `if_modified_since`: works with a single URL or a batch.",
+                  "example": true,
+                  "type": "boolean"
+                },
+                "include_selectors": {
+                  "description": "Array of CSS selectors (1-20 entries, each 1-1000 characters) that scope extracted content (`text`, `links`, `image_links`) to elements matching ANY entry, concatenated in document order. Tag selectors cover semantic sections (`main`, `article`, `nav`); entries may themselves use CSS comma-grouping. Selected content is returned verbatim in the requested format (scripts/styles stripped) \u2014 automatic boilerplate removal is bypassed. Page-level metadata (`title`, `description`, `language`, `author`, `published_date`) still comes from the full document. When some entries match and others do not, the URL still succeeds and the misses are reported in the result's `unmatched_selectors`. When no entry matches anything, that URL fails with the per-URL error code `selector_not_matched` (carrying `unmatched_selectors` and `candidate_selectors` retry hints) \u2014 never a silent full-page fallback. URLs that resolve to direct PDF/CSV downloads fail with `selector_unsupported`. Invalid CSS selector syntax is rejected with a 422. Applied post-fetch: caching and routing are unchanged.",
+                  "example": [
+                    "article"
+                  ],
+                  "items": {
+                    "maxLength": 1000,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "maxItems": 20,
+                  "minItems": 1,
+                  "type": "array"
+                },
+                "links": {
+                  "default": false,
+                  "description": "Extract all outbound links (<a href>) from each page. Useful for discovering related pages or navigating to specific content. Links are returned as absolute URLs in the links array of each result.",
+                  "example": false,
+                  "type": "boolean"
+                },
+                "page_metadata": {
+                  "default": false,
+                  "description": "Return page-head metadata for each page in the page_metadata object of each result: canonical URL, favicon, robots directive, generator, viewport, keywords, all Open Graph (og), Twitter card (twitter), and article tags, and remaining named meta tags under `other`. Useful for SEO/technical audits and link-preview generation.",
+                  "example": false,
+                  "type": "boolean"
+                },
+                "per_url_timeout_ms": {
+                  "description": "Wall-clock timeout budget in milliseconds applied independently to each URL. If one URL exceeds this budget, it returns a per-URL timeout error while other URLs in the same request continue.",
+                  "example": 45000,
+                  "maximum": 110000,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "purpose": {
+                  "description": "Why these URLs are being fetched \u2014 the underlying goal or task the content will be used for. Used to better tailor fetching and extraction to your intent.",
+                  "example": "Compare pricing tiers across vendors for a procurement report",
+                  "maxLength": 2000,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "ttl": {
+                  "description": "Caller freshness tolerance in seconds for the cached entry. Omit (default) for unlimited tolerance \u2014 any cached entry is acceptable. Set to 0 to prefer a live fetch; a cached entry is still served if the origin's Cache-Control: max-age covers its age, or the host is in the small allowlist of operator-pinned never-expire domains. Set to N > 0 to accept a cached entry whose age is below N; the upstream Cache-Control: max-age and the never-expire allowlist may extend (never shorten) this tolerance.",
+                  "example": 0,
+                  "maximum": 9007199254740991,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "urls": {
+                  "description": "Array of URLs to fetch (1-10). All URLs are fetched in parallel. Each URL is processed independently \u2014 if one fails, others still return successfully. Errors are reported per-URL in the errors array.",
+                  "example": [
+                    "https://example.com",
+                    "https://example.org"
+                  ],
+                  "items": {
+                    "format": "uri",
+                    "type": "string"
+                  },
+                  "maxItems": 10,
+                  "minItems": 1,
+                  "type": "array"
+                }
+              },
+              "required": [
+                "urls"
+              ],
+              "type": "object"
+            },
+            "name": "fetch_content",
+            "outputSchema": null
+          }
+        },
+        "search": {
+          "contract": {
+            "inputSchema": {
+              "$schema": "https://json-schema.org/draft/2020-12/schema",
+              "properties": {
+                "after_date": {
+                  "description": "Return results after this date (YYYY-MM-DD)",
+                  "example": "2024-01-01",
+                  "type": "string"
+                },
+                "before_date": {
+                  "description": "Return results before this date (YYYY-MM-DD)",
+                  "example": "2024-12-31",
+                  "type": "string"
+                },
+                "domain_type": {
+                  "description": "Type of search to perform: \"web\" for standard results, \"news\" for news articles, \"research_paper\" for academic papers. Defaults to \"web\".",
+                  "enum": [
+                    "web",
+                    "news",
+                    "research_paper"
+                  ],
+                  "example": "news",
+                  "type": "string"
+                },
+                "exclude_domains": {
+                  "description": "Comma-separated list of domains to exclude from results",
+                  "example": "pinterest.com,quora.com",
+                  "type": "string"
+                },
+                "fetch": {
+                  "description": "JSON-encoded fetch configuration object.",
+                  "example": "{}",
+                  "maxLength": 256,
+                  "type": "string"
+                },
+                "include_domains": {
+                  "description": "Comma-separated list of domains to restrict results to",
+                  "example": "github.com,arxiv.org",
+                  "type": "string"
+                },
+                "include_thumbnail": {
+                  "description": "When \"true\", each result includes a thumbnail_url when available. Defaults to false.",
+                  "enum": [
+                    "true",
+                    "false"
+                  ],
+                  "example": "true",
+                  "type": "string"
+                },
+                "language": {
+                  "description": "Language code for result language",
+                  "example": "en",
+                  "type": "string"
+                },
+                "location": {
+                  "description": "Country code for geo-targeted results",
+                  "example": "US",
+                  "type": "string"
+                },
+                "page": {
+                  "description": "Page number for pagination, starting from 0 (max 10)",
+                  "example": 2,
+                  "maximum": 10,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "pub_year_max": {
+                  "description": "Return research papers published on or before this year (0-9999, inclusive). Only supported for domain_type=research_paper.",
+                  "example": 2022,
+                  "maximum": 9999,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "pub_year_min": {
+                  "description": "Return research papers published on or after this year (0-9999, inclusive). Only supported for domain_type=research_paper.",
+                  "example": 2019,
+                  "maximum": 9999,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "purpose": {
+                  "description": "Why this search is being run \u2014 the underlying goal or task the results will be used for. Used to better rank results against your intent.",
+                  "example": "Find an open-source library for parsing PDF invoices in Python",
+                  "maxLength": 2000,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "query": {
+                  "description": "Search query",
+                  "example": "web automation tools",
+                  "maxLength": 2000,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "recency_minutes": {
+                  "description": "Return results from the past N minutes (1 to 5,256,000).",
+                  "example": 60,
+                  "maximum": 5256000,
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "query"
+              ],
+              "type": "object"
+            },
+            "name": "search",
+            "outputSchema": null
+          }
+        }
+      }
     }
   }
 }

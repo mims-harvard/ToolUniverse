@@ -1,0 +1,97 @@
+[
+  {
+    "name": "mcp_auto_loader_tinyfish",
+    "description": "Opt-in connection to TinyFish's official MCP server (https://agent.tinyfish.ai/mcp). Discovers two reviewed, read-only tools: web search returning ranked titles, URLs and snippets (with optional recency, domain, country and language filters), and page fetch returning clean Markdown for up to 10 URLs per call. General web retrieval, distinct from ToolUniverse's structured scientific-database tools. Needs a TinyFish API key.",
+    "type": "MCPAutoLoaderTool",
+    "tool_prefix": "tinyfish_",
+    "server_url": "${TINYFISH_MCP_URL}",
+    "transport": "http",
+    "timeout": 150,
+    "strict_tool_contracts": true,
+    "normalize_mcp_result": true,
+    "http_headers_from_env": {
+      "Authorization": {
+        "env": "TINYFISH_API_KEY",
+        "prefix": "Bearer "
+      }
+    },
+    "selected_tools": [
+      "search",
+      "fetch_content"
+    ],
+    "tool_contracts": [
+      {
+        "name": "search",
+        "title": "Search the web (TinyFish)",
+        "description": "Search the web and return ranked results with title, URL and snippet. Optional filters: recency_minutes or after_date/before_date, include_domains/exclude_domains, location (country code) and language. domain_type selects web (default), news or research_paper. page paginates from 0.",
+        "contract_sha256": "60c14d2ceac1eb6cc07951b4346265bb876fe2539de78e0f6734881fd6ab183b",
+        "annotations": {
+          "destructiveHint": false,
+          "openWorldHint": true,
+          "readOnlyHint": true
+        }
+      },
+      {
+        "name": "fetch_content",
+        "title": "Fetch web pages (TinyFish)",
+        "description": "Read up to 10 URLs and return clean page content, Markdown by default. Failures are reported per URL. per_url_timeout_ms bounds each page; include_selectors/exclude_selectors scope what is kept.",
+        "contract_sha256": "5e1fde7a20f9c89b94fe530517a42769588a31721b68f0dc831c70697f2cacbe",
+        "annotations": {
+          "destructiveHint": false,
+          "openWorldHint": true,
+          "readOnlyHint": true
+        }
+      }
+    ],
+    "required_api_keys": [
+      "TINYFISH_MCP_URL",
+      "TINYFISH_API_KEY"
+    ],
+    "api_key_info": {
+      "TINYFISH_MCP_URL": {
+        "domain": "Literature & Patents",
+        "type": "endpoint",
+        "register_url": "https://docs.tinyfish.ai/mcp-integration",
+        "purpose": "Endpoint URL for the opt-in TinyFish web search and fetch MCP connection.",
+        "without": "Leave blank to keep this third-party MCP connection disabled. To enable, set this to https://agent.tinyfish.ai/mcp and set TINYFISH_API_KEY."
+      },
+      "TINYFISH_API_KEY": {
+        "domain": "Literature & Patents",
+        "type": "secret",
+        "register_url": "https://agent.tinyfish.ai/api-keys",
+        "purpose": "Sent as a Bearer token to the TinyFish MCP server for web search and page fetch.",
+        "without": "The TinyFish MCP connection stays disabled; the server refuses calls without a key."
+      }
+    },
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "type": "string",
+          "enum": [
+            "discover",
+            "generate_configs",
+            "call_tool"
+          ],
+          "description": "Discover reviewed tools, generate proxy configurations, or call one reviewed tool."
+        },
+        "tool_name": {
+          "type": "string",
+          "description": "Reviewed MCP tool name, required when operation is call_tool."
+        },
+        "tool_arguments": {
+          "type": "object",
+          "description": "Search query or URL-fetch arguments for the selected tool."
+        }
+      },
+      "required": [
+        "operation"
+      ]
+    },
+    "return_schema": {
+      "type": "object",
+      "description": "Reviewed TinyFish MCP discovery data or structured tool result.",
+      "additionalProperties": true
+    }
+  }
+]
