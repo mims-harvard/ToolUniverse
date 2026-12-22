@@ -2904,7 +2904,7 @@ def _fix5_dedup_rows(rows):
     kept_shingles = []  # list of (route, shingle_set, dose_4grams)
     for _idx, row in indexed:
         if not isinstance(row, dict):
-            out.append(row)
+            out.append((_idx, row))
             continue
         sig = _fix5_content_signature(row)
         if sig and sig in seen:
