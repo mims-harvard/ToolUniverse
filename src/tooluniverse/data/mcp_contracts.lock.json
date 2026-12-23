@@ -757,6 +757,32 @@
             }
           }
         },
+        "explain_term": {
+          "contract": {
+            "inputSchema": {
+              "additionalProperties": false,
+              "properties": {
+                "term": {
+                  "maxLength": 100,
+                  "minLength": 1,
+                  "title": "Term",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "term"
+              ],
+              "title": "explain_termArguments",
+              "type": "object"
+            },
+            "name": "explain_term",
+            "outputSchema": {
+              "additionalProperties": true,
+              "title": "explain_termDictOutput",
+              "type": "object"
+            }
+          }
+        },
         "get_guide": {
           "contract": {
             "inputSchema": {
@@ -779,6 +805,63 @@
             "outputSchema": {
               "additionalProperties": true,
               "title": "get_guideDictOutput",
+              "type": "object"
+            }
+          }
+        },
+        "how_to_download_raw_data": {
+          "contract": {
+            "inputSchema": {
+              "additionalProperties": false,
+              "properties": {
+                "company": {
+                  "anyOf": [
+                    {
+                      "maxLength": 100,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "title": "Company"
+                }
+              },
+              "title": "how_to_download_raw_dataArguments",
+              "type": "object"
+            },
+            "name": "how_to_download_raw_data",
+            "outputSchema": {
+              "additionalProperties": true,
+              "title": "how_to_download_raw_dataDictOutput",
+              "type": "object"
+            }
+          }
+        },
+        "identify_dna_file": {
+          "contract": {
+            "inputSchema": {
+              "additionalProperties": false,
+              "properties": {
+                "header": {
+                  "maxLength": 48000,
+                  "minLength": 1,
+                  "title": "Header",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "header"
+              ],
+              "title": "identify_dna_fileArguments",
+              "type": "object"
+            },
+            "name": "identify_dna_file",
+            "outputSchema": {
+              "additionalProperties": true,
+              "title": "identify_dna_fileDictOutput",
               "type": "object"
             }
           }
@@ -857,6 +940,58 @@
             "outputSchema": {
               "additionalProperties": true,
               "title": "lookup_medicationDictOutput",
+              "type": "object"
+            }
+          }
+        },
+        "lookup_rsid": {
+          "contract": {
+            "inputSchema": {
+              "additionalProperties": false,
+              "properties": {
+                "rsid": {
+                  "maxLength": 12,
+                  "pattern": "^[Rr][Ss][0-9]{1,10}$",
+                  "title": "Rsid",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "rsid"
+              ],
+              "title": "lookup_rsidArguments",
+              "type": "object"
+            },
+            "name": "lookup_rsid",
+            "outputSchema": {
+              "additionalProperties": true,
+              "title": "lookup_rsidDictOutput",
+              "type": "object"
+            }
+          }
+        },
+        "medication_guidelines": {
+          "contract": {
+            "inputSchema": {
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "maxLength": 100,
+                  "minLength": 1,
+                  "title": "Name",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name"
+              ],
+              "title": "medication_guidelinesArguments",
+              "type": "object"
+            },
+            "name": "medication_guidelines",
+            "outputSchema": {
+              "additionalProperties": true,
+              "title": "medication_guidelinesDictOutput",
               "type": "object"
             }
           }
