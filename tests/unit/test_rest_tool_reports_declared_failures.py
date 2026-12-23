@@ -54,7 +54,9 @@ def _tool(fields=None):
     ],
 )
 def test_a_body_that_declares_failure_is_an_error(body, expected):
-    result = _tool()._process_response(_response(json_body=body), "https://example.org/x")
+    result = _tool()._process_response(
+        _response(json_body=body), "https://example.org/x"
+    )
     assert result["status"] == "error"
     assert expected in result["error"]
     assert result["data"] == body, "the provider's own answer is still there to read"
@@ -75,11 +77,18 @@ def test_a_body_that_declares_failure_is_an_error(body, expected):
     ],
 )
 def test_an_answer_stays_an_answer(body):
-    assert _tool()._process_response(_response(json_body=body), "https://example.org/x")["status"] == "success"
+    assert (
+        _tool()._process_response(_response(json_body=body), "https://example.org/x")[
+            "status"
+        ]
+        == "success"
+    )
 
 
 def test_a_list_answer_is_never_read_as_a_status():
-    result = _tool()._process_response(_response(json_body=[{"status": "error"}]), "https://example.org/x")
+    result = _tool()._process_response(
+        _response(json_body=[{"status": "error"}]), "https://example.org/x"
+    )
     assert result["status"] == "success"
     assert result["count"] == 1
 
@@ -93,7 +102,9 @@ def test_a_sign_up_page_names_the_key_this_tool_sends(monkeypatch):
     )
     assert result["status"] == "error"
     assert "CENSUS_API_KEY" in result["error"] and "'key'" in result["error"]
-    assert "may not exist" not in result["error"], "the record is fine; the key is missing"
+    assert "may not exist" not in result["error"], (
+        "the record is fine; the key is missing"
+    )
 
 
 def test_with_a_key_set_the_page_is_not_blamed_on_it(monkeypatch):
@@ -109,7 +120,9 @@ def test_with_a_key_set_the_page_is_not_blamed_on_it(monkeypatch):
 
 def test_a_tool_without_a_key_parameter_is_unchanged(monkeypatch):
     result = _tool()._process_response(
-        _response(text="<html><body>404</body></html>", headers={"content-type": "text/html"}),
+        _response(
+            text="<html><body>404</body></html>", headers={"content-type": "text/html"}
+        ),
         "https://example.org/x",
     )
     assert "may not exist" in result["error"]

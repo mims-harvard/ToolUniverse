@@ -280,10 +280,7 @@ class BaseRESTTool(BaseTool):
                 return {
                     "status": "error",
                     "error": f"{self.api_name}: server returned an HTML page instead of data. "
-                    + (
-                        missing_key
-                        or "The requested resource may not exist."
-                    ),
+                    + (missing_key or "The requested resource may not exist."),
                     "url": redact_url_secrets(url),
                 }
             # Non-JSON response (e.g., BibTeX, plain text) - return as string
@@ -328,7 +325,14 @@ class BaseRESTTool(BaseTool):
 
     DECLARED_FAILURE_STATES = frozenset({"error", "err", "fail", "failed", "failure"})
     #: Where a provider writes the reason, in the order a caller would read them.
-    DECLARED_FAILURE_REASON_KEYS = ("data", "message", "error", "detail", "reason", "errors")
+    DECLARED_FAILURE_REASON_KEYS = (
+        "data",
+        "message",
+        "error",
+        "detail",
+        "reason",
+        "errors",
+    )
 
     def _declared_failure(self, data: Any) -> Optional[str]:
         """The reason when the provider answered 2xx but its body says the request failed.
