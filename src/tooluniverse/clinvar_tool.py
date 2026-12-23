@@ -10,6 +10,7 @@ import requests
 import time
 from typing import Dict, Any, Optional
 from .base_tool import BaseTool
+from .ncbi_eutils_tool import wait_for_ncbi
 from .tool_registry import register_tool
 
 # Human-readable clinical-significance classes whose NCBI clinsig [prop] token is
@@ -239,6 +240,7 @@ class ClinVarRESTTool(BaseTool):
 
         for attempt in range(max_retries + 1):
             try:
+                wait_for_ncbi((params or {}).get("api_key"))
                 response = self.session.get(url, params=params, timeout=self.timeout)
 
                 # Handle rate limiting (429 error)
