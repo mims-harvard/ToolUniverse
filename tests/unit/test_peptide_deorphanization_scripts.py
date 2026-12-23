@@ -161,9 +161,14 @@ def test_cofold_boltz2_two_polymers_and_cyclic_flag():
     assert "cyclic" not in cyc["polymers"][1]      # receptor not cyclic
 
 
-def test_cofold_multimer_array_of_chains():
-    args = _capture().cofold("NvidiaNIM_alphafold2_multimer", "PEP", "REC")["data"]["_args"]
-    assert args == {"sequences": ["PEP", "REC"]}
+def test_the_retired_multimer_backend_is_not_offered():
+    """NVIDIA ended the hosted AlphaFold2-Multimer endpoint's life on 2026-09-24.
+
+    It answers 410 Gone for every caller, so the screen must not advertise it:
+    offering it would send a run straight into an error that no key can fix.
+    """
+    assert "alphafold2_multimer" not in cs._BACKENDS
+    assert "NvidiaNIM_alphafold2_multimer" not in set(cs._BACKENDS.values())
 
 
 def test_ortholog_sequence_uses_uniprot_path():

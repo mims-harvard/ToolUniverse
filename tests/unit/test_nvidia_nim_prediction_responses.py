@@ -206,3 +206,70 @@ def test_async_completion_checks_prediction_failure(name):
     assert result["status"] == "error"
     assert "structure" not in result
     assert "sequences" not in result
+
+
+# ---------------------------------------------------------------------------
+# Endpoints NVIDIA has retired
+# ---------------------------------------------------------------------------
+
+RETIRED = {
+    "NvidiaNIM_alphafold2": "2026-09-24",
+    "NvidiaNIM_alphafold2_multimer": "2026-09-24",
+    "NvidiaNIM_esm2_650m": "2026-08-25",
+    "NvidiaNIM_vista3d": "2026-08-25",
+}
+
+
+def test_a_retired_endpoint_explains_itself_instead_of_reporting_a_bare_410():
+    """NVIDIA answers a retired NIM function with 410 and an end-of-life date.
+
+    Without this the caller got "API returned status 410", which reads like an
+    outage and invites a retry that can never succeed. The date and the fact
+    that no key restores it have to reach the caller.
+    """
+    gone = response(
+        '{"type":"about:blank","title":"Gone","status":410,"detail":'
+        '"This endpoint has reached its end of life on 2026-09-24T08:00:00Z '
+        'and is no longer available."}'
+    )
+    gone.status_code = 410
+    result = NvidiaNIMTool(CONFIGS["NvidiaNIM_alphafold2"])._parse_response(gone)
+    assert result["status"] == "error"
+    assert result["status_code"] == 410
+    assert result["error"] == "Endpoint retired by NVIDIA"
+    assert "2026-09-24" in result["detail"]
+    assert "no API key restores it" in result["detail"]
+
+
+def test_a_410_without_a_json_body_still_names_the_retirement():
+    """Some gateways answer 410 with no body at all; the verdict must survive."""
+    gone = response("", content_type="text/plain")
+    gone.status_code = 410
+    result = NvidiaNIMTool(CONFIGS["NvidiaNIM_vista3d"])._parse_response(gone)
+    assert result["error"] == "Endpoint retired by NVIDIA"
+    assert "no response body" in result["detail"]
+
+
+@pytest.mark.parametrize("name,eol", sorted(RETIRED.items()))
+def test_every_retired_tool_says_so_in_its_description(name, eol):
+    """An agent chooses a tool from its description, so the description must warn.
+
+    Four hosted endpoints answer 410 Gone (checked 2026-12-23). The tools stay
+    registered so the error explains itself, which only helps if the catalogue
+    entry says the endpoint is gone and names what to use instead.
+    """
+    description = CONFIGS[name]["description"]
+    assert "UNAVAILABLE" in description
+    assert eol in description
+    assert "410" in description
+    # Each one has to point somewhere that is actually served.
+    assert any(
+        alternative in description
+        for alternative in (
+            "NvidiaNIM_openfold2",
+            "NvidiaNIM_openfold3",
+            "NvidiaNIM_boltz2",
+            "ESM_get_protein_embedding",
+            "self-hosted",
+        )
+    )

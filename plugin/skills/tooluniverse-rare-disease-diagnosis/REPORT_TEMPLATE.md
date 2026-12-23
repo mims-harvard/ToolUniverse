@@ -287,7 +287,7 @@ Templates and example outputs for each phase of the rare disease diagnosis workf
 
 ### 5.1 Structure Prediction
 
-**Method**: AlphaFold2 via NVIDIA NIM
+**Method**: OpenFold2 via NVIDIA NIM
 **Protein**: Fibrillin-1 (FBN1)
 **Sequence Length**: 2,871 amino acids
 
@@ -318,7 +318,7 @@ The variant p.Glu1541Lys:
 
 **Structural Evidence**: Strong support for pathogenicity (PM1 - critical domain)
 
-*Source: NVIDIA NIM via `NvidiaNIM_alphafold2`, InterPro*
+*Source: NVIDIA NIM via `NvidiaNIM_openfold2`, InterPro*
 ```
 
 ### Phase 6: Literature Evidence Output

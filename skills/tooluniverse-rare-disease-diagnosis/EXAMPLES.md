@@ -284,7 +284,7 @@ This patient's phenotype and VUS in GFAP are highly consistent with **Alexander 
 
 ### 5.1 Structure Prediction
 
-**Method**: AlphaFold2 via NVIDIA NIM
+**Method**: OpenFold2 via NVIDIA NIM
 **Protein**: Glial fibrillary acidic protein (GFAP)
 **Sequence Length**: 432 amino acids
 
@@ -312,7 +312,7 @@ This patient's phenotype and VUS in GFAP are highly consistent with **Alexander 
 - Adjacent residue 398 has pathogenic variants
 - **Strong structural support for pathogenicity**
 
-*Source: NVIDIA NIM via `NvidiaNIM_alphafold2`, InterPro*
+*Source: NVIDIA NIM via `NvidiaNIM_openfold2`, InterPro*
 
 ---
 

@@ -104,9 +104,9 @@ def identify_targets(tu, pathogen_name):
 
 ```python
 def predict_target_structure(tu, sequence, target_name):
-    """Predict structure using AlphaFold2 via NVIDIA NIM."""
-    structure = tu.tools.NvidiaNIM_alphafold2(
-        sequence=sequence, algorithm="mmseqs2", relax_prediction=False
+    """Predict structure using OpenFold2 via NVIDIA NIM."""
+    structure = tu.tools.NvidiaNIM_openfold2(
+        sequence=sequence
     )
     plddt_scores = parse_plddt(structure)
     return {

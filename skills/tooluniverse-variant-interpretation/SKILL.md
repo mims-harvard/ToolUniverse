@@ -19,7 +19,7 @@ Use this skill when users:
 ## Key Principles
 
 1. **ACMG-Guided** - Follow ACMG/AMP 2015 guidelines with explicit evidence codes
-2. **Structural Evidence** - Use AlphaFold2 for novel structural impact analysis
+2. **Structural Evidence** - Use OpenFold2 for novel structural impact analysis
 3. **Population Context** - gnomAD frequencies with ancestry-specific data
 4. **Actionable Output** - Clear recommendations, not just classifications
 5. **English-first queries** - Always use English terms in tool calls; respond in user's language
@@ -39,7 +39,7 @@ Phase 1: VARIANT IDENTITY        → Normalize HGVS, map gene/transcript/consequ
 Phase 2: CLINICAL DATABASES       → ClinVar, gnomAD, OMIM, ClinGen, COSMIC, SpliceAI
 Phase 2.5: REGULATORY CONTEXT     → ChIPAtlas/ENCODE annotation + DL variant-effect (AlphaGenome/Enformer/Borzoi/ChromBPNet/Evo2) (non-coding only)
 Phase 3: COMPUTATIONAL PREDICTIONS → CADD, AlphaMissense, EVE, SIFT/PolyPhen
-Phase 4: STRUCTURAL ANALYSIS      → PDB/AlphaFold2, domains, functional sites (VUS/novel)
+Phase 4: STRUCTURAL ANALYSIS      → PDB/OpenFold2, domains, functional sites (VUS/novel)
 Phase 4.5: EXPRESSION CONTEXT     → CELLxGENE, GTEx tissue expression
 Phase 5: LITERATURE EVIDENCE      → PubMed, EuropePMC, BioRxiv, MedRxiv
 Phase 6: ACMG CLASSIFICATION      → Evidence codes, classification, recommendations
@@ -125,7 +125,7 @@ See `ACMG_CLASSIFICATION.md` for thresholds.
 
 ## Phase 4: Structural Analysis (VUS/Novel Missense)
 
-Tools: `PDBe_get_uniprot_mappings`, `NvidiaNIM_alphafold2` *(requires NVIDIA_API_KEY env var; free key at build.nvidia.com)*, `alphafold_get_prediction` (param: `qualifier`, e.g., UniProt accession), `InterPro_get_protein_domains`, `UniProt_get_function_by_accession`
+Tools: `PDBe_get_uniprot_mappings`, `NvidiaNIM_openfold2` *(requires NVIDIA_API_KEY env var; free key at build.nvidia.com)*, `alphafold_get_prediction` (param: `qualifier`, e.g., UniProt accession), `InterPro_get_protein_domains`, `UniProt_get_function_by_accession`
 
 Workflow: Get structure -> map residue -> assess domain/functional site -> predict destabilization.
 
@@ -314,7 +314,7 @@ If a primary tool fails, use these alternatives:
 
 ## Special Scenarios
 
-**Novel Missense VUS**: Check PM5 (other pathogenic at same residue), get AlphaFold2 structure, apply PM1/PP3 as appropriate.
+**Novel Missense VUS**: Check PM5 (other pathogenic at same residue), get OpenFold2 structure, apply PM1/PP3 as appropriate.
 
 **Truncating Variant**: Check LOF mechanism, NMD escape, alternative isoforms, ClinGen LOF curation. Apply PVS1 at appropriate strength.
 
