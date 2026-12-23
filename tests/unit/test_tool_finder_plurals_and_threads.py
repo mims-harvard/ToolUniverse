@@ -6,6 +6,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from tooluniverse.tool_finder_jev import ToolFinderJev
 from tooluniverse.tool_finder_keyword import ToolFinderKeyword
 
 pytestmark = pytest.mark.unit
@@ -40,6 +41,12 @@ def _tool(name, description, category):
         ("disease", "diseases"),
         ("pathway", "pathways"),
         ("virus", "viruses"),
+        ("analysis", "analyses"),
+        ("diagnosis", "diagnoses"),
+        ("api", "apis"),
+        ("doi", "dois"),
+        ("cache", "caches"),
+        ("search", "searches"),
     ],
 )
 def test_singular_and_plural_become_the_same_word(one, many):
@@ -75,3 +82,26 @@ def test_searches_in_several_threads_match_searches_one_at_a_time():
     shared = _finder(tools)
     with ThreadPoolExecutor(8) as pool:
         assert list(pool.map(lambda job: names(shared, job), jobs)) == expected
+
+
+def test_jev_searches_in_several_threads_use_their_own_index(monkeypatch):
+    topics = ("protein", "variant", "drug", "trial")
+    tools = [
+        _tool(f"{topic}_tool_{i}", f"Look up {topic} records {i}", topic)
+        for topic in topics
+        for i in range(60)
+    ]
+    tooluniverse = MagicMock()
+    tooluniverse.return_all_loaded_tools.side_effect = lambda **_: list(tools)
+    finder = ToolFinderJev({"name": "Tool_Finder_Jev"}, tooluniverse=tooluniverse)
+    seen = []
+
+    def grade(query, candidates, _descriptions):
+        seen.append((query, {name.split("_")[0] for name in candidates}))
+        return [1.0] * len(candidates)
+
+    monkeypatch.setattr(finder, "_grade", grade)
+    with ThreadPoolExecutor(8) as pool:
+        list(pool.map(lambda topic: finder._search(topic, 5, [topic]), topics * 15))
+    assert len(seen) == 60
+    assert all(found == {topic} for topic, found in seen)

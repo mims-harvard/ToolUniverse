@@ -251,13 +251,22 @@ class ToolFinderKeyword(BaseTool):
         # "interaction" became "interact", so neither form found the other.
         if word.endswith("viruses"):
             word = word[:-2]
-        if word.endswith(("ss", "us", "is")):
+        elif word.endswith(("alyses", "theses", "gnoses", "stases")):
+            word = word[:-2] + "is"
+        # Words that only look plural. "apis" and "dois" are plurals, so a short word
+        # or another "-is" ending is not enough.
+        if word.endswith(("ss", "us")) or (
+            len(word) > 4 and word.endswith(("sis", "tis", "xis"))
+        ):
             return word
         if word.endswith("ies") and len(word) > 5:
             word = word[:-3] + "y"
         elif word.endswith(("sses", "xes", "ches", "shes")):
             word = word[:-2]
         elif word.endswith("s"):
+            word = word[:-1]
+        # "caches" is "cache" but "searches" is "search"; without the "e" both agree.
+        if word.endswith("che"):
             word = word[:-1]
 
         for suffix, replacement in self.STEMMING_RULES:
