@@ -52,8 +52,8 @@ ref_aa, position, alt_aa = m.group(1), int(m.group(2)), m.group(3)
 
 ## Prerequisites
 
-- **ESM_API_KEY** env var for SAE signals (https://forge.evolutionaryscale.ai)
-- **esm package with SAE support**: `pip install 'esm @ git+https://github.com/evolutionaryscale/esm@ee891c52'`
+- **ESM_API_KEY** env var for SAE signals (https://biohub.ai/api-access/api-keys)
+- **esm package with SAE support**: `pip install 'esm>=3.5'`
 - Internet access for AlphaMissense, AlphaFold, UniProt, DynaMut2 (all hosted endpoints, no API key required for these)
 
 ---

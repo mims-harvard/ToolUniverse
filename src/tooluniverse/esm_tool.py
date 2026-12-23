@@ -6,7 +6,7 @@ Provides access to EvolutionaryScale protein language models:
   - ESMC (300m/600m): fast protein sequence embeddings
   - ESM3 (open/small): sequence generation, structure prediction, sequence scoring
 
-Requires an API token from https://forge.evolutionaryscale.ai
+Requires an API token from https://biohub.ai/api-access/api-keys
 Set via environment variable ESM_API_KEY.
 
 Install: pip install esm
@@ -16,6 +16,10 @@ from typing import Dict, Any, List, Optional
 from .base_tool import BaseTool
 from .credentials import get_credential
 from .tool_registry import register_tool
+
+# EvolutionaryScale's Forge shut down on 2026-11-28 and Biohub serves the same models.
+# Passed explicitly because esm releases from before the move still default to Forge.
+_API_URL = "https://biohub.ai"
 
 
 def _get_client(model: str):
@@ -28,9 +32,9 @@ def _get_client(model: str):
     if not token:
         raise EnvironmentError(
             "ESM_API_KEY environment variable is not set. "
-            "Obtain a token at https://forge.evolutionaryscale.ai"
+            "Obtain a token at https://biohub.ai/api-access/api-keys"
         )
-    return ESM3ForgeInferenceClient(model=model, token=token)
+    return ESM3ForgeInferenceClient(model=model, url=_API_URL, token=token)
 
 
 def _get_esmc_client(model: str):
@@ -44,18 +48,16 @@ def _get_esmc_client(model: str):
         from esm.sdk.forge import ESMCForgeInferenceClient
     except ImportError:
         raise ImportError(
-            "esm package with SAE support is required. The current PyPI "
-            "release (esm 3.2.x) does NOT include SAEConfig — SAE features "
-            "live on an unmerged feature branch. Install from there:\n"
-            "  pip install 'esm @ git+https://github.com/evolutionaryscale/esm@ee891c52'"
+            "esm 3.5 or later is required for SAE features (Python 3.12+). "
+            "Install with: pip install 'esm>=3.5'"
         )
     token = get_credential("ESM_API_KEY") or ""
     if not token:
         raise EnvironmentError(
             "ESM_API_KEY environment variable is not set. "
-            "Obtain a token at https://forge.evolutionaryscale.ai"
+            "Obtain a token at https://biohub.ai/api-access/api-keys"
         )
-    return ESMCForgeInferenceClient(model=model, token=token)
+    return ESMCForgeInferenceClient(model=model, url=_API_URL, token=token)
 
 
 @register_tool("ESMTool")
@@ -407,10 +409,8 @@ class ESMTool(BaseTool):
             return {
                 "status": "error",
                 "error": (
-                    "esm package with SAE support is required. The PyPI "
-                    "release does NOT include SAEConfig. Install from the "
-                    "feature branch: pip install 'esm @ "
-                    "git+https://github.com/evolutionaryscale/esm@ee891c52'"
+                    "esm 3.5 or later is required for SAE features "
+                    "(Python 3.12+). Install with: pip install 'esm>=3.5'"
                 ),
             }
 

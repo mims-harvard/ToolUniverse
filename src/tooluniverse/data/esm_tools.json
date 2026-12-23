@@ -12,12 +12,12 @@
       "ESM_API_KEY": {
         "domain": "Proteins & Structure",
         "type": "secret",
-        "register_url": "https://forge.evolutionaryscale.ai/",
+        "register_url": "https://biohub.ai/api-access/api-keys",
         "purpose": "Run EvolutionaryScale ESM protein language models (embeddings, structure prediction).",
-        "without": "ESM Forge tools are blocked without it."
+        "without": "ESM tools are blocked without it."
       }
     },
-    "description": "Get protein sequence embeddings from EvolutionaryScale ESMC (ESM Cambrian) models via the Forge API. Returns a mean-pooled embedding vector (320-dim for esmc-300m, 1152-dim for esmc-600m) representing the entire protein, and optionally per-residue embeddings. ESMC is a fast, high-quality protein language model suitable for downstream tasks: similarity search, clustering, property prediction. Prerequisites: pip install esm; set ESM_API_KEY environment variable (token from https://forge.evolutionaryscale.ai). Use for: encoding protein sequences for ML, computing protein-protein similarity, featurizing sequences.",
+    "description": "Get protein sequence embeddings from EvolutionaryScale ESMC (ESM Cambrian) models via the Biohub API. Returns a mean-pooled embedding vector (320-dim for esmc-300m, 1152-dim for esmc-600m) representing the entire protein, and optionally per-residue embeddings. ESMC is a fast, high-quality protein language model suitable for downstream tasks: similarity search, clustering, property prediction. Prerequisites: pip install esm; set ESM_API_KEY environment variable (token from https://biohub.ai/api-access/api-keys). Use for: encoding protein sequences for ML, computing protein-protein similarity, featurizing sequences.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -125,7 +125,7 @@
     "required_api_keys": [
       "ESM_API_KEY"
     ],
-    "description": "Generate or complete a protein sequence using ESM3, EvolutionaryScale's generative protein language model. Provide a prompt_sequence with '_' characters marking positions to generate (masked positions), and ESM3 will fill them in via iterative masked language modeling. Can generate entire sequences from scratch (all '_') or complete partial sequences. Use for: protein engineering, de novo protein design, completing truncated sequences, exploring sequence space around a template. Prerequisites: pip install esm; set ESM_API_KEY (from https://forge.evolutionaryscale.ai). Example: 'MKTAY_____QRQIS' generates 5 residues in the masked region.",
+    "description": "Generate or complete a protein sequence using ESM3, EvolutionaryScale's generative protein language model. Provide a prompt_sequence with '_' characters marking positions to generate (masked positions), and ESM3 will fill them in via iterative masked language modeling. Can generate entire sequences from scratch (all '_') or complete partial sequences. Use for: protein engineering, de novo protein design, completing truncated sequences, exploring sequence space around a template. Prerequisites: pip install esm; set ESM_API_KEY (from https://biohub.ai/api-access/api-keys). Example: 'MKTAY_____QRQIS' generates 5 residues in the masked region.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -231,7 +231,7 @@
     "required_api_keys": [
       "ESM_API_KEY"
     ],
-    "description": "Predict protein 3D structure from sequence using ESM3, returning pTM (predicted TM-score), per-residue pLDDT confidence scores, and backbone atom coordinates. ESM3 performs structure generation via iterative structure track decoding. pTM > 0.7 indicates confident prediction. Coordinates are (L, 37, 3) backbone atom positions in Angstroms (standard 37-atom representation). Use for: rapid structure prediction, confidence-based filtering, structure-guided design. Prerequisites: pip install esm; set ESM_API_KEY (from https://forge.evolutionaryscale.ai).",
+    "description": "Predict protein 3D structure from sequence using ESM3, returning pTM (predicted TM-score), per-residue pLDDT confidence scores, and backbone atom coordinates. ESM3 performs structure generation via iterative structure track decoding. pTM > 0.7 indicates confident prediction. Coordinates are (L, 37, 3) backbone atom positions in Angstroms (standard 37-atom representation). Use for: rapid structure prediction, confidence-based filtering, structure-guided design. Prerequisites: pip install esm; set ESM_API_KEY (from https://biohub.ai/api-access/api-keys).",
     "parameter": {
       "type": "object",
       "properties": {
@@ -359,7 +359,7 @@
     "required_api_keys": [
       "ESM_API_KEY"
     ],
-    "description": "Score a protein sequence using ESMC logits to compute per-residue log-probabilities and mean pseudo-log-likelihood. Higher (less negative) mean log-probability indicates the sequence is more natural/likely according to the model's learned protein distribution. Use for: evaluating mutant fitness, comparing sequence variants, identifying low-confidence residues. Mean log-probability near 0 is highest confidence; values below -4 suggest unusual or low-quality residues. Prerequisites: pip install esm; set ESM_API_KEY (from https://forge.evolutionaryscale.ai).",
+    "description": "Score a protein sequence using ESMC logits to compute per-residue log-probabilities and mean pseudo-log-likelihood. Higher (less negative) mean log-probability indicates the sequence is more natural/likely according to the model's learned protein distribution. Use for: evaluating mutant fitness, comparing sequence variants, identifying low-confidence residues. Mean log-probability near 0 is highest confidence; values below -4 suggest unusual or low-quality residues. Prerequisites: pip install esm; set ESM_API_KEY (from https://biohub.ai/api-access/api-keys).",
     "parameter": {
       "type": "object",
       "properties": {
@@ -459,7 +459,7 @@
     "required_api_keys": [
       "ESM_API_KEY"
     ],
-    "description": "Run a protein sequence through an ESMC Sparse Autoencoder (SAE) and return sparse feature activations per residue. SAEs decompose the protein language model's hidden states into a 16,384-feature sparse codebook (top-k=64 active per residue). Each feature is an interpretable latent \u2014 many activate on specific biological categories (catalytic site, ligand-binding region, PTM sequon, structural motif, etc.) that can be looked up via ESM_describe_sae_feature. Use for: variant interpretation (compare ref vs mutant activations), mechanism inference (which functional features the protein engages), protein-LM interpretability research. Prerequisites: (1) pip install 'esm @ git+https://github.com/evolutionaryscale/esm@ee891c52' \u2014 the PyPI esm release does NOT yet include SAE support, which lives on an upstream feature branch. (2) ESM_API_KEY env var with a Forge token (https://forge.evolutionaryscale.ai). License note: SAE outputs are governed by the EvolutionaryScale Cambrian Inference Clickthrough License \u2014 non-commercial / academic use only.",
+    "description": "Run a protein sequence through an ESMC Sparse Autoencoder (SAE) and return sparse feature activations per residue. SAEs decompose the protein language model's hidden states into a 16,384-feature sparse codebook (top-k=64 active per residue). Each feature is an interpretable latent \u2014 many activate on specific biological categories (catalytic site, ligand-binding region, PTM sequon, structural motif, etc.) that can be looked up via ESM_describe_sae_feature. Use for: variant interpretation (compare ref vs mutant activations), mechanism inference (which functional features the protein engages), protein-LM interpretability research. Prerequisites: (1) pip install 'esm>=3.5' (Python 3.12+). (2) ESM_API_KEY env var with a Biohub API key (https://biohub.ai/api-access/api-keys). License note: SAE outputs are governed by the EvolutionaryScale Cambrian Inference Clickthrough License \u2014 non-commercial / academic use only.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -602,7 +602,7 @@
     "required_api_keys": [
       "ESM_API_KEY"
     ],
-    "description": "Composite SAE-based variant scoring. Given a protein sequence and a missense variant (position + ref_aa + alt_aa), runs ESMC-6B SAE on both reference and mutant sequences, computes per-feature activation deltas summed over a window centered on the mutation site, and returns ranked top-K features LOST and GAINED in the mutant. This is the convenience layer over ESM_get_sae_features \u2014 use this for one-shot variant interpretation; use ESM_get_sae_features directly only when you need raw per-residue features for non-variant analyses. Validates ref_aa matches the position in the supplied sequence (returns clear error if not, so you can detect transcript / isoform mismatches). Cost: 2 Forge API credits (1 ref + 1 mut). Latency: ~3-6s for typical-length human proteins. Prerequisites: same as ESM_get_sae_features (pip install 'esm @ git+https://github.com/evolutionaryscale/esm@ee891c52', ESM_API_KEY env var). License: SAE outputs governed by Cambrian Inference License \u2014 non-commercial / academic only.",
+    "description": "Composite SAE-based variant scoring. Given a protein sequence and a missense variant (position + ref_aa + alt_aa), runs ESMC-6B SAE on both reference and mutant sequences, computes per-feature activation deltas summed over a window centered on the mutation site, and returns ranked top-K features LOST and GAINED in the mutant. This is the convenience layer over ESM_get_sae_features \u2014 use this for one-shot variant interpretation; use ESM_get_sae_features directly only when you need raw per-residue features for non-variant analyses. Validates ref_aa matches the position in the supplied sequence (returns clear error if not, so you can detect transcript / isoform mismatches). Cost: 2 API credits (1 ref + 1 mut). Latency: ~3-6s for typical-length human proteins. Prerequisites: same as ESM_get_sae_features (pip install 'esm>=3.5' (Python 3.12+), ESM_API_KEY env var). License: SAE outputs governed by Cambrian Inference License \u2014 non-commercial / academic only.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -896,7 +896,7 @@
     "required_api_keys": [
       "ESM_API_KEY"
     ],
-    "description": "Score many missense variants against one reference protein using ESMC-6B SAE. More Forge-efficient than calling ESM_score_variant_sae_disruption N times: runs the reference SAE once and reuses it across every variant, giving N+1 Forge calls instead of 2N. Use for saturation mutagenesis at a single position (all 19 alternative residues), DMS-style sweeps, clinical variant panels, or any workflow scoring multiple variants on the same protein. Max 100 variants per call. Prerequisites: pip install 'esm @ git+https://github.com/evolutionaryscale/esm@ee891c52' (SAE support is on an unmerged feature branch \u2014 PyPI esm 3.2.x does NOT include SAEConfig). Set ESM_API_KEY environment variable. Outputs governed by EvolutionaryScale Cambrian Inference License \u2014 non-commercial use only unless covered by a separate commercial agreement.",
+    "description": "Score many missense variants against one reference protein using ESMC-6B SAE. More Forge-efficient than calling ESM_score_variant_sae_disruption N times: runs the reference SAE once and reuses it across every variant, giving N+1 Forge calls instead of 2N. Use for saturation mutagenesis at a single position (all 19 alternative residues), DMS-style sweeps, clinical variant panels, or any workflow scoring multiple variants on the same protein. Max 100 variants per call. Prerequisites: pip install 'esm>=3.5' (Python 3.12+). Set ESM_API_KEY environment variable. Outputs governed by EvolutionaryScale Cambrian Inference License \u2014 non-commercial use only unless covered by a separate commercial agreement.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -1034,7 +1034,7 @@
     "required_api_keys": [
       "ESM_API_KEY"
     ],
-    "description": "Aggregate ESMC-6B SAE features over a contiguous residue range to characterize the region's biological identity. Returns features ranked by total |activation| across the region, with each feature's per-residue hit pattern. Use for: interpreting a known domain (residues X-Y), profiling an antibody epitope, characterizing a binding pocket, comparing two regions of the same protein, or seeding ESM_describe_sae_feature calls on the top-K to get category labels. Max region length 500 residues. Prerequisites: pip install 'esm @ git+https://github.com/evolutionaryscale/esm@ee891c52'; set ESM_API_KEY. Outputs governed by EvolutionaryScale Cambrian Inference License \u2014 non-commercial use only unless covered by a separate commercial agreement.",
+    "description": "Aggregate ESMC-6B SAE features over a contiguous residue range to characterize the region's biological identity. Returns features ranked by total |activation| across the region, with each feature's per-residue hit pattern. Use for: interpreting a known domain (residues X-Y), profiling an antibody epitope, characterizing a binding pocket, comparing two regions of the same protein, or seeding ESM_describe_sae_feature calls on the top-K to get category labels. Max region length 500 residues. Prerequisites: pip install 'esm>=3.5' (Python 3.12+); set ESM_API_KEY. Outputs governed by EvolutionaryScale Cambrian Inference License \u2014 non-commercial use only unless covered by a separate commercial agreement.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -1134,7 +1134,7 @@
     "required_api_keys": [
       "ESM_API_KEY"
     ],
-    "description": "One-call composite for variant mechanism: runs ESMC-6B SAE variant disruption + describe_sae_feature on each top affected feature + composes a category-level mechanism summary (e.g. 'Disrupted feature categories (lost): catalytic=2, ligand-binding=1'). Use when a variant-interpretation skill wants the mechanism in a single tool call rather than orchestrating disruption + N description calls. Set include_descriptions=false to skip the category labeling step (2 Forge calls only). Otherwise: 2 disruption calls + up to (2 * top_k_features) describe calls (most cached after first use). Prerequisites: pip install 'esm @ git+https://github.com/evolutionaryscale/esm@ee891c52'; set ESM_API_KEY. Outputs governed by EvolutionaryScale Cambrian Inference License \u2014 non-commercial use only unless covered by a separate commercial agreement.",
+    "description": "One-call composite for variant mechanism: runs ESMC-6B SAE variant disruption + describe_sae_feature on each top affected feature + composes a category-level mechanism summary (e.g. 'Disrupted feature categories (lost): catalytic=2, ligand-binding=1'). Use when a variant-interpretation skill wants the mechanism in a single tool call rather than orchestrating disruption + N description calls. Set include_descriptions=false to skip the category labeling step (2 Forge calls only). Otherwise: 2 disruption calls + up to (2 * top_k_features) describe calls (most cached after first use). Prerequisites: pip install 'esm>=3.5' (Python 3.12+); set ESM_API_KEY. Outputs governed by EvolutionaryScale Cambrian Inference License \u2014 non-commercial use only unless covered by a separate commercial agreement.",
     "parameter": {
       "type": "object",
       "properties": {

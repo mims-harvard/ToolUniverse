@@ -1,7 +1,7 @@
 """
 ESM_get_protein_embedding
 
-Get protein sequence embeddings from EvolutionaryScale ESMC (ESM Cambrian) models via the Forge A...
+Get protein sequence embeddings from EvolutionaryScale ESMC (ESM Cambrian) models via the Biohub ...
 """
 
 from typing import Any, Optional, Callable
@@ -16,9 +16,9 @@ def ESM_get_protein_embedding(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
-    Get protein sequence embeddings from EvolutionaryScale ESMC (ESM Cambrian) models via the Forge A...
+    Get protein sequence embeddings from EvolutionaryScale ESMC (ESM Cambrian) models via the Biohub ...
 
     Parameters
     ----------
@@ -37,7 +37,7 @@ def ESM_get_protein_embedding(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

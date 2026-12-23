@@ -295,9 +295,9 @@
     "requirement": "required",
     "type": "secret",
     "domain": "Proteins & Structure",
-    "register_url": "https://forge.evolutionaryscale.ai/",
+    "register_url": "https://biohub.ai/api-access/api-keys",
     "purpose": "Run EvolutionaryScale ESM protein language models (embeddings, structure prediction).",
-    "without": "ESM Forge tools are blocked without it.",
+    "without": "ESM tools are blocked without it.",
     "used_by": [
       "esm_tools.json"
     ]
@@ -307,7 +307,7 @@
     "requirement": "required",
     "type": "endpoint",
     "domain": "Models & Infrastructure",
-    "register_url": "https://forge.evolutionaryscale.ai/",
+    "register_url": "https://biohub.ai/api-access/api-keys",
     "purpose": "URL of a self-hosted ESM MCP server.",
     "without": "Leave blank unless you run your own ESM server.",
     "used_by": [

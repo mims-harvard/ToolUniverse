@@ -41,12 +41,12 @@ Optional:
 
 ## Prerequisites
 
-- **ESM_API_KEY** env var with a valid EvolutionaryScale Forge token (https://forge.evolutionaryscale.ai)
+- **ESM_API_KEY** env var with a valid Biohub API key (https://biohub.ai/api-access/api-keys)
 - **esm package with SAE support**:
   ```
-  pip install 'esm @ git+https://github.com/evolutionaryscale/esm@ee891c52'
+  pip install 'esm>=3.5'
   ```
-  The PyPI release of `esm` does NOT yet include SAEConfig. Install from the upstream feature branch.
+  SAE support needs `esm` 3.5 or later, which needs Python 3.12 or later.
 
 **License note**: SAE outputs from Forge are governed by the [Cambrian Inference Clickthrough License](https://www.evolutionaryscale.ai/policies/cambrian-inference-clickthrough-license-agreement) — non-commercial / academic research use only unless a separate commercial agreement applies.
 

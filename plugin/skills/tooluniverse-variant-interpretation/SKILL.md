@@ -158,7 +158,7 @@ Returns `mechanism_summary`, per-feature lost/gained tables, and category aggreg
 
 **When the region is what matters** (e.g. "what's the SAE signature of the kinase activation loop, residues 754-771"): use `ESM_get_region_sae_features` then `ESM_describe_sae_feature` on the top hits.
 
-**Requires**: `ESM_API_KEY` env var (free non-commercial token at https://forge.evolutionaryscale.ai) and `pip install 'esm @ git+https://github.com/evolutionaryscale/esm@ee891c52'` (SAE support is on an unmerged feature branch — PyPI esm 3.2.x does NOT include SAEConfig). License: EvolutionaryScale Cambrian Inference License — non-commercial use only.
+**Requires**: `ESM_API_KEY` env var (free non-commercial token at https://biohub.ai/api-access/api-keys) and `pip install 'esm>=3.5'` (Python 3.12+). License: EvolutionaryScale Cambrian Inference License — non-commercial use only.
 
 ## Phase 4.5: Expression Context
 

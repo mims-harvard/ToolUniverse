@@ -320,7 +320,7 @@ result = tu.tools.ESM_explain_variant_mechanism(
 | `transmembrane` / `signal-peptide` | Targeting / membrane integration | Supports PP3 |
 | (no interpretable change) | No mechanistic signal | Do not strengthen PP3 above the predictor score alone |
 
-**Requires**: `ESM_API_KEY` env var (free non-commercial token at https://forge.evolutionaryscale.ai) and `pip install 'esm @ git+https://github.com/evolutionaryscale/esm@ee891c52'` (SAE support on unmerged feature branch; PyPI esm 3.2.x lacks SAEConfig). Outputs governed by EvolutionaryScale Cambrian Inference License — non-commercial use only.
+**Requires**: `ESM_API_KEY` env var (free non-commercial token at https://biohub.ai/api-access/api-keys) and `pip install 'esm>=3.5'` (Python 3.12+). Outputs governed by EvolutionaryScale Cambrian Inference License — non-commercial use only.
 
 ### EVE (NEW)
 
