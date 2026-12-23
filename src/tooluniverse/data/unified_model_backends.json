@@ -680,60 +680,6 @@
       "output_verified": true
     },
     {
-      "id": "esmfold",
-      "task": "structure_prediction",
-      "tool": "ESMFold_predict_structure",
-      "model": {
-        "name": "ESMFold",
-        "family": "protein language model folding",
-        "citation": "Lin et al., Science 2023"
-      },
-      "needs": [
-        "sequence"
-      ],
-      "input_map": {
-        "sequence": "{sequence}"
-      },
-      "output_map": {
-        "mean_plddt": {
-          "path": "$.data.mean_plddt",
-          "mul": 100
-        },
-        "score": {
-          "path": "$.data.mean_plddt",
-          "mul": 100
-        },
-        "n_residues": "$.data.sequence_length",
-        "confident_fraction": "$.data.confident_fraction",
-        "structure": "$.data.pdb_text",
-        "format": {
-          "const": "pdb"
-        },
-        "ptm": "$.data.ptm"
-      },
-      "score_type": "mean pLDDT",
-      "score_units": "pLDDT (0-100)",
-      "transform": {
-        "kind": "linear",
-        "lo": 0.0,
-        "hi": 100.0
-      },
-      "call": {
-        "from": "raw",
-        "threshold": 70.0,
-        "above": "confident",
-        "below": "low_confidence"
-      },
-      "calibration": "published",
-      "cost": "free",
-      "supports": {
-        "complex": false,
-        "ligand": false
-      },
-      "notes": "Reports mean pLDDT on a 0-1 scale natively; multiplied to 0-100 here so it is directly comparable with AlphaFold and the NIM backends. pLDDT >= 70 is the usual confident-fold threshold.",
-      "output_verified": true
-    },
-    {
       "id": "esm3",
       "task": "structure_prediction",
       "tool": "ESM_fold_protein",
@@ -819,46 +765,6 @@
       "notes": "Returns raw PDB text; mean pLDDT is read out of the B-factor column by the normalizer.",
       "output_verified": false,
       "output_unverified_reason": "Model not provisioned for the NVIDIA account tested; shares normalize_pdb_structure with nim_openfold2, which IS verified."
-    },
-    {
-      "id": "nim_alphafold2",
-      "task": "structure_prediction",
-      "tool": "NvidiaNIM_alphafold2",
-      "model": {
-        "name": "AlphaFold2 (NVIDIA NIM)",
-        "family": "MSA-based folding",
-        "citation": "Jumper et al., Nature 2021"
-      },
-      "needs": [
-        "sequence"
-      ],
-      "api_key": "NVIDIA_API_KEY",
-      "input_map": {
-        "sequence": "{sequence}"
-      },
-      "normalizer": "normalize_pdb_structure",
-      "score_type": "mean pLDDT",
-      "score_units": "pLDDT (0-100)",
-      "transform": {
-        "kind": "linear",
-        "lo": 0.0,
-        "hi": 100.0
-      },
-      "call": {
-        "from": "raw",
-        "threshold": 70.0,
-        "above": "confident",
-        "below": "low_confidence"
-      },
-      "calibration": "published",
-      "cost": "api_key",
-      "supports": {
-        "complex": false,
-        "ligand": false
-      },
-      "notes": "Builds an MSA, so it is far slower than the language-model folders but usually more accurate on sequences with deep homolog coverage.",
-      "output_verified": false,
-      "output_unverified_reason": "NVIDIA returned 'NVCF function status: errored' on every attempt; shares normalize_pdb_structure with nim_openfold2, which IS verified."
     },
     {
       "id": "nim_openfold2",
@@ -1915,45 +1821,6 @@
       "cost": "api_key",
       "output_verified": true,
       "notes": "Reads DNA rather than a protein change, so it scores variants the protein-level models cannot see at all -- non-coding, regulatory, splice-region. Needs a reference genome window, fetched from UCSC only when this backend is selected. Threshold is our estimate, not published."
-    },
-    {
-      "id": "nim_alphafold2_multimer",
-      "task": "structure_prediction",
-      "tool": "NvidiaNIM_alphafold2_multimer",
-      "model": {
-        "name": "AlphaFold2-Multimer (NVIDIA NIM)",
-        "family": "MSA-based complex folding"
-      },
-      "needs": [
-        "sequences"
-      ],
-      "api_key": "NVIDIA_API_KEY",
-      "input_map": {
-        "sequences": "{sequences}"
-      },
-      "normalizer": "normalize_pdb_structure",
-      "score_type": "mean pLDDT",
-      "score_units": "pLDDT (0-100)",
-      "transform": {
-        "kind": "linear",
-        "lo": 0.0,
-        "hi": 100.0
-      },
-      "call": {
-        "from": "raw",
-        "threshold": 70.0,
-        "above": "confident",
-        "below": "low_confidence"
-      },
-      "calibration": "published",
-      "cost": "api_key",
-      "supports": {
-        "complex": true,
-        "ligand": false
-      },
-      "output_verified": false,
-      "output_unverified_reason": "Requires NVIDIA_API_KEY and a multi-chain input; not exercised. Shares normalize_pdb_structure with nim_openfold2, which IS verified.",
-      "notes": "Handles multi-chain complexes, which the single-sequence folders cannot. The task advertises a 'sequences' input for complexes, and before this only Boltz-2 could honour it."
     },
     {
       "id": "nim_openfold3",
