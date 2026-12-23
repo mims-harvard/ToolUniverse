@@ -1,0 +1,122 @@
+[
+ {
+  "code": "WHO_EURO",
+  "short_name": "WHO European Region",
+  "full_name": "WHO European Region",
+  "type": "european"
+ },
+ {
+  "code": "EU_MEMBERS",
+  "short_name": "Members of the European Union",
+  "full_name": "Members of the European Union",
+  "type": "european"
+ },
+ {
+  "code": "EU_BEFORE_MAY2004",
+  "short_name": "Members of the EU before May 2004 (EU15)",
+  "full_name": "Members of the European Union before May 2004 (EU15)",
+  "type": "european"
+ },
+ {
+  "code": "EU_AFTER_MAY2004",
+  "short_name": "Members of the EU after May 2004 (EU13)",
+  "full_name": "Members of the European Union after May 2004 (EU13)",
+  "type": "european"
+ },
+ {
+  "code": "EU_BEFORE_FEB2020",
+  "short_name": "Members of the EU before Feb 2020",
+  "full_name": "Members of the European Union before Feb 2020",
+  "type": "european"
+ },
+ {
+  "code": "CIS",
+  "short_name": "Commonwealth of Independent States",
+  "full_name": "Commonwealth of Independent States",
+  "type": "european"
+ },
+ {
+  "code": "CARINFONET",
+  "short_name": "Central Asian Republics Information Network members (CARINFONET)",
+  "full_name": "Central Asian Republics Information Network members (CARINFONET)",
+  "type": "european"
+ },
+ {
+  "code": "SEEHN",
+  "short_name": "South-eastern Europe Health Network members (SEEHN)",
+  "full_name": "South-eastern Europe Health Network members (SEEHN)",
+  "type": "european"
+ },
+ {
+  "code": "NORDIC",
+  "short_name": "Nordic countries",
+  "full_name": "Nordic countries",
+  "type": "european"
+ },
+ {
+  "code": "SMALL",
+  "short_name": "Small countries",
+  "full_name": "Small countries",
+  "type": "european"
+ },
+ {
+  "code": "HBSC_MEMBER",
+  "short_name": "HBSC countries",
+  "full_name": "HBSC countries",
+  "type": "custom"
+ },
+ {
+  "code": "EURO_SURVEIL",
+  "short_name": "WHO Euro surveillance countries",
+  "full_name": "WHO Euro surveillance countries",
+  "type": "custom"
+ },
+ {
+  "code": "WESTERN_BALKANS",
+  "short_name": "Western Balkans",
+  "full_name": "Western Balkans",
+  "type": "european"
+ },
+ {
+  "code": "EASTERN_PARTNERSHIP",
+  "short_name": "Eastern Partnership countries",
+  "full_name": "Eastern Partnership countries",
+  "type": "european"
+ },
+ {
+  "code": "CENTRAL_ASIA",
+  "short_name": "Central Asia",
+  "full_name": "Central Asia (WHO European Region Member States in the UN M49 subregion)",
+  "type": "custom"
+ },
+ {
+  "code": "WESTERN_ASIA",
+  "short_name": "Western Asia",
+  "full_name": "Western Asia (WHO European Region Member States in the UN M49 subregion)",
+  "type": "custom"
+ },
+ {
+  "code": "EASTERN_EUROPE",
+  "short_name": "Eastern Europe",
+  "full_name": "Eastern Europe (WHO European Region Member States in the UN M49 subregion)",
+  "type": "european"
+ },
+ {
+  "code": "NORTHERN_EUROPE",
+  "short_name": "Northern Europe",
+  "full_name": "Northern Europe (WHO European Region Member States in the UN M49 subregion)",
+  "type": "european"
+ },
+ {
+  "code": "SOUTHERN_EUROPE",
+  "short_name": "Southern Europe",
+  "full_name": "Southern Europe (WHO European Region Member States in the UN M49 subregion)",
+  "type": "european"
+ },
+ {
+  "code": "WESTERN_EUROPE",
+  "short_name": "Western Europe",
+  "full_name": "Western Europe (WHO European Region Member States in the UN M49 subregion)",
+  "type": "european"
+ }
+]

@@ -1,0 +1,4 @@
+{
+ "error_code": 400,
+ "message": "Bad Request --- invalid attribute in filter string: COUNTRY"
+}

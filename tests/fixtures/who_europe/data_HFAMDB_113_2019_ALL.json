@@ -1,0 +1,108 @@
+{
+ "code": "HFAMDB_113",
+ "short_name": "SDR, All causes, per 100 000",
+ "full_name": "All causes, per 100 000 population, by sex (age-standardized death rate)",
+ "data_updated_on": "2026-10-23T15:29:38.713",
+ "metadata": [
+  {
+   "code": "UNIT_TYPE",
+   "value": {
+    "code": "DTH_100K",
+    "label": "deaths per 100 000"
+   }
+  }
+ ],
+ "data_sets": [
+  {
+   "code": "HFAMDB",
+   "full_name": "European mortality database (MDB)"
+  }
+ ],
+ "data": [
+  {
+   "attributes": {
+    "MEASURE_TYPE": "AVG_PW"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "",
+    "COUNTRY_GRP": "CARINFONET",
+    "SEX": "ALL",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2019"
+   },
+   "value": {
+    "display": "888",
+    "numeric": 888.3
+   }
+  },
+  {
+   "attributes": {
+    "MEASURE_TYPE": "AGE_STD_RATE"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "KAZ",
+    "COUNTRY_GRP": "",
+    "SEX": "ALL",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2019"
+   },
+   "value": {
+    "display": "966",
+    "numeric": 966.25
+   }
+  },
+  {
+   "attributes": {
+    "MEASURE_TYPE": "AGE_STD_RATE"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "KGZ",
+    "COUNTRY_GRP": "",
+    "SEX": "ALL",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2019"
+   },
+   "value": {
+    "display": "909",
+    "numeric": 909.48
+   }
+  },
+  {
+   "attributes": {
+    "MEASURE_TYPE": "AGE_STD_RATE"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "UZB",
+    "COUNTRY_GRP": "",
+    "SEX": "ALL",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2019"
+   },
+   "value": {
+    "display": "841",
+    "numeric": 841.25
+   }
+  },
+  {
+   "attributes": {
+    "MEASURE_TYPE": "AVG_PW"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "",
+    "COUNTRY_GRP": "WHO_EURO",
+    "SEX": "ALL",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2019"
+   },
+   "value": {
+    "display": "656",
+    "numeric": 656.18
+   }
+  }
+ ]
+}
