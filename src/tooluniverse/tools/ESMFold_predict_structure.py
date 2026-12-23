@@ -1,7 +1,7 @@
 """
 ESMFold_predict_structure
 
-PERMANENTLY UNAVAILABLE (checked 2026-12-22): Meta closed the ESMFold service and api.esmatlas.co...
+UNAVAILABLE (checked 2026-12-23): api.esmatlas.com answers every request with HTTP 410 Gone. ESMF...
 """
 
 from typing import Any, Optional, Callable
@@ -16,7 +16,7 @@ def ESMFold_predict_structure(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    PERMANENTLY UNAVAILABLE (checked 2026-12-22): Meta closed the ESMFold service and api.esmatlas.co...
+    UNAVAILABLE (checked 2026-12-23): api.esmatlas.com answers every request with HTTP 410 Gone. ESMF...
 
     Parameters
     ----------

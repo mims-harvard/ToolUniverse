@@ -1,7 +1,7 @@
 """
 ESMAtlas_get_sequence
 
-PERMANENTLY UNAVAILABLE (checked 2026-12-22): Meta closed the ESM Metagenomic Atlas and api.esmat...
+UNAVAILABLE (checked 2026-12-23): api.esmatlas.com answers every request with HTTP 410 Gone. The ...
 """
 
 from typing import Any, Optional, Callable
@@ -16,7 +16,7 @@ def ESMAtlas_get_sequence(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    PERMANENTLY UNAVAILABLE (checked 2026-12-22): Meta closed the ESM Metagenomic Atlas and api.esmat...
+    UNAVAILABLE (checked 2026-12-23): api.esmatlas.com answers every request with HTTP 410 Gone. The ...
 
     Parameters
     ----------

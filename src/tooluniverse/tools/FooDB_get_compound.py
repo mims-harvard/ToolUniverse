@@ -1,7 +1,7 @@
 """
 FooDB_get_compound
 
-NOTE (checked 2026-12-22): foodb.ca answered every program with HTTP 403, so this tool fails; the...
+NOTE (checked 2026-12-22): foodb.ca answered programs with a browser check instead of data, so th...
 """
 
 from typing import Any, Optional, Callable
@@ -16,7 +16,7 @@ def FooDB_get_compound(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    NOTE (checked 2026-12-22): foodb.ca answered every program with HTTP 403, so this tool fails; the...
+    NOTE (checked 2026-12-22): foodb.ca answered programs with a browser check instead of data, so th...
 
     Parameters
     ----------

@@ -2,7 +2,7 @@
   {
     "name": "ESMFold_predict_structure",
     "type": "ESMFoldTool",
-    "description": "PERMANENTLY UNAVAILABLE (checked 2026-12-22): Meta closed the ESMFold service and api.esmatlas.com answers every request with HTTP 410 Gone. Use alphafold_get_prediction for a protein with a UniProt accession, or NvidiaNIM_esmfold or NvidiaNIM_openfold3 (free NVIDIA key) for a new sequence. Original description: Predict protein 3D structure from amino acid sequence using ESMFold (Meta's ESM-2 language model). Returns per-residue pLDDT confidence scores (0-1 scale, higher=better) and summary statistics. Also returns the predicted PDB coordinate text. Fast single-sequence prediction (no MSA needed). Best for sequences under 400 residues. No authentication required.",
+    "description": "UNAVAILABLE (checked 2026-12-23): api.esmatlas.com answers every request with HTTP 410 Gone. ESMFold2 on biohub.ai replaced it and needs a Biohub API key that this tool does not support. Use alphafold_get_prediction for a protein with a UniProt accession, or NvidiaNIM_esmfold or NvidiaNIM_openfold3 (free NVIDIA key) for a new sequence. Original description: Predict protein 3D structure from amino acid sequence using ESMFold (Meta's ESM-2 language model). Returns per-residue pLDDT confidence scores (0-1 scale, higher=better) and summary statistics. Also returns the predicted PDB coordinate text. Fast single-sequence prediction (no MSA needed). Best for sequences under 400 residues. No authentication required.",
     "parameter": {
       "type": "object",
       "properties": {
