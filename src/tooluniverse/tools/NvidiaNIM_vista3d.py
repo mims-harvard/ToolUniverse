@@ -1,7 +1,7 @@
 """
 NvidiaNIM_vista3d
 
-UNAVAILABLE (checked 2026-12-23): NVIDIA ended this hosted endpoint's life on 2026-08-25 and it n...
+3D medical image segmentation using VISTA-3D via NVIDIA NIM. Segment organs and structures from C...
 """
 
 from typing import Any, Optional, Callable
@@ -17,7 +17,7 @@ def NvidiaNIM_vista3d(
     validate: bool = True,
 ) -> str | dict[str, Any]:
     """
-    UNAVAILABLE (checked 2026-12-23): NVIDIA ended this hosted endpoint's life on 2026-08-25 and it n...
+    3D medical image segmentation using VISTA-3D via NVIDIA NIM. Segment organs and structures from C...
 
     Parameters
     ----------

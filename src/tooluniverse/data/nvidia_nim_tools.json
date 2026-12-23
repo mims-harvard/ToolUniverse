@@ -1,7 +1,7 @@
 [
   {
     "name": "NvidiaNIM_alphafold2",
-    "description": "UNAVAILABLE (checked 2026-12-23): NVIDIA ended this hosted endpoint's life on 2026-09-24 and it now answers every request with HTTP 410 Gone. This is not a key or quota problem - no NVIDIA_API_KEY restores it, and retrying never helps. Use NvidiaNIM_openfold2 instead: it is a re-implementation of AlphaFold2 that ships DeepMind's own monomer parameters. NvidiaNIM_openfold3 and NvidiaNIM_boltz2 also predict single-chain structures. NVIDIA still publishes the model as a self-hosted NIM container (nim/deepmind/alphafold2 on NGC), which this tool does not call. Predict protein 3D structure from amino acid sequence using DeepMind's AlphaFold2 via NVIDIA NIM. Returns PDB format structure. Requires NVIDIA_API_KEY. Input: sequence (amino acids), algorithm (jackhmmer/mmseqs2), databases (uniref90, mgnify, small_bfd). Long-running async operation.",
+    "description": "Predict protein 3D structure from amino acid sequence using DeepMind's AlphaFold2 via NVIDIA NIM. Returns PDB format structure. Requires NVIDIA_API_KEY. Input: sequence (amino acids), algorithm (jackhmmer/mmseqs2), databases (uniref90, mgnify, small_bfd). Long-running async operation.",
     "type": "NvidiaNIMTool",
     "parameter": {
       "type": "object",
@@ -86,7 +86,7 @@
   },
   {
     "name": "NvidiaNIM_alphafold2_multimer",
-    "description": "UNAVAILABLE (checked 2026-12-23): NVIDIA ended this hosted endpoint's life on 2026-09-24 and it now answers every request with HTTP 410 Gone. No NVIDIA_API_KEY restores it. For multi-chain complexes use NvidiaNIM_openfold3 or NvidiaNIM_boltz2, which are hosted and accept several sequences. NVIDIA still publishes the model as a self-hosted NIM container (nim/deepmind/alphafold2-multimer on NGC), which this tool does not call. Predict multi-chain protein complex structure using AlphaFold2-Multimer via NVIDIA NIM. Input: sequences (array of 1-6 protein sequences for complex). Returns predicted complex structure. Long-running async operation.",
+    "description": "Predict multi-chain protein complex structure using AlphaFold2-Multimer via NVIDIA NIM. Input: sequences (array of 1-6 protein sequences for complex). Returns predicted complex structure. Long-running async operation.",
     "type": "NvidiaNIMTool",
     "parameter": {
       "type": "object",
@@ -945,7 +945,7 @@
   },
   {
     "name": "NvidiaNIM_esm2_650m",
-    "description": "UNAVAILABLE (checked 2026-12-23): NVIDIA ended this hosted endpoint's life on 2026-08-25 and it now answers every request with HTTP 410 Gone. No NVIDIA_API_KEY restores it. For protein embeddings use ESM_get_protein_embedding, which reaches the same model family through Biohub and needs a Biohub API key. For folding from a single sequence NvidiaNIM_esmfold is still hosted. Generate protein sequence embeddings using ESM2-650M via NVIDIA NIM. 650 million parameter language model for protein sequences. Input: sequences (array of protein sequences, max 1024 AA each), format (npz/json). Output: embedding vectors in specified format. Returns binary npz file or JSON. Fast synchronous response.",
+    "description": "Generate protein sequence embeddings using ESM2-650M via NVIDIA NIM. 650 million parameter language model for protein sequences. Input: sequences (array of protein sequences, max 1024 AA each), format (npz/json). Output: embedding vectors in specified format. Returns binary npz file or JSON. Fast synchronous response.",
     "type": "NvidiaNIMTool",
     "parameter": {
       "type": "object",
@@ -1128,7 +1128,7 @@
   },
   {
     "name": "NvidiaNIM_vista3d",
-    "description": "UNAVAILABLE (checked 2026-12-23): NVIDIA ended this hosted endpoint's life on 2026-08-25 and it now answers every request with HTTP 410 Gone. No NVIDIA_API_KEY restores it and NVIDIA names no hosted replacement. The model itself still exists: NVIDIA still publishes it as a self-hosted NIM container (nim/nvidia/vista3d on NGC, last updated 2024-11-26) under a non-commercial licence, which this tool does not call. 3D medical image segmentation using VISTA-3D via NVIDIA NIM. Segment organs and structures from CT scans. Input: image URL (NIfTI/NRRD), class prompts, optional point prompts for interactive refinement. Returns ZIP file with segmentation masks. Synchronous response.",
+    "description": "3D medical image segmentation using VISTA-3D via NVIDIA NIM. Segment organs and structures from CT scans. Input: image URL (NIfTI/NRRD), class prompts, optional point prompts for interactive refinement. Returns ZIP file with segmentation masks. Synchronous response.",
     "type": "NvidiaNIMTool",
     "parameter": {
       "type": "object",

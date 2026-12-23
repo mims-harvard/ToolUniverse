@@ -1,7 +1,7 @@
 """
 NvidiaNIM_alphafold2
 
-UNAVAILABLE (checked 2026-12-23): NVIDIA ended this hosted endpoint's life on 2026-09-24 and it n...
+Predict protein 3D structure from amino acid sequence using DeepMind's AlphaFold2 via NVIDIA NIM....
 """
 
 from typing import Any, Optional, Callable
@@ -22,7 +22,7 @@ def NvidiaNIM_alphafold2(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    UNAVAILABLE (checked 2026-12-23): NVIDIA ended this hosted endpoint's life on 2026-09-24 and it n...
+    Predict protein 3D structure from amino acid sequence using DeepMind's AlphaFold2 via NVIDIA NIM....
 
     Parameters
     ----------

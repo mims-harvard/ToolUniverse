@@ -212,6 +212,8 @@ def test_async_completion_checks_prediction_failure(name):
 # Endpoints NVIDIA has retired
 # ---------------------------------------------------------------------------
 
+# Endpoints NVIDIA retired, with their end-of-life dates. The descriptions that
+# warn about them are PR #1272's; these tests cover the 410 the client gets.
 RETIRED = {
     "NvidiaNIM_alphafold2": "2026-09-24",
     "NvidiaNIM_alphafold2_multimer": "2026-09-24",
@@ -248,28 +250,3 @@ def test_a_410_without_a_json_body_still_names_the_retirement():
     result = NvidiaNIMTool(CONFIGS["NvidiaNIM_vista3d"])._parse_response(gone)
     assert result["error"] == "Endpoint retired by NVIDIA"
     assert "no response body" in result["detail"]
-
-
-@pytest.mark.parametrize("name,eol", sorted(RETIRED.items()))
-def test_every_retired_tool_says_so_in_its_description(name, eol):
-    """An agent chooses a tool from its description, so the description must warn.
-
-    Four hosted endpoints answer 410 Gone (checked 2026-12-23). The tools stay
-    registered so the error explains itself, which only helps if the catalogue
-    entry says the endpoint is gone and names what to use instead.
-    """
-    description = CONFIGS[name]["description"]
-    assert "UNAVAILABLE" in description
-    assert eol in description
-    assert "410" in description
-    # Each one has to point somewhere that is actually served.
-    assert any(
-        alternative in description
-        for alternative in (
-            "NvidiaNIM_openfold2",
-            "NvidiaNIM_openfold3",
-            "NvidiaNIM_boltz2",
-            "ESM_get_protein_embedding",
-            "self-hosted",
-        )
-    )
