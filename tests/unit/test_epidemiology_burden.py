@@ -135,3 +135,75 @@ def test_pyll_errors(configs):
     assert run(configs, "Epidemiology_pyll", "pyll")["status"] == "error"  # no deaths
     assert run(configs, "Epidemiology_pyll", "pyll", deaths=[{"age_group": "0", "deaths": 1}], reference_age=-5)["status"] == "error"
     assert run(configs, "Epidemiology_pyll", "pyll", deaths=[{"age_group": "0", "deaths": -1}])["status"] == "error"
+
+
+def test_pyll_splits_a_closed_group_that_spans_the_reference_age(configs):
+    # 70-79 spans 75. With its deaths spread evenly, half of the 200 die before
+    # 75, at 72.5 on average, which is what 70-74 and 75-79 with 100 each give.
+    one = run(
+        configs,
+        "Epidemiology_pyll",
+        "pyll",
+        deaths=[{"age_group": "70-79", "deaths": 200}],
+        reference_age=75,
+    )
+    two = run(
+        configs,
+        "Epidemiology_pyll",
+        "pyll",
+        deaths=[
+            {"age_group": "70-74", "deaths": 100},  # 72.5 -> 2.5 lost x100 = 250
+            {"age_group": "75-79", "deaths": 100},  # 77.5 -> 0
+        ],
+        reference_age=75,
+    )
+    assert one["status"] == two["status"] == "success"
+    assert two["data"]["pyll_total"] == pytest.approx(250.0)
+    assert one["data"]["pyll_total"] == pytest.approx(250.0)
+    assert one["data"]["deaths_before_reference_age"] == pytest.approx(100.0)
+    row = one["data"]["by_age"][0]
+    assert row["age_used"] == pytest.approx(72.5)
+    assert row["years_lost_per_death"] == pytest.approx(1.25)  # 250 / 200
+    assert "spans the reference age" in row["method"]
+
+
+def test_pyll_ten_year_group_with_reference_age_70(configs):
+    # The tail 65-74, 75+ (WHO Mortality Database age format 07) at reference
+    # age 70: 65-74 spans 70, so 50 of its 100 deaths count, at 67.5 each.
+    r = run(
+        configs,
+        "Epidemiology_pyll",
+        "pyll",
+        deaths=[
+            {"age_group": "65-74", "deaths": 100},
+            {"age_group": "75+", "deaths": 50},
+        ],
+        reference_age=70,
+    )
+    assert r["status"] == "success"
+    assert r["data"]["pyll_total"] == pytest.approx(125.0)  # 50 x 2.5
+    assert r["data"]["deaths_before_reference_age"] == pytest.approx(50.0)
+
+
+def test_pyll_open_group_starting_below_the_reference_age_is_an_error(configs):
+    # Nothing says how the deaths in 65+ are spread, so the share before 75
+    # cannot be known; start plus 2.5 years would count all 100 at 67.5.
+    r = run(
+        configs,
+        "Epidemiology_pyll",
+        "pyll",
+        deaths=[{"age_group": "65+", "deaths": 100}],
+        reference_age=75,
+    )
+    assert r["status"] == "error"
+    assert "65+" in r["error"]
+    # An open group that starts at the reference age still contributes 0.
+    ok = run(
+        configs,
+        "Epidemiology_pyll",
+        "pyll",
+        deaths=[{"age_group": "75+", "deaths": 100}],
+        reference_age=75,
+    )
+    assert ok["status"] == "success"
+    assert ok["data"]["pyll_total"] == pytest.approx(0.0)
