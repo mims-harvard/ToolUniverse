@@ -1,7 +1,7 @@
 ---
 
 name: tooluniverse-connect
-description: "How to use ToolUniverse Connect (connect.aiscientist.tools), the hosted ToolUniverse service, and when to use it instead of ToolUniverse installed on this computer. Use when the user asks how to use ToolUniverse or ToolUniverse Connect, how to connect Claude, Claude Code or Codex, whether to use the hosted service or a local install, why a tool says a login or API key is missing and where to add it, how to share a model or script with colleagues, how to use a colleague's computer or a TU-SHARE code, how to publish a tool, or when ToolUniverse tools are missing, signed out or not connecting."
+description: "How to use ToolUniverse Connect (connect.aiscientist.tools), the hosted ToolUniverse service, and when to use it instead of ToolUniverse installed on this computer. Use when the user asks how to use ToolUniverse or ToolUniverse Connect, how to connect Claude, ChatGPT, Claude Code or Codex, whether to use the hosted service or a local install, why a tool says a login or API key is missing and where to add it, how to share a model or script with colleagues, how to use a colleague's computer or a TU-SHARE code, how to publish a tool, or when ToolUniverse tools are missing, signed out or not connecting."
 ---
 
 # ToolUniverse Connect: what each part is for and how to use it
@@ -39,6 +39,7 @@ The user needs a free account: https://connect.aiscientist.tools/register. Its *
 Two addresses, so the user is not confused: **connect.aiscientist.tools** is the website people use (account, database logins, computers, publishing). **mcp.aiscientist.tools** is only the connection address that goes into the AI app; people paste it once and never need to open it. If they do open it in a browser, it leads to the website.
 
 - **Claude (claude.ai or the desktop app):** **Customize → Connectors**, click **+ Add**, then **Add custom connector**. Name it ToolUniverse, URL `https://mcp.aiscientist.tools`. Sign in and click **Allow**. In each new chat, click **+** under the message box, choose **Connectors** and make sure ToolUniverse is switched on.
+- **ChatGPT (chatgpt.com, in the browser):** open https://chatgpt.com/plugins, click the plus button, then **Add custom MCP server**. Name it ToolUniverse, server URL `https://mcp.aiscientist.tools`, authentication **OAuth**, and click **Create as a plugin**. Install it, sign in and click **Allow**. In a new chat, type **@** and choose ToolUniverse. OpenAI offers this on Business, Enterprise and Edu workspaces; an admin may need to allow it.
 - **Claude Code:** run
   `claude mcp add --transport http --scope user tooluniverse "https://mcp.aiscientist.tools" && curl -fsSL https://connect.aiscientist.tools/skills.sh | sh -s -- claude-code && claude mcp login tooluniverse`
   A browser page opens; the user signs in and clicks **Allow**. Then start a new Claude Code session.
