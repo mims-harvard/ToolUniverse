@@ -146,3 +146,24 @@ def test_product_search_also_uses_the_graph_api(mock_get, kind, sent):
     assert (
         tool.run({"query": "x", "type": kind, "max_results": 101})["status"] == "error"
     )
+
+
+@patch("tooluniverse.openaire_graph.requests.get")
+def test_a_doi_held_by_an_instance_is_returned(mock_get):
+    held = [{"alternateIdentifiers": [{"scheme": "doi", "value": "10.1/held"}]}]
+    mock_get.return_value = _response(size=1)
+    mock_get.return_value.json.return_value["results"] = [
+        {**RECORD, "pids": None, "instances": held}
+    ]
+    result = OpenAIREDatasetTool(_config()).run({"keywords": "x", "country": "de"})
+    assert result["data"]["datasets"][0]["doi"] == "10.1/held"
+    # OpenAIRE matches country codes by case and answers "de" with no records.
+    assert mock_get.call_args.kwargs["params"]["countryCode"] == "DE"
+
+
+@patch("tooluniverse.openaire_graph.requests.get")
+def test_the_reason_for_a_refused_search_is_passed_on(mock_get):
+    mock_get.return_value = Mock(status_code=400)
+    mock_get.return_value.json.return_value = {"message": "Mismatched parentheses"}
+    result = OpenAIREDatasetTool(_config()).run({"keywords": "(x"})
+    assert "Mismatched parentheses" in result["error"]["details"]

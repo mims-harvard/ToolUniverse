@@ -68,7 +68,7 @@ class OpenAIREDatasetTool(BaseTool):
                 size,
                 60,
                 relProjectFundingShortName=funder,
-                countryCode=country,
+                countryCode=country.upper() if country else None,
             )
         except requests.RequestException as exc:
             return {

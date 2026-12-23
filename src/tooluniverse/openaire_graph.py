@@ -39,6 +39,16 @@ def search(
         **{name: value for name, value in filters.items() if value},
     }
     response = requests.get(GRAPH_URL, params=params, timeout=timeout)
+    if response.status_code == 400:
+        # The body says what is wrong with the search, e.g. unmatched parentheses.
+        try:
+            reason = response.json().get("message")
+        except ValueError:
+            reason = None
+        if reason:
+            raise requests.HTTPError(
+                f"OpenAIRE refused the search: {reason}", response=response
+            )
     response.raise_for_status()
     body = response.json()
     records = [_record(item) for item in body.get("results") or []]
@@ -46,7 +56,11 @@ def search(
 
 
 def _record(item: dict[str, Any]) -> dict[str, Any]:
-    pids = item.get("pids") or []
+    # Some records carry their DOI on an instance only.
+    pids = list(item.get("pids") or [])
+    for instance in item.get("instances") or []:
+        pids += instance.get("pids") or []
+        pids += instance.get("alternateIdentifiers") or []
     doi = next((p.get("value") for p in pids if p.get("scheme") == "doi"), None)
     urls = [url for i in item.get("instances") or [] for url in i.get("urls") or []]
     access = (item.get("bestAccessRight") or {}).get("label")

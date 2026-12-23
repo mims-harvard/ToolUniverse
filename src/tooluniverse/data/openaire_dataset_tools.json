@@ -15,7 +15,7 @@
             "string",
             "null"
           ],
-          "description": "Optional funder short name to filter datasets. Examples: 'EC' (European Commission), 'NIH', 'NSF', 'ARC' (Australian Research Council), 'WT' (Wellcome Trust), 'FCT' (Portugal), 'SNSF' (Swiss NSF).",
+          "description": "Optional funder short name to filter datasets, in OpenAIRE's own upper/lower case ('ec' matches nothing). Examples: 'EC' (European Commission), 'NIH', 'NSF', 'ARC' (Australian Research Council), 'WT' (Wellcome Trust), 'FCT' (Portugal), 'SNSF' (Swiss NSF).",
           "default": null
         },
         "country": {
