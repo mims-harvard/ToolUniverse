@@ -1240,7 +1240,7 @@
   },
   {
     "name": "cdc_data_get_dataset",
-    "description": "Retrieve data from a specific CDC dataset on Data.CDC.gov. Requires a dataset ID (view ID) which can be found using cdc_data_search_datasets.",
+    "description": "Retrieve the rows of a CDC dataset on Data.CDC.gov as records, one object per row, keyed by the dataset's API field names (lowercase) -- the same names cdc_data_aggregate's clauses take. Requires a dataset ID, which cdc_data_search_datasets finds. Filter with where_clause and order_by; both are SoQL over those field names.",
     "type": "CDCRESTTool",
     "parameter": {
       "type": "object",
@@ -1273,7 +1273,7 @@
       ]
     },
     "fields": {
-      "endpoint": "/api/views/{dataset_id}/rows.json",
+      "endpoint": "/resource/{dataset_id}.json",
       "return_format": "JSON"
     },
     "return_schema": {
@@ -1281,496 +1281,48 @@
         {
           "type": "object",
           "properties": {
-            "meta": {
-              "type": "object",
-              "properties": {
-                "view": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string"
-                    },
-                    "name": {
-                      "type": "string"
-                    },
-                    "assetType": {
-                      "type": "string"
-                    },
-                    "attribution": {
-                      "type": "string"
-                    },
-                    "averageRating": {
-                      "type": [
-                        "integer",
-                        "number"
-                      ]
-                    },
-                    "category": {
-                      "type": "string"
-                    },
-                    "createdAt": {
-                      "type": [
-                        "integer",
-                        "number"
-                      ]
-                    },
-                    "description": {
-                      "type": "string"
-                    },
-                    "diciBackend": {
-                      "type": "boolean"
-                    },
-                    "displayType": {
-                      "type": "string"
-                    },
-                    "downloadCount": {
-                      "type": [
-                        "integer",
-                        "number"
-                      ]
-                    },
-                    "hideFromCatalog": {
-                      "type": "boolean"
-                    },
-                    "hideFromDataJson": {
-                      "type": "boolean"
-                    },
-                    "locked": {
-                      "type": "boolean"
-                    },
-                    "newBackend": {
-                      "type": "boolean"
-                    },
-                    "numberOfComments": {
-                      "type": [
-                        "integer",
-                        "number"
-                      ]
-                    },
-                    "oid": {
-                      "type": [
-                        "integer",
-                        "number"
-                      ]
-                    },
-                    "provenance": {
-                      "type": "string"
-                    },
-                    "publicationAppendEnabled": {
-                      "type": "boolean"
-                    },
-                    "publicationDate": {
-                      "type": [
-                        "integer",
-                        "number"
-                      ]
-                    },
-                    "publicationGroup": {
-                      "type": [
-                        "integer",
-                        "number"
-                      ]
-                    },
-                    "publicationStage": {
-                      "type": "string"
-                    },
-                    "rowsUpdatedAt": {
-                      "type": [
-                        "integer",
-                        "number"
-                      ]
-                    },
-                    "rowsUpdatedBy": {
-                      "type": "string"
-                    },
-                    "tableId": {
-                      "type": [
-                        "integer",
-                        "number"
-                      ]
-                    },
-                    "totalTimesRated": {
-                      "type": [
-                        "integer",
-                        "number"
-                      ]
-                    },
-                    "viewCount": {
-                      "type": [
-                        "integer",
-                        "number"
-                      ]
-                    },
-                    "viewLastModified": {
-                      "type": [
-                        "integer",
-                        "number"
-                      ]
-                    },
-                    "viewType": {
-                      "type": "string"
-                    },
-                    "approvals": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "reviewedAt": {
-                            "type": [
-                              "integer",
-                              "number"
-                            ]
-                          },
-                          "reviewedAutomatically": {
-                            "type": "boolean"
-                          },
-                          "state": {
-                            "type": "string"
-                          },
-                          "submissionId": {
-                            "type": [
-                              "integer",
-                              "number"
-                            ]
-                          },
-                          "submissionObject": {
-                            "type": "string"
-                          },
-                          "submissionOutcome": {
-                            "type": "string"
-                          },
-                          "submittedAt": {
-                            "type": [
-                              "integer",
-                              "number"
-                            ]
-                          },
-                          "targetAudience": {
-                            "type": "string"
-                          },
-                          "workflowId": {
-                            "type": [
-                              "integer",
-                              "number"
-                            ]
-                          },
-                          "submissionDetails": {
-                            "type": "object",
-                            "properties": {
-                              "permissionType": {
-                                "type": "string"
-                              }
-                            }
-                          },
-                          "submissionOutcomeApplication": {
-                            "type": "object",
-                            "properties": {
-                              "endedAt": {
-                                "type": [
-                                  "integer",
-                                  "number"
-                                ]
-                              },
-                              "failureCount": {
-                                "type": [
-                                  "integer",
-                                  "number"
-                                ]
-                              },
-                              "startedAt": {
-                                "type": [
-                                  "integer",
-                                  "number"
-                                ]
-                              },
-                              "status": {
-                                "type": "string"
-                              }
-                            }
-                          },
-                          "submitter": {
-                            "type": "object",
-                            "properties": {
-                              "id": {
-                                "type": "string"
-                              },
-                              "displayName": {
-                                "type": "string"
-                              }
-                            }
-                          }
-                        }
-                      }
-                    },
-                    "clientContext": {
-                      "type": "object",
-                      "properties": {
-                        "clientContextVariables": {
-                          "type": "array"
-                        },
-                        "inheritedVariables": {
-                          "type": "object"
-                        }
-                      }
-                    },
-                    "columns": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "id": {
-                            "type": [
-                              "integer",
-                              "number"
-                            ]
-                          },
-                          "name": {
-                            "type": "string"
-                          },
-                          "dataTypeName": {
-                            "type": "string"
-                          },
-                          "fieldName": {
-                            "type": "string"
-                          },
-                          "position": {
-                            "type": [
-                              "integer",
-                              "number"
-                            ]
-                          },
-                          "renderTypeName": {
-                            "type": "string"
-                          },
-                          "format": {
-                            "type": "object",
-                            "properties": {
-                              "decimalSeparator": {
-                                "type": "string"
-                              },
-                              "groupSeparator": {
-                                "type": "string"
-                              }
-                            }
-                          },
-                          "flags": {
-                            "type": "array",
-                            "items": {
-                              "type": "string"
-                            }
-                          },
-                          "description": {
-                            "type": "string"
-                          },
-                          "tableColumnId": {
-                            "type": [
-                              "integer",
-                              "number"
-                            ]
-                          },
-                          "cachedContents": {
-                            "type": "object",
-                            "properties": {
-                              "non_null": {
-                                "type": "string"
-                              },
-                              "largest": {
-                                "type": "string"
-                              },
-                              "null": {
-                                "type": "string"
-                              },
-                              "top": {
-                                "type": "array",
-                                "items": {
-                                  "type": "object",
-                                  "properties": {
-                                    "item": {
-                                      "type": "string"
-                                    },
-                                    "count_1": {
-                                      "type": "string"
-                                    }
-                                  }
-                                }
-                              },
-                              "smallest": {
-                                "type": "string"
-                              },
-                              "count": {
-                                "type": "string"
-                              },
-                              "cardinality": {
-                                "type": "string"
-                              }
-                            }
-                          }
-                        }
-                      }
-                    },
-                    "grants": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "inherited": {
-                            "type": "boolean"
-                          },
-                          "type": {
-                            "type": "string"
-                          },
-                          "flags": {
-                            "type": "array",
-                            "items": {
-                              "type": "string"
-                            }
-                          }
-                        }
-                      }
-                    },
-                    "metadata": {
-                      "type": "object",
-                      "properties": {
-                        "custom_fields": {
-                          "type": "object",
-                          "properties": {
-                            "Common Core": {
-                              "type": "object",
-                              "properties": {
-                                "Contact Email": {
-                                  "type": "string"
-                                },
-                                "Contact Name": {
-                                  "type": "string"
-                                },
-                                "Program Code": {
-                                  "type": "string"
-                                },
-                                "Geographic Coverage": {
-                                  "type": "string"
-                                },
-                                "Publisher": {
-                                  "type": "string"
-                                },
-                                "Bureau Code": {
-                                  "type": "string"
-                                },
-                                "Public Access Level": {
-                                  "type": "string"
-                                }
-                              }
-                            }
-                          }
-                        },
-                        "rowLabel": {
-                          "type": "string"
-                        },
-                        "availableDisplayTypes": {
-                          "type": "array",
-                          "items": {
-                            "type": "string"
-                          }
-                        }
-                      }
-                    },
-                    "owner": {
-                      "type": "object",
-                      "properties": {
-                        "id": {
-                          "type": "string"
-                        },
-                        "displayName": {
-                          "type": "string"
-                        },
-                        "screenName": {
-                          "type": "string"
-                        },
-                        "type": {
-                          "type": "string"
-                        },
-                        "flags": {
-                          "type": "array",
-                          "items": {
-                            "type": "string"
-                          }
-                        }
-                      }
-                    },
-                    "query": {
-                      "type": "object"
-                    },
-                    "rights": {
-                      "type": "array",
-                      "items": {
-                        "type": "string"
-                      }
-                    },
-                    "tableAuthor": {
-                      "type": "object",
-                      "properties": {
-                        "id": {
-                          "type": "string"
-                        },
-                        "displayName": {
-                          "type": "string"
-                        },
-                        "screenName": {
-                          "type": "string"
-                        },
-                        "type": {
-                          "type": "string"
-                        },
-                        "flags": {
-                          "type": "array",
-                          "items": {
-                            "type": "string"
-                          }
-                        }
-                      }
-                    },
-                    "tags": {
-                      "type": "array",
-                      "items": {
-                        "type": "string"
-                      }
-                    },
-                    "flags": {
-                      "type": "array",
-                      "items": {
-                        "type": "string"
-                      }
-                    }
-                  }
-                }
-              }
+            "status": {
+              "const": "success"
             },
             "data": {
               "type": "array",
+              "description": "The rows, one object per row, keyed by the dataset's API field names. Which fields exist depends on the dataset.",
               "items": {
-                "type": "array",
-                "items": {
-                  "type": [
-                    "integer",
-                    "null",
-                    "number",
-                    "string"
-                  ]
+                "type": "object"
+              }
+            },
+            "metadata": {
+              "type": "object",
+              "properties": {
+                "source": {
+                  "type": "string"
+                },
+                "endpoint": {
+                  "type": "string"
+                },
+                "query": {
+                  "type": "object"
                 }
               }
             }
           },
           "required": [
-            "meta"
+            "status",
+            "data"
           ]
         },
         {
           "type": "object",
           "properties": {
+            "status": {
+              "const": "error"
+            },
             "error": {
               "type": "string"
             }
           },
           "required": [
+            "status",
             "error"
           ]
         }
@@ -1785,7 +1337,7 @@
   },
   {
     "name": "cdc_data_aggregate",
-    "description": "Run server-side SoQL aggregation on a CDC Data.CDC.gov (Socrata) dataset using the /resource/{dataset_id}.json endpoint, which (unlike cdc_data_get_dataset's legacy /api/views endpoint) honors $select/$group/$having/$query. Compute grouped statistics across the ENTIRE dataset server-side (counts/sum/avg per disease event, per state, per year) instead of downloading up to 50000 raw rows and aggregating client-side. Provide select_clause with an aggregate (e.g. 'event, count(*)') plus group_clause ('event'), OR provide a full soql_query (e.g. 'SELECT event, count(*) AS n GROUP BY event ORDER BY n DESC LIMIT 10'). Field names are the dataset's API field names (lowercase). Find dataset_id with cdc_data_search_datasets and inspect field names via cdc_data_get_dataset. No authentication required.",
+    "description": "Run server-side SoQL aggregation on a CDC Data.CDC.gov (Socrata) dataset using the /resource/{dataset_id}.json endpoint, which honors $select/$group/$having/$query. Compute grouped statistics across the ENTIRE dataset server-side (counts/sum/avg per disease event, per state, per year) instead of downloading up to 50000 raw rows and aggregating client-side. Provide select_clause with an aggregate (e.g. 'event, count(*)') plus group_clause ('event'), OR provide a full soql_query (e.g. 'SELECT event, count(*) AS n GROUP BY event ORDER BY n DESC LIMIT 10'). Field names are the dataset's API field names (lowercase). Find dataset_id with cdc_data_search_datasets and inspect field names via cdc_data_get_dataset. No authentication required.",
     "type": "CDCRESTTool",
     "parameter": {
       "type": "object",
