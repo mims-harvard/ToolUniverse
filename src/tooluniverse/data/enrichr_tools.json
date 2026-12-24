@@ -2,7 +2,7 @@
   {
     "type": "EnrichrTool",
     "name": "enrichr_gene_enrichment_analysis",
-    "description": "Perform gene enrichment analysis using Enrichr to find biological pathways, processes, and molecular functions associated with a list of genes. Returns connectivity paths between genes and enrichment terms. The connectivity graph is built from only the strongest enriched terms per library (metadata.terms_per_library_cap, default 5) to keep path enumeration tractable; Enrichr often returns many more significant terms than this, so metadata.enriched_terms_available reports how many terms each library actually had and metadata.terms_truncated flags when terms beyond the cap were dropped. This tool is for gene-to-pathway connectivity, not a complete enrichment table.",
+    "description": "Perform gene enrichment analysis using Enrichr to find biological pathways, processes, and molecular functions associated with a list of genes. Returns connectivity paths between genes and enrichment terms, up to 4 steps long (metadata.max_path_edges): two genes that share a term, or that are linked through one other gene. The connectivity graph is built from only the strongest enriched terms per library (metadata.terms_per_library_cap, default 5) to keep path enumeration tractable; Enrichr often returns many more significant terms than this, so metadata.enriched_terms_available reports how many terms each library actually had and metadata.terms_truncated flags when terms beyond the cap were dropped. This tool is for gene-to-pathway connectivity, not a complete enrichment table.",
     "parameter": {
       "type": "object",
       "properties": {

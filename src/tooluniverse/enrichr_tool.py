@@ -38,6 +38,15 @@ class EnrichrTool(BaseTool):
     # ~2 s, 5 genes ~8 s, 7 genes run for minutes and 9 exhaust memory (the tool used
     # to list() every path just to keep the best 20 or 5). Enumeration is capped; the
     # result says so (metadata.paths_truncated) when a cap was hit.
+    #
+    # The caps alone do not bound the work. They count paths found, and the search
+    # also walks every dead end: when a gene shares no enriched term with the target,
+    # or few of the walks reach it, it explores a factorial number of them without
+    # finding the next path. 4 genes took 29 s of CPU and 8 DNA-repair genes ran for
+    # over 3 minutes. MAX_PATH_EDGES bounds the walk itself: gene - term - gene - term
+    # - gene is the longest route that still says something about two genes, sharing a
+    # term or being linked through one other gene.
+    MAX_PATH_EDGES = 4
     MAX_PATHS_BETWEEN_GENES = 20000
     MAX_PATHS_PER_TERM = 2000
 
@@ -92,6 +101,7 @@ class EnrichrTool(BaseTool):
                 "libraries": list(libs),
                 "gene_count": len(genes) if genes else 0,
                 "paths_truncated": self._paths_truncated,
+                "max_path_edges": self.MAX_PATH_EDGES,
                 # The graph is built from at most MAX_TERMS_PER_LIBRARY enriched
                 # terms per library; enriched_terms_available is how many terms
                 # Enrichr actually returned for each one, so the caller can see
@@ -227,9 +237,11 @@ class EnrichrTool(BaseTool):
 
         return G
 
-    def _simple_paths(self, G, source, target, max_paths=None):
+    def _simple_paths(self, G, source, target, max_paths=None, max_edges=None):
         """Simple paths from source to target, at most ``max_paths`` of them."""
-        paths = nx.all_simple_paths(G, source=source, target=target)
+        paths = nx.all_simple_paths(
+            G, source=source, target=target, cutoff=max_edges or self.MAX_PATH_EDGES
+        )
         if max_paths is None:
             return list(paths)
         found = list(itertools.islice(paths, max_paths + 1))
@@ -273,7 +285,11 @@ class EnrichrTool(BaseTool):
         Returns
             list or None: List of tuples (path, weight) sorted by weight descending, or None if no paths.
         """
-        all_paths = self._simple_paths(G, gene, term, max_paths)
+        # Genes and terms alternate, so a route from a gene to a term has an odd number
+        # of edges; a fourth would only walk dead ends.
+        all_paths = self._simple_paths(
+            G, gene, term, max_paths, self.MAX_PATH_EDGES - 1
+        )
         path_weights = []
 
         for path in all_paths:
