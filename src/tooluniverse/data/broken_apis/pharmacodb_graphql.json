@@ -1,0 +1,24 @@
+{
+  "api_name": "PharmacoDB GraphQL API",
+  "base_url": "https://pharmacodb.ca/graphql",
+  "failure_mode": "POST to /graphql answers HTTP 404. Every GET path, including the site root, answers HTTP 200 with the same 3.9 kB page whose <title> is \"Under Maintenance\", served by Netlify.",
+  "root_cause": "The whole PharmacoDB site is behind a maintenance page, not just the API. Its text reads \"Maintenance in Progress ... We are performing scheduled maintenance and routine system enhancements ... expect to be back online shortly\". This is not a moved endpoint, a renamed path or a credential problem: /graphql, /api/graphql, /api/v1/datasets and www.pharmacodb.ca all serve that same page, so no path variant exists to find. Verified 2026-12-23.",
+  "confirmed_broken_date": "2026-12-23",
+  "last_retry_date": "2026-12-23",
+  "retry_count": 1,
+  "retry_after": "2027-01-15",
+  "retry_notes": "POST https://pharmacodb.ca/graphql with {\"query\":\"{ __typename }\"} and Content-Type: application/json. A JSON body naming __typename means the API is back. A 404 with the maintenance page still up means the outage continues; fetch https://pharmacodb.ca/ and read its <title> to tell the two apart. Because the notice says \"shortly\" and carries no date, this is worth retrying sooner than a retirement would be -- it is an outage, not an end of life.",
+  "workaround": "No replacement for PharmacoDB's own harmonised pharmacogenomic dose-response data; its value is the cross-dataset harmonisation. For cell-line identity and annotation from the same primary studies this repo ships DepMap_search_cell_lines and DepMap_get_cell_line, both run live on 2026-12-23 (MCF7 -> SIDM00148, Breast Carcinoma, pleural effusion metastasis). They do not reproduce dose-response curves. Note that DepMap_get_gene_dependencies is NOT a usable fallback right now: it pages Sanger's cell-model-passports gene list in 1000-row pages and the upstream answers HTTP 500 at page 41, so it is named here only to say it was tried.",
+  "investigation_notes": "Handed over on 2026-12-23 as one of five failing services. Probed by composing the tool's own URL rather than a typed one. The 404 on POST next to 200 on GET is what a single-page maintenance shell looks like: the host answers everything with the shell for GET and has no route for POST. Reading the shell's title is what distinguished a maintenance window from a dead endpoint -- a path sweep alone would have produced five 200s and no conclusion.",
+  "tool_file": "src/tooluniverse/pharmacodb_tool.py",
+  "affected_tools": [
+    "PharmacoDB_search",
+    "PharmacoDB_list_datasets",
+    "PharmacoDB_get_cell_line",
+    "PharmacoDB_get_compound",
+    "PharmacoDB_get_experiments",
+    "PharmacoDB_get_biomarker_assoc",
+    "PharmacoDB_get_drug_targets",
+    "PharmacoDB_get_molecular_profiling"
+  ]
+}
