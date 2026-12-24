@@ -7,6 +7,8 @@ its 64-bit hash, so its text is not stored.
 
 from array import array
 from bisect import bisect_left
+from itertools import compress, islice
+from operator import ne
 from typing import List, Mapping, Tuple
 
 
@@ -35,16 +37,16 @@ class TermPostings:
         order = sorted(range(len(hashes)), key=hashes.__getitem__)
         self._documents = array("I", map(self._documents.__getitem__, order))
         self._counts = array("I", map(self._counts.__getitem__, order))
-        terms, starts = array("q"), array("I")
-        last = None
-        for position, entry in enumerate(order):
-            value = hashes[entry]
-            if value != last:
-                terms.append(value)
-                starts.append(position)
-                last = value
-        starts.append(len(order))
-        self._terms, self._starts = terms, starts
+        hashes = array("q", map(hashes.__getitem__, order))
+        starts = array("I", [0])
+        # Where the hash differs from the one before it.
+        starts.extend(
+            compress(range(1, len(hashes)), map(ne, hashes, islice(hashes, 1, None)))
+        )
+        self._terms = array("q", map(hashes.__getitem__, starts)) if hashes else hashes
+        if hashes:
+            starts.append(len(hashes))
+        self._starts = starts
         self._hashes = array("q")
         return self
 

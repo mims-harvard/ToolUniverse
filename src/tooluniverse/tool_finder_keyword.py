@@ -12,7 +12,7 @@ import re
 import threading
 import math
 from collections import Counter, defaultdict
-from typing import Dict, List
+from typing import Dict, List, Optional
 from ._term_postings import TermPostings
 from .base_tool import BaseTool
 from .tool_registry import register_tool
@@ -192,12 +192,16 @@ class ToolFinderKeyword(BaseTool):
             0  # average raw token count, used for BM25 normalization
         )
 
-    def _tokenize_and_normalize(self, text: str) -> List[str]:
+    def _tokenize_and_normalize(
+        self, text: str, stems: Optional[Dict[str, str]] = None
+    ) -> List[str]:
         """
         Tokenize text and apply normalization including stop word removal and stemming.
 
         Args:
             text (str): Input text to tokenize
+            stems (dict, optional): Stems found so far, for a caller with many
+                texts that share most of their words
 
         Returns
             List[str]: List of processed tokens
@@ -225,7 +229,10 @@ class ToolFinderKeyword(BaseTool):
         # Apply basic stemming
         stemmed_tokens = []
         for token in tokens:
-            stemmed = self._apply_stemming(token)
+            if stems is None:
+                stemmed = self._apply_stemming(token)
+            elif (stemmed := stems.get(token)) is None:
+                stemmed = stems[token] = self._apply_stemming(token)
             if (
                 len(stemmed) >= 2
             ):  # Keep tokens of 2+ chars (allows acronyms like IL, CD)
@@ -345,6 +352,7 @@ class ToolFinderKeyword(BaseTool):
         # term index never stored, so those words get their own postings.
         self._name_word_postings = defaultdict(list)
         self._total_documents = 0
+        stems: Dict[str, str] = {}
 
         for tool in tools:
             tool_name = tool.get("name", "")
@@ -364,7 +372,7 @@ class ToolFinderKeyword(BaseTool):
             )
 
             # Tokenize and extract phrases
-            tokens = self._tokenize_and_normalize(searchable_text)
+            tokens = self._tokenize_and_normalize(searchable_text, stems)
             phrases = self._extract_phrases(tokens)
 
             self._tool_index[tool_name] = {
