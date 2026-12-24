@@ -1,7 +1,7 @@
 """
 ESMAtlas_get_sequence
 
-UNAVAILABLE (checked 2026-12-23): api.esmatlas.com answers every request with HTTP 410 Gone. The ...
+Get the amino-acid sequence of an ESM Protein Atlas protein identified by UniProt accession, Atla...
 """
 
 from typing import Any, Optional, Callable
@@ -9,19 +9,25 @@ from ._shared_client import get_shared_client
 
 
 def ESMAtlas_get_sequence(
-    mgnify_id: str,
+    mgnify_id: Optional[str] = None,
+    uniprot_id: Optional[str] = None,
+    protein_hash: Optional[str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    UNAVAILABLE (checked 2026-12-23): api.esmatlas.com answers every request with HTTP 410 Gone. The ...
+    Get the amino-acid sequence of an ESM Protein Atlas protein identified by UniProt accession, Atla...
 
     Parameters
     ----------
     mgnify_id : str
-        MGnify protein identifier, e.g. 'MGYP000911143359'.
+        MGnify protein accession, MGYP followed by exactly twelve digits, e.g. 'MGYP0...
+    uniprot_id : str
+        UniProtKB accession or entry name, e.g. 'P69905' or 'P53_HUMAN'. Resolved to ...
+    protein_hash : str
+        The Atlas protein_hash directly: 32 lowercase hex characters, the MD5 of the ...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -36,7 +42,15 @@ def ESMAtlas_get_sequence(
     # Handle mutable defaults to avoid B006 linting error
 
     # Strip None values so optional parameters don't trigger schema validation errors
-    _args = {k: v for k, v in {"mgnify_id": mgnify_id}.items() if v is not None}
+    _args = {
+        k: v
+        for k, v in {
+            "mgnify_id": mgnify_id,
+            "uniprot_id": uniprot_id,
+            "protein_hash": protein_hash,
+        }.items()
+        if v is not None
+    }
     return get_shared_client().run_one_function(
         {
             "name": "ESMAtlas_get_sequence",

@@ -1,7 +1,7 @@
 """
 ESMAtlas_get_structure
 
-UNAVAILABLE (checked 2026-12-23): api.esmatlas.com answers every request with HTTP 410 Gone. The ...
+Fetch an ESMFold-predicted 3D structure from the ESM Protein Atlas (the successor to the ESM Meta...
 """
 
 from typing import Any, Optional, Callable
@@ -9,7 +9,10 @@ from ._shared_client import get_shared_client
 
 
 def ESMAtlas_get_structure(
-    mgnify_id: str,
+    mgnify_id: Optional[str] = None,
+    uniprot_id: Optional[str] = None,
+    sequence: Optional[str] = None,
+    protein_hash: Optional[str] = None,
     format: Optional[str] = "pdb",
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
@@ -17,12 +20,18 @@ def ESMAtlas_get_structure(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    UNAVAILABLE (checked 2026-12-23): api.esmatlas.com answers every request with HTTP 410 Gone. The ...
+    Fetch an ESMFold-predicted 3D structure from the ESM Protein Atlas (the successor to the ESM Meta...
 
     Parameters
     ----------
     mgnify_id : str
-        MGnify protein identifier, e.g. 'MGYP000911143359'.
+        MGnify protein accession, MGYP followed by exactly twelve digits, e.g. 'MGYP0...
+    uniprot_id : str
+        UniProtKB accession or entry name, e.g. 'P69905' or 'P53_HUMAN'. Resolved to ...
+    sequence : str
+        The amino-acid sequence itself (FASTA header allowed). The Atlas identifies a...
+    protein_hash : str
+        The Atlas protein_hash directly: 32 lowercase hex characters, the MD5 of the ...
     format : str
         Structure format: 'pdb' (default) or 'mmcif'.
     stream_callback : Callable, optional
@@ -41,7 +50,13 @@ def ESMAtlas_get_structure(
     # Strip None values so optional parameters don't trigger schema validation errors
     _args = {
         k: v
-        for k, v in {"mgnify_id": mgnify_id, "format": format}.items()
+        for k, v in {
+            "mgnify_id": mgnify_id,
+            "uniprot_id": uniprot_id,
+            "sequence": sequence,
+            "protein_hash": protein_hash,
+            "format": format,
+        }.items()
         if v is not None
     }
     return get_shared_client().run_one_function(

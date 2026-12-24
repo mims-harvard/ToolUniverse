@@ -2,21 +2,47 @@
   {
     "name": "ESMAtlas_get_structure",
     "type": "ESMAtlasTool",
-    "description": "UNAVAILABLE (checked 2026-12-23): api.esmatlas.com answers every request with HTTP 410 Gone. The ESM Metagenomic Atlas moved to biohub.ai, which needs a Biohub API key that this tool does not support. Original description: Fetch an ESMFold-predicted 3D structure from the ESM Metagenomic Atlas (over 600M metagenomic protein structures) by its MGnify protein ID (e.g. 'MGYP000911143359'). Returns the coordinates as PDB (default) or mmCIF text. Use this for MGnify/metagenomic proteins that have no experimental structure or UniProt/AlphaFold entry. For folding an arbitrary sequence of your own use ESMFold_predict_structure; to search the Atlas by structure use the Foldseek tools.",
+    "description": "Fetch an ESMFold-predicted 3D structure from the ESM Protein Atlas (the successor to the ESM Metagenomic Atlas) for a protein identified by UniProt accession, amino-acid sequence, Atlas protein_hash, or MGnify MGYP accession. Returns PDB text, with per-residue pLDDT on a 0-1 scale in the B-factor column. The first three identifiers are served by the public API and need no key; only mgnify_id needs ESM_API_KEY, because MGYP accessions are served solely by the legacy route. mmCIF is available on the MGYP route only. Use this for proteins with no experimental structure; for folding a sequence that is not in the Atlas use ESMFold_predict_structure, and to search the Atlas by structure use the Foldseek tools.",
     "parameter": {
       "type": "object",
       "properties": {
         "mgnify_id": {
-          "type": "string",
-          "description": "MGnify protein identifier, e.g. 'MGYP000911143359'."
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "MGnify protein accession, MGYP followed by exactly twelve digits, e.g. 'MGYP000911143359'. This is the only identifier that needs a key: it is served by the legacy ESM Atlas route, which requires ESM_API_KEY (https://biohub.ai/api-access/api-keys) and covers only the older MGnify release the original Atlas was built from. The other three identifiers need no key."
+        },
+        "uniprot_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "UniProtKB accession or entry name, e.g. 'P69905' or 'P53_HUMAN'. Resolved to the Atlas protein by the public API; no key needed. Other namespaces (UniParc, MGnify, IMG) are rejected."
+        },
+        "sequence": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The amino-acid sequence itself (FASTA header allowed). The Atlas identifies a protein by the MD5 of its sequence, which is computed locally, so this costs no extra request and needs no key. The sequence must match an Atlas entry exactly; a sequence that is not in the Atlas is reported as not found rather than folded."
+        },
+        "protein_hash": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The Atlas protein_hash directly: 32 lowercase hex characters, the MD5 of the amino-acid sequence. No key needed."
         },
         "format": {
-          "type": ["string", "null"],
+          "type": [
+            "string",
+            "null"
+          ],
           "description": "Structure format: 'pdb' (default) or 'mmcif'.",
           "default": "pdb"
         }
-      },
-      "required": ["mgnify_id"]
+      }
     },
     "fields": {
       "operation": "get_structure"
@@ -26,45 +52,129 @@
         {
           "type": "object",
           "properties": {
-            "status": {"const": "success"},
-            "mgnify_id": {"type": "string"},
-            "format": {"type": "string"},
-            "structure": {"type": "string"}
+            "status": {
+              "const": "success"
+            },
+            "mgnify_id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "format": {
+              "type": "string"
+            },
+            "structure": {
+              "type": "string"
+            },
+            "source_api": {
+              "type": "string",
+              "description": "Which route answered: the public Atlas API (no key) or the legacy MGnify fetch (needs ESM_API_KEY)."
+            },
+            "protein_hash": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "resolved_from": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "accession": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "source": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "folded_on_demand": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            }
           },
-          "required": ["status", "structure"]
+          "required": [
+            "status",
+            "structure"
+          ]
         },
         {
           "type": "object",
           "properties": {
-            "status": {"const": "error"},
-            "error": {"type": "string"}
+            "status": {
+              "const": "error"
+            },
+            "error": {
+              "type": "string"
+            }
           },
-          "required": ["status", "error"]
+          "required": [
+            "status",
+            "error"
+          ]
         }
       ]
     },
     "test_examples": [
-      {"mgnify_id": "MGYP000911143359", "format": "pdb"}
+      {
+        "uniprot_id": "P69905",
+        "format": "pdb"
+      }
     ]
   },
   {
     "name": "ESMAtlas_get_confidence",
     "type": "ESMAtlasTool",
-    "description": "UNAVAILABLE (checked 2026-12-23): api.esmatlas.com answers every request with HTTP 410 Gone. The ESM Metagenomic Atlas moved to biohub.ai, which needs a Biohub API key that this tool does not support. Original description: Get the per-residue confidence of an ESM Metagenomic Atlas prediction by MGnify protein ID (e.g. 'MGYP000911143359'). Returns the per-residue pLDDT array, the mean pLDDT, and the global pTM score. The predicted aligned error (PAE) matrix is large and omitted by default; set include_pae to true to include it. Pair with ESMAtlas_get_structure for the coordinates.",
+    "description": "Get the per-residue confidence of an ESM Protein Atlas prediction for a protein identified by UniProt accession, amino-acid sequence, Atlas protein_hash, or MGnify MGYP accession. Returns the per-residue pLDDT array on a 0-1 scale, the mean pLDDT, and the global pTM. The predicted aligned error (PAE) matrix is no longer served for a stored prediction by either route, so include_pae now returns an error saying so rather than a silently absent field. pTM is carried by the public route only; an MGYP lookup reads pLDDT out of the structure's B-factor column and reports pTM as null. Only mgnify_id needs ESM_API_KEY. Pair with ESMAtlas_get_structure for the coordinates.",
     "parameter": {
       "type": "object",
       "properties": {
         "mgnify_id": {
-          "type": "string",
-          "description": "MGnify protein identifier, e.g. 'MGYP000911143359'."
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "MGnify protein accession, MGYP followed by exactly twelve digits, e.g. 'MGYP000911143359'. This is the only identifier that needs a key: it is served by the legacy ESM Atlas route, which requires ESM_API_KEY (https://biohub.ai/api-access/api-keys) and covers only the older MGnify release the original Atlas was built from. The other three identifiers need no key."
+        },
+        "uniprot_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "UniProtKB accession or entry name, e.g. 'P69905' or 'P53_HUMAN'. Resolved to the Atlas protein by the public API; no key needed. Other namespaces (UniParc, MGnify, IMG) are rejected."
+        },
+        "sequence": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The amino-acid sequence itself (FASTA header allowed). The Atlas identifies a protein by the MD5 of its sequence, which is computed locally, so this costs no extra request and needs no key. The sequence must match an Atlas entry exactly; a sequence that is not in the Atlas is reported as not found rather than folded."
+        },
+        "protein_hash": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The Atlas protein_hash directly: 32 lowercase hex characters, the MD5 of the amino-acid sequence. No key needed."
         },
         "include_pae": {
-          "type": ["boolean", "null"],
+          "type": [
+            "boolean",
+            "null"
+          ],
           "description": "Include the full predicted aligned error (PAE) matrix (large). Default false.",
           "default": false
         }
-      },
-      "required": ["mgnify_id"]
+      }
     },
     "fields": {
       "operation": "get_confidence"
@@ -74,38 +184,74 @@
         {
           "type": "object",
           "properties": {
-            "status": {"const": "success"},
-            "data": {"type": "object"}
+            "status": {
+              "const": "success"
+            },
+            "data": {
+              "type": "object"
+            },
+            "source_api": {
+              "type": "string",
+              "description": "Which route answered: the public Atlas API (no key) or the legacy MGnify fetch (needs ESM_API_KEY)."
+            }
           },
-          "required": ["status", "data"]
+          "required": [
+            "status",
+            "data"
+          ]
         },
         {
           "type": "object",
           "properties": {
-            "status": {"const": "error"},
-            "error": {"type": "string"}
+            "status": {
+              "const": "error"
+            },
+            "error": {
+              "type": "string"
+            }
           },
-          "required": ["status", "error"]
+          "required": [
+            "status",
+            "error"
+          ]
         }
       ]
     },
     "test_examples": [
-      {"mgnify_id": "MGYP000911143359"}
+      {
+        "uniprot_id": "P69905"
+      }
     ]
   },
   {
     "name": "ESMAtlas_get_sequence",
     "type": "ESMAtlasTool",
-    "description": "UNAVAILABLE (checked 2026-12-23): api.esmatlas.com answers every request with HTTP 410 Gone. The ESM Metagenomic Atlas moved to biohub.ai, which needs a Biohub API key that this tool does not support. Original description: Get the amino-acid sequence of an ESM Metagenomic Atlas / MGnify protein by its MGnify protein ID (e.g. 'MGYP000911143359'). Returns the sequence string and its length. Useful to recover the sequence behind an Atlas structure hit (e.g. from a Foldseek search against the ESM Atlas database).",
+    "description": "Get the amino-acid sequence of an ESM Protein Atlas protein identified by UniProt accession, Atlas protein_hash, or MGnify MGYP accession. Also returns the Atlas accession and source database. Only mgnify_id needs ESM_API_KEY; on that route the sequence is read from the residue names of the predicted structure, which is all the legacy route serves.",
     "parameter": {
       "type": "object",
       "properties": {
         "mgnify_id": {
-          "type": "string",
-          "description": "MGnify protein identifier, e.g. 'MGYP000911143359'."
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "MGnify protein accession, MGYP followed by exactly twelve digits, e.g. 'MGYP000911143359'. This is the only identifier that needs a key: it is served by the legacy ESM Atlas route, which requires ESM_API_KEY (https://biohub.ai/api-access/api-keys) and covers only the older MGnify release the original Atlas was built from. The other three identifiers need no key."
+        },
+        "uniprot_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "UniProtKB accession or entry name, e.g. 'P69905' or 'P53_HUMAN'. Resolved to the Atlas protein by the public API; no key needed. Other namespaces (UniParc, MGnify, IMG) are rejected."
+        },
+        "protein_hash": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The Atlas protein_hash directly: 32 lowercase hex characters, the MD5 of the amino-acid sequence. No key needed."
         }
-      },
-      "required": ["mgnify_id"]
+      }
     },
     "fields": {
       "operation": "get_sequence"
@@ -115,25 +261,79 @@
         {
           "type": "object",
           "properties": {
-            "status": {"const": "success"},
-            "mgnify_id": {"type": "string"},
-            "sequence": {"type": ["string", "null"]},
-            "length": {"type": "integer"}
+            "status": {
+              "const": "success"
+            },
+            "mgnify_id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "sequence": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "length": {
+              "type": "integer"
+            },
+            "source_api": {
+              "type": "string",
+              "description": "Which route answered: the public Atlas API (no key) or the legacy MGnify fetch (needs ESM_API_KEY)."
+            },
+            "protein_hash": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "resolved_from": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "accession": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "source": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
           },
-          "required": ["status", "sequence"]
+          "required": [
+            "status",
+            "sequence"
+          ]
         },
         {
           "type": "object",
           "properties": {
-            "status": {"const": "error"},
-            "error": {"type": "string"}
+            "status": {
+              "const": "error"
+            },
+            "error": {
+              "type": "string"
+            }
           },
-          "required": ["status", "error"]
+          "required": [
+            "status",
+            "error"
+          ]
         }
       ]
     },
     "test_examples": [
-      {"mgnify_id": "MGYP000911143359"}
+      {
+        "uniprot_id": "P69905"
+      }
     ]
   }
 ]

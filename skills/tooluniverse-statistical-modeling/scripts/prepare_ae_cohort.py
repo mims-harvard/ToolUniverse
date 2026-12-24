@@ -54,6 +54,31 @@ def _filter_subgroup(df: pd.DataFrame, subgroup: str) -> pd.DataFrame:
     return df
 
 
+# CDISC SDTM controlled terminology for AESEV, in order.
+_AESEV_GRADES = {"MILD": 1, "MODERATE": 2, "SEVERE": 3}
+
+
+def _aesev_grades(series: pd.Series) -> pd.Series:
+    """Return AESEV as ordered numbers, accepting SDTM text or numeric grades.
+
+    ``max`` over the SDTM terms compares strings, and the later ``int`` cast
+    then fails on "SEVERE", so a standard SDTM AE file never got through.
+    """
+    present = series.notna()
+    numeric = pd.to_numeric(series, errors="coerce")
+    if numeric[present].notna().all():
+        return numeric
+    text = series.astype("string").str.strip().str.upper()
+    graded = text.map(_AESEV_GRADES).astype("float64")
+    unknown = sorted(set(text[present & graded.isna()]))
+    if unknown:
+        raise ValueError(
+            f"AESEV values {unknown} are not numeric grades or one of "
+            f"{list(_AESEV_GRADES)}"
+        )
+    return graded
+
+
 def prepare_cohort(dm_path: str, ae_path: str, subgroup: str = "") -> pd.DataFrame:
     """Prepare AE severity cohort with correct convention."""
     # Try latin1 encoding (common for clinical trial exports)
@@ -72,6 +97,7 @@ def prepare_cohort(dm_path: str, ae_path: str, subgroup: str = "") -> pd.DataFra
             continue
 
     # Max AESEV per subject across ALL AE records (no AEPT filtering)
+    ae["AESEV"] = _aesev_grades(ae["AESEV"])
     sev = ae.groupby("USUBJID")["AESEV"].max().reset_index()
     df = dm.merge(sev, on="USUBJID", how="inner").dropna(subset=["AESEV"])
     df["AESEV"] = df["AESEV"].astype(int)

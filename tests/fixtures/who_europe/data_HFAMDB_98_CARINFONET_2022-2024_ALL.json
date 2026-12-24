@@ -1,0 +1,176 @@
+{
+ "code": "HFAMDB_98",
+ "short_name": "Deaths(#), All causes",
+ "full_name": "All causes, number of deaths, by sex",
+ "data_updated_on": "2026-10-23T15:29:14.14",
+ "metadata": [
+  {
+   "code": "UNIT_TYPE",
+   "value": {
+    "code": "NUM_DTH",
+    "label": "number of deaths"
+   }
+  }
+ ],
+ "data_sets": [
+  {
+   "code": "HFAMDB",
+   "full_name": "European mortality database (MDB)"
+  }
+ ],
+ "data": [
+  {
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "KAZ",
+    "COUNTRY_GRP": "",
+    "SEX": "ALL",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2022"
+   },
+   "value": {
+    "display": "133523",
+    "numeric": 133523.0
+   }
+  },
+  {
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "KAZ",
+    "COUNTRY_GRP": "",
+    "SEX": "ALL",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2023"
+   },
+   "value": {
+    "display": "136682",
+    "numeric": 136682.0
+   }
+  },
+  {
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "KAZ",
+    "COUNTRY_GRP": "",
+    "SEX": "ALL",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2024"
+   },
+   "value": {
+    "display": "132916",
+    "numeric": 132916.0
+   }
+  },
+  {
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "KGZ",
+    "COUNTRY_GRP": "",
+    "SEX": "ALL",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2022"
+   },
+   "value": {
+    "display": "31396",
+    "numeric": 31396.0
+   }
+  },
+  {
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "KGZ",
+    "COUNTRY_GRP": "",
+    "SEX": "ALL",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2023"
+   },
+   "value": {
+    "display": "31499",
+    "numeric": 31499.0
+   }
+  },
+  {
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "TJK",
+    "COUNTRY_GRP": "",
+    "SEX": "ALL",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2022"
+   },
+   "value": {
+    "display": "31172",
+    "numeric": 31172.0
+   }
+  },
+  {
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "UZB",
+    "COUNTRY_GRP": "",
+    "SEX": "ALL",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2022"
+   },
+   "value": {
+    "display": "188126",
+    "numeric": 188126.0
+   }
+  },
+  {
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "UZB",
+    "COUNTRY_GRP": "",
+    "SEX": "ALL",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2023"
+   },
+   "value": {
+    "display": "188785",
+    "numeric": 188785.0
+   }
+  },
+  {
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "UZB",
+    "COUNTRY_GRP": "",
+    "SEX": "ALL",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2024"
+   },
+   "value": {
+    "display": "174413",
+    "numeric": 174413.0
+   }
+  }
+ ]
+}

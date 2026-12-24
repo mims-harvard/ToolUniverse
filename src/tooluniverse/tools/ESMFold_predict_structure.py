@@ -1,7 +1,7 @@
 """
 ESMFold_predict_structure
 
-UNAVAILABLE (checked 2026-12-23): api.esmatlas.com answers every request with HTTP 410 Gone. ESMF...
+Get an ESMFold predicted 3D structure for an amino acid sequence. Returns the PDB coordinate text...
 """
 
 from typing import Any, Optional, Callable
@@ -16,7 +16,7 @@ def ESMFold_predict_structure(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    UNAVAILABLE (checked 2026-12-23): api.esmatlas.com answers every request with HTTP 410 Gone. ESMF...
+    Get an ESMFold predicted 3D structure for an amino acid sequence. Returns the PDB coordinate text...
 
     Parameters
     ----------
