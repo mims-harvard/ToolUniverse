@@ -470,8 +470,13 @@ class SurvivalTool(BaseTool):
                 }
         else:
             chi2_stat = (O1_total - E1_total) ** 2 / var_total
-            # The chi-square distribution with one degree of freedom.
-            p_value = 1 - math.erf(math.sqrt(chi2_stat / 2))
+            # The chi-square distribution with one degree of freedom. erfc is
+            # the complement computed directly: 1 - erf(x) cancels to exactly
+            # 0.0 from a chi2 near 75 upward, where the p-value is small but
+            # not zero (chi2=100 is 1.5e-23), and a p-value of 0.0 has no
+            # logarithm. erfc matches scipy.stats.chi2.sf to 6e-14 relative
+            # all the way down to 1e-306.
+            p_value = math.erfc(math.sqrt(chi2_stat / 2))
 
         # n_events_in_statistic counts only events that contributed to the chi2.
         # Events at time points where n=n1+n2 < 2 are excluded by the loop guard
