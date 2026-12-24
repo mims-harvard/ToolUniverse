@@ -9,6 +9,7 @@ References: Kaplan & Meier (1958), Mantel (1966), Cox (1972).
 """
 
 import math
+from importlib.util import find_spec
 from typing import Dict, Any, List
 from .base_tool import BaseTool
 from .extras import install_hint
@@ -21,12 +22,9 @@ try:
 except ImportError:
     HAS_NUMPY = False
 
-try:
-    from scipy import stats
-
-    HAS_SCIPY = True
-except ImportError:
-    HAS_SCIPY = False
+# Imported by the calculations that need it: loading scipy.stats takes longer than most
+# calculations here.
+HAS_SCIPY = find_spec("scipy") is not None
 
 
 @register_tool("SurvivalTool")
@@ -371,11 +369,6 @@ class SurvivalTool(BaseTool):
         durations_a, events_a: Group A survival data
         durations_b, events_b: Group B survival data
         """
-        if not HAS_SCIPY:
-            return {
-                "status": "error",
-                "error": f"scipy is required for the log-rank test. {install_hint('stats', 'scipy')}",
-            }
 
         for field in ("durations_a", "events_a", "durations_b", "events_b"):
             if not arguments.get(field):
@@ -477,7 +470,8 @@ class SurvivalTool(BaseTool):
                 }
         else:
             chi2_stat = (O1_total - E1_total) ** 2 / var_total
-            p_value = 1 - stats.chi2.cdf(chi2_stat, df=1)
+            # The chi-square distribution with one degree of freedom.
+            p_value = 1 - math.erf(math.sqrt(chi2_stat / 2))
 
         # n_events_in_statistic counts only events that contributed to the chi2.
         # Events at time points where n=n1+n2 < 2 are excluded by the loop guard
@@ -693,6 +687,7 @@ class SurvivalTool(BaseTool):
             return -log_lik  # minimize negative log-likelihood
 
         from scipy.optimize import minimize
+        from scipy.special import ndtr
 
         result = minimize(
             partial_log_likelihood,
@@ -733,7 +728,7 @@ class SurvivalTool(BaseTool):
         # (should not occur after the zero-variance check above, but be safe).
         with np.errstate(invalid="ignore", divide="ignore"):
             z_scores = beta_original / (se / X_std)
-        p_values = 2 * (1 - stats.norm.cdf(np.abs(z_scores)))
+        p_values = 2 * (1 - ndtr(np.abs(z_scores)))
         # hazard_ratios computed per-covariate below (with overflow guard)
 
         coef_results = []
