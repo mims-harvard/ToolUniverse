@@ -11,7 +11,11 @@ RECORD = {
     "Record": {
         "RecordTitle": "Terfenadine",
         "Reference": [
-            {"ReferenceNumber": 1, "SourceName": "HSDB", "URL": "https://example.org/hsdb"},
+            {
+                "ReferenceNumber": 1,
+                "SourceName": "HSDB",
+                "URL": "https://example.org/hsdb",
+            },
             {"ReferenceNumber": 2, "SourceName": "DrugBank"},
         ],
         "Section": [
@@ -24,11 +28,26 @@ RECORD = {
                             {
                                 "TOCHeading": "Melting Point",
                                 "Information": [
-                                    {"ReferenceNumber": 2, "Value": {"Number": [147], "Unit": "°C"}},
-                                    {"ReferenceNumber": 1, "Value": {"StringWithMarkup": [{"String": "146.5-148.5 °C"}]}},
+                                    {
+                                        "ReferenceNumber": 2,
+                                        "Value": {"Number": [147], "Unit": "°C"},
+                                    },
+                                    {
+                                        "ReferenceNumber": 1,
+                                        "Value": {
+                                            "StringWithMarkup": [
+                                                {"String": "146.5-148.5 °C"}
+                                            ]
+                                        },
+                                    },
                                 ],
                             },
-                            {"TOCHeading": "LogP", "Information": [{"ReferenceNumber": 1, "Value": {"Number": [7.1]}}]},
+                            {
+                                "TOCHeading": "LogP",
+                                "Information": [
+                                    {"ReferenceNumber": 1, "Value": {"Number": [7.1]}}
+                                ],
+                            },
                         ],
                     }
                 ],
@@ -38,12 +57,16 @@ RECORD = {
 }
 
 
-def _run(arguments, status=200):
+def _run(arguments, status=200, body=None):
     response = MagicMock(status_code=status)
-    response.json.return_value = RECORD
+    response.json.return_value = RECORD if body is None else body
     if status != 200:
-        response.raise_for_status.side_effect = requests.exceptions.HTTPError(response=response)
-    tool = PubChemToxTool({"name": "x", "fields": {"endpoint": "experimental_properties"}})
+        response.raise_for_status.side_effect = requests.exceptions.HTTPError(
+            response=response
+        )
+    tool = PubChemToxTool(
+        {"name": "x", "fields": {"endpoint": "experimental_properties"}}
+    )
     with patch("tooluniverse.pubchem_tox_tool.requests.get", return_value=response):
         return tool.run(arguments)
 
@@ -51,7 +74,10 @@ def _run(arguments, status=200):
 @pytest.mark.unit
 def test_every_statement_has_its_property_unit_and_source():
     data = _run({"cid": 5405})["data"]
-    assert [(r["property"], r["value"], r["unit"], r["source_name"]) for r in data["experimental_properties"]] == [
+    assert [
+        (r["property"], r["value"], r["unit"], r["source_name"])
+        for r in data["experimental_properties"]
+    ] == [
         ("Melting Point", "147", "°C", "DrugBank"),
         ("Melting Point", "146.5-148.5 °C", None, "HSDB"),
         ("LogP", "7.1", None, "HSDB"),
@@ -80,6 +106,34 @@ def test_paging():
     assert answer["metadata"]["next_offset"] == 2
 
 
+NO_RECORD = {"Fault": {"Code": "PUGVIEW.NotFound", "Message": "No record found"}}
+NO_DATA = {"Fault": {"Code": "PUGVIEW.NotFound", "Message": "No data found"}}
+
+
 @pytest.mark.unit
 def test_a_compound_without_any_is_not_called_a_toxicity_failure():
-    assert _run({"cid": 1}, status=404)["error"] == "PubChem lists no experimental properties for: 1."
+    error = _run({"cid": 1}, status=404, body=NO_DATA)["error"]
+    assert "lists no experimental properties" in error
+    assert "toxicity" not in error
+
+
+@pytest.mark.unit
+def test_an_identifier_pubchem_has_no_record_of_is_not_an_empty_section():
+    """PUG View says which of the two a 404 is; both were reported as the second.
+
+    Live, CID 999999999 answers "No record found" and CID 160000000, a real
+    record titled Schembl31200544, answers "No data found" for a heading it
+    does not carry. Collapsing them told a caller who mistyped an identifier
+    that the compound holds no such data.
+    """
+    error = _run({"cid": 999999999}, status=404, body=NO_RECORD)["error"]
+    assert "no compound record" in error
+    assert "999999999" in error
+    assert "lists no experimental properties" not in error
+
+
+@pytest.mark.unit
+def test_a_record_that_carries_nothing_under_the_heading_says_so():
+    error = _run({"cid": 160000000}, status=404, body=NO_DATA)["error"]
+    assert "holds a record" in error
+    assert "The compound exists" in error

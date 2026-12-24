@@ -63,16 +63,7 @@ class PubChemToxTool(BaseTool):
         except requests.exceptions.HTTPError as e:
             code = e.response.status_code if e.response is not None else "unknown"
             if code == 404:
-                cid = arguments.get("cid") or arguments.get("compound_name", "")
-                if self.endpoint == "experimental_properties":
-                    return {
-                        "status": "error",
-                        "error": f"PubChem lists no experimental properties for: {cid}.",
-                    }
-                return {
-                    "status": "error",
-                    "error": f"No toxicity data found in PubChem for: {cid}. This heading may not exist for this compound.",
-                }
+                return self._nothing_came_back(arguments, e.response)
             return {"status": "error", "error": f"PubChem API HTTP error: {code}"}
         except ValueError as e:
             return {"status": "error", "error": str(e)}
@@ -81,6 +72,46 @@ class PubChemToxTool(BaseTool):
                 "status": "error",
                 "error": f"Unexpected error querying PubChem: {str(e)}",
             }
+
+    def _nothing_came_back(self, arguments: Dict[str, Any], response) -> Dict[str, Any]:
+        """A 404 from PUG View, read for which of two things it means.
+
+        PUG View says which: a compound identifier it has no record of at all
+        answers "No record found", while a compound it holds that carries
+        nothing under the heading asked for answers "No data found". CID
+        999999999 gives the first and CID 160000000, a real record titled
+        Schembl31200544, gives the second. Reporting both as an absent heading
+        told a caller who mistyped an identifier that the compound lacks the
+        data, so the two are kept apart.
+        """
+        asked = arguments.get("cid") or arguments.get("compound_name", "")
+        message = ""
+        try:
+            message = str((response.json().get("Fault") or {}).get("Message", ""))
+        except Exception:
+            message = ""
+        if "no record" in message.lower():
+            return {
+                "status": "error",
+                "error": (
+                    f"PubChem has no compound record for: {asked}. Nothing is "
+                    "said here about what such a compound would contain; check "
+                    "the identifier."
+                ),
+            }
+        what = (
+            "experimental properties"
+            if self.endpoint == "experimental_properties"
+            else "toxicity data"
+        )
+        return {
+            "status": "error",
+            "error": (
+                f"PubChem holds a record for {asked} but lists no {what} under "
+                "this heading. The compound exists; this section of its record "
+                "is empty."
+            ),
+        }
 
     def _query(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Route to appropriate endpoint."""
