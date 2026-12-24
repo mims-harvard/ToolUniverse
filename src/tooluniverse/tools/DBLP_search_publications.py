@@ -1,7 +1,7 @@
 """
 DBLP_search_publications
 
-Search DBLP publications with offset pagination while preserving the historical list return type....
+NOTE (checked 2026-12-22): dblp.org answered programs with a browser check instead of data, so th...
 """
 
 from typing import Any, Optional, Callable
@@ -18,7 +18,7 @@ def DBLP_search_publications(
     validate: bool = True,
 ) -> list[Any] | dict[str, Any]:
     """
-    Search DBLP publications with offset pagination while preserving the historical list return type....
+    NOTE (checked 2026-12-22): dblp.org answered programs with a browser check instead of data, so th...
 
     Parameters
     ----------

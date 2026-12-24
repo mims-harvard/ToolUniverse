@@ -2,7 +2,7 @@
   {
     "type": "DBLPTool",
     "name": "DBLP_search_publications",
-    "description": "Search DBLP publications with offset pagination while preserving the historical list return type. Every paper contains search_pagination with total_matches, accessible_results, upstream_truncated, has_more, and next_offset. DBLP may compute only a ranked subset of broad matches, so refine the query when upstream_truncated is true. Fields DBLP does not provide (abstract, citations, open-access status, keywords) are null/empty and explicitly listed in unavailable_fields rather than fabricated as zero, false, or placeholder text. NOTE: dblp.org currently serves an anti-bot challenge page (\"Making sure you're not a bot!\") on this endpoint, so this tool can return an HTML-instead-of-data error; ToolUniverse does not attempt to bypass it. Alternatives: Crossref_search_works, SemanticScholar_search_papers, openalex_search_works.",
+    "description": "NOTE (checked 2026-12-22): dblp.org answered programs with a browser check instead of data, so this tool fails; the site opens in a browser. openalex_literature_search covers the same papers. Search DBLP publications with offset pagination while preserving the historical list return type. Every paper contains search_pagination with total_matches, accessible_results, upstream_truncated, has_more, and next_offset. DBLP may compute only a ranked subset of broad matches, so refine the query when upstream_truncated is true. Fields DBLP does not provide (abstract, citations, open-access status, keywords) are null/empty and explicitly listed in unavailable_fields rather than fabricated as zero, false, or placeholder text. Alternatives: Crossref_search_works, SemanticScholar_search_papers, openalex_search_works.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -246,7 +246,7 @@
   },
   {
     "name": "DBLP_search_authors",
-    "description": "Search and disambiguate DBLP authors by name with offset pagination. Each response includes metadata.total_matches, accessible_results, upstream_truncated, has_more, and next_offset; follow next_offset within the computed DBLP window and refine broad queries when upstream_truncated is true. Hits resolve names to canonical PID URLs and may include affiliations, aliases, or awards. NOTE: dblp.org currently serves an anti-bot challenge page (\"Making sure you're not a bot!\") on this endpoint, so this tool can return an HTML-instead-of-data error; ToolUniverse does not attempt to bypass it.",
+    "description": "NOTE (checked 2026-12-22): dblp.org answered programs with a browser check instead of data, so this tool fails; the site opens in a browser. openalex_search_authors finds authors. Search and disambiguate DBLP authors by name with offset pagination. Each response includes metadata.total_matches, accessible_results, upstream_truncated, has_more, and next_offset; follow next_offset within the computed DBLP window and refine broad queries when upstream_truncated is true. Hits resolve names to canonical PID URLs and may include affiliations, aliases, or awards.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -369,7 +369,7 @@
   },
   {
     "name": "DBLP_search_venues",
-    "description": "Search DBLP venues by acronym or full name with offset pagination. Each response includes metadata.total_matches, accessible_results, upstream_truncated, has_more, and next_offset; follow next_offset within the computed DBLP window and refine broad queries when upstream_truncated is true. Hits contain canonical venue names, acronyms, type, and DBLP URLs. NOTE: dblp.org currently serves an anti-bot challenge page (\"Making sure you're not a bot!\") on this endpoint, so this tool can return an HTML-instead-of-data error; ToolUniverse does not attempt to bypass it.",
+    "description": "NOTE (checked 2026-12-22): dblp.org answered programs with a browser check instead of data, so this tool fails; the site opens in a browser. Search DBLP venues by acronym or full name with offset pagination. Each response includes metadata.total_matches, accessible_results, upstream_truncated, has_more, and next_offset; follow next_offset within the computed DBLP window and refine broad queries when upstream_truncated is true. Hits contain canonical venue names, acronyms, type, and DBLP URLs.",
     "parameter": {
       "type": "object",
       "properties": {

@@ -1,7 +1,7 @@
 """
 NvidiaNIM_esm2_650m
 
-Generate protein sequence embeddings using ESM2-650M via NVIDIA NIM. 650 million parameter langua...
+PERMANENTLY UNAVAILABLE (checked 2026-12-22): NVIDIA ended this endpoint on 2026-08-25 and it ans...
 """
 
 from typing import Any, Optional, Callable
@@ -17,7 +17,7 @@ def NvidiaNIM_esm2_650m(
     validate: bool = True,
 ) -> str | dict[str, Any]:
     """
-    Generate protein sequence embeddings using ESM2-650M via NVIDIA NIM. 650 million parameter langua...
+    PERMANENTLY UNAVAILABLE (checked 2026-12-22): NVIDIA ended this endpoint on 2026-08-25 and it ans...
 
     Parameters
     ----------
