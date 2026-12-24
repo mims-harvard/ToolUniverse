@@ -1160,6 +1160,27 @@ class UniProtRESTTool(BaseTool):
                 "retryable": True,
             }
 
+    # What each path reads, in the words of a UniProt page.
+    _WHAT_A_PATH_READS = {
+        "function_annotations": "function description",
+        "subcellular_location_annotations": "subcellular location",
+        "kinetic_parameters": "enzyme kinetics (Km, Vmax)",
+        "features[?(@.type=='VARIANT')]": "natural variants",
+        "ptm_and_processing_features": "modification or processing features",
+        "comments[?(@.commentType=='ALTERNATIVE PRODUCTS')].isoforms[*]"
+        ".isoformIds[*]": "alternative isoforms",
+        "proteinDescription.alternativeNames[*].fullName.value": "alternative names",
+    }
+
+    def _nothing_annotated(self, entry: Dict[str, Any], arguments: Dict[str, Any]):
+        """The entry was read and says nothing about this; the lookup did not fail."""
+        accession = entry.get("primaryAccession") or arguments.get("accession", "")
+        what = self._WHAT_A_PATH_READS.get(self.extract_path, self.extract_path)
+        return (
+            f"UniProt entry {accession} was found, but it lists no {what}. That is "
+            "missing from UniProt; it does not mean that none is known."
+        )
+
     def run(self, arguments: Dict[str, Any]) -> Any:
         # Check if this is a search request
         search_type = self.tool_config.get("fields", {}).get("search_type")
@@ -1235,10 +1256,13 @@ class UniProtRESTTool(BaseTool):
             result = self._extract_data(data, self.extract_path, arguments)
 
             # Handle empty results
-            if isinstance(result, list) and len(result) == 0:
+            no_match = isinstance(result, dict) and str(
+                result.get("error", "")
+            ).startswith("No data found for JSONPath")
+            if no_match or (isinstance(result, list) and len(result) == 0):
                 return {
                     "status": "error",
-                    "error": f"No data found for path: {self.extract_path}",
+                    "error": self._nothing_annotated(data, arguments),
                 }
             elif isinstance(result, dict) and "error" in result:
                 return result
