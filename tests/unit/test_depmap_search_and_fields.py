@@ -64,6 +64,12 @@ def test_search_genes_binary_search_finds_mid_alphabet_gene(monkeypatch):
     call_log = []
 
     def fake_get(url, params=None, **kwargs):
+        # The tool now tries filter[symbol] first, which resolves an exact
+        # symbol in one request. This test is about the paged fallback, so the
+        # filter answers empty -- as it does for a symbol it cannot resolve --
+        # and the binary search below is what has to find the gene.
+        if "filter[symbol]" in params:
+            return _resp({"data": []})
         page_num = params["page[number]"]
         call_log.append(page_num)
         if page_num == 1:
@@ -93,6 +99,8 @@ def test_search_genes_no_match_returns_empty_not_stale_page(monkeypatch):
     tool = _tool("search_genes")
 
     def fake_get(url, params=None, **kwargs):
+        if "filter[symbol]" in params:
+            return _resp({"data": []})
         page_num = params["page[number]"]
         if page_num == 1:
             return _resp({"meta": {"count": 100}, "data": [_gene_item("AAAS")]})
