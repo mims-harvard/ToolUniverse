@@ -9,6 +9,7 @@ import re
 from typing import Any, Dict, List
 
 from .base_tool import BaseTool
+from .compound_catalog import loaded_catalog
 from .tool_registry import register_tool
 
 # Disease nomenclature mixes Roman and Arabic subtype numbers freely --
@@ -63,16 +64,14 @@ class CompoundDiseaseProfileTool(BaseTool):
 
     def __init__(self, tool_config: Dict[str, Any], **kwargs):
         super().__init__(tool_config)
+        self._tooluniverse = kwargs.get("tooluniverse")
 
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         disease = arguments.get("disease")
         if not disease:
             return {"status": "error", "error": "'disease' parameter is required."}
 
-        from .execute_function import ToolUniverse
-
-        tu = ToolUniverse()
-        tu.load_tools()
+        tu = loaded_catalog(self._tooluniverse)
 
         sections: Dict[str, Any] = {}
         sources_failed: List[str] = []

@@ -1,7 +1,7 @@
 """
 DBLP_search_authors
 
-Search and disambiguate DBLP authors by name with offset pagination. Each response includes metad...
+NOTE (checked 2026-12-22): dblp.org answered programs with a browser check instead of data, so th...
 """
 
 from typing import Any, Optional, Callable
@@ -18,7 +18,7 @@ def DBLP_search_authors(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Search and disambiguate DBLP authors by name with offset pagination. Each response includes metad...
+    NOTE (checked 2026-12-22): dblp.org answered programs with a browser check instead of data, so th...
 
     Parameters
     ----------

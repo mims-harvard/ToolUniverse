@@ -10,6 +10,7 @@ from ._shared_client import get_shared_client
 
 def EBI_predict_membrane_topology(
     sequence: str,
+    email: Optional[str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -22,6 +23,8 @@ def EBI_predict_membrane_topology(
     ----------
     sequence : str
         Protein sequence, FASTA or raw.
+    email : str
+        Email address of the person running the job, which EMBL-EBI requires. Default...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -36,7 +39,9 @@ def EBI_predict_membrane_topology(
     # Handle mutable defaults to avoid B006 linting error
 
     # Strip None values so optional parameters don't trigger schema validation errors
-    _args = {k: v for k, v in {"sequence": sequence}.items() if v is not None}
+    _args = {
+        k: v for k, v in {"sequence": sequence, "email": email}.items() if v is not None
+    }
     return get_shared_client().run_one_function(
         {
             "name": "EBI_predict_membrane_topology",

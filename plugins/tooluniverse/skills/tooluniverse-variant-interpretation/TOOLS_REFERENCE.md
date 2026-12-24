@@ -804,7 +804,7 @@ if hits['data']['structures']:
 | Tool | Purpose | Key Parameters |
 |------|---------|----------------|
 | `alphafold_get_prediction` | Get AF DB prediction | `accession` |
-| `NvidiaNIM_alphafold2` | Predict de novo | `sequence`, `algorithm` |
+| `NvidiaNIM_openfold2` | Predict de novo | `sequence`, `alignments` |
 
 **Example - Get AlphaFold structure**:
 ```python
@@ -812,9 +812,8 @@ if hits['data']['structures']:
 structure = tu.tools.alphafold_get_prediction(accession="P04637")
 
 # Or predict de novo
-structure = tu.tools.NvidiaNIM_alphafold2(
-    sequence=protein_sequence,
-    algorithm="mmseqs2"
+structure = tu.tools.NvidiaNIM_openfold2(
+    sequence=protein_sequence
 )
 ```
 
@@ -1030,7 +1029,7 @@ def calculate_acmg_classification(evidence_codes):
 ### Structure
 | Primary | Fallback 1 | Fallback 2 |
 |---------|------------|------------|
-| `PDBeSIFTS_get_best_structures` | `alphafold_get_prediction` | `NvidiaNIM_alphafold2` |
+| `PDBeSIFTS_get_best_structures` | `alphafold_get_prediction` | `NvidiaNIM_openfold2` |
 
 ### Gene Information
 | Primary | Fallback 1 | Fallback 2 |

@@ -9,8 +9,8 @@ from ._shared_client import get_shared_client
 
 
 def visualize_protein_structure_3d(
-    pdb_id: str,
-    pdb_content: str,
+    pdb_id: Optional[str] = None,
+    pdb_content: Optional[str] = None,
     style: Optional[str] = "cartoon",
     color_scheme: Optional[str] = "spectrum",
     width: Optional[int] = 800,

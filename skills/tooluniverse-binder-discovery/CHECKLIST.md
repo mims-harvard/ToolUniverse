@@ -21,12 +21,12 @@ Pre-delivery verification checklist for binder discovery reports.
 
 ### Phase 1.4: Structure Prediction (NVIDIA NIM)
 - [ ] NVIDIA_API_KEY availability checked and documented
-- [ ] Structure prediction method stated (AlphaFold2/ESMFold/PDB)
-- [ ] pLDDT confidence scores reported (if NvidiaNIM_alphafold2 used)
+- [ ] Structure prediction method stated (OpenFold2/ESMFold/PDB)
+- [ ] pLDDT confidence scores reported (if NvidiaNIM_openfold2 used)
 - [ ] Confidence breakdown table included (Very High/Confident/Low/Very Low)
 - [ ] Key binding residue pLDDT values documented
 - [ ] Mean pLDDT interpretation provided
-- [ ] Structure source attributed (NvidiaNIM_alphafold2, NvidiaNIM_esmfold, or PDB)
+- [ ] Structure source attributed (NvidiaNIM_openfold2, NvidiaNIM_esmfold, or PDB)
 
 ### Phase 2: Known Ligands
 - [ ] ChEMBL bioactivity data queried
@@ -110,7 +110,7 @@ Pre-delivery verification checklist for binder discovery reports.
 - [ ] All tools used listed with purpose
 - [ ] Key tools documented:
   - [ ] Sequence retrieval (UniProt_search)
-  - [ ] Structure prediction (NvidiaNIM_alphafold2/esmfold if used)
+  - [ ] Structure prediction (NvidiaNIM_openfold2/esmfold if used)
   - [ ] Docking validation (NvidiaNIM_diffdock/boltz2 if used)
   - [ ] Known ligands (ChEMBL_get_target_activities)
   - [ ] Similarity search (ChEMBL_search_similar_molecules)
@@ -135,7 +135,7 @@ Pre-delivery verification checklist for binder discovery reports.
 *Source: ChEMBL via `ChEMBL_get_target_activities` (CHEMBL203)*
 *Source: PDB via `get_protein_metadata_by_pdb_id` (1M17)*
 *Source: ADMET-AI via `ADMETAI_predict_toxicity`*
-*Source: NVIDIA NIM via `NvidiaNIM_alphafold2` (pLDDT: 90.94)*
+*Source: NVIDIA NIM via `NvidiaNIM_openfold2` (pLDDT: 90.94)*
 *Source: NVIDIA NIM via `NvidiaNIM_diffdock` (confidence: 0.906)*
 *Source: NVIDIA NIM via `NvidiaNIM_genmol` (100 molecules)*
 ```

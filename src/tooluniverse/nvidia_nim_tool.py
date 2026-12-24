@@ -265,6 +265,30 @@ class NvidiaNIMTool(BaseTool):
                 "status_code": 404,
             }
 
+        if response.status_code == 410:
+            # NVIDIA retires a hosted NIM function by answering 410 with the
+            # end-of-life date in the body, while a path that never existed
+            # answers a plain "404 page not found". The distinction matters: a
+            # 410 is not a key, path or outage problem and retrying never helps,
+            # so pass NVIDIA's own wording through instead of a bare status.
+            detail = (response.text or "").strip()
+            try:
+                reason = response.json().get("detail")
+            except ValueError:
+                reason = None
+            return {
+                "status": "error",
+                "error": "Endpoint retired by NVIDIA",
+                "detail": (
+                    "NVIDIA has ended this hosted NIM endpoint's life; it is gone "
+                    "for every caller and no API key restores it. Use another "
+                    "model for this task, or self-host the NIM container if one "
+                    "is still published. Upstream said: "
+                    + (reason or detail or "no response body")[:300]
+                ),
+                "status_code": 410,
+            }
+
         if response.status_code >= 500:
             # 5xx from the gateway often has an empty body; the NVCF headers carry
             # the real signal (e.g. nvcf-status "errored" on a cold/failed function).

@@ -123,3 +123,22 @@ def test_normalize_retains_legacy_direct_oaf_result_shape():
 
     assert result["title"] == "Legacy title"
     assert result["type"] == "datasets"
+
+
+def test_a_doi_held_by_an_instance_is_returned():
+    instance = {
+        "alternateidentifier": [
+            {"@classid": "doi", "$": "10.1371/journal.pone.0233563"}
+        ]
+    }
+    record = {"title": {"$": "T"}, "children": {"instance": [{}, instance]}}
+    payload = {
+        "response": {
+            "results": {"result": {"metadata": {"oaf:entity": {"oaf:result": record}}}}
+        }
+    }
+
+    result = _tool()._normalize(payload, "publications")[0]
+
+    assert result["doi"] == "10.1371/journal.pone.0233563"
+    assert result["url"] == "https://doi.org/10.1371/journal.pone.0233563"

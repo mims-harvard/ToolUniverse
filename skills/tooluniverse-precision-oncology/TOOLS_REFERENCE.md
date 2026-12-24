@@ -368,7 +368,7 @@ cells = tu.tools.DepMap_get_cell_lines(
 
 | Tool | Purpose | Key Parameters |
 |------|---------|----------------|
-| `NvidiaNIM_alphafold2` | Predict structure | `sequence` |
+| `NvidiaNIM_openfold2` | Predict structure | `sequence` |
 | `NvidiaNIM_esmfold` | Fast structure prediction | `sequence` |
 
 ### Molecular Docking
@@ -600,5 +600,5 @@ ClinicalTrials.gov (primary) → WHO ICTRP → EudraCT
 
 ### Structure Prediction
 ```
-AlphaFold DB (precomputed) → NvidiaNIM_alphafold2 → NvidiaNIM_esmfold
+AlphaFold DB (precomputed) → NvidiaNIM_openfold2 → NvidiaNIM_esmfold
 ```

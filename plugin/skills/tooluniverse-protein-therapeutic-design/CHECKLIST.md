@@ -224,7 +224,7 @@ Rank,Design_ID,Sequence,Length,Backbone,MPNN_Score,pLDDT,pTM,Aggregation,pI,Tier
 ### Pre-Run Verification
 - [ ] NVIDIA_API_KEY environment variable set
 - [ ] Rate limit awareness (40 RPM)
-- [ ] Async handling for AlphaFold2
+- [ ] Async handling for OpenFold2
 
 ### Post-Run Validation
 - [ ] All tool calls succeeded
