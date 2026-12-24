@@ -6,26 +6,18 @@ pathway library browsing, and metabolite set (biomarker) enrichment.
 
 Uses the KEGG REST API (https://rest.kegg.jp/) for compound resolution
 and pathway-metabolite mappings, and performs statistical enrichment
-(hypergeometric / Fisher's exact test) locally via scipy.
+(hypergeometric / Fisher's exact test) locally.
 
 No authentication required.
 """
 
 import re
 import requests
-from math import isfinite, log2
+from math import comb, isfinite
 from typing import Any, Dict, List, Optional, Tuple
 
 from .base_tool import BaseTool
-from .extras import install_hint
 from .tool_registry import register_tool
-
-try:
-    from scipy.stats import hypergeom
-
-    HAS_SCIPY = True
-except ImportError:
-    HAS_SCIPY = False
 
 KEGG_BASE = "https://rest.kegg.jp"
 
@@ -266,12 +258,25 @@ def _sig(value: float, digits: int = 6) -> float:
     return float(f"{value:.{digits}g}")
 
 
+def _enrichment_p(hits: int, background: int, set_size: int, query_size: int) -> float:
+    """P(at least this many hits) under the hypergeometric distribution.
+
+    Counted exactly with whole numbers, so it needs no scipy: importing
+    scipy.stats took longer than the whole enrichment.
+    """
+    ways = sum(
+        comb(set_size, i) * comb(background - set_size, query_size - i)
+        for i in range(hits, min(set_size, query_size) + 1)
+    )
+    return ways / comb(background, query_size)
+
+
 @register_tool("MetaboAnalystTool")
 class MetaboAnalystTool(BaseTool):
     """
     Metabolomics analysis tool providing metabolite name mapping,
     pathway enrichment, pathway library listing, and biomarker
-    set enrichment.  Uses KEGG REST API + local scipy statistics.
+    set enrichment.  Uses KEGG REST API + local statistics.
     """
 
     def __init__(self, tool_config: Dict[str, Any]):
@@ -328,14 +333,25 @@ class MetaboAnalystTool(BaseTool):
         # Feature-71A-003: No blind fallback to first result — only return exact match or None
         return None
 
-    def _kegg_get_compound_info(self, compound_id: str) -> Dict[str, Any]:
-        """Get compound detail from KEGG (name, formula, exact mass, etc.)."""
-        url = f"{KEGG_BASE}/get/{compound_id}"
-        resp = requests.get(url, timeout=self.timeout)
-        if resp.status_code != 200:
-            return {}
+    def _kegg_get_compound_infos(self, compound_ids) -> Dict[str, Dict[str, Any]]:
+        """Get compound details from KEGG, ten compounds (its maximum) a request."""
+        ids = list(dict.fromkeys(compound_ids))
+        infos: Dict[str, Dict[str, Any]] = {}
+        for start in range(0, len(ids), 10):
+            url = f"{KEGG_BASE}/get/{'+'.join(ids[start : start + 10])}"
+            resp = requests.get(url, timeout=self.timeout)
+            if resp.status_code != 200:
+                continue
+            for entry in resp.text.split("\n///"):
+                found = re.search(r"^ENTRY\s+(\S+)", entry, re.M)
+                if found:
+                    infos[found[1]] = self._parse_compound(found[1], entry)
+        return infos
+
+    def _parse_compound(self, compound_id: str, text: str) -> Dict[str, Any]:
+        """Name, formula, masses and links to other databases of one entry."""
         info: Dict[str, Any] = {"kegg_id": compound_id}
-        for line in resp.text.split("\n"):
+        for line in text.split("\n"):
             if line.startswith("NAME"):
                 names_part = line[12:].strip()
                 info["name"] = names_part.rstrip(";").split(";")[0].strip()
@@ -352,7 +368,7 @@ class MetaboAnalystTool(BaseTool):
                 except ValueError:
                     pass
             elif line.startswith("DBLINKS"):
-                info["dblinks"] = self._parse_dblinks(line, resp.text)
+                info["dblinks"] = self._parse_dblinks(line, text)
         return info
 
     @staticmethod
@@ -398,30 +414,34 @@ class MetaboAnalystTool(BaseTool):
                 pathways.append({"pathway_id": pid, "pathway_name": pname})
         return pathways
 
-    def _kegg_get_pathway_compounds(self, pathway_map_id: str) -> List[str]:
-        """Get KEGG compound IDs in a pathway (using map prefix)."""
-        url = f"{KEGG_BASE}/link/cpd/{pathway_map_id}"
-        resp = requests.get(url, timeout=self.timeout)
-        if resp.status_code != 200 or not resp.text.strip():
-            return []
-        compounds = []
-        for line in resp.text.strip().split("\n"):
-            parts = line.split("\t")
-            if len(parts) >= 2:
-                cid = parts[1].replace("cpd:", "")
-                compounds.append(cid)
+    def _kegg_pathway_compounds(self) -> Dict[str, List[str]]:
+        """KEGG compound IDs of every reference pathway ("map00010": [...]).
+
+        One request for all of them: asking pathway by pathway took about 100
+        requests and two minutes.
+        """
+        resp = requests.get(
+            f"{KEGG_BASE}/link/compound/pathway", timeout=max(self.timeout, 60)
+        )
+        compounds: Dict[str, List[str]] = {}
+        if resp.status_code == 200:
+            for line in resp.text.strip().split("\n"):
+                pathway, _, compound = line.partition("\t")
+                if compound:
+                    compounds.setdefault(pathway.replace("path:", ""), []).append(
+                        compound.replace("cpd:", "")
+                    )
+        if not compounds:
+            raise RuntimeError(
+                "KEGG did not return its pathway compounds "
+                f"(HTTP {resp.status_code}). Try again in a minute."
+            )
         return compounds
 
     # ----------------------------------------------------------
     # 1. Pathway Enrichment
     # ----------------------------------------------------------
     def _pathway_enrichment(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
-        if not HAS_SCIPY:
-            return {
-                "status": "error",
-                "error": f"scipy is required for enrichment analysis. {install_hint('stats', 'scipy')}",
-            }
-
         metabolites = arguments.get("metabolites", [])
         if not metabolites or not isinstance(metabolites, list):
             return {
@@ -468,11 +488,12 @@ class MetaboAnalystTool(BaseTool):
             }
 
         # Step 3: build pathway-compound map (use map prefix for compound links)
+        compounds_of = self._kegg_pathway_compounds()
         pathway_compounds: Dict[str, List[str]] = {}
         for pw in metabolic_pathways:
             pid = pw["pathway_id"]
             map_id = "map" + re.sub(r"^[a-z]+", "", pid)
-            compounds = self._kegg_get_pathway_compounds(map_id)
+            compounds = compounds_of.get(map_id)
             if compounds:
                 pathway_compounds[pid] = compounds
 
@@ -503,7 +524,7 @@ class MetaboAnalystTool(BaseTool):
             if x == 0:
                 continue
             # P(X >= x) using hypergeometric survival function
-            p_value = hypergeom.sf(x - 1, N, m, k)
+            p_value = _enrichment_p(x, N, m, k)
             fold_enrichment = (x / k) / (m / N) if m > 0 and k > 0 and N > 0 else 0
 
             results.append(
@@ -554,16 +575,18 @@ class MetaboAnalystTool(BaseTool):
                 "error": "metabolites must be a non-empty list of metabolite names",
             }
 
+        hits = [self._kegg_find_compound(name) for name in metabolites]
+        infos = self._kegg_get_compound_infos(hit[0] for hit in hits if hit)
+
         results = []
-        for name in metabolites:
+        for name, hit in zip(metabolites, hits):
             entry: Dict[str, Any] = {"query": name, "match": None}
-            hit = self._kegg_find_compound(name)
             if hit:
                 cid, matched_name = hit
                 entry["match"] = matched_name
                 entry["kegg_id"] = cid
                 # Get additional DB cross-references
-                info = self._kegg_get_compound_info(cid)
+                info = infos.get(cid, {})
                 dblinks = info.get("dblinks", {})
                 entry["hmdb_id"] = dblinks.get("HMDB", None)
                 entry["pubchem_sid"] = dblinks.get("PubChem", None)
@@ -598,6 +621,7 @@ class MetaboAnalystTool(BaseTool):
             }
 
         # Enrich with compound counts for metabolic pathways
+        compounds_of = self._kegg_pathway_compounds()
         results = []
         for pw in all_pathways:
             pid = pw["pathway_id"]
@@ -615,8 +639,7 @@ class MetaboAnalystTool(BaseTool):
 
             if is_metabolic:
                 map_id = "map" + num_part
-                compounds = self._kegg_get_pathway_compounds(map_id)
-                entry["compound_count"] = len(compounds)
+                entry["compound_count"] = len(compounds_of.get(map_id, []))
             else:
                 entry["compound_count"] = 0
 
@@ -646,12 +669,6 @@ class MetaboAnalystTool(BaseTool):
     # 4. Biomarker / metabolite-set enrichment
     # ----------------------------------------------------------
     def _biomarker_enrichment(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
-        if not HAS_SCIPY:
-            return {
-                "status": "error",
-                "error": f"scipy is required for enrichment analysis. {install_hint('stats', 'scipy')}",
-            }
-
         metabolites = arguments.get("metabolites", [])
         if not metabolites or not isinstance(metabolites, list):
             return {
@@ -682,7 +699,7 @@ class MetaboAnalystTool(BaseTool):
             if x == 0:
                 continue
 
-            p_value = hypergeom.sf(x - 1, N, m, k)
+            p_value = _enrichment_p(x, N, m, k)
             fold_enrichment = (x / k) / (m / N) if m > 0 and k > 0 and N > 0 else 0
 
             results.append(
