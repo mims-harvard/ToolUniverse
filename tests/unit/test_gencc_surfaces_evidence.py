@@ -63,7 +63,7 @@ def _tool(name):
 
 def _row(operation, args):
     with patch(
-        "tooluniverse.gencc_tool._download_gencc_data", return_value=_FIXTURE
+        "tooluniverse.gencc_tool._gencc_records", return_value=_FIXTURE
     ):
         out = _tool(f"gencc_{operation}").run({"operation": operation, **args})
     assert out["status"] == "success", out
@@ -106,7 +106,7 @@ def test_absent_evidence_is_empty_not_missing():
     bare = dict(_FIXTURE[0])
     bare["submitted_as_pmids"] = ""
     bare["submitted_as_public_report_url"] = ""
-    with patch("tooluniverse.gencc_tool._download_gencc_data", return_value=[bare]):
+    with patch("tooluniverse.gencc_tool._gencc_records", return_value=[bare]):
         out = _tool("gencc_search_gene").run(
             {"operation": "search_gene", "gene_symbol": "BRCA2"}
         )

@@ -4,6 +4,7 @@ Covers the success envelopes, client-side filtering, and error paths
 (missing operation, no filter, HTTP/timeout) with mocks -- no live calls.
 """
 
+import tempfile
 import unittest
 from unittest.mock import MagicMock, patch
 
@@ -61,11 +62,10 @@ def _json_resp(body):
     return r
 
 
-def _text_resp(text):
+def _file_resp(text):
     r = MagicMock()
-    r.status_code = 200
-    r.text = text
-    r.raise_for_status.return_value = None
+    r.__enter__.return_value = r
+    r.iter_content.return_value = [text.encode()]
     return r
 
 
@@ -83,10 +83,8 @@ def _bugsigdb_tool():
 
 def _clear_caches():
     import tooluniverse.disbiome_tool as dz
-    import tooluniverse.bugsigdb_tool as bz
 
     dz._CACHE.clear()
-    bz._CACHE.clear()
 
 
 class TestDisbiomeTool(unittest.TestCase):
@@ -162,7 +160,14 @@ class TestDisbiomeTool(unittest.TestCase):
 
 class TestBugSigDBTool(unittest.TestCase):
     def setUp(self):
-        _clear_caches()
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        cache = patch(
+            "tooluniverse.cached_download.get_user_cache_dir",
+            return_value=folder.name,
+        )
+        cache.start()
+        self.addCleanup(cache.stop)
 
     def test_missing_operation(self):
         """A missing operation argument returns an error, not a raise."""
@@ -176,8 +181,8 @@ class TestBugSigDBTool(unittest.TestCase):
 
     def test_search_filters_and_parses_taxa(self):
         """Condition and body-site filters match and taxa are parsed into a list."""
-        with patch("tooluniverse.bugsigdb_tool.requests.get") as get:
-            get.return_value = _text_resp(BUGSIGDB_CSV)
+        with patch("tooluniverse.cached_download.requests.get") as get:
+            get.return_value = _file_resp(BUGSIGDB_CSV)
             result = _bugsigdb_tool().run(
                 {
                     "operation": "search_signatures",
@@ -194,8 +199,8 @@ class TestBugSigDBTool(unittest.TestCase):
 
     def test_search_by_taxon(self):
         """The taxon filter matches against the signature's member taxa."""
-        with patch("tooluniverse.bugsigdb_tool.requests.get") as get:
-            get.return_value = _text_resp(BUGSIGDB_CSV)
+        with patch("tooluniverse.cached_download.requests.get") as get:
+            get.return_value = _file_resp(BUGSIGDB_CSV)
             result = _bugsigdb_tool().run(
                 {"operation": "search_signatures", "taxon": "Prevotella"}
             )
@@ -205,8 +210,8 @@ class TestBugSigDBTool(unittest.TestCase):
 
     def test_list_conditions_counts_and_sorts(self):
         """list_conditions counts signatures per condition, sorted by count."""
-        with patch("tooluniverse.bugsigdb_tool.requests.get") as get:
-            get.return_value = _text_resp(BUGSIGDB_CSV)
+        with patch("tooluniverse.cached_download.requests.get") as get:
+            get.return_value = _file_resp(BUGSIGDB_CSV)
             result = _bugsigdb_tool().run({"operation": "list_conditions"})
         self.assertEqual(result["status"], "success")
         self.assertEqual(result["data"][0]["condition"], "Colorectal cancer")
@@ -218,7 +223,8 @@ class TestBugSigDBTool(unittest.TestCase):
         resp.status_code = 500
         err = requests.exceptions.HTTPError()
         err.response = resp
-        with patch("tooluniverse.bugsigdb_tool.requests.get") as get:
+        with patch("tooluniverse.cached_download.requests.get") as get:
+            get.return_value = _file_resp("")
             get.return_value.raise_for_status.side_effect = err
             result = _bugsigdb_tool().run(
                 {"operation": "search_signatures", "condition": "Obesity"}

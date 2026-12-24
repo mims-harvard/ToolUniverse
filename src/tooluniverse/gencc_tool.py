@@ -14,25 +14,18 @@ API Documentation:
 - GenCC website: https://thegencc.org
 - Data downloads: https://search.thegencc.org/download
 
-Data is cached for 1 hour to avoid repeated downloads.
+The file is kept on disk for 1 hour to avoid repeated downloads. Parsed in
+memory it took about 250 MB for as long as the process lived.
 """
 
 import csv
-import io
-import time
 import requests
-from typing import Dict, Any, List
+from typing import Any, Dict, Iterator, List
 from .base_tool import BaseTool
+from .cached_download import cached_download
 from .tool_registry import register_tool
 
 GENCC_TSV_URL = "https://search.thegencc.org/download/action/submissions-export-tsv"
-
-# Cache for GenCC data (module-level)
-_gencc_cache = {
-    "data": None,
-    "timestamp": 0,
-    "ttl": 3600,  # 1 hour cache
-}
 
 # Classification hierarchy from most to least confident
 CLASSIFICATION_ORDER = {
@@ -130,28 +123,17 @@ def _submission_row(r: Dict[str, str]) -> Dict[str, Any]:
     }
 
 
-def _download_gencc_data() -> List[Dict[str, str]]:
-    """Download and parse GenCC TSV data with caching."""
-    now = time.time()
-    if (
-        _gencc_cache["data"] is not None
-        and (now - _gencc_cache["timestamp"]) < _gencc_cache["ttl"]
-    ):
-        return _gencc_cache["data"]
-
-    response = requests.get(
+def _gencc_records() -> Iterator[Dict[str, str]]:
+    """The GenCC submissions one by one, from a copy at most an hour old."""
+    path = cached_download(
         GENCC_TSV_URL,
+        "gencc_submissions.tsv",
+        max_age=3600,
         timeout=120,
         headers={"User-Agent": "ToolUniverse/GenCC"},
     )
-    response.raise_for_status()
-
-    reader = csv.DictReader(io.StringIO(response.text), delimiter="\t")
-    records = list(reader)
-
-    _gencc_cache["data"] = records
-    _gencc_cache["timestamp"] = now
-    return records
+    with open(path, encoding="utf-8", newline="") as file:
+        yield from csv.DictReader(file, delimiter="\t")
 
 
 @register_tool("GenCCTool")
@@ -210,7 +192,7 @@ class GenCCTool(BaseTool):
         classification_filter = arguments.get("classification", "")
 
         try:
-            records = _download_gencc_data()
+            records = _gencc_records()
 
             # Filter by gene symbol
             matches = [r for r in records if _gene_matches(r, gene_symbol)]
@@ -292,7 +274,7 @@ class GenCCTool(BaseTool):
         classification_filter = arguments.get("classification", "")
 
         try:
-            records = _download_gencc_data()
+            records = _gencc_records()
 
             # Search by disease name (case-insensitive contains) or disease curie
             disease_lower = disease.lower()
@@ -365,23 +347,21 @@ class GenCCTool(BaseTool):
         disease_filter = arguments.get("disease", "").strip().lower()
 
         try:
-            records = _download_gencc_data()
-
-            if gene_symbol:
-                records = [r for r in records if _gene_matches(r, gene_symbol)]
-            if disease_filter:
-                records = [r for r in records if _disease_matches(r, disease_filter)]
-            if submitter_filter:
-                records = [
-                    r
-                    for r in records
-                    if submitter_filter.lower() in r.get("submitter_title", "").lower()
-                ]
-
-            # Count classifications
-            classification_counts = {}
-            submitter_counts = {}
-            for r in records:
+            submitter = submitter_filter.lower()
+            total = 0
+            genes, diseases = set(), set()
+            classification_counts: Dict[str, int] = {}
+            submitter_counts: Dict[str, int] = {}
+            for r in _gencc_records():
+                if gene_symbol and not _gene_matches(r, gene_symbol):
+                    continue
+                if disease_filter and not _disease_matches(r, disease_filter):
+                    continue
+                if submitter and submitter not in r.get("submitter_title", "").lower():
+                    continue
+                total += 1
+                genes.add(r.get("gene_symbol", ""))
+                diseases.add(r.get("disease_curie", ""))
                 cls = r.get("classification_title", "Unknown")
                 classification_counts[cls] = classification_counts.get(cls, 0) + 1
                 sub = r.get("submitter_title", "Unknown")
@@ -408,11 +388,9 @@ class GenCCTool(BaseTool):
                 "status": "success",
                 "data": {
                     "classifications": classifications,
-                    "total_submissions": len(records),
-                    "unique_genes": len(set(r.get("gene_symbol", "") for r in records)),
-                    "unique_diseases": len(
-                        set(r.get("disease_curie", "") for r in records)
-                    ),
+                    "total_submissions": total,
+                    "unique_genes": len(genes),
+                    "unique_diseases": len(diseases),
                     "top_submitters": [
                         {"name": s[0], "count": s[1]} for s in top_submitters
                     ],

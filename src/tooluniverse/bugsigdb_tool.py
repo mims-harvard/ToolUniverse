@@ -19,32 +19,27 @@ Export source:
 https://raw.githubusercontent.com/waldronlab/BugSigDBExports/devel/full_dump.csv
 
 Note on filtering: the full export is a single CSV, so this tool downloads it
-and filters locally (case-insensitive substring matching). A short-lived
-in-process cache avoids re-downloading on every call. Each returned row keeps
-all BugSigDB columns and adds a parsed ``taxa`` list; the association direction
-is in the ``Abundance in Group 1`` column ('increased' or 'decreased').
+and filters locally (case-insensitive substring matching). The file is kept on
+disk for an hour and read row by row; parsed in memory it took about 450 MB.
+Each returned row keeps all BugSigDB columns and adds a parsed ``taxa`` list; the
+association direction is in the ``Abundance in Group 1`` column ('increased' or
+'decreased').
 """
 
 import csv
-import io
-import time
-import threading
-from typing import Dict, Any, List, Optional
+import itertools
+from typing import Any, Dict, Iterator, List, Optional
 
 import requests
 
 from .base_tool import BaseTool
+from .cached_download import cached_download
 from .tool_registry import register_tool
 
 BUGSIGDB_DUMP_URL = (
     "https://raw.githubusercontent.com/waldronlab/BugSigDBExports/devel/full_dump.csv"
 )
 USER_AGENT = "ToolUniverse/1.0 (https://github.com/mims-harvard/ToolUniverse)"
-_CACHE_TTL_SECONDS = 3600
-
-# Module-level cache: key -> (timestamp, rows)
-_CACHE: Dict[str, Any] = {}
-_CACHE_LOCK = threading.Lock()
 
 
 @register_tool("BugSigDBTool")
@@ -58,39 +53,27 @@ class BugSigDBTool(BaseTool):
     def __init__(self, tool_config):
         super().__init__(tool_config)
 
-    # ------------------------------------------------------------------ #
-    # Data loading with simple TTL cache
-    # ------------------------------------------------------------------ #
-    def _load_rows(self) -> List[Dict[str, Any]]:
-        """Download and parse full_dump.csv, caching for _CACHE_TTL_SECONDS."""
-        now = time.time()
-        with _CACHE_LOCK:
-            cached = _CACHE.get("rows")
-            if cached is not None and (now - cached[0]) < _CACHE_TTL_SECONDS:
-                return cached[1]
-
-        response = requests.get(
+    def _load_rows(self) -> Iterator[Dict[str, Any]]:
+        """The signatures one by one, from a copy at most an hour old."""
+        path = cached_download(
             BUGSIGDB_DUMP_URL,
-            headers={"User-Agent": USER_AGENT},
+            "bugsigdb_full_dump.csv",
+            max_age=3600,
             timeout=30,
+            headers={"User-Agent": USER_AGENT},
         )
-        response.raise_for_status()
-        text = response.text
-
-        # The export starts with a comment banner line ('# BugSigDB ...');
-        # the real header is the first line that is not a comment.
-        lines = text.splitlines(keepends=True)
-        start = 0
-        for idx, line in enumerate(lines):
-            if not line.lstrip().startswith("#") and line.count(",") > 5:
-                start = idx
-                break
-        reader = csv.DictReader(io.StringIO("".join(lines[start:])))
-        rows = list(reader)
-
-        with _CACHE_LOCK:
-            _CACHE["rows"] = (now, rows)
-        return rows
+        with open(path, encoding="utf-8", newline="") as file:
+            # The export starts with a comment banner line ('# BugSigDB ...');
+            # the real header is the first line that is not a comment.
+            header = next(
+                (
+                    line
+                    for line in file
+                    if not line.lstrip().startswith("#") and line.count(",") > 5
+                ),
+                "",
+            )
+            yield from csv.DictReader(itertools.chain([header], file))
 
     @staticmethod
     def _parse_taxa(row: Dict[str, Any]) -> List[str]:
@@ -155,6 +138,7 @@ class BugSigDBTool(BaseTool):
         site_q = body_site.lower().strip() if body_site else None
         taxon_q = taxon.lower().strip() if taxon else None
 
+        total = 0
         matches: List[Dict[str, Any]] = []
         for row in rows:
             if cond_q and cond_q not in (row.get("Condition") or "").lower():
@@ -166,14 +150,14 @@ class BugSigDBTool(BaseTool):
                 and taxon_q not in (row.get("MetaPhlAn taxon names") or "").lower()
             ):
                 continue
-            enriched = dict(row)
-            enriched["taxa"] = self._parse_taxa(row)
-            matches.append(enriched)
+            total += 1
+            if len(matches) < limit:
+                row["taxa"] = self._parse_taxa(row)
+                matches.append(row)
 
-        total = len(matches)
         return {
             "status": "success",
-            "data": matches[:limit],
+            "data": matches,
             "metadata": {
                 "total_matches": total,
                 "returned": min(total, limit),
