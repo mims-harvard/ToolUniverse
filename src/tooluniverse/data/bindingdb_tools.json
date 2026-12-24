@@ -13,6 +13,20 @@
         "target": {
           "type": "string",
           "description": "Alias for query. Target gene symbol or protein name."
+        },
+        "limit": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "How many measurements to return, strongest first (default 100). total_affinities says how many there are; a well-studied target has tens of thousands."
+        },
+        "offset": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "How many to skip (default 0). Continue with next_offset while has_more is true."
         }
       },
       "required": [
@@ -77,6 +91,29 @@
                   }
                 }
               }
+            },
+            "total_affinities": {
+              "type": "integer",
+              "description": "All measurements within the cutoff, of which affinities is one page."
+            },
+            "returned": {
+              "type": "integer"
+            },
+            "offset": {
+              "type": "integer"
+            },
+            "has_more": {
+              "type": "boolean"
+            },
+            "next_offset": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "note": {
+              "type": "string",
+              "description": "Present when more measurements exist than were returned, or when there are none."
             }
           },
           "required": [
@@ -123,6 +160,20 @@
         "uniprot_id": {
           "type": "string",
           "description": "UniProt accession ID (e.g., P00533 for EGFR)"
+        },
+        "limit": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "How many measurements to return, strongest first (default 100). total_affinities says how many there are; a well-studied target has tens of thousands."
+        },
+        "offset": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "How many to skip (default 0). Continue with next_offset while has_more is true."
         }
       }
     },
@@ -184,6 +235,29 @@
                   }
                 }
               }
+            },
+            "total_affinities": {
+              "type": "integer",
+              "description": "All measurements within the cutoff, of which affinities is one page."
+            },
+            "returned": {
+              "type": "integer"
+            },
+            "offset": {
+              "type": "integer"
+            },
+            "has_more": {
+              "type": "boolean"
+            },
+            "next_offset": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "note": {
+              "type": "string",
+              "description": "Present when more measurements exist than were returned, or when there are none."
             }
           },
           "required": [
@@ -230,6 +304,20 @@
         "uniprot_ids": {
           "type": "string",
           "description": "Comma-separated UniProt IDs (e.g., P00176,P00183)"
+        },
+        "limit": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "How many measurements to return, strongest first (default 100). total_affinities says how many there are; a well-studied target has tens of thousands."
+        },
+        "offset": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "How many to skip (default 0). Continue with next_offset while has_more is true."
         }
       }
     },
@@ -291,6 +379,29 @@
                   }
                 }
               }
+            },
+            "total_affinities": {
+              "type": "integer",
+              "description": "All measurements within the cutoff, of which affinities is one page."
+            },
+            "returned": {
+              "type": "integer"
+            },
+            "offset": {
+              "type": "integer"
+            },
+            "has_more": {
+              "type": "boolean"
+            },
+            "next_offset": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "note": {
+              "type": "string",
+              "description": "Present when more measurements exist than were returned, or when there are none."
             }
           },
           "required": [
@@ -339,6 +450,20 @@
           "type": "integer",
           "description": "Minimum sequence identity % (default: 100)",
           "default": 100
+        },
+        "limit": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "How many measurements to return, strongest first (default 100). total_affinities says how many there are; a well-studied target has tens of thousands."
+        },
+        "offset": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "How many to skip (default 0). Continue with next_offset while has_more is true."
         }
       }
     },
@@ -407,6 +532,29 @@
                 "null"
               ],
               "description": "Percent identity between the queried target's sequence and the sequence the affinity was measured against, e.g. 100. Below 100 the affinity was measured on a different protein, so a number here that is not 100 changes what the result means."
+            },
+            "total_affinities": {
+              "type": "integer",
+              "description": "All measurements within the cutoff, of which affinities is one page."
+            },
+            "returned": {
+              "type": "integer"
+            },
+            "offset": {
+              "type": "integer"
+            },
+            "has_more": {
+              "type": "boolean"
+            },
+            "next_offset": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "note": {
+              "type": "string",
+              "description": "Present when more measurements exist than were returned, or when there are none."
             }
           },
           "required": [
