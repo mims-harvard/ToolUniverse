@@ -32,6 +32,35 @@ def request_url(sent: Any, endpoint: str) -> str:
     return resolved if isinstance(resolved, str) and resolved else endpoint
 
 
+# For BaseTool._where_to_get: a sentence of a tool's description that names the
+# tool to get an identifier from.
+_SENTENCE_END = re.compile(r"(?<=[.;])\s+(?=[A-Z])")
+_FINDER_TOOL = re.compile(
+    r"\b[A-Za-z0-9]+(?:_[A-Za-z0-9]+)*_(?:search|find|lookup|resolve|list|get)_?\w*"
+)
+_IDENTIFIER_WORD = re.compile(
+    r"\b(?:ids?|identifiers?|accessions?|\w+_ids?)\b", re.IGNORECASE
+)
+
+
+def _cut_on_a_word(text: str, limit: int) -> str:
+    """``text`` shortened to ``limit`` characters without splitting a word.
+
+    Cutting at a fixed offset halves whatever sits there, and what sits there
+    is often the one token the caller needs. ModelDB_get_celltype's message
+    stopped eight letters into the name of ModelDB_list_celltypes, leaving a
+    name no tool has; Ensembl_get_assembly_info stopped three letters into the
+    species saccharomyces_cerevisiae. Nothing is lost by stopping at the space
+    before such a token, because a token the sentence is cut out of was
+    already unusable.
+    """
+    if len(text) <= limit:
+        return text
+    head = text[: limit - 3]
+    spaced = head.rsplit(" ", 1)[0] if " " in head else head
+    return spaced.rstrip(" ,;:") + "..."
+
+
 def resolve_configured_operation(tool_config: Any) -> Optional[str]:
     """Return the ``operation`` a tool's own config implies, if any.
 
@@ -283,6 +312,36 @@ class BaseTool:
         schema = self.tool_config.get("parameter", {})
         required_params = schema.get("required", [])
         return required_params
+
+    def _where_to_get(self, name: str) -> str:
+        """What a missing parameter is and, when the config says, which tool finds it.
+
+        A caller who has a name and not the id sent `query` to
+        iNaturalist_get_taxon and was told only that 'taxon_id' is required.
+        The tool's own description already says "Use iNaturalist_search_taxa
+        first to find taxon IDs."
+        """
+        config = self.tool_config if isinstance(self.tool_config, dict) else {}
+        properties = (config.get("parameter") or {}).get("properties") or {}
+        about = properties.get(name)
+        about = about.get("description") if isinstance(about, dict) else None
+        parts = []
+        if isinstance(about, str) and about.strip():
+            about = " ".join(about.split())
+            parts.append(f"{name}: {_cut_on_a_word(about, 200)}")
+        for sentence in _SENTENCE_END.split(str(config.get("description") or "")):
+            tools = set(_FINDER_TOOL.findall(sentence)) - {config.get("name")}
+            if (
+                tools
+                and _IDENTIFIER_WORD.search(sentence)
+                and not any(tool in part for tool in tools for part in parts)
+            ):
+                parts.append(" ".join(sentence.split()))
+        if not parts:
+            return ""
+        return ". " + " ".join(
+            p if p.endswith((".", "...")) else p + "." for p in parts
+        )
 
     @staticmethod
     def _normalize_key(key: str) -> str:
@@ -591,6 +650,7 @@ class BaseTool:
                                 f" (unrecognized parameter(s): "
                                 f"{', '.join(repr(k) for k in unknown)})"
                             )
+                    error_msg += self._where_to_get(missing_prop)
 
             # Feature-14B-02: a "oneOf: [{required: [a]}, {required: [b]}, ...]"
             # schema (pick exactly one of several alternative search
