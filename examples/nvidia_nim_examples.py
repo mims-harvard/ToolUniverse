@@ -45,7 +45,7 @@ Available Tools (13 served; 4 retired by NVIDIA):
         - NvidiaNIM_alphafold2        - end of life 2026-09-24; use openfold2
         - NvidiaNIM_alphafold2_multimer - end of life 2026-09-24; use openfold3/boltz2
         - NvidiaNIM_esm2_650m         - end of life 2026-08-25; use ESM_get_protein_embedding
-        - NvidiaNIM_vista3d           - end of life 2026-08-25; self-hosted container only
+        - NvidiaNIM_vista3d           - end of life 2026-08-25; use TotalSegmentator
 """
 
 import os
