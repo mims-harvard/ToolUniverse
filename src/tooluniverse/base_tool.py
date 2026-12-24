@@ -11,7 +11,7 @@ from .exceptions import (
 )
 import json
 from pathlib import Path
-from typing import no_type_check, Optional, Dict, Any
+from typing import no_type_check, Optional, Dict, List, Any
 import hashlib
 import inspect
 import re
@@ -52,6 +52,35 @@ def resolve_configured_operation(tool_config: Any) -> Optional[str]:
         if isinstance(prop, dict):
             operation = prop.get("default")
     return operation if isinstance(operation, str) and operation else None
+
+
+def undeclared_arguments(tool_config: Any, arguments: Any) -> List[str]:
+    """Names in ``arguments`` that the tool's schema does not declare.
+
+    Empty when the schema declares nothing to compare with, or says that it
+    takes other names too.
+    """
+    schema = tool_config.get("parameter") if isinstance(tool_config, dict) else None
+    if not isinstance(schema, dict) or not isinstance(arguments, dict):
+        return []
+    if schema.get("additionalProperties") or schema.get("patternProperties"):
+        return []
+    declared = set(schema.get("properties") or {})
+    for key in ("anyOf", "oneOf", "allOf"):
+        for branch in schema.get(key) or []:
+            if isinstance(branch, dict):
+                declared.update(branch.get("properties") or {})
+    if not declared:
+        return []
+    # ToolUniverse fills in `operation` from the config; sending it is harmless.
+    implied = resolve_configured_operation(tool_config)
+    return [
+        name
+        for name, value in arguments.items()
+        if name not in declared
+        and value is not None
+        and not (name == "operation" and value == implied)
+    ]
 
 
 def null_result_error(tool_name: Any) -> Dict[str, Any]:
