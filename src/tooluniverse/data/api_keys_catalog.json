@@ -769,6 +769,18 @@
     ]
   },
   {
+    "name": "SEARCHAPI_API_KEY",
+    "requirement": "optional",
+    "type": "secret",
+    "domain": "Other",
+    "register_url": "https://www.searchapi.io",
+    "purpose": "Authenticate the backend='searchapi' option (Google results from SearchApi, https://www.searchapi.io/api/v1/search).",
+    "without": "web_search still works via DDGS/Parallel/DuckDuckGo-HTML/Wikipedia; backend='searchapi' falls back to the normal DDGS chain without it.",
+    "used_by": [
+      "web_search_tools.json"
+    ]
+  },
+  {
     "name": "SEMANTIC_SCHOLAR_API_KEY",
     "requirement": "optional",
     "type": "secret",

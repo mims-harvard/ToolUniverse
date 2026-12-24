@@ -255,6 +255,9 @@ Tune system resources and performance characteristics.
    * - ``TOOLUNIVERSE_TMPDIR``
      - (system temp)
      - Override temporary directory location. Useful for systems with custom temp partitions.
+   * - ``SEARCHAPI_RESOLVE_LINKS``
+     - ``false``
+     - With ``web_search`` and ``backend='searchapi'``, exchange Google redirect links for publisher URLs. Set to ``true`` to turn it on; a search can then take up to about 55 seconds, and links that are not ready by then stay redirects.
 
 **Examples**::
 
