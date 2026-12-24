@@ -2430,6 +2430,8 @@ def _build_section_note(sibling_map, extracted_results):
 # Round 7 + fix5_v1: smart single-ingredient, excipient-free, deduplicated, route-diverse
 # label window over ALL fetched openFDA rows (up to 100) before slicing to DEFAULT_LABEL_WINDOW.
 DEFAULT_LABEL_WINDOW = 8
+# Labels fetched for a search by label text when the caller sets no limit.
+TEXT_SEARCH_FETCH = 25
 _FIX5_OPENFDA_FILTER_VERSION = "fix5_v1"
 
 _FIX5_SALT_AND_FORM_WORDS = frozenset(
@@ -3092,9 +3094,14 @@ class FDATool(BaseTool):
 
     def run(self, arguments, product_clause=None, other_sections=None):
         arguments = copy.deepcopy(arguments)
-        # Set default limit to 100 if not provided
-        if "limit" not in arguments or arguments["limit"] is None:
-            arguments["limit"] = 100
+        # Without a limit the caller gets a window of up to 8 labels. A drug
+        # name needs many rows to choose them from: combination products and
+        # duplicates of one drug are filtered out. A search by label text does
+        # not, and openFDA sends whole labels, ~180 KB each: 100 of them were
+        # 17.9 MB for FDA_get_drug_names_by_boxed_warning("suicidal").
+        if arguments.get("limit") is None:
+            by_name = "drug_name" in self.search_fields
+            arguments["limit"] = 100 if by_name else TEXT_SEARCH_FETCH
         mapped_arguments = map_properties_to_openfda_fields(
             arguments, self.search_fields
         )
@@ -4042,7 +4049,7 @@ class FDADrugLabelGetDrugGenericNameTool(FDADrugLabelTool):
 class FDADrugLabelGetDrugNamesByIndicationAggregated(FDADrugLabelTool):
     """
     Enhanced version of FDA_get_drug_names_by_indication that:
-    - Iterates through all results in batches of 100 (no limit)
+    - Iterates through all results in batches of 250 (no limit)
     - Aggregates results by generic name
     - Returns one entry per generic name with indication and all brand names
     """
@@ -4054,7 +4061,7 @@ class FDADrugLabelGetDrugNamesByIndicationAggregated(FDADrugLabelTool):
         """
         Run the aggregated drug names search by indication.
 
-        Iterates through all results in batches of 100, aggregates by
+        Iterates through all results in batches of 250, aggregates by
         generic name, and returns a list where each entry contains:
         - generic_name: The generic drug name
         - indication: The indication (from input)
@@ -4070,8 +4077,10 @@ class FDADrugLabelGetDrugNamesByIndicationAggregated(FDADrugLabelTool):
         # Key: generic_name (normalized), Value: set of brand names
         aggregated_results = {}
 
-        # Iterate through results in batches of 1000
-        step = 1000
+        # openFDA sends whole labels, so a batch of 1000 was 109 MB in one
+        # response for "migraine" (measured 2026-12-24). 250 takes as long in
+        # total and holds a quarter of that at a time.
+        step = 250
         skip = 0
         total_fetched = 0
         max_iterations = 1000  # Safety limit to prevent infinite loops
