@@ -106,3 +106,29 @@ def test_p_values_equal_scipy(hits, background, set_size, query_size):
     assert _enrichment_p(hits, background, set_size, query_size) == pytest.approx(
         expected, rel=1e-8
     )
+
+
+def test_only_the_query_compounds_in_the_background_count_as_the_draw(asked):
+    """A compound in no metabolic pathway cannot be drawn from the background.
+
+    KEGG holds compounds that sit in no pathway, so a resolved query compound
+    is not necessarily in the background the test draws from. Counting it in
+    the query size overstated the draw and inflated every p-value of the call:
+    for a 28-metabolite plasma panel one compound (carnitine, C00318) is
+    outside the 6326-compound background, which moved a pathway's p from
+    8.1e-07 to 1.0e-06.
+    """
+    result = run(
+        "pathway_enrichment",
+        metabolites=["compound 2", "compound 3", "compound 5"],
+    )
+
+    meta = result["metadata"]
+    assert meta["resolved_count"] == 3
+    assert meta["background_size"] == 3
+    assert meta["query_in_background"] == 2
+    assert meta["query_outside_background"] == ["C00005"]
+    # Two drawn from three, both in hsa00020: the whole background would be
+    # certain, so the p-value is the one for a draw of two, not of three.
+    hsa20 = next(r for r in result["data"] if r["pathway_id"] == "hsa00020")
+    assert hsa20["p_value"] == pytest.approx(_enrichment_p(2, 3, 2, 2))

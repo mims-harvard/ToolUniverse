@@ -509,7 +509,15 @@ class MetaboAnalystTool(BaseTool):
                 "error": "No compound data found for pathways",
             }
 
-        k = len(query_cids)  # query set size
+        # The draw the hypergeometric test models is from the background, so
+        # only the query compounds that are in it can be drawn. KEGG holds many
+        # compounds that sit in no metabolic pathway, and counting those in k
+        # overstated the draw: for a 28-metabolite plasma panel, one (carnitine,
+        # C00318) is outside the 6326-compound background, which moved a
+        # pathway's p from 8.1e-07 to 1.0e-06.
+        in_background = query_cids & all_compounds
+        outside_background = sorted(query_cids - all_compounds)
+        k = len(in_background)  # query size, as drawn from the background
 
         # Step 5: hypergeometric enrichment
         results = []
@@ -558,6 +566,8 @@ class MetaboAnalystTool(BaseTool):
                 "resolved_count": len(resolved),
                 "unresolved": unresolved if unresolved else None,
                 "background_size": N,
+                "query_in_background": k,
+                "query_outside_background": outside_background or None,
                 "pathways_tested": n_tests,
                 "method": "hypergeometric (over-representation analysis)",
                 "source": "KEGG",
