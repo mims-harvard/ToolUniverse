@@ -47,11 +47,12 @@ def _cut_on_a_word(text: str, limit: int) -> str:
     """``text`` shortened to ``limit`` characters without splitting a word.
 
     Cutting at a fixed offset halves whatever sits there, and what sits there
-    is often the one token the caller needs: ModelDB_get_celltype told a caller
-    to "Find IDs using ModelDB_list_cellt...", which is not a tool, and
-    Ensembl_get_assembly_info offered the species "saccharomyces_cerevis".
-    Nothing is lost by stopping at the space before it, because a token the
-    sentence is cut out of was already unusable.
+    is often the one token the caller needs. ModelDB_get_celltype's message
+    stopped eight letters into the name of ModelDB_list_celltypes, leaving a
+    name no tool has; Ensembl_get_assembly_info stopped three letters into the
+    species saccharomyces_cerevisiae. Nothing is lost by stopping at the space
+    before such a token, because a token the sentence is cut out of was
+    already unusable.
     """
     if len(text) <= limit:
         return text
