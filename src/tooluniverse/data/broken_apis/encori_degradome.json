@@ -1,0 +1,17 @@
+{
+  "api_name": "ENCORI degradomeRNA endpoint",
+  "base_url": "https://rnasysu.com/encori/api/degradomeRNA/",
+  "failure_mode": "HTTP 200 with a PHP warning instead of the documented tab-separated data: \"Warning: fopen(/www/wwwroot/html/encori/api/ref/degradome_ref.txt): failed to open stream: No such file or directory in /www/wwwroot/html/encori/api/degradomeRNA/judge.php on line 35\" followed by \"Unable to open f...\".",
+  "root_cause": "A reference file the endpoint reads is missing from ENCORI's own server. This is upstream data, not a path, parameter or assembly problem: the request reaches the right script (judge.php inside degradomeRNA/), and that script fails on its own filesystem. The status code is 200, so nothing about the HTTP layer reports a failure -- only the body does. Verified 2026-12-23 and reproduced after a quiet interval.",
+  "confirmed_broken_date": "2026-12-23",
+  "last_retry_date": "2026-12-23",
+  "retry_count": 2,
+  "retry_after": "2027-02-01",
+  "retry_notes": "GET https://rnasysu.com/encori/api/degradomeRNA/?assembly=hg19&geneType=mRNA&miRNA=all&target=TP53&degraExpNum=1&clipExpNum=1&cellType=all. A body beginning '#please cite:' followed by tab-separated rows means the file is back. A body naming degradome_ref.txt means it is still missing. A restored file could appear any day, which is why this is dated months out rather than marked never. Note that assembly=hg38 is correctly rejected by ENCORI ('the assembly parameter haven't been set correctly'), so hg19 is the right assembly and the tool already defaults to it -- do not chase that as the cause.",
+  "workaround": "None for degradome-validated cleavage specifically; no other ENCORI endpoint carries it and no second public source was found. ENCORI's other six tools are unaffected and were each run with their own test_examples on 2026-12-23: ENCORI_get_miRNA_targets, ENCORI_get_RBP_targets, ENCORI_get_ceRNA_network, ENCORI_get_RNA_RNA_interactions and ENCORI_scan_RBP_motifs returned rows, and ENCORI_get_RBP_disease returned rows for MYC in breast carcinoma. For miRNA-target evidence without the degradome requirement, ENCORI_get_miRNA_targets is the tool to use.",
+  "investigation_notes": "Handed over on 2026-12-23. No code change is needed: ENCORITool already detects an HTML body where TSV was documented, refuses it, and passes ENCORI's own warning through verbatim, so the caller is told the endpoint is unavailable and shown why. Recording it stops the next reader re-deriving that from scratch.\n\nTwo measurement traps are worth recording with it. First, probing the endpoint by a guessed name produced three wrong 404s (degradomeSeq, degradome, degradomeTarget) before reading the tool's own fields.encori_endpoint, which is degradomeRNA. Second, running all seven ENCORI tools back to back exhausted the server's database connections and made ENCORI_get_RBP_disease and degradomeRNA both report 'mysqli_connect(): Cannot assign requested address ... Connect to database fail!'. That is self-inflicted load, not a defect: after a pause, RBP_disease returned real rows and degradomeRNA returned the stable missing-file warning again. A failure seen while hammering a small public service must be re-checked quietly before it is believed.",
+  "tool_file": "src/tooluniverse/encori_tool.py",
+  "affected_tools": [
+    "ENCORI_get_degradome_cleavage"
+  ]
+}

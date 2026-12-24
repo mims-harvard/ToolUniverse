@@ -1,7 +1,7 @@
 [
   {
     "name": "POWO_search_plants",
-    "description": "Search the Plants of the World Online (POWO) database maintained by the Royal Botanic Gardens, Kew. POWO is the most comprehensive global checklist of vascular plants with 1.3+ million names and 350,000+ accepted species. Search by plant name, genus, family, or common name. Returns taxonomic information including accepted names, synonyms, distribution, and images. Essential for plant taxonomy, botany, and biodiversity research. NOTE: powo.science.kew.org currently serves a Cloudflare bot challenge to automated clients, so this tool can return HTTP 403; ToolUniverse does not attempt to bypass it.",
+    "description": "Search the Plants of the World Online (POWO) database maintained by the Royal Botanic Gardens, Kew. POWO is the most comprehensive global checklist of vascular plants with 1.3+ million names and 350,000+ accepted species. Search by plant name, genus, family, or common name. Returns taxonomic information including accepted names, synonyms, distribution, and images. Essential for plant taxonomy, botany, and biodiversity research. NOTE: powo.science.kew.org currently serves a Cloudflare managed JavaScript challenge to automated clients, so this tool returns HTTP 403 for every request and ToolUniverse does not attempt to bypass it. Until that lifts, get the same taxonomy elsewhere: GBIF_match_name resolves a plant name to its accepted name and full classification, GBIF_search_species searches the backbone, and GlobalNames_verify checks a name across sources. GBIF's backbone includes Kew's data, so accepted names and synonymy are the same information by another route; POWO's descriptive text and images are what it does not carry.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -185,7 +185,7 @@
   },
   {
     "name": "POWO_get_taxon",
-    "description": "Get detailed taxonomic information for a specific plant species from Plants of the World Online (POWO). Returns comprehensive data including taxonomic classification, accepted name, synonyms, geographic distribution by region, morphological descriptions, and images. Use POWO_search_plants to find the fqId (fully qualified ID) first. NOTE: powo.science.kew.org currently serves a Cloudflare bot challenge to automated clients, so this tool can return HTTP 403; ToolUniverse does not attempt to bypass it.",
+    "description": "Get detailed taxonomic information for a specific plant species from Plants of the World Online (POWO). Returns comprehensive data including taxonomic classification, accepted name, synonyms, geographic distribution by region, morphological descriptions, and images. Use POWO_search_plants to find the fqId (fully qualified ID) first. NOTE: powo.science.kew.org currently serves a Cloudflare managed JavaScript challenge to automated clients, so this tool returns HTTP 403 for every request and ToolUniverse does not attempt to bypass it. POWO_search_plants is behind the same challenge, so it cannot supply an fqId either. Until that lifts: a POWO fqId is an IPNI LSID (for example urn:lsid:ipni.org:names:30000959-2), and IPNI is Kew's too and answers automated clients, so the nomenclature for that exact identifier is reachable at www.ipni.org. For the accepted name, classification and distribution, GBIF_match_name then GBIF_get_species give a record from a backbone that includes Kew's data.",
     "parameter": {
       "type": "object",
       "properties": {
