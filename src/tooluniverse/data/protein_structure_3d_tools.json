@@ -65,11 +65,7 @@
           "default": false,
           "description": "Whether to show molecular surface"
         }
-      },
-      "required": [
-        "pdb_id",
-        "pdb_content"
-      ]
+      }
     },
     "default_width": 800,
     "default_height": 600,

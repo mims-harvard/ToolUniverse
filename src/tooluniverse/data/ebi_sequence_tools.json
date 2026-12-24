@@ -52,6 +52,10 @@
             "null"
           ],
           "description": "Gap extension penalty."
+        },
+        "email": {
+          "type": "string",
+          "description": "Email address of the person running the job, which EMBL-EBI requires. Defaults to the EBI_EMAIL environment variable; when that is not set, ask the user for theirs and never make one up."
         }
       }
     },
@@ -176,6 +180,10 @@
             "null"
           ],
           "description": "Minimum ORF size in nucleotides for six_frame mode."
+        },
+        "email": {
+          "type": "string",
+          "description": "Email address of the person running the job, which EMBL-EBI requires. Defaults to the EBI_EMAIL environment variable; when that is not set, ask the user for theirs and never make one up."
         }
       }
     },
@@ -265,6 +273,10 @@
             "null"
           ],
           "description": "E-value cutoff, e.g. 0.001."
+        },
+        "email": {
+          "type": "string",
+          "description": "Email address of the person running the job, which EMBL-EBI requires. Defaults to the EBI_EMAIL environment variable; when that is not set, ask the user for theirs and never make one up."
         }
       }
     },
@@ -402,6 +414,10 @@
         "sequence": {
           "type": "string",
           "description": "Protein sequence, FASTA or raw."
+        },
+        "email": {
+          "type": "string",
+          "description": "Email address of the person running the job, which EMBL-EBI requires. Defaults to the EBI_EMAIL environment variable; when that is not set, ask the user for theirs and never make one up."
         }
       }
     },
@@ -529,6 +545,10 @@
             "null"
           ],
           "description": "E-value threshold, e.g. 0.001."
+        },
+        "email": {
+          "type": "string",
+          "description": "Email address of the person running the job, which EMBL-EBI requires. Defaults to the EBI_EMAIL environment variable; when that is not set, ask the user for theirs and never make one up."
         }
       }
     },

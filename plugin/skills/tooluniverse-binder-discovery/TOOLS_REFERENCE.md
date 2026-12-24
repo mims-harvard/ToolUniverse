@@ -213,13 +213,11 @@ result = tu.tools.GPCRdb_get_mutations(
 
 **Requires**: `NVIDIA_API_KEY` environment variable
 
-### NvidiaNIM_alphafold2
+### NvidiaNIM_openfold2
 **Purpose**: High-accuracy structure prediction with pLDDT confidence scores
 ```python
-result = tu.tools.NvidiaNIM_alphafold2(
-    sequence="MRPSGTAGAALLALL...",  # Protein sequence
-    algorithm="mmseqs2",             # MSA algorithm: "mmseqs2" or "jackhmmer"
-    relax_prediction=False           # Optional: Run relaxation
+result = tu.tools.NvidiaNIM_openfold2(
+    sequence="MRPSGTAGAALLALL..."  # Protein sequence
 )
 # Returns: PDB structure string with pLDDT scores per residue
 # pLDDT interpretation:
@@ -253,7 +251,7 @@ result = tu.tools.NvidiaNIM_msa_search(
 # single `database` argument); valid names come from NVIDIA NIM's MSA-search docs and
 # were not verified here (needs NVIDIA_API_KEY).
 ```
-**Use**: Pre-generate MSA for repeated AlphaFold2 predictions.
+**Use**: Pre-generate MSA for repeated OpenFold2 predictions.
 
 ---
 
@@ -866,7 +864,7 @@ Primary: get_protein_metadata_by_pdb_id (for each PDB)
 ├─ Success → Use experimental structure
 └─ Fail (no PDB) → EMDB_search_structures (for membrane proteins)
          ├─ Success → Get PDB model via EMDB_get_structure
-         └─ Fail → NvidiaNIM_alphafold2
+         └─ Fail → NvidiaNIM_openfold2
                  └─ Fail (API error) → NvidiaNIM_esmfold
                          └─ Fail → alphafold_get_prediction (AlphaFold DB)
                                  └─ Fail → Document "No structural information"
@@ -916,7 +914,7 @@ Primary: ADMETAI_predict_* (all endpoints)
 | `ChEMBL_search_similar_molecules` | `smiles` | `query` (+ `similarity_threshold`) | Accepts SMILES, ID, or name |
 | `alphafold_get_prediction` | `uniprot` | `accession` | Just the accession |
 | `ADMETAI_*` | `smiles="..."` | `smiles=["..."]` | Must be list |
-| `NvidiaNIM_alphafold2` | `seq` | `sequence` | Full parameter name |
+| `NvidiaNIM_openfold2` | `seq` | `sequence` | Full parameter name |
 | `NvidiaNIM_genmol` | `smiles="C..."` | `smiles="C...[*{1-3}]..."` | Must have mask regions |
 | `NvidiaNIM_boltz2` | `sequence="..."` | `polymers=[{"molecule_type": "protein", "sequence": "..."}]` | Use polymers list |
 
@@ -959,7 +957,7 @@ for result in results:
 
 | Tool | Typical Runtime | Notes |
 |------|-----------------|-------|
-| `NvidiaNIM_alphafold2` | 5-15 min | Async, check status |
+| `NvidiaNIM_openfold2` | 5-15 min | Async, check status |
 | `NvidiaNIM_esmfold` | ~30 sec | Fast, max 1024 AA |
 | `NvidiaNIM_diffdock` | ~1-2 min | Per ligand |
 | `NvidiaNIM_boltz2` | ~2-5 min | Includes structure prediction |

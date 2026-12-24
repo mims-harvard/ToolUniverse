@@ -16,6 +16,7 @@ import re
 from typing import Any
 
 from .base_tool import BaseTool
+from .compound_catalog import loaded_catalog
 from .tool_registry import register_tool
 
 
@@ -67,6 +68,7 @@ class CompoundTargetProfileTool(BaseTool):
 
     def __init__(self, tool_config: dict[str, Any], **kwargs):
         super().__init__(tool_config)
+        self._tooluniverse = kwargs.get("tooluniverse")
 
     # --------------------------------------------------------------------- run
 
@@ -96,10 +98,7 @@ class CompoundTargetProfileTool(BaseTool):
                 ),
             }
 
-        from .execute_function import ToolUniverse
-
-        tu = ToolUniverse()
-        tu.load_tools()
+        tu = loaded_catalog(self._tooluniverse)
 
         failed: list[str] = []
         skipped: list[str] = []

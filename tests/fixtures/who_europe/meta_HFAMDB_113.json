@@ -1,0 +1,151 @@
+{
+ "code": "HFAMDB_113",
+ "short_name": "SDR, All causes, per 100 000",
+ "full_name": "All causes, per 100 000 population, by sex (age-standardized death rate)",
+ "data_updated_on": "2026-10-23T15:29:38.713",
+ "metadata": [
+  {
+   "code": "UNIT_TYPE",
+   "value": {
+    "code": "DTH_100K",
+    "label": "deaths per 100 000"
+   }
+  }
+ ],
+ "notes": [
+  {
+   "note_type": "MEASURE",
+   "values": [
+    {
+     "code": "HFAMDB_113",
+     "value": "Mortality from any cause of death.<br/><br/>SDR is the age-standardized death rate calculated using the direct method and standard European population structure.<br/>CDR is the crude death rate calculated as a simple ratio: number of registered deaths/ mid-year population (per 100000). <br/><br/>Mortality rates have been calculated by the WHO Regional Office for Europe using the data on deaths by cause/age/sex and mid-year population by age/sex, annually reported to WHO by European Member States. It should be noted that Mortality rates for some countries may be biased due to the under-registration of death cases, particularly in the central Asian republics, the Caucasus countries and some countries in the Balkans region (seenotes on data availability and quality under menu item Help).          "
+    }
+   ]
+  }
+ ],
+ "data_sets": [
+  {
+   "code": "HFAMDB",
+   "full_name": "European mortality database (MDB)"
+  }
+ ],
+ "dimensions": [
+  {
+   "code": "AGE_GRP_LIST",
+   "label": "Age group",
+   "is_obsolete": false,
+   "values": [
+    {
+     "code": "TOTAL",
+     "label": "Total",
+     "present": true
+    }
+   ]
+  },
+  {
+   "code": "COUNTRY",
+   "label": "Country",
+   "is_obsolete": false,
+   "values": [
+    {
+     "code": "ALB",
+     "short_name": "Albania",
+     "present": true
+    },
+    {
+     "code": "AND",
+     "short_name": "Andorra",
+     "present": false
+    },
+    {
+     "code": "KAZ",
+     "short_name": "Kazakhstan",
+     "present": true
+    },
+    {
+     "code": "KGZ",
+     "short_name": "Kyrgyzstan",
+     "present": true
+    },
+    {
+     "code": "UZB",
+     "short_name": "Uzbekistan",
+     "present": true
+    }
+   ]
+  },
+  {
+   "code": "COUNTRY_GRP",
+   "label": "Supranational group of countries",
+   "is_obsolete": false,
+   "values": [
+    {
+     "code": "WHO_EURO",
+     "short_name": "WHO European Region",
+     "present": true
+    },
+    {
+     "code": "EU_MEMBERS",
+     "short_name": "Members of the European Union",
+     "present": true
+    },
+    {
+     "code": "CARINFONET",
+     "short_name": "Central Asian Republics Information Network members (CARINFONET)",
+     "present": true
+    }
+   ]
+  },
+  {
+   "code": "SEX",
+   "label": "Sex",
+   "is_obsolete": false,
+   "values": [
+    {
+     "code": "FEMALE",
+     "label": "Female",
+     "present": true
+    },
+    {
+     "code": "MALE",
+     "label": "Male",
+     "present": true
+    },
+    {
+     "code": "ALL",
+     "label": "All",
+     "present": true
+    }
+   ]
+  },
+  {
+   "code": "SUBNATIONAL_MDB",
+   "label": "Subnational country codes for HFA-MDB",
+   "is_obsolete": false,
+   "values": []
+  },
+  {
+   "code": "YEAR",
+   "label": "Year of measure",
+   "is_obsolete": false,
+   "lower_bound": 1968,
+   "upper_bound": 2024
+  }
+ ],
+ "classifications": [
+  {
+   "values": [
+    {
+     "label": "All causes of death and infectious diseases"
+    }
+   ]
+  },
+  {
+   "values": [
+    {
+     "label": "All causes of death and infectious diseases"
+    }
+   ]
+  }
+ ]
+}

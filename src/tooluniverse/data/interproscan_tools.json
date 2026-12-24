@@ -11,7 +11,7 @@
         },
         "email": {
           "type": "string",
-          "description": "Email for job notifications (optional)"
+          "description": "Email address of the person running the job, which EMBL-EBI requires. Defaults to the EBI_EMAIL environment variable; when that is not set, ask the user for theirs and never make one up."
         },
         "title": {
           "type": "string",

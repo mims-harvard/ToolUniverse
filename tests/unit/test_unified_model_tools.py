@@ -1765,14 +1765,20 @@ class TestStructureCoordinatesAreReturned:
         assert fields["mean_plddt"] == pytest.approx(90.0)
 
     def test_no_backend_calls_a_retired_endpoint(self):
-        """NVIDIA's AlphaFold2 endpoints answer 410 Gone; ESMFold's host too."""
+        """NVIDIA retired these four endpoints; they answer 410 Gone.
+
+        ESMFold_predict_structure was on this list and is deliberately not any
+        more. Its old host, api.esmatlas.com, does answer 410 -- but the tool
+        was moved to biohub.ai, where it answers with no key at all, so it is a
+        working backend again. A tool is retired when nothing serves it, not
+        when the address it used to use is gone.
+        """
         registry = load_registry()
         retired = {
             "NvidiaNIM_alphafold2",
             "NvidiaNIM_alphafold2_multimer",
             "NvidiaNIM_esm2_650m",
             "NvidiaNIM_vista3d",
-            "ESMFold_predict_structure",
         }
         called = {
             spec.tool

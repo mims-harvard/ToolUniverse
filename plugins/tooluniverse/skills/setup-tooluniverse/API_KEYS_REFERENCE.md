@@ -24,12 +24,12 @@ Detailed guide for every API key used by ToolUniverse. Use this when walking use
 
 - **Service**: NVIDIA NIM (NVIDIA Inference Microservices)
 - **Required**: Yes (for NIM tools)
-- **Tools that use it**: 16 `NvidiaNIM_*` tools including AlphaFold2 structure prediction, molecular docking (DiffDock), ESM protein embeddings, and genomics tools
+- **Tools that use it**: 16 `NvidiaNIM_*` tools including OpenFold2 structure prediction, molecular docking (DiffDock), ESM protein embeddings, and genomics tools
 - **What it does**: Provides access to GPU-accelerated bioinformatics models hosted by NVIDIA. Covers protein structure prediction, molecular docking, and sequence analysis.
 - **How to get it**:
   1. Go to https://build.nvidia.com
   2. Sign in or create a free NVIDIA account
-  3. Navigate to any NIM API (e.g., AlphaFold2)
+  3. Navigate to any NIM API (e.g., OpenFold2)
   4. Click "Get API Key" in the top right
   5. Copy the key (starts with `nvapi-`)
 - **Env variable**: `NVIDIA_API_KEY`

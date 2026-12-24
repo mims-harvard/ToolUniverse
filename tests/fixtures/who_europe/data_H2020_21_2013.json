@@ -1,0 +1,97 @@
+{
+ "code": "H2020_21",
+ "short_name": "Primary school enrolment",
+ "full_name": "Proportion of children of official primary school age not enrolled (number of countries)",
+ "data_updated_on": "2019-10-17T14:21:27.093",
+ "metadata": [
+  {
+   "code": "UNIT_TYPE",
+   "value": {
+    "code": "NUM_CNTR",
+    "label": "number of countries"
+   }
+  }
+ ],
+ "data_sets": [
+  {
+   "code": "H2020",
+   "full_name": "Indicators for monitoring Health 2020 policy targets (WHO)"
+  },
+  {
+   "code": "JMF",
+   "full_name": "Joint Monitoring Framework (JMF)"
+  }
+ ],
+ "data": [
+  {
+   "attributes": {
+    "MEASURE_TYPE": "AVG_PW"
+   },
+   "dimensions": {
+    "COUNTRY_GRP": "WHO_EURO",
+    "SCHOOL_ENROL": "1",
+    "YEAR": "2013"
+   },
+   "value": {
+    "display": "9",
+    "numeric": 9.0
+   }
+  },
+  {
+   "attributes": {
+    "MEASURE_TYPE": "AVG_PW"
+   },
+   "dimensions": {
+    "COUNTRY_GRP": "WHO_EURO",
+    "SCHOOL_ENROL": "1_3",
+    "YEAR": "2013"
+   },
+   "value": {
+    "display": "11",
+    "numeric": 11.0
+   }
+  },
+  {
+   "attributes": {
+    "MEASURE_TYPE": "AVG_PW"
+   },
+   "dimensions": {
+    "COUNTRY_GRP": "WHO_EURO",
+    "SCHOOL_ENROL": "3_5",
+    "YEAR": "2013"
+   },
+   "value": {
+    "display": "11",
+    "numeric": 11.0
+   }
+  },
+  {
+   "attributes": {
+    "MEASURE_TYPE": "AVG_PW"
+   },
+   "dimensions": {
+    "COUNTRY_GRP": "WHO_EURO",
+    "SCHOOL_ENROL": "5",
+    "YEAR": "2013"
+   },
+   "value": {
+    "display": "7",
+    "numeric": 7.0
+   }
+  },
+  {
+   "attributes": {
+    "MEASURE_TYPE": "AVG_PW"
+   },
+   "dimensions": {
+    "COUNTRY_GRP": "WHO_EURO",
+    "SCHOOL_ENROL": "UNK",
+    "YEAR": "2013"
+   },
+   "value": {
+    "display": "15",
+    "numeric": 15.0
+   }
+  }
+ ]
+}
