@@ -73,6 +73,7 @@ from .logging_config import (
 from .cache.result_cache_manager import ResultCacheManager
 from .output_hook import HookManager
 from .default_config import default_tool_files, get_default_hook_config
+from .tool_record import pack_records, snapshot
 from .credentials import (
     ContextThreadPoolExecutor,
     credential_context,
@@ -1503,6 +1504,7 @@ class ToolUniverse:
                             if "category" not in tool:
                                 tool["category"] = each
                             add_annotations_to_tool_config(tool)
+                    loaded_tool_list = pack_records(loaded_tool_list)
 
                     self.all_tools += loaded_tool_list
                     self.tool_category_dicts[each] = loaded_tool_list
@@ -3030,7 +3032,9 @@ class ToolUniverse:
         # the whole configuration also copied the return schema, the test examples
         # and everything else, on every call, to change one key per property. The
         # remaining fields are shared with the loaded configuration, as they already
-        # were on the path below that returns ``tool_config`` unchanged.
+        # were on the path below that returns ``tool_config`` unchanged. A return
+        # schema that is still packed is unpacked for the caller only, so that a
+        # search does not leave one unpacked schema behind per result.
         if "parameter" in tool_config and isinstance(tool_config["parameter"], dict):
             parameter_schema = tool_config["parameter"]
 
@@ -3059,7 +3063,7 @@ class ToolUniverse:
                     for prop_name, prop_config in properties.items()
                 }
                 return {
-                    **tool_config,
+                    **snapshot(tool_config),
                     "parameter": {
                         **parameter_schema,
                         "properties": processed_properties,
