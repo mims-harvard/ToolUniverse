@@ -4348,6 +4348,40 @@ class OpenFDASearchTool(BaseRESTTool):
     without that code (a closed endpoint) is still an error.
     """
 
+    # A Lucene field term: the name in front of the colon that carries its value.
+    _A_FIELD_TERM = re.compile(r"(?:^|[\s(+|])(-?)([A-Za-z_][A-Za-z0-9_.]*)\s*:")
+
+    def _fields_searched(self, search: str) -> list:
+        """The distinct field names the search asks about, in order."""
+        seen = []
+        for _negated, field in self._A_FIELD_TERM.findall(search or ""):
+            if field not in seen and field != "_exists_":
+                seen.append(field)
+        return seen[:3]
+
+    def _a_field_the_endpoint_does_not_carry(self, search: str):
+        """The first searched field no record at this endpoint has, if any.
+
+        openFDA answers a field name it does not know with the same HTTP 404
+        and the same code NOT_FOUND as a search that matched nothing, so
+        "generic_name:cisplatinzzz" and the typo "genericname:cisplatin" are
+        indistinguishable from the answer alone. ``_exists_:<field>`` tells
+        them apart: it is 200 with a total for a field the endpoint carries
+        (``_exists_:openfda.brand_name`` on drug/label returns 87497) and 404
+        NOT_FOUND for one it does not.
+        """
+        for field in self._fields_searched(search):
+            probe = super().run({"search": f"_exists_:{field}", "limit": 1})
+            if (
+                isinstance(probe, dict)
+                and probe.get("status_code") == 404
+                and '"NOT_FOUND"' in str(probe.get("detail"))
+            ):
+                return field
+            # Anything else, a success or a failure we cannot read, proves
+            # nothing about the field, so the answer stands as given.
+        return None
+
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         result = super().run(arguments)
         if (
@@ -4356,6 +4390,21 @@ class OpenFDASearchTool(BaseRESTTool):
             or '"NOT_FOUND"' not in str(result.get("detail"))
         ):
             return result
+        search = str(arguments.get("search") or "")
+        unknown = self._a_field_the_endpoint_does_not_carry(search)
+        if unknown:
+            return {
+                "status": "error",
+                "error": (
+                    "No record at this openFDA endpoint carries a field named "
+                    f"'{unknown}', so this search cannot match anything whatever "
+                    "value it asks for. openFDA answers a field name it does not "
+                    "know exactly as it answers a search that matched nothing, so "
+                    "check that name before reading this as an absence of data."
+                ),
+                "url": result.get("url"),
+                "retryable": False,
+            }
         # Some searches have a wider form to try, which the config names.
         hint = (self.tool_config.get("fields") or {}).get("unreachable_alternatives")
         note = "openFDA has no record matching this search."
