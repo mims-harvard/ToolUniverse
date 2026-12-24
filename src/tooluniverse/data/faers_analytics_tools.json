@@ -49,7 +49,7 @@
             },
             "reports_matched_by_name_resolution_only": {
               "type": "integer",
-              "description": "Reports that matched only through openFDA's SPL active-ingredient annotation, i.e. that named some other product sharing the ingredient."
+              "description": "Reports that matched only through their active ingredient (FDA's active-substance field or openFDA's SPL annotation), i.e. that named some other product sharing the ingredient."
             },
             "percent_matched_by_name_resolution_only": {
               "type": "number",
@@ -264,7 +264,7 @@
             },
             "reports_matched_by_name_resolution_only": {
               "type": "integer",
-              "description": "Reports that matched only through openFDA's SPL active-ingredient annotation, i.e. that named some other product sharing the ingredient."
+              "description": "Reports that matched only through their active ingredient (FDA's active-substance field or openFDA's SPL annotation), i.e. that named some other product sharing the ingredient."
             },
             "percent_matched_by_name_resolution_only": {
               "type": "number",
@@ -364,7 +364,7 @@
             },
             "reports_matched_by_name_resolution_only": {
               "type": "integer",
-              "description": "Reports that matched only through openFDA's SPL active-ingredient annotation, i.e. that named some other product sharing the ingredient."
+              "description": "Reports that matched only through their active ingredient (FDA's active-substance field or openFDA's SPL annotation), i.e. that named some other product sharing the ingredient."
             },
             "percent_matched_by_name_resolution_only": {
               "type": "number",
@@ -707,7 +707,7 @@
             },
             "reports_matched_by_name_resolution_only": {
               "type": "integer",
-              "description": "Reports that matched only through openFDA's SPL active-ingredient annotation, i.e. that named some other product sharing the ingredient."
+              "description": "Reports that matched only through their active ingredient (FDA's active-substance field or openFDA's SPL annotation), i.e. that named some other product sharing the ingredient."
             },
             "percent_matched_by_name_resolution_only": {
               "type": "number",
@@ -820,7 +820,7 @@
             },
             "reports_matched_by_name_resolution_only": {
               "type": "integer",
-              "description": "Reports that matched only through openFDA's SPL active-ingredient annotation, i.e. that named some other product sharing the ingredient."
+              "description": "Reports that matched only through their active ingredient (FDA's active-substance field or openFDA's SPL annotation), i.e. that named some other product sharing the ingredient."
             },
             "percent_matched_by_name_resolution_only": {
               "type": "number",

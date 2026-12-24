@@ -140,7 +140,7 @@ COUNT_FIELD_UNITS = {"per_reaction": "reaction", "per_drug": "drug"}
 
 # ---- The one field list every FAERS drug-name lookup searches ----
 #
-# A FAERS report names its drug in up to three places and openFDA indexes them
+# A FAERS report names its drug in up to four places and openFDA indexes them
 # separately: `patient.drug.medicinalproduct` is the free text the reporter
 # typed, while `patient.drug.openfda.generic_name` and
 # `patient.drug.openfda.brand_name` are added only when openFDA managed to
@@ -178,10 +178,24 @@ COUNT_FIELD_UNITS = {"per_reaction": "reaction", "per_drug": "drug"}
 # builders and `fields.search_fields` in the JSON configs alike -- must resolve
 # to exactly this list; tests/unit/test_faers_drug_name_field_union.py fails if
 # one of them wanders off again.
+#
+# FDA's own `activesubstance` field joined the union on 2026-12-23. The openFDA
+# annotation is missing for some drugs outright: a count of
+# `openfda.generic_name.exact` over the reports naming OZEMPIC returned no
+# semaglutide at all, so the generic name matched only reports that literally
+# typed it. Union of the three fields above against all four, same day:
+#
+#   SEMAGLUTIDE      8,260 ->   111,278      FINERENONE       647 ->     3,302
+#   METFORMIN      469,186 ->   509,831      ASPIRIN      888,072 -> 1,051,449
+#   MEFLOQUINE         752 ->       862      TIRZEPATIDE  181,264 ->   181,264
+#   OZEMPIC         70,863 ->    70,863      CYANOKIT       4,239 ->     4,239
+#
+# It holds ingredients only, so a brand name matches exactly what it did before.
 FAERS_DRUG_NAME_FIELDS = [
     "patient.drug.medicinalproduct",
     "patient.drug.openfda.generic_name",
     "patient.drug.openfda.brand_name",
+    "patient.drug.activesubstance.activesubstancename",
 ]
 
 # ---- What the union costs, and why it has to be disclosed ----
@@ -1092,8 +1106,9 @@ class FDADrugAdverseEventTool(BaseTool):
             f"{query_total:,} report(s) match this query, but only "
             f"{named_total:,} of them named {names} as the product. The other "
             f"{matched_only:,} ({100.0 * matched_only / query_total:.1f}%) "
-            "matched through openFDA's SPL annotation, which tags a report with "
-            "EVERY brand and generic name registered for the active ingredient "
+            "matched through the active ingredient: FDA's active-substance field, "
+            "or openFDA's SPL annotation, which tags a report with EVERY brand "
+            "and generic name registered for the ingredient "
             "of a product the report did name. The counts in 'results' "
             "therefore describe that whole active-ingredient population, not "
             f"{names} specifically. This tool searched "
@@ -1557,9 +1572,7 @@ class FDADrugAdverseEventDetailTool(BaseTool):
             # was serious, which reads as a data gap rather than the missing
             # category it is.
             "seriousnessother": report.get("seriousnessother"),
-            "seriousnesscongenitalanomali": report.get(
-                "seriousnesscongenitalanomali"
-            ),
+            "seriousnesscongenitalanomali": report.get("seriousnesscongenitalanomali"),
             # Location
             "occurcountry": report.get("occurcountry"),
             "primarysourcecountry": report.get("primarysourcecountry"),
@@ -1616,8 +1629,7 @@ class FDADrugAdverseEventDetailTool(BaseTool):
                         "unii": openfda.get("unii") or None,
                         "openfda_generic_name": openfda.get("generic_name") or None,
                         "openfda_brand_name": openfda.get("brand_name") or None,
-                        "openfda_substance_name": openfda.get("substance_name")
-                        or None,
+                        "openfda_substance_name": openfda.get("substance_name") or None,
                         "pharm_class_epc": openfda.get("pharm_class_epc") or None,
                         "pharm_class_moa": openfda.get("pharm_class_moa") or None,
                     }

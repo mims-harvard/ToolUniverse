@@ -73,7 +73,8 @@
         "medicinalproduct": [
           "patient.drug.medicinalproduct",
           "patient.drug.openfda.generic_name",
-          "patient.drug.openfda.brand_name"
+          "patient.drug.openfda.brand_name",
+          "patient.drug.activesubstance.activesubstancename"
         ],
         "patientsex": [
           "patient.patientsex"
@@ -449,7 +450,8 @@
         "medicinalproduct": [
           "patient.drug.medicinalproduct",
           "patient.drug.openfda.generic_name",
-          "patient.drug.openfda.brand_name"
+          "patient.drug.openfda.brand_name",
+          "patient.drug.activesubstance.activesubstancename"
         ],
         "reactionmeddrapt": [
           "patient.reaction.reactionmeddrapt"
@@ -760,7 +762,8 @@
         "medicinalproduct": [
           "patient.drug.medicinalproduct",
           "patient.drug.openfda.generic_name",
-          "patient.drug.openfda.brand_name"
+          "patient.drug.openfda.brand_name",
+          "patient.drug.activesubstance.activesubstancename"
         ],
         "seriousnessdeath": [
           "seriousnessdeath"
@@ -1087,7 +1090,8 @@
         "medicinalproduct": [
           "patient.drug.medicinalproduct",
           "patient.drug.openfda.generic_name",
-          "patient.drug.openfda.brand_name"
+          "patient.drug.openfda.brand_name",
+          "patient.drug.activesubstance.activesubstancename"
         ],
         "drugindication": [
           "patient.drug.drugindication"
@@ -1377,7 +1381,8 @@
         "medicinalproduct": [
           "patient.drug.medicinalproduct",
           "patient.drug.openfda.generic_name",
-          "patient.drug.openfda.brand_name"
+          "patient.drug.openfda.brand_name",
+          "patient.drug.activesubstance.activesubstancename"
         ],
         "reactionoutcome": [
           "patient.reaction.reactionoutcome"
@@ -1670,7 +1675,8 @@
         "medicinalproducts": [
           "patient.drug.medicinalproduct",
           "patient.drug.openfda.generic_name",
-          "patient.drug.openfda.brand_name"
+          "patient.drug.openfda.brand_name",
+          "patient.drug.activesubstance.activesubstancename"
         ],
         "patientsex": [
           "patient.patientsex"
