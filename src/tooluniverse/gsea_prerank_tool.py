@@ -36,6 +36,9 @@ from .tool_registry import register_tool
 
 _N_PERM = 1000
 _SEED = 0
+# In a short ranking many random sets tie with the observed one, and rounding
+# decides the tie. Those rankings are quick anyway, so they are summed in full.
+_SHORT_RANKING = 2000
 
 
 @register_tool("GSEAPrerankTool")
@@ -105,14 +108,11 @@ class GSEAPrerankTool(BaseTool):
         # the same size by drawing distinct gene ranks. Draw order is fixed by
         # the seeded rng, so the null (and p-value) is reproducible.
         n_hits = len(hits)
-        null = np.array(
-            [
-                self._running_es(
-                    scores, rng.choice(len(genes), n_hits, replace=False), weight
-                )
-                for _ in range(n_perm)
-            ]
-        )
+        draws = (rng.choice(len(genes), n_hits, replace=False) for _ in range(n_perm))
+        if _SHORT_RANKING <= len(genes) and n_hits < len(genes):
+            null = self._null_es(np.abs(scores) ** weight, draws, n_hits, n_perm)
+        else:
+            null = np.array([self._running_es(scores, hit, weight) for hit in draws])
         # NES normalizes ES by the mean |ES| of the same-sign null. If no
         # permutation shares the sign of es, fall back to the full null's mean
         # |ES| (and to 1.0 if even that is zero, to avoid division by zero).
@@ -164,6 +164,36 @@ class GSEAPrerankTool(BaseTool):
         else:
             leading = [i for i in hits if i >= peak]
         return es, leading
+
+    @staticmethod
+    def _null_es(weights, draws, n_hits, n_perm):
+        """Enrichment score of each randomly drawn set, many at a time.
+
+        The running sum only rises at a member of the set and falls everywhere
+        else, so its largest deviation is at a member or just before one. Looking
+        there costs the size of the set, not of the whole ranking.
+        """
+        n = len(weights)
+        n_miss = n - n_hits
+        null = np.zeros(n_perm)
+        members_before = np.arange(n_hits)
+        block = max(1, 1_000_000 // n_hits)
+        for start in range(0, n_perm, block):
+            size = min(block, n_perm - start)
+            hits = np.sort(np.array([next(draws) for _ in range(size)]), axis=1)
+            hit_w = weights[hits]
+            n_r = hit_w.sum(axis=1, keepdims=True)
+            inc = np.divide(hit_w, n_r, out=np.zeros_like(hit_w), where=n_r > 0)
+            misses = (hits - members_before) / n_miss
+            at_hit = np.cumsum(inc, axis=1)
+            points = np.empty((size, 2 * n_hits))
+            points[:, 0::2] = at_hit - inc - misses  # just before each member
+            points[:, 1::2] = at_hit - misses
+            peak = np.argmax(np.abs(points), axis=1)
+            es = points[np.arange(size), peak]
+            # A set whose members all score zero has no enrichment, as above.
+            null[start : start + size] = np.where(n_r[:, 0] > 0, es, 0.0)
+        return null
 
     # -------------------------------------------------------------- inputs
     def _parse_ranking(self, args: Dict[str, Any]):
