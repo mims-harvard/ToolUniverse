@@ -228,6 +228,13 @@ def test_every_retired_tool_says_so_in_its_description(name, eol):
     restores them. The tools stay registered so the error can explain itself,
     which only helps if the catalogue entry already says the endpoint is gone
     and names something that is still served.
+
+    The alternatives below are all things a caller can actually run today: four
+    endpoints that answer 401 rather than 410 with no credentials, and one pip
+    package. Pointing at a self-hosted NIM container does not qualify -- all
+    three that remain on NGC are marked End of Support, were last built in
+    2024, and need a subscription to pull, so naming one would let a tool look
+    like it had a replacement when the capability is in fact gone.
     """
     description = CONFIGS[name]["description"]
     assert "UNAVAILABLE" in description
@@ -240,6 +247,6 @@ def test_every_retired_tool_says_so_in_its_description(name, eol):
             "NvidiaNIM_openfold3",
             "NvidiaNIM_boltz2",
             "ESM_get_protein_embedding",
-            "self-hosted NIM container",
+            "TotalSegmentator",
         )
     )

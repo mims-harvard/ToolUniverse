@@ -1128,7 +1128,7 @@
   },
   {
     "name": "NvidiaNIM_vista3d",
-    "description": "PERMANENTLY UNAVAILABLE (checked 2026-12-22): NVIDIA ended this endpoint on 2026-08-25 and it answers HTTP 410 Gone and NVIDIA names no hosted replacement. The model itself is still published as a self-hosted NIM container (nim/nvidia/vista3d on NGC) under a non-commercial licence, which this tool does not call. Original description: 3D medical image segmentation using VISTA-3D via NVIDIA NIM. Segment organs and structures from CT scans. Input: image URL (NIfTI/NRRD), class prompts, optional point prompts for interactive refinement. Returns ZIP file with segmentation masks. Synchronous response.",
+    "description": "PERMANENTLY UNAVAILABLE (checked 2026-12-22): NVIDIA ended this endpoint on 2026-08-25 and it answers HTTP 410 Gone, and NVIDIA names no hosted replacement. For CT organ segmentation use TotalSegmentator (pip install TotalSegmentator): its default 'total' task segments 117 anatomical structures, is Apache-2.0 and open for any use, and runs on CPU or GPU; it is not promptable, so a class subset is selected with --roi_subset rather than with point prompts. Self-hosting VISTA-3D itself is a dead end in practice: the NGC container nim/nvidia/vista3d is marked End of Support, its latest tag was updated 2024-11-26, and pulling it needs an NVIDIA subscription. Original description: 3D medical image segmentation using VISTA-3D via NVIDIA NIM. Segment organs and structures from CT scans. Input: image URL (NIfTI/NRRD), class prompts, optional point prompts for interactive refinement. Returns ZIP file with segmentation masks. Synchronous response.",
     "type": "NvidiaNIMTool",
     "parameter": {
       "type": "object",
