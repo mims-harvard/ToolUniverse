@@ -1085,7 +1085,7 @@
                 },
                 "by_age": {
                   "type": "array",
-                  "description": "Per age group: deaths, age_used, years_lost_per_death and pyll"
+                  "description": "Per age group: deaths, age_used, years_lost_per_death, deaths_before_reference_age and pyll. In a group that spans the reference age, age_used is the mean age of the deaths that count while years_lost_per_death is averaged over the whole group, so reference_age - age_used exceeds years_lost_per_death; deaths_before_reference_age gives the count the average is over."
                 },
                 "pyll_rate_per_100k": {
                   "type": "number",
