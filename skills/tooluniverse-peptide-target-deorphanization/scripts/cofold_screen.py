@@ -41,9 +41,10 @@ def _load_tu():
     return tu
 
 
+# NVIDIA retired its hosted AlphaFold2-Multimer endpoint (HTTP 410 Gone, end of
+# life 2026-09-24), so the multi-chain backends here are the two still served.
 _BACKENDS = {
     "boltz2": "NvidiaNIM_boltz2",
-    "alphafold2_multimer": "NvidiaNIM_alphafold2_multimer",
     "openfold3": "NvidiaNIM_openfold3",
 }
 
@@ -137,8 +138,6 @@ class CoFolder:
             if cyclic:
                 pep["cyclic"] = True  # boltz2 natively supports head-to-tail cyclic peptides
             args = {"polymers": [pep, {"id": "B", "molecule_type": "protein", "sequence": receptor}]}
-        elif backend_tool == "NvidiaNIM_alphafold2_multimer":
-            args = {"sequences": [peptide, receptor]}  # array of chains -> one complex
         else:  # openfold3: ONE input whose `molecules` array holds both chains (a co-fold)
             args = {"inputs": [{"input_id": "complex", "molecules": [
                 {"type": "protein", "sequence": peptide},

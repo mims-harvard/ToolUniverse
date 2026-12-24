@@ -241,7 +241,7 @@ Map to recommended keys (2-4 to start). Walk through **one at a time**: explain 
 | Key | Unlocks | Free? | Registration |
 |-----|---------|-------|-------------|
 | `NCBI_API_KEY` | PubMed (rate limit 3→10/s) | Yes | https://account.ncbi.nlm.nih.gov/settings/ |
-| `NVIDIA_API_KEY` | 16 tools: AlphaFold2, docking, genomics | Yes | https://build.nvidia.com |
+| `NVIDIA_API_KEY` | 16 tools: OpenFold2, docking, genomics | Yes | https://build.nvidia.com |
 | `BIOGRID_API_KEY` | Protein interaction queries | Yes | https://webservice.thebiogrid.org/ |
 | `FDA_API_KEY` | FDA adverse events, drug labels (rate 240→1000/min) | Yes | https://open.fda.gov/apis/authentication/ |
 

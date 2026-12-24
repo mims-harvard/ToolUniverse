@@ -408,10 +408,8 @@ pdb_structures = tu.tools.PDB_search_similar_structures(query=cdk4_sequence, sea
 
 # Step 1.4: Predict structure with NVIDIA NIM for comparison
 if nvidia_available:
-    predicted_structure = tu.tools.NvidiaNIM_alphafold2(
-        sequence=cdk4_sequence,
-        algorithm="mmseqs2",
-        relax_prediction=False
+    predicted_structure = tu.tools.NvidiaNIM_openfold2(
+        sequence=cdk4_sequence
     )
     # → PDB content with pLDDT scores
     # Mean pLDDT: 88.5 (high confidence)
@@ -421,7 +419,7 @@ if nvidia_available:
 ```markdown
 ### 1.4 Structure Prediction Quality
 
-**Method**: AlphaFold2 via NVIDIA NIM
+**Method**: OpenFold2 via NVIDIA NIM
 **Mean pLDDT**: 88.5 (high confidence)
 
 | Confidence Level | Range | Fraction | Interpretation |
@@ -442,7 +440,7 @@ if nvidia_available:
 **Recommendation**: Use experimental structure 2W9Z (2.0 Å) for docking,
 predicted structure validates binding pocket geometry.
 
-*Source: NVIDIA NIM via `NvidiaNIM_alphafold2`*
+*Source: NVIDIA NIM via `NvidiaNIM_openfold2`*
 ```
 
 ### Phase 3.5: Docking Validation
@@ -630,7 +628,7 @@ if nvidia_available:
 | Step | Tool | Purpose |
 |------|------|---------|
 | Sequence retrieval | UniProt_search | Get CDK4 sequence |
-| Structure prediction | NvidiaNIM_alphafold2 | Validate binding pocket |
+| Structure prediction | NvidiaNIM_openfold2 | Validate binding pocket |
 | Docking validation | NvidiaNIM_diffdock | Confirm pose accuracy |
 | Known ligands | ChEMBL_get_target_activities | Mining actives |
 | De novo generation | NvidiaNIM_genmol | Novel scaffold exploration |
@@ -707,7 +705,7 @@ for candidate in candidates:
 **Problem**: Tools fail silently or return errors
 ```python
 # WRONG - No fallback when NIM unavailable
-result = tu.tools.NvidiaNIM_alphafold2(sequence=seq)
+result = tu.tools.NvidiaNIM_openfold2(sequence=seq)
 # → Error: NVIDIA_API_KEY not set
 
 # CORRECT - Check availability first
@@ -715,7 +713,7 @@ import os
 nvidia_available = bool(os.environ.get("NVIDIA_API_KEY"))
 
 if nvidia_available:
-    result = tu.tools.NvidiaNIM_alphafold2(sequence=seq)
+    result = tu.tools.NvidiaNIM_openfold2(sequence=seq)
 else:
     print("NVIDIA NIM unavailable, using AlphaFold DB")
     result = tu.tools.alphafold_get_prediction(accession=uniprot_id)
@@ -778,11 +776,11 @@ ranked = sorted(candidates, key=calculate_score, reverse=True)
 **Problem**: Using predicted structure without confidence assessment
 ```python
 # WRONG - Use structure without quality check
-structure = tu.tools.NvidiaNIM_alphafold2(sequence=seq)
+structure = tu.tools.NvidiaNIM_openfold2(sequence=seq)
 # Immediately use for docking...
 
 # CORRECT - Parse and report confidence
-structure = tu.tools.NvidiaNIM_alphafold2(sequence=seq)
+structure = tu.tools.NvidiaNIM_openfold2(sequence=seq)
 plddt_scores = parse_plddt_from_pdb(structure['pdb_content'])
 mean_plddt = sum(plddt_scores) / len(plddt_scores)
 

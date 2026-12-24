@@ -31,8 +31,8 @@ def get_target_structure(tu, target_id):
 
     # Fallback: AlphaFold prediction
     sequence = tu.tools.UniProt_get_sequence_by_accession(accession=target_id)
-    structure = tu.tools.NvidiaNIM_alphafold2(sequence=sequence['sequence'], algorithm="mmseqs2")
-    return {'source': 'AlphaFold2 (predicted)', 'structure': structure}
+    structure = tu.tools.NvidiaNIM_openfold2(sequence=sequence['sequence'])
+    return {'source': 'OpenFold2 (predicted)', 'structure': structure}
 ```
 
 ---
@@ -99,6 +99,6 @@ passes = np.mean(plddt) > 70 and ptm > 0.7
 |---------|------------|------------|
 | `NvidiaNIM_rfdiffusion` | Manual backbone | Scaffold from PDB |
 | `NvidiaNIM_proteinmpnn` | Rosetta ProteinMPNN | Manual sequence |
-| `NvidiaNIM_esmfold` | `NvidiaNIM_alphafold2` | AlphaFold DB |
-| PDB structure | EMDB cryo-EM + PDB | `NvidiaNIM_alphafold2` |
-| `EMDB_search_structures` + PDB model | PDB_search_similar_structures | `NvidiaNIM_alphafold2` |
+| `NvidiaNIM_esmfold` | `NvidiaNIM_openfold2` | AlphaFold DB |
+| PDB structure | EMDB cryo-EM + PDB | `NvidiaNIM_openfold2` |
+| `EMDB_search_structures` + PDB model | PDB_search_similar_structures | `NvidiaNIM_openfold2` |
