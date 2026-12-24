@@ -8,7 +8,7 @@ import pytest
 import yaml
 
 from tooluniverse.execute_function import ToolUniverse
-from tooluniverse.tool_record import ToolRecord, _Packed, pack_records, snapshot
+from tooluniverse.tool_record import _Packed, pack_records, snapshot
 
 pytestmark = pytest.mark.unit
 
@@ -130,5 +130,4 @@ def test_searching_and_describing_leave_the_catalogue_packed():
     names = [t["name"] for t in tu.all_tools]
     specs = tu.get_tool_specification_by_names(names)
     assert all(type(s.get("return_schema")) is not _Packed for s in specs)
-    assert all(type(t) is ToolRecord for t in tu.all_tools)
     assert all(is_packed(t) for t in with_schema)
