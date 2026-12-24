@@ -1170,6 +1170,10 @@ class UniProtRESTTool(BaseTool):
         "comments[?(@.commentType=='ALTERNATIVE PRODUCTS')].isoforms[*]"
         ".isoformIds[*]": "alternative isoforms",
         "proteinDescription.alternativeNames[*].fullName.value": "alternative names",
+        "proteinDescription.recommendedName.fullName.value": "recommended protein name",
+        "organism.scientificName": "source organism",
+        "sequence.value": "amino-acid sequence",
+        "features": "sequence features",
     }
 
     def _nothing_annotated(self, entry: Dict[str, Any], arguments: Dict[str, Any]):
