@@ -36,8 +36,8 @@ from .tool_registry import register_tool
 
 _N_PERM = 1000
 _SEED = 0
-# In a short ranking many random sets tie with the observed one, and rounding
-# decides the tie. Those rankings are quick anyway, so they are summed in full.
+# Below this the whole running sum costs about what the member-by-member scan
+# costs, so there is nothing to win by vectorising it.
 _SHORT_RANKING = 2000
 
 
@@ -110,7 +110,9 @@ class GSEAPrerankTool(BaseTool):
         n_hits = len(hits)
         draws = (rng.choice(len(genes), n_hits, replace=False) for _ in range(n_perm))
         if _SHORT_RANKING <= len(genes) and n_hits < len(genes):
-            null = self._null_es(np.abs(scores) ** weight, draws, n_hits, n_perm)
+            null = self._null_es(
+                np.abs(scores) ** weight, draws, n_hits, n_perm, scores, weight
+            )
         else:
             null = np.array([self._running_es(scores, hit, weight) for hit in draws])
         # NES normalizes ES by the mean |ES| of the same-sign null. If no
@@ -165,13 +167,27 @@ class GSEAPrerankTool(BaseTool):
             leading = [i for i in hits if i >= peak]
         return es, leading
 
-    @staticmethod
-    def _null_es(weights, draws, n_hits, n_perm):
+    @classmethod
+    def _null_es(cls, weights, draws, n_hits, n_perm, scores=None, weight=1.0):
         """Enrichment score of each randomly drawn set, many at a time.
 
         The running sum only rises at a member of the set and falls everywhere
         else, so its largest deviation is at a member or just before one. Looking
         there costs the size of the set, not of the whole ranking.
+
+        That covers every extremum, but not which of two equal ones is reported.
+        When the largest rise and the largest fall are the same size, reporting
+        the first of the two is reporting a sign, and on an exact tie the two
+        methods report opposite signs: the full running sum's answer is decided
+        by the rounding it has accumulated over the whole ranking, which this
+        closed form does not accumulate. Equal weights make such a tie ordinary.
+        At weight 0, where every gene weighs 1, the set of the first and last
+        gene of a 2001-gene ranking rises to +0.5 and falls to -0.5; the running
+        sum reports -0.5 and this reports +0.5.
+
+        The observed score is the running sum's, and the two are compared by
+        sign to form the p-value, so the drawn sets that tie are scored the same
+        way as the observed one rather than the more accurate way.
         """
         n = len(weights)
         n_miss = n - n_hits
@@ -192,7 +208,15 @@ class GSEAPrerankTool(BaseTool):
             peak = np.argmax(np.abs(points), axis=1)
             es = points[np.arange(size), peak]
             # A set whose members all score zero has no enrichment, as above.
-            null[start : start + size] = np.where(n_r[:, 0] > 0, es, 0.0)
+            es = np.where(n_r[:, 0] > 0, es, 0.0)
+            if scores is not None:
+                top = np.abs(points).max(axis=1, keepdims=True)
+                reaches = np.abs(points) >= top * (1 - 1e-12)
+                both_ways = (points > 0) & reaches, (points < 0) & reaches
+                tied = both_ways[0].any(axis=1) & both_ways[1].any(axis=1)
+                for row in np.flatnonzero(tied):
+                    es[row] = cls._running_es(scores, hits[row], weight)
+            null[start : start + size] = es
         return null
 
     # -------------------------------------------------------------- inputs
