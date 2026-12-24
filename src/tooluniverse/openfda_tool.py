@@ -4338,6 +4338,43 @@ class FDADrugLabelGetDrugNamesByIndicationStats(FDADrugLabelTool):
         }
 
 
+@register_tool("OpenFDASearchTool")
+class OpenFDASearchTool(BaseRESTTool):
+    """Raw openFDA search whose "No matches found!" is an answer, not a failure.
+
+    openFDA answers a well-formed query that matches nothing with HTTP 404 and
+    the code NOT_FOUND. "cisplatin is not on the shortage list" therefore came
+    back as "API error (HTTP 404)", as if the lookup had not worked. A 404
+    without that code (a closed endpoint) is still an error.
+    """
+
+    def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
+        result = super().run(arguments)
+        if (
+            not isinstance(result, dict)
+            or result.get("status_code") != 404
+            or '"NOT_FOUND"' not in str(result.get("detail"))
+        ):
+            return result
+        # Some searches have a wider form to try, which the config names.
+        hint = (self.tool_config.get("fields") or {}).get("unreachable_alternatives")
+        note = "openFDA has no record matching this search."
+        return {
+            "status": "success",
+            "data": {
+                "meta": {"results": {"skip": 0, "limit": 0, "total": 0}},
+                "results": [],
+            },
+            "url": result.get("url"),
+            "metadata": {
+                "returned": 0,
+                "total_results": 0,
+                "has_more": False,
+                "note": f"{note} {hint}" if hint else note,
+            },
+        }
+
+
 @register_tool("OpenFDADrugEventsTool")
 class OpenFDADrugEventsTool(BaseRESTTool):
     """OpenFDA drug adverse event search with convenience parameters.

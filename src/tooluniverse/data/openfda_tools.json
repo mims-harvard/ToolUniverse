@@ -41,7 +41,7 @@
       "unreachable_alternatives": "If this was a 'no matches' answer to an openfda.* query, the label may still exist without openFDA fields (for example TAGRISSO / osimertinib): retry with the name as free text, for example search='TAGRISSO', or use FDA_search_drug_labels with drug_name.",
       "pagination": "openfda_skip"
     },
-    "type": "BaseRESTTool",
+    "type": "OpenFDASearchTool",
     "test_examples": [
       {
         "search": "openfda.brand_name:aspirin",
@@ -1068,7 +1068,7 @@
         "param": "api_key"
       }
     },
-    "type": "BaseRESTTool",
+    "type": "OpenFDASearchTool",
     "test_examples": [
       {
         "search": "brand_name:lipitor",
@@ -1346,7 +1346,7 @@
         "param": "api_key"
       }
     },
-    "type": "BaseRESTTool",
+    "type": "OpenFDASearchTool",
     "test_examples": [
       {
         "search": "classification:\"Class I\"",
@@ -1641,7 +1641,7 @@
         "param": "api_key"
       }
     },
-    "type": "BaseRESTTool",
+    "type": "OpenFDASearchTool",
     "test_examples": [
       {
         "search": "classification:\"Class I\"",
@@ -1876,7 +1876,7 @@
         "param": "api_key"
       }
     },
-    "type": "BaseRESTTool",
+    "type": "OpenFDASearchTool",
     "test_examples": [
       {
         "search": "device_name:stethoscope",
@@ -2120,7 +2120,7 @@
         "param": "api_key"
       }
     },
-    "type": "BaseRESTTool",
+    "type": "OpenFDASearchTool",
     "test_examples": [
       {
         "search": "reason_for_recall:salmonella",
@@ -2410,7 +2410,7 @@
         "param": "api_key"
       }
     },
-    "type": "BaseRESTTool",
+    "type": "OpenFDASearchTool",
     "test_examples": [
       {
         "search": "status:Current",
@@ -2587,7 +2587,7 @@
         "param": "api_key"
       }
     },
-    "type": "BaseRESTTool",
+    "type": "OpenFDASearchTool",
     "test_examples": [
       {
         "search": "device.generic_name:pacemaker",
@@ -3272,7 +3272,7 @@
         "param": "api_key"
       }
     },
-    "type": "BaseRESTTool",
+    "type": "OpenFDASearchTool",
     "test_examples": [
       {
         "search": "product_description:catheter",
@@ -3508,7 +3508,7 @@
         "param": "api_key"
       }
     },
-    "type": "BaseRESTTool",
+    "type": "OpenFDASearchTool",
     "test_examples": [
       {
         "search": "reactions:NAUSEA",
@@ -3638,7 +3638,7 @@
         "param": "api_key"
       }
     },
-    "type": "BaseRESTTool",
+    "type": "OpenFDASearchTool",
     "test_examples": [
       {
         "search": "animal.species:Dog",
@@ -3827,7 +3827,7 @@
         "param": "api_key"
       }
     },
-    "type": "BaseRESTTool",
+    "type": "OpenFDASearchTool",
     "test_examples": [
       {
         "search": "tobacco_products:cigarette",
