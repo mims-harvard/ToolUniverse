@@ -27,7 +27,7 @@ def InterProScan_scan_sequence(
     sequence : str
         Protein sequence in single-letter amino acid code (e.g., 'MVLSPADKTNVKAAWGKVG...
     email : str
-        Email for job notifications (optional)
+        Email address of the person running the job, which EMBL-EBI requires. Default...
     title : str
         Job title for tracking (optional)
     go_terms : bool
