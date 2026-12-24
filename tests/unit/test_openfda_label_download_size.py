@@ -27,7 +27,14 @@ def _asked_limit(name, arguments):
 
     def get(url, timeout=None):
         urls.append(url)
-        return {"error": {"code": "NOT_FOUND", "message": "No matches found!"}}
+        # A row, because a miss goes on to build spelling suggestions, which
+        # reads a large name list.
+        row = {
+            "openfda": {"brand_name": ["Advil"], "generic_name": ["IBUPROFEN"]},
+            "boxed_warning": ["suicidal ideation"],
+            "warnings": ["Stomach bleeding warning"],
+        }
+        return {"meta": {"results": {"total": 1}}, "results": [row]}
 
     with patch.object(O, "_openfda_get", side_effect=get):
         O.FDADrugLabelTool(CONFIGS[name]).run(dict(arguments))
