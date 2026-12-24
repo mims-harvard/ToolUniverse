@@ -25,6 +25,7 @@ Constants:
     tool_type_mappings: Mapping of tool type strings to their implementation classes
 """
 
+import contextlib
 import copy
 import inspect
 import json
@@ -506,6 +507,22 @@ def describe_missing_keys(missing, credentials_call):
             f"Set {only} in the environment of the process serving these tools",
         ],
     )
+
+
+@contextlib.contextmanager
+def _exit_is_an_error():
+    """Report sys.exit() inside a tool as that call's failure.
+
+    SystemExit is not an Exception, so it passes every error handler and ends the
+    server, with every other tool and everyone else's running calls.
+    """
+    try:
+        yield
+    except SystemExit as exc:
+        said = f": {exc.code}" if isinstance(exc.code, str) else f" (code {exc.code})"
+        raise RuntimeError(
+            f"The tool called sys.exit() instead of returning a result{said}"
+        ) from exc
 
 
 class ToolUniverse:
@@ -4245,11 +4262,12 @@ class ToolUniverse:
 
         # One call, outside any ValueError/TypeError handler. Whatever the tool
         # raises belongs to run_one_function's error classifier, not to a retry.
-        result = tool_instance.run(tool_arguments, **kwargs)
-        if inspect.iscoroutine(result):
-            import asyncio
+        with _exit_is_an_error():
+            result = tool_instance.run(tool_arguments, **kwargs)
+            if inspect.iscoroutine(result):
+                import asyncio
 
-            result = asyncio.run(result)
+                result = asyncio.run(result)
         return result, tool_arguments
 
     async def _invoke_tool_async(self, tool_instance, tool_arguments, **kwargs):
@@ -4257,11 +4275,12 @@ class ToolUniverse:
         import asyncio
 
         tool_name = getattr(tool_instance, "name", "unknown")
-        if inspect.iscoroutinefunction(tool_instance.run):
-            self.logger.debug(f"Executing async tool: {tool_name}")
-            return await tool_instance.run(tool_arguments, **kwargs)
-        self.logger.debug(f"Executing sync tool in thread pool: {tool_name}")
-        return await asyncio.to_thread(tool_instance.run, tool_arguments, **kwargs)
+        with _exit_is_an_error():
+            if inspect.iscoroutinefunction(tool_instance.run):
+                self.logger.debug(f"Executing async tool: {tool_name}")
+                return await tool_instance.run(tool_arguments, **kwargs)
+            self.logger.debug(f"Executing sync tool in thread pool: {tool_name}")
+            return await asyncio.to_thread(tool_instance.run, tool_arguments, **kwargs)
 
     async def _execute_tool_with_stream_async(
         self, tool_instance, arguments, stream_callback, use_cache=False, validate=True
