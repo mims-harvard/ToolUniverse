@@ -43,6 +43,23 @@ _IDENTIFIER_WORD = re.compile(
 )
 
 
+def _cut_on_a_word(text: str, limit: int) -> str:
+    """``text`` shortened to ``limit`` characters without splitting a word.
+
+    Cutting at a fixed offset halves whatever sits there, and what sits there
+    is often the one token the caller needs: ModelDB_get_celltype told a caller
+    to "Find IDs using ModelDB_list_cellt...", which is not a tool, and
+    Ensembl_get_assembly_info offered the species "saccharomyces_cerevis".
+    Nothing is lost by stopping at the space before it, because a token the
+    sentence is cut out of was already unusable.
+    """
+    if len(text) <= limit:
+        return text
+    head = text[: limit - 3]
+    spaced = head.rsplit(" ", 1)[0] if " " in head else head
+    return spaced.rstrip(" ,;:") + "..."
+
+
 def resolve_configured_operation(tool_config: Any) -> Optional[str]:
     """Return the ``operation`` a tool's own config implies, if any.
 
@@ -281,9 +298,7 @@ class BaseTool:
         parts = []
         if isinstance(about, str) and about.strip():
             about = " ".join(about.split())
-            parts.append(
-                f"{name}: {about[:197] + '...' if len(about) > 200 else about}"
-            )
+            parts.append(f"{name}: {_cut_on_a_word(about, 200)}")
         for sentence in _SENTENCE_END.split(str(config.get("description") or "")):
             tools = set(_FINDER_TOOL.findall(sentence)) - {config.get("name")}
             if (
