@@ -9,6 +9,7 @@ Provides access to PubChem PUG View toxicity and safety data:
 - Target organs affected by chemicals
 - Acute/chronic toxicity effects
 - Safety and hazard summary information
+- Measured physical and chemical properties (melting point, solubility, logP, pKa)
 
 API: https://pubchem.ncbi.nlm.nih.gov/rest/pug_view/
 No authentication required. Free public access.
@@ -62,7 +63,12 @@ class PubChemToxTool(BaseTool):
         except requests.exceptions.HTTPError as e:
             code = e.response.status_code if e.response is not None else "unknown"
             if code == 404:
-                cid = arguments.get("cid", arguments.get("compound_name", ""))
+                cid = arguments.get("cid") or arguments.get("compound_name", "")
+                if self.endpoint == "experimental_properties":
+                    return {
+                        "status": "error",
+                        "error": f"PubChem lists no experimental properties for: {cid}.",
+                    }
                 return {
                     "status": "error",
                     "error": f"No toxicity data found in PubChem for: {cid}. This heading may not exist for this compound.",
@@ -94,6 +100,8 @@ class PubChemToxTool(BaseTool):
             return self._get_acute_effects(arguments)
         elif self.endpoint == "toxicity_summary":
             return self._get_toxicity_summary(arguments)
+        elif self.endpoint == "experimental_properties":
+            return self._get_experimental_properties(arguments)
         else:
             return {"status": "error", "error": f"Unknown endpoint: {self.endpoint}"}
 
@@ -672,3 +680,60 @@ class PubChemToxTool(BaseTool):
                 "cid": cid,
             },
         }
+
+    def _get_experimental_properties(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
+        """Measured properties, one row per statement, each with its property and source."""
+        cid = self._resolve_cid(arguments)
+        data = self._get_pugview_data(cid, "Experimental Properties")
+        record = data.get("Record", {})
+        references = self._reference_index(record)
+        wanted = str(arguments.get("property") or "").strip().lower()
+
+        available: Dict[str, int] = {}
+        rows: List[Dict[str, Any]] = []
+        for section in self._find_sections_recursive(
+            record.get("Section", []), "Experimental Properties"
+        ):
+            for child in section.get("Section", []) or []:
+                heading = child.get("TOCHeading", "")
+                found = self._value_records(
+                    self._extract_info_from_sections([child], heading, references)
+                )
+                if not found:
+                    continue
+                available[heading] = available.get(heading, 0) + len(found)
+                if wanted and wanted not in heading.lower():
+                    continue
+                for item in found:
+                    row = {
+                        "property": heading,
+                        "value": item["value"],
+                        "unit": item.get("unit"),
+                        "source_name": item["source_name"],
+                        "source_url": item["source_url"],
+                    }
+                    if item.get("external_table"):
+                        row["external_table"] = item["external_table"]
+                    rows.append(row)
+
+        page, paging = self._paginate(arguments, rows, 50)
+        result = {
+            "status": "success",
+            "data": {
+                "cid": cid,
+                "compound_name": record.get("RecordTitle", ""),
+                "experimental_properties": page,
+                "statements_per_property": available,
+            },
+            "metadata": {
+                "source": "PubChem PUG View (Experimental Properties)",
+                "cid": cid,
+                **paging,
+            },
+        }
+        if wanted and not rows:
+            result["metadata"]["note"] = (
+                f"PubChem has no measured '{arguments['property']}' for this compound. "
+                "statements_per_property lists what it has."
+            )
+        return result
