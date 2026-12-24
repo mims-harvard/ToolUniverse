@@ -1,11 +1,8 @@
-"""Regression guard for Fix-R19C-1: DepMap_search_genes scanned only the
-first 5 pages (500 records) of a ~45,751-gene catalog looking for an
-exact/prefix match, or relied on filter[gene], a query param the Sanger
-Cell Model Passports API silently ignores (confirmed live: filtered and
-unfiltered requests return identical results). Any gene not alphabetically
-within the first ~1% was always reported "not found" -- confirmed for
-KRAS, EGFR, TP53. Now binary-searches the full, sorted (sort=symbol)
-catalog instead.
+"""DepMap_search_genes finds any gene of the ~45,751-gene catalogue.
+
+It once scanned the first 500 records only, then binary-searched the sorted
+catalogue page by page. It now uses the API's own prefix filter on `symbol`,
+and sends a request again when the API stalls.
 
 DepMap_search_cell_lines/get_cell_line/get_cell_lines had a related but
 distinct set of bugs, fixed and covered separately in
@@ -15,11 +12,13 @@ binary search, and resolve tissue/cancer_type/gender/etc. via the JSON:API
 `include` relationship graph.
 """
 
+import json
 import sys
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
+import requests
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent / "src"))
 
@@ -41,93 +40,59 @@ def _resp(json_body, status_code=200):
 
 
 def _gene_item(symbol, gene_id="SIDGxxxxx"):
-    return {"id": gene_id, "attributes": {"symbol": symbol, "name": None, "hgnc_id": None}}
-
-
-def test_search_genes_binary_search_finds_mid_alphabet_gene(monkeypatch):
-    """KRAS-like case: target isn't on page 1, must be found via search."""
-    tool = _tool("search_genes")
-
-    # Simulate a full sorted 26-page catalog, one page per letter of the
-    # alphabet (A on page 1, K on page 11, Z on page 26) -- large enough
-    # that the original "scan up to 5 pages" bug would never reach K, and
-    # that a truly-linear scan (not a real binary search) would take 11
-    # requests instead of ~5 (log2(26)).
-    letters = [chr(ord("A") + i) for i in range(26)]
-    pages = {
-        i + 1: [_gene_item(f"{letters[i]}AA1"), _gene_item(f"{letters[i]}ZZ9")]
-        for i in range(26)
+    return {
+        "id": gene_id,
+        "attributes": {"symbol": symbol, "name": None, "hgnc_id": None},
     }
-    # Page 11 ('K') deliberately contains the exact target plus a prefix match.
-    pages[11] = [_gene_item("KRAS"), _gene_item("KRASP1")]
-
-    call_log = []
-
-    def fake_get(url, params=None, **kwargs):
-        # The tool now tries filter[symbol] first, which resolves an exact
-        # symbol in one request. This test is about the paged fallback, so the
-        # filter answers empty -- as it does for a symbol it cannot resolve --
-        # and the binary search below is what has to find the gene.
-        if "filter[symbol]" in params:
-            return _resp({"data": []})
-        page_num = params["page[number]"]
-        call_log.append(page_num)
-        if page_num == 1:
-            # page_size in the implementation is 1000; 26000 -> 26 pages,
-            # matching the 26-page mock catalog above.
-            body = {"meta": {"count": 26000}, "data": pages[1]}
-        else:
-            body = {"data": pages[page_num]}
-        return _resp(body)
-
-    with patch("tooluniverse.depmap_tool.requests.get", side_effect=fake_get):
-        result = tool.run({"query": "KRAS"})
-
-    assert result["status"] == "success"
-    symbols = [g["symbol"] for g in result["data"]["genes"]]
-    assert "KRAS" in symbols
-    assert "KRASP1" in symbols
-    exact = [g for g in result["data"]["genes"] if g["exact_match"]]
-    assert len(exact) == 1 and exact[0]["symbol"] == "KRAS"
-    # Confirms it landed on the exact right page (11) via genuine binary
-    # search, not a linear scan or a lucky guess.
-    assert call_log[-1] == 11
-    assert len(call_log) <= 8  # log2(26) ~= 5; generous upper bound
 
 
-def test_search_genes_no_match_returns_empty_not_stale_page(monkeypatch):
+def test_search_genes_asks_the_api_for_the_prefix():
+    """One request, with the filter the API supports, instead of a page hunt."""
     tool = _tool("search_genes")
+    asked = []
 
     def fake_get(url, params=None, **kwargs):
-        if "filter[symbol]" in params:
-            return _resp({"data": []})
-        page_num = params["page[number]"]
-        if page_num == 1:
-            return _resp({"meta": {"count": 100}, "data": [_gene_item("AAAS")]})
-        return _resp({"data": [_gene_item("ZZZ1")]})
+        asked.append((url, dict(params)))
+        return _resp(
+            {"meta": {"count": 2}, "data": [_gene_item("KRASP1"), _gene_item("KRAS")]}
+        )
 
     with patch("tooluniverse.depmap_tool.requests.get", side_effect=fake_get):
-        result = tool.run({"query": "NOTAREALGENE"})
+        result = tool.run({"query": "kras"})
 
-    assert result["status"] == "success"
+    assert len(asked) == 1
+    assert json.loads(asked[0][1]["filter"]) == [
+        {"name": "symbol", "op": "ilike", "val": "kras%"}
+    ]
+    # Whole records also list every screen of the gene.
+    assert "symbol" in asked[0][1]["fields[gene]"]
+    genes = result["data"]["genes"]
+    assert [g["symbol"] for g in genes] == ["KRAS", "KRASP1"]
+    assert genes[0]["exact_match"] is True
+
+
+def test_search_genes_escapes_like_wildcards():
+    tool = _tool("search_genes")
+    with patch(
+        "tooluniverse.depmap_tool.requests.get",
+        return_value=_resp({"meta": {"count": 0}, "data": []}),
+    ) as get:
+        result = tool.run({"query": "C1_%"})
+    value = json.loads(get.call_args.kwargs["params"]["filter"])[0]["val"]
+    assert value == "C1\\_\\%%"
     assert result["data"]["genes"] == []
     assert result["data"]["count"] == 0
 
 
-def test_prefix_search_collects_subsequent_catalog_pages_and_paginates():
+def test_prefix_search_reads_every_page_and_paginates():
     tool = _tool("search_genes")
     pages = {
-        1: [_gene_item("BAA"), _gene_item("C01"), _gene_item("C02")],
-        2: [_gene_item("C03"), _gene_item("C04"), _gene_item("C05")],
-        3: [_gene_item("C06"), _gene_item("DAA"), _gene_item("DBB")],
+        1: [_gene_item("C01"), _gene_item("C02"), _gene_item("C03")],
+        2: [_gene_item("C04"), _gene_item("C05"), _gene_item("C06")],
     }
 
     def fake_get(url, params=None, **kwargs):
-        page_num = params["page[number]"]
-        body = {"data": pages[page_num]}
-        if page_num == 1:
-            body["meta"] = {"count": 3000}
-        return _resp(body)
+        return _resp({"meta": {"count": 6}, "data": pages[params["page[number]"]]})
 
     with patch("tooluniverse.depmap_tool.requests.get", side_effect=fake_get):
         result = tool.run({"query": "C", "limit": 2, "offset": 2})
@@ -139,3 +104,29 @@ def test_prefix_search_collects_subsequent_catalog_pages_and_paginates():
     assert data["has_more"] is True
     assert data["next_offset"] == 4
     assert [gene["symbol"] for gene in data["genes"]] == ["C03", "C04"]
+
+
+@pytest.mark.parametrize(
+    "stall", [requests.exceptions.ReadTimeout("stalled"), _resp({}, status_code=500)]
+)
+def test_a_stalled_request_is_sent_again(stall):
+    tool = _tool("search_genes")
+    good = _resp({"meta": {"count": 1}, "data": [_gene_item("KRAS")]})
+    with patch(
+        "tooluniverse.depmap_tool.requests.get", side_effect=[stall, stall, good]
+    ) as get:
+        result = tool.run({"query": "KRAS"})
+    assert result["data"]["genes"][0]["symbol"] == "KRAS"
+    # Given up before the 30 s the API takes to admit the stall.
+    assert get.call_args_list[0].kwargs["timeout"] < 30
+
+
+def test_a_service_that_stays_down_is_an_error():
+    tool = _tool("search_genes")
+    with patch(
+        "tooluniverse.depmap_tool.requests.get",
+        side_effect=requests.exceptions.ReadTimeout("stalled"),
+    ) as get:
+        result = tool.run({"query": "KRAS"})
+    assert result["status"] == "error"
+    assert get.call_count == 4

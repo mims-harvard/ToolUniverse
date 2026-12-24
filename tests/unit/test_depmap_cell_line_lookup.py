@@ -98,6 +98,7 @@ _SEARCH_RESPONSE = {
 
 def _resp(payload):
     r = MagicMock()
+    r.status_code = 200
     r.raise_for_status = MagicMock()
     r.json.return_value = payload
     return r
@@ -111,7 +112,8 @@ class TestSearchUsesRealEndpoint:
     def test_search_hits_search_models_not_broken_filter(self):
         tool = DepMapTool({"fields": {"operation": "search_cell_lines"}})
         with patch(
-            "tooluniverse.depmap_tool.requests.get", return_value=_resp(_SEARCH_RESPONSE)
+            "tooluniverse.depmap_tool.requests.get",
+            return_value=_resp(_SEARCH_RESPONSE),
         ) as mock_get:
             result = tool.run({"query": "A549"})
 
