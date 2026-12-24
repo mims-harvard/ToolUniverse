@@ -1,6 +1,9 @@
-"""Unit tests for the ESM Metagenomic Atlas tool.
+"""Unit tests for the ESM Atlas tool's error handling and operation dispatch.
 
-All network access is mocked; no live HTTP is performed.
+All network access is mocked; no live HTTP is performed. The routing between
+the public Atlas API and the keyed legacy MGnify route is pinned separately in
+``test_esm_atlas_moved_to_biohub.py``; this file covers the edges that are the
+same whichever route answers.
 """
 
 from unittest.mock import MagicMock, patch
@@ -8,13 +11,12 @@ from unittest.mock import MagicMock, patch
 import pytest
 import requests
 
-from tooluniverse.esm_atlas_tool import ESMAtlasTool
+from tooluniverse.esm_atlas_tool import ESMAtlasTool, sequence_hash
 
 pytestmark = pytest.mark.unit
 
-_PDB_TEXT = "HEADER    ESMFOLD\nATOM      1  N   MET A   1\nTER\nEND\n"
-_CONF = {"ptm": 0.897, "plddt": [90.0, 80.0, 70.0], "pae": [[0, 1], [1, 0]]}
-_SEQ = {"sequence": "MNRMRSR"}
+_SEQUENCE = "MNRMRSR"
+_HASH = sequence_hash(_SEQUENCE)
 
 
 def _resp(*, text=None, json_data=None, status=200):
@@ -25,9 +27,6 @@ def _resp(*, text=None, json_data=None, status=200):
         resp.json = MagicMock(return_value=json_data)
     else:
         resp.json = MagicMock(side_effect=ValueError("no json"))
-    err = requests.exceptions.HTTPError()
-    err.response = MagicMock(status_code=status)
-    resp.raise_for_status = MagicMock(side_effect=None if status < 400 else err)
     return resp
 
 
@@ -41,84 +40,66 @@ def _tool(operation):
     )
 
 
-def test_get_structure_pdb():
-    with patch(
-        "tooluniverse.esm_atlas_tool.requests.get",
-        return_value=_resp(text=_PDB_TEXT),
-    ) as g:
-        out = _tool("get_structure").run({"mgnify_id": "MGYP000911143359"})
-    assert out["status"] == "success"
-    assert out["format"] == "pdb"
-    assert out["structure"] == _PDB_TEXT
-    assert g.call_args.args[0].endswith("/fetchPredictedStructure/MGYP000911143359")
-
-
-def test_get_structure_mmcif_uses_cif_suffix():
-    with patch(
-        "tooluniverse.esm_atlas_tool.requests.get",
-        return_value=_resp(text="loop_\n"),
-    ) as g:
-        out = _tool("get_structure").run(
-            {"mgnify_id": "MGYP000911143359", "format": "mmcif"}
-        )
-    assert out["format"] == "mmcif"
-    assert g.call_args.args[0].endswith("MGYP000911143359.cif")
-
-
 def test_get_structure_rejects_bad_format():
-    out = _tool("get_structure").run({"mgnify_id": "MGYP1", "format": "xyz"})
+    out = _tool("get_structure").run({"protein_hash": _HASH, "format": "xyz"})
     assert out["status"] == "error"
-    assert "format" in out["error"]
+    assert "pdb" in out["error"]
 
 
-def test_get_confidence_computes_mean_and_omits_pae_by_default():
-    with patch(
-        "tooluniverse.esm_atlas_tool.requests.get",
-        return_value=_resp(json_data=_CONF),
-    ):
-        out = _tool("get_confidence").run({"mgnify_id": "MGYP000911143359"})
-    assert out["status"] == "success"
-    data = out["data"]
-    assert data["ptm"] == 0.897
-    assert data["mean_plddt"] == 80.0
-    assert data["num_residues"] == 3
-    assert "pae" not in data
-
-
-def test_get_confidence_includes_pae_when_requested():
-    with patch(
-        "tooluniverse.esm_atlas_tool.requests.get",
-        return_value=_resp(json_data=_CONF),
-    ):
-        out = _tool("get_confidence").run(
-            {"mgnify_id": "MGYP000911143359", "include_pae": True}
-        )
-    assert out["data"]["pae"] == [[0, 1], [1, 0]]
-
-
-def test_get_sequence():
-    with patch(
-        "tooluniverse.esm_atlas_tool.requests.get",
-        return_value=_resp(json_data=_SEQ),
-    ):
-        out = _tool("get_sequence").run({"mgnify_id": "MGYP000911143359"})
-    assert out["status"] == "success"
-    assert out["sequence"] == "MNRMRSR"
-    assert out["length"] == 7
-
-
-def test_404_uses_reason_body():
-    resp = _resp(json_data={"reason": "FOO not found."}, status=404)
+def test_404_passes_the_detail_body_through():
+    """The Atlas names the missing protein in ``detail``; keep its wording."""
+    resp = _resp(json_data={"detail": "Protein abc not found"}, status=404)
     with patch("tooluniverse.esm_atlas_tool.requests.get", return_value=resp):
-        out = _tool("get_sequence").run({"mgnify_id": "FOO"})
+        out = _tool("get_sequence").run({"protein_hash": _HASH})
     assert out["status"] == "error"
-    assert out["error"] == "FOO not found."
+    assert out["error"] == "Protein abc not found"
+
+
+def test_404_without_a_json_body_still_says_what_happened():
+    resp = _resp(status=404, text="<html>nope</html>")
+    with patch("tooluniverse.esm_atlas_tool.requests.get", return_value=resp):
+        out = _tool("get_sequence").run({"protein_hash": _HASH})
+    assert out["status"] == "error"
+    assert "Not found in the ESM Protein Atlas" in out["error"]
+
+
+def test_401_names_the_key_and_where_to_get_it():
+    """Only the legacy route can 401, and the fix is a specific key."""
+    resp = _resp(status=401, json_data={"error": "Unauthorized"})
+    with patch("tooluniverse.esm_atlas_tool.requests.get", return_value=resp):
+        out = _tool("get_structure").run({"protein_hash": _HASH})
+    assert out["status"] == "error"
+    assert "ESM_API_KEY" in out["error"]
+    assert "https://biohub.ai/api-access/api-keys" in out["error"]
+
+
+def test_other_http_errors_report_their_status():
+    resp = _resp(status=503, text="upstream unavailable")
+    with patch("tooluniverse.esm_atlas_tool.requests.get", return_value=resp):
+        out = _tool("get_sequence").run({"protein_hash": _HASH})
+    assert out["status"] == "error"
+    assert "503" in out["error"]
+    assert "upstream unavailable" in out["error"]
+
+
+def test_a_non_json_success_body_is_reported_not_crashed():
+    resp = _resp(status=200, text="not json at all")
+    with patch("tooluniverse.esm_atlas_tool.requests.get", return_value=resp):
+        out = _tool("get_sequence").run({"protein_hash": _HASH})
+    assert out["status"] == "error"
+    assert "non-JSON" in out["error"]
 
 
 def test_missing_id():
     out = _tool("get_structure").run({})
     assert out["status"] == "error"
-    assert "mgnify_id" in out["error"]
+    assert "uniprot_id" in out["error"]
+
+
+def test_a_malformed_protein_hash_is_refused_before_a_request():
+    out = _tool("get_structure").run({"protein_hash": "not-a-hash"})
+    assert out["status"] == "error"
+    assert "32 lowercase hex" in out["error"]
 
 
 def test_timeout():
@@ -126,9 +107,28 @@ def test_timeout():
         "tooluniverse.esm_atlas_tool.requests.get",
         side_effect=requests.exceptions.Timeout(),
     ):
-        out = _tool("get_sequence").run({"mgnify_id": "MGYP1"})
+        out = _tool("get_sequence").run({"protein_hash": _HASH})
     assert out["status"] == "error"
     assert "Timeout" in out["error"]
+
+
+def test_connection_error():
+    with patch(
+        "tooluniverse.esm_atlas_tool.requests.get",
+        side_effect=requests.exceptions.ConnectionError("no route"),
+    ):
+        out = _tool("get_sequence").run({"protein_hash": _HASH})
+    assert out["status"] == "error"
+    assert "Request failed" in out["error"]
+
+
+def test_a_record_without_a_structure_says_so():
+    """The Atlas can hold a protein whose ``pdb`` field is null."""
+    resp = _resp(json_data={"protein_hash": _HASH, "sequence": _SEQUENCE, "pdb": None})
+    with patch("tooluniverse.esm_atlas_tool.requests.get", return_value=resp):
+        out = _tool("get_structure").run({"protein_hash": _HASH})
+    assert out["status"] == "error"
+    assert "no predicted structure" in out["error"]
 
 
 def test_unknown_operation():

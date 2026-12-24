@@ -53,7 +53,7 @@
         "ptm": "Predicted TM-score where the backend reports one",
         "n_residues": "Residues modelled",
         "call": "confident | low_confidence (mean pLDDT >= 70)",
-        "lddt": "Measured C\u03b1 lDDT against an experimental reference, 0-1, when 'reference_pdb_id' is supplied. This is accuracy; mean_plddt is only the model's own confidence.",
+        "lddt": "Measured Cα lDDT against an experimental reference, 0-1, when 'reference_pdb_id' is supplied. This is accuracy; mean_plddt is only the model's own confidence.",
         "calibration_gap": "mean_plddt minus lDDT*100. Positive means the model was more confident than it was accurate.",
         "dockq": "DockQ interface quality (0-1) against a multi-chain reference: >0.80 high, >0.49 medium, >0.23 acceptable. Reported only when the reference has more than one chain. lDDT judges the fold; DockQ judges whether the chains were docked together correctly."
       },
@@ -730,7 +730,7 @@
         "complex": false,
         "ligand": false
       },
-      "notes": "Reports mean pLDDT on a 0-1 scale natively; multiplied to 0-100 here so it is directly comparable with AlphaFold and the NIM backends. pLDDT >= 70 is the usual confident-fold threshold.",
+      "notes": "Reports mean pLDDT on a 0-1 scale natively; multiplied to 0-100 here so it is directly comparable with AlphaFold and the NIM backends. pLDDT >= 70 is the usual confident-fold threshold. This backend answers from stored ESM Protein Atlas predictions and does not fold on demand: a sequence the Atlas has never seen returns an error rather than a structure, so a selector that needs a guaranteed answer for a novel sequence should prefer a folding backend. It needs no API key, which none of the folding backends can say.",
       "output_verified": true
     },
     {
