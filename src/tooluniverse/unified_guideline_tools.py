@@ -10,15 +10,10 @@ import re
 import xml.etree.ElementTree as ET
 from bs4 import BeautifulSoup
 
-try:
-    from markitdown import MarkItDown
-
-    MARKITDOWN_AVAILABLE = True
-except ImportError:  # pragma: no cover - optional dependency
-    MARKITDOWN_AVAILABLE = False
 from .base_tool import BaseTool
 from .europe_pmc_tool import _extract_text_from_html
 from .extras import install_hint
+from .lazy_markitdown import MARKITDOWN_AVAILABLE, MarkItDown
 from .tool_registry import register_tool
 
 
