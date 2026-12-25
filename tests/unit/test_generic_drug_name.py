@@ -63,6 +63,35 @@ def test_an_empty_answer_is_asked_again_by_generic_name(empty):
     assert result["name_resolution"]["searched_for"] == "clopidogrel"
 
 
+NOT_FOUND = {"status": "error", "error": "No CPIC guideline found for 'Coumadin'."}
+
+
+@pytest.mark.parametrize(
+    "second",
+    [
+        # What CPIC answers for warfarin: a guideline without a table, and why.
+        {"status": "success", "data": {"recommendations": [], "note": "algorithm"}},
+        # And for erythromycin: a known drug without a guideline.
+        {"status": "error", "error": "CPIC lists 'warfarin' but has no guideline"},
+        {"status": "error", "error": "CPIC API error: timeout"},
+    ],
+)
+def test_what_is_said_about_the_generic_name_is_passed_on(second):
+    """'No guideline found' would be wrong once the drug is known, or unanswered."""
+
+    class Source:
+        tool_config = _Source.tool_config
+
+        @generic.retry_with_generic_name
+        def run(self, arguments):
+            return second if arguments["drug"] == "warfarin" else NOT_FOUND
+
+    with _names("warfarin"):
+        result = Source().run({"drug": "Coumadin"})
+    assert {k: v for k, v in result.items() if k != "name_resolution"} == second
+    assert result["name_resolution"]["searched_for"] == "warfarin"
+
+
 def test_a_list_of_one_name_stays_a_list():
     """DGIdb takes a list."""
     source = _Source()

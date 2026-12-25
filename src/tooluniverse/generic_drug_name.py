@@ -53,11 +53,19 @@ def _has_rows(value: Any) -> bool:
     return isinstance(value, dict) and any(map(_has_rows, value.values()))
 
 
+def _name_not_found(result: Any) -> bool:
+    return (
+        isinstance(result, dict)
+        and result.get("status") == "error"
+        and bool(_NOT_FOUND.search(str(result.get("error"))))
+    )
+
+
 def _found_nothing(result: Any) -> bool:
     if not isinstance(result, dict):
         return False
     if result.get("status") == "error":
-        return bool(_NOT_FOUND.search(str(result.get("error"))))
+        return _name_not_found(result)
     return "data" in result and not _has_rows(result["data"])
 
 
@@ -91,7 +99,12 @@ def retry_with_generic_name(run: Callable) -> Callable:
             self,
             {**arguments, key: [generic] if isinstance(given, list) else generic},
         )
-        if _found_nothing(again) or again.get("status") == "error":
+        # An empty second answer still counts when the first said "not found":
+        # CPIC knows warfarin (Coumadin) and says why it has no table. A second
+        # request that failed must not leave "nothing" standing as the answer.
+        if _name_not_found(again) or (
+            _found_nothing(again) and not _name_not_found(result)
+        ):
             return result
         return {
             **again,
