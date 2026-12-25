@@ -747,6 +747,25 @@ class ChEMBLRESTTool(BaseTool):
                         "image_size_bytes": len(response.content),
                     }
 
+            # A non-JSON format was offered in the schema and then parsed as
+            # JSON: `format: "xml"` and `format: "yaml"` both answer HTTP 200
+            # with an XML or YAML body (verified live), and `response.json()`
+            # turned every one of those answers into "Expecting value: line 1
+            # column 1". Hand the body back as text instead.
+            requested_format = str(params.get("format", "json")).lower()
+            if requested_format not in ("json", ""):
+                return {
+                    "status": "success",
+                    "data": response.text,
+                    "format": requested_format,
+                    "content_type": response.headers.get("Content-Type"),
+                    "url": response.url,
+                    "note": (
+                        f"Returned as {requested_format} text, exactly as ChEMBL "
+                        "sent it; omit `format` for parsed JSON."
+                    ),
+                }
+
             data = response.json()
 
             response_data = {

@@ -89,6 +89,39 @@ def _fake_activity_api(total, targets_per_row):
     return _request, calls
 
 
+def test_an_xml_answer_is_returned_as_text_not_parsed_as_json():
+    """ChEMBL answers 200 with XML for format=xml; .json() raised on all of it."""
+    response = MagicMock()
+    response.status_code = 200
+    response.url = (
+        "https://www.ebi.ac.uk/chembl/api/data/molecule/CHEMBL25.json?format=xml"
+    )
+    response.headers = {"Content-Type": "application/xml; charset=utf-8"}
+    response.text = "<?xml version='1.0'?><response><molecule/></response>"
+    response.raise_for_status.return_value = None
+    response.json.side_effect = ValueError("Expecting value: line 1 column 1")
+    for cfg in json.load(open(CONFIG)):
+        if cfg["name"] == "ChEMBL_get_molecule":
+            tool = ChEMBLRESTTool(cfg)
+            break
+    with patch("tooluniverse.chem_tool.request_with_retry", return_value=response):
+        result = tool.run({"chembl_id": "CHEMBL25", "format": "xml"})
+    assert result["status"] == "success", result
+    assert result["data"].startswith("<?xml")
+    assert result["format"] == "xml"
+
+
+def test_png_is_no_longer_offered_for_molecule_images():
+    """ChEMBL answers 400 'PNG format has been deprecated, please use SVG.'"""
+    for cfg in json.load(open(CONFIG)):
+        if cfg["name"] == "ChEMBL_get_molecule_image":
+            formats = cfg["parameter"]["properties"]["format"]
+            assert "png" not in formats["enum"], formats
+            assert "svg" in formats["enum"]
+            return
+    raise AssertionError("ChEMBL_get_molecule_image not in chembl_tools.json")
+
+
 def test_every_activity_page_is_read_before_reporting_targets():
     # 4087 rows, a new target every 11th row for the first 500 rows and many
     # more beyond: the shape that made one page look like the whole answer.

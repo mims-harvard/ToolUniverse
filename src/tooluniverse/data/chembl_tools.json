@@ -126,7 +126,7 @@
             "yaml"
           ],
           "default": "json",
-          "description": "Response format"
+          "description": "Response format. 'json' is parsed into `data`; 'xml' and 'yaml' are returned as text in `data` exactly as ChEMBL sent them."
         },
         "molecule_chembl_id": {
           "type": "string",
@@ -297,7 +297,7 @@
         },
         "format": {
           "type": "string",
-          "description": "Response format (json, xml or yaml; default json)",
+          "description": "Response format. 'json' is parsed into `data`; 'xml' and 'yaml' are returned as text in `data` exactly as ChEMBL sent them.",
           "enum": [
             "json",
             "xml",
@@ -714,7 +714,7 @@
         },
         "format": {
           "type": "string",
-          "description": "Response format (json, xml or yaml; default json)",
+          "description": "Response format. 'json' is parsed into `data`; 'xml' and 'yaml' are returned as text in `data` exactly as ChEMBL sent them.",
           "enum": [
             "json",
             "xml",
@@ -1866,7 +1866,7 @@
         },
         "format": {
           "type": "string",
-          "description": "Response format (json, xml or yaml; default json)",
+          "description": "Response format. 'json' is parsed into `data`; 'xml' and 'yaml' are returned as text in `data` exactly as ChEMBL sent them.",
           "enum": [
             "json",
             "xml",
@@ -3393,7 +3393,7 @@
         },
         "format": {
           "type": "string",
-          "description": "Response format (json, xml or yaml; default json)",
+          "description": "Response format. 'json' is parsed into `data`; 'xml' and 'yaml' are returned as text in `data` exactly as ChEMBL sent them.",
           "enum": [
             "json",
             "xml",
@@ -4542,11 +4542,10 @@
         "format": {
           "type": "string",
           "enum": [
-            "svg",
-            "png"
+            "svg"
           ],
           "default": "svg",
-          "description": "Image format"
+          "description": "Image format. SVG only: ChEMBL answers HTTP 400 'PNG format has been deprecated, please use SVG.' for png (verified live 2026-12-25)."
         }
       },
       "required": [
