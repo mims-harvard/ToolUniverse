@@ -3,6 +3,7 @@ import requests
 from .base_tool import BaseTool
 from .tool_registry import register_tool
 from .http_utils import request_with_retry
+from .ncbi_eutils_tool import wait_for_ncbi
 from .medical_spelling import us_spelling
 import xml.etree.ElementTree as ET
 import re
@@ -278,6 +279,7 @@ def _fetch_fulltext_with_trace(
     # 3) NCBI PMC efetch (XML) - may return a restricted stub.
     efetch_url = _build_ncbi_pmc_efetch_url(pmcid_digits)
     if efetch_url:
+        wait_for_ncbi()
         resp = request_with_retry(
             session, "GET", efetch_url, timeout=timeout, max_attempts=2
         )
@@ -531,7 +533,7 @@ class EuropePMCTool(BaseTool):
         known. The caller needs the total to tell a truncated page apart from
         a complete result set.
         """
-        # First try core mode to get abstracts
+        # The core answer has the abstract and the journal.
         core_params = {
             "query": query,
             "resultType": "core",
@@ -543,22 +545,6 @@ class EuropePMCTool(BaseTool):
             "GET",
             self.base_url,
             params=core_params,
-            timeout=20,
-            max_attempts=3,
-        )
-
-        # Then try lite mode to get journal information
-        lite_params = {
-            "query": query,
-            "resultType": "lite",
-            "pageSize": limit,
-            "format": "json",
-        }
-        lite_response = request_with_retry(
-            self.session,
-            "GET",
-            self.base_url,
-            params=lite_params,
             timeout=20,
             max_attempts=3,
         )
@@ -651,19 +637,6 @@ class EuropePMCTool(BaseTool):
             hit_count = None
 
         core_results = core_payload.get("resultList", {}).get("result", [])
-        lite_results = []
-
-        # If lite mode also succeeds, get journal information
-        if lite_response.status_code == 200:
-            try:
-                lite_payload = lite_response.json()
-            except ValueError:
-                lite_payload = {}
-            lite_results = lite_payload.get("resultList", {}).get("result", [])
-
-        # Create ID to record mapping
-        lite_map = {rec.get("id"): rec for rec in lite_results}
-
         articles = []
         for rec in core_results:
             # Extract basic information
@@ -690,11 +663,10 @@ class EuropePMCTool(BaseTool):
                 if full_name:
                     authors.append(full_name)
 
-            # Get journal information from lite mode
-            journal = None
-            if rec.get("id") in lite_map:
-                lite_rec = lite_map[rec["id"]]
-                journal = lite_rec.get("journalTitle")
+            journal_info = (rec.get("journalInfo") or {}).get("journal") or {}
+            journal = journal_info.get("medlineAbbreviation") or journal_info.get(
+                "title"
+            )
 
             # If still no journal information, use source field
             if not journal:

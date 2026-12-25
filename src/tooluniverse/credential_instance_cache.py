@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import json
+import marshal
 import math
 import secrets
 import threading
@@ -16,6 +18,31 @@ import time
 from collections import OrderedDict
 from dataclasses import dataclass
 from typing import Any, Callable, Mapping, Optional
+
+
+def config_version(config: Mapping[str, Any]) -> str:
+    """Return a digest of a tool config's current content, for ``get_or_create``.
+
+    It is computed from the content on every request instead of being remembered, so a config
+    that was replaced or changed in place, at any depth, never gets an instance built from the
+    old one. marshal makes that several times cheaper than json. Format 2, because later ones
+    also encode which objects are shared. It keeps the order of keys, so reordering a config
+    costs one new instance.
+    """
+
+    # A dict subclass may store its values in another form. If it offers a plain copy, read
+    # that, so that being called does not change how the config is stored.
+    snapshot = getattr(config, "snapshot", None)
+    if snapshot is not None:
+        config = snapshot()
+    try:
+        payload = b"marshal" + marshal.dumps(config, 2)
+    except ValueError:
+        # Not plain JSON values, which a tool registered from Python may have.
+        payload = b"json" + json.dumps(
+            config, sort_keys=True, separators=(",", ":"), default=repr
+        ).encode("utf-8")
+    return hashlib.sha256(payload).hexdigest()
 
 
 @dataclass

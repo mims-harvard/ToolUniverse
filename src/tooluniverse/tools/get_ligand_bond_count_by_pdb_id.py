@@ -1,7 +1,7 @@
 """
 get_ligand_bond_count_by_pdb_id
 
-Get the number of bonds for each ligand in a given PDB structure.
+Get the number of covalent bonds in each ligand of a PDB structure. nonpolymer_entities has one r...
 """
 
 from typing import Any, Optional, Callable
@@ -16,7 +16,7 @@ def get_ligand_bond_count_by_pdb_id(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Get the number of bonds for each ligand in a given PDB structure.
+    Get the number of covalent bonds in each ligand of a PDB structure. nonpolymer_entities has one r...
 
     Parameters
     ----------
