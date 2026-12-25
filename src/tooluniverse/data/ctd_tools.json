@@ -1,7 +1,7 @@
 [
   {
     "name": "CTD_get_chemical_gene_interactions",
-    "description": "Get CTD's curated chemical-gene interactions for a chemical: which genes it affects, how (expression, activity, methylation, binding...), in which species, and the PubMed article each interaction comes from. `interaction` is CTD's own sentence, `interaction_actions` its degree^kind codes (e.g. 'decreases^expression'), and object_direction_qualifier is 'increased' or 'decreased' when every action agrees. Example: cisplatin (D002945) has over 20,000 curated interactions across human, mouse and rat. One page at a time: raise `limit` or page with `offset`.",
+    "description": "Get CTD's curated chemical-gene interactions for a chemical: which genes it affects, how (expression, activity, methylation, binding...), in which species, and the PubMed article each interaction comes from. `interaction` is CTD's own sentence, `interaction_actions` its degree^kind codes (e.g. 'decreases^expression'), and object_direction_qualifier is 'increased' or 'decreased' when every action agrees. Example: cisplatin (D002945) has 19,709 curated interactions across human, mouse and rat. One page at a time: raise `limit` or page with `offset`.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -11,7 +11,7 @@
         },
         "organism": {
           "type": "string",
-          "description": "Keep only interactions curated in this species, by name or NCBI taxonomy ID ('Homo sapiens' or '9606'). Omitted, every species CTD curates is returned and metadata.organism_counts says how many of each."
+          "description": "Keep only interactions curated in this species: CTD's own name ('Homo sapiens'), a common name ('human', 'mouse', 'rat') or an NCBI taxonomy ID ('9606'). Omitted, every species CTD curates is returned and metadata.organism_counts says how many of each."
         },
         "limit": {
           "type": "integer",
@@ -183,7 +183,7 @@
   },
   {
     "name": "CTD_get_chemical_diseases",
-    "description": "Get curated chemical-disease associations from CTD. Given a chemical name, returns diseases it is associated with, along with the underlying evidence type (marker/mechanism vs. therapeutic) and a supporting PubMed ID. Example: 'bisphenol A' returns associations with cancer, reproductive disorders, etc. Backed by mydisease.info's cached copy of CTD's curated chemical-disease data (CTD's own native batchQuery.go is CAPTCHA-blocked for programmatic clients, and the RENCI Automat mirror this tool previously used has been fully decommissioned).",
+    "description": "Get curated chemical-disease associations from CTD. Given a chemical name, returns diseases it is associated with, along with the underlying evidence type (marker/mechanism vs. therapeutic) and a supporting PubMed ID. Example: 'bisphenol A' returns associations with cancer, reproductive disorders, etc. Backed by mydisease.info's cached copy of CTD's curated chemical-disease data (CTD's own native batchQuery.go is CAPTCHA-blocked for programmatic clients, and the RENCI Automat mirror this tool previously used has been fully decommissioned). Two backends can answer: CTD itself (metadata.backend 'CTD batchQuery (ctdbase.org)'), one row per chemical-disease pair with MeSH/OMIM disease ids, and the BioThings mydisease.info cache of the same curation used when CTD does not answer, one row per supporting publication with MONDO/UMLS disease ids. Read metadata.backend before comparing counts between calls.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -373,11 +373,17 @@
           "default": 0,
           "minimum": 0,
           "description": "Zero-based association offset; continue with metadata.next_offset while metadata.has_more is true."
+        },
+        "query": {
+          "type": "string",
+          "description": "Gene symbol or name to search (alias for input_terms, e.g. TP53)"
+        },
+        "gene_symbol": {
+          "type": "string",
+          "description": "Gene symbol (alias for input_terms, e.g. TP53)"
         }
       },
-      "required": [
-        "input_terms"
-      ]
+      "required": []
     },
     "fields": {
       "input_type": "gene",
@@ -528,7 +534,7 @@
         },
         "organism": {
           "type": "string",
-          "description": "Keep only interactions curated in this species, by name or NCBI taxonomy ID ('Homo sapiens' or '9606'). Omitted, every species CTD curates is returned and metadata.organism_counts says how many of each."
+          "description": "Keep only interactions curated in this species: CTD's own name ('Homo sapiens'), a common name ('human', 'mouse', 'rat') or an NCBI taxonomy ID ('9606'). Omitted, every species CTD curates is returned and metadata.organism_counts says how many of each."
         },
         "limit": {
           "type": "integer",
@@ -700,7 +706,7 @@
   },
   {
     "name": "CTD_get_disease_chemicals",
-    "description": "Get curated disease-chemical associations from CTD. Given a disease name, MONDO CURIE, or MeSH disease ID, returns chemicals associated with it, including the underlying evidence type (marker/mechanism vs. therapeutic) and a supporting PubMed ID. Example: 'breast neoplasm' returns chemicals linked to breast cancer including both therapeutic agents and toxicants. Backed by mydisease.info's cached copy of CTD's curated chemical-disease data (CTD's own native batchQuery.go is CAPTCHA-blocked for programmatic clients, and the RENCI Automat mirror this tool previously used has been fully decommissioned).",
+    "description": "Get curated disease-chemical associations from CTD. Given a disease name, MONDO CURIE, or MeSH disease ID, returns chemicals associated with it, including the underlying evidence type (marker/mechanism vs. therapeutic) and a supporting PubMed ID. Example: 'breast neoplasm' returns chemicals linked to breast cancer including both therapeutic agents and toxicants. Backed by mydisease.info's cached copy of CTD's curated chemical-disease data (CTD's own native batchQuery.go is CAPTCHA-blocked for programmatic clients, and the RENCI Automat mirror this tool previously used has been fully decommissioned). Two backends can answer: CTD itself (metadata.backend 'CTD batchQuery (ctdbase.org)'), one row per chemical-disease pair with MeSH/OMIM disease ids, and the BioThings mydisease.info cache of the same curation used when CTD does not answer, one row per supporting publication with MONDO/UMLS disease ids. Read metadata.backend before comparing counts between calls.",
     "parameter": {
       "type": "object",
       "properties": {

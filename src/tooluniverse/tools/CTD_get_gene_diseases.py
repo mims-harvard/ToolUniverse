@@ -9,9 +9,11 @@ from ._shared_client import get_shared_client
 
 
 def CTD_get_gene_diseases(
-    input_terms: str,
+    input_terms: Optional[str] = None,
     limit: Optional[int] = 100,
     offset: Optional[int] = 0,
+    query: Optional[str] = None,
+    gene_symbol: Optional[str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -28,6 +30,10 @@ def CTD_get_gene_diseases(
         Maximum associations per page.
     offset : int
         Zero-based association offset; continue with metadata.next_offset while metad...
+    query : str
+        Gene symbol or name to search (alias for input_terms, e.g. TP53)
+    gene_symbol : str
+        Gene symbol (alias for input_terms, e.g. TP53)
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -48,6 +54,8 @@ def CTD_get_gene_diseases(
             "input_terms": input_terms,
             "limit": limit,
             "offset": offset,
+            "query": query,
+            "gene_symbol": gene_symbol,
         }.items()
         if v is not None
     }

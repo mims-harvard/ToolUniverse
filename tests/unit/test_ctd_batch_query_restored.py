@@ -17,9 +17,7 @@ from tooluniverse.ctd_tool import CTDTool
 CONFIGS = {
     t["name"]: t
     for t in json.loads(
-        (
-            Path(__file__).parents[2] / "src/tooluniverse/data/ctd_tools.json"
-        ).read_text()
+        (Path(__file__).parents[2] / "src/tooluniverse/data/ctd_tools.json").read_text()
     )
 }
 
@@ -201,3 +199,103 @@ def test_disease_chemicals_put_the_disease_first():
         "MESH:C033146",
         "1-hydroxypyrene",
     )
+
+
+NO_DATA = (
+    "# Input\tDiseaseName\tDiseaseID\tGeneSymbol\tGeneID\tDiseaseCategories"
+    "\tDirectEvidence\tOmimIDs\tPubMedIDs\n"
+    "a1cf [No associated data found]\t\t\t\t\t\t\t\t\n"
+)
+
+NO_DATA_CGIXNS = (
+    "# Input\tChemicalName\tChemicalID\tCasRN\tGeneSymbol\tGeneID\tOrganism"
+    "\tOrganismID\tInteraction\tInteractionActions\tPubMedIDs\n"
+    "a1cf [No associated data found]\t\t\t\t\t\t\t\t\t\t\n"
+)
+
+
+@pytest.mark.parametrize(
+    "name,body",
+    [
+        ("CTD_get_gene_diseases", NO_DATA),
+        ("CTD_get_gene_chemicals", NO_DATA_CGIXNS),
+    ],
+)
+def test_a_known_term_with_no_curation_is_empty_not_one_blank_edge(name, body):
+    """CTD writes two different markers and they mean different things.
+
+    "[No associated data found]" is a real gene with nothing curated. Parsed as
+    data it became one edge with a null source_id and an empty name, reported as
+    a success with total_results 1: a record that does not exist.
+    """
+
+    out, _ = call(name, body, input_terms="A1CF")
+    assert out["status"] == "success", out
+    assert out["data"] == []
+    assert out["metadata"]["total_results"] == 0
+    assert out["metadata"]["result_set_complete"] is True
+    assert "curates no" in out["metadata"]["note"]
+
+
+def test_a_chemical_with_no_curated_disease_does_not_fall_back_silently():
+    body = (
+        "# Input\tChemicalName\tChemicalID\tCasRN\tDiseaseName\tDiseaseID"
+        "\tDiseaseCategories\tOmimIDs\tPubMedIDs\tDirectEvidence\n"
+        "d002945 [No associated data found]\t\t\t\t\t\t\t\t\t\n"
+    )
+    out, _ = call("CTD_get_chemical_diseases", body, input_terms="D002945")
+    assert out["status"] == "success"
+    assert out["data"] == [] and out["metadata"]["total_results"] == 0
+    assert out["metadata"]["backend"] == ctd_tool.CTD_SOURCE
+
+
+def test_an_unknown_chemical_still_reaches_the_mydisease_fallback():
+    """CTD's vocabulary is narrower than mydisease.info's, so it gets a turn."""
+
+    tool = CTDTool(CONFIGS["CTD_get_chemical_diseases"])
+    urls = []
+
+    def get(url, params=None, timeout=None, headers=None):
+        urls.append(url)
+        if url == ctd_tool.CTD_BATCH_QUERY:
+            return Reply(NOT_FOUND)
+        return Reply(json.dumps({"hits": [], "total": 0}))
+
+    with patch.object(ctd_tool.requests, "get", get):
+        tool.run({"input_terms": "paracetamol"})
+    assert urls[0] == ctd_tool.CTD_BATCH_QUERY
+    assert any("mydisease" in url for url in urls[1:]), urls
+
+
+@pytest.mark.parametrize("species", ["human", "Homo sapiens", "9606", "HUMAN"])
+def test_a_species_can_be_named_the_way_a_caller_names_it(species):
+    out, _ = call(
+        "CTD_get_gene_chemicals", CGIXNS, input_terms="TP53", organism=species
+    )
+    assert {row["organism"] for row in out["data"]} == {"Homo sapiens"}
+
+
+@pytest.mark.parametrize("term", ["NCBIGene:7157", "ncbigene:7157", "MESH:D002945"])
+def test_an_identifier_in_the_form_these_tools_return_is_accepted(term):
+    """The answers carry NCBIGene:7157; pasting it back must not be a dead end."""
+
+    sent = {}
+
+    def get(url, params=None, timeout=None, headers=None):
+        sent.update(params or {})
+        return Reply(CGIXNS)
+
+    tool = CTDTool(CONFIGS["CTD_get_gene_chemicals"])
+    with patch.object(ctd_tool.requests, "get", get):
+        out = tool.run({"input_terms": term})
+    assert sent["inputTerms"] == term.split(":", 1)[1]
+    assert out["status"] == "success"
+
+
+def test_the_gene_disease_tool_still_takes_its_old_argument_names():
+    tool = CTDTool(CONFIGS["CTD_get_gene_diseases"])
+    with patch.object(ctd_tool.requests, "get", lambda *a, **k: Reply(GENE_DISEASES)):
+        for arguments in ({"gene_symbol": "TP53"}, {"query": "TP53"}):
+            assert tool.run(arguments)["status"] == "success"
+    properties = CONFIGS["CTD_get_gene_diseases"]["parameter"]["properties"]
+    assert {"gene_symbol", "query"} <= set(properties)

@@ -37,6 +37,32 @@ _MESH_LOOKUP = "https://id.nlm.nih.gov/mesh/lookup/details"
 CTD_BATCH_QUERY = "https://ctdbase.org/tools/batchQuery.go"
 CTD_SOURCE = "CTD batchQuery (ctdbase.org)"
 _CTD_NOT_FOUND = "[Object not found]"
+_CTD_NO_DATA = "[No associated data found]"
+
+# CTD answers a gene id as a bare number; these are the prefixes the tools' own
+# answers carry, so a caller pasting one back must be understood.
+_ID_PREFIXES = ("ncbigene:", "ncbi:", "entrez:", "mesh:", "cas:")
+
+# Species, as a caller is likely to name them, against CTD's own Organism field.
+_ORGANISM_ALIASES = {
+    "human": "homo sapiens",
+    "humans": "homo sapiens",
+    "mouse": "mus musculus",
+    "mice": "mus musculus",
+    "murine": "mus musculus",
+    "rat": "rattus norvegicus",
+    "rats": "rattus norvegicus",
+    "zebrafish": "danio rerio",
+    "fruit fly": "drosophila melanogaster",
+    "worm": "caenorhabditis elegans",
+    "c. elegans": "caenorhabditis elegans",
+    "yeast": "saccharomyces cerevisiae",
+    "pig": "sus scrofa",
+    "chicken": "gallus gallus",
+    "rabbit": "oryctolagus cuniculus",
+    "cow": "bos taurus",
+    "dog": "canis lupus familiaris",
+}
 
 # CTD writes an interaction as degree^kind, e.g. "decreases^expression".
 _ACTION_DIRECTION = {"increases": "increased", "decreases": "decreased"}
@@ -156,6 +182,10 @@ class CTDTool(BaseTool):
         ).strip()
         if not input_terms:
             return {"status": "error", "error": "input_terms parameter is required"}
+        for prefix in _ID_PREFIXES:
+            if input_terms.lower().startswith(prefix):
+                input_terms = input_terms[len(prefix) :].strip()
+                break
 
         input_type = arguments.get("input_type", self.input_type)
         report_type = arguments.get("report_type", self.report_type)
@@ -203,8 +233,11 @@ class CTDTool(BaseTool):
 
         ``None`` means CTD did not answer with a report (network error, or the
         anti-robot page it serves instead), so a caller can fall back rather
-        than read the silence as "no associations". An unknown input term gives
-        an empty list: CTD marks it with "[Object not found]".
+        than read the silence as "no associations". Otherwise a dict with
+        ``rows`` and the two markers CTD writes in place of data, which mean
+        different things: ``unknown_term`` for "[Object not found]" (CTD does
+        not know this name at all) and ``no_data`` for "[No associated data
+        found]" (a real gene or chemical with nothing curated in this report).
         """
         try:
             response = requests.get(
@@ -231,14 +264,20 @@ class CTDTool(BaseTool):
             return None
         header = [name.strip() for name in lines[0].lstrip("#").split("\t")]
         rows = []
+        unknown_term = False
+        no_data = False
         for line in lines[1:]:
             if _CTD_NOT_FOUND in line:
+                unknown_term = True
+                continue
+            if _CTD_NO_DATA in line:
+                no_data = True
                 continue
             parts = line.split("\t")
             if len(parts) < 2:
                 continue
             rows.append(dict(zip(header, parts)))
-        return rows
+        return {"rows": rows, "unknown_term": unknown_term, "no_data": no_data}
 
     @staticmethod
     def _split_ids(value):
@@ -273,7 +312,7 @@ class CTDTool(BaseTool):
         organism = (arguments.get("organism") or "").strip()
         if not organism:
             return rows
-        wanted = organism.lower()
+        wanted = _ORGANISM_ALIASES.get(organism.lower(), organism.lower())
         kept = [
             row
             for row in rows
@@ -283,7 +322,8 @@ class CTDTool(BaseTool):
         if not kept and rows:
             metadata["note"] = (
                 f"No interaction is curated in '{organism}'; CTD has "
-                f"{len(rows)} in {', '.join(sorted(counts))}."
+                f"{len(rows)} in {', '.join(sorted(counts))}. Give the species "
+                "as CTD names it ('Homo sapiens') or its NCBI taxonomy ID."
             )
         return kept
 
@@ -299,8 +339,8 @@ class CTDTool(BaseTool):
         if isinstance(page_args, dict):
             return page_args
         limit, offset = page_args
-        rows = self._batch_query(input_type, "cgixns", term)
-        if rows is None:
+        answer = self._batch_query(input_type, "cgixns", term)
+        if answer is None:
             return {
                 "status": "error",
                 "error": _GENE_CHEMICAL_UNAVAILABLE,
@@ -308,6 +348,23 @@ class CTDTool(BaseTool):
                 "metadata": metadata,
             }
         metadata["backend"] = CTD_SOURCE
+        rows = answer["rows"]
+        if not rows and not answer["unknown_term"]:
+            # A real gene or chemical with nothing curated in this direction.
+            metadata.update(
+                {
+                    "total_results": 0,
+                    "returned": 0,
+                    "result_set_complete": True,
+                    "has_more": False,
+                    "note": (
+                        "CTD knows the "
+                        f"{'chemical' if input_type == 'chem' else 'gene'} "
+                        f"'{term}' but curates no chemical-gene interaction for it."
+                    ),
+                }
+            )
+            return {"status": "success", "data": [], "metadata": metadata}
         if not rows:
             return {
                 "status": "error",
@@ -408,8 +465,8 @@ class CTDTool(BaseTool):
         if isinstance(page_args, dict):
             return page_args
         limit, offset = page_args
-        rows = self._batch_query("gene", "diseases_curated", term)
-        if rows is None:
+        answer = self._batch_query("gene", "diseases_curated", term)
+        if answer is None:
             return {
                 "status": "error",
                 "error": _CTD_NO_ANSWER,
@@ -420,6 +477,21 @@ class CTDTool(BaseTool):
                 "metadata": metadata,
             }
         metadata["backend"] = CTD_SOURCE
+        rows = answer["rows"]
+        if not rows and not answer["unknown_term"]:
+            metadata.update(
+                {
+                    "total_results": 0,
+                    "returned": 0,
+                    "result_set_complete": True,
+                    "has_more": False,
+                    "note": (
+                        f"CTD knows the gene '{term}' but curates no disease "
+                        "association for it."
+                    ),
+                }
+            )
+            return {"status": "success", "data": [], "metadata": metadata}
         if not rows:
             return {
                 "status": "error",
@@ -447,14 +519,34 @@ class CTDTool(BaseTool):
         if isinstance(page_args, dict):
             return page_args
         limit, offset = page_args
-        rows = self._batch_query(
+        answer = self._batch_query(
             input_type,
             "diseases_curated" if input_type == "chem" else "chems_curated",
             term,
         )
-        if not rows:
+        if answer is None or answer["unknown_term"]:
+            # No answer, or a name CTD's own vocabulary refuses: mydisease.info
+            # resolves names CTD does not, so let it try.
             return None
         metadata["backend"] = CTD_SOURCE
+        rows = answer["rows"]
+        if not rows:
+            metadata.update(
+                {
+                    "total_results": 0,
+                    "returned": 0,
+                    "result_set_complete": True,
+                    "has_more": False,
+                    "note": (
+                        "CTD knows "
+                        f"{'the chemical' if input_type == 'chem' else 'the disease'} "
+                        f"'{term}' but curates no "
+                        f"{'disease' if input_type == 'chem' else 'chemical'} "
+                        "association for it."
+                    ),
+                }
+            )
+            return {"status": "success", "data": [], "metadata": metadata}
         page = rows[offset : offset + limit]
         subject = "chem" if input_type == "chem" else "chem"
         edges = self._disease_rows_to_edges(page, subject)

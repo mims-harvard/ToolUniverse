@@ -26,7 +26,7 @@ def CTD_get_gene_chemicals(
     input_terms : str
         Official gene symbol or NCBI Gene ID (e.g. 'TP53', '7157').
     organism : str
-        Keep only interactions curated in this species, by name or NCBI taxonomy ID (...
+        Keep only interactions curated in this species: CTD's own name ('Homo sapiens...
     limit : int
         Maximum associations per page.
     offset : int
