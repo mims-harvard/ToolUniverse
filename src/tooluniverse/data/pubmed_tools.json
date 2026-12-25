@@ -305,20 +305,31 @@
                 ],
                 "description": "The author's name as PubMed records it."
               },
-              "affiliation": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "description": "Their first affiliation."
-              },
-              "affiliations": {
+              "affiliation_numbers": {
                 "type": "array",
-                "description": "All affiliations listed for them.",
+                "description": "Which entries of the article's `affiliations` are this author's.",
                 "items": {
-                  "type": "string",
-                  "description": "One affiliation line."
+                  "type": "integer",
+                  "description": "The `number` of one affiliation."
                 }
+              }
+            }
+          }
+        },
+        "affiliations": {
+          "type": "array",
+          "description": "Every affiliation of the article's authors, once each.",
+          "items": {
+            "type": "object",
+            "description": "One affiliation.",
+            "properties": {
+              "number": {
+                "type": "integer",
+                "description": "The number authors refer to in `affiliation_numbers`."
+              },
+              "name": {
+                "type": "string",
+                "description": "The affiliation as PubMed records it."
               }
             }
           }
