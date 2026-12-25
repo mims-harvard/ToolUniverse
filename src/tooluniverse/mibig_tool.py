@@ -70,7 +70,7 @@ class MIBiGRepositoryTool(BaseTool):
                 "response_snippet": (response.text or "")[:200],
             }
         if isinstance(entries, dict):
-            entries = entries.get("entries") or []
+            entries = entries.get("entries")
         if not isinstance(entries, list):
             return {
                 "status": "error",

@@ -97,7 +97,16 @@ def test_no_search_term_lists_everything_but_still_pages():
 def test_a_term_that_matches_nothing_says_how_matching_works():
     out = list_clusters(search_term="aspirin")
     assert out["data"] == [] and out["metadata"]["total_results"] == 0
-    assert "accession" in out["metadata"]["note"] or "shorter" in out["metadata"]["note"]
+    assert (
+        "accession" in out["metadata"]["note"] or "shorter" in out["metadata"]["note"]
+    )
+
+
+def test_an_error_body_is_not_an_empty_repository():
+    tool = MIBiGRepositoryTool(config("mibig_tools.json", "MIBiG_list_clusters"))
+    body = {"error": "database unavailable"}
+    with patch.object(mibig_tool.requests, "get", lambda *a, **k: Reply(body)):
+        assert tool.run({"search_term": "NRPS"})["status"] == "error"
 
 
 # --- Harmonizome ------------------------------------------------------------
