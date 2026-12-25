@@ -1,5 +1,6 @@
 """The result cache: private copies, the writer thread, forks, version hashes, reconfiguration."""
 
+import os
 import pickle
 import sqlite3
 import subprocess
@@ -42,10 +43,10 @@ def _store(manager, *keys):
 
 
 def _finishes(function):
-    """Run function in a thread; False if it is still waiting after a minute."""
+    """Run function in a thread; False if it is still waiting after 30 seconds."""
     thread = threading.Thread(target=function, daemon=True)
     thread.start()
-    thread.join(60)
+    thread.join(30)
     return not thread.is_alive()
 
 
@@ -178,7 +179,7 @@ def test_flush_returns_when_the_writer_stops_first(manager):
     """A flush that lost the race against close() has its marker behind the stop sign."""
     _store(manager, "a")
     manager._queue.put(None)
-    manager._worker_thread.join(60)
+    manager._worker_thread.join(30)
     assert _finishes(manager.flush)
 
 
@@ -222,7 +223,7 @@ def test_close_in_the_writer_itself(manager, cache_path, monkeypatch):
     monkeypatch.setattr(manager.persistent, "set", close_then_write)
     with manager.persistent._lock:
         _store(manager, "a", "b", "c")
-    manager._worker_thread.join(60)
+    manager._worker_thread.join(30)
     assert not manager._worker_thread.is_alive()
     assert _keys_on_disk(cache_path) == {"a", "b", "c"}
 
@@ -247,3 +248,56 @@ def test_stores_survive_the_end_of_the_interpreter(cache_path):
     )
     stored = {str(number) for number in range(50)} | {"late", "first of its manager"}
     assert _keys_on_disk(cache_path) == stored
+
+
+# --- fork -------------------------------------------------------------------
+
+
+@pytest.mark.skipif(not hasattr(os, "fork"), reason="needs os.fork")
+def test_a_forked_child_uses_the_cache_on_its_own(cache_path):
+    """It has no writer thread and may not use the parent's connection."""
+    _run_script(
+        """
+        import os, signal, sys, threading
+        from tooluniverse.cache.result_cache_manager import ResultCacheManager
+
+        def store(key):
+            manager.set(namespace="tool", version="v1", cache_key=key, value=key)
+
+        def read(key):
+            manager.memory.clear()
+            return manager.get(namespace="tool", version="v1", cache_key=key)
+
+        def busy():
+            with manager.singleflight_guard("busy"):
+                inside.set()
+                threading.Event().wait()
+
+        manager = ResultCacheManager(persistent_path=sys.argv[1])
+        inside = threading.Event()
+        threading.Thread(target=busy, daemon=True).start()
+        inside.wait()
+        store("before")
+        manager.flush()
+        with manager.persistent._lock:
+            store("queued at the fork")
+            child = os.fork()
+        if child == 0:
+            signal.alarm(30)  # ends a child that waits for ever
+            assert getattr(manager.persistent, "_open_conn", None) is None
+            for number in range(20):
+                store(f"child {number}")
+            assert read("before") == "before"
+            with manager.singleflight_guard("busy"):
+                pass
+            manager.close()
+            os._exit(0)
+        assert os.waitpid(child, 0)[1] == 0
+        store("after")
+        assert read("child 19") == "child 19"
+        manager.close()
+        """,
+        cache_path,
+    )
+    keys = {f"child {number}" for number in range(20)}
+    assert _keys_on_disk(cache_path) == keys | {"before", "queued at the fork", "after"}

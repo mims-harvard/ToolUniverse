@@ -13,7 +13,7 @@ import threading
 import time
 import weakref
 from dataclasses import dataclass
-from typing import Any, Dict, Iterator, Optional, Sequence
+from typing import Any, Dict, Iterator, List, Optional, Sequence
 
 from .memory_cache import LRUCache, SingleFlight
 from .sqlite_backend import CacheEntry, PersistentCache
@@ -35,6 +35,41 @@ def _cleanup_all_cache_managers():
 
 # Register cleanup function to run on Python exit
 atexit.register(_cleanup_all_cache_managers)
+
+_fork_lock = threading.Lock()
+_managers_at_fork: List["ResultCacheManager"] = []
+_caches_at_fork: List[PersistentCache] = []
+
+
+def _before_fork():
+    _fork_lock.acquire()
+    for manager in list(_active_cache_managers):
+        _managers_at_fork.append(manager)
+        persistent = manager.persistent
+        if persistent is not None:
+            persistent.before_fork()
+            _caches_at_fork.append(persistent)
+
+
+def _after_fork():
+    while _caches_at_fork:
+        _caches_at_fork.pop().after_fork()
+    _managers_at_fork.clear()
+    _fork_lock.release()
+
+
+def _after_fork_in_child():
+    for manager in _managers_at_fork:
+        manager._forget_other_threads()
+    _after_fork()
+
+
+if hasattr(os, "register_at_fork"):
+    os.register_at_fork(
+        before=_before_fork,
+        after_in_parent=_after_fork,
+        after_in_child=_after_fork_in_child,
+    )
 
 
 @dataclass
@@ -113,11 +148,25 @@ class ResultCacheManager:
             async_persist and self.persistent is not None and self.enabled
         )
         self._queue_limit = max(1, async_queue_size)
+        self._reset_writer()
+
+    def _reset_writer(self) -> None:
         # Holds stores (dict), flush() markers (Event) and the stop sign (None).
         # SimpleQueue, because close() may run from a destructor.
         self._queue: "queue.SimpleQueue[Any]" = queue.SimpleQueue()
         self._writer_lock = threading.Lock()
         self._worker_thread: Optional[threading.Thread] = None  # from the first store
+
+    def _forget_other_threads(self) -> None:
+        """In a forked child: the writer and the callers of other threads are gone.
+
+        What was queued is written by the parent. The child writes its own stores
+        directly: a multiprocessing child ends without the clean-up at exit.
+        """
+        self.async_persist = False
+        self._reset_writer()
+        if self.singleflight:
+            self.singleflight = SingleFlight()
 
     # ------------------------------------------------------------------
     # Public API

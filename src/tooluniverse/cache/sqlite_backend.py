@@ -40,16 +40,25 @@ class PersistentCache:
         self.enabled = enable
         self.path = path
         self._lock = threading.RLock()
-        self._conn: Optional[sqlite3.Connection] = None
+        self._open_conn: Optional[sqlite3.Connection] = None
 
         if self.enabled:
             self._init_storage()
+
+    @property
+    def _conn(self) -> sqlite3.Connection:
+        """The connection, opened again after a fork. Use it with the lock held."""
+        if self._open_conn is None:
+            if not self.enabled:
+                raise sqlite3.ProgrammingError("The cache is closed")
+            self._init_storage()
+        return self._open_conn
 
     def _init_storage(self):
         directory = os.path.dirname(self.path)
         if directory:
             os.makedirs(directory, exist_ok=True)
-        self._conn = sqlite3.connect(
+        self._open_conn = sqlite3.connect(
             self.path,
             timeout=30,
             check_same_thread=False,
@@ -62,7 +71,6 @@ class PersistentCache:
         self.cleanup_expired()
 
     def _ensure_schema(self):
-        assert self._conn is not None
         self._conn.execute(
             """
             CREATE TABLE IF NOT EXISTS cache_entries (
@@ -86,12 +94,28 @@ class PersistentCache:
         )
 
     def close(self):
-        if self._conn:
-            self._conn.close()
-            self._conn = None
+        with self._lock:
+            self.enabled = False
+            self._disconnect()
+
+    def _disconnect(self):
+        conn, self._open_conn = self._open_conn, None
+        if conn is not None:
+            conn.close()
+
+    def before_fork(self):
+        """No connection may cross a fork, so each side opens its own afterwards."""
+        self._lock.acquire()
+        try:
+            self._disconnect()
+        except sqlite3.Error:
+            pass  # the lock is held all the same, and after_fork() releases it
+
+    def after_fork(self):
+        self._lock.release()
 
     def cleanup_expired(self):
-        if not self.enabled or not self._conn:
+        if not self.enabled:
             return
         with self._lock:
             now = time.time()
@@ -101,7 +125,7 @@ class PersistentCache:
             )
 
     def get(self, cache_key: str) -> Optional[CacheEntry]:
-        if not self.enabled or not self._conn:
+        if not self.enabled:
             return None
         with self._lock:
             cur = self._conn.execute(
@@ -156,7 +180,7 @@ class PersistentCache:
         created_at: Optional[float] = None,
         expires_at: Optional[float] = None,
     ):
-        if not self.enabled or not self._conn:
+        if not self.enabled:
             return
         with self._lock:
             # Use provided timestamps if available, otherwise calculate them
@@ -193,7 +217,7 @@ class PersistentCache:
             )
 
     def delete(self, cache_key: str):
-        if not self.enabled or not self._conn:
+        if not self.enabled:
             return
         with self._lock:
             self._conn.execute(
@@ -201,7 +225,7 @@ class PersistentCache:
             )
 
     def clear(self, namespace: Optional[str] = None):
-        if not self.enabled or not self._conn:
+        if not self.enabled:
             return
         with self._lock:
             if namespace:
@@ -212,7 +236,7 @@ class PersistentCache:
                 self._conn.execute("DELETE FROM cache_entries")
 
     def iter_entries(self, namespace: Optional[str] = None) -> Iterator[CacheEntry]:
-        if not self.enabled or not self._conn:
+        if not self.enabled:
             return iter([])
         with self._lock:
             if namespace:
@@ -248,7 +272,7 @@ class PersistentCache:
             )
 
     def stats(self) -> Dict[str, Any]:
-        if not self.enabled or not self._conn:
+        if not self.enabled:
             return {"enabled": False}
         with self._lock:
             cur = self._conn.execute(
