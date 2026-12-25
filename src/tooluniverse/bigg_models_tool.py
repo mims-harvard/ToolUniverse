@@ -230,7 +230,9 @@ class BiGGModelsTool(BaseTool):
         if not metabolite_id:
             return error_payload("metabolite_id is required")
 
-        if model_id != "universal" and not re.search(r"_[a-z]\d?$", metabolite_id):
+        if model_id != "universal" and not re.search(
+            r"_([a-z]|im|cx|um|cm|mm)\d?$", metabolite_id
+        ):
             # BiGG answers this with an HTTP 500 page.
             return error_payload(
                 f"In a model a metabolite id ends in its compartment: "

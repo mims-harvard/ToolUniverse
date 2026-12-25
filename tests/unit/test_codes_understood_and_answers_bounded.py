@@ -79,6 +79,10 @@ def test_a_model_metabolite_needs_its_compartment():
         tool.run({**call, "metabolite_id": "g3p_c", "model_id": "iJO1366"})
         assert get.call_count == 2
         assert get.call_args.args[0].startswith("https://")
+        # Two-letter compartments: intermembrane space, carboxysome, ...
+        for metabolite, model in (("h_im", "iCHOv1"), ("hco3_cx", "iJB785")):
+            tool.run({**call, "metabolite_id": metabolite, "model_id": model})
+        assert get.call_count == 4
 
 
 PANEL = {
@@ -179,3 +183,16 @@ def test_massbank_pages_do_not_depend_on_the_order_of_the_answer():
             )
         seen += [row["accession"] for row in page["data"]]
     assert sorted(seen) == [row["accession"] for row in records]
+
+
+def test_ida_does_not_bring_ipi_with_it():
+    """IPI is below IDA in ECO; IEA rows carry codes below the one of IEA."""
+    from tooluniverse.quickgo_tool import _evidence
+
+    assert _evidence("ida") == {
+        "evidenceCode": "ECO:0000314",
+        "evidenceCodeUsage": "exact",
+    }
+    assert _evidence("IEA") == {"evidenceCode": "ECO:0000501"}
+    with pytest.raises(ValueError, match="separate calls"):
+        _evidence("IDA,IEA")
