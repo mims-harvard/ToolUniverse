@@ -41,7 +41,7 @@ def forget_genes(monkeypatch):
 
 @pytest.fixture
 def mygene():
-    with patch("tooluniverse.identifier_advice.requests.get") as get:
+    with patch("requests.get") as get:
         get.return_value = MagicMock(json=lambda: {"hits": [GENE]})
         yield get
 
@@ -92,7 +92,7 @@ def test_the_advice_stands_without_the_lookup():
     import requests
 
     with patch(
-        "tooluniverse.identifier_advice.requests.get", side_effect=requests.Timeout
+        "requests.get", side_effect=requests.Timeout
     ):
         result = with_identifier_advice(UNIPROT, {"accession": "EGFR"}, EMPTY)
     assert result["metadata"]["note"] == (
@@ -182,7 +182,7 @@ def test_mygene_is_not_asked_again_while_it_is_down():
     import requests
 
     with patch(
-        "tooluniverse.identifier_advice.requests.get", side_effect=requests.Timeout
+        "requests.get", side_effect=requests.Timeout
     ) as get:
         for name in ("HER1", "HER2", "HER3"):
             with_identifier_advice(SYMBOL, {"gene_symbol": name}, NO_MUTATIONS)
