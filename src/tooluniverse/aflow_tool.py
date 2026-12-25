@@ -92,7 +92,9 @@ class AFLOWTool(BaseTool):
     AFLUX_URL = "https://aflow.org/API/aflux/"
     ENTRY_HOST = "aflowlib.duke.edu"
     ENTRY_BASE = "https://aflowlib.duke.edu/"
-    TIMEOUT = 30
+    # (connect, read): aflow.org refused connections for a whole day in
+    # December 2026, at 30 s a call.
+    TIMEOUT = (5, 30)
 
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         name = self.tool_config.get("name", "")
@@ -205,7 +207,10 @@ class AFLOWTool(BaseTool):
         except requests.exceptions.Timeout:
             return {
                 "status": "error",
-                "error": "AFLOW AFLUX request timed out after 30s",
+                "error": (
+                    "AFLOW AFLUX request timed out "
+                    f"(connect {self.TIMEOUT[0]}s, read {self.TIMEOUT[1]}s)"
+                ),
             }
         except requests.exceptions.HTTPError as exc:
             code = exc.response.status_code if exc.response is not None else "?"
@@ -308,7 +313,10 @@ class AFLOWTool(BaseTool):
         except requests.exceptions.Timeout:
             return {
                 "status": "error",
-                "error": "AFLOW entry request timed out after 30s",
+                "error": (
+                    "AFLOW entry request timed out "
+                    f"(connect {self.TIMEOUT[0]}s, read {self.TIMEOUT[1]}s)"
+                ),
             }
         except requests.exceptions.HTTPError as exc:
             code = exc.response.status_code if exc.response is not None else "?"
@@ -347,7 +355,13 @@ class AFLOWTool(BaseTool):
             resp.raise_for_status()
             data = resp.json()
         except requests.exceptions.Timeout:
-            return {"status": "error", "error": "AFLOW AUID lookup timed out after 30s"}
+            return {
+                "status": "error",
+                "error": (
+                    "AFLOW AUID lookup timed out "
+                    f"(connect {self.TIMEOUT[0]}s, read {self.TIMEOUT[1]}s)"
+                ),
+            }
         except requests.exceptions.RequestException as exc:
             return {"status": "error", "error": f"AFLOW AUID lookup failed: {exc}"}
         except ValueError:

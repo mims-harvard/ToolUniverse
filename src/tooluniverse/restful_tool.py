@@ -7,6 +7,13 @@ from .tool_registry import register_tool
 
 _UNDERSCORE_CURIE_RE = re.compile(r"^([A-Za-z]+)_(\d+)$")
 
+# Connect and read budget for every request made through this module. It had
+# none: a host that accepts a connection and then says nothing held every
+# Monarch, HPO and ClinicalTrials.gov tool built on this function for ever.
+# Split so that a host refusing connections costs 5 s rather than the full
+# read budget.
+REQUEST_TIMEOUT = (5, 60)
+
 
 def _normalize_curie(value):
     """Convert an underscore ontology CURIE ('HP_0000639', 'MONDO_0008765') to
@@ -127,7 +134,7 @@ def execute_RESTful_query_detailed(endpoint_url, variables=None):
     Network-level exceptions propagate, as they always have, so callers that
     rely on `requests` raising keep doing so.
     """
-    response = requests.get(endpoint_url, params=variables)
+    response = requests.get(endpoint_url, params=variables, timeout=REQUEST_TIMEOUT)
 
     try:
         result = response.json()
