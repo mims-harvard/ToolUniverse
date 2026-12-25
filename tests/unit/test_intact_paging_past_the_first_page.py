@@ -156,6 +156,24 @@ class TestSizeLimit:
 
 
 class TestShortPage:
+    def test_a_short_page_is_asked_for_again(self):
+        """Live, size=100 came back with 25 rows, then with all 100."""
+
+        class _ShortOnce(_EBISearch):
+            def __call__(self, url, params=None, **kwargs):
+                response = super().__call__(url, params, **kwargs)
+                if len(self.calls) == 1:
+                    body = response.json.return_value
+                    body["entries"] = body["entries"][:25]
+                return response
+
+        result, _ = _run(
+            {"query": "P04637", "max": 25, "first": 100}, service=_ShortOnce()
+        )
+        assert [entry["id"] for entry in result["data"]] == [
+            f"EBI-366083-EBI-{i}" for i in range(100, 125)
+        ]
+
     def test_a_short_page_with_hits_left_is_disclosed(self):
         """EBI Search sometimes serves fewer entries than asked for."""
 

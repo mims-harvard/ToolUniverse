@@ -263,6 +263,20 @@ class IntActRESTTool(BaseTool):
         response.raise_for_status()
         data = response.json()
         entries = data.get("entries", []) or []
+        asked = params["size"]
+        if len(entries) < min(asked, data.get("hitCount") or 0):
+            # The service now and then answers with a shorter page it served
+            # before (10 or 25 rows for size=100). The full list is not affected.
+            again = self.session.get(
+                url,
+                params={**params, "start": 0, "size": _EBI_SEARCH_MAX_SIZE},
+                timeout=self.timeout,
+            )
+            if again.status_code == 200:
+                whole = again.json()
+                more = whole.get("entries", []) or []
+                if len(more) > len(entries):
+                    response, data, entries = again, whole, more[:asked]
         if local_offset:
             entries = entries[local_offset : local_offset + size]
         return response, data, entries, note
