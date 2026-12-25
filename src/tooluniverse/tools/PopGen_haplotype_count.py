@@ -1,7 +1,7 @@
 """
 PopGen_haplotype_count
 
-Estimate distinct haplotypes after recombination across generations for a region with multiple bi...
+Haplotypes that recombination can create in a region with several biallelic SNPs, starting from t...
 """
 
 from typing import Any, Optional, Callable
@@ -13,13 +13,14 @@ def PopGen_haplotype_count(
     operation: Optional[str] = "haplotype_count",
     generations: Optional[int] = None,
     recomb_rate: Optional[float] = None,
+    population_size: Optional[int] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Estimate distinct haplotypes after recombination across generations for a region with multiple bi...
+    Haplotypes that recombination can create in a region with several biallelic SNPs, starting from t...
 
     Parameters
     ----------
@@ -31,6 +32,8 @@ def PopGen_haplotype_count(
         Number of generations of random mating (default 1)
     recomb_rate : float
         Per-adjacent-interval recombination rate [0, 1] per generation (default 0.5)
+    population_size : int
+        Number of diploid individuals, e.g. 100. Needed for estimated_distinct_haplot...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -52,6 +55,7 @@ def PopGen_haplotype_count(
             "n_snps": n_snps,
             "generations": generations,
             "recomb_rate": recomb_rate,
+            "population_size": population_size,
         }.items()
         if v is not None
     }
