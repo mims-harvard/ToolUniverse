@@ -139,9 +139,7 @@ class RCSBTool(BaseTool):
 
     def _parts_of_entry(self, entry_id: str) -> Optional[str]:
         if self.input_type == "polymer_entity_instance":
-            path = (
-                "polymer_entities.rcsb_polymer_entity_container_identifiers.asym_ids"
-            )
+            path = "polymer_entities.rcsb_polymer_entity_container_identifiers.asym_ids"
             rows = self._fetch("entry", [entry_id], [path])
             if not rows:
                 return None
@@ -201,9 +199,7 @@ class RCSBTool(BaseTool):
         if len(rows) < len(set(ids)):
             # An entry can be asked for by its extended ID (pdb_00004hhb).
             answered = {str(row.get("rcsb_id", "")).upper() for row in rows}
-            missing = [
-                i for i in ids if i not in answered and i[-4:] not in answered
-            ]
+            missing = [i for i in ids if i not in answered and i[-4:] not in answered]
             if missing:
                 result["not_found"] = missing
         return result
