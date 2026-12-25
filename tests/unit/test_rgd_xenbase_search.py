@@ -55,8 +55,12 @@ class TestRGDSearch(unittest.TestCase):
         )
         with patch.object(tool.session, "get", return_value=_resp()) as get:
             result = tool.run({"query": "Tp53", "endpoint_type": "search_genes"})
-        # never send the dead category=gene param
-        self.assertNotIn("category", get.call_args.kwargs.get("params", {}))
+        params = get.call_args.kwargs.get("params", {})
+        # never send the dead category=gene value; `gene_search_result` is the
+        # one Alliance honours, and filtering there instead of on the first page
+        # is what makes a broad query answerable at all.
+        self.assertEqual(params.get("category"), "gene_search_result")
+        self.assertEqual(params.get("species"), "Rattus norvegicus")
         self.assertEqual(result["status"], "success")
         self.assertEqual(len(result["data"]), 1)
         self.assertEqual(result["data"][0]["rgd_id"], "3889")

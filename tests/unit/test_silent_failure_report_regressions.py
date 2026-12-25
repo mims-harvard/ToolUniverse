@@ -1462,12 +1462,17 @@ def test_mavedb_search_exposes_reachable_offset_after_full_search_response():
     tool = MaveDBTool(
         {"name": "MaveDB_search_score_sets", "fields": {"operation": "search"}}
     )
-    payload = {
-        "scoreSets": [
-            {"urn": f"urn:mavedb:test-{index}", "targetGenes": []} for index in range(5)
-        ]
-    }
-    tool.session.post = MagicMock(return_value=_response(payload))
+    matches = [
+        {"urn": f"urn:mavedb:test-{index}", "targetGenes": []} for index in range(5)
+    ]
+
+    def search(url, json=None, timeout=None):
+        # MaveDB pages the search itself and reports the number of matches.
+        start = json.get("offset", 0)
+        page = matches[start : start + json.get("limit", 100)]
+        return _response({"scoreSets": page, "numScoreSets": len(matches)})
+
+    tool.session.post = MagicMock(side_effect=search)
     result = tool.run({"query": "BRCA1", "limit": 2, "offset": 2})
 
     assert [item["urn"] for item in result["data"]] == [

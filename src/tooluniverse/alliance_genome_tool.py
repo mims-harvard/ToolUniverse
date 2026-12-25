@@ -22,6 +22,13 @@ from .tool_registry import register_tool
 
 ALLIANCE_BASE = "https://www.alliancegenome.org/api"
 
+# The one species a tool is about, by the database its name starts with.
+_TOOL_SPECIES = {
+    "FlyBase": "Drosophila melanogaster",
+    "ZFIN": "Danio rerio",
+    "MGI": "Mus musculus",
+}
+
 _HTML_TAG_RE = re.compile(r"<[^>]+>")
 
 
@@ -458,6 +465,15 @@ class AllianceGenomeTool(BaseTool):
     def _query(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Route to the appropriate Alliance endpoint."""
         endpoint_type = self.endpoint_type
+        gene_id = self._normalize_gene_id(arguments.get("gene_id", ""))
+        if gene_id and ":" not in gene_id:
+            curie, error = self._gene_named(gene_id)
+            if error:
+                return {"status": "error", "error": error}
+            result = self._query({**arguments, "gene_id": curie})
+            if isinstance(result.get("metadata"), dict):
+                result["metadata"]["matched_gene"] = f"{gene_id} -> {curie}"
+            return result
 
         if endpoint_type == "gene_detail":
             return self._get_gene_detail(arguments)
@@ -540,6 +556,41 @@ class AllianceGenomeTool(BaseTool):
             "next_page": page + 1 if has_more else None,
             "result_set_complete": page == 1 and returned == total,
         }
+
+    def _gene_named(self, name: str) -> tuple:
+        """``(curie, None)`` for the one gene called ``name``, else ``(None, why)``.
+
+        Alliance's gene endpoints take ids only and answer a symbol with a bare
+        HTTP 400. A symbol is taken before a full name, and either before a
+        synonym: "white" is the name of fly gene w and a synonym of others.
+        """
+        species = _TOOL_SPECIES.get(self.tool_config.get("name", "").split("_")[0])
+        found = self._search_genes(
+            {"query": name, "limit": 50}, species_name=species or ""
+        )
+        genes = found.get("data") or []
+        wanted = name.strip().lower()
+        for matches in (
+            [g for g in genes if g["symbol"] == name],
+            [g for g in genes if (g["symbol"] or "").lower() == wanted],
+            [g for g in genes if (g["name"] or "").lower() == wanted],
+            [g for g in genes if wanted in [x.lower() for x in g["synonyms"]]],
+        ):
+            if len(matches) == 1:
+                return matches[0]["gene_id"], None
+            if matches:
+                break
+        choices = "; ".join(
+            f"{g['gene_id']} ({g['symbol']}, {g['species']})"
+            for g in (matches or genes)[:8]
+        )
+        return None, (
+            f"'{name}' is not a gene ID and "
+            + ("names several genes" if matches else "is not the name of one gene")
+            + (f" in {species}" if species else " across species")
+            + ". Pass gene_id with its database prefix"
+            + (f", for example one of: {choices}." if choices else ".")
+        )
 
     @staticmethod
     def _normalize_gene_id(gene_id: str) -> str:

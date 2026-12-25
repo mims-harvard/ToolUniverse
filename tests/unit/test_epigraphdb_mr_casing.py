@@ -138,7 +138,7 @@ class TestGeneticCorEmptyNote(unittest.TestCase):
         self.assertEqual(result["status"], "success")
         self.assertEqual(result["data"]["total_count"], 0)
         self.assertIn("note", result["metadata"])
-        self.assertIn("|rg| > 0.8", result["metadata"]["note"])
+        self.assertIn("covers part of OpenGWAS", result["metadata"]["note"])
 
     def test_populated_result_no_note(self):
         """A non-empty genetic-correlation result adds no note."""

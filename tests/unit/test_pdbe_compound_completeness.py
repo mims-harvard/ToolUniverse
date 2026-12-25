@@ -62,7 +62,34 @@ def test_summary_keeps_every_cross_reference_and_reports_counts():
     assert data["cross_references"][-1]["resource_id"] == "NCT00000019"
 
 
-def test_structures_uses_in_pdb_endpoint_and_exposes_second_page():
+def test_structures_expose_the_second_page_from_the_search_index():
+    """The default path asks the index for the page and reports where it stands."""
+    ids = [f"{index:04x}" for index in range(120)]
+
+    def get(url, params=None, timeout=None):
+        if "search/pdb" not in url:
+            return _response(_compound("ATP"))
+        assert params["q"] == "compound_id:ATP"
+        page = ids[params["start"] : params["start"] + params["rows"]]
+        groups = [{"groupValue": pdb_id} for pdb_id in page]
+        return _response(
+            {"grouped": {"pdb_id": {"ngroups": len(ids), "groups": groups}}}
+        )
+
+    with patch("tooluniverse.pdbe_compound_tool.requests.get", side_effect=get):
+        tool = _tool("get_structures")
+        data = tool.run({"comp_id": "ATP", "limit": 10, "offset": 50})["data"]
+        last = tool.run({"comp_id": "ATP", "limit": 10, "offset": 110})["data"]
+
+    assert data["pdb_entries"] == ids[50:60]
+    assert data["total_structures"] == 120
+    assert data["returned"] == 10
+    assert (data["has_more"], data["next_offset"]) == (True, 60)
+    assert last["pdb_entries"] == ids[110:]
+    assert (last["has_more"], last["next_offset"]) == (False, None)
+
+
+def test_structures_with_occurrences_expose_the_second_page_of_in_pdb():
     occurrences = [
         {
             "pdb_id": f"{index:04x}"[-4:],
@@ -77,7 +104,7 @@ def test_structures_uses_in_pdb_endpoint_and_exposes_second_page():
         side_effect=[_response(_compound("ATP")), _response({"ATP": occurrences})],
     ) as mock_get:
         result = _tool("get_structures").run(
-            {"comp_id": "ATP", "limit": 10, "offset": 50}
+            {"comp_id": "ATP", "limit": 10, "offset": 50, "include_occurrences": True}
         )
 
     assert mock_get.call_args_list[1].args[0].endswith("/compound/in_pdb/ATP")
