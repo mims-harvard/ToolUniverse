@@ -76,6 +76,11 @@
         "disease_id": {
           "type": "string",
           "description": "KEGG disease ID in H##### format (e.g., 'H00001' for B-cell ALL, 'H00408' for type 1 diabetes, 'H00409' for type 2 diabetes, 'H00031' for breast cancer)."
+        },
+        "include_raw": {
+          "type": "boolean",
+          "default": false,
+          "description": "Also give the record as KEGG's original text (raw_data), and every line of raw_fields. A large record exceeds 100,000 characters."
         }
       },
       "required": [
@@ -165,7 +170,11 @@
         },
         "raw_data": {
           "type": "string",
-          "description": "The unparsed KEGG flat-file record."
+          "description": "Only with include_raw=true. The unparsed KEGG flat-file record."
+        },
+        "raw_fields_cut": {
+          "type": "object",
+          "description": "Sections of raw_fields that were cut: number of lines in the record, and shown"
         }
       }
     },
@@ -291,6 +300,11 @@
         "drug_id": {
           "type": "string",
           "description": "KEGG drug ID in D##### format (e.g., 'D00109' for aspirin, 'D01441' for imatinib, 'D04966' for metformin)."
+        },
+        "include_raw": {
+          "type": "boolean",
+          "default": false,
+          "description": "Also give the record as KEGG's original text (raw_data), and every line of raw_fields. A large record exceeds 100,000 characters."
         }
       },
       "required": [
@@ -422,7 +436,11 @@
         },
         "raw_data": {
           "type": "string",
-          "description": "The unparsed KEGG flat-file record."
+          "description": "Only with include_raw=true. The unparsed KEGG flat-file record."
+        },
+        "raw_fields_cut": {
+          "type": "object",
+          "description": "Sections of raw_fields that were cut: number of lines in the record, and shown"
         }
       }
     },

@@ -272,7 +272,16 @@ class GetSPLBySetIDTool(BaseTool):
                 "detail": resp.text,
             }
 
-        return {"status": "success", "xml": resp.text, "data": {"xml": resp.text}}
+        # The label once: two copies passed the size limit and came back cut.
+        return {
+            "status": "success",
+            "xml": resp.text,
+            "data": {
+                "setid": setid,
+                "characters": len(resp.text),
+                "note": "The label is in xml, beside data.",
+            },
+        }
 
 
 def _dedupe_items(items: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
