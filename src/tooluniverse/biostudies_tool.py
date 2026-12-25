@@ -12,6 +12,7 @@ biological study information.
 import requests
 from typing import Any, Dict, Optional
 from .base_tool import BaseTool
+from .lazy_markitdown import MARKITDOWN_AVAILABLE, MarkItDown
 from .tool_registry import register_tool
 
 
@@ -27,14 +28,6 @@ def _iter_file_dicts(entries):
             yield entry
         elif isinstance(entry, list):
             yield from _iter_file_dicts(entry)
-
-
-try:
-    from markitdown import MarkItDown
-
-    MARKITDOWN_AVAILABLE = True
-except ImportError:
-    MARKITDOWN_AVAILABLE = False
 
 
 @register_tool("BioStudiesRESTTool")

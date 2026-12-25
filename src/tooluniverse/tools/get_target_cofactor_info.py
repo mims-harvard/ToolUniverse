@@ -1,7 +1,7 @@
 """
 get_target_cofactor_info
 
-Retrieve essential cofactor information for a given target including cofactor IDs, mechanism of a...
+Retrieve the compounds that ChEMBL, DrugBank or Pharos list as binding or acting on each protein ...
 """
 
 from typing import Any, Optional, Callable
@@ -16,12 +16,12 @@ def get_target_cofactor_info(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Retrieve essential cofactor information for a given target including cofactor IDs, mechanism of a...
+    Retrieve the compounds that ChEMBL, DrugBank or Pharos list as binding or acting on each protein ...
 
     Parameters
     ----------
     pdb_id : str
-        Target ID or entity identifier (e.g., UniProt ID or internal target id)
+        4-character RCSB PDB ID, such as '1HSG'
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False

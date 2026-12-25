@@ -561,7 +561,7 @@
       "properties": {
         "variant_id": {
           "type": "string",
-          "description": "Variant ID (e.g., '19-44908822-C-T')."
+          "description": "Variant ID (e.g., '19-44908822-C-T'), genomic HGVS ('chr19:g.44908822C>T') or rsID ('rs7412')."
         },
         "dataset": {
           "type": "string",
@@ -821,7 +821,7 @@
       "properties": {
         "variant_id": {
           "type": "string",
-          "description": "Variant ID (format 'chrom-pos-ref-alt', e.g., '1-55051215-G-GA')."
+          "description": "Variant ID (format 'chrom-pos-ref-alt', e.g., '1-55051215-G-GA'), genomic HGVS or rsID."
         },
         "dataset": {
           "type": "string",

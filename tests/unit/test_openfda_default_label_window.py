@@ -77,6 +77,10 @@ def test_first_eight_in_openfda_order_with_an_inventory_of_all():
     assert inventory["combination_products_matched"] == 5
     assert inventory["labels_without_product_identity"] == 20
     assert "Showing 8 unique single-ingredient/matched label(s) selected across 100 matched records" in out["label_window_note"]
+    # openFDA holds 250 such labels, so the 100 are not presented as all of them
+    assert inventory["labels_matching_search"] == 250
+    assert "of 250 matching the search" in out["label_window_note"]
+    assert "all matched labels" not in out["label_window_note"]
     assert "INTRAMUSCULAR 13" in out["label_window_note"]
     assert "call again with limit" in out["label_window_note"]
     # everything else the tool said is kept
