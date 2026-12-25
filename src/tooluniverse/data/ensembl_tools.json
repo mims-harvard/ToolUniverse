@@ -1571,7 +1571,7 @@
   {
     "type": "EnsemblRESTTool",
     "name": "ensembl_get_ontology_ancestors",
-    "description": "Get all ancestors (broader terms, through is_a) of an ontology term from Ensembl: GO, SO, HPO and the other ontologies Ensembl holds. Returns accession, name, definition and synonyms of each term, up to the root.",
+    "description": "Get ancestors (broader terms, through is_a) of an ontology term from Ensembl's copy of GO, SO, HPO and other ontologies: accession, name, definition and synonyms of each. Ensembl's copy lacks some relations, so the list can be partial (GO:0006915 gives 1 of its 4 ancestors) or empty; for the complete list use ols_get_term_ancestors.",
     "endpoint": "/ontology/ancestors/{id}",
     "parameter": {
       "type": "object",
@@ -1645,7 +1645,7 @@
   {
     "type": "EnsemblRESTTool",
     "name": "ensembl_get_ontology_descendants",
-    "description": "Get all descendants (more specific terms) of an ontology term from Ensembl: GO, SO, HPO and the other ontologies Ensembl holds. Returns accession, name, definition and synonyms of each term. Set closest_term=true for the immediate children only.",
+    "description": "Get descendants (more specific terms) of an ontology term from Ensembl's copy of GO, SO, HPO and other ontologies: accession, name, definition and synonyms of each. Set closest_term=true for the immediate children only. Ensembl's copy lacks some relations, so the list can be partial; for the complete children of a term use ols_get_term_children, or QuickGO_get_term_children for GO.",
     "endpoint": "/ontology/descendants/{id}",
     "parameter": {
       "type": "object",

@@ -328,12 +328,14 @@ class EnsemblRESTTool(BaseTool):
                     url = response.url
             elif re.match(r"/ontology/(ancestors|descendants)/", path):
                 data = self._ontology_relatives(base, arguments["id"], arguments)
-                if not data:
-                    notes.append(
-                        f"Ensembl's record of {arguments['id']} lists none. Its copy "
-                        "of an ontology can lack relations: ols_get_term_ancestors "
-                        "and ols_get_term_children read the ontology itself."
-                    )
+                # GO:0006915 has 4 is_a ancestors; Ensembl's copy leads to 1,
+                # because its GO:0012501 has no parent.
+                notes.append(
+                    f"{len(data)} term(s), as far as Ensembl's copy of the "
+                    "ontology leads. It lacks some relations, so this list can be "
+                    "partial or empty: ols_get_term_ancestors and "
+                    "ols_get_term_children read the ontology itself."
+                )
             else:
                 if "gene_id" in path_keys:
                     # A stable ID names its own species, so the defaulted

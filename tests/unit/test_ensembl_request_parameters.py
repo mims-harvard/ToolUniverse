@@ -256,6 +256,9 @@ def test_ancestors_are_ancestors_whichever_way_ensembl_answers(swapped):
     down, _ = _run("ensembl_get_ontology_descendants", {"id": "GO:0006915"}, answers)
     assert up["data"] == _UP
     assert down["data"] == _DOWN
+    # Ensembl's copy of an ontology lacks relations: never passed off as whole.
+    assert "can be partial" in up["metadata"]["note"]
+    assert "can be partial" in down["metadata"]["note"]
 
 
 # --- coordinate mapping -----------------------------------------------------
@@ -299,6 +302,12 @@ def test_a_position_past_the_end_is_not_a_genomic_coordinate():
     )
     assert result["status"] == "error"
     assert "outside ENST00000269305" in result["error"]
+
+
+def test_the_coordinate_type_is_declared():
+    config = _config("EnsemblMap_translate_coordinates", "ensembl_map_tools.json")
+    declared = config["parameter"]["properties"]["coordinate_type"]
+    assert declared["enum"] == ["cdna", "cds"]
 
 
 @pytest.mark.parametrize(
