@@ -133,6 +133,12 @@ class CrossrefRESTTool(BaseRESTTool):
             return result
 
         metadata = result.setdefault("metadata", {})
+        # A work can list hundreds of cited articles; in a list of hits they are
+        # most of the text. `reference-count` stays.
+        if any([work.pop("reference", None) for work in result["data"]]):
+            metadata["left_out"] = (
+                "The reference lists. Crossref_get_work returns a work's own."
+            )
         total = metadata.get("total_results")
         returned = result.get("count", 0)
         next_cursor = metadata.get("upstream_next_cursor")

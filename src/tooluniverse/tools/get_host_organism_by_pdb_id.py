@@ -1,7 +1,7 @@
 """
 get_host_organism_by_pdb_id
 
-Get the host organism used for protein expression in a PDB entry.
+Get the host organism used for protein expression in a PDB entry. Each row names its polymer enti...
 """
 
 from typing import Any, Optional, Callable
@@ -16,7 +16,7 @@ def get_host_organism_by_pdb_id(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Get the host organism used for protein expression in a PDB entry.
+    Get the host organism used for protein expression in a PDB entry. Each row names its polymer enti...
 
     Parameters
     ----------
