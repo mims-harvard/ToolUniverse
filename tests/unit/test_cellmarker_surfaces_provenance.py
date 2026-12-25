@@ -17,41 +17,21 @@ Each case names the field and why it is the substance of the answer. All of
 them fail against the pre-fix ``_records`` (which built an eight-key dict).
 """
 
-import pandas as pd
 import pytest
 
-from tooluniverse.cellmarker_tool import _records
+from helpers.cellmarker import publish
+from tooluniverse.cellmarker_tool import CellMarkerTool
 
 pytestmark = pytest.mark.unit
 
 
-def _one_row_frame():
-    """One fully-populated record, column names as used internally after load."""
-    return pd.DataFrame(
-        [
-            {
-                "species": "Human",
-                "tissue_class": "Bone",
-                "tissue_type": "Bone",
-                "cell_type": "Normal cell",
-                "cell_name": "B cell",
-                "cell_marker": "CD19",
-                "source": "Method",
-                "supports": 15,
-                "cellontology_id": "CL_0000236",
-                "uberon_id": "UBERON_0002481",
-                "gene_id": "930",
-                "gene_name": "CD19 molecule",
-                "gene_type": "protein_coding",
-                "uniprot_id": "P15391",
-                "technology_seq": "scRNA-seq",
-                "pmid": "40670619",
-                "title": "Localized marker detector",
-                "journal": "communications biology",
-                "year": "2025",
-            }
-        ]
-    )
+@pytest.fixture
+def record(monkeypatch, tmp_path):
+    """One fully-populated record, found by its gene."""
+    publish(monkeypatch, tmp_path, [{}])
+    tool = CellMarkerTool({"name": "cellmarker_search_by_gene"})
+    result = tool.run({"operation": "search_by_gene", "gene_symbol": "CD19"})
+    return result["data"]["records"][0]
 
 
 # field -> (value in the row, why it is the substance of the record)
@@ -76,16 +56,14 @@ MEASURED = {
 
 
 @pytest.mark.parametrize(("field", "spec"), sorted(MEASURED.items()))
-def test_record_carries_field(field, spec):
+def test_record_carries_field(record, field, spec):
     value, reason = spec
-    rec = _records(_one_row_frame())[0]
-    assert field in rec, f"{field} dropped ({reason})"
-    assert rec[field] == value, f"{field} wrong ({reason})"
+    assert field in record, f"{field} dropped ({reason})"
+    assert record[field] == value, f"{field} wrong ({reason})"
 
 
-def test_original_fields_are_still_present():
+def test_original_fields_are_still_present(record):
     """Widening must not drop what the record already carried."""
-    rec = _records(_one_row_frame())[0]
     for field in ("cell_marker", "cell_name", "tissue_type", "supports"):
-        assert field in rec
-    assert rec["supports"] == 15
+        assert field in record
+    assert record["supports"] == 1
