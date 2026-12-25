@@ -44,6 +44,10 @@ def test_an_address_is_refused_before_any_request(path):
             ROOT + "AshkenazimTrio/HG002_NA24385_son/NISTv4.2.1/GRCh38/",
         ),
         ("//other.example/", ROOT + "other.example/"),
+        (
+            "genome-stratifications/v3.2/CHM13@all",
+            ROOT + "genome-stratifications/v3.2/CHM13@all/",
+        ),
     ],
 )
 def test_a_path_is_looked_up_below_the_release_folder(path, url):

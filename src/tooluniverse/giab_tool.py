@@ -61,7 +61,8 @@ def _normalize_path(path: str):
     path = (path or "").strip().strip("/")
     if ".." in path.split("/"):
         return None, "path must not contain '..' path traversal segments."
-    if not re.fullmatch(r"[A-Za-z0-9._/+-]*", path):
+    # "@" is in real folder names, such as genome-stratifications/v3.2/CHM13@all.
+    if not re.fullmatch(r"[A-Za-z0-9._/+@-]*", path):
         return None, (
             "path must be a path below the GIAB release folder, for example "
             "'AshkenazimTrio/HG002_NA24385_son', not a full address."
