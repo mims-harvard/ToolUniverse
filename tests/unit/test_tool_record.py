@@ -313,7 +313,7 @@ def test_looking_at_every_tool_leaves_the_catalogue_packed(catalogue, look):
     kept = [
         tool
         for tool in catalogue.all_tools
-        if tool["category"] in ("uniprot", "gwas")
+        if tool.get("category") in ("uniprot", "gwas")
         and (dict.get(tool, "parameter").load().get("properties"))
     ]
     before = [packed_keys(tool) for tool in kept]
@@ -323,7 +323,7 @@ def test_looking_at_every_tool_leaves_the_catalogue_packed(catalogue, look):
 
 def test_an_mcp_server_that_offers_every_tool_leaves_them_packed():
     server = SMCP(tool_categories=["uniprot"], search_enabled=False)
-    tools = [t for t in server.tooluniverse.all_tools if t["category"] == "uniprot"]
+    tools = [t for t in server.tooluniverse.all_tools if t.get("category") == "uniprot"]
     assert len(server._exposed_tools) >= len(tools) > 5
     assert all(is_packed(tool, "parameter") for tool in tools)
     assert all(is_packed(tool, "mcp_annotations") for tool in tools)
