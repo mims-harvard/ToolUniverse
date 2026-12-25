@@ -821,7 +821,7 @@
   },
   {
     "name": "Orphanet_get_gene_diseases",
-    "description": "Get rare diseases associated with a gene from Orphanet. Accepts gene symbols (e.g., 'FBN1', 'BRCA1', 'HTT') or gene name keywords (e.g., 'fibrillin', 'huntingtin', 'dystrophin'). Gene symbols are auto-resolved to full names. Returns disease ORPHA codes, gene symbols, association types, and genomic locus information.",
+    "description": "Get rare diseases associated with a gene from Orphanet. Accepts gene symbols (e.g., 'FBN1', 'BRCA1', 'HTT') or gene name keywords (e.g., 'fibrillin', 'huntingtin', 'dystrophin'). A symbol is matched exactly; only a term that is not a symbol is searched for in gene names, and metadata.matched_by says which was used. Returns disease ORPHA codes, gene symbols, association types, and genomic locus information.",
     "type": "OrphanetTool",
     "parameter": {
       "type": "object",
