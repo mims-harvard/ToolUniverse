@@ -246,3 +246,35 @@ def test_no_tool_still_points_at_the_site_that_needs_a_login():
         "a guidetopharmacology.org URL outside the module docstring means a tool "
         "is still calling the site that asks for a login"
     )
+
+
+def test_an_interaction_listed_in_two_halves_is_counted_once(calls, monkeypatch):
+    """Rat beta-2 adrenoceptor, live: 153 rows for 143 interactions."""
+    whole = dict(gtopdb_pubchem.ROWS[4])
+    gene_half = {k: v for k, v in whole.items() if k not in ("protacxn", "protname")}
+    protein_half = {k: v for k, v in whole.items() if k != "genename"}
+    other_value = dict(protein_half, actvalue="7.7")
+    monkeypatch.setattr(
+        gtopdb_pubchem, "ROWS", [protein_half, other_value, gene_half, whole]
+    )
+    found = _tool("GtoPdb_get_interactions").run({"targetId": 1})["data"]
+    assert found["total_matches"] == 3  # the joined one, 7.7, and the whole row
+    joined = [i for i in found["interactions"] if i["affinity"] == "6.2"]
+    assert {(i["targetGeneSymbol"], i["targetUniprotId"]) for i in joined} == {
+        ("Htr1a", "P19327")
+    }
+    target = _tool("GtoPdb_search_targets").run({"name": "5-HT1A"})["data"]["targets"][
+        0
+    ]
+    assert target["interactionCount"] == 3
+
+
+def test_the_subunits_of_a_complex_are_not_joined(calls, monkeypatch):
+    half = {k: v for k, v in gtopdb_pubchem.ROWS[4].items() if k != "genename"}
+    gene = {k: v for k, v in gtopdb_pubchem.ROWS[4].items() if k != "protacxn"}
+    rows = [half, dict(half, protacxn="P00002"), gene]
+    monkeypatch.setattr(gtopdb_pubchem, "ROWS", rows)
+    found = _tool("GtoPdb_get_interactions").run({"targetId": 1})["data"][
+        "interactions"
+    ]
+    assert {i["targetUniprotId"] for i in found} == {"P19327", "P00002", None}

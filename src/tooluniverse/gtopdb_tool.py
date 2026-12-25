@@ -173,6 +173,35 @@ def _interaction(row: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
+# What makes two rows one interaction.
+_SAME = ("srccmpd", "srctarget", "taxname", "action", "actname", "actvalue", "pmids")
+
+
+def _join_halves(rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """One row per interaction.
+
+    For many rat and mouse targets PubChem lists an interaction twice, once with
+    the gene and no protein, once with the protein and no gene. The subunits of a
+    complex are also rows without a gene; they stay apart.
+    """
+    halves: Dict[tuple, tuple] = {}
+    for row in rows:
+        if bool(row.get("genename")) != bool(row.get("protacxn")):
+            same = tuple(row.get(column) for column in _SAME)
+            genes, proteins = halves.setdefault(same, ([], []))
+            (genes if row.get("genename") else proteins).append(row)
+    dropped = set()
+    for genes, proteins in halves.values():
+        if (
+            len({row["genename"] for row in genes}) == 1
+            and len({row["protacxn"] for row in proteins}) == 1
+        ):
+            for gene, protein in zip(genes, proteins):
+                gene.update({k: v for k, v in protein.items() if v and not gene.get(k)})
+                dropped.add(id(protein))
+    return [row for row in rows if id(row) not in dropped]
+
+
 def _ligand(record: Dict[str, Any]) -> Dict[str, Any]:
     comments = record.get("commentlist") or []
     tags = {c.split(" ")[0].rstrip(":") for c in comments if c.startswith("gtopdb_")}
@@ -276,7 +305,7 @@ class GtoPdbRESTTool(BaseTool):
         if any_of:
             where["ors"] = list(any_of)
         query = {
-            "select": f"dsn,{columns}",
+            "select": ",".join(dict.fromkeys(["dsn", *columns.split(","), *_SAME])),
             "collection": "consolidatedcompoundtarget",
             "where": where,
             "start": 1,
@@ -301,7 +330,9 @@ class GtoPdbRESTTool(BaseTool):
                 "once. Ask for something narrower."
             )
         # PubChem matches words, so check the source as well.
-        return [r for r in answer.get("rows") or [] if r.get("dsn") == SOURCE_NAME]
+        return _join_halves(
+            [r for r in answer.get("rows") or [] if r.get("dsn") == SOURCE_NAME]
+        )
 
     def _entrez(self, endpoint: str, params: Dict[str, Any]) -> Dict[str, Any]:
         key = os.environ.get("NCBI_API_KEY", "")
