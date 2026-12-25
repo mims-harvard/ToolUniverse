@@ -42,6 +42,9 @@ def _gene_query(gene_id: str) -> tuple:
     """
     gene_id = gene_id.strip()
     if ":" in gene_id:
+        # An MGI number carries the prefix twice in GOlr: MGI:MGI:98834.
+        if re.fullmatch(r"MGI:\d+", gene_id, re.IGNORECASE):
+            gene_id = f"MGI:{gene_id.upper()}"
         return "bioentity", gene_id
     if _UNIPROT_ACCESSION.match(gene_id.upper()):
         return "bioentity", f"UniProtKB:{gene_id.upper()}"

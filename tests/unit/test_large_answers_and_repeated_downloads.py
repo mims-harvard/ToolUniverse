@@ -251,6 +251,7 @@ GO_ROW = {
         ("P04637", 'bioentity:"UniProtKB:P04637"'),
         ("SGD:S000000364", 'bioentity:"SGD:S000000364"'),
         ("CDK2", 'bioentity_label:"CDK2"'),
+        ("MGI:98834", 'bioentity:"MGI:MGI:98834"'),
     ],
 )
 def test_go_annotations_accept_the_ids_they_promise(gene_id, asked):
