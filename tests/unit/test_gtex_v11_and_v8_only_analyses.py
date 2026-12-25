@@ -63,11 +63,15 @@ def test_every_tool_with_a_dataset_offers_v11():
 
 @pytest.mark.parametrize("dataset", ["gtex_v10", "gtex_v11"])
 @pytest.mark.parametrize(
-    "name",
-    ["GTEx_get_multi_tissue_eqtls", "GTEx_get_finemapping_and_independent_eqtl"],
+    "name,only",
+    [
+        ("GTEx_get_multi_tissue_eqtls", "gtex_v8"),
+        ("GTEx_get_finemapping_and_independent_eqtl", "gtex_v8"),
+        ("GTEx_get_single_nucleus_expression", "gtex_snrnaseq_pilot"),
+    ],
 )
-def test_an_analysis_the_release_lacks_is_not_an_empty_success(name, dataset):
+def test_results_the_release_lacks_are_not_an_empty_success(name, only, dataset):
     with patch.object(gtex_v2_tool.requests, "get", side_effect=AssertionError):
         out = _tool(name).run({"gencode_id": "ERAP2", "dataset_id": dataset})
     assert out["status"] == "error"
-    assert "gtex_v8" in out["error"]
+    assert f"dataset_id='{only}'" in out["error"]
