@@ -6,8 +6,8 @@ from unittest.mock import patch
 
 import pytest
 
-from tooluniverse.base_rest_tool import BaseRESTTool
 from tooluniverse.epmc_annotations_tool import EPMCAnnotationsTool
+from tooluniverse.pmid_rest_tool import PMIDRESTTool
 from tooluniverse.pubmed_tool import PubMedRESTTool
 
 pytestmark = pytest.mark.unit
@@ -48,10 +48,36 @@ def test_pubmed_refuses_what_is_not_a_pmid(request, value, name):
 @patch("tooluniverse.base_rest_tool.request_with_retry")
 def test_rest_tools_refuse_what_is_not_a_pmid(request, value, file, name, key):
     """iCite answered with PMIDs 1, 2, 3; Europe PMC with zero citations."""
-    result = BaseRESTTool(_config(file, name)).run({key: value})
+    result = PMIDRESTTool(_config(file, name)).run({key: value})
     assert result["status"] == "error"
     assert "PubMed_search_articles" in result["error"]
     request.assert_not_called()
+
+
+@pytest.mark.parametrize("file,name,key", REST)
+def test_the_configs_use_the_checking_class(file, name, key):
+    """The check lives in the class, so the config has to name it."""
+    config = _config(file, name)
+    assert config["type"] == "PMIDRESTTool"
+    assert config["fields"]["pmid_params"] == [key]
+
+
+@pytest.mark.parametrize("file,name,key", REST[2:])
+@patch("tooluniverse.base_rest_tool.request_with_retry")
+def test_europe_pmc_takes_one_pmid(request, file, name, key):
+    """It answers '27633186,37952131' with 0 citations; the first alone has 5169."""
+    result = PMIDRESTTool(_config(file, name)).run({key: "27633186, 37952131"})
+    assert result["status"] == "error"
+    assert "one PMID per call" in result["error"]
+    request.assert_not_called()
+
+
+@pytest.mark.parametrize("file,name,key", REST[:2])
+@patch("tooluniverse.base_rest_tool.request_with_retry")
+def test_lists_of_pmids_are_sent_where_the_service_takes_them(request, file, name, key):
+    """iCite and PubTator3 take several, separated by commas."""
+    PMIDRESTTool(_config(file, name)).run({key: "PMID: 27633186; 37952131"})
+    assert "27633186,37952131" in str(request.call_args)
 
 
 @pytest.mark.parametrize(
@@ -78,7 +104,7 @@ def test_datalinks_still_take_ids_of_other_sources(request):
     config = _config(
         "europepmc_citations_tools.json", "EuropePMC_get_article_datalinks"
     )
-    BaseRESTTool(config).run({"pmid": "PMC5648049", "source": "PMC"})
+    PMIDRESTTool(config).run({"pmid": "PMC5648049", "source": "PMC"})
     assert "/PMC/PMC5648049/" in request.call_args.args[2]
 
 

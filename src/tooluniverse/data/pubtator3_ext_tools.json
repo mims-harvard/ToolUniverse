@@ -130,7 +130,7 @@
       ],
       "endpoint": "https://www.ncbi.nlm.nih.gov/research/pubtator3-api/publications/export/biocjson"
     },
-    "type": "BaseRESTTool",
+    "type": "PMIDRESTTool",
     "test_examples": [
       {
         "pmids": "33205991",

@@ -630,6 +630,7 @@ STATIC_LAZY_REGISTRY = {
     "PGSCatalogTool": "pgs_catalog_tool",
     "PHIbaseTool": "phibase_tool",
     "PMCTool": "pmc_tool",
+    "PMIDRESTTool": "pmid_rest_tool",
     "PRIDERESTTool": "pride_tool",
     "PROSITETool": "prosite_tool",
     "PackageTool": "package_tool",

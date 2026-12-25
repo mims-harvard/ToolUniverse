@@ -21,7 +21,7 @@
       "endpoint": "https://icite.od.nih.gov/api/pubs",
       "extract_path": "data"
     },
-    "type": "BaseRESTTool",
+    "type": "PMIDRESTTool",
     "test_examples": [
       {
         "pmids": "24453150,24453148"
