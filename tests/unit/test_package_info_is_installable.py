@@ -1,7 +1,7 @@
 """What `get_<package>_info` says about installing and licensing a package.
 
 The conda command was made up from the package name, which searches the defaults
-channel only: 117 of the 164 packages are not there, so the command fails for the
+channel only: 112 of the 163 packages are not there, so the command fails for the
 user (`conda install deeptools` -- it is on bioconda). The licence was whatever
 PyPI's legacy `license` field held, which is empty since PEP 639 moved it to
 `license_expression`, and for several projects is the whole licence text (scipy
