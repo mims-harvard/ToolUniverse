@@ -9,11 +9,13 @@ This uses the structured JSON API rather than CSV parsing, providing richer
 data including genomic coordinates in both GRCh37 and GRCh38.
 """
 
+import json
 import requests
 from typing import Dict, Any, List
 from .base_tool import BaseTool
 from .tool_registry import register_tool
 from .http_utils import upstream_reason_suffix
+from .response_cache import cached_text
 
 CLINGEN_API_URL = "https://search.clinicalgenome.org/api/dosage"
 
@@ -53,6 +55,16 @@ class ClinGenDosageTool(BaseTool):
 
         return handler(arguments)
 
+    def _curations(self) -> List[Dict[str, Any]]:
+        """Every curation: the service answers any search with the whole list."""
+
+        def fetch() -> str:
+            response = requests.get(CLINGEN_API_URL, timeout=self.timeout)
+            response.raise_for_status()
+            return json.dumps(response.json()["rows"])
+
+        return json.loads(cached_text(CLINGEN_API_URL, None, fetch))
+
     def _dosage_by_gene(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Search ClinGen dosage sensitivity curations by gene symbol."""
         gene = arguments.get("gene")
@@ -60,15 +72,7 @@ class ClinGenDosageTool(BaseTool):
             return {"status": "error", "error": "Missing required parameter: gene"}
 
         try:
-            response = requests.get(
-                CLINGEN_API_URL,
-                params={"search": gene},
-                timeout=self.timeout,
-            )
-            response.raise_for_status()
-
-            data = response.json()
-            rows = data.get("rows", [])
+            rows = self._curations()
 
             # Filter for exact or close matches
             gene_upper = gene.upper()
@@ -114,14 +118,7 @@ class ClinGenDosageTool(BaseTool):
 
         try:
             # Fetch all dosage curations and filter by region overlap
-            response = requests.get(
-                CLINGEN_API_URL,
-                timeout=self.timeout,
-            )
-            response.raise_for_status()
-
-            data = response.json()
-            rows = data.get("rows", [])
+            rows = self._curations()
 
             # Use appropriate coordinate field based on assembly
             coord_field = "grch38" if assembly == "GRCh38" else "grch37"
