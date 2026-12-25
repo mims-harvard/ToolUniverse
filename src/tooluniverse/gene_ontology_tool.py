@@ -38,7 +38,9 @@ def _gene_query(gene_id: str) -> tuple:
     """(GOlr field, value) for a gene symbol or a database ID.
 
     GOlr keeps the symbol in ``bioentity_label`` and the prefixed ID in
-    ``bioentity``; an ID searched as a symbol matches nothing.
+    ``bioentity``; an ID searched as a symbol matches nothing. Many symbols have
+    the form of a UniProt accession (P2RY12, B3GNT2, H2AC11), so such a name is
+    looked up as both: the field is then the first half of an OR.
     """
     gene_id = gene_id.strip()
     if ":" in gene_id:
@@ -47,7 +49,8 @@ def _gene_query(gene_id: str) -> tuple:
             gene_id = f"MGI:{gene_id.upper()}"
         return "bioentity", gene_id
     if _UNIPROT_ACCESSION.match(gene_id.upper()):
-        return "bioentity", f"UniProtKB:{gene_id.upper()}"
+        accession = f"UniProtKB:{gene_id.upper()}"
+        return f'bioentity:"{accession}" OR bioentity_label', gene_id
     return "bioentity_label", gene_id
 
 
@@ -327,6 +330,11 @@ class GeneOntologyTool(BaseTool):
                         }
                     )
                 if gene_field is not None:
+                    if " OR " in gene_field:
+                        by_symbol = isinstance(result, list) and any(
+                            row.get("bioentity_label") == gene_value for row in result
+                        )
+                        gene_field = "bioentity_label" if by_symbol else "bioentity"
                     metadata["matched_field"] = gene_field
                     if not arguments.get("include_closures") and isinstance(
                         result, list

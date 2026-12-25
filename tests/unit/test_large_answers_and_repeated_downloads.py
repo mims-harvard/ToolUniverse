@@ -252,6 +252,9 @@ GO_ROW = {
         ("SGD:S000000364", 'bioentity:"SGD:S000000364"'),
         ("CDK2", 'bioentity_label:"CDK2"'),
         ("MGI:98834", 'bioentity:"MGI:MGI:98834"'),
+        # Gene symbols with the form of a UniProt accession.
+        ("P2RY12", 'bioentity:"UniProtKB:P2RY12" OR bioentity_label:"P2RY12"'),
+        ("B3GNT2", 'OR bioentity_label:"B3GNT2"'),
     ],
 )
 def test_go_annotations_accept_the_ids_they_promise(gene_id, asked):
