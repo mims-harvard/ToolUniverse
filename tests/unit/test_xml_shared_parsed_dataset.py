@@ -98,7 +98,8 @@ def test_per_tool_field_mappings_and_caches_stay_independent(tmp_path):
         mappings={"drug_name": "db:name", "blurb": "db:description"},
         name="b",
     )
-    assert a.index.path != b.index.path  # each asks for its own fields ...
+    # Both search drug_name, so one index serves both ...
+    assert a.index.path == b.index.path
     ra = a.run({"query": "aspirin"})["data"]["results"][0]
     rb = b.run({"query": "aspirin"})["data"]["results"][0]
     assert ra["drug_name"] == "Aspirin"
