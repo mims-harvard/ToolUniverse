@@ -1,7 +1,7 @@
 """
 ToolUniverse Tools
 
-Type-safe Python interface to 3087 scientific tools.
+Type-safe Python interface to 3088 scientific tools.
 Each tool is in its own module for minimal import overhead.
 
 Usage:
@@ -388,6 +388,7 @@ from .ClinicalCalc_FIB4 import ClinicalCalc_FIB4
 from .ClinicalCalc_GCS import ClinicalCalc_GCS
 from .ClinicalCalc_HAS_BLED import ClinicalCalc_HAS_BLED
 from .ClinicalCalc_MAP import ClinicalCalc_MAP
+from .ClinicalCalc_MELD_3 import ClinicalCalc_MELD_3
 from .ClinicalCalc_MELD_Na import ClinicalCalc_MELD_Na
 from .ClinicalCalc_PERC import ClinicalCalc_PERC
 from .ClinicalCalc_QTc import ClinicalCalc_QTc
@@ -4013,6 +4014,7 @@ __all__ = [
     "ClinicalCalc_GCS",
     "ClinicalCalc_HAS_BLED",
     "ClinicalCalc_MAP",
+    "ClinicalCalc_MELD_3",
     "ClinicalCalc_MELD_Na",
     "ClinicalCalc_PERC",
     "ClinicalCalc_QTc",
