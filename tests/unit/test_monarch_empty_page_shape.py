@@ -12,6 +12,22 @@ import pytest
 
 from tooluniverse.restful_tool import MonarchTool
 
+
+def _detailed(value):
+    """Adapt a single-value fake to the (result, failure_reason) seam.
+
+    MonarchTool calls ``execute_RESTful_query_detailed`` so that an upstream
+    failure reaches the caller instead of only stdout; these fakes were written
+    against the boolean-returning wrapper.
+    """
+    if isinstance(value, (list, tuple)):
+        pages = iter(value)
+        return lambda *a, **k: (next(pages), None)
+    if callable(value):
+        return lambda *a, **k: (value(*a, **k), None)
+    return lambda *a, **k: (value, None)
+
+
 pytestmark = pytest.mark.unit
 
 
@@ -35,7 +51,10 @@ def test_zero_hit_search_still_has_an_items_list(prefix):
         sent.update(variables)
         return {"limit": variables["limit"], "offset": 0, "total": 0, "items": []}
 
-    with patch("tooluniverse.restful_tool.execute_RESTful_query", side_effect=fake):
+    with patch(
+        "tooluniverse.restful_tool.execute_RESTful_query_detailed",
+        side_effect=_detailed(fake),
+    ):
         result = _tool(prefix).run({"query": "zzqxjvplmk", "limit": 5})
 
     assert result["status"] == "success"
@@ -57,7 +76,10 @@ def test_hit_page_reports_the_callers_limit_not_the_over_fetch():
             {"id": "HP:2", "name": "c"},
         ],
     }
-    with patch("tooluniverse.restful_tool.execute_RESTful_query", return_value=page):
+    with patch(
+        "tooluniverse.restful_tool.execute_RESTful_query_detailed",
+        side_effect=_detailed(page),
+    ):
         result = _tool("HP:").run({"query": "x", "limit": 2})
 
     assert result["data"]["limit"] == 2
@@ -66,7 +88,10 @@ def test_hit_page_reports_the_callers_limit_not_the_over_fetch():
 
 def test_other_empty_lists_are_still_removed():
     page = {"limit": 5, "offset": 0, "total": 1, "items": [{"id": "G:1", "xref": []}]}
-    with patch("tooluniverse.restful_tool.execute_RESTful_query", return_value=page):
+    with patch(
+        "tooluniverse.restful_tool.execute_RESTful_query_detailed",
+        side_effect=_detailed(page),
+    ):
         result = _tool().run({"query": "x", "limit": 5})
 
     assert result["data"]["items"] == [{"id": "G:1"}]
