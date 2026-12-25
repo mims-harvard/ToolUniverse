@@ -89,7 +89,7 @@ class GlyGenTool(BaseTool):
         )
         self.query_mode = tool_config.get("fields", {}).get("query_mode", "detail")
 
-    @species_params(organism_id=TAXID_INT)
+    @species_params(organism_id=TAXID_INT(yeast=559292))
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the GlyGen API call."""
         try:

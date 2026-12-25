@@ -80,7 +80,7 @@ class CodonUsageTool(BaseTool):
         self.timeout = tool_config.get("timeout", 45)
         self.operation = tool_config.get("fields", {}).get("operation", "get_table")
 
-    @species_params(taxid=TAXID)
+    @species_params(taxid=TAXID(ecoli="83333"))
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the codon usage lookup."""
         try:

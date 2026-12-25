@@ -136,7 +136,13 @@ class GeneOntologyTool(BaseTool):
                 "error": f"Failed to extract data using path '{extract_path}': {e}",
             }
 
-    @species_params(taxon=TAXON_CURIE)
+    @species_params(  # GO annotates these three under the reference strain
+        taxon=TAXON_CURIE(
+            yeast="NCBITaxon:559292",
+            pombe="NCBITaxon:284812",
+            ecoli="NCBITaxon:83333",
+        )
+    )
     def run(self, arguments: Any = None) -> Any:
         """
         Executes the API call and returns the data.

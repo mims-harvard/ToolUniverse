@@ -164,3 +164,22 @@ def test_encode_biosamples_filters_on_the_fields_a_biosample_has():
     url = get.call_args[0][0]
     assert re.search(r"[?&]organism\.scientific_name=Homo\+sapiens", url)
     assert "treatments.treatment_term_name=ethanol" in url
+
+
+STRAINS = [
+    ("PANTHER_gene_info", "organism", ("559292", "284812", "83333")),
+    ("GO_get_genes_for_term", "taxon", ("559292", "284812", "83333")),
+    ("UniProtIDMap_gene_to_uniprot", "tax_id", ("559292", "284812", "562")),
+    ("GlyGen_search_glycoproteins", "organism_id", ("559292", "4896", "562")),
+    ("CodonUsage_get_table", "taxid", ("4932", "4896", "83333")),
+]
+
+
+@pytest.mark.parametrize("name,param,sent", STRAINS)
+def test_a_species_goes_out_under_the_strain_the_service_files_it_under(
+    name, param, sent
+):
+    """4932 found no gene in GO, UniProt ID mapping and GlyGen; 559292 finds them."""
+    form = get_tool_class_lazy(CONFIGS[name]["type"]).run.species_forms[param]
+    for species, taxid in zip(("yeast", 4896, "Escherichia coli"), sent):
+        assert str(form.convert(species)[0]).split(":")[-1] == taxid

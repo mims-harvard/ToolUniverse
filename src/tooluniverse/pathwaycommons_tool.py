@@ -60,7 +60,7 @@ class PathwayCommonsTool(BaseTool):
         self.session = requests.Session()
         self.timeout = 120
 
-    @species_params(organism=TAXID)
+    @species_params(organism=TAXID(yeast="559292"))
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         operation = (
             arguments.get("operation")

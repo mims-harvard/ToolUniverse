@@ -85,7 +85,7 @@ class UniProtIDMappingTool(BaseTool):
             "endpoint_type", "convert"
         )
 
-    @species_params(tax_id=TAXID_INT)
+    @species_params(tax_id=TAXID_INT(yeast=559292, pombe=284812))
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the UniProt ID Mapping API call."""
         try:
