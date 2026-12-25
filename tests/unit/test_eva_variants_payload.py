@@ -88,3 +88,15 @@ def test_no_such_note_when_the_caller_asked_for_the_block():
     ):
         result = tool.run({"gene": "BRCA2", "limit": 1, "include_sample_data": True})
     assert "omitted_fields_note" not in result
+
+
+def test_the_slow_block_gets_the_time_eva_needs():
+    """EVA took up to 92 s with the block; other calls keep the usual limit."""
+    tool = EVAVariantsTool(_config("EVA_get_variants_by_gene"))
+    with patch(
+        "tooluniverse.base_rest_tool.request_with_retry", return_value=_fake_response()
+    ) as request:
+        tool.run({"gene": "BRCA2", "limit": 1, "include_sample_data": True})
+        assert request.call_args.kwargs["timeout"] == 120
+        tool.run({"gene": "BRCA2", "limit": 1})
+        assert request.call_args.kwargs["timeout"] == 30

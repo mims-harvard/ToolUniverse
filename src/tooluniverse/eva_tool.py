@@ -11,6 +11,7 @@ So the genotype block is requested only when the caller asks for it, and the
 answer says it was left out and how to get it.
 """
 
+import copy
 from typing import Any, Dict
 
 from .base_rest_tool import BaseRESTTool
@@ -22,6 +23,10 @@ _OMITTED_NOTE = (
     "made this call take minutes. Pass include_sample_data=true for the full "
     "records, variant by variant or in small pages."
 )
+
+# With the block EVA took 4 to 92 s for the same request; the usual 30 s limit
+# made it fail after three attempts.
+_SAMPLE_DATA_TIMEOUT = 120
 
 
 @register_tool("EVAVariantsTool")
@@ -38,11 +43,12 @@ class EVAVariantsTool(BaseRESTTool):
         return params
 
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
+        if (arguments or {}).get("include_sample_data"):
+            # A copy, because one tool object serves concurrent calls.
+            patient = copy.copy(self)
+            patient.timeout = _SAMPLE_DATA_TIMEOUT
+            return super(EVAVariantsTool, patient).run(arguments)
         result = super().run(arguments)
-        if (
-            isinstance(result, dict)
-            and result.get("status") != "error"
-            and not (arguments or {}).get("include_sample_data")
-        ):
+        if isinstance(result, dict) and result.get("status") != "error":
             result["omitted_fields_note"] = _OMITTED_NOTE
         return result
