@@ -123,3 +123,16 @@ def test_text_that_is_not_json_keeps_its_spaces(ask):
 def test_layout_goes_and_content_stays(text, compact):
     assert smcp._compact_json_text(text) == compact
     assert repr(json.loads(compact)) == repr(json.loads(text))
+
+
+def test_find_tools_sends_its_answer_once(server, ask):
+    """Its four siblings do; a second copy in structuredContent doubles the reply."""
+    reply = ask("find_tools", ANSWER)
+    assert reply.content[0].text == COMPACT
+    assert reply.structuredContent is None
+
+    async def listed():
+        async with Client(server) as client:
+            return {tool.name: tool for tool in await client.list_tools()}
+
+    assert asyncio.run(listed())["find_tools"].outputSchema is None

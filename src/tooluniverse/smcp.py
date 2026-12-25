@@ -1589,7 +1589,10 @@ class SMCP(FastMCP):
                 title="Find tools by description",
                 readOnlyHint=True,  # Search tool is read-only
                 destructiveHint=False,
-            )
+            ),
+            # From the return annotation FastMCP would declare {"result": string} and send
+            # the whole answer a second time, escaped, as structuredContent.
+            output_schema=None,
         )
         async def find_tools(
             query: str,
