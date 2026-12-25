@@ -75,6 +75,8 @@ def check_public_url(url: str) -> None:
     try:
         port = parts.port or (443 if parts.scheme.lower() == "https" else 80)
         _public_addresses(parts.hostname, port)
+    except PrivateAddressError:
+        raise
     except (socket.gaierror, UnicodeError):
         # An unknown name reaches nothing; the request itself reports it.
         return
