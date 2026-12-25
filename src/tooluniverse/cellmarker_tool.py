@@ -27,12 +27,17 @@ import io
 import os
 import re
 import sqlite3
+import stat
 import tempfile
 import threading
+import time
+import uuid
 import zipfile
-from contextlib import closing
+from contextlib import closing, suppress
+from itertools import chain
 from operator import itemgetter
-from typing import Any, Callable, Dict, Iterable, List, Optional
+from pathlib import Path
+from typing import Any, Callable, Dict, Iterable, Iterator, List, Optional
 
 import requests
 from requests.adapters import HTTPAdapter
@@ -40,6 +45,7 @@ from urllib3.util.retry import Retry
 
 from .base_tool import BaseTool
 from .tool_registry import register_tool
+from .utils import get_user_cache_dir
 
 
 # CellMarker 3.0 publishes the full marker set as a zipped tab-separated table
@@ -49,15 +55,45 @@ _DOWNLOAD_URLS = [
     "http://bio-bigdata.hrbmu.edu.cn/CellMarker/file/all_cell_marker.zip",
 ]
 _ZIP_MEMBER = "all_cell_marker.txt"
-_CACHE_PATH = os.path.join(tempfile.gettempdir(), "tooluniverse_cellmarker_all.zip")
 _BROWSER_UA = (
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
     "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 )
 
 # The number changes when the layout of the file does.
-_INDEX_PATH = os.path.join(tempfile.gettempdir(), "tooluniverse_cellmarker_v1.sqlite")
+_INDEX_NAME = "markers_v1.sqlite"
+# After this long the file is made anew, so that it follows the site's updates.
+_INDEX_MAX_AGE = 90 * 24 * 3600
+# A part file older than this belongs to a process that was killed.
+_PART_MAX_AGE = 6 * 3600
 _LOAD_LOCK = threading.Lock()
+
+
+def _data_folder() -> str:
+    """The folder of the marker file: the user's cache folder, if usable.
+
+    Where that cannot be written (a read-only home folder), a folder of this
+    user in the temporary folder. Anybody can create names there, so one that
+    another user made or can write to is refused.
+    """
+    folder = os.path.join(get_user_cache_dir(), "cellmarker")
+    with suppress(OSError):
+        os.makedirs(folder, exist_ok=True)
+    if os.access(folder, os.W_OK) or os.path.exists(os.path.join(folder, _INDEX_NAME)):
+        return folder
+    uid = os.getuid() if hasattr(os, "getuid") else None
+    folder = os.path.join(tempfile.gettempdir(), f"tooluniverse-cellmarker-{uid}")
+    with suppress(FileExistsError):
+        os.mkdir(folder, 0o700)
+    found = os.lstat(folder)
+    if not stat.S_ISDIR(found.st_mode) or (
+        uid is not None and (found.st_uid != uid or found.st_mode & 0o022)
+    ):
+        raise RuntimeError(
+            f"{folder} belongs to another user; set TOOLUNIVERSE_TMPDIR to a "
+            "folder you can write to"
+        )
+    return folder
 
 
 def _session() -> requests.Session:
@@ -76,13 +112,10 @@ def _session() -> requests.Session:
     return session
 
 
-def _download_marker_table(timeout: int) -> None:
-    """Download the bulk marker zip to the on-disk cache."""
+def _download_marker_table(path: str, timeout: int) -> None:
+    """Download the bulk marker zip to ``path``."""
     last_err: Optional[Exception] = None
     session = _session()
-    # Another process may be reading or downloading too, so the file appears
-    # under its name only when it is complete.
-    part = f"{_CACHE_PATH}.{os.getpid()}"
     for url in _DOWNLOAD_URLS:
         try:
             resp = session.get(
@@ -92,22 +125,17 @@ def _download_marker_table(timeout: int) -> None:
                 stream=True,
             )
             resp.raise_for_status()
-            with open(part, "wb") as fh:
+            with open(path, "wb") as fh:
                 for chunk in resp.iter_content(chunk_size=1 << 20):
                     if chunk:
                         fh.write(chunk)
             # A challenge or error body would not be a valid zip; fail here
-            # rather than later at parse time, so the next call retries instead
-            # of reading a corrupt file.
-            if not zipfile.is_zipfile(part):
+            # with a message that says so.
+            if not zipfile.is_zipfile(path):
                 raise RuntimeError("downloaded file is not a valid zip archive")
-            os.replace(part, _CACHE_PATH)
             return
         except (requests.RequestException, OSError, RuntimeError) as err:
             last_err = err
-        finally:
-            if os.path.exists(part):
-                os.remove(part)
     raise RuntimeError(f"Could not download the CellMarker marker table: {last_err}")
 
 
@@ -157,9 +185,22 @@ _RECORD_FIELDS = (
 )
 
 
+def _rows(lines: Iterator[str]) -> Iterator[List[str]]:
+    """The rows of a tab-separated table.
+
+    Of 2.5 million lines 232 hold a quote. Splitting the others takes a third
+    of the time of the csv module.
+    """
+    for line in lines:
+        if '"' in line:  # may continue on the next line
+            yield next(csv.reader(chain([line], lines), delimiter="\t"))
+        elif line := line.rstrip("\r\n"):
+            yield line.split("\t")
+
+
 def _build_index(lines: Iterable[str], path: str) -> None:
     """Write CellMarker's tab-separated table to an SQLite file."""
-    reader = csv.reader(lines, delimiter="\t")
+    reader = _rows(iter(lines))
     header = next(reader)
     seen_at: List[int] = []  # for each cell
 
@@ -180,13 +221,18 @@ def _build_index(lines: Iterable[str], path: str) -> None:
         by_text: Dict[tuple, int] = {}
         numbered: Dict[tuple, int] = {}
 
+        last_raw, last = None, 0
+
         def number_of(row: List[str]) -> int:
+            nonlocal last_raw, last
             raw = pick(row)
-            found = by_text.get(raw)
-            if found is None:
-                found = numbered.setdefault(clean(*raw), len(numbered))
-                by_text[raw] = found
-            return found
+            if raw != last_raw:  # mostly equal, and cheaper than the lookup
+                last = by_text.get(raw)
+                if last is None:
+                    last = numbered.setdefault(clean(*raw), len(numbered))
+                    by_text[raw] = last
+                last_raw = raw
+            return last
 
         return numbered, number_of
 
@@ -276,25 +322,70 @@ def _build_index(lines: Iterable[str], path: str) -> None:
         db.commit()
 
 
+def _earlier_download() -> Optional[str]:
+    """This user's download by an earlier ToolUniverse version, if still there."""
+    path = os.path.join(tempfile.gettempdir(), "tooluniverse_cellmarker_all.zip")
+    try:
+        found = os.lstat(path)
+    except OSError:
+        return None
+    mine = not hasattr(os, "getuid") or found.st_uid == os.getuid()
+    usable = mine and stat.S_ISREG(found.st_mode) and zipfile.is_zipfile(path)
+    return path if usable else None
+
+
+def _make_index(folder: str, timeout: int, source: Optional[str] = None) -> None:
+    """Put the SQLite file made from a new download (or ``source``) in ``folder``.
+
+    Both are written under names of their own and the result is renamed, so
+    another process sees no file or a complete one. Two processes that start
+    together both do the work, and the later file replaces the equal earlier one.
+    """
+    for name in os.listdir(folder):
+        path = os.path.join(folder, name)
+        if name.endswith(".part"):
+            with suppress(OSError):  # another process may have removed it
+                if time.time() - os.path.getmtime(path) > _PART_MAX_AGE:
+                    os.remove(path)
+    parts = [os.path.join(folder, f"{uuid.uuid4().hex}.part") for _ in range(2)]
+    download, built = parts
+    try:
+        if source is None:
+            _download_marker_table(download, timeout)
+        with zipfile.ZipFile(source or download) as zf:
+            with zf.open(_ZIP_MEMBER) as member:
+                _build_index(
+                    io.TextIOWrapper(member, encoding="utf-8", newline=""), built
+                )
+        with open(built, "rb+") as fh:
+            os.fsync(fh.fileno())
+        os.replace(built, os.path.join(folder, _INDEX_NAME))
+    finally:
+        for path in parts:
+            if os.path.exists(path):
+                os.remove(path)
+
+
 def _open_index(timeout: int = 180) -> sqlite3.Connection:
     """The marker records as an SQLite database, made on first use."""
     with _LOAD_LOCK:
-        if not os.path.exists(_INDEX_PATH):
-            if not os.path.exists(_CACHE_PATH) or os.path.getsize(_CACHE_PATH) == 0:
-                _download_marker_table(timeout)
-            part = f"{_INDEX_PATH}.{os.getpid()}"
+        folder = _data_folder()
+        path = os.path.join(folder, _INDEX_NAME)
+        if not os.path.exists(path):
+            earlier = _earlier_download()
+            if earlier:
+                with suppress(Exception):  # unreadable: download it anew below
+                    _make_index(folder, timeout, earlier)
+            if not os.path.exists(path):
+                _make_index(folder, timeout)
+        elif time.time() - os.path.getmtime(path) > _INDEX_MAX_AGE:
             try:
-                with zipfile.ZipFile(_CACHE_PATH) as zf:
-                    with zf.open(_ZIP_MEMBER) as member:
-                        _build_index(
-                            io.TextIOWrapper(member, encoding="utf-8", newline=""),
-                            part,
-                        )
-                os.replace(part, _INDEX_PATH)
-            finally:
-                if os.path.exists(part):
-                    os.remove(part)
-    db = sqlite3.connect(_INDEX_PATH)
+                _make_index(folder, timeout=10)
+            except Exception:  # noqa: BLE001 - the file at hand still answers
+                with suppress(OSError):
+                    os.utime(path)  # do not try again on every question
+    db = sqlite3.connect(Path(path).as_uri() + "?mode=ro", uri=True)
+    db.execute("PRAGMA temp_store = MEMORY")
     db.row_factory = sqlite3.Row
     return db
 
@@ -492,8 +583,20 @@ class CellMarkerTool(BaseTool):
             arguments = {**arguments, "gene_symbol": gene_symbol}
 
         try:
-            with closing(_open_index(self.timeout)) as db:
-                return handler(arguments, db)
+            try:
+                with closing(_open_index(self.timeout)) as db:
+                    return handler(arguments, db)
+            except sqlite3.DatabaseError as err:
+                # A damaged file would fail every question from now on. Other
+                # failures to read it (no permission, disk error) are reported.
+                if isinstance(err, sqlite3.OperationalError) and not str(
+                    err
+                ).startswith("no such "):
+                    raise
+                with _LOAD_LOCK, suppress(FileNotFoundError):
+                    os.remove(os.path.join(_data_folder(), _INDEX_NAME))
+                with closing(_open_index(self.timeout)) as db:
+                    return handler(arguments, db)
         except Exception as e:  # noqa: BLE001 - report any failure via the envelope
             return {"status": "error", "error": "CellMarker error: {}".format(str(e))}
 

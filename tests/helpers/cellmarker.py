@@ -1,5 +1,6 @@
 """A small CellMarker table in the form the site publishes it."""
 
+import shutil
 import zipfile
 
 from tooluniverse import cellmarker_tool
@@ -42,5 +43,13 @@ def publish(monkeypatch, folder, rows):
     download = folder / "all_cell_marker.zip"
     with zipfile.ZipFile(download, "w") as zf:
         zf.writestr("all_cell_marker.txt", "\n".join(lines) + "\n")
-    monkeypatch.setattr(cellmarker_tool, "_CACHE_PATH", str(download))
-    monkeypatch.setattr(cellmarker_tool, "_INDEX_PATH", str(folder / "markers.sqlite"))
+    cache = folder / "cache"
+    cache.mkdir(exist_ok=True)
+    monkeypatch.setattr(cellmarker_tool, "_data_folder", lambda: str(cache))
+    monkeypatch.setattr(cellmarker_tool, "_earlier_download", lambda: None)
+    monkeypatch.setattr(
+        cellmarker_tool,
+        "_download_marker_table",
+        lambda path, timeout: shutil.copy(download, path),
+    )
+    return cache
