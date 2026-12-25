@@ -358,7 +358,7 @@ class OLSRESTTool(BaseTool):
                     }
                 j = resp.json()
                 rows = ((j.get("_embedded") or {}).get("terms")) or []
-                retired = arguments.get("_retired")
+                retired, term = arguments.get("_retired"), {}
                 if not rows and not retired:
                     # OLS answers an unknown and a retired term with an empty list.
                     resp = request_with_retry(
@@ -440,6 +440,9 @@ class OLSRESTTool(BaseTool):
                         result["note"] = (
                             "No descendants returned: the term exists and has no "
                             "narrower terms in EFO."
+                            if term.get("is_obsolete") is False
+                            else "No descendants returned. The term may be obsolete "
+                            "without a named successor: ols_get_efo_term tells."
                         )
                     if retired:
                         result["retired_term"] = retired
