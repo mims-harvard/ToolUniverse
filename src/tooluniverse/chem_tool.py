@@ -61,6 +61,25 @@ _CHEMBL_HANDLED_ARGS = _CHEMBL_QUERY_CONTROLS | frozenset(
 _CHEMBL_FILTER_FIELDS: Dict[str, Optional[set]] = {}
 
 
+_TARGET_FIELDS = (
+    "target_chembl_id,pref_name,organism,target_type,tax_id,species_group_flag"
+)
+_TARGET_SYNONYM = (
+    "target_components__target_component_synonyms__component_synonym__iexact"
+)
+_MOLECULE_SYNONYM = "molecule_synonyms__molecule_synonym__iexact"
+
+
+def _no_molecule_has_the_name(data: Any, params: Dict[str, Any]) -> bool:
+    return (
+        bool(params.get("pref_name__icontains"))
+        and isinstance(data, dict)
+        and data.get("molecules") == []
+        # An empty page past the last match is not a missing name.
+        and not (data.get("page_meta") or {}).get("total_count")
+    )
+
+
 @register_tool("ChEMBLRESTTool")
 class ChEMBLRESTTool(BaseTool):
     """
@@ -425,6 +444,8 @@ class ChEMBLRESTTool(BaseTool):
         for lookup_params in (
             {"pref_name__icontains": drug_name, "format": "json", "limit": 5},
             {"pref_name__iexact": drug_name, "format": "json", "limit": 5},
+            # Brand names (Gleevec) are synonyms, never the preferred name.
+            {_MOLECULE_SYNONYM: drug_name, "format": "json", "limit": 5},
         ):
             try:
                 resp = request_with_retry(
@@ -450,6 +471,93 @@ class ChEMBLRESTTool(BaseTool):
                     failures.append(str(e) or type(e).__name__)
         return None
 
+    def _get_page(self, url: str, params: Dict[str, Any]) -> Dict[str, Any]:
+        response = request_with_retry(
+            self.session,
+            "GET",
+            url,
+            params=params,
+            timeout=self.timeout,
+            max_attempts=3,
+            backoff_seconds=0.5,
+        )
+        response.raise_for_status()
+        return response.json()
+
+    def _targets_called(self, url: str, params: Dict[str, Any]) -> Dict[str, Any]:
+        """Targets whose gene symbol or synonym is the name, then name matches.
+
+        ChEMBL's preferred names are protein names: "EGFR" is part of six of
+        them, VEGFR1 mRNA among them, and not of CHEMBL203, "Epidermal growth
+        factor receptor". The symbol is a synonym of the target's component.
+        """
+        name = params["pref_name__icontains"]
+        limit, offset = int(params.get("limit", 20)), int(params.get("offset", 0))
+        filters = {
+            key: value
+            for key, value in params.items()
+            if key not in ("pref_name__icontains", "limit", "offset", "only")
+        }
+        brief = {**filters, "only": _TARGET_FIELDS, "limit": 1000}
+        by_symbol = self._get_page(url, {**brief, _TARGET_SYNONYM: name})["targets"]
+        by_name = {**brief, "pref_name__icontains": name}
+        named = self._get_page(url, by_name)
+        by_symbol.sort(
+            key=lambda t: (
+                t["target_type"] != "SINGLE PROTEIN",
+                t["organism"] != "Homo sapiens",
+            )
+        )
+        found = {t["target_chembl_id"]: t for t in by_symbol + named["targets"]}
+        named_total, read = named["page_meta"]["total_count"], len(named["targets"])
+        # "kinase" is in 1,351 names and ChEMBL sends at most 1,000 at a time.
+        while read < named_total and len(found) < offset + limit:
+            more = self._get_page(url, {**by_name, "offset": read})["targets"]
+            if not more:
+                break
+            read += len(more)
+            for target in more:
+                found.setdefault(target["target_chembl_id"], target)
+        page = list(found)[offset : offset + limit]
+        targets = [found[target_id] for target_id in page]
+        if page and params["only"] != _TARGET_FIELDS:
+            wanted = self._get_page(
+                url,
+                {
+                    **filters,
+                    "only": f"target_chembl_id,{params['only']}",
+                    "target_chembl_id__in": ",".join(page),
+                    "limit": limit,
+                },
+            )
+            targets = sorted(
+                wanted["targets"], key=lambda t: page.index(t["target_chembl_id"])
+            )
+        total = len(found) + named_total - read
+        end = offset + len(page)
+        page_meta = {
+            "limit": limit,
+            "offset": offset,
+            "total_count": total,
+            "next": f"offset={end}" if page and end < total else None,
+            "previous": f"offset={max(0, offset - limit)}" if offset else None,
+        }
+        return {
+            "status": "success",
+            "data": {"targets": targets, "page_meta": page_meta},
+            "url": url,
+            "page_meta": page_meta,
+            "count": len(targets),
+            "metadata": {
+                "matched_by_gene_symbol_or_synonym": len(by_symbol),
+                "order": (
+                    "Targets whose gene symbol or synonym is the search text come "
+                    "first, single human proteins before the rest, then targets "
+                    "whose name contains it."
+                ),
+            },
+        }
+
     @retry_with_generic_name
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the ChEMBL API call"""
@@ -457,6 +565,7 @@ class ChEMBLRESTTool(BaseTool):
             url = self._build_url(arguments)
             params = self._build_params(arguments)
             tool_name = self.tool_config.get("name", "")
+            looked_up = None
 
             # Feature-39A-01: ChEMBL_get_drug_mechanisms — validate at least one molecule
             # filter is present; without it the ChEMBL API returns all mechanisms
@@ -499,8 +608,9 @@ class ChEMBLRESTTool(BaseTool):
                     if drug_name:
                         failures: list = []
                         mol_id = self._lookup_chembl_id_by_name(drug_name, failures)
-                        if not mol_id and len(failures) == 2:
-                            # both lookups failed: ChEMBL did not answer
+                        if not mol_id and failures:
+                            # Each lookup covers names the others do not, so
+                            # one that failed leaves the question open.
                             return {
                                 "status": "error",
                                 "error": f"Could not look up drug '{drug_name}': "
@@ -508,6 +618,7 @@ class ChEMBLRESTTool(BaseTool):
                                 "not a 'not found'; retry later.",
                             }
                         if mol_id:
+                            looked_up = {"drug_name": drug_name, "used": mol_id}
                             arguments = dict(arguments)
                             arguments["drug_chembl_id"] = mol_id
                             params = self._build_params(arguments)
@@ -720,6 +831,13 @@ class ChEMBLRESTTool(BaseTool):
                     "error": "molecule_chembl_id__exact or molecule_chembl_id is required",
                 }
 
+            if tool_name == "ChEMBL_search_targets":
+                # A whole target record lists every synonym and cross-reference
+                # of its proteins: 20 of them took 335 KB and up to 145 seconds.
+                params.setdefault("only", _TARGET_FIELDS)
+                if params.get("pref_name__icontains"):
+                    return self._targets_called(url, params)
+
             # Check if this is an image endpoint
             is_image_endpoint = (
                 "get_molecule_image" in tool_name.lower() or "/image/" in url
@@ -769,12 +887,27 @@ class ChEMBLRESTTool(BaseTool):
                 }
 
             data = response.json()
+            by_synonym = None
+            if _no_molecule_has_the_name(data, params):
+                # "Gleevec" is in no preferred name, only among the synonyms.
+                name = params["pref_name__icontains"]
+                again = {k: v for k, v in params.items() if k != "pref_name__icontains"}
+                data = self._get_page(url, {**again, _MOLECULE_SYNONYM: name})
+                if data.get("molecules"):
+                    by_synonym = f"Matched '{name}' as a synonym or trade name."
 
             response_data = {
                 "status": "success",
                 "data": data,
                 "url": response.url,
             }
+            if by_synonym:
+                response_data["metadata"] = {"note": by_synonym}
+            if looked_up:
+                # A brand or partial name leads to a molecule of another name.
+                response_data.setdefault("metadata", {})["resolved_molecule"] = (
+                    looked_up
+                )
 
             # Extract count if available (ChEMBL pagination)
             if isinstance(data, dict):
