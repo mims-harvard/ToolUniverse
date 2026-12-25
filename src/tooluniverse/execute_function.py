@@ -56,6 +56,7 @@ from .exceptions import (
 )
 from .base_tool import resolve_configured_operation
 from .identifier_advice import with_identifier_advice
+from .identifier_spelling import canonical_spelling
 from .tool_registry import (
     auto_discover_tools,
     get_tool_registry,
@@ -4789,7 +4790,9 @@ class ToolUniverse:
         for param_name, param_value in arguments.items():
             if param_name in properties:
                 param_schema = properties[param_name]
-                coerced_value = self._coerce_value_to_type(param_value, param_schema)
+                coerced_value = canonical_spelling(
+                    param_name, self._coerce_value_to_type(param_value, param_schema)
+                )
 
                 # Log when coercion occurs
                 if coerced_value != param_value:
