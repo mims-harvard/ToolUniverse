@@ -20,6 +20,17 @@ from .base_tool import BaseTool
 from .tool_registry import register_tool
 
 
+def _sig(value: float, digits: int = 6) -> float:
+    """Round a p-value to significant figures, not decimal places: round(p, 6)
+    reported every p below 5e-7 as 0.0, and a 2x2 table with a large chi-square
+    has one."""
+    if value is None or not isinstance(value, (int, float)):
+        return value
+    if not math.isfinite(value) or value == 0:
+        return value
+    return float(f"{value:.{digits}g}")
+
+
 @register_tool("EpidemiologyTool")
 class EpidemiologyTool(BaseTool):
     """Epidemiology calculator: R0, NNT, diagnostic tests, Bayes, vaccine coverage, YLL, YLD, DALY, PYLL, measures of association, attributable fractions, age standardization."""
@@ -1023,7 +1034,7 @@ class EpidemiologyTool(BaseTool):
                 "ci_high": round(rd + z * se_rd, 6),
             },
             "chi_square": round(chi2, 6) if chi2 is not None else None,
-            "p_value": round(p_value, 6) if p_value is not None else None,
+            "p_value": _sig(p_value) if p_value is not None else None,
             "confidence": confidence,
             "continuity_correction_applied": applied,
             "notes": notes,
@@ -1505,12 +1516,12 @@ class EpidemiologyTool(BaseTool):
             "adjusted_odds_ratio": or_block,
             "adjusted_risk_ratio": rr_block,
             "mh_chi_square": round(mh_chi2, 6) if mh_chi2 is not None else None,
-            "mh_p_value": round(mh_p, 6) if mh_p is not None else None,
+            "mh_p_value": _sig(mh_p) if mh_p is not None else None,
             "breslow_day_chi_square": round(bd_chi2, 6)
             if bd_chi2 is not None
             else None,
             "breslow_day_df": bd_df,
-            "breslow_day_p_value": round(bd_p, 6) if bd_p is not None else None,
+            "breslow_day_p_value": _sig(bd_p) if bd_p is not None else None,
             "crude_odds_ratio": round(crude_or, 6) if crude_or is not None else None,
             "crude_risk_ratio": round(crude_rr, 6) if crude_rr is not None else None,
             "confidence": confidence,
