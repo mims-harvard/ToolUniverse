@@ -102,6 +102,7 @@ import json
 import os
 import re
 import sys
+from json.encoder import encode_basestring
 from typing import Any, Dict, List, Optional, Union, Callable, Literal
 
 from fastmcp import FastMCP
@@ -218,7 +219,7 @@ def _fit_preview(envelope: Dict[str, Any], serialized: str, max_chars: int) -> s
     best = _dump({**envelope, "_preview": ""})
     if len(best) > max_chars:
         return best
-    lo, hi = 0, len(serialized)
+    lo, hi = 0, min(len(serialized), max_chars)
     while lo < hi:
         mid = (lo + hi + 1) // 2
         trial = _dump({**envelope, "_preview": serialized[:mid]})
@@ -227,6 +228,185 @@ def _fit_preview(envelope: Dict[str, Any], serialized: str, max_chars: int) -> s
         else:
             hi = mid - 1
     return best
+
+
+# A list of at most this many plain values, no longer than this in all, is one value to a
+# reader (a coordinate, a table row, an interval), so half of it would be a wrong value.
+_ONE_VALUE_ITEMS = 16
+_ONE_VALUE_CHARS = 400
+# How many cut lists a shortened answer names, longest first.
+_NAMED_CUTS = 20
+
+
+class _TooLong(Exception):
+    pass
+
+
+def _plain(value: Any) -> Any:
+    """``value`` as something JSON has: arrays, tables and sets become lists."""
+    if value is None or isinstance(value, (str, int, float, dict, list, tuple)):
+        return value
+    return _plain(_json_default(value))
+
+
+def _is_one_value(items: Any) -> bool:
+    return (
+        len(items) <= _ONE_VALUE_ITEMS
+        and all(v is None or isinstance(v, (str, int, float)) for v in items)
+        and len(_dump(items)) <= _ONE_VALUE_CHARS
+    )
+
+
+class _RowCounter:
+    """The length of an answer when every list keeps its first ``n`` rows, for n = 1, 2, ...
+
+    It adds up the length of what each further row brings instead of writing the answer
+    again, and stops at the first ``n`` that is over ``room``. So it looks at about as much
+    as will be shown, however long the answer is.
+    """
+
+    def __init__(self, value: Any, room: int, spare_short: bool):
+        self.room = room
+        self.spare_short = spare_short
+        self.length = 0
+        self.lengths = [0]  # lengths[n]: characters with n rows per list
+        self.lists = []  # (n at which the list comes into view, its path, its full length)
+        self._open = []
+        self._n = 1
+        try:
+            self._add(value, "")
+            self.lengths.append(self.length)
+            while self._open:
+                self._n += 1
+                still_open, self._open = self._open, []
+                for path, items in still_open:
+                    self._add_row(items, self._n - 1, path)
+                    if len(items) > self._n:
+                        self._open.append((path, items))
+                self.lengths.append(self.length)
+        except _TooLong:
+            pass
+
+    def _count(self, chars: int) -> None:
+        self.length += chars
+        if self.length > self.room:
+            raise _TooLong
+
+    def _add_row(self, items: Any, index: int, path: str) -> None:
+        self._count(1 if index else 0)
+        self._add(items[index], path + "[]")
+
+    def _add(self, value: Any, path: str) -> None:
+        value = _plain(value)
+        if isinstance(value, dict):
+            self._count(2 + max(0, len(value) - 1))
+            for key, child in value.items():
+                if isinstance(key, str):
+                    self._count(len(encode_basestring(key)) + 1)
+                else:
+                    self._count(len(_dump({key: 0})) - 3)
+                self._add(child, f"{path}.{key}" if path else str(key))
+        elif isinstance(value, (list, tuple)):
+            if self.spare_short and _is_one_value(value):
+                self._count(len(_dump(value)))
+                return
+            self._count(2)
+            self.lists.append((self._n, path, len(value)))
+            for index in range(min(self._n, len(value))):
+                self._add_row(value, index, path)
+            if len(value) > self._n:
+                self._open.append((path, value))
+        elif isinstance(value, str):
+            self._count(len(value))
+            self._count(len(encode_basestring(value)) - len(value))
+        else:
+            self._count(len(_dump(value)))
+
+    def cut_lists(self, n: int) -> Dict[str, int]:
+        """Path -> full length of the lists that lose rows at ``n``.
+
+        ``[]`` in a path stands for every row, so many lists can share a path; the longest
+        counts.
+        """
+        cut = {}
+        for since, path, length in self.lists:
+            if since <= n < length:
+                cut[path] = max(length, cut.get(path, 0))
+        return cut
+
+
+def _keep_rows(value: Any, n: int, spare_short: bool) -> Any:
+    """A copy of ``value`` with only the first ``n`` rows of every list in it."""
+    value = _plain(value)
+    if isinstance(value, dict):
+        return {k: _keep_rows(v, n, spare_short) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        if spare_short and _is_one_value(value):
+            return value
+        return [_keep_rows(v, n, spare_short) for v in value[:n]]
+    return value
+
+
+def _cut_fields(
+    result: Any, n: int, cut: Dict[str, int], full_chars: int
+) -> Dict[str, Any]:
+    """What a reply says about the rows that were left out of it."""
+    named = sorted((p for p in cut if len(p) < 200), key=cut.get, reverse=True)
+    named = named[:_NAMED_CUTS]
+    fields = {"_truncated": True}
+    note = (
+        f"Response truncated: {full_chars:,} chars is too long, so every list longer than "
+        f"{n} shows only its first {n}. `_full_lengths` gives how many there were"
+        " ([] = each row; the longest list counts). Counts given by the tool itself"
+        " are for its full answer."
+    )
+    if isinstance(result, dict):
+        for key, value in result.items():
+            if key in named and isinstance(value, (list, tuple)):
+                fields[f"_{key}_showing"] = n
+                fields[f"_{key}_total"] = len(value)
+    else:
+        total = len(result)
+        fields["_showing"] = min(n, total)
+        fields["_total"] = total
+        note = f"Showing {min(n, total)} of {total} items. {note}"
+        named = [p for p in named if p]
+    if not (isinstance(result, dict) and "_note" in result):
+        fields["_note"] = note
+    fields["_rows_per_list"] = n
+    fields["_full_lengths"] = {path or "[]": cut[path] for path in named}
+    if len(cut) > _NAMED_CUTS:
+        fields["_more_cut_lists"] = len(cut) - len(named)
+    return fields
+
+
+def _cut_lists_to_fit(
+    result: Any, full_chars: int, max_chars: int, extra: Dict[str, Any]
+) -> Optional[str]:
+    """``result`` with every list, at any depth, cut to the same number of rows.
+
+    One number for all lists keeps lists that belong together (names beside values) in step,
+    and leaves lists that are no longer than that alone. It is the largest number that fits.
+    Returns None when even one row per list is too long.
+    """
+    is_dict = isinstance(result, dict)
+    for spare_short in (True, False):
+        counter = _RowCounter(result, max_chars, spare_short)
+        n = len(counter.lengths) - 1
+        while n:
+            fields = {
+                **_cut_fields(result, n, counter.cut_lists(n), full_chars),
+                **extra,
+            }
+            # The braces of `fields` make up for its comma; a list goes under "data".
+            room = max_chars - len(_dump(fields)) - (0 if is_dict else len('"data":'))
+            if counter.lengths[n] <= room:
+                rows = _keep_rows(result, n, spare_short)
+                out = _dump({**(rows if is_dict else {"data": rows}), **fields})
+                return out if len(out) <= max_chars else None
+            while n and counter.lengths[n] > room:
+                n -= 1
+    return None
 
 
 def _truncate_response(
@@ -241,7 +421,7 @@ def _truncate_response(
     When ``persist_full_result`` is enabled, saves the full response to a temp
     file and includes that path. Remote providers disable persistence because
     a server-local path is unusable to callers and can retain sensitive data.
-    Lists are truncated intelligently before falling back to raw text.
+    Lists lose rows first; only when that does not help is the answer sent as cut-off text.
     """
     full_path = None
     if persist_full_result:
@@ -259,58 +439,16 @@ def _truncate_response(
         else {}
     )
 
-    # If result is a list, binary-search for the max number of items that fit
-    if isinstance(result, list) and len(result) > 1:
-        total = len(result)
-        lo, hi = 1, total
-        while lo < hi:
-            mid = (lo + hi + 1) // 2
-            trial = _dump(result[:mid])
-            if len(trial) <= max_chars - 500:  # leave room for metadata
-                lo = mid
-            else:
-                hi = mid - 1
-        out = _dump(
-            {
-                "data": result[:lo],
-                "_truncated": True,
-                "_showing": lo,
-                "_total": total,
-                "_note": f"Response truncated: showing {lo} of {total} items.",
-                **truncation_meta,
-            }
-        )
-        # The search starts at lo = 1 and never tests it, so a list whose
-        # FIRST item is itself oversized used to be returned in full under a
-        # `"_truncated": true` label: measured at 5,000,126 chars against a
-        # 100,000 cap, fifty times the limit this function exists to impose.
-        # A guard that reports success while not guarding is worse than none.
-        if len(out) <= max_chars:
-            return out
-
-    # If result is a dict, try to truncate the largest list value
-    if isinstance(result, dict):
-        largest_key = max(
-            (k for k, v in result.items() if isinstance(v, list)),
-            key=lambda k: len(result[k]),
-            default=None,
-        )
-        if largest_key and len(result[largest_key]) > 2:
-            total = len(result[largest_key])
-            keep = max(1, total // 4)
-            while keep >= 1:
-                trimmed = {
-                    **result,
-                    largest_key: result[largest_key][:keep],
-                    "_truncated": True,
-                    f"_{largest_key}_showing": keep,
-                    f"_{largest_key}_total": total,
-                    **truncation_meta,
-                }
-                trial = _dump(trimmed)
-                if len(trial) <= max_chars:
-                    return trial
-                keep = keep // 2
+    try:
+        rows = _plain(result)
+        if not isinstance(rows, (dict, list)):
+            # JSON text, or a value the caller put under a key of its own.
+            rows = json.loads(serialized)
+        shortened = _cut_lists_to_fit(rows, len(serialized), max_chars, truncation_meta)
+    except (ValueError, RecursionError):
+        shortened = None
+    if shortened is not None:
+        return shortened
 
     # Fallback: a JSON envelope carrying the head of the response as text.
     #
@@ -327,8 +465,8 @@ def _truncate_response(
         "_total_chars": len(serialized),
         "_note": (
             f"Response truncated: {len(serialized):,} chars exceeded the "
-            f"{max_chars:,} character limit, and its shape offered no list to "
-            f"trim. `_preview` holds the head of the JSON response as text."
+            f"{max_chars:,} character limit, and cutting its lists would not "
+            f"make it fit. `_preview` holds the head of the JSON response as text."
         ),
         **truncation_meta,
     }
