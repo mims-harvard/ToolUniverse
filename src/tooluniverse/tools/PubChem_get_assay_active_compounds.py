@@ -10,6 +10,8 @@ from ._shared_client import get_shared_client
 
 def PubChem_get_assay_active_compounds(
     aid: int,
+    limit: Optional[int] = 5000,
+    offset: Optional[int] = 0,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -22,6 +24,10 @@ def PubChem_get_assay_active_compounds(
     ----------
     aid : int
         PubChem BioAssay ID
+    limit : int
+        Maximum number of CIDs to return (default 5000). metadata.total_results gives...
+    offset : int
+        Zero-based position to start from; pass metadata.next_offset to get the next ...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -36,7 +42,11 @@ def PubChem_get_assay_active_compounds(
     # Handle mutable defaults to avoid B006 linting error
 
     # Strip None values so optional parameters don't trigger schema validation errors
-    _args = {k: v for k, v in {"aid": aid}.items() if v is not None}
+    _args = {
+        k: v
+        for k, v in {"aid": aid, "limit": limit, "offset": offset}.items()
+        if v is not None
+    }
     return get_shared_client().run_one_function(
         {
             "name": "PubChem_get_assay_active_compounds",
