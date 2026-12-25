@@ -81,7 +81,7 @@ from .credentials import (
     has_credential_context,
     is_credential_name,
 )
-from .credential_instance_cache import CredentialInstanceCache
+from .credential_instance_cache import CredentialInstanceCache, config_version
 
 # Determine the directory where the current file is located
 current_dir = os.path.dirname(os.path.abspath(__file__))
@@ -3833,7 +3833,9 @@ class ToolUniverse:
 
             # Validate parameters if requested
             if validate:
-                validation_error = self._validate_parameters(function_name, arguments)
+                validation_error, tool_instance = self._validate_with_instance(
+                    function_name, arguments, tool_instance
+                )
                 if validation_error:
                     return self._create_dual_format_error(validation_error)
             else:
@@ -4081,7 +4083,9 @@ class ToolUniverse:
 
         # Validate parameters if requested
         if validate:
-            validation_error = self._validate_parameters(function_name, arguments)
+            validation_error, tool_instance = self._validate_with_instance(
+                function_name, arguments, tool_instance
+            )
             if validation_error:
                 return self._create_dual_format_error(validation_error)
         else:
@@ -4486,16 +4490,9 @@ class ToolUniverse:
         scoped_credentials = current_credentials()
         if scoped_credentials is not None and function_name in self.all_tool_dict:
             tool_config = self.all_tool_dict[function_name]
-            config_payload = json.dumps(
-                tool_config,
-                sort_keys=True,
-                separators=(",", ":"),
-                default=repr,
-            ).encode("utf-8")
-            config_version = hashlib.sha256(config_payload).hexdigest()
             return self._credential_instance_cache.get_or_create(
                 tool_name=function_name,
-                config_version=config_version,
+                config_version=config_version(tool_config),
                 credentials=scoped_credentials,
                 factory=lambda: self.init_tool(tool_config, add_to_cache=False),
             )
@@ -4821,12 +4818,22 @@ class ToolUniverse:
         self, function_name: str, arguments: dict
     ) -> Optional[ToolError]:
         """Validate parameters by delegating to BaseTool."""
+        return self._validate_with_instance(function_name, arguments)[0]
+
+    def _validate_with_instance(
+        self, function_name: str, arguments: dict, tool_instance=None
+    ) -> tuple:
+        """Validate parameters, and return ``(error, tool_instance)``.
+
+        The instance is the given one or, without it, the one fetched to validate, so
+        that the caller can run that instance instead of asking for it again.
+        """
         if function_name not in self.all_tool_dict:
             # Try to auto-load tools if dictionary is empty
             if not self._auto_load_tools_if_empty(function_name):
                 return ToolUnavailableError(
                     "Failed to auto-load tools", retriable=False
-                )
+                ), None
 
             # Check again after loading
             if function_name not in self.all_tool_dict:
@@ -4848,15 +4855,16 @@ class ToolUniverse:
                             f"Set the environment variable(s): {', '.join(missing_keys)}",
                             "Run `tu status` to check which API keys are configured",
                         ],
-                    )
+                    ), None
                 missing_msg, missing_steps = self._missing_tool_error(function_name)
                 return ToolUnavailableError(
                     missing_msg,
                     retriable=False,
                     next_steps=missing_steps,
-                )
+                ), None
 
-        tool_instance = self._get_tool_instance(function_name, cache=True)
+        if tool_instance is None:
+            tool_instance = self._get_tool_instance(function_name, cache=True)
         if not tool_instance:
             # Check if we have a recorded error for this tool
             tool_errors = get_tool_errors()
@@ -4864,16 +4872,16 @@ class ToolUniverse:
                 error_info = tool_errors[function_name]
                 return ToolConfigError(
                     f"Failed to initialize tool for validation: {error_info['error']}"
-                )
-            return ToolConfigError("Failed to initialize tool for validation")
+                ), None
+            return ToolConfigError("Failed to initialize tool for validation"), None
 
         # Check if tool has validate_parameters method (for backward compatibility)
         if hasattr(tool_instance, "validate_parameters"):
-            return tool_instance.validate_parameters(arguments)
+            return tool_instance.validate_parameters(arguments), tool_instance
         else:
             # Fallback for old-style tools without validate_parameters
             # Just return None (no validation) to maintain backward compatibility
-            return None
+            return None, tool_instance
 
     def _check_basic_type(self, value: Any, expected_type: str) -> bool:
         """Check if value matches expected basic type."""
