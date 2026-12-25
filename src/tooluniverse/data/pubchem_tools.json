@@ -1013,7 +1013,7 @@
   },
   {
     "name": "PubChem_search_assays_by_target_gene",
-    "description": "Search bioassays by target gene symbol. Returns the AIDs of assays against that gene, newest first, with the total. Takes the official symbol only (ERBB2, not HER2). Example: USP2 returns assays targeting the USP2 protease.",
+    "description": "Search bioassays by target gene symbol. Returns the AIDs of assays against that gene, oldest first, with the total; for the newest, page from the end: offset = total_results - limit. Takes the official symbol only (ERBB2, not HER2). Example: USP2 returns assays targeting the USP2 protease.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -1072,7 +1072,7 @@
   },
   {
     "name": "PubChem_search_assays_by_type",
-    "description": "Search bioassays by assay type. Types: screening (HTS), confirmatory, doseresponse, summary, cellbased, biochemical, invivo, invitro. Returns matching AIDs, newest first, one page at a time with the total (confirmatory has about 494,000).",
+    "description": "Search bioassays by assay type. Types: screening (HTS), confirmatory, doseresponse, summary, cellbased, biochemical, invivo, invitro. Returns matching AIDs, roughly newest first, one page at a time with the total (confirmatory has about 494,000).",
     "parameter": {
       "type": "object",
       "properties": {
