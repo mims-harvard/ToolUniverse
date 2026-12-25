@@ -496,6 +496,7 @@ STATIC_LAZY_REGISTRY = {
     "MSigDBTool": "msigdb_tool",
     "MSigPortalTool": "msigportal_tool",
     "MarkItDownTool": "markitdown_tool",
+    "MassBankTool": "massbank_tool",
     "MassIVETool": "massive_tool",
     "MaveDBTool": "mavedb_tool",
     "MculeTool": "mcule_tool",
