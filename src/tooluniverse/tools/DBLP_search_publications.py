@@ -1,7 +1,7 @@
 """
 DBLP_search_publications
 
-NOTE (checked 2026-12-22): dblp.org answered programs with a browser check instead of data, so th...
+Search DBLP, the computer science bibliography (8.9 million publications), through DBLP's public ...
 """
 
 from typing import Any, Optional, Callable
@@ -18,16 +18,16 @@ def DBLP_search_publications(
     validate: bool = True,
 ) -> list[Any] | dict[str, Any]:
     """
-    NOTE (checked 2026-12-22): dblp.org answered programs with a browser check instead of data, so th...
+    Search DBLP, the computer science bibliography (8.9 million publications), through DBLP's public ...
 
     Parameters
     ----------
     query : str
-        Search query for DBLP publications. Use keywords separated by spaces to refin...
+        Words separated by spaces, e.g. 'attention is all you need' or 'jumper alphaf...
     limit : int
-        Page size (1-1000), matching DBLP's documented h limit.
+        Page size (1-1000).
     offset : int
-        Zero-based first hit (DBLP f parameter). Continue with each paper's search_pa...
+        Zero-based first hit. Continue with each paper's search_pagination.next_offset.
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
