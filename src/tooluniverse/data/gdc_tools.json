@@ -330,7 +330,7 @@
   {
     "name": "GDC_get_gene_expression",
     "type": "GDCGeneExpressionTool",
-    "description": "Query RNA-Seq gene expression files from GDC/TCGA projects. Returns file metadata for expression quantification data. Use to find expression data for downstream analysis.",
+    "description": "RNA-Seq expression from GDC/TCGA. With gene_id or gene_symbol: that gene's value in every case of the project (UQ-FPKM) with median, mean and range, in 'gene_expression'. Always: metadata of the project's expression quantification files, for download.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -340,14 +340,25 @@
         },
         "gene_id": {
           "type": "string",
-          "description": "Optional: Ensembl gene ID (e.g., 'ENSG00000141510' for TP53)"
+          "description": "Ensembl gene ID (e.g. 'ENSG00000141510' for TP53; a version suffix is ignored). Adds the gene's expression values per case."
         },
         "size": {
           "type": "integer",
           "default": 10,
           "minimum": 1,
           "maximum": 100,
-          "description": "Number of results"
+          "description": "Number of files to list (1-100)."
+        },
+        "gene_symbol": {
+          "type": "string",
+          "description": "HGNC gene symbol (e.g. 'TP53'), instead of gene_id."
+        },
+        "max_cases": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2000,
+          "default": 100,
+          "description": "How many per-case values to list (the summary always covers all cases)."
         }
       },
       "required": [
@@ -372,6 +383,10 @@
             "null"
           ],
           "description": "Which upstream endpoint produced this result. The record of what was actually queried."
+        },
+        "gene_expression": {
+          "type": "object",
+          "description": "Only when a gene was given: gene_id, gene_symbol, unit, cases_with_values, median, mean, min, max, values [{case_id, value}], truncated."
         }
       }
     },
@@ -383,6 +398,12 @@
       {
         "project_id": "TCGA-LUAD",
         "size": 3
+      },
+      {
+        "project_id": "TCGA-BRCA",
+        "gene_symbol": "ESR1",
+        "size": 1,
+        "max_cases": 5
       }
     ],
     "label": [
@@ -402,7 +423,7 @@
   {
     "name": "GDC_get_cnv_data",
     "type": "GDCCNVTool",
-    "description": "Query copy number variation (CNV) files from GDC/TCGA projects. Returns CNV segment and gene-level copy number files. Use for amplification/deletion analysis.",
+    "description": "Copy number data from GDC/TCGA. With gene_symbol: how many cases of the project have the gene amplified, gained, lost or homozygously deleted, with frequencies, in 'gene_cnv'. Always: metadata of the project's copy number segment and gene-level files, for download.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -412,14 +433,14 @@
         },
         "gene_symbol": {
           "type": "string",
-          "description": "Optional: Gene symbol to focus analysis"
+          "description": "HGNC gene symbol (e.g. 'ERBB2'). Adds the gene's copy number changes across the project."
         },
         "size": {
           "type": "integer",
           "default": 10,
           "minimum": 1,
           "maximum": 100,
-          "description": "Number of results"
+          "description": "Number of files to list (1-100)."
         }
       },
       "required": [
@@ -444,6 +465,10 @@
             "null"
           ],
           "description": "Which upstream endpoint produced this result. The record of what was actually queried."
+        },
+        "gene_cnv": {
+          "type": "object",
+          "description": "Only when gene_symbol was given: cases_with_gene_level_copy_number and changes [{change, case_count, frequency}]."
         }
       }
     },
@@ -455,6 +480,11 @@
       {
         "project_id": "TCGA-GBM",
         "size": 3
+      },
+      {
+        "project_id": "TCGA-BRCA",
+        "gene_symbol": "ERBB2",
+        "size": 1
       }
     ],
     "label": [
@@ -475,7 +505,7 @@
   {
     "name": "GDC_get_mutation_frequency",
     "type": "GDCMutationFrequencyTool",
-    "description": "Get pan-cancer mutation frequency statistics for a gene across all TCGA/GDC cancer projects. Returns total SSM occurrence count (no per-project breakdown — use GDC_get_ssm_by_gene with project_id for cancer-specific data). Answers 'How often is this gene mutated across all cancers?'",
+    "description": "Total number of somatic mutation occurrences of a gene across all TCGA/GDC projects, with the gene's record. This is a count, not a rate; for the mutation frequency per cancer type use GDC_get_mutation_frequency_by_project.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -532,7 +562,7 @@
   {
     "name": "GDC_get_mutation_frequency_by_project",
     "type": "GDCMutationFreqByProjectTool",
-    "description": "Get per-project (per-cancer-type) somatic mutation frequency for a gene from NCI GDC. For each TCGA/GDC project, returns the numerator (mutated case count) AND denominator (total case count), enabling true per-cancer mutation rates. Answers 'In which cancer types is this gene most frequently mutated?' Example: gene KRAS returns CPTAC-3 mutated=510/total=3521, ALCHEMIST-ALCH mutated=391/total=3038.",
+    "description": "Per-project (per-cancer-type) somatic mutation frequency for a gene from NCI GDC: distinct mutated cases divided by the cases with somatic mutation calls (sequenced_case_count), not by all cases of the project (total_case_count, also given). Answers 'In which cancer types is this gene most frequently mutated?' Example: TP53 in TCGA-OV is mutated in 367 of 419 sequenced cases. Sequenced projects without a mutation are listed separately.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -598,8 +628,33 @@
             "projects": {
               "type": "array",
               "items": {
-                "type": "object"
+                "type": "object",
+                "properties": {
+                  "sequenced_case_count": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "description": "Cases with somatic mutation calls; the denominator of frequency."
+                  },
+                  "frequency_denominator": {
+                    "type": "string",
+                    "description": "sequenced_case_count, or total_case_count when the former could not be read."
+                  }
+                }
               }
+            },
+            "total_sequenced_cases": {
+              "type": "integer"
+            },
+            "sequenced_projects_without_mutation": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "frequency_note": {
+              "type": "string"
             }
           },
           "required": [
@@ -652,7 +707,7 @@
   {
     "name": "GDC_get_clinical_data",
     "type": "GDCClinicalDataTool",
-    "description": "Get detailed clinical data for cancer cases from NCI GDC/TCGA. Returns demographics (sex_at_birth, also surfaced as gender; race, ethnicity, vital_status, age_at_index, year_of_birth/year_of_death, days_to_birth/days_to_death), diagnoses (primary_diagnosis, tumor_stage and its AJCC TNM components ajcc_pathologic_t/n/m, tumor_grade, morphology, site_of_resection_or_biopsy, prior/synchronous malignancy, prior_treatment, progression_or_recurrence, last_known_disease_status, days_to_last_follow_up, days_to_recurrence), and treatments (therapeutic_agents, treatment_type). Filter by project, primary_site, disease_type, vital_status, or gender ('female'/'male').",
+    "description": "Get detailed clinical data for cancer cases from NCI GDC/TCGA. Returns demographics (sex_at_birth, also surfaced as gender; race, ethnicity, vital_status, age_at_index, year_of_birth/year_of_death, days_to_birth/days_to_death), diagnoses (primary_diagnosis, tumor_stage and its AJCC TNM components ajcc_pathologic_t/n/m, tumor_grade, morphology, site_of_resection_or_biopsy, prior/synchronous malignancy, prior_treatment, progression_or_recurrence, last_known_disease_status, days_to_last_follow_up, days_to_recurrence), treatments (therapeutic_agents, treatment_type, start and end day, outcome), and per case the last follow-up, recurrence and disease status from the follow-up records. Filter by project, primary_site, disease_type, vital_status, or gender ('female'/'male').",
     "parameter": {
       "type": "object",
       "properties": {
@@ -662,11 +717,11 @@
         },
         "primary_site": {
           "type": "string",
-          "description": "Primary anatomical site (e.g., 'Breast', 'Lung', 'Brain')"
+          "description": "Primary anatomical site. A word is matched against GDC's own values ('Lung' finds 'Bronchus and lung'); the values used are reported in filter_values_used."
         },
         "disease_type": {
           "type": "string",
-          "description": "Disease type filter (e.g., 'Ductal and Lobular Neoplasms')"
+          "description": "Disease type, matched like primary_site (e.g., 'Ductal and Lobular Neoplasms', 'Gliomas')"
         },
         "vital_status": {
           "type": "string",
@@ -775,11 +830,60 @@
                       "number",
                       "string"
                     ]
+                  },
+                  "properties": {
+                    "ajcc_clinical_stage": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "figo_stage": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "ann_arbor_clinical_stage": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
                   }
                 }
               },
               "treatments": {
-                "type": "array"
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "days_to_treatment_start": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "days_to_treatment_end": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "treatment_intent_type": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "treatment_outcome": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                }
               },
               "primary_site": {
                 "type": [
@@ -823,6 +927,34 @@
                   "null"
                 ],
                 "description": "Days from birth to the reference date; negative, and the usual way GDC encodes age without giving a date of birth"
+              },
+              "days_to_last_follow_up": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "From the case's follow-up records."
+              },
+              "days_to_recurrence": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "From the case's follow-up records."
+              },
+              "progression_or_recurrence": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "From the case's follow-up records."
+              },
+              "last_known_disease_status": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "From the case's follow-up records."
               }
             },
             "additionalProperties": {
@@ -893,6 +1025,9 @@
             }
           },
           "description": "Paging state for the case list"
+        },
+        "filter_values_used": {
+          "type": "object"
         }
       }
     },
@@ -908,6 +1043,11 @@
       },
       {
         "primary_site": "Brain",
+        "size": 2
+      },
+      {
+        "primary_site": "Lung",
+        "vital_status": "Dead",
         "size": 2
       }
     ],
@@ -943,7 +1083,7 @@
         },
         "gene_symbol": {
           "type": "string",
-          "description": "Optional: gene symbol to filter cases with mutations in this gene (e.g., 'TP53', 'KRAS')"
+          "description": "Optional: only cases with a somatic mutation in this gene (e.g., 'TP53', 'KRAS'). Cases with only a copy number change are not included."
         },
         "limit": {
           "type": "integer",
@@ -1015,6 +1155,13 @@
               "items": {
                 "type": "object"
               }
+            },
+            "median_survival_days": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "First time at which the Kaplan-Meier estimate is 0.5 or less; null if it never falls that far."
             }
           },
           "required": [

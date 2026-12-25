@@ -18,6 +18,7 @@ def ENCODE_search_histone_experiments(
     biosample_term: Optional[str] = None,
     cell_type: Optional[str] = None,
     tissue: Optional[str] = None,
+    organ: Optional[str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -45,7 +46,9 @@ def ENCODE_search_histone_experiments(
     cell_type : str
         Alias for biosample_term_name. Cell type or tissue (e.g., 'GM12878', 'K562', ...
     tissue : str
-        Alias for biosample_term_name. Tissue or cell line (e.g., 'liver', 'brain', '...
+        Alias for biosample_term_name. Tissue or cell line (e.g., 'liver', 'breast ep...
+    organ : str
+        Organ or tissue system as ENCODE groups biosamples (e.g. 'brain', 'liver', 'h...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -72,6 +75,7 @@ def ENCODE_search_histone_experiments(
             "biosample_term": biosample_term,
             "cell_type": cell_type,
             "tissue": tissue,
+            "organ": organ,
         }.items()
         if v is not None
     }
