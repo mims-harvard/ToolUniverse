@@ -405,7 +405,7 @@
       "properties": {
         "modality": {
           "type": "string",
-          "description": "Imaging modality to filter by. Options: 'MRI', 'EEG', 'iEEG', 'MEG', 'PET'."
+          "description": "Imaging modality, any case: 'MRI' (includes fMRI), 'EEG', 'iEEG', 'MEG', 'PET' or 'NIRS'."
         },
         "first": {
           "type": [
@@ -547,7 +547,7 @@
   },
   {
     "name": "OpenNeuro_get_snapshot_files",
-    "description": "List the files in a specific version (snapshot) of an OpenNeuro dataset, with direct keyless download URLs for each file. Unlike OpenNeuro_get_dataset (which returns only metadata), this returns the actual file manifest needed to retrieve the imaging data: filename, size in bytes, directory flag, and one or more object download URLs. Requires the dataset ID and a snapshot tag (get available tags from OpenNeuro_get_dataset_snapshots).",
+    "description": "List the files of a specific version (snapshot) of an OpenNeuro dataset, in every folder below the dataset root or below `folder`, with size in bytes and direct keyless download URLs. Files are sorted by path and returned 200 at a time; metadata gives the total number of files and bytes, and next_offset. For a dataset with hundreds of subjects pass folder (e.g. 'sub-01'): reading its whole tree can take a minute. Needs the dataset ID and a snapshot tag (from OpenNeuro_get_dataset_snapshots).",
     "parameter": {
       "type": "object",
       "properties": {
@@ -558,6 +558,38 @@
         "tag": {
           "type": "string",
           "description": "Snapshot tag / version, as returned by OpenNeuro_get_dataset_snapshots (e.g., '00006')"
+        },
+        "folder": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "List only this folder and everything below it, e.g. 'sub-01' or 'sub-01/func'. Much faster on large datasets."
+        },
+        "path_contains": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Keep only files whose path contains this text (case-insensitive), e.g. 'sub-01/', '_bold.nii.gz', 'participants.tsv'."
+        },
+        "limit": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Files to return (default 200).",
+          "default": 200,
+          "minimum": 1
+        },
+        "offset": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Zero-based position to continue from (metadata.next_offset).",
+          "default": 0,
+          "minimum": 0
         }
       },
       "required": [
@@ -565,13 +597,18 @@
         "tag"
       ]
     },
-    "query_schema": "query GetSnapshotFiles($datasetId: ID!, $tag: String!) {\n  snapshot(datasetId: $datasetId, tag: $tag) {\n    id\n    tag\n    files {\n      filename\n      size\n      directory\n      urls\n    }\n  }\n}",
+    "query_schema": "query GetSnapshotFiles($datasetId: ID!, $tag: String!, $tree: String, $recursive: Boolean) {\n  snapshot(datasetId: $datasetId, tag: $tag) {\n    id\n    tag\n    files(tree: $tree, recursive: $recursive) {\n      id filename\n      size\n      directory\n      urls\n    }\n  }\n}",
     "fields": {},
     "type": "OpenNeuroTool",
     "test_examples": [
       {
         "datasetId": "ds000001",
         "tag": "00006"
+      },
+      {
+        "datasetId": "ds000001",
+        "tag": "1.0.0",
+        "folder": "sub-01"
       }
     ],
     "return_schema": {
@@ -632,6 +669,13 @@
                               "type": "string"
                             },
                             "description": "Direct keyless download URLs for the file object"
+                          },
+                          "id": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "Git object id of the file."
                           }
                         }
                       }
@@ -645,6 +689,59 @@
                 "object",
                 "null"
               ]
+            },
+            "metadata": {
+              "type": "object",
+              "properties": {
+                "total_files": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "total_bytes": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "matching_files": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "matching_bytes": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "returned": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "offset": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "next_offset": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "has_more": {
+                  "type": "boolean"
+                },
+                "note": {
+                  "type": "string"
+                }
+              }
             }
           }
         },
@@ -796,28 +893,28 @@
             "string",
             "null"
           ],
-          "description": "Species facet (e.g., 'human')"
+          "description": "Species, e.g. 'human', 'mouse', 'rat', 'macaque'."
         },
         "sex": {
           "type": [
             "string",
             "null"
           ],
-          "description": "Participant sex facet (e.g., 'Male', 'Female')"
+          "description": "Datasets with participants of this sex: 'Male' or 'Female'."
         },
         "diagnosis": {
           "type": [
             "string",
             "null"
           ],
-          "description": "Clinical diagnosis facet"
+          "description": "Diagnosis exactly as submitters typed it, e.g. 'Schizophrenia', 'Epilepsy', 'ADD/ADHD', 'Alzheimers', 'Healthy / Control'. Case-sensitive: metadata.other_diagnosis_spellings gives the counts of other capitalisations."
         },
         "modality": {
           "type": [
             "string",
             "null"
           ],
-          "description": "Imaging modality facet (e.g., 'MRI', 'EEG', 'PET')"
+          "description": "Imaging modality: 'mri', 'eeg', 'ieeg', 'meg', 'pet' or 'nirs' (any case; 'fMRI' is searched as 'mri')."
         },
         "tasks": {
           "type": [
@@ -921,6 +1018,14 @@
             "null"
           ],
           "description": "Opaque continuation cursor from metadata.next_cursor."
+        },
+        "publicOnly": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "Search only datasets that can be read without an account (default true). False also counts private ones, whose records come back empty.",
+          "default": true
         }
       },
       "additionalProperties": false
@@ -929,6 +1034,10 @@
     "fields": {},
     "type": "OpenNeuroTool",
     "test_examples": [
+      {
+        "modality": "EEG",
+        "first": 3
+      },
       {
         "species": "human",
         "first": 3
