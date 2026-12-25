@@ -48,14 +48,37 @@ def test_an_answer_with_every_field_says_nothing_extra():
 
 def test_a_drug_name_in_the_id_parameter_is_looked_up():
     tool = _tool("query ($chemblId: String!) {drug}", "chemblId")
+    imatinib = {
+        "id": "CHEMBL941",
+        "name": "IMATINIB",
+        "object": {"tradeNames": [{"label": "Gleevec"}]},
+    }
     with patch("tooluniverse.graphql_tool.requests.post") as post:
         post.side_effect = [
-            _reply({"search": {"hits": [{"id": "CHEMBL941", "name": "IMATINIB"}]}}),
+            _reply({"search": {"hits": [imatinib]}}),
             _reply({"drug": {"id": "CHEMBL941"}}),
         ]
-        result = tool.run({"chemblId": "Gleevec"})
+        result = tool.run({"chemblId": "gleevec"})
     assert post.call_args.kwargs["json"]["variables"]["chemblId"] == "CHEMBL941"
-    assert "Gleevec" in result["metadata"]["name_lookup_note"]
+    assert "CHEMBL941 (IMATINIB)" in result["metadata"]["name_lookup_note"]
+
+
+def test_a_search_hit_that_only_mentions_the_text_is_not_used():
+    """TP53's Entrez id 7157 finds MIR7157: another gene, not an answer."""
+    tool = _tool("query ($ensemblId: String!) {target}", "ensemblId")
+    mir = {
+        "id": "ENSG00000283506",
+        "name": "MIR7157",
+        "object": {"synonyms": [{"label": "hsa-mir-7157"}]},
+    }
+    with patch("tooluniverse.graphql_tool.requests.post") as post:
+        post.side_effect = [
+            _reply({"search": {"hits": [mir]}}),
+            _reply({"target": None}),
+        ]
+        result = tool.run({"ensemblId": "7157"})
+    assert result["status"] == "error"
+    assert post.call_args.kwargs["json"]["variables"]["ensemblId"] == "7157"
 
 
 def test_an_unknown_drug_is_not_explained_as_a_disease_id():

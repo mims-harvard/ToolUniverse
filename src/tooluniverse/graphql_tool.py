@@ -199,8 +199,9 @@ class GraphQLTool(BaseTool):
             result["metadata"] = {
                 "fields_without_data": without_data,
                 "fields_without_data_note": (
-                    "The source was asked for these fields and has nothing "
-                    "recorded in them for this entry, so they are left out of data."
+                    "The source was asked for these fields and returned nothing, so "
+                    "they are left out of data: none is recorded for this entry, or "
+                    "none passes a threshold, filter or page given in the call."
                 ),
             }
         # Fix Round 17: for a search(...)-shaped query, the same stripping
@@ -326,6 +327,55 @@ def _ot_resolve_id(endpoint_url: str, query_string: str, entity: str) -> str | N
         if hits:
             return hits[0]["id"]
     return None
+
+
+_OT_NAME_QUERY = """
+query otName($q: String!, $entity: [String!]!) {
+  search(queryString: $q, entityNames: $entity, page: {index: 0, size: 5}) {
+    hits {
+      id
+      name
+      object {
+        ... on Drug {
+          synonyms { label }
+          tradeNames { label }
+          crossReferences { ids }
+        }
+        ... on Target {
+          approvedName
+          synonyms { label }
+          proteinIds { id }
+        }
+      }
+    }
+  }
+}
+"""
+
+
+def _ot_entities_named(endpoint_url: str, name: str, entity: str) -> list:
+    """(id, name) of the entities that carry exactly this name or accession.
+
+    The search also returns entities that only mention the text: "EGFR inhibitor"
+    gives aumolertinib first, and TP53's Entrez id 7157 gives MIR7157.
+    """
+    result = execute_query(
+        endpoint_url, _OT_NAME_QUERY, {"q": name, "entity": [entity]}
+    )
+    hits = ((result or {}).get("data", {}).get("search") or {}).get("hits") or []
+    wanted = name.casefold()
+    found = []
+    for hit in hits:
+        record = hit.get("object") or {}
+        names = [hit.get("name"), record.get("approvedName")]
+        for key in ("synonyms", "tradeNames"):
+            names += [row.get("label") for row in record.get(key) or []]
+        names += [row.get("id") for row in record.get("proteinIds") or []]
+        for row in record.get("crossReferences") or []:
+            names += row.get("ids") or []
+        if wanted in {str(n).casefold() for n in names if n}:
+            found.append((hit["id"], hit.get("name")))
+    return found
 
 
 # What each identifier parameter looks like, and the kind of entity Open Targets'
@@ -474,10 +524,15 @@ class OpentargetTool(GraphQLTool):
         for _key, (_form, _entity) in _OT_NAMED_IDS.items():
             _name = arguments.get(_key)
             if isinstance(_name, str) and _name and not _form.fullmatch(_name.strip()):
-                _found = _ot_resolve_id(self.endpoint_url, _name.strip(), _entity)
+                _found = _ot_entities_named(self.endpoint_url, _name.strip(), _entity)
                 if _found:
-                    arguments[_key] = _found
-                    resolved_names.append(f"{_key} '{_name}' -> {_found}")
+                    arguments[_key] = _found[0][0]
+                    _note = f"{_key} '{_name}' -> {_found[0][0]} ({_found[0][1]})"
+                    if _found[1:]:
+                        _note += ", also a name of " + ", ".join(
+                            f"{i} ({n})" for i, n in _found[1:]
+                        )
+                    resolved_names.append(_note)
 
         # Normalize common aliases before resolution
         if "ensemblId" not in arguments and "gene_symbol" not in arguments:
