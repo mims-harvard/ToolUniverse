@@ -6,9 +6,17 @@ molecular interactions, and interaction evidence.
 """
 
 import requests
-from typing import Any, Dict
+from typing import Any, Dict, List, Optional, Tuple
 from .base_tool import BaseTool
 from .tool_registry import register_tool
+
+# EBI Search serves at most 1000 entries in one answer, and in this domain its
+# `start` cannot be relied on. For P04637 (942 hits, 2026-12-25): start=25&size=25
+# and start=100&size=100 are empty pages WITH the real hitCount, start=50&size=25
+# is a 500, and start=50&size=100 returns hits 100-149, not 50-99. One start=0
+# request is served in full and in a stable order, so every later page is cut
+# out of that.
+_EBI_SEARCH_MAX_SIZE = 1000
 
 
 @register_tool("IntActRESTTool")
@@ -190,6 +198,89 @@ class IntActRESTTool(BaseTool):
                 "url": url if "url" in locals() else None,
             }
 
+    @staticmethod
+    def _note(*parts: Optional[str]) -> str:
+        """Join the notes that apply, dropping the ones that do not."""
+        return " ".join(part for part in parts if part)
+
+    def _fetch_page(
+        self,
+        url: str,
+        params: Dict[str, Any],
+        start: int,
+        size: int,
+    ) -> Tuple[Any, Optional[Dict[str, Any]], List[Dict[str, Any]], Optional[str]]:
+        """Fetch one page, working around EBI Search's broken offset and its size limit.
+
+        Returns (response_or_error, data, entries, note). `data` is None when
+        the first element is an error dict to return to the caller.
+        """
+        note = None
+        if size > _EBI_SEARCH_MAX_SIZE:
+            note = (
+                f"size was cut to {_EBI_SEARCH_MAX_SIZE}: EBI Search refuses a "
+                f"larger page (size={size} is an HTTP 500). Continue from "
+                "next_start for the rest."
+            )
+            size = _EBI_SEARCH_MAX_SIZE
+        params["size"] = size
+
+        local_offset = 0
+        if start > 0:
+            if start >= _EBI_SEARCH_MAX_SIZE:
+                return (
+                    {
+                        "status": "error",
+                        "error": (
+                            f"EBI Search can only return the first "
+                            f"{_EBI_SEARCH_MAX_SIZE} results of a query, and "
+                            f"start={start} is past that. "
+                            "Narrow the query (add a species or a second "
+                            "identifier) instead of paging further."
+                        ),
+                        "data": [],
+                    },
+                    None,
+                    [],
+                    None,
+                )
+            # A page that crosses the limit is served up to it.
+            wanted = min(start + size, _EBI_SEARCH_MAX_SIZE)
+            params["start"] = 0
+            params["size"] = wanted
+            local_offset = start
+            note = self._note(
+                note,
+                f"Results {start}-{wanted} were taken from one request "
+                "for the first "
+                f"{wanted}: EBI Search does not serve later pages of this "
+                "index reliably.",
+            )
+        else:
+            params["start"] = start
+
+        response = self.session.get(url, params=params, timeout=self.timeout)
+        response.raise_for_status()
+        data = response.json()
+        entries = data.get("entries", []) or []
+        asked = params["size"]
+        if len(entries) < min(asked, data.get("hitCount") or 0):
+            # The service now and then answers with a shorter page it served
+            # before (10 or 25 rows for size=100). The full list is not affected.
+            again = self.session.get(
+                url,
+                params={**params, "start": 0, "size": _EBI_SEARCH_MAX_SIZE},
+                timeout=self.timeout,
+            )
+            if again.status_code == 200:
+                whole = again.json()
+                more = whole.get("entries", []) or []
+                if len(more) > len(entries):
+                    response, data, entries = again, whole, more[:asked]
+        if local_offset:
+            entries = entries[local_offset : local_offset + size]
+        return response, data, entries, note
+
     def _use_ebi_search(
         self, arguments: Dict[str, Any], tool_name: str
     ) -> Dict[str, Any]:
@@ -239,16 +330,12 @@ class IntActRESTTool(BaseTool):
                         arguments.get("size") or arguments.get("limit") or default_size
                     )
             start = max(0, int(arguments.get("first", arguments.get("start", 0))))
-            params["start"] = start
-
-            response = self.session.get(
-                ebi_search_url, params=params, timeout=self.timeout
+            size = int(params.get("size", 25) or 25)
+            response, data, raw_entries, size_note = self._fetch_page(
+                ebi_search_url, params, start, size
             )
-            response.raise_for_status()
-            data = response.json()
-
-            # Transform EBI Search response to match expected format
-            raw_entries = data.get("entries", [])
+            if data is None:
+                return response  # an error dict built by _fetch_page
 
             # Flatten fields into each entry for easier consumption (Feature-122A-002)
             entries = []
@@ -304,6 +391,19 @@ class IntActRESTTool(BaseTool):
 
             # Extract interaction IDs for easy access
             interaction_ids = [e["id"] for e in entries if e.get("id")]
+            hit_count = data.get("hitCount")
+            if hit_count is None:
+                hit_count = start + len(entries)
+            short_page_note = None
+            if len(entries) < size and start + len(entries) < hit_count:
+                # EBI Search sometimes answers with fewer entries than asked for
+                # while more hits remain. Saying so keeps the caller from
+                # reading a short page as the end of the list.
+                short_page_note = (
+                    f"EBI Search returned {len(entries)} of the {size} entries "
+                    f"requested although {hit_count} hits exist; retry or "
+                    "continue from next_start to get the rest."
+                )
 
             # For interactor lookup, try to get more details if possible
             if tool_name == "intact_get_interactor" and entries:
@@ -314,17 +414,21 @@ class IntActRESTTool(BaseTool):
                     "metadata": {
                         "url": response.url,
                         "count": len(entries),
-                        "hitCount": data.get("hitCount", len(entries)),
+                        "hitCount": hit_count,
                         "interaction_ids": interaction_ids,
                         "start": start,
-                        "has_more": start + len(entries)
-                        < data.get("hitCount", len(entries)),
+                        "has_more": start + len(entries) < hit_count,
                         "next_start": (
                             start + len(entries)
-                            if start + len(entries) < data.get("hitCount", len(entries))
+                            if start + len(entries) < hit_count
                             else None
                         ),
-                        "note": "Data retrieved via EBI Search API (IntAct domain). For detailed interactor info, use IntAct website.",
+                        "note": self._note(
+                            "Data retrieved via EBI Search API (IntAct domain). "
+                            "For detailed interactor info, use IntAct website.",
+                            size_note,
+                            short_page_note,
+                        ),
                     },
                 }
 
@@ -337,8 +441,11 @@ class IntActRESTTool(BaseTool):
                     "metadata": {
                         "url": response.url,
                         "count": len(entries),
-                        "hitCount": data.get("hitCount", len(entries)),
-                        "note": "Data retrieved via EBI Search API (IntAct domain).",
+                        "hitCount": hit_count,
+                        "note": self._note(
+                            "Data retrieved via EBI Search API (IntAct domain).",
+                            size_note,
+                        ),
                     },
                 }
 
@@ -352,17 +459,16 @@ class IntActRESTTool(BaseTool):
                 "metadata": {
                     "url": response.url,
                     "count": len(entries),
-                    "hitCount": data.get("hitCount", len(entries)),
+                    "hitCount": hit_count,
                     "interaction_ids": interaction_ids,
                     "start": start,
-                    "has_more": start + len(entries)
-                    < data.get("hitCount", len(entries)),
+                    "has_more": start + len(entries) < hit_count,
                     "next_start": (
                         start + len(entries)
-                        if start + len(entries) < data.get("hitCount", len(entries))
+                        if start + len(entries) < hit_count
                         else None
                     ),
-                    "note": note,
+                    "note": self._note(note, size_note, short_page_note),
                 },
             }
         except Exception as e:

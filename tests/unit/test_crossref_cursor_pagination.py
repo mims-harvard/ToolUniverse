@@ -121,3 +121,19 @@ def test_a_sort_the_caller_chose_is_kept(mock_request):
 
     params = mock_request.call_args.kwargs["params"]
     assert (params["sort"], params["order"]) == ("published", "asc")
+
+
+NIH = {"id": "100000002", "name": "National Institutes of Health", "alt-names": ["NIH"]}
+
+
+@patch("tooluniverse.crossref_tool.request_with_retry")
+@patch("tooluniverse.base_rest_tool.request_with_retry")
+def test_a_funder_called_exactly_that_is_named_wherever_it_ranks(first, everything):
+    """NIH is number 95 of the 127 answers to "NIH"."""
+    others = [{"id": str(n), "name": f"Other {n}", "alt-names": []} for n in range(94)]
+    first.return_value = _response(others[:20], 127)
+    everything.return_value = _response(others + [NIH], 127)
+    result = CrossrefRESTTool(_config("Crossref_list_funders")).run({"query": "nih"})
+    assert first.call_args.kwargs["params"]["rows"] == 20
+    assert [f["id"] for f in result["metadata"]["exact_name_matches"]] == ["100000002"]
+    assert len(result["data"]) == 20

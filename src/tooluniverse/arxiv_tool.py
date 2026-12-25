@@ -7,15 +7,9 @@ import xml.etree.ElementTree as ET
 from datetime import date
 from .base_tool import BaseTool
 from .extras import install_hint
+from .lazy_markitdown import MARKITDOWN_AVAILABLE, MarkItDown
 from .tool_registry import register_tool
 from .http_utils import request_with_retry
-
-try:
-    from markitdown import MarkItDown
-
-    MARKITDOWN_AVAILABLE = True
-except ImportError:
-    MARKITDOWN_AVAILABLE = False
 
 
 @register_tool("ArXivTool")

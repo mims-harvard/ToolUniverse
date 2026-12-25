@@ -87,10 +87,20 @@ class PepCalcTool(BaseTool):
         data["isoelectricPoint"] = pi_value
         data["extinctionCoefficient"] = ext_value
 
+        # Null because the request failed, not because there is no value.
+        missing = {
+            field: answer.get("error")
+            for field, answer in (
+                ("isoelectricPoint", iso_data),
+                ("extinctionCoefficient", ext),
+            )
+            if answer.get("status") != "success"
+        }
         return {
             "status": "success",
             "data": data,
             "metadata": {
+                **({"not_answered": missing} if missing else {}),
                 "source": "Pep-Calc.com",
                 "endpoint": f"{self.BASE_URL}/peptide",
                 "N_term": n_term,
