@@ -100,7 +100,8 @@ class BulkTable:
     would otherwise read as a table in which nothing is found. ``keys`` gives
     the columns to search: a name and how to make the value from a row.
     ``indexed`` are those worth an index: compared for equality, or short ones
-    that are read without the others. ``version`` changes when ``keys`` or ``indexed`` does.
+    that are read without the others. ``version`` changes when ``keys`` or
+    ``indexed`` does.
     """
 
     def __init__(
