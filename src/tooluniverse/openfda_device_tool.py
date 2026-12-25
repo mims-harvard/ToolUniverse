@@ -13,16 +13,18 @@ generic name, recall classification and root cause, patient problem
 codes, regulatory clearance numbers) from the drug-adverse-event tools,
 not a parameter variation of them.
 
-A bare `search=<term>` full-text query was verified to discriminate
-correctly (a nonsense term returns a clean 404 "no matches", not an
-inflated count) before building this, given this exact codebase's own
-git history documents prior openFDA quoting/exactness bugs.
+openFDA joins the words of an unquoted search with OR, and applies a field
+prefix to the first word only: `device.generic_name:insulin pump` is
+"insulin in the generic name, OR pump anywhere in the report" -- 6.9 million
+MAUDE reports. Every query here is therefore built by `_words_query`, which
+requires all the words and binds them to the fields being searched.
 
 API: https://api.fda.gov/device
 No authentication required (optional api_key raises the rate limit).
 """
 
-from typing import Any, Dict, List
+import re
+from typing import Any, Dict, List, Optional
 
 import requests
 
@@ -42,6 +44,74 @@ PMA_URL = "https://api.fda.gov/device/pma.json"
 # capped and the cut is disclosed per row.
 NARRATIVES_PER_REPORT = 10
 NARRATIVE_CHARACTERS = 4000
+
+# The affected lots of one recall can run to hundreds of kilobytes.
+CODE_INFO_CHARACTERS = 4000
+
+# openFDA refuses a larger `skip`.
+MAX_OFFSET = 25000
+
+# A caller who writes openFDA's own query syntax gets it passed through. In an
+# all-capitals device name AND is only a word.
+_FIELD_SYNTAX = re.compile(r"\b[a-z_]+(?:\.[a-z0-9_]+)*:\S")
+_OPERATOR = re.compile(r"\b(?:AND|OR|NOT)\b")
+_TERM = re.compile(r"""\"[^"]*\w[^"]*\"|\w+\*|\w+(?:[-./&']\w+)*""")
+
+
+def _is_query_syntax(text: str) -> bool:
+    return bool(
+        _FIELD_SYNTAX.search(text) or (_OPERATOR.search(text) and not text.isupper())
+    )
+
+
+def _term(word: str) -> str:
+    """One search term; punctuation inside a word needs quotes to stay one."""
+    if word.startswith('"') or word.endswith("*"):
+        return word
+    if word.isalnum() and word not in ("AND", "OR", "NOT", "TO"):
+        return word
+    return f'"{word}"'
+
+
+def _words_query(text: str, fields: List[str], singular: bool = False) -> Optional[str]:
+    """A query needing every word of `text` in one of `fields` (any, if none).
+
+    `singular` also accepts each plural word without its final s, since
+    openFDA does not stem: "infusion pumps" is not "PUMP, INFUSION".
+    Returns None when `text` holds no word at all.
+    """
+    if _FIELD_SYNTAX.search(text):
+        return text
+    if _is_query_syntax(text):
+        words = text
+    else:
+        terms = []
+        for word in _TERM.findall(text):
+            term = _term(word)
+            if singular and _is_plural(word):
+                term = f"({term} OR {_term(word[:-1])})"
+            terms.append(term)
+        if not terms:
+            return None
+        words = " AND ".join(terms)
+    if not fields:
+        return words
+    return " OR ".join(f"{field}:({words})" for field in fields)
+
+
+def _is_plural(word: str) -> bool:
+    return len(word) > 3 and bool(re.search(r"[^siu]s$", word.lower()))
+
+
+def _code_info(text: Optional[str], limit: int) -> Dict[str, Any]:
+    """The affected units, cut at `limit` characters (0 = whole) and saying so."""
+    length = len(text or "")
+    cut = bool(limit) and length > limit
+    return {
+        "code_info": text[:limit] if cut else text,
+        "code_info_length": length,
+        "code_info_truncated": cut,
+    }
 
 
 def _openfda_ids(record: Dict[str, Any]) -> Dict[str, Any]:
@@ -91,6 +161,10 @@ def _mdr_texts(record: Dict[str, Any]) -> tuple:
     return kept, len(rows), len(rows) > NARRATIVES_PER_REPORT
 
 
+class _NoSearchWords(Exception):
+    """The search text holds no letter or digit."""
+
+
 @register_tool("OpenFDADeviceTool")
 class OpenFDADeviceTool(BaseTool):
     """
@@ -131,6 +205,11 @@ class OpenFDADeviceTool(BaseTool):
                 "status": "error",
                 "error": f"Unknown operation: {self.operation}",
             }
+        except _NoSearchWords as e:
+            return {
+                "status": "error",
+                "error": f"'{e}' contains no word to search for.",
+            }
         except requests.exceptions.Timeout:
             return {
                 "status": "error",
@@ -149,6 +228,88 @@ class OpenFDADeviceTool(BaseTool):
         except Exception as e:
             return {"status": "error", "error": f"Error querying openFDA: {str(e)}"}
 
+    def _fetch(
+        self,
+        url: str,
+        text: str,
+        fields: List[str],
+        arguments: Dict[str, Any],
+        date_field: Optional[str],
+        what: str,
+    ) -> tuple:
+        """`(records, paging metadata)` for a device-name or free-text search.
+
+        openFDA answers a search without matches with 404 NOT_FOUND. That is
+        an answer ("no recalls"), so it comes back as an empty list with a
+        note; any other 404 is raised.
+        """
+        limit = arguments.get("limit")
+        if not isinstance(limit, int) or limit <= 0:
+            limit = 20
+        limit = min(limit, 100)
+        offset = arguments.get("offset")
+        if not isinstance(offset, int) or offset < 0:
+            offset = 0
+        offset = min(offset, MAX_OFFSET)
+
+        search = _words_query(text, fields)
+        if search is None:
+            raise _NoSearchWords(text)
+        payload = self._get(url, search, limit, offset, arguments, date_field)
+        plural = _words_query(text, fields, singular=True)
+        if payload is None and plural != search:
+            found = self._get(url, plural, limit, offset, arguments, date_field)
+            if found is not None:
+                payload, search = found, plural
+
+        results = (payload or {}).get("results") or []
+        total = ((payload or {}).get("meta") or {}).get("results", {}).get("total")
+        if payload is None:
+            total = 0
+        page: Dict[str, Any] = {
+            "search": search,
+            "total_matching": total,
+            "returned": len(results),
+            "offset": offset,
+            "has_more": isinstance(total, int) and offset + len(results) < total,
+        }
+        if payload is None:
+            page["no_match_note"] = (
+                f"openFDA has no {what} matching all the words of '{text}'"
+                + (f" at offset {offset}" if offset else "")
+                + ". Try fewer or more general words; device names there are "
+                "often singular and inverted ('Pump, Infusion')."
+            )
+        elif page["has_more"]:
+            page["next_offset"] = offset + len(results)
+        return results, page
+
+    def _get(
+        self,
+        url: str,
+        search: str,
+        limit: int,
+        offset: int,
+        arguments: Dict[str, Any],
+        date_field: Optional[str],
+    ) -> Optional[Dict[str, Any]]:
+        """One openFDA page, or None when nothing matches."""
+        params: Dict[str, Any] = {"search": search, "limit": limit}
+        if offset:
+            params["skip"] = offset
+        if arguments.get("newest_first") and date_field:
+            params["sort"] = f"{date_field}:desc"
+        response = requests.get(url, params=params, timeout=self.timeout)
+        if response.status_code == 404:
+            try:
+                code = (response.json().get("error") or {}).get("code")
+            except (ValueError, AttributeError):
+                code = None
+            if code == "NOT_FOUND":
+                return None
+        response.raise_for_status()
+        return response.json()
+
     def _search_recalls(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Search medical device recalls by device name or free text."""
         query = (arguments.get("query") or "").strip()
@@ -159,22 +320,13 @@ class OpenFDADeviceTool(BaseTool):
                 "recalling firm name.",
             }
 
-        limit = arguments.get("limit")
-        if not isinstance(limit, int) or limit <= 0:
-            limit = 20
-        limit = min(limit, 100)
-
-        response = requests.get(
-            RECALL_URL, params={"search": query, "limit": limit}, timeout=self.timeout
+        results, page = self._fetch(
+            RECALL_URL, query, [], arguments, "event_date_initiated", "device recalls"
         )
-        if response.status_code == 404:
-            return {
-                "status": "error",
-                "error": f"No device recalls matching '{query}'.",
-            }
-        response.raise_for_status()
-        payload = response.json()
-        results = payload.get("results") or []
+
+        code_limit = arguments.get("code_info_characters")
+        if not isinstance(code_limit, int) or code_limit < 0:
+            code_limit = CODE_INFO_CHARACTERS
 
         rows = [
             {
@@ -189,7 +341,7 @@ class OpenFDADeviceTool(BaseTool):
                 # the reason and not the models and serial numbers cannot be
                 # acted on -- "MODEL H170 SERIAL 364359 364362 ..." was in the
                 # same record.
-                "code_info": r.get("code_info"),
+                **_code_info(r.get("code_info"), code_limit),
                 "product_quantity": r.get("product_quantity"),
                 "distribution_pattern": r.get("distribution_pattern"),
                 # The dates that say whether this is live. `recall_status`
@@ -222,10 +374,7 @@ class OpenFDADeviceTool(BaseTool):
             "data": rows,
             "metadata": {
                 "query": query,
-                "total_matching": (payload.get("meta") or {})
-                .get("results", {})
-                .get("total"),
-                "returned": len(rows),
+                **page,
                 "source": "openFDA device/recall",
             },
         }
@@ -236,32 +385,17 @@ class OpenFDADeviceTool(BaseTool):
         if not device_name:
             return {
                 "status": "error",
-                "error": "device_name is required, e.g. 'pacemaker' or "
-                "'insulin pump'.",
+                "error": "device_name is required, e.g. 'pacemaker' or 'insulin pump'.",
             }
 
-        limit = arguments.get("limit")
-        if not isinstance(limit, int) or limit <= 0:
-            limit = 20
-        limit = min(limit, 100)
-
-        response = requests.get(
+        results, page = self._fetch(
             EVENT_URL,
-            params={
-                "search": f"device.generic_name:{device_name}",
-                "limit": limit,
-            },
-            timeout=self.timeout,
+            device_name,
+            ["device.generic_name", "device.brand_name"],
+            arguments,
+            "date_received",
+            "MAUDE adverse event reports",
         )
-        if response.status_code == 404:
-            return {
-                "status": "error",
-                "error": f"No MAUDE adverse event reports for device "
-                f"'{device_name}'.",
-            }
-        response.raise_for_status()
-        payload = response.json()
-        results = payload.get("results") or []
 
         rows: List[Dict[str, Any]] = []
         for r in results:
@@ -373,16 +507,12 @@ class OpenFDADeviceTool(BaseTool):
                     # and an injury.
                     "patients": [
                         {
-                            "patient_sequence_number": p.get(
-                                "patient_sequence_number"
-                            ),
+                            "patient_sequence_number": p.get("patient_sequence_number"),
                             "patient_age": p.get("patient_age"),
                             "patient_sex": p.get("patient_sex"),
                             "patient_weight": p.get("patient_weight"),
                             "patient_problems": p.get("patient_problems") or [],
-                            "sequence_number_outcome": p.get(
-                                "sequence_number_outcome"
-                            )
+                            "sequence_number_outcome": p.get("sequence_number_outcome")
                             or [],
                             "sequence_number_treatment": p.get(
                                 "sequence_number_treatment"
@@ -400,10 +530,7 @@ class OpenFDADeviceTool(BaseTool):
             "data": rows,
             "metadata": {
                 "device_name": device_name,
-                "total_matching": (payload.get("meta") or {})
-                .get("results", {})
-                .get("total"),
-                "returned": len(rows),
+                **page,
                 "source": "openFDA device/event (MAUDE)",
             },
         }
@@ -414,26 +541,12 @@ class OpenFDADeviceTool(BaseTool):
         if not query:
             return {
                 "status": "error",
-                "error": "query is required, e.g. 'pacemaker' or a "
-                "company name.",
+                "error": "query is required, e.g. 'pacemaker' or a company name.",
             }
 
-        limit = arguments.get("limit")
-        if not isinstance(limit, int) or limit <= 0:
-            limit = 20
-        limit = min(limit, 100)
-
-        response = requests.get(
-            UDI_URL, params={"search": query, "limit": limit}, timeout=self.timeout
+        results, page = self._fetch(
+            UDI_URL, query, [], arguments, "publish_date", "UDI records"
         )
-        if response.status_code == 404:
-            return {
-                "status": "error",
-                "error": f"No UDI records matching '{query}'.",
-            }
-        response.raise_for_status()
-        payload = response.json()
-        results = payload.get("results") or []
 
         rows = []
         for r in results:
@@ -556,10 +669,7 @@ class OpenFDADeviceTool(BaseTool):
             "data": rows,
             "metadata": {
                 "query": query,
-                "total_matching": (payload.get("meta") or {})
-                .get("results", {})
-                .get("total"),
-                "returned": len(rows),
+                **page,
                 "source": "openFDA device/udi",
             },
         }
@@ -573,25 +683,14 @@ class OpenFDADeviceTool(BaseTool):
                 "error": "device_name is required, e.g. 'pacemaker'.",
             }
 
-        limit = arguments.get("limit")
-        if not isinstance(limit, int) or limit <= 0:
-            limit = 20
-        limit = min(limit, 100)
-
-        response = requests.get(
+        results, page = self._fetch(
             CLASSIFICATION_URL,
-            params={"search": f"device_name:{device_name}", "limit": limit},
-            timeout=self.timeout,
+            device_name,
+            ["device_name"],
+            arguments,
+            None,
+            "device classifications",
         )
-        if response.status_code == 404:
-            return {
-                "status": "error",
-                "error": f"No device classification found for "
-                f"'{device_name}'.",
-            }
-        response.raise_for_status()
-        payload = response.json()
-        results = payload.get("results") or []
 
         rows = [
             {
@@ -599,9 +698,7 @@ class OpenFDADeviceTool(BaseTool):
                 "product_code": r.get("product_code"),
                 "device_class": r.get("device_class"),
                 "review_panel": r.get("review_panel"),
-                "medical_specialty_description": r.get(
-                    "medical_specialty_description"
-                ),
+                "medical_specialty_description": r.get("medical_specialty_description"),
                 "regulation_number": r.get("regulation_number"),
                 "third_party_flag": r.get("third_party_flag"),
                 # What the classification actually says about the device, as
@@ -613,9 +710,7 @@ class OpenFDADeviceTool(BaseTool):
                 "life_sustain_support_flag": r.get("life_sustain_support_flag"),
                 "gmp_exempt_flag": r.get("gmp_exempt_flag"),
                 "submission_type_id": r.get("submission_type_id"),
-                "summary_malfunction_reporting": r.get(
-                    "summary_malfunction_reporting"
-                ),
+                "summary_malfunction_reporting": r.get("summary_malfunction_reporting"),
                 "unclassified_reason": r.get("unclassified_reason"),
                 "medical_specialty": r.get("medical_specialty"),
                 "device_id": r.get("device_id"),
@@ -632,10 +727,7 @@ class OpenFDADeviceTool(BaseTool):
             "data": rows,
             "metadata": {
                 "device_name": device_name,
-                "total_matching": (payload.get("meta") or {})
-                .get("results", {})
-                .get("total"),
-                "returned": len(rows),
+                **page,
                 "note": "device_class: 1 = general controls, 2 = special "
                 "controls, 3 = premarket approval.",
                 "source": "openFDA device/classification",
@@ -651,24 +743,14 @@ class OpenFDADeviceTool(BaseTool):
                 "error": "device_name is required, e.g. 'pacemaker'.",
             }
 
-        limit = arguments.get("limit")
-        if not isinstance(limit, int) or limit <= 0:
-            limit = 20
-        limit = min(limit, 100)
-
-        response = requests.get(
+        results, page = self._fetch(
             K510_URL,
-            params={"search": f"device_name:{device_name}", "limit": limit},
-            timeout=self.timeout,
+            device_name,
+            ["device_name"],
+            arguments,
+            "decision_date",
+            "510(k) clearances",
         )
-        if response.status_code == 404:
-            return {
-                "status": "error",
-                "error": f"No 510(k) clearances found for '{device_name}'.",
-            }
-        response.raise_for_status()
-        payload = response.json()
-        results = payload.get("results") or []
 
         rows = [
             {
@@ -712,10 +794,7 @@ class OpenFDADeviceTool(BaseTool):
             "data": rows,
             "metadata": {
                 "device_name": device_name,
-                "total_matching": (payload.get("meta") or {})
-                .get("results", {})
-                .get("total"),
-                "returned": len(rows),
+                **page,
                 "source": "openFDA device/510k",
             },
         }
@@ -729,24 +808,14 @@ class OpenFDADeviceTool(BaseTool):
                 "error": "device_name is required, e.g. 'defibrillator'.",
             }
 
-        limit = arguments.get("limit")
-        if not isinstance(limit, int) or limit <= 0:
-            limit = 20
-        limit = min(limit, 100)
-
-        response = requests.get(
+        results, page = self._fetch(
             PMA_URL,
-            params={"search": f"trade_name:{device_name}", "limit": limit},
-            timeout=self.timeout,
+            device_name,
+            ["trade_name", "generic_name"],
+            arguments,
+            "decision_date",
+            "PMA records",
         )
-        if response.status_code == 404:
-            return {
-                "status": "error",
-                "error": f"No PMA applications found for '{device_name}'.",
-            }
-        response.raise_for_status()
-        payload = response.json()
-        results = payload.get("results") or []
 
         rows = [
             {
@@ -790,10 +859,7 @@ class OpenFDADeviceTool(BaseTool):
             "data": rows,
             "metadata": {
                 "device_name": device_name,
-                "total_matching": (payload.get("meta") or {})
-                .get("results", {})
-                .get("total"),
-                "returned": len(rows),
+                **page,
                 "note": "ao_statement summarizes the specific approval "
                 "order/change, not the whole device history.",
                 "source": "openFDA device/pma",
