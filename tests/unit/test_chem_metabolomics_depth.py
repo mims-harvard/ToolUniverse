@@ -331,7 +331,11 @@ class TestSwissLipidsChildren(unittest.TestCase):
             r = MagicMock()
             r.status_code = 500
             r.text = "err"
-            get.return_value = r
+            # The service still answers for an entry that exists.
+            known = MagicMock()
+            known.status_code = 200
+            known.json.return_value = {"entity_id": "SLM:000000510"}
+            get.side_effect = [r, known]
             result = tool.run({"entity_id": "SLM:999999999"})
         self.assertEqual(result["status"], "error")
         self.assertNotIn("HTTP 500", result["error"])

@@ -9,6 +9,8 @@ proteins, and mass spectrometry data.
 API Documentation: https://lipidmaps.org/resources/rest
 """
 
+import csv
+import io
 from typing import Dict, Any
 from urllib.parse import quote
 
@@ -19,6 +21,24 @@ from .tool_registry import register_tool
 
 # Base URL for LIPID MAPS REST API
 LIPIDMAPS_BASE_URL = "https://www.lipidmaps.org/rest"
+
+LIPIDMAPS_NAME_SEARCH_URL = "https://lipidmaps.org/data/structure/LMSDSearch.php"
+
+# Columns of its table -> the field names the REST records use.
+_NAME_COLUMNS = {
+    "LM_ID": "lm_id",
+    "COMMON_NAME": "name",
+    "SYSTEMATIC_NAME": "sys_name",
+    "FORMULA": "formula",
+    "MASS": "exactmass",
+    "CATEGORY": "core",
+    "MAIN_CLASS": "main_class",
+    "SUB_CLASS": "sub_class",
+    "ABBREV": "abbrev",
+}
+
+# A short name ("PC") is part of thousands of lipid names.
+MAX_NAME_MATCHES = 100
 
 # LIPID MAPS sits behind Cloudflare and 403s the default python-requests UA
 # with a "Just a moment..." challenge page. A normal browser UA passes through
@@ -332,6 +352,13 @@ class LipidMapsTool(BaseTool):
             metadata["resolved_via"] = resolved_via
         if (
             result.get("status") == "success"
+            and not result.get("data")
+            and self.input_item == "abbrev"
+            and input_item == "abbrev"
+        ):
+            return self._search_names(input_value, output_item)
+        if (
+            result.get("status") == "success"
             and output_item == "all"
             and effective_item == "lm_id"
             and result.get("data")
@@ -353,6 +380,75 @@ class LipidMapsTool(BaseTool):
                 }
             metadata["exact_identifier_verified"] = True
         return result
+
+    def _search_names(self, name: str, output_item: str) -> Dict[str, Any]:
+        """Find lipids whose names contain the text, for input that is not an
+        abbreviation ("cholesterol"). The REST API has no name lookup; the
+        LMSD text search offers its result as a table."""
+        response = requests.get(
+            LIPIDMAPS_NAME_SEARCH_URL,
+            params={
+                "Mode": "ProcessTextSearch",
+                "OutputMode": "File",
+                "OutputType": "TSV",
+                "Name": name,
+            },
+            timeout=self.timeout,
+            headers=_REQUEST_HEADERS,
+        )
+        response.raise_for_status()
+        table = csv.DictReader(
+            io.StringIO(response.text.strip()), delimiter="\t", quoting=csv.QUOTE_NONE
+        )
+        rows = list(table)
+        records = [
+            {
+                field: None if row.get(column) in (None, "", "-") else row[column]
+                for column, field in _NAME_COLUMNS.items()
+            }
+            for row in rows
+            if (row.get("LM_ID") or "").startswith("LM")
+        ]
+        if "LM_ID" not in (table.fieldnames or []):
+            return {
+                "status": "error",
+                "error": "LIPID MAPS answered the name search with something other "
+                f"than its result table (starts: {response.text[:100]!r})",
+            }
+        wanted = name.lower()
+        records.sort(key=lambda r: (r["name"] or "").lower() != wanted)
+        total = len(records)
+        metadata: Dict[str, Any] = {
+            "input_item": "name",
+            "input_value": name,
+            "output_item": output_item,
+            "total_results": total,
+            "returned": min(total, MAX_NAME_MATCHES),
+            "result_set_complete": total <= MAX_NAME_MATCHES,
+            "field_scope_complete": False,
+        }
+        if not records:
+            return {
+                "status": "success",
+                "data": [],
+                "message": f"No LIPID MAPS abbreviation or name matches '{name}'",
+                "metadata": metadata,
+            }
+        metadata["note"] = (
+            f"'{name}' is no LIPID MAPS abbreviation; these are lipids whose name "
+            "contains it. LipidMaps_get_compound_by_id gives the full record of an "
+            "lm_id."
+        )
+        if total > MAX_NAME_MATCHES:
+            metadata["note"] += (
+                f" Only {MAX_NAME_MATCHES} of {total} are shown; use a longer name "
+                "to narrow the search."
+            )
+        return {
+            "status": "success",
+            "data": records[:MAX_NAME_MATCHES],
+            "metadata": metadata,
+        }
 
     def _query_gene(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Query lipid-related gene information from LMPD."""

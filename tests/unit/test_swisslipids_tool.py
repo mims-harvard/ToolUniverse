@@ -135,7 +135,11 @@ class TestGetLipid(unittest.TestCase):
         # malformed ids -> translate to an actionable not-found, not "HTTP 500".
         tool = _make_tool("get_lipid")
         with patch("tooluniverse.swisslipids_tool.requests.get") as get:
-            get.return_value = _resp(500, {})
+            # The same endpoint still answers for an entry that exists.
+            get.side_effect = [
+                _resp(500, {}),
+                _resp(200, {"entity_id": "SLM:000000510"}),
+            ]
             result = tool.run({"entity_id": "SLM:999999999"})
         self.assertEqual(result["status"], "error")
         self.assertIn("No SwissLipids entry", result["error"])
