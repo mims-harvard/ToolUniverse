@@ -209,7 +209,7 @@
   "CancerPPD2_search_peptides": "f1378f21e4ce9788f44d37b48fdd9068",
   "CancerPrognosis_get_gene_expression": "78874a500979090f948f650337bee0a2",
   "CancerPrognosis_get_study_summary": "4afe89951b0a4f1da56331db2af43b40",
-  "CancerPrognosis_get_survival_data": "b0961762ab0066d79308e2fda9db7fe3",
+  "CancerPrognosis_get_survival_data": "432bfcaf7e10c99daef73adf6b3869db",
   "CancerPrognosis_search_studies": "870b9ff4a51b2c475f08cb1b105654a3",
   "CancerVar_classify_variant": "8d43a6704b91ff71eeee56ac2366e334",
   "Carbon_A_get_benchmark_genome": "aecfd90cfd3ca8cf494bf6a4f013e5fc",

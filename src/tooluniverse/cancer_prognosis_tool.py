@@ -132,8 +132,75 @@ _CANCER_NAME_ALIASES: Dict[str, str] = {
     "LYMPHOMA": "DLBC",
     "B-CELL LYMPHOMA": "DLBC",
     "B CELL LYMPHOMA": "DLBC",
-    "FOLLICULAR LYMPHOMA": "DLBC",  # no FL-specific TCGA study; DLBC is closest proxy
 }
+
+# Names that are wider than the cohort they lead to, or that share a cohort.
+_COHORT_NOTES: Dict[str, str] = {
+    "luad_tcga": (
+        "This cohort holds lung adenocarcinoma only. Squamous cell carcinoma is in "
+        "'LUSC'; small-cell lung cancer is not in TCGA."
+    ),
+    "kirc_tcga": (
+        "This cohort holds clear-cell carcinoma only. Papillary is in 'KIRP', "
+        "chromophobe in 'KICH'."
+    ),
+    "coadread_tcga": (
+        "This cohort holds colon and rectal tumours together; filter by site "
+        "before calling a result colon-only or rectum-only."
+    ),
+    "lgg_tcga": (
+        "This cohort holds lower-grade glioma only. Glioblastoma is in 'GBM'."
+    ),
+    "dlbc_tcga": (
+        "This cohort holds diffuse large B-cell lymphoma only (48 cases); TCGA has "
+        "no other lymphoma."
+    ),
+    "skcm_tcga": "This cohort holds cutaneous melanoma, mostly metastases.",
+}
+_WIDER_NAMES = {
+    "LUNG",
+    "LUNG CANCER",
+    "NSCLC",
+    "KIDNEY",
+    "RENAL CELL CARCINOMA",
+    "RCC",
+    "COAD",
+    "COLON",
+    "COLON CANCER",
+    "READ",
+    "RECTAL",
+    "GLIOMA",
+    "LYMPHOMA",
+    "B-CELL LYMPHOMA",
+    "B CELL LYMPHOMA",
+    "LARGE CELL LYMPHOMA",
+    "MELANOMA",
+}
+
+
+def _cohort_note(asked: Any, study_id: str) -> Optional[str]:
+    """What the cohort leaves out, when the name asked for says more."""
+    if str(asked).strip().upper() in _WIDER_NAMES:
+        return _COHORT_NOTES.get(study_id)
+    return None
+
+
+class _CBioPortalError(Exception):
+    """cBioPortal gave no answer; this is not 'no such study'."""
+
+
+def _number(value: Any) -> Optional[float]:
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _no_answer(reason: str) -> str:
+    return (
+        "cBioPortal did not answer after 3 attempts ({}). This says nothing about "
+        "whether the study, gene or data exist; try again later."
+    ).format(reason)
 
 
 @register_tool("CancerPrognosisTool")
@@ -194,6 +261,8 @@ class CancerPrognosisTool(BaseTool):
 
         try:
             return handler(arguments)
+        except _CBioPortalError as e:
+            return {"status": "error", "error": str(e)}
         except requests.exceptions.Timeout:
             return {"status": "error", "error": "cBioPortal API request timed out"}
         except requests.exceptions.ConnectionError:
@@ -218,8 +287,9 @@ class CancerPrognosisTool(BaseTool):
 
     def _api_get(self, path, params=None, timeout=30):
         # type: (str, Optional[Dict], int) -> Optional[Any]
-        """GET request to cBioPortal API with retry."""
+        """GET request to cBioPortal API with retry; None means it has no record."""
         url = "{}{}".format(CBIOPORTAL_BASE, path)
+        reason = ""
         for attempt in range(3):
             try:
                 r = self.session.get(url, params=params, timeout=timeout)
@@ -227,16 +297,18 @@ class CancerPrognosisTool(BaseTool):
                     return r.json()
                 if r.status_code == 404:
                     return None
-            except requests.exceptions.RequestException:
-                pass
+                reason = "HTTP {}".format(r.status_code)
+            except requests.exceptions.RequestException as e:
+                reason = str(e) or type(e).__name__
             if attempt < 2:
                 time.sleep(2**attempt)
-        return None
+        raise _CBioPortalError(_no_answer(reason))
 
     def _api_post(self, path, json_data, params=None, timeout=60):
         # type: (str, Any, Optional[Dict], int) -> Optional[Any]
-        """POST request to cBioPortal API with retry."""
+        """POST request to cBioPortal API with retry; None means it has no record."""
         url = "{}{}".format(CBIOPORTAL_BASE, path)
+        reason = ""
         for attempt in range(3):
             try:
                 r = self.session.post(
@@ -244,11 +316,14 @@ class CancerPrognosisTool(BaseTool):
                 )
                 if r.status_code == 200:
                     return r.json()
-            except requests.exceptions.RequestException:
-                pass
+                if r.status_code == 404:
+                    return None
+                reason = "HTTP {}".format(r.status_code)
+            except requests.exceptions.RequestException as e:
+                reason = str(e) or type(e).__name__
             if attempt < 2:
                 time.sleep(2**attempt)
-        return None
+        raise _CBioPortalError(_no_answer(reason))
 
     def _api_get_all_pages(self, path, params=None, page_size=10000, timeout=60):
         # type: (str, Optional[Dict], int, int) -> Optional[Tuple[List[Any], int]]
@@ -323,6 +398,19 @@ class CancerPrognosisTool(BaseTool):
                         p.get("molecularAlterationType"),
                         p.get("description"),
                     )
+        # Newer studies name the profile by its unit, e.g. *_mrna_seq_tpm.
+        for p in profiles:
+            if (
+                p.get("molecularAlterationType") == "MRNA_EXPRESSION"
+                and p.get("datatype") == "CONTINUOUS"
+            ):
+                return (
+                    p.get("molecularProfileId", ""),
+                    p.get("name", ""),
+                    p.get("datatype"),
+                    p.get("molecularAlterationType"),
+                    p.get("description"),
+                )
         return None
 
     def _get_gene_entrez_id(self, symbol):
@@ -352,6 +440,7 @@ class CancerPrognosisTool(BaseTool):
             "limit",
             "max_patients",
             "patient_offset",
+            "endpoint",
             "operation",
         }
         _unknown_survival = [k for k in arguments if k not in _known_survival_params]
@@ -421,6 +510,22 @@ class CancerPrognosisTool(BaseTool):
         dfs_months = {}  # type: Dict[str, float]
         dfs_status = {}  # type: Dict[str, str]
         patient_ages = {}  # type: Dict[str, str]
+        by_attribute = {}  # type: Dict[str, Dict[str, str]]
+        for rec in data:
+            by_attribute.setdefault(rec.get("clinicalAttributeId") or "", {})[
+                rec.get("patientId", "")
+            ] = rec.get("value", "")
+        endpoints = {
+            name[: -len("_MONTHS")]: sum(
+                1
+                for pid, value in months.items()
+                if pid in by_attribute[name[: -len("_MONTHS")] + "_STATUS"]
+                and _number(value) is not None
+            )
+            for name, months in by_attribute.items()
+            if name.endswith("_MONTHS")
+            and name[: -len("_MONTHS")] + "_STATUS" in by_attribute
+        }
 
         survival_attrs = {"OS_MONTHS", "OS_STATUS", "DFS_MONTHS", "DFS_STATUS", "AGE"}
         for rec in data:
@@ -550,6 +655,54 @@ class CancerPrognosisTool(BaseTool):
             },
         }
 
+        result["data"]["patients_by_endpoint"] = dict(sorted(endpoints.items()))
+        note = _cohort_note(cancer, study_id)
+        if note:
+            result["data"]["cohort_note"] = note
+        # PFS and the others are sent when asked for, or when the study has
+        # neither OS nor DFS: 0 patients would read as "no survival data".
+        wanted = arguments.get("endpoint")
+        if wanted:
+            chosen = [str(wanted).strip().upper()]
+            if chosen[0] not in endpoints:
+                return {
+                    "status": "error",
+                    "error": "Study '{}' has no {} data. It has: {}.".format(
+                        study_id, chosen[0], ", ".join(sorted(endpoints)) or "none"
+                    ),
+                }
+        elif not os_patients and not dfs_patients:
+            chosen = sorted(endpoints)
+        else:
+            chosen = []
+        chosen = [e for e in chosen if e not in ("OS", "DFS")]
+        if chosen:
+            other = {}
+            for endpoint in chosen:
+                months = by_attribute[endpoint + "_MONTHS"]
+                status = by_attribute[endpoint + "_STATUS"]
+                rows = [
+                    {
+                        "patient_id": pid,
+                        "months": _number(months[pid]),
+                        "status": status[pid],
+                        "event": 1 if status[pid].startswith("1:") else 0,
+                    }
+                    for pid in sorted(months)
+                    if pid in status and _number(months[pid]) is not None
+                ]
+                page = rows[patient_offset : patient_offset + max_patients]
+                end = patient_offset + len(page)
+                other[endpoint] = {
+                    "total_patients": len(rows),
+                    "n_patients": len(page),
+                    "n_events": sum(r["event"] for r in page),
+                    "patients": page,
+                    "has_more": end < len(rows),
+                    "next_patient_offset": end if end < len(rows) else None,
+                }
+            result["data"]["other_endpoints"] = other
+
         return result
 
     def _get_gene_expression(self, arguments):
@@ -609,9 +762,13 @@ class CancerPrognosisTool(BaseTool):
                     " available studies and confirm they include an mRNA expression profile."
                 ).format(cancer, study_id, ", ".join(tcga_types), cancer.lower()),
             }
-        profile_id, profile_name, profile_datatype, profile_type, profile_description = (
-            profile_result
-        )
+        (
+            profile_id,
+            profile_name,
+            profile_datatype,
+            profile_type,
+            profile_description,
+        ) = profile_result
 
         entrez_id = self._get_gene_entrez_id(gene)
         if not entrez_id:
@@ -622,19 +779,18 @@ class CancerPrognosisTool(BaseTool):
 
         # Get samples
         # Feature-44A-02: max_samples is the desired *output* count, not the fetch limit.
-        # Not every sample has expression data for every gene (especially low-expressed genes
-        # or genes absent from array studies). Fetch up to 5x more samples than requested
-        # so we have enough raw data to fill the requested output size.
+        # Every sample of the study is read, whatever max_samples is: the summary
+        # and the count describe the cohort (500 of TCGA-BRCA's 1108 samples were
+        # read before, so both changed with max_samples).
         # Feature-61A-003: accept max_patients as alias for max_samples (consistent with
         # get_survival_data which uses max_patients as its output-size parameter).
         max_samples = min(
             int(arguments.get("max_samples") or arguments.get("max_patients") or 500),
             2000,
         )
-        fetch_size = min(max(max_samples * 5, 500), 10000)
         samples = self._api_get(
             "/studies/{}/samples".format(study_id),
-            params={"projection": "ID", "pageSize": fetch_size},
+            params={"projection": "ID", "pageSize": 100000},
         )
         if not samples:
             return {
@@ -781,6 +937,9 @@ class CancerPrognosisTool(BaseTool):
 
         # Feature-55A-006: add top-level truncated flag so callers immediately see the dataset
         # is incomplete without parsing the note string.
+        cohort_note = _cohort_note(cancer, study_id)
+        if cohort_note:
+            result_data["cohort_note"] = cohort_note
         response: Dict[str, Any] = {"status": "success", "data": result_data}
         if len(values) > max_samples:
             response["truncated"] = True
@@ -885,8 +1044,7 @@ class CancerPrognosisTool(BaseTool):
                     "description": description[:DESCRIPTION_CHARACTERS],
                     # The cut used to be silent at 200 characters, in the
                     # middle of a sentence.
-                    "description_truncated": len(description)
-                    > DESCRIPTION_CHARACTERS,
+                    "description_truncated": len(description) > DESCRIPTION_CHARACTERS,
                     "description_length": len(description),
                     "cancer_type_id": cancer_type_id,
                     "sample_count": max(
@@ -899,14 +1057,16 @@ class CancerPrognosisTool(BaseTool):
                 }
                 row.update(self._study_fields(s))
                 studies.append(row)
-            if len(studies) >= limit:
-                break
+        total = len(studies)
+        studies = studies[:limit]
 
         return {
             "status": "success",
             "data": {
                 "keyword": keyword,
                 "n_results": len(studies),
+                "total_matches": total,
+                "truncated": total > len(studies),
                 "studies": studies,
             },
         }
@@ -954,9 +1114,7 @@ class CancerPrognosisTool(BaseTool):
                     # studies at all.
                     "datatype": p.get("datatype"),
                     "description": p.get("description"),
-                    "show_profile_in_analysis_tab": p.get(
-                        "showProfileInAnalysisTab"
-                    ),
+                    "show_profile_in_analysis_tab": p.get("showProfileInAnalysisTab"),
                     "patient_level": p.get("patientLevel"),
                 }
             )
@@ -985,9 +1143,7 @@ class CancerPrognosisTool(BaseTool):
                 "study_id": study_id,
                 "name": study_info.get("name"),
                 "description": (study_info.get("description", "") or "")[:500],
-                "description_truncated": len(
-                    study_info.get("description", "") or ""
-                )
+                "description_truncated": len(study_info.get("description", "") or "")
                 > 500,
                 "cancer_type_id": study_info.get("cancerTypeId"),
                 "sample_count": max(
