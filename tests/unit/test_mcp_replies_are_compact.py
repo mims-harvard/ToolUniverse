@@ -136,3 +136,41 @@ def test_find_tools_sends_its_answer_once(server, ask):
             return {tool.name: tool for tool in await client.list_tools()}
 
     assert asyncio.run(listed())["find_tools"].outputSchema is None
+
+
+def test_a_reply_over_the_limit_only_through_spaces_arrives_whole(ask):
+    rows = [{"i": i} for i in range(9000)]
+    answer = {"status": "success", "data": rows}
+    assert len(json.dumps(answer)) > smcp.MAX_RESPONSE_CHARS
+    text = ask("stub", answer).content[0].text
+    assert len(text) <= smcp.MAX_RESPONSE_CHARS
+    assert json.loads(text) == answer
+
+
+def test_methods_replaced_at_run_time_are_still_called(server, monkeypatch):
+    """A hosted service puts its own search, runner and output schemas in these places."""
+
+    async def search(*_args, **_kwargs):
+        return '{"mine": "search"}'
+
+    monkeypatch.setattr(server, "_perform_tool_search", search)
+    checked = []
+
+    def validate(name, arguments):
+        checked.append((name, arguments))
+        return None
+
+    monkeypatch.setattr(server.tooluniverse, "_validate_parameters", validate)
+
+    async def through_client():
+        for tool in server.local_provider._components.values():
+            if hasattr(tool, "output_schema"):
+                monkeypatch.setattr(tool, "output_schema", None)
+        async with Client(server) as client:
+            found = await client.call_tool_mcp("find_tools", {"query": "x"})
+            await client.call_tool_mcp("stub", {"q": "x"})
+            return found
+
+    found = asyncio.run(through_client())
+    assert found.content[0].text == '{"mine": "search"}'
+    assert checked == [("stub", {"q": "x"})]
