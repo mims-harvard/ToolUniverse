@@ -34,7 +34,7 @@ def ENCODE_search_rnaseq_experiments(
     cell_type : str
         Alias for biosample_term_name. Cell type (e.g., 'K562', 'HepG2', 'GM12878').
     tissue : str
-        Alias for biosample_term_name. Tissue type (e.g., 'liver', 'brain', 'heart').
+        Alias for biosample_term_name. Tissue type (e.g., 'liver', 'heart').
     organism : str
         Organism scientific name (e.g., 'Homo sapiens', 'Mus musculus').
     assay_type : str
