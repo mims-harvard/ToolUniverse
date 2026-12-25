@@ -84,7 +84,7 @@ from .credentials import (
     has_credential_context,
     is_credential_name,
 )
-from .credential_instance_cache import CredentialInstanceCache
+from .credential_instance_cache import CredentialInstanceCache, config_version
 
 # Determine the directory where the current file is located
 current_dir = os.path.dirname(os.path.abspath(__file__))
@@ -4517,16 +4517,9 @@ class ToolUniverse:
         scoped_credentials = current_credentials()
         if scoped_credentials is not None and function_name in self.all_tool_dict:
             tool_config = self.all_tool_dict[function_name]
-            config_payload = json.dumps(
-                tool_config,
-                sort_keys=True,
-                separators=(",", ":"),
-                default=repr,
-            ).encode("utf-8")
-            config_version = hashlib.sha256(config_payload).hexdigest()
             return self._credential_instance_cache.get_or_create(
                 tool_name=function_name,
-                config_version=config_version,
+                config_version=config_version(tool_config),
                 credentials=scoped_credentials,
                 factory=lambda: self.init_tool(tool_config, add_to_cache=False),
             )
