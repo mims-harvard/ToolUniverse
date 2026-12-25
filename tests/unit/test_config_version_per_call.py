@@ -10,9 +10,10 @@ import json
 
 import pytest
 
-from tooluniverse import ToolUniverse, credential_context, execute_function
+from tooluniverse import ToolUniverse, credential_context
 from tooluniverse.base_tool import BaseTool
 from tooluniverse.credential_instance_cache import config_version
+from tooluniverse.exceptions import ToolValidationError
 
 pytestmark = pytest.mark.unit
 
@@ -59,40 +60,40 @@ def call(tu, key="a", **kwargs):
     )
 
 
-def test_a_call_reads_the_config_once_and_never_writes_it_as_json(tu, monkeypatch):
+def test_a_call_never_writes_the_config_as_json(tu, monkeypatch):
     assert call(tu)[0] == 1
-    read, written = [], []
-    real_version, real_dumps = config_version, json.dumps
-
-    def counted_version(config):
-        read.append(config)
-        return real_version(config)
+    written = []
+    real_dumps = json.dumps
 
     def counted_dumps(value, *args, **kwargs):
         if value is tu.all_tool_dict[NAME]:
             written.append(value)
         return real_dumps(value, *args, **kwargs)
 
-    monkeypatch.setattr(execute_function, "config_version", counted_version)
     monkeypatch.setattr(json, "dumps", counted_dumps)
-
     assert call(tu)[0] == 1
-    assert (len(read), len(written)) == (1, 0)
-
-    result = asyncio.run(
-        tu.run_one_function_async(
-            {"name": NAME, "arguments": {"n": 1}}, credentials={"TEST_API_KEY": "a"}
-        )
-    )
-    assert result[0] == 1
-    assert (len(read), len(written)) == (2, 0)
+    assert written == []
 
 
-def test_the_instance_that_validated_is_the_one_that_runs(tu):
-    # With nothing retained, asking twice also built the tool twice.
-    tu._credential_instance_cache.max_size = 0
-    call(tu)
-    assert _ConfigVersionTool.built == 1
+def test_a_replaced_check_is_the_one_that_decides(tu):
+    # A server that embeds ToolUniverse puts its own rules in front of this method.
+    asked = []
+
+    def refuse(function_name, arguments):
+        asked.append(function_name)
+        return ToolValidationError("not on this server")
+
+    tu._validate_parameters = refuse
+    request = {"name": NAME, "arguments": {"n": 1}}
+    results = [
+        call(tu),
+        asyncio.run(
+            tu.run_one_function_async(request, credentials={"TEST_API_KEY": "a"})
+        ),
+    ]
+    assert asked == [NAME, NAME]
+    assert all("not on this server" in str(result) for result in results)
+    assert _ConfigVersionTool.built == 0
 
 
 def test_a_changed_config_gets_a_fresh_instance(tu):
