@@ -295,7 +295,7 @@
             "string",
             "null"
           ],
-          "description": "Expression in that cell line, as a string, e.g. '72.3' for TP53 in HeLa."
+          "description": "Expression in that cell line, as a string, e.g. '72.3' for TP53 in HeLa. A cell line without a value is returned as an error, not zero."
         },
         "comparison_summary": {
           "type": [
