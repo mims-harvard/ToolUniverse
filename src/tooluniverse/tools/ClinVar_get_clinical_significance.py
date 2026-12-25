@@ -21,7 +21,7 @@ def ClinVar_get_clinical_significance(
     Parameters
     ----------
     variant_id : str
-        ClinVar variant ID (e.g., '12345', '123456')
+        ClinVar Variation ID (e.g., '13961'), VCV/RCV accession (e.g., 'VCV000013961'...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False

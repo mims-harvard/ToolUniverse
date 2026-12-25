@@ -12,6 +12,7 @@ def PDBe_get_compound_structures(
     comp_id: str,
     limit: Optional[int] = 100,
     offset: Optional[int] = 0,
+    include_occurrences: Optional[bool] = False,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -28,6 +29,8 @@ def PDBe_get_compound_structures(
         Maximum structure-occurrence records to return
     offset : int
         Zero-based structure offset; continue with next_offset
+    include_occurrences : bool
+        Also return each entry's ligand_type and copy counts. This needs PDBe's unpag...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -44,7 +47,12 @@ def PDBe_get_compound_structures(
     # Strip None values so optional parameters don't trigger schema validation errors
     _args = {
         k: v
-        for k, v in {"comp_id": comp_id, "limit": limit, "offset": offset}.items()
+        for k, v in {
+            "comp_id": comp_id,
+            "limit": limit,
+            "offset": offset,
+            "include_occurrences": include_occurrences,
+        }.items()
         if v is not None
     }
     return get_shared_client().run_one_function(
