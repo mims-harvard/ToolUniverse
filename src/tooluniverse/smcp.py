@@ -2286,7 +2286,6 @@ class SMCP(FastMCP):
             from pydantic import Field
 
             from .mcp_schema_adapter import (
-                SignatureParameter,
                 register_schema_passthrough_tool,
                 register_signature_tool,
             )
@@ -2301,7 +2300,8 @@ class SMCP(FastMCP):
             # Create parameter signature for the function
             func_params = []
             param_annotations = {}
-            schema_parameters = {}
+            # Maps every original API param name → safe Python name
+            listed_names: dict[str, str] = {}
             # Maps safe Python name → original API param name (only populated when different)
             _param_name_map: dict[str, str] = {}
             preserve_none = set(required_params)
@@ -2331,8 +2331,7 @@ class SMCP(FastMCP):
 
                     if is_required:
                         # Required parameter with description and schema info
-                        schema_type = python_type
-                        annotated_type = Annotated[schema_type, pydantic_field]
+                        annotated_type = Annotated[python_type, pydantic_field]
                         param_annotations[safe_name] = annotated_type
                         func_params.append(
                             inspect.Parameter(
@@ -2343,12 +2342,12 @@ class SMCP(FastMCP):
                         )
                     else:
                         # Optional parameter with description, schema info and default value
-                        schema_type = (
+                        optional_type = (
                             python_type
                             if self.strict_input_schemas
                             else Union[python_type, type(None)]
                         )
-                        annotated_type = Annotated[schema_type, pydantic_field]
+                        annotated_type = Annotated[optional_type, pydantic_field]
                         param_annotations[safe_name] = annotated_type
                         default = (
                             param_info.get("default")
@@ -2366,12 +2365,7 @@ class SMCP(FastMCP):
                                 annotation=annotated_type,
                             )
                         )
-                    schema_parameters[safe_name] = SignatureParameter(
-                        schema_type,
-                        is_required,
-                        param_description,
-                        extra_kwargs.get("json_schema_extra"),
-                    )
+                    listed_names[param_name] = safe_name
 
             # Add _tooluniverse_stream as an optional parameter for streaming support
             # This parameter is NOT exposed in the MCP schema (it's in kwargs but not in param_annotations)
@@ -2648,7 +2642,9 @@ Returns:
                     self,
                     name=exposed_name,
                     description=description,
-                    parameters=schema_parameters,
+                    schema=parameters,
+                    required=required_params,
+                    names=listed_names,
                     annotations=tool_annotations,
                     fn=dynamic_tool_function,
                 )
