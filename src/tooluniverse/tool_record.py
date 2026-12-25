@@ -25,9 +25,8 @@ _EXCHANGE = threading.RLock()
 _pydantic_serializer: Any = None
 
 
-class _Packed(bytes):
-    """A JSON value as bytes. marshal is several times faster than json here and
-    never leaves this process, so its format changing with Python is no concern.
+class _Packed:
+    """A JSON value in marshal's format, which is several times faster than json here.
 
     It prints and compares as the value, because C code prints, compares and copies
     a dict's storage without asking the record.
@@ -36,7 +35,7 @@ class _Packed(bytes):
     __slots__ = ()
 
     def load(self) -> Any:
-        return marshal.loads(self)
+        raise NotImplementedError
 
     def __repr__(self) -> str:
         return repr(self.load())
@@ -44,7 +43,7 @@ class _Packed(bytes):
     __str__ = __repr__
 
     def __eq__(self, other: Any) -> Any:
-        return self.load() == (other.load() if type(other) is _Packed else other)
+        return self.load() == (other.load() if isinstance(other, _Packed) else other)
 
     def __ne__(self, other: Any) -> Any:
         return not self == other
@@ -62,11 +61,37 @@ class _Packed(bytes):
             _pydantic_serializer = SchemaSerializer(
                 core_schema.any_schema(
                     serialization=core_schema.plain_serializer_function_ser_schema(
-                        _Packed.load
+                        lambda packed: packed.load()
                     )
                 )
             )
         return _pydantic_serializer
+
+
+class _Bytes(_Packed, bytes):
+    """A packed value in the memory of this process."""
+
+    __slots__ = ()
+
+    def load(self) -> Any:
+        return marshal.loads(self)
+
+
+class _Mapped(_Packed):
+    """A packed value inside the prepared catalogue file, see catalog_file.py."""
+
+    __slots__ = ("block", "start")
+
+    def __init__(self, block: memoryview, start: int) -> None:
+        self.block = block
+        self.start = start
+
+    def load(self) -> Any:
+        # marshal stops at the end of the value and ignores what follows.
+        return marshal.loads(self.block[self.start :])
+
+    def __reduce__(self) -> Any:
+        return _Bytes, (marshal.dumps(self.load()),)
 
 
 class ToolRecord(Dict[str, Any]):
@@ -88,7 +113,7 @@ class ToolRecord(Dict[str, Any]):
     def unpack(self) -> "ToolRecord":
         """Make the stored values the ordinary ones."""
         for key, value in list(dict.items(self)):
-            if type(value) is _Packed:
+            if isinstance(value, _Packed):
                 self._unpack_one(key, value)
         return self
 
@@ -98,17 +123,17 @@ class ToolRecord(Dict[str, Any]):
         The packed values are the snapshot's own; the others are shared.
         """
         return {
-            key: value.load() if type(value) is _Packed else value
+            key: value.load() if isinstance(value, _Packed) else value
             for key, value in list(dict.items(self))
         }
 
     def __getitem__(self, key: str) -> Any:
         value = dict.__getitem__(self, key)
-        return self._unpack_one(key, value) if type(value) is _Packed else value
+        return self._unpack_one(key, value) if isinstance(value, _Packed) else value
 
     def get(self, key: str, default: Any = None) -> Any:
         value = dict.get(self, key, default)
-        return self._unpack_one(key, value) if type(value) is _Packed else value
+        return self._unpack_one(key, value) if isinstance(value, _Packed) else value
 
     def __iter__(self):
         # Overridden, though it changes nothing, because it is what makes
@@ -127,15 +152,15 @@ class ToolRecord(Dict[str, Any]):
 
     def pop(self, *args: Any) -> Any:
         value = dict.pop(self, *args)
-        return value.load() if type(value) is _Packed else value
+        return value.load() if isinstance(value, _Packed) else value
 
     def popitem(self) -> Any:
         key, value = dict.popitem(self)
-        return key, value.load() if type(value) is _Packed else value
+        return key, value.load() if isinstance(value, _Packed) else value
 
     def setdefault(self, key: str, default: Any = None) -> Any:
         value = dict.setdefault(self, key, default)
-        return self._unpack_one(key, value) if type(value) is _Packed else value
+        return self._unpack_one(key, value) if isinstance(value, _Packed) else value
 
     def __or__(self, other: Any) -> Any:
         return dict(self) | other if isinstance(other, dict) else NotImplemented
@@ -150,7 +175,7 @@ class ToolRecord(Dict[str, Any]):
         # The packed bytes cannot change, so the copy shares them.
         made = memo[id(self)] = ToolRecord()
         for key, value in list(dict.items(self)):
-            if type(value) is not _Packed:
+            if not isinstance(value, _Packed):
                 value = copy.deepcopy(value, memo)
             dict.__setitem__(made, key, value)
         return made
@@ -180,7 +205,7 @@ def peek(config: Dict[str, Any], key: str, default: Any = None) -> Any:
     if not isinstance(config, ToolRecord):
         return config.get(key, default)
     value = dict.get(config, key, default)
-    return value.load() if type(value) is _Packed else value
+    return value.load() if isinstance(value, _Packed) else value
 
 
 def is_filled(config: Dict[str, Any], key: str) -> bool:
@@ -200,7 +225,7 @@ def copy_fields(config: Dict[str, Any], keys: List[str]) -> Dict[str, Any]:
     if not isinstance(config, ToolRecord):
         return {key: copy.deepcopy(config[key]) for key in keys if key in config}
     return {
-        key: value.load() if type(value) is _Packed else copy.deepcopy(value)
+        key: value.load() if isinstance(value, _Packed) else copy.deepcopy(value)
         for key in keys
         if key in config
         for value in (dict.get(config, key),)
@@ -214,7 +239,7 @@ def pack_records(configs: List[Any]) -> List[Any]:
     it is, but marshal turns some buffers, such as a bytearray, into bytes.
     """
     # Many tools of one file have equal annotations, settings and so on.
-    packed: Dict[bytes, _Packed] = {}
+    packed: Dict[bytes, _Bytes] = {}
 
     def pack(value: Any) -> Any:
         if not value or type(value) not in (dict, list):
@@ -223,7 +248,7 @@ def pack_records(configs: List[Any]) -> List[Any]:
             data = marshal.dumps(value)
         except ValueError:
             return value
-        return packed.get(data) or packed.setdefault(data, _Packed(data))
+        return packed.get(data) or packed.setdefault(data, _Bytes(data))
 
     return [
         ToolRecord(
