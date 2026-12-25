@@ -11,6 +11,43 @@ from .base_tool import BaseTool
 from .tool_registry import register_tool
 
 
+def _page(rows, arguments, kind: str, hint: str) -> Dict[str, Any]:
+    """One page of parsed rows, with the total and how to get the rest.
+
+    KEGG's /find and /list answer with the whole result set as text and the
+    wrapper handed all of it back: `kegg_find_genes` for "insulin" returned
+    1.08 MB (every matching gene in every organism) and `kegg_list_organisms`
+    1.77 MB, with no page, no total and no way to ask for less.
+    """
+    try:
+        limit = int(arguments.get("limit") or 100)
+    except (TypeError, ValueError):
+        limit = 100
+    try:
+        offset = int(arguments.get("offset") or 0)
+    except (TypeError, ValueError):
+        offset = 0
+    limit = max(1, limit)
+    offset = max(0, offset)
+    total = len(rows)
+    page = rows[offset : offset + limit]
+    out: Dict[str, Any] = {
+        "rows": page,
+        "count": len(page),
+        "total_found": total,
+        "offset": offset,
+        "limit": limit,
+        "has_more": offset + len(page) < total,
+    }
+    if out["has_more"] or offset:
+        out["truncation_note"] = (
+            f"This page holds {len(page)} of {total} {kind}, starting at offset "
+            f"{offset}. Raise `limit` or pass `offset`={offset + len(page)} for the "
+            f"next page. {hint}"
+        )
+    return out
+
+
 class KEGGRESTTool(BaseTool):
     """Base class for KEGG REST API tools."""
 
@@ -91,8 +128,14 @@ class KEGGSearchPathway(KEGGRESTTool):
                         pathways.append(
                             {"pathway_id": parts[0], "description": parts[1]}
                         )
-            result["data"] = pathways
-            result["count"] = len(pathways)
+            paged = _page(
+                pathways,
+                arguments,
+                "matching pathways",
+                "Narrow the keyword to see fewer.",
+            )
+            result["data"] = paged.pop("rows")
+            result.update(paged)
 
         return result
 
@@ -163,8 +206,15 @@ class KEGGFindGenes(KEGGRESTTool):
                     parts = line.split("\t", 1)
                     if len(parts) == 2:
                         genes.append({"gene_id": parts[0], "description": parts[1]})
-            result["data"] = genes
-            result["count"] = len(genes)
+            paged = _page(
+                genes,
+                arguments,
+                "matching genes",
+                "Pass `organism` (e.g. 'hsa') to search one species instead of all "
+                "of KEGG.",
+            )
+            result["data"] = paged.pop("rows")
+            result.update(paged)
 
         return result
 
@@ -213,6 +263,7 @@ class KEGGListOrganisms(KEGGRESTTool):
 
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """List organisms."""
+        arguments = arguments or {}
         result = self._make_request(self.endpoint)
 
         # Parse organism list: each line is "T01001\thsa; Homo sapiens (human)".
@@ -232,7 +283,13 @@ class KEGGListOrganisms(KEGGRESTTool):
                         "kegg_genome_id": genome_id,
                     }
                 )
-            result["data"] = organisms
-            result["count"] = len(organisms)
+            paged = _page(
+                organisms,
+                arguments,
+                "KEGG genomes",
+                "KEGG holds every sequenced genome here, so the full list is long.",
+            )
+            result["data"] = paged.pop("rows")
+            result.update(paged)
 
         return result

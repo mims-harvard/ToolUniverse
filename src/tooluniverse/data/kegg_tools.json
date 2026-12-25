@@ -2,13 +2,29 @@
   {
     "type": "KEGGSearchPathway",
     "name": "kegg_search_pathway",
-    "description": "Search KEGG pathways by keyword. Returns pathway IDs and descriptions matching the search term.",
+    "description": "Search KEGG pathways by keyword. Returns pathway IDs and descriptions matching the search term. Returns one page of pathways: the reply carries count, total_found, offset, limit and has_more, plus a truncation_note when more remain.",
     "parameter": {
       "type": "object",
       "properties": {
         "keyword": {
           "type": "string",
           "description": "Search keyword for pathway names or descriptions (e.g., 'diabetes', 'metabolism')"
+        },
+        "limit": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "default": 100,
+          "description": "Maximum number of pathways to return (default 100). The reply reports total_found and has_more."
+        },
+        "offset": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "default": 0,
+          "description": "How many rows to skip, for paging through total_found."
         }
       },
       "required": [
@@ -165,7 +181,7 @@
   {
     "type": "KEGGFindGenes",
     "name": "kegg_find_genes",
-    "description": "Find genes in KEGG database by keyword. Can search across all organisms or within a specific organism.",
+    "description": "Find genes in KEGG database by keyword. Can search across all organisms or within a specific organism. Returns one page of genes: the reply carries count, total_found, offset, limit and has_more, plus a truncation_note when more remain.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -177,6 +193,22 @@
           "type": "string",
           "description": "Organism code (e.g., 'hsa' for human, 'mmu' for mouse). Optional - searches all organisms if not specified",
           "default": ""
+        },
+        "limit": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "default": 100,
+          "description": "Maximum number of genes to return (default 100). The reply reports total_found and has_more."
+        },
+        "offset": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "default": 0,
+          "description": "How many rows to skip, for paging through total_found."
         }
       },
       "required": [
@@ -334,10 +366,27 @@
   {
     "type": "KEGGListOrganisms",
     "name": "kegg_list_organisms",
-    "description": "List all available organisms in the KEGG database. Returns organism codes, names, and descriptions.",
+    "description": "List all available organisms in the KEGG database. Returns organism codes, names, and descriptions. Returns one page of KEGG genomes: the reply carries count, total_found, offset, limit and has_more, plus a truncation_note when more remain.",
     "parameter": {
       "type": "object",
-      "properties": {},
+      "properties": {
+        "limit": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "default": 100,
+          "description": "Maximum number of KEGG genomes to return (default 100). The reply reports total_found and has_more."
+        },
+        "offset": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "default": 0,
+          "description": "How many rows to skip, for paging through total_found."
+        }
+      },
       "required": []
     },
     "fields": {
