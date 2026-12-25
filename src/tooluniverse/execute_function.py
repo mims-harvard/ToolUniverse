@@ -29,6 +29,7 @@ import contextlib
 import copy
 import inspect
 import json
+import re
 import random
 import string
 import os
@@ -134,6 +135,18 @@ class _BatchJob:
     cache_info: Optional[_BatchCacheInfo] = None
     cache_key_composed: Optional[str] = None
     skip_execution: bool = False
+
+
+def _accepted_types(schema: Any) -> set:
+    """The JSON types a schema accepts, through unions; null is not counted."""
+    if not isinstance(schema, dict):
+        return set()
+    declared = schema.get("type")
+    types = set(declared) if isinstance(declared, list) else {declared}
+    for key in ("anyOf", "oneOf"):
+        for option in schema.get(key) or []:
+            types |= _accepted_types(option)
+    return types - {None, "null"}
 
 
 class ToolCallable:
@@ -4648,9 +4661,20 @@ class ToolUniverse:
             items_schema = schema["items"]
             return [self._coerce_value_to_type(item, items_schema) for item in value]
 
+        accepted = _accepted_types(schema)
+        if isinstance(value, (int, float)) and not isinstance(value, bool):
+            # An id is a number to whoever writes the call (gene_id 7157) and
+            # text to the tool. Nothing is lost by writing it out.
+            if "string" in accepted and not accepted & {"integer", "number"}:
+                return str(value)
+            return value
+
         # Only coerce string values
         if not isinstance(value, str):
             return value
+
+        if accepted == {"array"}:
+            return self._text_as_list(value, schema)
 
         # Handle anyOf/oneOf schemas by recursively trying each option
         if "anyOf" in schema:
@@ -4720,6 +4744,27 @@ class ToolUniverse:
                 return False
 
         return value
+
+    def _text_as_list(self, value: str, schema: dict) -> Any:
+        """The list meant by one text where a list is expected.
+
+        ``"EGFR"`` is a list of one; ``'["EGFR", "KRAS"]'`` is a list written as
+        JSON. Text that may hold several entries ("EGFR, KRAS") is left for
+        validation to refuse: as one entry it would match nothing, silently.
+        """
+        text = value.strip()
+        if text.startswith("["):
+            try:
+                parsed = json.loads(text)
+            except ValueError:
+                return value
+            return self._coerce_value_to_type(parsed, schema)
+        items = schema.get("items")
+        if not text or re.search(r"[,;|\n]", text) or not isinstance(items, dict):
+            return value
+        if "string" not in _accepted_types(items):
+            return value
+        return [value]
 
     def _strip_omitted_none_arguments(
         self, function_name: str, arguments: dict
