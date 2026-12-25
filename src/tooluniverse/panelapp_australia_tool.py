@@ -200,7 +200,7 @@ class PanelAppAustraliaTool(BaseTool):
                 "truncated": has_more,
                 "next_offset": offset + len(page) if has_more else None,
                 # Every gene of the panel, also those not on this page.
-                "all_gene_symbols_by_confidence": by_level,
+                **({} if wanted else {"all_gene_symbols_by_confidence": by_level}),
                 "source": "PanelApp Australia (panelapp-aus.org)",
                 "note": (
                     "Panel record as PanelApp gives it, with one page of its genes "
