@@ -324,6 +324,14 @@ class ToolNamespace:
         self.engine.eager_load_tools(names)
 
 
+def _reuse_connections_if_asked():
+    """Read the switch for kept connections; the module is loaded only if it is set."""
+    if os.getenv("TOOLUNIVERSE_HTTP_REUSE_CONNECTIONS"):
+        from .shared_http_session import reuse_connections_if_asked
+
+        reuse_connections_if_asked()
+
+
 def _load_global_dotenv(workspace_dotenv, logger=None):
     """Load ~/.tooluniverse/.env as a global secrets store (override=False).
 
@@ -788,6 +796,7 @@ class ToolUniverse:
         # APIs that inspect it, but skip all workspace I/O and auto-loading.
         if not self.load_workspace:
             self._workspace_profile_config = None
+            _reuse_connections_if_asked()
             return
 
         # Auto-load .env from workspace directory (secrets stay out of profile.yaml).
@@ -805,6 +814,9 @@ class ToolUniverse:
         # Also load ~/.tooluniverse/.env so keys saved there are visible from
         # any workspace (global secrets store). Shell env / workspace .env win.
         _load_global_dotenv(_ws_dotenv, self.logger)
+
+        # After the .env files, which may hold the switch.
+        _reuse_connections_if_asked()
 
         # Seed workspace with default_profile.yaml on first use (if workspace dir exists
         # but has no profile.yaml). This gives the user a visible, editable starting point.
