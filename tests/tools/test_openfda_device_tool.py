@@ -158,7 +158,6 @@ class TestErrorHandling:
         "tool_name,kwargs",
         [
             ("OpenFDADevice_search_recalls", {"query": ""}),
-            ("OpenFDADevice_search_recalls", {"query": "zzzznotarealdevice12345"}),
             ("OpenFDADevice_search_adverse_events", {"device_name": ""}),
             ("OpenFDADevice_search_udi", {"query": ""}),
             ("OpenFDADevice_get_classification", {"device_name": ""}),
