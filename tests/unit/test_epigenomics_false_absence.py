@@ -47,12 +47,16 @@ def encode(monkeypatch):
         rows = [
             r
             for r in EXPERIMENTS
-            if all(r.get(f) == params[f] for f in r.keys() | {TERM, ORGAN} if f in params)
+            if all(
+                r.get(f) == params[f] for f in r.keys() | {TERM, ORGAN} if f in params
+            )
         ]
         facets = [
             {
                 "field": field,
-                "terms": [{"key": r[field], "doc_count": 1} for r in rows if field in r],
+                "terms": [
+                    {"key": r[field], "doc_count": 1} for r in rows if field in r
+                ],
             }
             for field in (TERM, ORGAN, "target.label", "assay_title")
         ]
