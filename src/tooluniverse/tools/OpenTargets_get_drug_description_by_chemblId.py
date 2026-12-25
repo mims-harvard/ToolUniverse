@@ -1,7 +1,7 @@
 """
 OpenTargets_get_drug_description_by_chemblId
 
-Get drug name, year of first approval, type, cross references, and max clinical trial phase based...
+Get a drug's name, type (small molecule, antibody, ...), one-sentence description with its count ...
 """
 
 from typing import Any, Optional, Callable
@@ -16,7 +16,7 @@ def OpenTargets_get_drug_description_by_chemblId(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Get drug name, year of first approval, type, cross references, and max clinical trial phase based...
+    Get a drug's name, type (small molecule, antibody, ...), one-sentence description with its count ...
 
     Parameters
     ----------
