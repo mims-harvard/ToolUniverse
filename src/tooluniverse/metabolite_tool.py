@@ -258,7 +258,6 @@ class MetaboliteTool(BaseTool):
         match_field = (
             "cas_registry_number" if _CAS_RE.match(chemical_term) else "chemical_name"
         )
-<<<<<<< HEAD
         # A disease document lists every chemical related to the disease, so the
         # 76 documents that mention cholesterol weigh 3.7 MB; keeping only the
         # entries for this chemical leaves 30 kB. JMESPath compares case
@@ -277,8 +276,6 @@ class MetaboliteTool(BaseTool):
         jmespath = "ctd.chemical_related_to_disease|[@][]|[?{}]".format(
             " || ".join(f"{match_field}=='{literal}'" for literal in literals)
         )
-=======
->>>>>>> origin/fix/ctd-batchquery
         hits = []
         page_offset = 0
         page_size = 200
@@ -324,17 +321,7 @@ class MetaboliteTool(BaseTool):
             disease_name_source = (
                 "mydisease.mondo.label" if disease_name else "unresolved"
             )
-<<<<<<< HEAD
             mesh_id = _first_nested_value(hit, "umls", "mesh", "preferred")
-=======
-            if not disease_name and disease_id:
-                mesh_fallback = _first_nested_value(hit, "umls", "mesh", "preferred")
-                disease_name, disease_name_source = (
-                    self._ctd_label_resolver._resolve_ontology_label(
-                        disease_id, mesh_fallback=mesh_fallback
-                    )
-                )
->>>>>>> origin/fix/ctd-batchquery
             # BioThings occasionally merges more than one source record onto
             # the same disease document, in which case `ctd` itself is a
             # list of sub-documents instead of a single dict -- see
