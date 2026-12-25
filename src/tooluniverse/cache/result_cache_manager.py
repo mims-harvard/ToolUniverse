@@ -7,6 +7,7 @@ from __future__ import annotations
 import atexit
 import logging
 import os
+import pickle
 import queue
 import threading
 import time
@@ -38,10 +39,13 @@ atexit.register(_cleanup_all_cache_managers)
 
 @dataclass
 class CacheRecord:
-    value: Any
+    """One answer in memory, pickled so that every reader gets a copy of its own."""
+
+    payload: Optional[bytes]
     expires_at: Optional[float]
     namespace: str
     version: str
+    value: Any = None  # the answer itself, only if it cannot be pickled (payload None)
 
 
 class ResultCacheManager:
@@ -135,39 +139,29 @@ class ResultCacheManager:
 
         composed = self.compose_key(namespace, version, cache_key)
         record = self.memory.get(composed)
-        if record:
-            if record.expires_at and record.expires_at <= self._now():
-                self.memory.delete(composed)
-            else:
-                return record.value
-
-        entry = self._get_from_persistent(composed)
-        if entry:
-            # Use expires_at from entry (stored in database) or calculate from ttl
-            expires_at = entry.expires_at
-            if expires_at is None and entry.ttl:
-                expires_at = entry.created_at + entry.ttl
-            # Check if entry has expired before returning
-            if expires_at and expires_at <= self._now():
-                # Entry has expired, delete from persistent cache and return None
-                if self.persistent:
-                    try:
-                        self.persistent.delete(composed)
-                    except Exception:
-                        pass
+        if record and record.expires_at and record.expires_at <= self._now():
+            self.memory.delete(composed)
+            record = None
+        if not record:
+            entry = self._get_from_persistent(composed)
+            if not entry:
                 return None
-            # Entry is still valid, restore to memory cache and return
-            self.memory.set(
-                composed,
-                CacheRecord(
-                    value=entry.value,
-                    expires_at=expires_at,
-                    namespace=namespace,
-                    version=version,
-                ),
+            record = CacheRecord(
+                payload=entry.payload,
+                expires_at=entry.expires_at,
+                namespace=namespace,
+                version=version,
             )
-            return entry.value
-        return None
+            self.memory.set(composed, record)
+
+        if record.payload is None:
+            return record.value
+        try:
+            return pickle.loads(record.payload)
+        except Exception as exc:
+            # A class that is gone or cannot be rebuilt: ask the tool again.
+            logger.warning("Cached answer of %s is unreadable: %s", namespace, exc)
+            return None
 
     def set(
         self,
@@ -184,32 +178,42 @@ class ResultCacheManager:
         effective_ttl = self._ttl_or_default(ttl)
         expires_at = self._now() + effective_ttl if effective_ttl else None
         composed = self.compose_key(namespace, version, cache_key)
+        try:
+            payload = pickle.dumps(value, protocol=pickle.HIGHEST_PROTOCOL)
+        except Exception as exc:
+            logger.warning(
+                "Answer of %s cannot be pickled; cached in memory only: %s",
+                namespace,
+                exc,
+            )
+            payload = None
 
         self.memory.set(
             composed,
             CacheRecord(
-                value=value,
+                payload=payload,
                 expires_at=expires_at,
                 namespace=namespace,
                 version=version,
+                value=value if payload is None else None,
             ),
         )
 
-        if self.persistent:
+        if self.persistent and payload is not None:
             # Calculate expires_at and created_at here to ensure consistency
             # between memory and persistent cache
             now = self._now()
-            payload = {
+            job = {
                 "composed": composed,
-                "value": value,
+                "payload": payload,
                 "namespace": namespace,
                 "version": version,
                 "ttl": effective_ttl,
                 "created_at": now,
                 "expires_at": expires_at,
             }
-            if not self._schedule_persist("set", payload):
-                self._perform_persist_set(**payload)
+            if not self._schedule_persist("set", job):
+                self._perform_persist_set(**job)
 
     def delete(self, *, namespace: str, version: str, cache_key: str):
         composed = self.compose_key(namespace, version, cache_key)
@@ -432,7 +436,7 @@ class ResultCacheManager:
         self,
         *,
         composed: str,
-        value: Any,
+        payload: bytes,
         namespace: str,
         version: str,
         ttl: Optional[int],
@@ -446,7 +450,7 @@ class ResultCacheManager:
             # between memory and persistent cache
             self.persistent.set(
                 composed,
-                value,
+                payload,
                 namespace=namespace,
                 version=version,
                 ttl=ttl,

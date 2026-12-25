@@ -19,7 +19,7 @@ from typing import Any, Dict, Iterator, Optional
 @dataclass
 class CacheEntry:
     key: str
-    value: Any
+    payload: bytes  # the pickled answer
     namespace: str
     version: str
     ttl: Optional[int]
@@ -27,6 +27,10 @@ class CacheEntry:
     last_accessed: float
     hit_count: int
     expires_at: Optional[float] = None  # Store expires_at from database
+
+    @property
+    def value(self) -> Any:
+        return pickle.loads(self.payload)
 
 
 class PersistentCache:
@@ -81,12 +85,6 @@ class PersistentCache:
             "CREATE INDEX IF NOT EXISTS idx_cache_expires ON cache_entries(expires_at)"
         )
 
-    def _serialize(self, value: Any) -> bytes:
-        return pickle.dumps(value, protocol=pickle.HIGHEST_PROTOCOL)
-
-    def _deserialize(self, payload: bytes) -> Any:
-        return pickle.loads(payload)
-
     def close(self):
         if self._conn:
             self._conn.close()
@@ -129,7 +127,7 @@ class PersistentCache:
                 key=row[0],
                 namespace=row[1],
                 version=row[2] or "",
-                value=self._deserialize(row[3]),
+                payload=row[3],
                 ttl=row[4],
                 created_at=row[5],
                 last_accessed=row[6],
@@ -150,7 +148,7 @@ class PersistentCache:
     def set(
         self,
         cache_key: str,
-        value: Any,
+        payload: bytes,
         *,
         namespace: str,
         version: str,
@@ -167,7 +165,6 @@ class PersistentCache:
             if expires_at is None and ttl is not None:
                 expires_at = created_at + ttl
             now = time.time()
-            payload = self._serialize(value)
             self._conn.execute(
                 """
                 INSERT INTO cache_entries(cache_key, namespace, version, value, ttl,
@@ -242,7 +239,7 @@ class PersistentCache:
                 key=row[0],
                 namespace=row[1],
                 version=row[2] or "",
-                value=self._deserialize(row[3]),
+                payload=row[3],
                 ttl=row[4],
                 created_at=row[5],
                 last_accessed=row[6],
