@@ -35,9 +35,27 @@ NUMBERS = {"type": "array", "items": {"type": "number"}}
         (TEXT, True, True),
         # Text stays text where the tool takes both.
         ({"type": ["string", "array"], "items": TEXT}, "EGFR", "EGFR"),
+        ({"anyOf": [TEXT, TEXTS]}, "EGFR", "EGFR"),
+        ({"oneOf": [TEXTS, TEXT]}, "EGFR", "EGFR"),
+        ({"oneOf": [TEXT, TEXTS]}, '["EGFR"]', '["EGFR"]'),
         # Several entries in one text: for the caller to separate.
         (TEXTS, "EGFR, KRAS", "EGFR, KRAS"),
+        (TEXTS, "EGFR KRAS", "EGFR KRAS"),
+        (TEXTS, "rs7412 rs429358", "rs7412 rs429358"),
+        (TEXTS, "EGFR\tKRAS", "EGFR\tKRAS"),
+        (TEXTS, "EGFR/KRAS", "EGFR/KRAS"),
+        (TEXTS, '"EGFR, KRAS"', '"EGFR, KRAS"'),
         (NUMBERS, "EGFR", "EGFR"),
+        # One entry, though it has a space, a slash or quotes.
+        (TEXTS, "breast cancer", ["breast cancer"]),
+        (TEXTS, "10.1038/nature12373", ["10.1038/nature12373"]),
+        (TEXTS, '"EGFR"', ["EGFR"]),
+        # Nothing was given.
+        (OPTIONAL_TEXTS, "null", "null"),
+        (OPTIONAL_TEXTS, "None", "None"),
+        # JSON writers turn 7157 into 7157.0; no id is written that way.
+        (TEXT, 7157.0, "7157"),
+        (TEXT, 0.05, "0.05"),
     ],
 )
 def test_value_forms(schema, given, expected):

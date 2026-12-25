@@ -4666,7 +4666,8 @@ class ToolUniverse:
             # An id is a number to whoever writes the call (gene_id 7157) and
             # text to the tool. Nothing is lost by writing it out.
             if "string" in accepted and not accepted & {"integer", "number"}:
-                return str(value)
+                whole = isinstance(value, float) and value.is_integer()
+                return str(int(value) if whole else value)
             return value
 
         # Only coerce string values
@@ -4676,9 +4677,15 @@ class ToolUniverse:
         if accepted == {"array"}:
             return self._text_as_list(value, schema)
 
+        def takes_only_a_list(option: Any) -> bool:
+            # Skipped where the union takes text as well: text then stays text.
+            return "string" in accepted and _accepted_types(option) == {"array"}
+
         # Handle anyOf/oneOf schemas by recursively trying each option
         if "anyOf" in schema:
             for option in schema["anyOf"]:
+                if takes_only_a_list(option):
+                    continue
                 coerced = self._coerce_value_to_type(value, option)
                 if coerced is not value:  # Coercion succeeded
                     return coerced
@@ -4686,6 +4693,8 @@ class ToolUniverse:
 
         if "oneOf" in schema:
             for option in schema["oneOf"]:
+                if takes_only_a_list(option):
+                    continue
                 coerced = self._coerce_value_to_type(value, option)
                 if coerced is not value:  # Coercion succeeded
                     return coerced
@@ -4749,20 +4758,27 @@ class ToolUniverse:
         """The list meant by one text where a list is expected.
 
         ``"EGFR"`` is a list of one; ``'["EGFR", "KRAS"]'`` is a list written as
-        JSON. Text that may hold several entries ("EGFR, KRAS") is left for
-        validation to refuse: as one entry it would match nothing, silently.
+        JSON. Text that may hold several entries ("EGFR, KRAS", "EGFR KRAS") or
+        none ("null") is left for validation to refuse: as one entry it would
+        match nothing, silently.
         """
         text = value.strip()
-        if text.startswith("["):
+        if text.startswith(("[", '"')):
             try:
                 parsed = json.loads(text)
             except ValueError:
                 return value
-            return self._coerce_value_to_type(parsed, schema)
+            coerced = self._coerce_value_to_type(parsed, schema)
+            return coerced if isinstance(coerced, list) else value
         items = schema.get("items")
-        if not text or re.search(r"[,;|\n]", text) or not isinstance(items, dict):
+        if not isinstance(items, dict) or "string" not in _accepted_types(items):
             return value
-        if "string" not in _accepted_types(items):
+        if text.lower() in ("", "null", "none") or re.search(r"[,;|\n\t]", text):
+            return value
+        words = text.split()
+        if len(words) > 1 and all(w.isupper() or re.search(r"\d", w) for w in words):
+            return value
+        if re.fullmatch(r"[A-Z][A-Z0-9]+(/[A-Z][A-Z0-9]+)+", text):
             return value
         return [value]
 
