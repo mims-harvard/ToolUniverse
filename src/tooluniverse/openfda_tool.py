@@ -4338,6 +4338,112 @@ class FDADrugLabelGetDrugNamesByIndicationStats(FDADrugLabelTool):
         }
 
 
+# In a Lucene query: quoted phrases and ranges, whose text can hold colons.
+_LUCENE_LITERAL = re.compile(r'"(?:\\.|[^"\\])*"|[\[{][^\]}]*[\]}]')
+# The name in front of the colon that carries its value, "-" and "!" being "not".
+_LUCENE_FIELD = re.compile(r"(?:^|[\s(+|])[-!]?([^\s:()\\+|!-][^\s:()\\+|]*)\s*:")
+_LUCENE_PRESENCE = re.compile(r"\b_(?:exists|missing)_\s*:\s*")
+# Each field checked costs a request, on searches that matched nothing only.
+_MAX_FIELDS_CHECKED = 5
+
+
+def _openfda_fields_searched(search):
+    """The different field names a Lucene query asks about, in order."""
+    query = _LUCENE_LITERAL.sub("x", search or "")
+    # In "_exists_:field" the field is what follows.
+    query = re.sub(_LUCENE_PRESENCE.pattern + r"([^\s()]+)", r"\1:x", query)
+    return list(dict.fromkeys(_LUCENE_FIELD.findall(query)))
+
+
+def _openfda_matched_nothing(result):
+    """Whether this is openFDA's "No matches found!" and not a closed endpoint."""
+    return (
+        isinstance(result, dict)
+        and result.get("status_code") == 404
+        and '"NOT_FOUND"' in str(result.get("detail"))
+    )
+
+
+def _explain_openfda_no_match(ask, result, arguments, fields):
+    """Find what a "No matches found!" means. Returns (answer, notes).
+
+    openFDA gives this one answer to a search without matches, to a page past
+    the last match and to a field name it does not know, and "Nothing to count"
+    to a count over an unknown field. ``ask`` runs a request; ``fields`` are the
+    field names to check. ``answer`` is None when the search has no matches.
+    """
+    url = result.get("url")
+    notes = []
+    skip, count = arguments.get("skip"), arguments.get("count")
+    if skip and not count:
+        first = ask({**arguments, "skip": 0, "limit": 1})
+        if not _openfda_matched_nothing(first):
+            if not isinstance(first, dict) or first.get("status") != "success":
+                return first, notes
+            total = first["data"]["meta"]["results"]["total"]
+            return {
+                "status": "success",
+                "data": {
+                    "meta": {"results": {"skip": skip, "limit": 0, "total": total}},
+                    "results": [],
+                },
+                "url": url,
+                "metadata": {
+                    "returned": 0,
+                    "total_results": total,
+                    "has_more": False,
+                    "note": (
+                        f"skip={skip} is past the last of the {total} matching "
+                        "records. Use a smaller skip."
+                    ),
+                },
+            }, notes
+
+    nothing_to_count = count and "Nothing to count" in str(result.get("detail"))
+    if nothing_to_count:
+        fields = [count]  # the search itself had matches
+    unchecked = fields[_MAX_FIELDS_CHECKED:]
+    for field in fields[:_MAX_FIELDS_CHECKED]:
+        # Finds the records that carry the field, whatever its value.
+        found = ask({"search": f"_exists_:{field}", "limit": 1})
+        if _openfda_matched_nothing(found):
+            return {
+                "status": "error",
+                "error": (
+                    f"openFDA cannot search a field named '{field}' at this "
+                    "endpoint, so a condition on it never matches and this is not "
+                    "an absence of data. The name is misspelt, or belongs to "
+                    "another endpoint, or openFDA returns that field without "
+                    "indexing it (for example the *_table sections of labels)."
+                ),
+                "url": url,
+                "retryable": False,
+            }, notes
+        if not isinstance(found, dict) or found.get("status") != "success":
+            unchecked.append(field)
+    if unchecked:
+        notes.append(
+            "Not checked whether openFDA has the field(s) "
+            f"{', '.join(unchecked)}; a misspelt name gives this same answer."
+        )
+    if nothing_to_count:
+        return {
+            "status": "success",
+            "data": {"meta": {}, "results": []},
+            "url": url,
+            "metadata": {
+                "mode": "count_aggregation",
+                "count_field": count,
+                "returned_terms": 0,
+                "has_more": False,
+                "note": " ".join(
+                    [f"No record of this search has a value in '{count}'.", *notes]
+                ),
+            },
+        }, notes
+    return None, notes
+
+
 @register_tool("OpenFDASearchTool")
 class OpenFDASearchTool(BaseRESTTool):
     """Raw openFDA search whose "No matches found!" is an answer, not a failure.
@@ -4348,63 +4454,18 @@ class OpenFDASearchTool(BaseRESTTool):
     without that code (a closed endpoint) is still an error.
     """
 
-    # A Lucene field term: the name in front of the colon that carries its value.
-    _A_FIELD_TERM = re.compile(r"(?:^|[\s(+|])(-?)([A-Za-z_][A-Za-z0-9_.]*)\s*:")
-
-    def _fields_searched(self, search: str) -> list:
-        """The distinct field names the search asks about, in order."""
-        seen = []
-        for _negated, field in self._A_FIELD_TERM.findall(search or ""):
-            if field not in seen and field != "_exists_":
-                seen.append(field)
-        return seen[:3]
-
-    def _a_field_the_endpoint_does_not_carry(self, search: str):
-        """The first searched field no record at this endpoint has, if any.
-
-        openFDA answers a field name it does not know with the same HTTP 404
-        and the same code NOT_FOUND as a search that matched nothing, so
-        "generic_name:cisplatinzzz" and the typo "genericname:cisplatin" are
-        indistinguishable from the answer alone. ``_exists_:<field>`` tells
-        them apart: it is 200 with a total for a field the endpoint carries
-        (``_exists_:openfda.brand_name`` on drug/label returns 87497) and 404
-        NOT_FOUND for one it does not.
-        """
-        for field in self._fields_searched(search):
-            probe = super().run({"search": f"_exists_:{field}", "limit": 1})
-            if (
-                isinstance(probe, dict)
-                and probe.get("status_code") == 404
-                and '"NOT_FOUND"' in str(probe.get("detail"))
-            ):
-                return field
-            # Anything else, a success or a failure we cannot read, proves
-            # nothing about the field, so the answer stands as given.
-        return None
-
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         result = super().run(arguments)
-        if (
-            not isinstance(result, dict)
-            or result.get("status_code") != 404
-            or '"NOT_FOUND"' not in str(result.get("detail"))
-        ):
+        if not _openfda_matched_nothing(result):
             return result
-        search = str(arguments.get("search") or "")
-        unknown = self._a_field_the_endpoint_does_not_carry(search)
-        if unknown:
-            return {
-                "status": "error",
-                "error": (
-                    "No record at this openFDA endpoint carries a field named "
-                    f"'{unknown}', so this search cannot match anything whatever "
-                    "value it asks for. openFDA answers a field name it does not "
-                    "know exactly as it answers a search that matched nothing, so "
-                    "check that name before reading this as an absence of data."
-                ),
-                "url": result.get("url"),
-                "retryable": False,
-            }
+        answer, notes = _explain_openfda_no_match(
+            super().run,
+            result,
+            arguments,
+            _openfda_fields_searched(str(arguments.get("search") or "")),
+        )
+        if answer is not None:
+            return answer
         # Some searches have a wider form to try, which the config names.
         hint = (self.tool_config.get("fields") or {}).get("unreachable_alternatives")
         note = "openFDA has no record matching this search."
@@ -4419,7 +4480,7 @@ class OpenFDASearchTool(BaseRESTTool):
                 "returned": 0,
                 "total_results": 0,
                 "has_more": False,
-                "note": f"{note} {hint}" if hint else note,
+                "note": " ".join([note, *notes, *([hint] if hint else [])]),
             },
         }
 
@@ -4497,7 +4558,16 @@ class OpenFDADrugEventsTool(BaseRESTTool):
         result = super().run(args)
         # OpenFDA returns 404 when no records match the query (not a server error).
         # Convert to an actionable no-results message.
-        if result.get("status") == "error" and result.get("status_code") == 404:
+        if _openfda_matched_nothing(result):
+            answer, notes = _explain_openfda_no_match(
+                super().run,
+                result,
+                args,
+                # The clauses built above use fields that exist.
+                _openfda_fields_searched(str(raw_search or "")),
+            )
+            if answer is not None:
+                return answer
             query_desc = drug_name or args.get("search", "")
             reaction_hint = (
                 " MedDRA terms are case-sensitive and use British spelling "
@@ -4511,7 +4581,12 @@ class OpenFDADrugEventsTool(BaseRESTTool):
                 "data": {"results": [], "total": 0},
                 "metadata": {
                     "query": args.get("search"),
-                    "note": f"No FAERS reports found for '{query_desc}'.{reaction_hint}",
+                    "note": " ".join(
+                        [
+                            f"No FAERS reports found for '{query_desc}'.{reaction_hint}",
+                            *notes,
+                        ]
+                    ),
                 },
             }
         return result
