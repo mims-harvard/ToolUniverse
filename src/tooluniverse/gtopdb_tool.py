@@ -60,6 +60,7 @@ MAX_LIMIT = 200
 _TAG_RE = re.compile(r"<[^>]+>")
 _ENTITY_RE = re.compile(r"&[a-zA-Z]+;|&#\d+;")
 
+
 def _norm_type(value: Any) -> str:
     """Case-, space- and underscore-insensitive type token.
 
@@ -316,11 +317,21 @@ def load_bulk(file_name: str, timeout: int = 60) -> List[Dict[str, str]]:
             session.close()
         if response.status_code != 200:
             raise RuntimeError(
-                f"GtoPdb bulk download {file_name} returned HTTP "
-                f"{response.status_code}"
+                f"GtoPdb bulk download {file_name} returned HTTP {response.status_code}"
             )
 
         text = response.text
+        # Since December 2026 GtoPdb redirects to its login page, with status 200.
+        # Read as a CSV that page holds no ligand called aspirin.
+        if text.lstrip()[:1] == "<":
+            raise RuntimeError(
+                "GtoPdb now requires every user to register and log in, and this "
+                "tool cannot, so nothing was looked up. This does not mean GtoPdb "
+                "has no entry. Look on https://www.guidetopharmacology.org after "
+                "logging in, or use ChEMBL_get_drug_mechanisms, "
+                "BindingDB_get_ligands_by_uniprot or DGIdb_get_drug_gene_interactions "
+                "for drug-target data."
+            )
         first, newline, rest = text.partition("\n")
         if first.lstrip('"').startswith("#"):
             text = rest if newline else ""
@@ -469,6 +480,8 @@ class GtoPdbRESTTool(BaseTool):
                 "status": "error",
                 "error": f"Failed to reach the GtoPdb bulk downloads: {exc}",
             }
+        except RuntimeError as exc:
+            return {"status": "error", "error": str(exc)}
         except Exception as exc:  # noqa: BLE001 - run() must never raise
             return {"status": "error", "error": f"Unexpected GtoPdb error: {exc}"}
 
