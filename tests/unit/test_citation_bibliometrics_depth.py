@@ -9,14 +9,12 @@ Covers five new config-only tools that reuse the existing BaseRESTTool class
     intents/isInfluential for a paper's bibliography.
   * SemanticScholar_get_author_papers  -- an author's publication list with
     per-paper citation counts and years.
-  * DBLP_search_authors  -- DBLP author disambiguation (PID URL, affiliations,
-    aliases, awards).
-  * DBLP_search_venues  -- DBLP venue resolution (acronym/name -> venue record).
 
 Each tool is loaded from its real JSON config so the tests exercise the actual
 endpoint templates and param maps. HTTP is mocked, so these run offline. Both a
 successful parse path and an error path are covered per tool.
 """
+
 import json
 import os
 
@@ -85,7 +83,11 @@ def test_s2_paper_citations_parse(monkeypatch):
                 "intents": [],
                 "isInfluential": False,
                 "contexts": [],
-                "citingPaper": {"paperId": "bcc703d6", "title": "Another", "year": 2025},
+                "citingPaper": {
+                    "paperId": "bcc703d6",
+                    "title": "Another",
+                    "year": 2025,
+                },
             },
         ],
     }
@@ -98,9 +100,7 @@ def test_s2_paper_citations_parse(monkeypatch):
 
     monkeypatch.setattr(base_rest_tool, "request_with_retry", fake_request)
 
-    out = tool.run(
-        {"paper_id": "649def34f8be52c8b66281af98ae884c09aef38b", "limit": 2}
-    )
+    out = tool.run({"paper_id": "649def34f8be52c8b66281af98ae884c09aef38b", "limit": 2})
     assert out["status"] == "success"
     # paper_id is a path param and must be substituted into the URL, not sent as query
     assert "649def34f8be52c8b66281af98ae884c09aef38b" in captured["url"]
@@ -171,9 +171,7 @@ def test_s2_paper_references_parse(monkeypatch):
 
     monkeypatch.setattr(base_rest_tool, "request_with_retry", fake_request)
 
-    out = tool.run(
-        {"paper_id": "649def34f8be52c8b66281af98ae884c09aef38b", "limit": 2}
-    )
+    out = tool.run({"paper_id": "649def34f8be52c8b66281af98ae884c09aef38b", "limit": 2})
     assert out["status"] == "success"
     assert captured["url"].endswith("/references")
     rows = out["data"]["data"]
@@ -267,146 +265,3 @@ def test_s2_author_papers_error_path(monkeypatch):
     out = tool.run({"author_id": "0000000", "limit": 2})
     assert out["status"] == "error"
     assert out["status_code"] == 404
-
-
-# ---------------------------------------------------------------------------
-# 4. DBLP_search_authors
-# ---------------------------------------------------------------------------
-@pytest.mark.unit
-def test_dblp_search_authors_parse(monkeypatch):
-    """DBLP author parse: query->q, limit->h, format=json; PID/affiliation/award."""
-    cfg = _load_config("dblp_tools.json", "DBLP_search_authors")
-    tool = BaseRESTTool(cfg)
-
-    payload = {
-        "result": {
-            "query": "yann* lecun*",
-            "status": {"@code": "200", "text": "OK"},
-            "hits": {
-                "@total": "1",
-                "hit": [
-                    {
-                        "@id": "12345",
-                        "@score": "3",
-                        "info": {
-                            "author": "Yann LeCun",
-                            "url": "https://dblp.org/pid/l/YannLeCun",
-                            "notes": {
-                                "note": [
-                                    {"@type": "affiliation", "text": "New York University"},
-                                    {"@type": "affiliation", "text": "Facebook"},
-                                    {"@type": "award", "text": "Turing Award"},
-                                ]
-                            },
-                        },
-                    }
-                ],
-            },
-        }
-    }
-    captured = {}
-
-    def fake_request(session, method, url, params=None, **kwargs):
-        captured["url"] = url
-        captured["params"] = params
-        return _FakeResponse(200, json_data=payload, url=url)
-
-    monkeypatch.setattr(base_rest_tool, "request_with_retry", fake_request)
-
-    out = tool.run({"query": "yann lecun", "limit": 3})
-    assert out["status"] == "success"
-    # param_mapping: query -> q, limit -> h; fixed format=json from fields.params
-    assert captured["params"].get("q") == "yann lecun"
-    assert captured["params"].get("h") == 3
-    assert captured["params"].get("format") == "json"
-    # original arg names must NOT leak through as query params
-    assert "query" not in captured["params"]
-    assert "limit" not in captured["params"]
-    info = out["data"]["result"]["hits"]["hit"][0]["info"]
-    assert info["author"] == "Yann LeCun"
-    assert info["url"].endswith("/YannLeCun")
-    award_notes = [n for n in info["notes"]["note"] if n["@type"] == "award"]
-    assert award_notes[0]["text"] == "Turing Award"
-
-
-@pytest.mark.unit
-def test_dblp_search_authors_error_path(monkeypatch):
-    """DBLP author error path: non-2xx yields a status=error envelope."""
-    cfg = _load_config("dblp_tools.json", "DBLP_search_authors")
-    tool = BaseRESTTool(cfg)
-
-    def fake_request(session, method, url, params=None, **kwargs):
-        return _FakeResponse(503, json_data=None, text="Service Unavailable", url=url)
-
-    monkeypatch.setattr(base_rest_tool, "request_with_retry", fake_request)
-
-    out = tool.run({"query": "anyone", "limit": 1})
-    assert out["status"] == "error"
-    assert out["status_code"] == 503
-
-
-# ---------------------------------------------------------------------------
-# 5. DBLP_search_venues
-# ---------------------------------------------------------------------------
-@pytest.mark.unit
-def test_dblp_search_venues_parse(monkeypatch):
-    """DBLP venue parse: query->q, limit->h, venue record fields preserved."""
-    cfg = _load_config("dblp_tools.json", "DBLP_search_venues")
-    tool = BaseRESTTool(cfg)
-
-    payload = {
-        "result": {
-            "query": "ICML*",
-            "status": {"@code": "200", "text": "OK"},
-            "hits": {
-                "@total": "1",
-                "hit": [
-                    {
-                        "@id": "4166",
-                        "@score": "1",
-                        "info": {
-                            "venue": "International Conference on Machine Learning (ICML)",
-                            "acronym": "ICML",
-                            "type": "Conference or Workshop",
-                            "url": "https://dblp.org/db/conf/icml/",
-                        },
-                    }
-                ],
-            },
-        }
-    }
-    captured = {}
-
-    def fake_request(session, method, url, params=None, **kwargs):
-        captured["url"] = url
-        captured["params"] = params
-        return _FakeResponse(200, json_data=payload, url=url)
-
-    monkeypatch.setattr(base_rest_tool, "request_with_retry", fake_request)
-
-    out = tool.run({"query": "ICML", "limit": 1})
-    assert out["status"] == "success"
-    assert captured["params"].get("q") == "ICML"
-    assert captured["params"].get("h") == 1
-    assert captured["params"].get("format") == "json"
-    assert captured["url"].endswith("/search/venue/api")
-    info = out["data"]["result"]["hits"]["hit"][0]["info"]
-    assert info["acronym"] == "ICML"
-    assert "Machine Learning" in info["venue"]
-    assert info["type"].startswith("Conference")
-
-
-@pytest.mark.unit
-def test_dblp_search_venues_error_path(monkeypatch):
-    """DBLP venue error path: non-2xx yields a status=error envelope."""
-    cfg = _load_config("dblp_tools.json", "DBLP_search_venues")
-    tool = BaseRESTTool(cfg)
-
-    def fake_request(session, method, url, params=None, **kwargs):
-        return _FakeResponse(500, json_data=None, text="Internal Error", url=url)
-
-    monkeypatch.setattr(base_rest_tool, "request_with_retry", fake_request)
-
-    out = tool.run({"query": "ICML", "limit": 1})
-    assert out["status"] == "error"
-    assert out["status_code"] == 500

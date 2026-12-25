@@ -15,6 +15,7 @@ every handler returns a clear error dict if it is missing rather than raising.
 import os
 import shutil
 import subprocess
+import tempfile
 from typing import Any, Dict, List, Optional
 
 from .base_tool import BaseTool
@@ -59,8 +60,12 @@ def _run(cmds: List[List[str]]) -> Any:
     ``cmds`` is a list of argv lists; consecutive commands are connected by a
     pipe (cmd[0] | cmd[1] | ...). Returns stdout text or an error dict.
     """
+    # Warnings go to a file, not a pipe: nobody reads the pipe of an upstream
+    # command while it runs, so ~64 KB of them (one per undeclared contig, say)
+    # would block the whole chain until the timeout.
+    logs = [tempfile.TemporaryFile() for _ in cmds]
+    procs: List[subprocess.Popen] = []
     try:
-        procs: List[subprocess.Popen] = []
         prev_stdout = None
         for i, argv in enumerate(cmds):
             is_last = i == len(cmds) - 1
@@ -68,7 +73,7 @@ def _run(cmds: List[List[str]]) -> Any:
                 argv,
                 stdin=prev_stdout,
                 stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
+                stderr=logs[i],
             )
             # Let the upstream process receive SIGPIPE if a downstream one exits.
             if prev_stdout is not None:
@@ -77,13 +82,13 @@ def _run(cmds: List[List[str]]) -> Any:
             procs.append(p)
             if is_last:
                 out, _ = p.communicate(timeout=_BCFTOOLS_TIMEOUT)
-        # Drain stderr of upstream processes and check their exit codes.
+        # Wait for the upstream processes and check every exit code.
         for p in procs[:-1]:
             p.wait(timeout=_BCFTOOLS_TIMEOUT)
-        for p in procs:
+        for p, log in zip(procs, logs):
             if p.returncode not in (0, None):
-                stderr_txt = (p.stderr.read() if p.stderr else b"") or b""
-                detail = stderr_txt.decode("utf-8", "replace").strip()
+                log.seek(0)
+                detail = log.read().decode("utf-8", "replace").strip()
                 return _err(f"bcftools failed (exit {p.returncode}): {detail[:400]}")
         return out.decode("utf-8", "replace")
     except subprocess.TimeoutExpired:
@@ -92,6 +97,13 @@ def _run(cmds: List[List[str]]) -> Any:
         return _err(f"Required binary not found: {e}")
     except Exception as e:  # pragma: no cover - defensive
         return _err(f"bcftools execution error: {e}")
+    finally:
+        for p in procs:
+            if p.poll() is None:
+                p.kill()
+                p.wait()
+        for log in logs:
+            log.close()
 
 
 def _parse_stats(text: str) -> Dict[str, Any]:

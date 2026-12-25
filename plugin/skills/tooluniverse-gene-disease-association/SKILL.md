@@ -164,7 +164,8 @@ g2p_record = tu.tools.G2P_get_record(stable_id=g2p_hits["data"]["results"][0]["s
 
 # To enumerate every gene in a clinical panel (e.g. building a candidate gene list for a
 # developmental-disorder patient), download the full panel rather than searching gene-by-gene:
-g2p_panel_genes = tu.tools.G2P_download_panel(panel="DD")  # every curated DD gene-disease pair
+g2p_panel = tu.tools.G2P_download_panel(panel="DD")  # first 100 records; limit=5000 for every one
+g2p_panel_genes = g2p_panel["metadata"]["genes"]  # every gene of the panel (or of the filter, e.g. confidence="definitive")
 g2p_panel_stats = tu.tools.G2P_get_panel(panel="dd")  # just counts (total_records, total_genes, by_confidence)
 ```
 
