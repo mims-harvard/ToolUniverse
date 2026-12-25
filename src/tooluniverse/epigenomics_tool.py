@@ -21,7 +21,7 @@ import requests
 from typing import Dict, Any, Optional
 from .base_tool import BaseTool
 from .credentials import get_credential
-from .ncbi_eutils_tool import esearch_query_disclosure
+from .ncbi_eutils_tool import esearch_query_disclosure, wait_for_ncbi
 from .tool_registry import register_tool
 
 ENCODE_BASE_URL = "https://www.encodeproject.org"
@@ -85,6 +85,8 @@ def _request_with_backoff(url: str, *, timeout: int, **kwargs) -> requests.Respo
     """
     last_resp = None
     for attempt in range(_MAX_RETRIES + 1):
+        if url.startswith(NCBI_EUTILS_URL):
+            wait_for_ncbi((kwargs.get("params") or {}).get("api_key"))
         last_resp = requests.get(url, timeout=timeout, **kwargs)
         if last_resp.status_code not in _RETRY_STATUS_CODES:
             return last_resp

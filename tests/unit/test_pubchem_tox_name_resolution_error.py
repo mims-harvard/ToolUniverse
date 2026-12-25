@@ -28,7 +28,9 @@ pytestmark = pytest.mark.unit
 
 
 def _tool():
-    return PubChemToxTool({"name": "pubchem_tox_test", "fields": {"endpoint": "target_organs"}})
+    return PubChemToxTool(
+        {"name": "pubchem_tox_test", "fields": {"endpoint": "target_organs"}}
+    )
 
 
 def _resp(status_code, json_body=None):
@@ -54,7 +56,7 @@ def test_nonexistent_compound_name_gives_distinct_error():
     assert "This heading may not exist" not in result["error"]
 
 
-def test_resolved_compound_missing_heading_gives_original_message():
+def test_resolved_compound_missing_heading_says_the_section_is_empty():
     tool = _tool()
 
     def fake_get(url, timeout=None, **kwargs):
@@ -74,7 +76,7 @@ def test_resolved_compound_missing_heading_gives_original_message():
         result = tool.run({"compound_name": "caffeine"})
 
     assert result["status"] == "error"
-    assert "This heading may not exist for this compound" in result["error"]
+    assert "lists no toxicity data under this heading" in result["error"]
     assert "No compound found for name" not in result["error"]
 
 
@@ -91,7 +93,9 @@ def test_valid_compound_with_data_unaffected():
                             "Information": [
                                 {
                                     "Value": {
-                                        "StringWithMarkup": [{"String": "Liver, kidneys"}]
+                                        "StringWithMarkup": [
+                                            {"String": "Liver, kidneys"}
+                                        ]
                                     }
                                 }
                             ],

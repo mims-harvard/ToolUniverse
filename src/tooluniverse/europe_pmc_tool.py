@@ -3,6 +3,7 @@ import requests
 from .base_tool import BaseTool
 from .tool_registry import register_tool
 from .http_utils import request_with_retry
+from .ncbi_eutils_tool import wait_for_ncbi
 from .medical_spelling import us_spelling
 import xml.etree.ElementTree as ET
 import re
@@ -278,6 +279,7 @@ def _fetch_fulltext_with_trace(
     # 3) NCBI PMC efetch (XML) - may return a restricted stub.
     efetch_url = _build_ncbi_pmc_efetch_url(pmcid_digits)
     if efetch_url:
+        wait_for_ncbi()
         resp = request_with_retry(
             session, "GET", efetch_url, timeout=timeout, max_attempts=2
         )
