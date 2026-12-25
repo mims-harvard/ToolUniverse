@@ -1,7 +1,7 @@
 """
 kegg_list_organisms
 
-List all available organisms in the KEGG database. Returns organism codes, names, and descriptions.
+List all available organisms in the KEGG database. Returns organism codes, names, and description...
 """
 
 from typing import Any, Optional, Callable
@@ -9,17 +9,22 @@ from ._shared_client import get_shared_client
 
 
 def kegg_list_organisms(
+    limit: Optional[int] = 100,
+    offset: Optional[int] = 0,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
 ) -> list[Any] | dict[str, Any]:
     """
-    List all available organisms in the KEGG database. Returns organism codes, names, and descriptions.
+    List all available organisms in the KEGG database. Returns organism codes, names, and description...
 
     Parameters
     ----------
-    No parameters
+    limit : int
+        Maximum number of KEGG genomes to return (default 100). The reply reports tot...
+    offset : int
+        How many rows to skip, for paging through total_found.
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -34,7 +39,9 @@ def kegg_list_organisms(
     # Handle mutable defaults to avoid B006 linting error
 
     # Strip None values so optional parameters don't trigger schema validation errors
-    _args = {k: v for k, v in {}.items() if v is not None}
+    _args = {
+        k: v for k, v in {"limit": limit, "offset": offset}.items() if v is not None
+    }
     return get_shared_client().run_one_function(
         {
             "name": "kegg_list_organisms",
