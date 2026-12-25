@@ -100,7 +100,9 @@ def test_neuromorpho_quotes_multi_word_query_value():
 
 
 def test_neuromorpho_leaves_single_word_unquoted():
-    params = _neuromorpho_query({"query_field": "brain_region", "query_value": "cortex"})
+    params = _neuromorpho_query(
+        {"query_field": "brain_region", "query_value": "cortex"}
+    )
     assert params["q"] == "brain_region:cortex"
 
 
@@ -134,35 +136,16 @@ def _gtopdb_tool(endpoint):
     )
 
 
-# GtoPdb's REST service is key-gated, so there is no query string to inspect
-# any more -- these tools filter the open bulk CSVs (see
-# test_gtopdb_reads_the_open_bulk_files.py). The invariant this file is about
-# survives the change: a filter the caller passed has to narrow the result, not
-# be quietly dropped. Asserted against returned records rather than a URL.
-_GTOPDB_TARGETS_CSV = (
-    '"# GtoPdb Version: 2026.3 - published: 2026-09-16"\n'
-    '"Type","Family id","Family name","Target id","Target name","Subunit id",'
-    '"Subunit name","Target systematic name","Target abbreviated name",'
-    '"synonyms","HGNC id","HGNC symbol"\n'
-    '"lgic","1","nAChR","460","nicotinic acetylcholine receptor alpha7",'
-    '"","","","","dopamine-sensitive","","CHRNA7"\n'
-    '"gpcr","2","DA","214","D1 receptor","","","","","dopamine","","DRD1"\n'
-)
-
-
-def _gtopdb_bulk_targets(monkeypatch):
+# GtoPdb's own site asks for a login, so these tools read the copy GtoPdb
+# deposits in PubChem (see test_gtopdb_reads_pubchems_copy.py). The invariant
+# this file is about survives the change: a filter the caller passed has to
+# narrow the result, not be quietly dropped. PubChem matches a filter as text,
+# so narrowing it is the tool's own work and is asserted on the records.
+def _gtopdb_targets(monkeypatch):
     import tooluniverse.gtopdb_tool as gtopdb_module
+    from helpers import gtopdb_pubchem
 
-    class _Response:
-        status_code = 200
-        text = _GTOPDB_TARGETS_CSV
-
-    gtopdb_module.clear_bulk_cache()
-    monkeypatch.setattr(
-        gtopdb_module,
-        "request_with_retry",
-        lambda session, method, url, **kwargs: _Response(),
-    )
+    gtopdb_pubchem.install(monkeypatch, gtopdb_module)
     config = {
         cfg["name"]: cfg
         for cfg in json.loads(
@@ -179,33 +162,32 @@ def _gtopdb_bulk_targets(monkeypatch):
 
 
 def test_gtopdb_target_search_filters_on_gene_symbol(monkeypatch):
-    tool = _gtopdb_bulk_targets(monkeypatch)
+    tool = _gtopdb_targets(monkeypatch)
 
-    result = tool.run({"gene_symbol": "CHRNA7"})
+    result = tool.run({"gene_symbol": "PTGS1"})
 
-    assert [t["targetId"] for t in result["data"]["targets"]] == [460]
+    # PubChem's text match also returns PTGS2's rows for this filter.
+    assert [t["targetId"] for t in result["data"]["targets"]] == [1375]
 
 
 def test_gtopdb_target_search_still_supports_name(monkeypatch):
-    tool = _gtopdb_bulk_targets(monkeypatch)
+    tool = _gtopdb_targets(monkeypatch)
 
-    result = tool.run({"name": "dopamine"})
+    result = tool.run({"name": "COX"})
 
-    # Both records mention dopamine -- one by name, one by synonym -- so a name
-    # search must not collapse to the gene-symbol lookup.
+    # Both COX records match by name, so a name search must not collapse to the
+    # gene-symbol lookup.
     assert result["data"]["total_matches"] == 2
 
 
-def test_gtopdb_target_search_does_not_resolve_gene_symbol_to_targetid():
-    """The targetId rewrite is only meaningful for /interactions endpoints."""
-    tool = _gtopdb_tool("https://www.guidetopharmacology.org/services/targets")
-    resp = MagicMock()
-    resp.status_code = 200
-    resp.json.return_value = []
-    with patch("tooluniverse.gtopdb_tool.request_with_retry", return_value=resp) as req:
-        tool.run({"gene_symbol": "CHRNA7"})
-    called = [c.args[2] for c in req.call_args_list if len(c.args) > 2]
-    assert not any("targetId=" in u for u in called)
+def test_gtopdb_target_search_refuses_a_filter_it_cannot_apply(monkeypatch):
+    """The target type is not in this copy: refused, never ignored."""
+    tool = _gtopdb_targets(monkeypatch)
+
+    result = tool.run({"name": "COX", "type": "Enzyme"})
+
+    assert result["status"] == "error"
+    assert "classification" in result["error"]
 
 
 # --------------------------------------------------------------------------

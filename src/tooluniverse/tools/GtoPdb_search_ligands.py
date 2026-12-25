@@ -1,7 +1,7 @@
 """
 GtoPdb_search_ligands
 
-Search the Guide to Pharmacology database for pharmacological ligands (drugs, natural products, e...
+Find a ligand in the Guide to Pharmacology (GtoPdb) by name, type or approval: drugs, natural pro...
 """
 
 from typing import Any, Optional, Callable
@@ -21,22 +21,22 @@ def GtoPdb_search_ligands(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Search the Guide to Pharmacology database for pharmacological ligands (drugs, natural products, e...
+    Find a ligand in the Guide to Pharmacology (GtoPdb) by name, type or approval: drugs, natural pro...
 
     Parameters
     ----------
     name : str
-        Ligand name or INN to search. Examples: 'aspirin', 'morphine', 'dopamine', 'c...
+        Ligand name, INN or synonym, e.g. 'aspirin', 'morphine', 'semaglutide'. Every...
     type_ : str
-        Ligand type filter, enforced by ToolUniverse against each returned record (Gt...
+        Ligand type: 'Synthetic organic', 'Peptide', 'Natural product', 'Metabolite',...
     approved : bool
-        Filter to approved drugs only (true) or all ligands (false/omit). Enforced by...
+        true keeps only approved drugs (2,266 of them). false or omitted means all li...
     query : str
-        Name/keyword to search for. Alias for the "name" parameter.
+        Alias for 'name'.
     limit : int
-        Number of ligands on this page (1-200; default 25).
+        Records on this page (1-200; default 25).
     offset : int
-        Zero-based ligand offset. Continue with next_offset while has_more is true.
+        Zero-based offset. Continue with next_offset while has_more is true.
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
