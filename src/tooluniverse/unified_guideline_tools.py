@@ -22,6 +22,13 @@ from .extras import install_hint
 from .tool_registry import register_tool
 
 
+# Words of a WHO search that do not narrow it beyond its health topic.
+_WHO_QUERY_FILLER = {
+    *("who", "guideline", "guidelines", "recommendation", "recommendations"),
+    *("the", "for", "of", "in", "on", "and", "a", "with"),
+}
+
+
 def _guideline_envelope(results, *, total, retrieved=None, source=None):
     """Wrap one guideline search's rows with what the caller needs to read them.
 
@@ -1245,6 +1252,8 @@ class WHOGuidelinesTool(BaseTool):
                     and text
                     and len(text) > 15
                     and href not in seen
+                    # Every page of the site links a policy document there.
+                    and not a.find_parent("footer")
                 ):
                     seen.add(href)
                     full_url = href if href.startswith("http") else self.base_url + href
@@ -1342,6 +1351,12 @@ class WHOGuidelinesTool(BaseTool):
     def _search_who_guidelines(self, query, limit):
         """Search WHO health-topic pages, then WHO IRIS."""
         try:
+            words = [
+                word
+                for word in re.findall(r"[^\W_]+", query.lower())
+                if word not in _WHO_QUERY_FILLER
+            ]
+            from_topic_page = []
             # WHO's curated topic pages, where the query names a health topic.
             for attempt, slug in enumerate(self._topic_slug(query)):
                 if attempt:
@@ -1349,19 +1364,44 @@ class WHOGuidelinesTool(BaseTool):
                     # of the call, which has no predecessor to be polite to.
                     time.sleep(0.5)
                 guidelines = self._scrape_topic_publications(slug)
-                if guidelines:
+                if not guidelines:
+                    continue
+                if not set(words) - set(slug.split("-")):
                     # A topic page is a curated list, not a search index: it
                     # publishes no match count, so `total` stays None rather
                     # than echoing the page size as if it were one.
-                    return _guideline_envelope(
+                    answer = _guideline_envelope(
                         guidelines[:limit],
                         total=None,
                         retrieved=len(guidelines),
                         source="WHO",
                     )
+                    if len(guidelines) > limit:
+                        answer["metadata"]["truncated"] = True
+                        answer["metadata"]["truncation_note"] = (
+                            f"Shows {limit} of the {len(guidelines)} publications "
+                            "on WHO's topic page. Raise `limit` to see the rest."
+                        )
+                    return answer
+                # The page answers one word of the query. "hypertension treatment
+                # adults" got a salt handbook and not the treatment guideline.
+                from_topic_page = [
+                    row
+                    for row in guidelines
+                    if all(word in row["title"].lower() for word in words)
+                ]
+                break
 
             # Otherwise search the WHO IRIS repository for the query itself.
-            return self._search_iris(query, limit)
+            answer = self._search_iris(query, limit)
+            if from_topic_page:
+                listed = {row["title"].lower() for row in from_topic_page}
+                answer["data"] = [
+                    *from_topic_page,
+                    *(r for r in answer["data"] if r["title"].lower() not in listed),
+                ][:limit]
+                answer["metadata"]["returned"] = len(answer["data"])
+            return answer
 
         except requests.exceptions.RequestException as e:
             return {
