@@ -152,3 +152,31 @@ def test_long_lot_lists_are_cut_and_say_so(monkeypatch):
     )
     assert result["data"][0]["code_info"] == record["code_info"]
     assert result["data"][0]["code_info_truncated"] is False
+
+
+def test_past_the_last_page_keeps_the_total_and_the_search(monkeypatch):
+    """The singular must not be paged through when the plural had matches."""
+    result, calls = _run(
+        monkeypatch,
+        "search_recalls",
+        {"query": "infusion pumps", "offset": 40},
+        NO_MATCH,
+        _hits(30, {}),
+    )
+    assert [call["search"] for call in calls] == ["infusion AND pumps"] * 2
+    assert result["data"] == []
+    assert result["metadata"]["total_matching"] == 30
+    assert result["metadata"]["has_more"] is False
+    assert "past the last of the 30" in result["metadata"]["past_end_note"]
+
+
+def test_the_paging_limit_is_said_and_not_looped_on(monkeypatch):
+    result, _ = _run(
+        monkeypatch,
+        "search_recalls",
+        {"query": "pump", "offset": 25000, "limit": 1},
+        _hits(90000, {}),
+    )
+    assert result["metadata"]["has_more"] is True
+    assert "next_offset" not in result["metadata"]
+    assert "25000" in result["metadata"]["paging_limit_note"]
