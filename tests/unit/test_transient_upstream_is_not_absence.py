@@ -56,18 +56,20 @@ def test_cryoet_retries_a_503_instead_of_declaring_the_portal_dead():
         _response(503),
         _response(200, {"data": {"datasets": [{"id": 1, "title": "x"}]}}),
     ]
-    with patch.object(
-        cryoet_tool._SESSION, "request", side_effect=answers
-    ) as request, patch("time.sleep"):
+    with (
+        patch.object(cryoet_tool.requests, "post", side_effect=answers) as request,
+        patch("time.sleep"),
+    ):
         result = cryoet_tool._gql("{datasets(limit:1){id title}}")
     assert request.call_count == 3
     assert result["data"]["datasets"][0]["id"] == 1
 
 
 def test_cryoet_still_reports_a_service_that_stays_down():
-    with patch.object(
-        cryoet_tool._SESSION, "request", return_value=_response(503)
-    ), patch("time.sleep"):
+    with (
+        patch.object(cryoet_tool.requests, "post", return_value=_response(503)),
+        patch("time.sleep"),
+    ):
         with pytest.raises(requests.exceptions.HTTPError):
             cryoet_tool._gql("{datasets(limit:1){id title}}")
 
@@ -116,9 +118,10 @@ def test_openalex_search_sends_a_timeout_and_retries_a_429():
         _response(429),
         _response(200, {"results": [], "meta": {"count": 0}}),
     ]
-    with patch.object(
-        openalex_tool._SESSION, "request", side_effect=answers
-    ) as request, patch("time.sleep"):
+    with (
+        patch.object(openalex_tool._SESSION, "request", side_effect=answers) as request,
+        patch("time.sleep"),
+    ):
         tool.search_literature("deep learning", max_results=2)
     assert request.call_count == 2
     for call in request.call_args_list:
@@ -130,9 +133,12 @@ def test_metabolomics_workbench_retries_a_closed_connection():
         requests.exceptions.ConnectionError("Remote end closed connection"),
         _response(200, [{"Input m/z": "180.0634"}]),
     ]
-    with patch.object(
-        metabolomics_workbench_tool.requests, "get", side_effect=answers
-    ) as request, patch("time.sleep"):
+    with (
+        patch.object(
+            metabolomics_workbench_tool.requests, "get", side_effect=answers
+        ) as request,
+        patch("time.sleep"),
+    ):
         tool = metabolomics_workbench_tool.MetabolomicsWorkbenchTool(
             {"name": "MetabolomicsWorkbench_search_by_exact_mass", "parameter": {}}
         )

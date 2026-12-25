@@ -5,10 +5,11 @@ Provides access to the CZ BioHub CryoET Data Portal via GraphQL API.
 No authentication required. Endpoint: https://graphql.cryoetdataportal.czscience.com/graphql
 """
 
+import time
+
 import requests
 from typing import Dict, Any
 from .base_tool import BaseTool
-from .http_utils import request_with_retry
 from .tool_registry import register_tool
 
 GRAPHQL_URL = "https://graphql.cryoetdataportal.czscience.com/graphql"
@@ -19,33 +20,44 @@ GRAPHQL_URL = "https://graphql.cryoetdataportal.czscience.com/graphql"
 _DATASETS_PER_DEPOSITION = 20
 
 
-_SESSION = requests.Session()
+# The portal's GraphQL endpoint answers HTTP 503 intermittently: 3 of 6
+# identical `{datasets(limit:1){id title}}` posts were refused on 2026-12-24,
+# the same request answering 200 in between, and 7 of 15 shipped CryoET
+# examples failed that way in one sweep. A single attempt therefore reported
+# half the calls to every CryoET tool as a dead service.
+_ATTEMPTS = 4
+_BACKOFF_SECONDS = 1.0
+_RETRY_STATUSES = (429, 500, 502, 503, 504)
 
 
 def _gql(query: str, variables: dict = None) -> Dict[str, Any]:
-    """Execute a GraphQL query and return parsed JSON.
+    """Execute a GraphQL query and return parsed JSON, retrying a refusal.
 
-    The portal's GraphQL endpoint answers HTTP 503 intermittently: 3 of 6
-    identical `{datasets(limit:1){id title}}` requests were refused on
-    2026-12-24, and the same request sent again answered 200. A single attempt
-    therefore reported half the calls to every CryoET tool as a dead service,
-    so the request is retried with backoff.
+    The post stays on `requests.post` rather than a pooled session: that call
+    is the seam this module's tests patch.
     """
     payload = {"query": query}
     if variables:
         payload["variables"] = variables
-    resp = request_with_retry(
-        _SESSION,
-        "POST",
-        GRAPHQL_URL,
-        json=payload,
-        headers={"Content-Type": "application/json"},
-        timeout=30,
-        max_attempts=4,
-        backoff_seconds=1.0,
-    )
-    resp.raise_for_status()
-    return resp.json()
+    for attempt in range(1, _ATTEMPTS + 1):
+        try:
+            resp = requests.post(
+                GRAPHQL_URL,
+                json=payload,
+                headers={"Content-Type": "application/json"},
+                timeout=30,
+            )
+        except (requests.exceptions.ConnectionError, requests.exceptions.Timeout):
+            if attempt == _ATTEMPTS:
+                raise
+            time.sleep(_BACKOFF_SECONDS * attempt)
+            continue
+        if resp.status_code in _RETRY_STATUSES and attempt < _ATTEMPTS:
+            time.sleep(_BACKOFF_SECONDS * attempt)
+            continue
+        resp.raise_for_status()
+        return resp.json()
+    raise AssertionError("unreachable")
 
 
 @register_tool("CryoETTool")
