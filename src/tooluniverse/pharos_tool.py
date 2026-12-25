@@ -23,24 +23,12 @@ from .tool_registry import register_tool
 PHAROS_GRAPHQL_URL = "https://pharos-api.ncats.io/graphql"
 
 
-def _apply_top(targets, top, count):
-    """Return (targets truncated to ``top``, note or None).
+TDL_LEVELS = ("Tclin", "Tchem", "Tbio", "Tdark")
 
-    Pharos' GraphQL API currently ignores ``top`` and ``skip`` and answers every
-    ``targets`` query with a fixed page of 10, so a larger ``top`` cannot be
-    honoured (checked live: top 2/5/50 and skip 0/3/10 all returned the same 10).
-    Truncating covers a smaller ``top``; the note covers the shortfall.
-    """
-    shown = list(targets)[: max(1, int(top))]
-    note = None
-    if len(shown) < min(int(top), count or 0):
-        note = (
-            f"Pharos returned {len(shown)} of {count} matching targets: its API "
-            "currently ignores top/skip and returns at most 10 per request. Narrow "
-            "the query (search term, disease or Target Development Level) to reach "
-            "the others."
-        )
-    return shown, note
+_NO_ANSWER = (
+    "Pharos accepted the query but left out {what}, which it does when its own "
+    "database times out. This is not an empty result; try again in a minute."
+)
 
 
 # How many associated diseases / ligands a single-target lookup samples. The
@@ -173,37 +161,77 @@ class PharosTool(BaseTool):
         }
 
     @staticmethod
-    def _ranked_window_metadata(
-        result: Dict[str, Any], raw_returned: int, returned: int, total: Any, top: int
-    ) -> None:
-        total_is_exact = isinstance(total, int) and not isinstance(total, bool)
-        accessible = min(total, raw_returned) if total_is_exact else raw_returned
-        upstream_truncated = bool(total_is_exact and accessible < total)
-        result["metadata"] = {
-            "returned": returned,
-            "requested_top": top,
-            "total_results": total if total_is_exact else None,
-            "total_results_is_exact": total_is_exact,
-            "accessible_results": accessible,
-            "upstream_truncated": upstream_truncated,
-            "top_n_truncated": returned < accessible,
-            "pagination_supported": False,
-            "has_more": False,
-            "next_skip": None,
-            "result_set_complete": bool(
-                total_is_exact and returned == total and not upstream_truncated
-            ),
-            "pagination_scope": "pharos_fixed_ranked_window",
-            "warning": (
-                "Pharos exposes top/skip in GraphQL introspection but currently ignores both for targets and returns the same first 10 ranked records. Narrow the query or apply a facet filter to reach records outside accessible_results."
-                if upstream_truncated
-                else (
-                    "Increase top up to 10 to retrieve all accessible matches."
-                    if returned < accessible
-                    else None
-                )
-            ),
-        }
+    def _tdl_facets(tdl: Any):
+        """Return (facets, error) for an optional Target Development Level."""
+        if not tdl:
+            return None, None
+        level = next(
+            (name for name in TDL_LEVELS if name.lower() == str(tdl).strip().lower()),
+            None,
+        )
+        if level is None:
+            return None, {
+                "status": "error",
+                "error": f"tdl must be one of {', '.join(TDL_LEVELS)} (got {tdl!r})",
+            }
+        return [{"facet": "Target Development Level", "values": [level]}], None
+
+    def _targets_page(
+        self,
+        arguments: Dict[str, Any],
+        filter_field: str,
+        value: str,
+        extra_fields: str = "",
+    ) -> Dict[str, Any]:
+        """One page of the targets matching a filter, best match first.
+
+        top and skip belong on the inner ``targets`` field. Pharos also accepts
+        top on the outer one and ignores it there, always answering with 10.
+        """
+        top, skip, page_error = self._pagination_args(arguments, 10, 100)
+        if page_error:
+            return page_error
+        facets, tdl_error = self._tdl_facets(arguments.get("tdl"))
+        if tdl_error:
+            return tdl_error
+
+        query = f"""
+        query TargetsPage($value: String!, $top: Int!, $skip: Int!, $facets: [IFilterFacet!]) {{
+            targets(filter: {{{filter_field}: $value, facets: $facets}}) {{
+                count
+                targets(top: $top, skip: $skip) {{
+                    name
+                    sym
+                    uniprot
+                    tdl
+                    fam
+                    novelty
+                    {extra_fields}
+                }}
+            }}
+        }}
+        """
+        result = self._execute_graphql(
+            query, {"value": value, "top": top, "skip": skip, "facets": facets}
+        )
+        if result["status"] != "success":
+            return result
+        found = result["data"].get("targets") or {}
+        targets, count = found.get("targets"), found.get("count")
+        if not isinstance(targets, list) or count is None:
+            return {
+                "status": "error",
+                "error": _NO_ANSWER.format(what="the targets"),
+                "retriable": True,
+            }
+        result["data"] = {"count": count, "targets": targets}
+        self._add_offset_metadata(result, len(targets), count, skip, top)
+        if result["metadata"]["has_more"]:
+            result["data"]["note"] = (
+                f"Targets {skip + 1}-{skip + len(targets)} of {count}. Ask again "
+                f"with skip={skip + len(targets)} for the next ones (top up to 100)."
+            )
+        return result
 
     def _get_target(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """
@@ -253,6 +281,13 @@ class PharosTool(BaseTool):
             # ligands lists are only the top _TARGET_DETAIL_TOP entries, so say so
             # rather than letting a caller read the sample as the full set.
             target["disease_count"] = len(target.get("diseaseCounts") or [])
+            missing = [
+                name
+                for name in ("diseaseCounts", "diseases", "ligandCounts", "ligands")
+                if target.get(name) is None
+            ]
+            if missing:
+                target["missing_sections"] = _NO_ANSWER.format(what=", ".join(missing))
             target["ligands_note"] = (
                 f"'diseases' and 'ligands' list at most {_TARGET_DETAIL_TOP} "
                 "entries; 'diseaseCounts'/'ligandCounts' give the full totals. "
@@ -269,70 +304,9 @@ class PharosTool(BaseTool):
         Returns targets matching the search term with TDL classification.
         """
         query_term = arguments.get("query")
-        top = arguments.get("top", 10)
-        if isinstance(top, bool) or not isinstance(top, int) or not 1 <= top <= 10:
-            return {
-                "status": "error",
-                "error": "top must be an integer between 1 and 10",
-            }
-        tdl = arguments.get("tdl")
-
         if not query_term:
             return {"status": "error", "error": "query parameter is required"}
-
-        # Simple term-based search. Pharos' IFilter input has no direct
-        # "tdl" scalar field -- TDL filtering is expressed through its
-        # generic facets mechanism instead (confirmed live via GraphQL
-        # introspection: IFilter.facets: [IFilterFacet], and the "Target
-        # Development Level" facet on the targets query returns exactly
-        # Tclin/Tchem/Tbio/Tdark). Passing tdl straight into the filter
-        # object (or ignoring it, as before) both silently fail to filter.
-        query = """
-        query SearchTargets($term: String!, $top: Int!, $facets: [IFilterFacet!]) {
-            targets(filter: {term: $term, facets: $facets}, top: $top) {
-                count
-                targets {
-                    name
-                    sym
-                    uniprot
-                    tdl
-                    fam
-                    novelty
-                    description
-                }
-            }
-        }
-        """
-
-        facets = (
-            [{"facet": "Target Development Level", "values": [tdl]}] if tdl else None
-        )
-        variables = {
-            "term": query_term,
-            "top": 10,
-            "facets": facets,
-        }
-
-        result = self._execute_graphql(query, variables)
-
-        if result["status"] == "success":
-            targets_data = result["data"].get("targets", {})
-            raw_targets = targets_data.get("targets", [])
-            if not isinstance(raw_targets, list):
-                raw_targets = []
-            shown, note = _apply_top(raw_targets, top, targets_data.get("count", 0))
-            result["data"] = {"count": targets_data.get("count", 0), "targets": shown}
-            if note:
-                result["data"]["note"] = note
-            self._ranked_window_metadata(
-                result,
-                len(raw_targets),
-                len(result["data"]["targets"]),
-                result["data"]["count"],
-                top,
-            )
-
-        return result
+        return self._targets_page(arguments, "term", query_term, "description")
 
     def _get_tdl_summary(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """
@@ -346,16 +320,12 @@ class PharosTool(BaseTool):
         """
         # An unfiltered targets query's own facet breakdown gives exact,
         # whole-proteome TDL counts in a single request (confirmed live:
-        # {Tbio: 12303, Tdark: 5501, Tchem: 1904, Tclin: 704}). Pharos'
-        # IFilter has no way to request only the "Target Development
-        # Level" facet, so a minimal top:1 targets query is used purely to
-        # reach its facets field -- the single returned target itself is
-        # discarded.
+        # {Tbio: 12303, Tdark: 5501, Tchem: 1904, Tclin: 704}).
         query = """
         query {
             dbVersion
-            targets(top: 1) {
-                facets {
+            targets {
+                facets(include: ["Target Development Level"]) {
                     facet
                     values { name value }
                 }
@@ -366,14 +336,20 @@ class PharosTool(BaseTool):
         result = self._execute_graphql(query)
 
         if result["status"] == "success":
-            counts = {"Tclin": 0, "Tchem": 0, "Tbio": 0, "Tdark": 0}
-            facets = result["data"].get("targets", {}).get("facets", [])
+            counts = dict.fromkeys(TDL_LEVELS, 0)
+            facets = (result["data"].get("targets") or {}).get("facets") or []
             for facet in facets:
                 if facet.get("facet") == "Target Development Level":
                     for v in facet.get("values", []):
                         if v.get("name") in counts:
                             counts[v["name"]] = v.get("value", 0)
                     break
+            if not any(counts.values()):
+                return {
+                    "status": "error",
+                    "error": _NO_ANSWER.format(what="the level counts"),
+                    "retriable": True,
+                }
 
             result["data"] = {
                 "tdl_levels": ["Tclin", "Tchem", "Tbio", "Tdark"],
@@ -397,67 +373,42 @@ class PharosTool(BaseTool):
         Returns targets with TDL classification for drug discovery prioritization.
         """
         disease = arguments.get("disease")
-        top = arguments.get("top", 10)
-        if isinstance(top, bool) or not isinstance(top, int) or not 1 <= top <= 10:
-            return {
-                "status": "error",
-                "error": "top must be an integer between 1 and 10",
-            }
-        tdl = arguments.get("tdl")
-
         if not disease:
             return {"status": "error", "error": "disease parameter is required"}
+        result = self._targets_page(arguments, "associatedDisease", disease)
+        if result["status"] != "success":
+            return result
+        result["data"] = {"disease": disease, **result["data"]}
+        if result["data"]["count"] == 0:
+            # Pharos matches the disease name whole, so "alzheimers" finds nothing.
+            names = self._disease_names(disease)
+            if names:
+                result["data"]["similar_disease_names"] = names
+                result["data"]["note"] = (
+                    f"Pharos has no disease named '{disease}'"
+                    + (" with targets at that level" if arguments.get("tdl") else "")
+                    + "; it matches names whole. Try one of similar_disease_names."
+                )
+        return result
 
-        # Use associatedDisease filter
-        query = """
-        query GetDiseaseTargets($disease: String!, $top: Int!, $facets: [IFilterFacet!]) {
-            targets(filter: {associatedDisease: $disease, facets: $facets}, top: $top) {
-                count
-                targets {
-                    name
-                    sym
-                    uniprot
-                    tdl
-                    fam
-                    novelty
+    def _disease_names(self, disease: str) -> List[Dict[str, Any]]:
+        """Pharos' own disease names for a term it did not match whole."""
+        term = max(disease.replace("'s", "").split(), key=len, default="")
+        # "alzheimers" -> "alzheimer": the search matches on parts of the name.
+        term = term[:-1] if term.lower().endswith("s") and len(term) > 5 else term
+        found = self._execute_graphql(
+            """
+            query DiseaseNames($term: String!) {
+                diseases(filter: {term: $term}) {
+                    diseases(top: 10) { name mondoID associationCount }
                 }
             }
-        }
-        """
-
-        facets = (
-            [{"facet": "Target Development Level", "values": [tdl]}] if tdl else None
+            """,
+            {"term": term},
         )
-        variables = {
-            "disease": disease,
-            "top": 10,
-            "facets": facets,
-        }
-
-        result = self._execute_graphql(query, variables)
-
-        if result["status"] == "success":
-            targets_data = result["data"].get("targets", {})
-            raw_targets = targets_data.get("targets", [])
-            if not isinstance(raw_targets, list):
-                raw_targets = []
-            shown, note = _apply_top(raw_targets, top, targets_data.get("count", 0))
-            result["data"] = {
-                "disease": disease,
-                "count": targets_data.get("count", 0),
-                "targets": shown,
-            }
-            if note:
-                result["data"]["note"] = note
-            self._ranked_window_metadata(
-                result,
-                len(raw_targets),
-                len(result["data"]["targets"]),
-                result["data"]["count"],
-                top,
-            )
-
-        return result
+        if found["status"] != "success":
+            return []
+        return (found["data"].get("diseases") or {}).get("diseases") or []
 
     def _resolve_target_q(self, arguments: Dict[str, Any]):
         """Build the ITarget input filter ({sym} or {uniprot}) from arguments.
@@ -521,6 +472,12 @@ class PharosTool(BaseTool):
                     "status": "success",
                     "data": None,
                     "message": f"No target found for {label}",
+                }
+            if target.get("ligands") is None or target.get("ligandCounts") is None:
+                return {
+                    "status": "error",
+                    "error": _NO_ANSWER.format(what="the ligands"),
+                    "retriable": True,
                 }
             result["data"] = target
             ligand_total = next(
@@ -621,10 +578,17 @@ class PharosTool(BaseTool):
                     "data": None,
                     "message": f"No target found for {label}",
                 }
+            gtex = target.get("gtex")
+            if gtex is None:
+                return {
+                    "status": "error",
+                    "error": _NO_ANSWER.format(what="the expression table"),
+                    "retriable": True,
+                }
             result["data"] = {
                 "sym": target.get("sym"),
-                "count": len(target.get("gtex") or []),
-                "gtex": target.get("gtex") or [],
+                "count": len(gtex),
+                "gtex": gtex,
             }
 
         return result
