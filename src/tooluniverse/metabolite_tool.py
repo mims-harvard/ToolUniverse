@@ -72,7 +72,10 @@ class MetaboliteTool(BaseTool):
         super().__init__(tool_config)
         self.timeout: int = tool_config.get("timeout", 30)
         self._ctd_label_resolver = CTDTool(
-            {"name": "_metabolite_ctd_label_resolver", "fields": {"timeout": self.timeout}}
+            {
+                "name": "_metabolite_ctd_label_resolver",
+                "fields": {"timeout": self.timeout},
+            }
         )
 
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
@@ -180,20 +183,18 @@ class MetaboliteTool(BaseTool):
     def _ctd_diseases(self, chemical_term: str) -> List[Dict[str, Any]]:
         """Query mydisease.info's cached CTD chemical-disease curation.
 
-        CTD's native batchQuery.go is altcha-CAPTCHA-blocked since early
-        2026, and the RENCI Automat mirror this method used as a fallback
-        has since been fully decommissioned (its registry no longer lists a
-        'ctd' backend at all -- see ctd_tool.py for the full history). This
-        queries the BioThings mydisease.info API instead, which still serves
-        CTD's chemical-disease edges under `ctd.chemical_related_to_disease`
-        on each disease document -- see ctd_tool.py's `_chemical_to_diseases`
-        for the same approach applied to the standalone CTD_* tools.
+        CTD's own batchQuery.go answers again (see ctd_tool.py), and the
+        standalone CTD_* tools query it directly; this method still reads the
+        BioThings mydisease.info cache of the same chemical-disease curation,
+        which needs no term resolution against CTD's chemical vocabulary.
         """
         safe = chemical_term.replace('"', "").replace("\\", "")
         # `_resolve_ctd_term` tries a CAS Registry Number candidate (from
         # PubChem synonyms) alongside plain names -- match it against the
         # right nested field rather than always searching by name.
-        match_field = "cas_registry_number" if _CAS_RE.match(chemical_term) else "chemical_name"
+        match_field = (
+            "cas_registry_number" if _CAS_RE.match(chemical_term) else "chemical_name"
+        )
         hits = []
         page_offset = 0
         page_size = 200
@@ -233,11 +234,11 @@ class MetaboliteTool(BaseTool):
         for hit in hits:
             disease_id = hit.get("_id")
             disease_name = _first_nested_value(hit, "mondo", "label")
-            disease_name_source = "mydisease.mondo.label" if disease_name else "unresolved"
+            disease_name_source = (
+                "mydisease.mondo.label" if disease_name else "unresolved"
+            )
             if not disease_name and disease_id:
-                mesh_fallback = _first_nested_value(
-                    hit, "umls", "mesh", "preferred"
-                )
+                mesh_fallback = _first_nested_value(hit, "umls", "mesh", "preferred")
                 disease_name, disease_name_source = (
                     self._ctd_label_resolver._resolve_ontology_label(
                         disease_id, mesh_fallback=mesh_fallback
@@ -258,10 +259,15 @@ class MetaboliteTool(BaseTool):
             for entry in entries:
                 if not isinstance(entry, dict):
                     continue
-                if str(entry.get(match_field, "")).strip().lower() != chemical_term.strip().lower():
+                if (
+                    str(entry.get(match_field, "")).strip().lower()
+                    != chemical_term.strip().lower()
+                ):
                     continue
                 pubmed = entry.get("pubmed")
-                pubmed_ids = pubmed if isinstance(pubmed, list) else ([pubmed] if pubmed else [])
+                pubmed_ids = (
+                    pubmed if isinstance(pubmed, list) else ([pubmed] if pubmed else [])
+                )
                 rows.append(
                     {
                         "DiseaseName": disease_name,
@@ -377,7 +383,11 @@ class MetaboliteTool(BaseTool):
         search_type = arguments.get("search_type", "name")
         limit = arguments.get("limit", 10)
         offset = arguments.get("offset", 0)
-        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 50:
+        if (
+            isinstance(limit, bool)
+            or not isinstance(limit, int)
+            or not 1 <= limit <= 50
+        ):
             return {"status": "error", "error": "limit must be an integer from 1 to 50"}
         if isinstance(offset, bool) or not isinstance(offset, int) or offset < 0:
             return {"status": "error", "error": "offset must be a non-negative integer"}

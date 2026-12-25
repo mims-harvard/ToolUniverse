@@ -1,27 +1,20 @@
 """CTD (Comparative Toxicogenomics Database) tool.
 
-History of this integration, for anyone tempted to "fix" the URL again:
+Backend: CTD's own batchQuery.go, which answers plain TSV reports again
+(checked live 2026-12-24 for all five directions; it had been served an
+altcha proof-of-work page, and this integration was rewritten twice -- RENCI
+Automat, then BioThings mydisease.info -- while that lasted). The gene-disease
+and both gene-chemical directions exist only here, so they were unavailable
+until CTD answered again.
 
-1. CTD's native batchQuery.go now requires an altcha proof-of-work CAPTCHA,
-   so direct programmatic access via that endpoint has been blocked for a
-   long time.
-2. This tool was rewritten to use the NIH-NCATS-Translator-funded RENCI
-   Automat mirror at https://automat.renci.org/ctd/ instead.
-3. That mirror has since been decommissioned outright: its own registry
-   (https://automat.renci.org/registry) no longer lists a "ctd" backend at
-   all (confirmed live -- only cam-kp, robokopkg, translatorkg-gandalf,
-   icees-kg, ubergraph, cohd, translatorkg, ohd, and robomousekg remain).
-   Every request now 404s, not intermittently but always.
-
-Current backend: the BioThings mydisease.info API, which independently
-indexes a cached copy of CTD's chemical-disease curation under
-`ctd.chemical_related_to_disease` on each disease document. This covers the
-chemical<->disease direction only. mychem.info and mygene.info were checked
-live and carry no CTD fields at all, so there is currently no free, live
-replacement for the gene<->chemical direction; those two tools return an
-honest "permanently unavailable" error pointing at DGIdb/OpenTargets instead
-of a raw HTTP error, matching the CTD_get_gene_diseases precedent already
-established below.
+mydisease.info remains as the fallback for the chemical-disease direction: it
+indexes a cached copy of that one curation under
+`ctd.chemical_related_to_disease`. It is slower (one request per page of
+matching disease documents, about a minute for a well-studied chemical,
+against under a second from CTD) and it carries no gene fields at all, so it
+cannot stand in for the other directions. If CTD stops answering again, the
+anti-robot page is detected (a report always begins with a '#' header line)
+and reported as "CTD did not answer", never as "no associations".
 """
 
 import re
@@ -41,16 +34,23 @@ _MONDO_RE = re.compile(r"^MONDO:\d+$", re.IGNORECASE)
 _OLS_BASE = "https://www.ebi.ac.uk/ols4/api"
 _MESH_LOOKUP = "https://id.nlm.nih.gov/mesh/lookup/details"
 
-_GENE_CHEMICAL_UNAVAILABLE = (
-    "CTD's gene<->chemical data is not available: CTD's native API is CAPTCHA-"
-    "blocked for programmatic clients, and the RENCI Automat mirror this tool "
-    "used to fall back on has been fully decommissioned (its registry no "
-    "longer lists a 'ctd' backend at all). No other free, live source of "
-    "CTD's curated gene-chemical interactions was found."
+CTD_BATCH_QUERY = "https://ctdbase.org/tools/batchQuery.go"
+CTD_SOURCE = "CTD batchQuery (ctdbase.org)"
+_CTD_NOT_FOUND = "[Object not found]"
+
+# CTD writes an interaction as degree^kind, e.g. "decreases^expression".
+_ACTION_DIRECTION = {"increases": "increased", "decreases": "decreased"}
+
+_CTD_NO_ANSWER = (
+    "CTD did not answer (ctdbase.org unreachable, or serving its anti-robot "
+    "page instead of a report), so this could not be retrieved. That is not "
+    "evidence of no association."
 )
+_GENE_CHEMICAL_UNAVAILABLE = _CTD_NO_ANSWER
 _GENE_CHEMICAL_SUGGESTION = (
-    "Use DGIdb_get_drug_gene_interactions for drug-gene interactions, or "
-    "ChEMBL/OpenTargets tools for target-compound bioactivity data."
+    "Retry. For an independent view of drug-gene relations use "
+    "DGIdb_get_drug_gene_interactions, or ChEMBL/OpenTargets for "
+    "target-compound bioactivity."
 )
 _CHEMICAL_NAME_SUGGESTION = (
     "CTD's canonical chemical names are MeSH chemical names, so a common "
@@ -167,34 +167,29 @@ class CTDTool(BaseTool):
         }
 
         if (input_type, report_type) == ("gene", "diseases_curated"):
-            return {
-                "status": "error",
-                "error": (
-                    "Gene->disease relationships are not available from CTD "
-                    "via this tool (no live curated CTD source covers this "
-                    "direction)."
-                ),
-                "suggestion": (
-                    "Use gather_gene_disease_associations (queries DisGeNET, "
-                    "OMIM, OpenTargets, GenCC, and ClinVar in one call and "
-                    "cross-references them) or "
-                    "OpenTargets_get_diseases_phenotypes_by_target_ensembl "
-                    "for gene-disease associations."
-                ),
-                "metadata": metadata,
-            }
+            return self._gene_to_diseases(input_terms, metadata, arguments)
 
-        if (input_type, report_type) in (("chem", "genes_curated"), ("gene", "chems_curated")):
-            return {
-                "status": "error",
-                "error": _GENE_CHEMICAL_UNAVAILABLE,
-                "suggestion": _GENE_CHEMICAL_SUGGESTION,
-                "metadata": metadata,
-            }
+        if (input_type, report_type) in (
+            ("chem", "genes_curated"),
+            ("gene", "chems_curated"),
+        ):
+            return self._chemical_gene_interactions(
+                input_type, input_terms, metadata, arguments
+            )
 
         if input_type == "chem" and report_type == "diseases_curated":
+            direct = self._curated_diseases_from_ctd(
+                "chem", input_terms, metadata, arguments
+            )
+            if direct is not None:
+                return direct
             return self._chemical_to_diseases(input_terms, metadata, arguments)
         if input_type == "disease" and report_type == "chems_curated":
+            direct = self._curated_diseases_from_ctd(
+                "disease", input_terms, metadata, arguments
+            )
+            if direct is not None:
+                return direct
             return self._disease_to_chemicals(input_terms, metadata, arguments)
 
         return {
@@ -202,6 +197,281 @@ class CTDTool(BaseTool):
             "error": f"Unsupported query: input_type={input_type!r}, report_type={report_type!r}.",
             "metadata": metadata,
         }
+
+    def _batch_query(self, input_type: str, report: str, term: str):
+        """Rows of one of CTD's own batchQuery reports.
+
+        ``None`` means CTD did not answer with a report (network error, or the
+        anti-robot page it serves instead), so a caller can fall back rather
+        than read the silence as "no associations". An unknown input term gives
+        an empty list: CTD marks it with "[Object not found]".
+        """
+        try:
+            response = requests.get(
+                CTD_BATCH_QUERY,
+                params={
+                    "inputType": input_type,
+                    "inputTerms": term,
+                    "report": report,
+                    "format": "tsv",
+                    "action": "Download",
+                },
+                headers=HEADERS,
+                timeout=self.timeout,
+            )
+            response.raise_for_status()
+            text = response.text
+        except requests.RequestException:
+            return None
+        if not isinstance(text, str):
+            return None
+        lines = [line for line in text.splitlines() if line.strip()]
+        # Every report starts with a '# <tab-separated field names>' line.
+        if not lines or not lines[0].startswith("#") or "\t" not in lines[0]:
+            return None
+        header = [name.strip() for name in lines[0].lstrip("#").split("\t")]
+        rows = []
+        for line in lines[1:]:
+            if _CTD_NOT_FOUND in line:
+                continue
+            parts = line.split("\t")
+            if len(parts) < 2:
+                continue
+            rows.append(dict(zip(header, parts)))
+        return rows
+
+    @staticmethod
+    def _split_ids(value):
+        return [part for part in (value or "").split("|") if part]
+
+    @staticmethod
+    def _interaction_direction(actions: str):
+        """(qualified predicate, direction) for CTD's degree^kind actions."""
+        degrees = {action.split("^")[0] for action in actions.split("|") if action}
+        directions = {_ACTION_DIRECTION[d] for d in degrees if d in _ACTION_DIRECTION}
+        if len(directions) == 1:
+            direction = directions.pop()
+            return (
+                "biolink:causes" if direction else None,
+                direction,
+            )
+        # Both increases and decreases, or only 'affects': no single direction.
+        return None, None
+
+    def _filter_organism(self, rows, arguments, metadata):
+        """Keep one species' rows, and report what the others were.
+
+        CTD curates human, mouse, rat and more against the same gene symbol, so
+        an unfiltered answer mixes species.
+        """
+        counts: Dict[str, int] = {}
+        for row in rows:
+            counts[row.get("Organism") or "unspecified"] = (
+                counts.get(row.get("Organism") or "unspecified", 0) + 1
+            )
+        metadata["organism_counts"] = counts
+        organism = (arguments.get("organism") or "").strip()
+        if not organism:
+            return rows
+        wanted = organism.lower()
+        kept = [
+            row
+            for row in rows
+            if wanted in ((row.get("Organism") or "").lower(), row.get("OrganismID"))
+        ]
+        metadata["organism"] = organism
+        if not kept and rows:
+            metadata["note"] = (
+                f"No interaction is curated in '{organism}'; CTD has "
+                f"{len(rows)} in {', '.join(sorted(counts))}."
+            )
+        return kept
+
+    def _chemical_gene_interactions(
+        self,
+        input_type: str,
+        term: str,
+        metadata: Dict[str, Any],
+        arguments: Dict[str, Any],
+    ) -> Dict[str, Any]:
+        """Curated chemical-gene interactions, either direction."""
+        page_args = _page_arguments(arguments)
+        if isinstance(page_args, dict):
+            return page_args
+        limit, offset = page_args
+        rows = self._batch_query(input_type, "cgixns", term)
+        if rows is None:
+            return {
+                "status": "error",
+                "error": _GENE_CHEMICAL_UNAVAILABLE,
+                "suggestion": _GENE_CHEMICAL_SUGGESTION,
+                "metadata": metadata,
+            }
+        metadata["backend"] = CTD_SOURCE
+        if not rows:
+            return {
+                "status": "error",
+                "error": (
+                    f"'{term}' is not a "
+                    f"{'chemical' if input_type == 'chem' else 'gene'} CTD knows "
+                    "(CTD answered '[Object not found]')."
+                ),
+                "suggestion": (
+                    _CHEMICAL_NAME_SUGGESTION
+                    if input_type == "chem"
+                    else "Use an official gene symbol or an NCBI Gene ID, e.g. 'TP53' or '7157'."
+                ),
+                "metadata": metadata,
+            }
+        rows = self._filter_organism(rows, arguments, metadata)
+        page = rows[offset : offset + limit]
+        edges = []
+        for row in page:
+            actions = row.get("InteractionActions") or ""
+            qualified, direction = self._interaction_direction(actions)
+            gene_id = row.get("GeneID") or row.get("GeneId")
+            edges.append(
+                {
+                    "source_id": f"MESH:{row.get('ChemicalID') or row.get('ChemicalId')}",
+                    "source_name": row.get("ChemicalName"),
+                    "target_id": f"NCBIGene:{gene_id}" if gene_id else None,
+                    "target_name": row.get("GeneSymbol"),
+                    "predicate": "biolink:affects",
+                    "qualified_predicate": qualified,
+                    "object_direction_qualifier": direction,
+                    "knowledge_level": "knowledge_assertion",
+                    "agent_type": "manual_agent",
+                    "primary_knowledge_source": "infores:ctd",
+                    "interaction": row.get("Interaction"),
+                    "interaction_actions": [a for a in actions.split("|") if a],
+                    "organism": row.get("Organism") or None,
+                    "organism_id": row.get("OrganismID") or None,
+                    "cas_registry_number": row.get("CasRN") or None,
+                    "pubmed_ids": self._split_ids(
+                        row.get("PubMedIDs") or row.get("PubMedIds")
+                    ),
+                }
+            )
+        _add_page_metadata(metadata, len(rows), len(edges), limit, offset)
+        return {"status": "success", "data": edges, "metadata": metadata}
+
+    def _disease_rows_to_edges(self, rows, subject: str):
+        """Gene/chemical <-> disease rows as edges, subject first."""
+        edges = []
+        for row in rows:
+            gene_id = row.get("GeneID") or row.get("GeneId")
+            disease = (row.get("DiseaseID"), row.get("DiseaseName"))
+            if subject == "gene":
+                node = (
+                    f"NCBIGene:{gene_id}" if gene_id else None,
+                    row.get("GeneSymbol"),
+                )
+            else:
+                chem = row.get("ChemicalID") or row.get("ChemicalId")
+                node = (f"MESH:{chem}" if chem else None, row.get("ChemicalName"))
+            direct_evidence = row.get("DirectEvidence") or None
+            evidences = [e for e in (direct_evidence or "").split("|") if e]
+            edges.append(
+                {
+                    "source_id": node[0],
+                    "source_name": node[1],
+                    "target_id": disease[0],
+                    "target_name": disease[1],
+                    "target_name_source": "ctd.DiseaseName",
+                    "predicate": None,
+                    "qualified_predicate": next(
+                        (
+                            _EVIDENCE_TO_PREDICATE[e]
+                            for e in evidences
+                            if e in _EVIDENCE_TO_PREDICATE
+                        ),
+                        None,
+                    ),
+                    "object_direction_qualifier": None,
+                    "knowledge_level": "knowledge_assertion",
+                    "agent_type": "manual_agent",
+                    "primary_knowledge_source": "infores:ctd",
+                    "direct_evidence": direct_evidence,
+                    "disease_categories": self._split_ids(row.get("DiseaseCategories")),
+                    "omim_ids": self._split_ids(row.get("OmimIDs")),
+                    "pubmed_ids": self._split_ids(
+                        row.get("PubMedIDs") or row.get("PubMedIds")
+                    ),
+                }
+            )
+        return edges
+
+    def _gene_to_diseases(
+        self, term: str, metadata: Dict[str, Any], arguments: Dict[str, Any]
+    ) -> Dict[str, Any]:
+        page_args = _page_arguments(arguments)
+        if isinstance(page_args, dict):
+            return page_args
+        limit, offset = page_args
+        rows = self._batch_query("gene", "diseases_curated", term)
+        if rows is None:
+            return {
+                "status": "error",
+                "error": _CTD_NO_ANSWER,
+                "suggestion": (
+                    "Retry, or use gather_gene_disease_associations (DisGeNET, "
+                    "OMIM, OpenTargets, GenCC and ClinVar in one call)."
+                ),
+                "metadata": metadata,
+            }
+        metadata["backend"] = CTD_SOURCE
+        if not rows:
+            return {
+                "status": "error",
+                "error": (
+                    f"'{term}' is not a gene CTD knows (CTD answered "
+                    "'[Object not found]'). Use an official gene symbol or an "
+                    "NCBI Gene ID, e.g. 'TP53' or '7157'."
+                ),
+                "metadata": metadata,
+            }
+        page = rows[offset : offset + limit]
+        edges = self._disease_rows_to_edges(page, "gene")
+        _add_page_metadata(metadata, len(rows), len(edges), limit, offset)
+        return {"status": "success", "data": edges, "metadata": metadata}
+
+    def _curated_diseases_from_ctd(
+        self,
+        input_type: str,
+        term: str,
+        metadata: Dict[str, Any],
+        arguments: Dict[str, Any],
+    ):
+        """CTD's own chemical-disease curation; ``None`` to fall back."""
+        page_args = _page_arguments(arguments)
+        if isinstance(page_args, dict):
+            return page_args
+        limit, offset = page_args
+        rows = self._batch_query(
+            input_type,
+            "diseases_curated" if input_type == "chem" else "chems_curated",
+            term,
+        )
+        if not rows:
+            return None
+        metadata["backend"] = CTD_SOURCE
+        page = rows[offset : offset + limit]
+        subject = "chem" if input_type == "chem" else "chem"
+        edges = self._disease_rows_to_edges(page, subject)
+        if input_type == "disease":
+            # Asked disease -> chemicals: the disease is the subject.
+            for edge, row in zip(edges, page):
+                edge["source_id"], edge["target_id"] = (
+                    edge["target_id"],
+                    edge["source_id"],
+                )
+                edge["source_name"], edge["target_name"] = (
+                    edge["target_name"],
+                    edge["source_name"],
+                )
+                edge["target_name_source"] = "ctd.ChemicalName"
+        _add_page_metadata(metadata, len(rows), len(edges), limit, offset)
+        return {"status": "success", "data": edges, "metadata": metadata}
 
     def _chemical_to_diseases(
         self, term: str, metadata: Dict[str, Any], arguments: Dict[str, Any]
@@ -267,7 +537,9 @@ class CTDTool(BaseTool):
         if candidates:
             metadata["candidates"] = candidates
             shown = ", ".join(repr(c) for c in candidates[:10])
-            extra = "" if len(candidates) <= 10 else f", and {len(candidates) - 10} more"
+            extra = (
+                "" if len(candidates) <= 10 else f", and {len(candidates) - 10} more"
+            )
             return {
                 "status": "error",
                 "error": (
@@ -317,9 +589,7 @@ class CTDTool(BaseTool):
             if not disease_name:
                 unresolved_names += 1
             edges.append(
-                _format_chem_disease_edge(
-                    entry, disease_id, disease_name, name_source
-                )
+                _format_chem_disease_edge(entry, disease_id, disease_name, name_source)
             )
         _add_page_metadata(metadata, len(candidates), len(edges), limit, offset)
         metadata["unresolved_disease_name_count"] = unresolved_names
@@ -352,7 +622,9 @@ class CTDTool(BaseTool):
                 )
                 response.raise_for_status()
                 terms = response.json().get("terms") or []
-                preferred = next((term for term in terms if term.get("preferred")), None)
+                preferred = next(
+                    (term for term in terms if term.get("preferred")), None
+                )
                 label = (preferred or (terms[0] if terms else {})).get("label")
                 return label, "NLM MeSH" if label else "unresolved"
             except (requests.RequestException, ValueError, TypeError, AttributeError):
@@ -373,7 +645,7 @@ class CTDTool(BaseTool):
                     timeout=self.timeout,
                 )
                 response.raise_for_status()
-                terms = ((response.json().get("_embedded") or {}).get("terms") or [])
+                terms = (response.json().get("_embedded") or {}).get("terms") or []
                 label = terms[0].get("label") if terms else None
                 result = (label, f"EBI OLS ({prefix})" if label else "unresolved")
             except (requests.RequestException, ValueError, TypeError, AttributeError):
@@ -464,7 +736,9 @@ class CTDTool(BaseTool):
             # exists, and when none does, disclose the chosen record and the
             # other candidates rather than chaining a differently-named
             # disease's id into the downstream CTD lookup unannounced.
-            hits = self._search(f'mondo.label:"{_escape(term)}"', "mondo.label", size=25)
+            hits = self._search(
+                f'mondo.label:"{_escape(term)}"', "mondo.label", size=25
+            )
             if not hits:
                 return None, None, None
             term_norm = term.strip().lower()
@@ -484,9 +758,7 @@ class CTDTool(BaseTool):
                 cid = h.get("_id")
                 if cid and cid not in seen:
                     seen.add(cid)
-                    candidates.append(
-                        {"mondo_id": cid, "label": self._mondo_label(h)}
-                    )
+                    candidates.append({"mondo_id": cid, "label": self._mondo_label(h)})
             top = hits[0]
             note = {
                 "message": (
@@ -657,9 +929,7 @@ def _is_subphrase(needle: List[str], haystack: List[str]) -> bool:
     )
 
 
-def _phrase_candidates(
-    hits: List[Dict[str, Any]], field: str, value: str
-) -> List[str]:
+def _phrase_candidates(hits: List[Dict[str, Any]], field: str, value: str) -> List[str]:
     """Distinct stored values that could have produced the upstream match.
 
     mydisease.info runs the tool's `field:"<value>"` query as an Elasticsearch
