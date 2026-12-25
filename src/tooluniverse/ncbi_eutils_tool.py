@@ -139,6 +139,15 @@ def esearch_query_disclosure(
     # Top-level, unmissable statement of the mismatch for any caller that reads
     # metadata but not the individual warning keys.
     notes = []
+    if str(esearch_result.get("count")) == "0":
+        # Nothing came back, so there is no broader answer to warn about.
+        missing = [*not_found, *terms_dropped]
+        if missing and not fields_dropped:
+            metadata["query_not_executed_as_submitted"] = True
+            metadata["warning"] = (
+                f"{source} has no match for {missing}, and the search found nothing."
+            )
+            return metadata
     if not_found:
         notes.append(
             f"{source} could not match the quoted phrase(s) {not_found}; they "
