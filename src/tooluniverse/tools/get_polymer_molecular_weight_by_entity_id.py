@@ -1,7 +1,7 @@
 """
 get_polymer_molecular_weight_by_entity_id
 
-Retrieve the molecular weight of a polymer entity.
+Retrieve the molecular weight of a polymer entity (one copy), in kilodaltons (kDa).
 """
 
 from typing import Any, Optional, Callable
@@ -16,7 +16,7 @@ def get_polymer_molecular_weight_by_entity_id(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Retrieve the molecular weight of a polymer entity.
+    Retrieve the molecular weight of a polymer entity (one copy), in kilodaltons (kDa).
 
     Parameters
     ----------
