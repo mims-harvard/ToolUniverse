@@ -676,7 +676,8 @@ class ChEMBLRESTTool(BaseTool):
                         "targets_found": targets_found,
                         "activities_scanned": scanned,
                         "total_activities": total_activities,
-                        "complete": activities_complete and targets_found == len(returned),
+                        "complete": activities_complete
+                        and targets_found == len(returned),
                         "url": resp.url if resp is not None else activity_url,
                     }
                     notes = []
