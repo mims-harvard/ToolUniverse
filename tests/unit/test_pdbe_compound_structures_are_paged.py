@@ -109,3 +109,26 @@ def test_a_compound_in_no_entry_is_an_error(monkeypatch):
     monkeypatch.setattr(pdbe_compound_tool.requests, "get", fake_get)
     result = _tool().run({"comp_id": "CFF"})
     assert result["status"] == "error"
+
+
+def test_both_forms_of_a_page_name_the_same_entries(monkeypatch):
+    """in_pdb is unordered, so re-running for the qualifiers gave other entries."""
+    ids = ["8drp", "1c8l", "6sf9", "2a3b"]
+
+    def fake_get(url, params=None, timeout=None):
+        if "search/pdb" in url:
+            page = sorted(ids)[params["start"] : params["start"] + params["rows"]]
+            groups = [{"groupValue": i} for i in page]
+            return _Response(
+                {"grouped": {"pdb_id": {"ngroups": len(ids), "groups": groups}}}
+            )
+        if "in_pdb" in url:
+            return _Response({"CFF": [{"pdb_id": i} for i in ids]})
+        return _Response(SUMMARY)
+
+    monkeypatch.setattr(pdbe_compound_tool.requests, "get", fake_get)
+    page = {"comp_id": "CFF", "limit": 2, "offset": 1}
+    plain = _tool().run(page)["data"]
+    full = _tool().run({**page, "include_occurrences": True})["data"]
+    assert plain["pdb_entries"] == full["pdb_entries"] == ["2a3b", "6sf9"]
+    assert [row["pdb_id"] for row in full["occurrences"]] == full["pdb_entries"]

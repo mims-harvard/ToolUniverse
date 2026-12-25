@@ -288,7 +288,12 @@ class PDBECompoundTool(BaseTool):
             pdb_url = f"https://www.ebi.ac.uk/pdbe/api/pdb/compound/in_pdb/{comp_id}"
             pdb_response = requests.get(pdb_url, timeout=self.timeout)
             pdb_response.raise_for_status()
-            all_occurrences = pdb_response.json().get(comp_id, []) or []
+            # The same order as the search index, so that both forms of a page
+            # name the same entries.
+            all_occurrences = sorted(
+                pdb_response.json().get(comp_id, []) or [],
+                key=lambda row: row.get("pdb_id") or "",
+            )
             occurrences = all_occurrences[offset : offset + limit]
             pdb_ids = [row.get("pdb_id") for row in occurrences if row.get("pdb_id")]
             total = len(all_occurrences)
