@@ -2513,9 +2513,9 @@ class SMCP(FastMCP):
                             stream_callback=stream_callback,
                         )
 
-                    result = await loop.run_in_executor(self.executor, run_callable)
+                    # In one step: a second one would wait behind every call already queued.
                     result, pictures = await loop.run_in_executor(
-                        self.executor, take_pictures, result
+                        self.executor, lambda: take_pictures(run_callable())
                     )
 
                     # Ensure result is properly serialized to JSON
