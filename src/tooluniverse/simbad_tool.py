@@ -78,6 +78,14 @@ def _is_strasbourg_unavailable_page(response: requests.Response) -> bool:
     return "Page unavailable" in body and "CDS" in body
 
 
+def _is_html_page(response: requests.Response) -> bool:
+    """A maintenance or bot-check page; script and TAP answers are never HTML."""
+    text = response.text
+    if not isinstance(text, str):
+        return False
+    return text.lstrip()[:15].lower().startswith(("<!doctype html", "<html"))
+
+
 def post_to_first_available_mirror(
     mirrors: Sequence[str],
     data: Dict[str, Any],
@@ -105,6 +113,9 @@ def post_to_first_available_mirror(
             continue
         if response.status_code >= 500:
             attempts.append(f"{host}: HTTP {response.status_code}")
+            continue
+        if response.status_code == 200 and _is_html_page(response):
+            attempts.append(f"{host}: answered with a web page instead of data")
             continue
         if response.status_code >= 400:
             # A real client error is the same on every mirror, so report it

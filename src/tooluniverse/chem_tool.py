@@ -7,6 +7,7 @@ This module provides tools for accessing the ChEMBL database:
 """
 
 import re
+import time
 import requests
 from urllib.parse import quote
 from typing import Any, Dict, Optional
@@ -46,6 +47,10 @@ _CHEMBL_HANDLED_ARGS = _CHEMBL_QUERY_CONTROLS | frozenset(
         "drug_chembl_id",  # mapped to molecule_chembl_id__exact / parent_...
         "molecule_chembl_id",  # alias for drug_chembl_id
         "drug_name",  # not a ChEMBL API param; handled per-tool in run()
+        # ChEMBL_get_molecule_targets' own continuation cursor over the activity
+        # table: read in run(), never sent, so it must not be mistaken for a
+        # filter ChEMBL ignores.
+        "activity_offset",
     }
 )
 
@@ -597,46 +602,122 @@ class ChEMBLRESTTool(BaseTool):
                     or arguments.get("chembl_id")
                 )
                 if mol_id:
+                    # The targets are deduplicated out of activity records, so
+                    # one page of activities is not one page of targets: aspirin
+                    # (CHEMBL25) has 4087 activity rows against 356 distinct
+                    # targets, and the single 500-row request this used to make
+                    # found 42 of them -- returned as `count: 42` with nothing
+                    # saying the list was a fragment, under a description that
+                    # promises "all unique targets". Page through the activities
+                    # instead, up to a bounded number of requests, and say so
+                    # when even that was not enough.
                     activity_url = self.base_url + "/activity.json"
-                    limit = arguments.get("limit", 500)
-                    act_params = {
-                        "molecule_chembl_id": mol_id,
-                        "limit": min(limit, 500),
-                        "format": "json",
-                        "only": "target_chembl_id,target_pref_name,target_organism,target_tax_id",
-                    }
-                    resp = request_with_retry(
-                        self.session,
-                        "GET",
-                        activity_url,
-                        params=act_params,
-                        timeout=self.timeout,
-                        max_attempts=3,
-                    )
-                    resp.raise_for_status()
-                    act_data = resp.json()
-                    activities = act_data.get("activities", [])
-                    # Deduplicate by target_chembl_id
+                    try:
+                        target_limit = int(arguments.get("limit") or 500)
+                    except (TypeError, ValueError):
+                        target_limit = 500
+                    target_limit = max(1, target_limit)
+                    page_size = 1000  # ChEMBL's maximum page size
+                    max_pages = 10  # 10,000 activity rows
+                    # /activity.json answers a 1,000-row page in anything from 4
+                    # to 40 s, so a row cap alone cannot bound the call. Stop
+                    # asking for more pages once this much time has gone and say
+                    # what was covered.
+                    budget_seconds = 60.0
+                    deadline = time.monotonic() + budget_seconds
                     seen = set()
                     targets = []
-                    for act in activities:
-                        tid = act.get("target_chembl_id")
-                        if tid and tid not in seen:
-                            seen.add(tid)
-                            targets.append(
-                                {
-                                    "target_chembl_id": tid,
-                                    "pref_name": act.get("target_pref_name"),
-                                    "organism": act.get("target_organism"),
-                                }
-                            )
-                    return {
+                    try:
+                        start_offset = max(
+                            0, int(arguments.get("activity_offset") or 0)
+                        )
+                    except (TypeError, ValueError):
+                        start_offset = 0
+                    offset = start_offset
+                    total_activities = None
+                    scanned = 0
+                    pages = 0
+                    resp = None
+                    while pages < max_pages:
+                        act_params = {
+                            "molecule_chembl_id": mol_id,
+                            "limit": page_size,
+                            "offset": offset,
+                            "format": "json",
+                            "only": "target_chembl_id,target_pref_name,target_organism,target_tax_id",
+                        }
+                        resp = request_with_retry(
+                            self.session,
+                            "GET",
+                            activity_url,
+                            params=act_params,
+                            timeout=self.timeout,
+                            max_attempts=3,
+                        )
+                        resp.raise_for_status()
+                        act_data = resp.json()
+                        activities = act_data.get("activities", [])
+                        page_meta = act_data.get("page_meta") or {}
+                        if total_activities is None:
+                            total_activities = page_meta.get("total_count")
+                        scanned += len(activities)
+                        pages += 1
+                        for act in activities:
+                            tid = act.get("target_chembl_id")
+                            if tid and tid not in seen:
+                                seen.add(tid)
+                                targets.append(
+                                    {
+                                        "target_chembl_id": tid,
+                                        "pref_name": act.get("target_pref_name"),
+                                        "organism": act.get("target_organism"),
+                                    }
+                                )
+                        if len(activities) < page_size or not page_meta.get("next"):
+                            break
+                        if time.monotonic() > deadline:
+                            break
+                        offset += page_size
+
+                    activities_complete = total_activities is None or (
+                        start_offset + scanned >= total_activities
+                    )
+                    targets_found = len(targets)
+                    returned = targets[:target_limit]
+                    result = {
                         "status": "success",
-                        "data": {"targets": targets},
+                        "data": {"targets": returned},
                         "molecule_chembl_id": mol_id,
-                        "count": len(targets),
-                        "url": resp.url,
+                        "count": len(returned),
+                        "targets_found": targets_found,
+                        "activities_scanned": scanned,
+                        "activity_offset": start_offset,
+                        "total_activities": total_activities,
+                        "complete": activities_complete
+                        and targets_found == len(returned),
+                        "url": resp.url if resp is not None else activity_url,
                     }
+                    notes = []
+                    if not activities_complete:
+                        result["next_activity_offset"] = start_offset + scanned
+                        notes.append(
+                            f"Scanned activity records {start_offset}-"
+                            f"{start_offset + scanned} of {total_activities} for "
+                            f"{mol_id} (the cap is {max_pages} pages of {page_size} or "
+                            f"{int(budget_seconds)} s of paging, whichever comes first); "
+                            "further targets may exist. Call again with "
+                            f"activity_offset={start_offset + scanned} to continue from "
+                            "where this stopped, and merge the target lists."
+                        )
+                    if targets_found > len(returned):
+                        notes.append(
+                            f"{targets_found} distinct targets were found; the first "
+                            f"{len(returned)} are returned because limit={target_limit}. "
+                            "Raise `limit` for the rest."
+                        )
+                    if notes:
+                        result["note"] = " ".join(notes)
+                    return result
                 return {
                     "status": "error",
                     "error": "molecule_chembl_id__exact or molecule_chembl_id is required",
@@ -670,6 +751,25 @@ class ChEMBLRESTTool(BaseTool):
                         "content_type": content_type,
                         "image_size_bytes": len(response.content),
                     }
+
+            # A non-JSON format was offered in the schema and then parsed as
+            # JSON: `format: "xml"` and `format: "yaml"` both answer HTTP 200
+            # with an XML or YAML body (verified live), and `response.json()`
+            # turned every one of those answers into "Expecting value: line 1
+            # column 1". Hand the body back as text instead.
+            requested_format = str(params.get("format", "json")).lower()
+            if requested_format not in ("json", ""):
+                return {
+                    "status": "success",
+                    "data": response.text,
+                    "format": requested_format,
+                    "content_type": response.headers.get("Content-Type"),
+                    "url": response.url,
+                    "note": (
+                        f"Returned as {requested_format} text, exactly as ChEMBL "
+                        "sent it; omit `format` for parsed JSON."
+                    ),
+                }
 
             data = response.json()
 
