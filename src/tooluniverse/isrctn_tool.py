@@ -92,9 +92,7 @@ def _parse_study_design(design: Optional[ET.Element]) -> Dict[str, Any]:
     ``trialDesign/interventionalTrialDesign``, and were dropped entirely.
     """
     itd = (
-        design.find("i:interventionalTrialDesign", _NS)
-        if design is not None
-        else None
+        design.find("i:interventionalTrialDesign", _NS) if design is not None else None
     )
     out: Dict[str, Any] = {
         "allocation": _text(itd, "i:allocation"),
@@ -219,6 +217,14 @@ def _parse_trial(full_trial: ET.Element, detailed: bool = False) -> Dict[str, An
     return record
 
 
+def _registry_root(xml: str) -> ET.Element:
+    """The registry's answer; a well-formed web page is not one."""
+    root = ET.fromstring(xml)
+    if not root.tag.startswith(f"{{{_NS['i']}}}"):
+        raise ET.ParseError(f"expected ISRCTN records, got <{root.tag[:60]}>")
+    return root
+
+
 class _ISRCTNBase(BaseTool):
     def __init__(self, tool_config: Dict[str, Any]):
         super().__init__(tool_config)
@@ -314,7 +320,7 @@ class ISRCTNSearchTool(_ISRCTNBase):
             }
         try:
             xml = self._query({"q": query, "limit": size})
-            root = ET.fromstring(xml)
+            root = _registry_root(xml)
         except requests.exceptions.Timeout:
             return {
                 "status": "error",
@@ -397,7 +403,7 @@ class ISRCTNGetTrialTool(_ISRCTNBase):
             # first hit blindly -- so the tool cannot return a different trial
             # labelled as the requested id.
             xml = self._query({"q": requested, "limit": 10})
-            root = ET.fromstring(xml)
+            root = _registry_root(xml)
         except requests.exceptions.Timeout:
             return {
                 "status": "error",

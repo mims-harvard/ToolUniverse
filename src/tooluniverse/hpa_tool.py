@@ -5,6 +5,7 @@ import requests
 import xml.etree.ElementTree as ET
 from typing import Dict, Any, List, NamedTuple, Optional, Tuple
 from .base_tool import BaseTool
+from .identifier_spelling import without_ensembl_version
 from .tool_registry import register_tool
 from .utils import error_payload, hoist_error
 
@@ -1689,7 +1690,7 @@ class HPAGetCancerPrognosticsTool(HPAJsonApiTool):
     """
 
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
-        ensembl_id = arguments.get("ensembl_id")
+        ensembl_id = without_ensembl_version(arguments.get("ensembl_id"))
         if not ensembl_id:
             return {"status": "error", "error": "Parameter 'ensembl_id' is required"}
 
@@ -1796,7 +1797,7 @@ class HPAGetRnaExpressionByTissueTool(HPAJsonApiTool):
     """
 
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
-        ensembl_id = arguments.get("ensembl_id")
+        ensembl_id = without_ensembl_version(arguments.get("ensembl_id"))
         tissue_names = arguments.get("tissue_names", [])
 
         if not ensembl_id:
@@ -2289,7 +2290,7 @@ class HPAGetGenePageDetailsTool(HPAXmlApiTool):
         super().__init__(tool_config)
 
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
-        ensembl_id = arguments.get("ensembl_id")
+        ensembl_id = without_ensembl_version(arguments.get("ensembl_id"))
         include_images = arguments.get("include_images", True)
         include_antibodies = arguments.get("include_antibodies", True)
         include_expression = arguments.get("include_expression", True)
@@ -2583,9 +2584,10 @@ class HPAGetGenePageDetailsTool(HPAXmlApiTool):
                 continue
             if not summary["subcellular_expression_summary"]:
                 subcell_summary_elem = cell_expr.find("summary")
-                if subcell_summary_elem is not None and (
-                    subcell_summary_elem.text or ""
-                ).strip():
+                if (
+                    subcell_summary_elem is not None
+                    and (subcell_summary_elem.text or "").strip()
+                ):
                     summary["subcellular_expression_summary"] = (
                         subcell_summary_elem.text.strip()
                     )
@@ -2668,7 +2670,7 @@ class HPAGetGeneJSONTool(HPAJsonApiTool):
     """
 
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
-        ensembl_id = arguments.get("ensembl_id")
+        ensembl_id = without_ensembl_version(arguments.get("ensembl_id"))
         if not ensembl_id:
             return {"status": "error", "error": "Parameter 'ensembl_id' is required"}
 
@@ -2720,7 +2722,7 @@ class HPAGetGeneXMLTool(HPASearchApiTool):
     """
 
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
-        ensembl_id = arguments.get("ensembl_id")
+        ensembl_id = without_ensembl_version(arguments.get("ensembl_id"))
         if not ensembl_id:
             return {"status": "error", "error": "Parameter 'ensembl_id' is required"}
 

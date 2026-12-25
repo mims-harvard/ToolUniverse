@@ -5,6 +5,8 @@ re3data.org is a global registry of 3,000+ research data repositories covering
 all academic disciplines. The API returns XML which this tool parses into JSON.
 """
 
+import re
+
 import requests
 import xml.etree.ElementTree as ET
 from typing import Any, Dict, List, Optional
@@ -32,9 +34,62 @@ def _texts(el: Optional[ET.Element], tag: str) -> List[str]:
     ]
 
 
+# DFG subject names as re3data spells them; it matches the whole string only.
+_SUBJECTS = [
+    "1 Humanities and Social Sciences",
+    "11 Humanities",
+    "12 Social and Behavioural Sciences",
+    "2 Life Sciences",
+    "21 Biology",
+    "22 Medicine",
+    "23 Agriculture, Forestry, Horticulture and Veterinary Medicine",
+    "3 Natural Sciences",
+    "31 Chemistry",
+    "32 Physics",
+    "33 Mathematics",
+    "34 Geosciences (including Geography)",
+    "4 Engineering Sciences",
+    "41 Mechanical and industrial Engineering",
+    "42 Thermal Engineering/Process Engineering",
+    "43 Materials Science and Engineering",
+    "44 Computer Science, Electrical and System Engineering",
+    "45 Construction Engineering and Architecture",
+    "102 History",
+    "104 Linguistics",
+    "109 Education Sciences",
+    "110 Psychology",
+    "111 Social Sciences",
+    "112 Economics",
+    "201 Basic Biological and Medical Research",
+    "202 Plant Sciences",
+    "203 Zoology",
+    "204 Microbiology, Virology and Immunology",
+    "205 Medicine",
+    "206 Neurosciences",
+    "311 Astrophysics and Astronomy",
+    "313 Atmospheric Science and Oceanography",
+    "318 Water Research",
+    "409 Computer Science",
+]
+
+
+def _subject_name(text: str) -> Optional[str]:
+    """re3data's name for a subject: the first entry with that name, or word."""
+    if re.match(r"\d+(-\d+)? \S", text):
+        return text
+    wanted = text.lower()
+    names = [(s, *s.lower().split(" ", 1)) for s in _SUBJECTS]
+    for full, code, name in names:
+        if wanted in (code, name):
+            return full
+    return next((full for full, _code, name in names if wanted in name), None)
+
+
 def _parse_repo_list(xml_text: str) -> List[Dict[str, Any]]:
     """Parse the search results XML list into a list of repository summaries."""
     root = ET.fromstring(xml_text)
+    if root.tag != "list":
+        raise ValueError(f"expected a repository list, got <{root.tag[:60]}>")
     repos = []
     for repo_el in root.findall("repository"):
         repo_id = repo_el.findtext("id", "").strip()
@@ -144,11 +199,31 @@ class Re3DataTool(BaseTool):
         if not query:
             return {"status": "error", "error": "`query` parameter is required."}
 
-        subjects = args.get("subjects")
-        countries = args.get("countries")
+        params = {"query": query}
+        subject = str(args.get("subjects") or "").strip()
+        if subject:
+            params["subjects[]"] = _subject_name(subject)
+            if not params["subjects[]"]:
+                return {
+                    "status": "error",
+                    "error": (
+                        f"'{subject}' is not a re3data subject. Subjects: "
+                        f"{'; '.join(_SUBJECTS)}."
+                    ),
+                }
+        country = str(args.get("countries") or "").strip().upper()
+        if country:
+            if not re.fullmatch(r"[A-Z]{3}", country):
+                return {
+                    "status": "error",
+                    "error": (
+                        f"'{country}' is not a three-letter ISO 3166 country code "
+                        "(e.g. 'USA', 'GBR', 'DEU')."
+                    ),
+                }
+            params["countries[]"] = country
 
         try:
-            params = {"query": query}
             resp = request_with_retry(
                 self.session,
                 "GET",
@@ -165,30 +240,44 @@ class Re3DataTool(BaseTool):
                 }
 
             repos = _parse_repo_list(resp.text)
-
-            # Client-side filtering by subjects/countries (API doesn't support these filters)
-            if subjects:
-                subjects_lower = subjects.lower()
-                repos = [
-                    r
-                    for r in repos
-                    if subjects_lower in r.get("name", "").lower()
-                    or subjects_lower in r.get("id", "").lower()
-                ]
-
-            if countries:
-                countries.upper()
-                # Country filtering requires detail data; skip for search results
-                # as the list endpoint doesn't include country info
-                pass
+            if not repos:
+                # re3data answers a filter value it does not know with an empty
+                # list; such a value matches nothing without the query either.
+                for key in ("subjects[]", "countries[]"):
+                    if key in params and not self._filter_is_known(key, params[key]):
+                        return {
+                            "status": "error",
+                            "error": (
+                                f"re3data holds no repository at all under "
+                                f"'{params[key]}', so check that name or code. It is "
+                                f"not known whether '{query}' has matches."
+                            ),
+                        }
 
             return {
                 "status": "success",
                 "data": repos,
                 "count": len(repos),
+                "metadata": {
+                    "query": query,
+                    "subject": params.get("subjects[]"),
+                    "country": params.get("countries[]"),
+                },
             }
         except Exception as e:
             return {"status": "error", "error": f"re3data API error: {str(e)}"}
+
+    def _filter_is_known(self, key: str, value: str) -> bool:
+        """Whether any repository has this filter value; True if not answered."""
+        resp = request_with_retry(
+            self.session,
+            "GET",
+            f"{self.BASE_URL}/repositories",
+            params={"query": "", key: value},
+            timeout=self.timeout,
+            max_attempts=3,
+        )
+        return resp.status_code != 200 or bool(_parse_repo_list(resp.text))
 
     def _get_repository(self, args: Dict[str, Any]) -> Dict[str, Any]:
         repo_id = args.get("repository_id")
@@ -220,6 +309,8 @@ class Re3DataTool(BaseTool):
                 }
 
             detail = _parse_repo_detail(resp.text)
+            if "error" in detail:
+                return {"status": "error", "error": detail["error"]}
             return {
                 "status": "success",
                 "data": detail,
