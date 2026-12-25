@@ -84,6 +84,76 @@ def test_a_refused_request_is_an_error_not_empty_pathways(asked, monkeypatch, en
     assert "KEGG" in result["error"]
 
 
+@pytest.mark.parametrize("endpoint", ["pathway_enrichment", "name_to_id"])
+def test_a_refused_name_lookup_is_an_error_not_an_unknown_name(monkeypatch, endpoint):
+    refused = SimpleNamespace(status_code=403, text="")
+    monkeypatch.setattr(metaboanalyst_tool.requests, "get", lambda *a, **k: refused)
+
+    result = run(endpoint, metabolites=["glucose"])
+
+    assert result["status"] == "error"
+    assert "403" in result["error"]
+
+
+def test_global_maps_and_drug_resistance_are_not_in_the_background(asked, monkeypatch):
+    names = {
+        "00010": "Glycolysis",
+        "01100": "Metabolic pathways",
+        "01523": "Resistance",
+    }
+    monkeypatch.setitem(
+        ANSWERS, "list/pathway/hsa", "".join(f"hsa{i}\t{n}\n" for i, n in names.items())
+    )
+    monkeypatch.setitem(
+        ANSWERS,
+        "link/compound/pathway",
+        "path:map00010\tcpd:C00001\npath:map00010\tcpd:C00002\n"
+        + "".join(f"path:map01100\tcpd:C{i:05d}\n" for i in range(1, 900))
+        + "path:map01523\tcpd:C00950\n",
+    )
+
+    result = run("pathway_enrichment", metabolites=["compound 1", "compound 3"])
+    assert result["metadata"]["background_size"] == 2
+    assert result["metadata"]["query_outside_background"] == ["C00003"]
+    assert [r["pathway_id"] for r in result["data"]] == ["hsa00010"]
+
+    library = {r["pathway_id"]: r for r in run("get_pathway_library")["data"]}
+    assert library["hsa01523"]["category"] == "non-metabolic"
+    assert library["hsa01523"]["compound_count"] == 1
+
+
+def _benjamini_hochberg(p_values):
+    """By the definition: the smallest p * n / rank at this rank or a later one."""
+    ordered = sorted(p_values)
+    n = len(ordered)
+    return [
+        min([1.0] + [ordered[j] * n / (j + 1) for j in range(i, n)]) for i in range(n)
+    ]
+
+
+def test_the_fdr_counts_every_tested_set_and_never_falls_with_rank():
+    """Sets without a hit were tested too; the FDR was corrected for the hit ones only."""
+    query = ["pyruvate", "glucose", "lactate", "alanine", "glycine", "serine"]
+    result = run("biomarker_enrichment", metabolites=[*query, "not in any set"])
+    rows, tested = result["data"], result["metadata"]["sets_tested"]
+
+    assert len(rows) < tested
+    expected = _benjamini_hochberg(
+        [r["p_value"] for r in rows] + [1.0] * (tested - len(rows))
+    )
+    assert [r["fdr"] for r in rows] == pytest.approx(expected[: len(rows)], rel=1e-5)
+    assert [r["fdr"] for r in rows] == sorted(r["fdr"] for r in rows)
+
+
+def test_a_metabolite_of_no_library_set_does_not_change_the_p_values():
+    query = ["pyruvate", "glucose", "lactate"]
+    alone = run("biomarker_enrichment", metabolites=query)
+    more = run("biomarker_enrichment", metabolites=[*query, "unobtainium"])
+
+    assert more["data"] == alone["data"]
+    assert more["metadata"]["query_not_in_library"] == ["unobtainium"]
+
+
 def test_twelve_names_need_two_detail_requests(asked):
     result = run("name_to_id", metabolites=[*COMPOUNDS.values(), "unknown"])
 
@@ -109,15 +179,7 @@ def test_p_values_equal_scipy(hits, background, set_size, query_size):
 
 
 def test_only_the_query_compounds_in_the_background_count_as_the_draw(asked):
-    """A compound in no metabolic pathway cannot be drawn from the background.
-
-    KEGG holds compounds that sit in no pathway, so a resolved query compound
-    is not necessarily in the background the test draws from. Counting it in
-    the query size overstated the draw and inflated every p-value of the call:
-    for a 28-metabolite plasma panel one compound (carnitine, C00318) is
-    outside the 6326-compound background, which moved a pathway's p from
-    8.1e-07 to 1.0e-06.
-    """
+    """A compound in no metabolic pathway cannot be drawn from the background."""
     result = run(
         "pathway_enrichment",
         metabolites=["compound 2", "compound 3", "compound 5"],

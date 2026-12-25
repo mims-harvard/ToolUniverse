@@ -271,6 +271,33 @@ def _enrichment_p(hits: int, background: int, set_size: int, query_size: int) ->
     return ways / comb(background, query_size)
 
 
+def _add_fdr(rows: List[Dict[str, Any]], tested: int) -> None:
+    """Sort by p-value and add the Benjamini-Hochberg FDR, as R's p.adjust gives it.
+
+    ``tested`` counts the sets without a hit too. They are left out of the rows
+    (their p-value is 1), but they were tested, and correcting for the hit sets
+    alone made every FDR too small.
+    """
+    rows.sort(key=lambda row: row["p_value"])
+    fdr = 1.0
+    for rank in range(len(rows), 0, -1):
+        row = rows[rank - 1]
+        fdr = min(fdr, row["p_value"] * tested / rank)
+        row["fdr"] = _sig(fdr)
+        row["p_value"] = _sig(row["p_value"])
+
+
+def _is_metabolic(pathway_id: str) -> bool:
+    """KEGG's metabolism maps; 015xx are drug resistance pathways."""
+    number = re.sub(r"^[a-z]+", "", pathway_id)
+    return number.isdigit() and int(number) < 2000 and not number.startswith("015")
+
+
+def _is_global_map(pathway_id: str) -> bool:
+    """01100, 01110 and 01120 draw all pathways of all organisms in one map."""
+    return re.sub(r"^[a-z]+", "", pathway_id).startswith("011")
+
+
 @register_tool("MetaboAnalystTool")
 class MetaboAnalystTool(BaseTool):
     """
@@ -312,16 +339,29 @@ class MetaboAnalystTool(BaseTool):
     # ----------------------------------------------------------
     # helpers – KEGG API wrappers
     # ----------------------------------------------------------
+    def _kegg_text(self, path: str, timeout: Optional[int] = None) -> str:
+        """KEGG's answer, or "" when it does not know what was asked for.
+
+        Any other refusal (403 when asked too often, 5xx) raises: it says nothing
+        about the metabolite or organism and must not read as "not found".
+        """
+        resp = requests.get(f"{KEGG_BASE}/{path}", timeout=timeout or self.timeout)
+        if resp.status_code in (400, 404):
+            return ""
+        if resp.status_code != 200:
+            raise RuntimeError(
+                f"KEGG refused a request (HTTP {resp.status_code}). "
+                "Try again in a minute."
+            )
+        return resp.text
+
     def _kegg_find_compound(self, name: str) -> Optional[Tuple[str, str]]:
         """Resolve a metabolite name to (KEGG compound ID, matched name).
         Returns the first exact-ish hit or None."""
-        url = f"{KEGG_BASE}/find/compound/{requests.utils.quote(name)}"
-        resp = requests.get(url, timeout=self.timeout)
-        if resp.status_code != 200 or not resp.text.strip():
-            return None
+        text = self._kegg_text(f"find/compound/{requests.utils.quote(name)}")
         norm = _normalize(name)
         # Try exact match first
-        for line in resp.text.strip().split("\n"):
+        for line in text.strip().split("\n"):
             parts = line.split("\t", 1)
             if len(parts) < 2:
                 continue
@@ -338,11 +378,8 @@ class MetaboAnalystTool(BaseTool):
         ids = list(dict.fromkeys(compound_ids))
         infos: Dict[str, Dict[str, Any]] = {}
         for start in range(0, len(ids), 10):
-            url = f"{KEGG_BASE}/get/{'+'.join(ids[start : start + 10])}"
-            resp = requests.get(url, timeout=self.timeout)
-            if resp.status_code != 200:
-                continue
-            for entry in resp.text.split("\n///"):
+            text = self._kegg_text(f"get/{'+'.join(ids[start : start + 10])}")
+            for entry in text.split("\n///"):
                 found = re.search(r"^ENTRY\s+(\S+)", entry, re.M)
                 if found:
                     infos[found[1]] = self._parse_compound(found[1], entry)
@@ -397,12 +434,8 @@ class MetaboAnalystTool(BaseTool):
 
     def _kegg_list_pathways(self, organism: str) -> List[Dict[str, str]]:
         """List all KEGG pathways for an organism."""
-        url = f"{KEGG_BASE}/list/pathway/{organism}"
-        resp = requests.get(url, timeout=self.timeout)
-        if resp.status_code != 200:
-            return []
         pathways = []
-        for line in resp.text.strip().split("\n"):
+        for line in self._kegg_text(f"list/pathway/{organism}").strip().split("\n"):
             if not line.strip():
                 continue
             parts = line.split("\t", 1)
@@ -420,21 +453,17 @@ class MetaboAnalystTool(BaseTool):
         One request for all of them: asking pathway by pathway took about 100
         requests and two minutes.
         """
-        resp = requests.get(
-            f"{KEGG_BASE}/link/compound/pathway", timeout=max(self.timeout, 60)
-        )
+        text = self._kegg_text("link/compound/pathway", max(self.timeout, 60))
         compounds: Dict[str, List[str]] = {}
-        if resp.status_code == 200:
-            for line in resp.text.strip().split("\n"):
-                pathway, _, compound = line.partition("\t")
-                if compound:
-                    compounds.setdefault(pathway.replace("path:", ""), []).append(
-                        compound.replace("cpd:", "")
-                    )
+        for line in text.strip().split("\n"):
+            pathway, _, compound = line.partition("\t")
+            if compound:
+                compounds.setdefault(pathway.replace("path:", ""), []).append(
+                    compound.replace("cpd:", "")
+                )
         if not compounds:
             raise RuntimeError(
-                "KEGG did not return its pathway compounds "
-                f"(HTTP {resp.status_code}). Try again in a minute."
+                "KEGG did not return its pathway compounds. Try again in a minute."
             )
         return compounds
 
@@ -470,16 +499,13 @@ class MetaboAnalystTool(BaseTool):
 
         # Step 2: get metabolic pathway list (filter to metabolic pathways)
         all_pathways = self._kegg_list_pathways(organism)
-        # Focus on metabolic pathways (IDs 00xxx and 01xxx)
-        metabolic_pathways = []
-        for pw in all_pathways:
-            pid = pw["pathway_id"]
-            num_part = re.sub(r"^[a-z]+", "", pid)
-            if num_part.isdigit():
-                num = int(num_part)
-                # Metabolic pathways: 00010-01999
-                if num < 2000:
-                    metabolic_pathways.append(pw)
+        # The global maps are left out: they hold thousands of compounds of all
+        # organisms, which made the background larger and every p-value smaller.
+        metabolic_pathways = [
+            pw
+            for pw in all_pathways
+            if _is_metabolic(pw["pathway_id"]) and not _is_global_map(pw["pathway_id"])
+        ]
 
         if not metabolic_pathways:
             return {
@@ -509,12 +535,8 @@ class MetaboAnalystTool(BaseTool):
                 "error": "No compound data found for pathways",
             }
 
-        # The draw the hypergeometric test models is from the background, so
-        # only the query compounds that are in it can be drawn. KEGG holds many
-        # compounds that sit in no metabolic pathway, and counting those in k
-        # overstated the draw: for a 28-metabolite plasma panel, one (carnitine,
-        # C00318) is outside the 6326-compound background, which moved a
-        # pathway's p from 8.1e-07 to 1.0e-06.
+        # The test models a draw from the background, so only the query compounds
+        # that are in it count as drawn (KEGG lists many that are in no pathway).
         in_background = query_cids & all_compounds
         outside_background = sorted(query_cids - all_compounds)
         k = len(in_background)  # query size, as drawn from the background
@@ -539,7 +561,7 @@ class MetaboAnalystTool(BaseTool):
                 {
                     "pathway_id": pid,
                     "pathway_name": pw["pathway_name"],
-                    "p_value": _sig(p_value),
+                    "p_value": p_value,
                     "fold_enrichment": round(fold_enrichment, 2),
                     "hit_count": x,
                     "pathway_size": m,
@@ -547,15 +569,7 @@ class MetaboAnalystTool(BaseTool):
                 }
             )
 
-        # Sort by p-value
-        results.sort(key=lambda r: r["p_value"])
-
-        # Apply simple Benjamini-Hochberg FDR correction
-        n_tests = len(results)
-        for i, r in enumerate(results):
-            rank = i + 1
-            fdr = r["p_value"] * n_tests / rank
-            r["fdr"] = _sig(min(fdr, 1.0))
+        _add_fdr(results, len(pathway_compounds))
 
         return {
             "status": "success",
@@ -568,7 +582,13 @@ class MetaboAnalystTool(BaseTool):
                 "background_size": N,
                 "query_in_background": k,
                 "query_outside_background": outside_background or None,
-                "pathways_tested": n_tests,
+                "pathways_tested": len(pathway_compounds),
+                "pathways_hit": len(results),
+                "background": (
+                    "all compounds of the organism's KEGG metabolic pathways, "
+                    "without the global maps (011xx). KEGG gives the same "
+                    "compounds for a pathway whatever the organism."
+                ),
                 "method": "hypergeometric (over-representation analysis)",
                 "source": "KEGG",
             },
@@ -630,30 +650,19 @@ class MetaboAnalystTool(BaseTool):
                 "error": f"No pathways found for organism '{organism}'. Use KEGG organism code (hsa=human, mmu=mouse, rno=rat, dme=fly, sce=yeast).",
             }
 
-        # Enrich with compound counts for metabolic pathways
         compounds_of = self._kegg_pathway_compounds()
         results = []
         for pw in all_pathways:
             pid = pw["pathway_id"]
-            num_part = re.sub(r"^[a-z]+", "", pid)
-            is_metabolic = False
-            if num_part.isdigit():
-                num = int(num_part)
-                is_metabolic = num < 2000
-
-            entry = {
-                "pathway_id": pid,
-                "pathway_name": pw["pathway_name"],
-                "category": "metabolic" if is_metabolic else "non-metabolic",
-            }
-
-            if is_metabolic:
-                map_id = "map" + num_part
-                entry["compound_count"] = len(compounds_of.get(map_id, []))
-            else:
-                entry["compound_count"] = 0
-
-            results.append(entry)
+            map_id = "map" + re.sub(r"^[a-z]+", "", pid)
+            results.append(
+                {
+                    "pathway_id": pid,
+                    "pathway_name": pw["pathway_name"],
+                    "category": "metabolic" if _is_metabolic(pid) else "non-metabolic",
+                    "compound_count": len(compounds_of.get(map_id, [])),
+                }
+            )
 
         # Sort: metabolic first, then by compound count
         results.sort(
@@ -693,11 +702,10 @@ class MetaboAnalystTool(BaseTool):
         for mset in BIOMARKER_SETS.values():
             for m in mset:
                 all_metabolites_set.add(_normalize(m))
-        # Also add query metabolites to background
-        all_metabolites_set.update(query_set)
+        not_in_library = sorted(query_set - all_metabolites_set)
 
         N = len(all_metabolites_set)  # background size
-        k = len(query_set)  # query size
+        k = len(query_set & all_metabolites_set)  # query size, as drawn from it
 
         results = []
         for set_name, set_members in BIOMARKER_SETS.items():
@@ -715,7 +723,7 @@ class MetaboAnalystTool(BaseTool):
             results.append(
                 {
                     "metabolite_set": set_name,
-                    "p_value": _sig(p_value),
+                    "p_value": p_value,
                     "fold_enrichment": round(fold_enrichment, 2),
                     "hit_count": x,
                     "set_size": m,
@@ -723,20 +731,15 @@ class MetaboAnalystTool(BaseTool):
                 }
             )
 
-        results.sort(key=lambda r: r["p_value"])
-
-        # BH FDR correction
-        n_tests = len(results)
-        for i, r in enumerate(results):
-            rank = i + 1
-            fdr = r["p_value"] * n_tests / rank
-            r["fdr"] = _sig(min(fdr, 1.0))
+        _add_fdr(results, len(BIOMARKER_SETS))
 
         return {
             "status": "success",
             "data": results,
             "metadata": {
                 "query_count": len(metabolites),
+                "query_in_background": k,
+                "query_not_in_library": not_in_library or None,
                 "background_size": N,
                 "sets_tested": len(BIOMARKER_SETS),
                 "sets_hit": len(results),
