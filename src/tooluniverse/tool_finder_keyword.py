@@ -15,6 +15,7 @@ from collections import Counter, defaultdict
 from typing import Dict, List, Optional
 from ._term_postings import TermPostings
 from .base_tool import BaseTool
+from .tool_record import peek
 from .tool_registry import register_tool
 
 
@@ -367,7 +368,7 @@ class ToolFinderKeyword(BaseTool):
                     tool.get("type", ""),
                     tool.get("category", ""),
                     # Include parameter names and descriptions
-                    " ".join(self._extract_parameter_text(tool.get("parameter", {}))),
+                    " ".join(self._extract_parameter_text(peek(tool, "parameter", {}))),
                 ]
             )
 
@@ -1018,7 +1019,7 @@ class ToolFinderKeyword(BaseTool):
                     "description": tool.get("description", ""),
                     "type": tool.get("type", ""),
                     "category": tool_category,
-                    "parameters": tool.get("parameter", {}),
+                    "parameters": peek(tool, "parameter", {}),
                     # Feature-R12B-03/R13B-04: removed top-level "required" field —
                     # it was always [] (the real list lives inside parameters.required).
                     "relevance_score": relevance_score,
