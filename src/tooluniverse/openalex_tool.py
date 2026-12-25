@@ -6,6 +6,10 @@ from .http_utils import redact_url_secrets, request_with_retry
 from .logging_config import get_logger
 from .tool_registry import register_tool
 
+# Connect and read budget for every OpenAlex request. Three of them were sent
+# with no timeout at all, so a stalled connection held the tool for ever.
+_OPENALEX_TIMEOUT = (5, 30)
+
 logger = get_logger("OpenAlexTool")
 
 
@@ -188,7 +192,9 @@ class OpenAlexTool(BaseTool):
             params["filter"] = ",".join(filters)
 
         try:
-            response = requests.get(self.base_url, params=_with_api_key(params))
+            response = requests.get(
+                self.base_url, params=_with_api_key(params), timeout=_OPENALEX_TIMEOUT
+            )
             response.raise_for_status()
             data = response.json()
 
@@ -340,7 +346,9 @@ class OpenAlexTool(BaseTool):
             url = f"https://api.openalex.org/works/https://doi.org/{doi}"
             params = {"mailto": "support@openalex.org"}
 
-            response = requests.get(url, params=_with_api_key(params))
+            response = requests.get(
+                url, params=_with_api_key(params), timeout=_OPENALEX_TIMEOUT
+            )
             response.raise_for_status()
             work = response.json()
 
@@ -373,7 +381,9 @@ class OpenAlexTool(BaseTool):
                 "mailto": "support@openalex.org",
             }
 
-            response = requests.get(self.base_url, params=_with_api_key(params))
+            response = requests.get(
+                self.base_url, params=_with_api_key(params), timeout=_OPENALEX_TIMEOUT
+            )
             response.raise_for_status()
             data = response.json()
 
