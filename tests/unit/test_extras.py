@@ -10,6 +10,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
+from helpers.source_scan import names_any
 
 from tooluniverse import extras
 from tooluniverse.extras import (
@@ -395,8 +396,11 @@ def test_extras_only_packages_are_never_imported_unguarded_at_module_level():
         # imports them.
         if "remote" in path.relative_to(SRC).parts:
             continue
+        source = path.read_text(errors="ignore")
+        if not names_any(source, watched):
+            continue
         try:
-            tree = ast.parse(path.read_text(errors="ignore"))
+            tree = ast.parse(source)
         except SyntaxError:  # pragma: no cover - not our concern here
             continue
         for node in tree.body:  # module scope only; a try block is nested
@@ -502,9 +506,9 @@ def test_web_search_says_what_to_install_before_spawning_ddgs(monkeypatch):
     monkeypatch.setattr(
         importlib.util,
         "find_spec",
-        lambda name, *a, **kw: None
-        if name == "ddgs"
-        else real_find_spec(name, *a, **kw),
+        lambda name, *a, **kw: (
+            None if name == "ddgs" else real_find_spec(name, *a, **kw)
+        ),
     )
     tool = WebSearchTool({"name": "web_search", "type": "WebSearchTool"})
 
@@ -637,6 +641,8 @@ def test_a_module_importing_a_gated_package_declares_a_guard_flag():
         if "remote" in path.relative_to(SRC).parts:
             continue
         source = path.read_text(errors="ignore")
+        if not names_any(source, watched):
+            continue
         try:
             tree = ast.parse(source)
         except SyntaxError:  # pragma: no cover - not our concern here
