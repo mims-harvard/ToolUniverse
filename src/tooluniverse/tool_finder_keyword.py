@@ -17,6 +17,29 @@ from ._term_postings import TermPostings
 from .base_tool import BaseTool
 from .tool_registry import register_tool
 
+# A whole run of word characters. ``_Stems`` drops those that are no index words, once
+# per distinct word, which is cheaper than a pattern that rejects each occurrence.
+_WORD = re.compile(r"\w+")
+_INDEX_WORD = re.compile(r"[a-z][a-z0-9]*")
+_HYPHENATED = re.compile(r"\b[a-z][a-z0-9]*(?:-[a-z0-9]+)+\b")
+
+
+class _Stems(dict):
+    """Lowercased word -> its stem, worked out on first use; "" if it is not indexed."""
+
+    def __init__(self, finder: "ToolFinderKeyword") -> None:
+        self._finder = finder
+
+    def __missing__(self, word: str) -> str:
+        finder = self._finder
+        stem = ""
+        if _INDEX_WORD.fullmatch(word) and word not in finder.STOP_WORDS:
+            stem = finder._apply_stemming(word)
+            if len(stem) < 2:  # two letters are enough for acronyms like IL, CD
+                stem = ""
+        self[word] = stem
+        return stem
+
 
 @register_tool("ToolFinderKeyword")
 class ToolFinderKeyword(BaseTool):
@@ -193,14 +216,14 @@ class ToolFinderKeyword(BaseTool):
         )
 
     def _tokenize_and_normalize(
-        self, text: str, stems: Optional[Dict[str, str]] = None
+        self, text: str, stems: Optional["_Stems"] = None
     ) -> List[str]:
         """
         Tokenize text and apply normalization including stop word removal and stemming.
 
         Args:
             text (str): Input text to tokenize
-            stems (dict, optional): Stems found so far, for a caller with many
+            stems (_Stems, optional): Stems found so far, for a caller with many
                 texts that share most of their words
 
         Returns
@@ -210,35 +233,18 @@ class ToolFinderKeyword(BaseTool):
             return []
 
         lower_text = text.lower()
-        # Extract hyphenated biomedical identifiers (e.g. "il-6" → "il6") before
-        # splitting on hyphens, so the compound form is also indexed.
-        hyphenated = re.findall(
-            r"\b[a-zA-Z][a-zA-Z0-9]*(?:-[a-zA-Z0-9]+)+\b", lower_text
-        )
-        compound_tokens = [re.sub(r"-", "", h) for h in hyphenated]
-        # Extract regular alphanumeric words
-        tokens = re.findall(r"\b[a-zA-Z][a-zA-Z0-9]*\b", lower_text)
-        # Add compound forms (e.g. "il6" from "il-6") that aren't already present
-        for ct in compound_tokens:
-            if ct not in tokens:
-                tokens.append(ct)
+        tokens = _WORD.findall(lower_text)
+        # Index hyphenated biomedical identifiers in their compound form too
+        # (e.g. "il-6" as "il6"), unless that is already present.
+        if "-" in lower_text:
+            for hyphenated in _HYPHENATED.findall(lower_text):
+                compound = hyphenated.replace("-", "")
+                if compound not in tokens:
+                    tokens.append(compound)
 
-        # Remove stop words
-        tokens = [token for token in tokens if token not in self.STOP_WORDS]
-
-        # Apply basic stemming
-        stemmed_tokens = []
-        for token in tokens:
-            if stems is None:
-                stemmed = self._apply_stemming(token)
-            elif (stemmed := stems.get(token)) is None:
-                stemmed = stems[token] = self._apply_stemming(token)
-            if (
-                len(stemmed) >= 2
-            ):  # Keep tokens of 2+ chars (allows acronyms like IL, CD)
-                stemmed_tokens.append(stemmed)
-
-        return stemmed_tokens
+        if stems is None:
+            stems = _Stems(self)
+        return list(filter(None, map(stems.__getitem__, tokens)))
 
     def _apply_stemming(self, word: str) -> str:
         """
@@ -302,9 +308,7 @@ class ToolFinderKeyword(BaseTool):
 
         # Add bigrams and trigrams
         for length in range(2, min(max_phrase_length + 1, len(tokens) + 1)):
-            for i in range(len(tokens) - length + 1):
-                phrase = " ".join(tokens[i : i + length])
-                phrases.append(phrase)
+            phrases.extend(map(" ".join, zip(*(tokens[i:] for i in range(length)))))
 
         return phrases
 
@@ -352,7 +356,7 @@ class ToolFinderKeyword(BaseTool):
         # term index never stored, so those words get their own postings.
         self._name_word_postings = defaultdict(list)
         self._total_documents = 0
-        stems: Dict[str, str] = {}
+        stems = _Stems(self)
 
         for tool in tools:
             tool_name = tool.get("name", "")
