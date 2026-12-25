@@ -12,6 +12,7 @@ def GO_get_annotations_for_gene(
     gene_id: str,
     rows: Optional[int] = 100,
     taxon: Optional[str] = None,
+    include_closures: Optional[bool] = False,
     start: Optional[int] = 0,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
@@ -24,11 +25,13 @@ def GO_get_annotations_for_gene(
     Parameters
     ----------
     gene_id : str
-        A gene identifier such as gene symbol (e.g., 'TP53') or database ID.
+        Gene symbol as its database writes it (e.g. 'TP53'; case matters), UniProt ac...
     rows : int
         Maximum number of annotation rows to return per page (1-1000). Default: 100. ...
     taxon : str
         Optional NCBI taxon filter, e.g. 'NCBITaxon:9606' for human. Omit to search a...
+    include_closures : bool
+        Also return the ancestor terms (*_closure*) and search duplicates (*_searchab...
     start : int
         Zero-based annotation-row offset. Use metadata.next_start to retrieve the nex...
     stream_callback : Callable, optional
@@ -51,6 +54,7 @@ def GO_get_annotations_for_gene(
             "gene_id": gene_id,
             "rows": rows,
             "taxon": taxon,
+            "include_closures": include_closures,
             "start": start,
         }.items()
         if v is not None

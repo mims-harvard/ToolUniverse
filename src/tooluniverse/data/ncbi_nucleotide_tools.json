@@ -39,7 +39,7 @@
         },
         "query": {
           "type": "string",
-          "description": "Free-form search query if not using structured filters. Use NCBI query syntax (e.g., '(Escherichia coli[Organism]) AND (K-12[Strain])')"
+          "description": "Free-form search query, alone or combined (AND) with the filters above. Use NCBI query syntax (e.g., '(Escherichia coli[Organism]) AND (K-12[Strain])')"
         },
         "limit": {
           "type": "integer",
@@ -306,6 +306,34 @@
         "accession": {
           "type": "string",
           "description": "NCBI accession number (e.g., 'U00096', 'NC_045512', 'NM_000546'). Works with GenBank, EMBL, and RefSeq accessions."
+        },
+        "start": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "description": "First base to return (1-based). Use start/stop for a gene or region of a genome: a whole bacterial genome is about 5 MB of text."
+        },
+        "stop": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "description": "Last base to return (1-based, inclusive)."
+        },
+        "strand": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "plus",
+            "minus",
+            null
+          ],
+          "description": "'minus' returns the reverse complement. Default: plus."
         },
         "format": {
           "type": "string",

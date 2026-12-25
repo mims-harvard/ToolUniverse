@@ -78,9 +78,10 @@ class NCBINucleotideSearchTool(NCBIEUtilsTool):
             elif seq_type == "refseq":
                 terms.append("RefSeq[Filter]")
 
-        # Free text query (if no specific filters provided)
-        if arguments.get("query") and not terms:
-            return arguments["query"]
+        if arguments.get("query"):
+            if not terms:
+                return arguments["query"]
+            terms.append(arguments["query"])
 
         # Combine terms with AND
         if terms:
@@ -288,6 +289,38 @@ class NCBINucleotideSearchTool(NCBIEUtilsTool):
                 "retmode": "text",
             }
 
+            start, stop = arguments.get("start"), arguments.get("stop")
+            for name, position in (("start", start), ("stop", stop)):
+                if position is not None and (
+                    isinstance(position, bool)
+                    or not isinstance(position, int)
+                    or position < 1
+                ):
+                    return {
+                        "status": "error",
+                        "error": f"{name} must be a positive integer (1-based position)",
+                    }
+            if start and stop and start > stop:
+                return {
+                    "status": "error",
+                    "error": "start must not be larger than stop; use strand='minus' "
+                    "for the reverse complement",
+                }
+            region = {}
+            if start:
+                region["seq_start"] = start
+            if stop:
+                region["seq_stop"] = stop
+            strand = arguments.get("strand") or "plus"
+            if strand == "minus":
+                region["strand"] = 2
+            elif strand != "plus":
+                return {
+                    "status": "error",
+                    "error": "strand must be 'plus' or 'minus'",
+                }
+            params.update(region)
+
             # Make request
             result = self._make_request("/efetch.fcgi", params)
 
@@ -298,6 +331,7 @@ class NCBINucleotideSearchTool(NCBIEUtilsTool):
             data = result.get("data", "")
 
             return {
+                **({"region": region} if region else {}),
                 "status": "success",
                 "data": data,
                 "accession": accession,

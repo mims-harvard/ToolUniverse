@@ -5,6 +5,7 @@ The ``gather_*`` tools and their relatives each built a ``ToolUniverse()`` and c
 catalogue in memory, held for as long as the slowest database took to answer.
 """
 
+import threading
 from typing import Any
 
 
@@ -33,6 +34,7 @@ class _LoadedCatalog:
     def __init__(self, tooluniverse: Any):
         self._running = tooluniverse
         self._full = None
+        self._loading = threading.Lock()
 
     def run_one_function(self, call: dict) -> Any:
         name = call.get("name")
@@ -43,6 +45,8 @@ class _LoadedCatalog:
             or name in self._running._excluded_api_key_tools
         ):
             return self._running.run_one_function(call)
-        if self._full is None:
-            self._full = _fresh()
+        # Sub-tools may be called from several threads; one of them loads.
+        with self._loading:
+            if self._full is None:
+                self._full = _fresh()
         return self._full.run_one_function(call)

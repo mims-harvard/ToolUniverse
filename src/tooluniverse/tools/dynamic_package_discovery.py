@@ -27,7 +27,7 @@ def dynamic_package_discovery(
     functionality : str
         Specific functionality needed
     constraints : dict[str, Any]
-        Constraints (python version, license, etc.)
+        Constraints (python version, license, etc.). Not applied by the tool: every c...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False

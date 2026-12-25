@@ -27,12 +27,17 @@ from typing import Any, Dict, List
 import requests
 
 from .base_tool import BaseTool
+from .response_cache import cached_text
 from .tool_registry import register_tool
 
 ENCORI_BASE = "https://rnasysu.com/encori/api/"
 ENCORI_URL = ENCORI_BASE + "miRNATarget/"
 # Columns flagged 1 when that prediction program supports the interaction.
 _PROGRAMS = ["PITA", "RNA22", "miRmap", "microT", "miRanda", "PicTar", "TargetScan"]
+
+
+class _ENCORIStatus(Exception):
+    """ENCORI answered with an HTTP status other than 200."""
 
 
 def _to_int(value: Any, default: int) -> int:
@@ -100,17 +105,35 @@ class ENCORITool(BaseTool):
         correctly!') instead of tabular data, so detect that explicitly.
         """
         url = ENCORI_BASE + endpoint
-        try:
+
+        def fetch() -> str:
             resp = requests.get(url, params=params, timeout=self.timeout)
+            if resp.status_code != 200:
+                raise _ENCORIStatus(resp.status_code)
+            return resp.text
+
+        try:
+            text = cached_text(url, params, fetch)
+        except _ENCORIStatus as e:
+            return {"error": f"ENCORI API returned HTTP {e}"}
         except requests.exceptions.Timeout:
             return {"error": f"ENCORI API timed out after {self.timeout}s"}
+        except (
+            requests.exceptions.ChunkedEncodingError,
+            requests.exceptions.ConnectionError,
+        ) as e:
+            return {
+                "error": (
+                    f"ENCORI API request failed: {e}. ENCORI sends the whole result "
+                    "in one slow download and sometimes closes it early. Try again, "
+                    "or ask for less: name the gene as well, or raise the minimum "
+                    "number of supporting experiments."
+                )
+            }
         except requests.exceptions.RequestException as e:
             return {"error": f"ENCORI API request failed: {e}"}
 
-        if resp.status_code != 200:
-            return {"error": f"ENCORI API returned HTTP {resp.status_code}"}
-
-        lines = [ln for ln in resp.text.splitlines() if ln and not ln.startswith("#")]
+        lines = [ln for ln in text.splitlines() if ln and not ln.startswith("#")]
         if not lines:
             return {"error": "ENCORI API returned an empty response."}
 

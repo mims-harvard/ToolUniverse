@@ -1,7 +1,8 @@
 """Dynamic package discovery and evaluation"""
 
+import re
+
 import requests
-import time
 from typing import Dict, Any, List
 from .base_tool import BaseTool
 from .tool_registry import register_tool
@@ -24,39 +25,54 @@ class DynamicPackageDiscovery(BaseTool):
 
         self.web_search_tool = WebSearchTool({"name": "WebSearchTool"})
 
-    def _search_pypi_via_web(self, query: str) -> List[Dict[str, Any]]:
+    def _search_pypi_via_web(
+        self, query: str, max_results: int = 10
+    ) -> List[Dict[str, Any]]:
         """Search PyPI using web search tool"""
         try:
             # Use pre-initialized WebSearchTool instance
             result = self.web_search_tool.run(
                 {
-                    "query": f"{query} site:pypi.org",
-                    "max_results": 10,
+                    "query": query,
+                    "max_results": max_results,
                     "search_type": "python_packages",
                 }
             )
 
+            found = result.get("data") or {}
+            if result.get("status") != "success" or found.get("all_providers_failed"):
+                raise RuntimeError(
+                    result.get("error")
+                    or result.get("warning")
+                    or "the web search failed"
+                )
+
             packages = []
-            if result.get("status") == "success":
-                for item in result.get("results", []):
-                    url = item.get("url", "")
-                    if "pypi.org/project/" in url:
-                        # Extract package name from URL
-                        pkg_name = url.split("/project/")[-1].rstrip("/")
-                        packages.append(
-                            {
-                                "name": pkg_name,
-                                "source": "pypi_web",
-                                "title": item.get("title", ""),
-                                "snippet": item.get("snippet", ""),
-                                "url": url,
-                            }
-                        )
+            seen = set()
+            for item in found.get("results") or []:
+                url = item.get("url", "")
+                if "pypi.org/project/" not in url:
+                    continue
+                pkg_name = re.split(r"[/?#]", url.split("/project/")[-1])[0]
+                if not pkg_name or pkg_name.lower() in seen:
+                    continue
+                seen.add(pkg_name.lower())
+                packages.append(
+                    {
+                        "name": pkg_name,
+                        "source": "pypi_web",
+                        "title": item.get("title", ""),
+                        "snippet": item.get("snippet", ""),
+                        "url": url,
+                    }
+                )
 
             return packages
         except Exception as e:
-            print(f"⚠️ Web search for PyPI packages failed: {e}")
-            return []
+            raise RuntimeError(
+                f"The search for PyPI packages did not run ({e}), so this says "
+                "nothing about which packages exist. Try again later."
+            ) from e
 
     def _evaluate_package(self, package_name: str) -> Dict[str, Any]:
         """Evaluate a package's suitability by fetching PyPI metadata"""
@@ -68,7 +84,7 @@ class DynamicPackageDiscovery(BaseTool):
             if response.status_code == 200:
                 data = response.json()
                 info = data.get("info", {})
-                urls = info.get("project_urls", {})
+                urls = info.get("project_urls") or {}
 
                 # Extract key metrics
                 evaluation = {
@@ -167,7 +183,10 @@ class DynamicPackageDiscovery(BaseTool):
             search_query = f"{requirements} {functionality}".strip()
             print(f"🔍 Searching for packages: {search_query}")
 
-            candidates = self._search_pypi_via_web(search_query)
+            # Some search backends return nothing at all for a "site:" query.
+            candidates = self._search_pypi_via_web(
+                f"{search_query} site:pypi.org"
+            ) or self._search_pypi_via_web(search_query, max_results=30)
 
             if not candidates:
                 result = {
@@ -189,13 +208,21 @@ class DynamicPackageDiscovery(BaseTool):
                 evaluation.update({k: v for k, v in pkg.items() if k not in evaluation})
                 evaluated.append(evaluation)
 
-                # Rate limiting
-                time.sleep(0.2)
-
             # Rank by suitability
             ranked = self._rank_packages(evaluated, requirements, functionality)
 
-            top_recommendation = ranked[0] if ranked else None
+            unread = [
+                {"name": pkg["name"], "error": pkg["error"]}
+                for pkg in evaluated
+                if "error" in pkg
+            ]
+            if not ranked:
+                raise RuntimeError(
+                    f"{len(unread)} candidate package(s) were found but PyPI answered "
+                    f"for none of them: {unread[0]['name']}: {unread[0]['error']}"
+                )
+
+            top_recommendation = ranked[0]
 
             if top_recommendation:
                 score = top_recommendation.get("quality_score", 0)
@@ -208,7 +235,18 @@ class DynamicPackageDiscovery(BaseTool):
                 "candidates": ranked,
                 "recommendation": top_recommendation,
                 "total_evaluated": len(evaluated),
+                "not_evaluated": unread,
+                "ranking_note": (
+                    "Ordered by a score for packaging metadata (documentation, "
+                    "source link, stability), not by fit to the request."
+                ),
             }
+
+            if arguments.get("constraints"):
+                result["constraints_note"] = (
+                    "The constraints were not applied; compare requires_python and "
+                    "license of each candidate yourself."
+                )
 
             return {"status": "success", "data": result}
 

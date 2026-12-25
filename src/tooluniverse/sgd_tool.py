@@ -10,9 +10,12 @@ API: https://www.yeastgenome.org/backend
 No authentication required. Free for academic/research use.
 """
 
+import json
+
 import requests
 from typing import Dict, Any
 from .base_tool import BaseTool
+from .response_cache import cached_text
 from .tool_registry import register_tool
 
 
@@ -75,12 +78,10 @@ def _phenotype_summary(overview: Any) -> Dict[str, Any]:
         "paragraph": overview.get("paragraph"),
         "classical_phenotypes": classical[:PHENOTYPES_PER_MUTANT_TYPE],
         "classical_phenotype_count": len(classical),
-        "classical_phenotypes_truncated": len(classical)
-        > PHENOTYPES_PER_MUTANT_TYPE,
+        "classical_phenotypes_truncated": len(classical) > PHENOTYPES_PER_MUTANT_TYPE,
         "large_scale_phenotypes": large_scale,
         "strains": overview.get("strains") or [],
     }
-
 
 
 def _go_accession(link: Any) -> "str | None":
@@ -162,6 +163,18 @@ class SGDTool(BaseTool):
                 "status": "error",
                 "error": f"Unknown endpoint_type/query_mode: {self.endpoint_type}/{self.query_mode}",
             }
+
+    def _whole_list(self, url: str) -> Any:
+        """A list SGD can only send whole; CDC28's regulation takes 8 to 24 s."""
+
+        def fetch() -> str:
+            response = requests.get(
+                url, headers={"Accept": "application/json"}, timeout=self.timeout
+            )
+            response.raise_for_status()
+            return response.text
+
+        return json.loads(cached_text(url, None, fetch))
 
     @staticmethod
     def _paginate(
@@ -463,11 +476,7 @@ class SGDTool(BaseTool):
             return {"status": "error", "error": "sgd_id parameter is required"}
 
         url = f"{SGD_BASE_URL}/locus/{sgd_id}/interaction_details"
-        response = requests.get(
-            url, headers={"Accept": "application/json"}, timeout=self.timeout
-        )
-        response.raise_for_status()
-        raw = response.json()
+        raw = self._whole_list(url)
 
         raw_page, paging = self._paginate(raw, arguments, 50)
         results = []
@@ -557,11 +566,7 @@ class SGDTool(BaseTool):
             }
 
         url = f"{SGD_BASE_URL}/locus/{sgd_id}/regulation_details"
-        response = requests.get(
-            url, headers={"Accept": "application/json"}, timeout=self.timeout
-        )
-        response.raise_for_status()
-        raw = response.json() or []
+        raw = self._whole_list(url) or []
 
         raw_page, paging = self._paginate(raw, arguments, 100)
         results = []

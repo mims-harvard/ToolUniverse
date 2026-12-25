@@ -11,6 +11,9 @@ from ._shared_client import get_shared_client
 def NCBI_get_sequence(
     accession: str,
     operation: Optional[str] = "fetch_sequence",
+    start: Optional[int] = None,
+    stop: Optional[int] = None,
+    strand: Optional[str] = None,
     format: Optional[str] = "fasta",
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
@@ -26,6 +29,12 @@ def NCBI_get_sequence(
         Operation type (fixed: fetch_sequence)
     accession : str
         NCBI accession number (e.g., 'U00096', 'NC_045512', 'NM_000546'). Works with ...
+    start : int
+        First base to return (1-based). Use start/stop for a gene or region of a geno...
+    stop : int
+        Last base to return (1-based, inclusive).
+    strand : str
+        'minus' returns the reverse complement. Default: plus.
     format : str
         Sequence format: 'fasta' for FASTA, 'gb' for GenBank, 'embl' for EMBL, 'gp' f...
     stream_callback : Callable, optional
@@ -47,6 +56,9 @@ def NCBI_get_sequence(
         for k, v in {
             "operation": operation,
             "accession": accession,
+            "start": start,
+            "stop": stop,
+            "strand": strand,
             "format": format,
         }.items()
         if v is not None

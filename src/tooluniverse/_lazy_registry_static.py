@@ -41,6 +41,7 @@ STATIC_LAZY_REGISTRY = {
     "ArrayExpressRESTTool": "arrayexpress_tool",
     "BARTool": "bar_tool",
     "BGPTPaperEvidenceTool": "bgpt_tool",
+    "BMRBChemicalShiftTool": "bmrb_tool",
     "BOLDSystemsTool": "bold_systems_tool",
     "BRCAExchangeTool": "brca_exchange_tool",
     "BRENDATool": "brenda_tool",

@@ -13,7 +13,7 @@ the text into structured JSON responses.
 """
 
 import requests
-from typing import Dict, Any
+from typing import Any, Dict, List
 from .base_tool import BaseTool
 
 
@@ -104,6 +104,33 @@ def _fetch_pathway_names(organism: str, timeout: int) -> Dict[str, str]:
         if len(parts) >= 2:
             pw_names[parts[0]] = parts[1]
     return pw_names
+
+
+def _brite_branches(node: Dict[str, Any], prefix: str) -> List[Dict[str, Any]]:
+    """The highest nodes below ``node`` whose name starts with ``prefix``."""
+    found = []
+    for child in node.get("children") or []:
+        if str(child.get("name", "")).lower().startswith(prefix):
+            found.append(child)
+        else:
+            found.extend(_brite_branches(child, prefix))
+    return found
+
+
+def _brite_to_depth(node: Dict[str, Any], depth: int) -> tuple:
+    """(copy of ``node`` with ``depth`` levels below it, nodes cut short)."""
+    children = node.get("children")
+    if not children:
+        return node, 0
+    rest = {k: v for k, v in node.items() if k != "children"}
+    if depth == 0:
+        return {**rest, "hidden_children": len(children)}, 1
+    kept, cut = [], 0
+    for child in children:
+        short, n = _brite_to_depth(child, depth - 1)
+        kept.append(short)
+        cut += n
+    return {**rest, "children": kept}, cut
 
 
 class KEGGExtTool(BaseTool):
@@ -665,15 +692,42 @@ class KEGGExtTool(BaseTool):
             }
 
         tree = response.json()
-
-        return {
-            "status": "success",
-            "data": tree,
-            "metadata": {
-                "source": "KEGG BRITE",
-                "hierarchy_id": hierarchy_id,
-            },
+        metadata: Dict[str, Any] = {
+            "source": "KEGG BRITE",
+            "hierarchy_id": hierarchy_id,
         }
+
+        branch = str(arguments.get("branch") or "").strip()
+        if branch:
+            tree_name = tree.get("name")
+            matches = _brite_branches(tree, branch.lower())
+            if not matches:
+                return {
+                    "status": "error",
+                    "error": (
+                        f"No node of {hierarchy_id} has a name that starts with "
+                        f"'{branch}'. Call again with max_depth=1 or 2 to see the names."
+                    ),
+                }
+            tree = {"name": tree_name, "children": matches}
+            metadata["branch"] = branch
+
+        max_depth = arguments.get("max_depth")
+        if max_depth is not None:
+            if (
+                isinstance(max_depth, bool)
+                or not isinstance(max_depth, int)
+                or max_depth < 1
+            ):
+                return {
+                    "status": "error",
+                    "error": "max_depth must be a positive integer",
+                }
+            tree, cut = _brite_to_depth(tree, max_depth)
+            metadata["max_depth"] = max_depth
+            metadata["nodes_with_hidden_children"] = cut
+
+        return {"status": "success", "data": tree, "metadata": metadata}
 
     # --- KEGG Disease endpoints ---
 
