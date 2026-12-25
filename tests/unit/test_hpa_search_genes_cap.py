@@ -25,7 +25,9 @@ def _tool():
 
 
 def _many_genes(query, count):
-    genes = [{"Gene": query, "Gene synonym": "", "Ensembl": "ENSG00000254647"}]
+    genes = [
+        {"Gene": query, "Gene synonym": "", "Ensembl": "ENSG00000254647"}
+    ]
     genes += [
         {"Gene": f"NOISE{i}", "Gene synonym": "", "Ensembl": f"ENSG{i:011d}"}
         for i in range(count - 1)
