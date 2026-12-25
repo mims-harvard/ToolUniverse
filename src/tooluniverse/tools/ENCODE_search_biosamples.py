@@ -24,11 +24,11 @@ def ENCODE_search_biosamples(
     Parameters
     ----------
     organism : str
-        Organism filter (e.g., 'Homo sapiens', 'Mus musculus').
+        Organism filter, matched on the biosample's own organism: 'Homo sapiens', 'Mu...
     biosample_type : str
         Biosample classification filter — maps to ENCODE's biosample_ontology.classif...
     treatment : str
-        Treatment filter (e.g., 'interferon gamma', 'ethanol'). Use '*' to find any t...
+        Treatment filter, matched on the biosample's treatment term name (e.g. 'dexam...
     limit : int
         Maximum number of results to return (1–100).
     stream_callback : Callable, optional

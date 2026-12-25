@@ -1353,14 +1353,14 @@
             "string",
             "null"
           ],
-          "description": "Geographic region filter. Options: 'North America', 'Europe', 'Asia', 'Africa', 'South America', 'Oceania'."
+          "description": "Geographic region filter: 'Asia', 'North America', 'Europe', 'Africa', 'South America', 'Oceania' or 'Antarctica'."
         },
         "host_group": {
           "type": [
             "string",
             "null"
           ],
-          "description": "Host organism group. Options: 'Human', 'Animal', 'Avian', 'Swine', 'Environment'."
+          "description": "Host organism group, exactly as BV-BRC records it: 'Human', 'Animal' (every non-human host, including avian and swine) or 'Human Southern Hemisphere'. 'Avian', 'Swine' and 'Environment' are not values of this field and match no record."
         },
         "collection_country": {
           "type": [
@@ -1516,7 +1516,7 @@
             "string",
             "null"
           ],
-          "description": "Source database for annotation. Options: 'CARD', 'NDARO', 'PATRIC_VF', 'VFDB', 'DrugBank', 'TTD', 'Human'."
+          "description": "Source database for the annotation, spelled as BV-BRC does: 'TCDB', 'VFDB', 'PATRIC', 'TTD', 'CARD', 'Victors', 'DrugBank', 'BacMet', 'NDARO', 'Human', 'ARDB', 'PATRIC_VF'. The match is case-sensitive."
         },
         "taxon_id": {
           "type": [
@@ -2487,7 +2487,7 @@
             "string",
             "null"
           ],
-          "description": "Top-level functional category. Options include: 'METABOLISM', 'STRESS RESPONSE, DEFENSE, VIRULENCE', 'ENERGY', 'CELLULAR PROCESSES', 'DNA PROCESSING', 'PROTEIN PROCESSING', 'CELL ENVELOPE', 'RNA PROCESSING'."
+          "description": "Top-level functional category, as BV-BRC records it: 'Metabolism', 'Protein Processing', 'Energy', 'Stress Response, Defense, Virulence', 'Cellular Processes', 'Membrane Transport', 'DNA Processing', 'Cell Envelope', 'Miscellaneous', 'RNA Processing', 'Regulation And Cell Signaling'. A value with a comma cannot be matched exactly by BV-BRC's query language; its first word is used and metadata.filter_note says so."
         },
         "subsystem_name": {
           "type": [
