@@ -54,7 +54,7 @@ _THREE_TO_ONE: Dict[str, str] = {
     "Val": "V",
 }
 _ONE_TO_THREE = {one: three for three, one in _THREE_TO_ONE.items()}
-_ONE_LETTER_FILTER_RE = re.compile(r"^(?:p\.\(?)?([A-Z])(\d+)([A-Z*]?)\)?$")
+_ONE_LETTER_FILTER_RE = re.compile(r"^(?:p\.\(?)?([A-Z])(\d+)([A-Z*]?)\)?$", re.I)
 _HGVS_SINGLE_MISSENSE_RE = re.compile(r"^p\.\(?([A-Z][a-z]{2})(\d+)([A-Z][a-z]{2})\)?$")
 
 
@@ -111,9 +111,9 @@ def _hgvs_pro_pattern(text: str) -> "re.Pattern[str]":
     ending in a position stops there: 'Gly12' is not Gly120.
     """
     # The filter is documented as case-insensitive: 'r175h' must work too.
-    one = _ONE_LETTER_FILTER_RE.match(text.strip().upper())
-    if one and one.group(1) in _ONE_TO_THREE:
-        ref, pos, alt = one.groups()
+    one = _ONE_LETTER_FILTER_RE.match(text)
+    if one and one.group(1).upper() in _ONE_TO_THREE:
+        ref, pos, alt = (part.upper() for part in one.groups())
         text = f"{_ONE_TO_THREE[ref]}{pos}"
         if alt == "*":
             text += "Ter"
