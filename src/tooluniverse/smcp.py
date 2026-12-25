@@ -485,6 +485,11 @@ def _readable_tool_title(name: str) -> str:
     return name.replace("_", " ").strip() or name
 
 
+# Tool calls mostly wait for web services, so a thread is cheap and too few of them make an instant
+# lookup wait behind slow calls. The HTTP API (http_api_server.py) uses the same number.
+DEFAULT_MAX_WORKERS = 20
+
+
 class SMCP(FastMCP):
     """
     Scientific Model Context Protocol (SMCP) Server
@@ -628,10 +633,10 @@ class SMCP(FastMCP):
         Includes ToolFinderLLM (cost-optimized LLM-based), Tool_RAG (embedding-based),
         and simple keyword search capabilities with intelligent fallback.
 
-    max_workers : int, default 5
+    max_workers : int, default 20
         Maximum number of concurrent worker threads for tool execution.
         Higher values allow more parallel tool calls but use more resources.
-        Recommended: 5-20 depending on server capacity and expected load.
+        Set a lower number for tools that compute on this machine.
 
     hooks_enabled : bool, default False
         Whether to enable output processing hooks for intelligent post-processing
@@ -699,7 +704,7 @@ class SMCP(FastMCP):
         auto_expose_tools: bool = True,
         expose_agentic_prompts: bool = False,
         search_enabled: bool = True,
-        max_workers: int = 5,
+        max_workers: int = DEFAULT_MAX_WORKERS,
         hooks_enabled: bool = False,
         hook_config: Optional[Dict[str, Any]] = None,
         hook_type: Optional[str] = None,
