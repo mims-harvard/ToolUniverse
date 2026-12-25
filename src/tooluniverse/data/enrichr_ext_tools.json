@@ -19,18 +19,10 @@
         "species": {
           "type": [
             "string",
+            "integer",
             "null"
           ],
-          "enum": [
-            null,
-            "human",
-            "mouse",
-            "fly",
-            "worm",
-            "yeast",
-            "fish"
-          ],
-          "description": "Organism instance to query: 'human' (default), 'mouse', 'fly' (FlyEnrichr), 'worm' (WormEnrichr), 'yeast' (YeastEnrichr), or 'fish' (FishEnrichr). Gene set libraries differ per organism, and gene symbols must match that organism's nomenclature."
+          "description": "Organism instance to query: 'human' (default), 'mouse', 'fly' (FlyEnrichr), 'worm' (WormEnrichr), 'yeast' (YeastEnrichr), or 'fish' (FishEnrichr). Gene set libraries differ per organism, and gene symbols must match that organism's nomenclature. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         }
       },
       "required": []
@@ -141,18 +133,10 @@
         "species": {
           "type": [
             "string",
+            "integer",
             "null"
           ],
-          "enum": [
-            null,
-            "human",
-            "mouse",
-            "fly",
-            "worm",
-            "yeast",
-            "fish"
-          ],
-          "description": "Organism instance to query: 'human' (default), 'mouse', 'fly' (FlyEnrichr), 'worm' (WormEnrichr), 'yeast' (YeastEnrichr), or 'fish' (FishEnrichr). Gene set libraries differ per organism, and gene symbols must match that organism's nomenclature."
+          "description": "Organism instance to query: 'human' (default), 'mouse', 'fly' (FlyEnrichr), 'worm' (WormEnrichr), 'yeast' (YeastEnrichr), or 'fish' (FishEnrichr). Gene set libraries differ per organism, and gene symbols must match that organism's nomenclature. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         }
       },
       "required": [
@@ -323,18 +307,10 @@
         "species": {
           "type": [
             "string",
+            "integer",
             "null"
           ],
-          "enum": [
-            null,
-            "human",
-            "mouse",
-            "fly",
-            "worm",
-            "yeast",
-            "fish"
-          ],
-          "description": "Organism instance to query: 'human' (default), 'mouse', 'fly' (FlyEnrichr), 'worm' (WormEnrichr), 'yeast' (YeastEnrichr), or 'fish' (FishEnrichr). Gene set libraries differ per organism, and gene symbols must match that organism's nomenclature."
+          "description": "Organism instance to query: 'human' (default), 'mouse', 'fly' (FlyEnrichr), 'worm' (WormEnrichr), 'yeast' (YeastEnrichr), or 'fish' (FishEnrichr). Gene set libraries differ per organism, and gene symbols must match that organism's nomenclature. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         }
       },
       "required": [
@@ -471,18 +447,10 @@
         "species": {
           "type": [
             "string",
+            "integer",
             "null"
           ],
-          "enum": [
-            null,
-            "human",
-            "mouse",
-            "fly",
-            "worm",
-            "yeast",
-            "fish"
-          ],
-          "description": "Organism instance to query: 'human' (default), 'mouse', 'fly' (FlyEnrichr), 'worm' (WormEnrichr), 'yeast' (YeastEnrichr), or 'fish' (FishEnrichr). Gene set libraries differ per organism, and gene symbols must match that organism's nomenclature."
+          "description": "Organism instance to query: 'human' (default), 'mouse', 'fly' (FlyEnrichr), 'worm' (WormEnrichr), 'yeast' (YeastEnrichr), or 'fish' (FishEnrichr). Gene set libraries differ per organism, and gene symbols must match that organism's nomenclature. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         }
       },
       "required": [

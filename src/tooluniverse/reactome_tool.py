@@ -3,6 +3,7 @@
 import requests
 import re
 from .base_tool import BaseTool
+from .species_forms import TAXID, species_params
 from .tool_registry import register_tool
 from .http_utils import request_with_retry
 
@@ -52,6 +53,7 @@ class ReactomeRESTTool(BaseTool):
             url_path = url_path.replace(f"{{{key}}}", str(arguments[key]))
         return REACTOME_BASE_URL + url_path
 
+    @species_params(species=TAXID)
     def run(
         self, arguments: dict, stream_callback=None, use_cache=False, validate=True
     ):

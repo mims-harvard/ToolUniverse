@@ -11,8 +11,11 @@
           "description": "Free-text query (keywords, gene symbols, processes), e.g., 'p53', 'glycolysis'."
         },
         "organism": {
-          "type": "string",
-          "description": "Organism filter (scientific name), e.g., 'Homo sapiens'."
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "Organism filter (scientific name), e.g., 'Homo sapiens'. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "limit": {
           "type": "integer",

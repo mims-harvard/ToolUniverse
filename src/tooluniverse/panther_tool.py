@@ -15,9 +15,12 @@ Supports 144 organisms.
 import requests
 from typing import Dict, Any
 from .base_tool import BaseTool
+from .species_forms import TAXID_INT, species_params
 from .tool_registry import register_tool
 
 PANTHER_BASE_URL = "https://pantherdb.org/services/oai/pantherdb"
+# PANTHER files these three under the strain of the reference genome.
+PANTHER_TAXID = TAXID_INT(yeast=559292, pombe=284812, ecoli=83333)
 
 
 @register_tool("PANTHERTool")
@@ -38,6 +41,7 @@ class PANTHERTool(BaseTool):
             "endpoint_type", "gene_info"
         )
 
+    @species_params(organism=PANTHER_TAXID, target_organism=PANTHER_TAXID)
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the PANTHER API call."""
         try:

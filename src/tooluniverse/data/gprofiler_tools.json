@@ -10,8 +10,11 @@
           "description": "Comma-separated list of gene symbols. Examples: 'TP53,BRCA1,EGFR,KRAS,PTEN' or 'Trp53,Brca1,Egfr' (mouse)."
         },
         "organism": {
-          "type": "string",
-          "description": "Organism identifier. Default: 'hsapiens'. Examples: 'hsapiens' (human), 'mmusculus' (mouse), 'dmelanogaster' (fly), 'scerevisiae' (yeast), 'drerio' (zebrafish)."
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "Organism identifier. Default: 'hsapiens'. Examples: 'hsapiens' (human), 'mmusculus' (mouse), 'dmelanogaster' (fly), 'scerevisiae' (yeast), 'drerio' (zebrafish). Also a common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "sources": {
           "type": "string",
@@ -161,8 +164,11 @@
           "description": "Target namespace for conversion. Default: 'ENSG'. Options: ENSG (Ensembl Gene), ENST (Ensembl Transcript), ENSP (Ensembl Protein), UNIPROTSWISSPROT (UniProt), ENTREZGENE_ACC (Entrez), WIKIGENE_ACC (WikiGene), REFSEQ_MRNA_ACC, REFSEQ_PEPTIDE_ACC."
         },
         "organism": {
-          "type": "string",
-          "description": "Organism identifier. Default: 'hsapiens'. Examples: 'hsapiens', 'mmusculus'."
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "Organism identifier. Default: 'hsapiens'. Examples: 'hsapiens', 'mmusculus'. Also a common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         }
       },
       "required": [
@@ -246,12 +252,18 @@
           "description": "Comma-separated list of gene identifiers from the source organism. Examples: 'TP53,BRCA1,EGFR' (human genes to find mouse orthologs)."
         },
         "source_organism": {
-          "type": "string",
-          "description": "Source organism. Default: 'hsapiens'. Examples: 'hsapiens' (human), 'mmusculus' (mouse)."
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "Source organism. Default: 'hsapiens'. Examples: 'hsapiens' (human), 'mmusculus' (mouse). Also a common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "target_organism": {
-          "type": "string",
-          "description": "Target organism to find orthologs in. Default: 'mmusculus'. Examples: 'mmusculus' (mouse), 'rnorvegicus' (rat), 'drerio' (zebrafish), 'dmelanogaster' (fly), 'celegans' (worm)."
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "Target organism to find orthologs in. Default: 'mmusculus'. Examples: 'mmusculus' (mouse), 'rnorvegicus' (rat), 'drerio' (zebrafish), 'dmelanogaster' (fly), 'celegans' (worm). Also a common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         }
       },
       "required": [
@@ -332,8 +344,11 @@
           "description": "Comma-separated list of SNP rsIDs. Examples: 'rs11540652,rs429358,rs7903146' or 'rs1042779,rs6792369'. Maximum ~200 SNPs per query."
         },
         "organism": {
-          "type": "string",
-          "description": "Organism identifier. Default: 'hsapiens'. Examples: 'hsapiens' (human), 'mmusculus' (mouse)."
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "Organism identifier. Default: 'hsapiens'. Examples: 'hsapiens' (human), 'mmusculus' (mouse). Also a common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         }
       },
       "required": [

@@ -10,8 +10,11 @@
           "description": "TE family name prefix to search (e.g., 'AluS', 'L1M', 'SVA', 'MER'). Case-sensitive."
         },
         "clade": {
-          "type": "string",
-          "description": "Taxonomic clade filter as NCBI taxon ID (e.g., '9606' for human, '40674' for Mammalia, '7227' for Drosophila)."
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "Taxonomic clade: NCBI taxon id (9606 human, 40674 Mammalia), or the common or scientific name of a usual species ('human', 'Homo sapiens')."
         },
         "repeat_type": {
           "type": "string",

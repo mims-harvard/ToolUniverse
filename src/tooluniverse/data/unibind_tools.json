@@ -25,10 +25,11 @@
         "species": {
           "type": [
             "string",
+            "integer",
             "null"
           ],
           "minLength": 1,
-          "description": "Species scientific name to filter by, e.g. 'Homo sapiens', 'Mus musculus', 'Drosophila melanogaster'. Optional."
+          "description": "Species scientific name to filter by, e.g. 'Homo sapiens', 'Mus musculus', 'Drosophila melanogaster'. Optional. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "cell_line": {
           "type": [

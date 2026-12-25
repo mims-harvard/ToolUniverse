@@ -14,6 +14,7 @@ from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
+from tooluniverse.species_forms import SCIENTIFIC, species_params
 from tooluniverse.tool_registry import register_tool
 
 SPARQL_ENDPOINT = "https://sparql.wikipathways.org/sparql"
@@ -127,6 +128,7 @@ class WikiPathwaysSearchTool:
     def __init__(self, tool_config=None):
         self.tool_config = tool_config or {}
 
+    @species_params(organism=SCIENTIFIC)
     def run(self, arguments: Dict[str, Any]):
         timeout = int((self.tool_config.get("settings") or {}).get("timeout", 30))
         raw_query = arguments.get("query")

@@ -13,6 +13,7 @@ No authentication required. Free for academic/research use.
 import requests
 from typing import Dict, Any
 from .base_tool import BaseTool
+from .species_forms import TAXID_INT, species_params
 from .tool_registry import register_tool
 
 QUICKGO_BASE_URL = "https://www.ebi.ac.uk/QuickGO/services"
@@ -36,6 +37,7 @@ class QuickGOTool(BaseTool):
         fields = tool_config.get("fields", {})
         self.endpoint = fields.get("endpoint", "annotation_gene")
 
+    @species_params(taxon_id=TAXID_INT)
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the QuickGO API call."""
         try:

@@ -6,8 +6,11 @@
       "type": "object",
       "properties": {
         "species": {
-          "type": "string",
-          "description": "Species name to filter by (e.g., 'Homo sapiens', 'Mus musculus', 'Drosophila melanogaster'). Case-insensitive."
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "Species name to filter by (e.g., 'Homo sapiens', 'Mus musculus', 'Drosophila melanogaster'). Case-insensitive. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "keyword": {
           "type": "string",
@@ -110,8 +113,11 @@
           "description": "Gene symbol (e.g., 'TP53', 'BRCA1', 'INS') or Ensembl gene ID (e.g., 'ENSG00000141510')."
         },
         "species": {
-          "type": "string",
-          "description": "Species name to filter (e.g., 'Homo sapiens', 'Mus musculus'). Optional."
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "Species name to filter (e.g., 'Homo sapiens', 'Mus musculus'). Optional. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         }
       },
       "required": [

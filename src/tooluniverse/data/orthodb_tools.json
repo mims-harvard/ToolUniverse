@@ -12,9 +12,10 @@
         "species": {
           "type": [
             "integer",
+            "string",
             "null"
           ],
-          "description": "NCBI taxonomy ID to filter by species. Examples: 9606 (human), 10090 (mouse), 7227 (fly). Null for all species."
+          "description": "NCBI taxonomy ID to filter by species. Examples: 9606 (human), 10090 (mouse), 7227 (fly). Null for all species. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "level": {
           "type": [
@@ -430,9 +431,10 @@
         "species": {
           "type": [
             "string",
+            "integer",
             "null"
           ],
-          "description": "Comma-separated NCBI taxonomy IDs to filter. Examples: '9606' (human only), '9606,10090' (human+mouse). Null for all species."
+          "description": "Comma-separated NCBI taxonomy IDs to filter. Examples: '9606' (human only), '9606,10090' (human+mouse). Null for all species. Common and scientific names of usual species work too ('human,mouse')."
         },
         "limit": {
           "type": "integer",
@@ -606,9 +608,10 @@
         "species": {
           "type": [
             "string",
+            "integer",
             "null"
           ],
-          "description": "Optional NCBI taxon ID to restrict members to one species, e.g. '9606' (human), '10090' (mouse). Leave empty for all member species."
+          "description": "Optional NCBI taxon ID to restrict members to one species, e.g. '9606' (human), '10090' (mouse). Leave empty for all member species. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "limit": {
           "type": [

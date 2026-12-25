@@ -10,8 +10,11 @@
           "description": "Gene symbol (e.g., 'TP53', 'WDR7') or Ensembl ID (e.g., 'ENSG00000141510')"
         },
         "species": {
-          "type": "string",
-          "description": "Species name (default: 'homo sapiens'). Also supports 'mus musculus', 'rattus norvegicus', etc.",
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "Species name (default: 'homo sapiens'). Also supports 'mus musculus', 'rattus norvegicus', etc. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606).",
           "default": "homo sapiens"
         },
         "limit": {
@@ -191,8 +194,11 @@
           "description": "Condition/disease to filter by (e.g., 'cancer', 'inflammation', 'breast')"
         },
         "species": {
-          "type": "string",
-          "description": "Species name (default: 'homo sapiens')",
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "Species name (default: 'homo sapiens'). Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606).",
           "default": "homo sapiens"
         },
         "limit": {
@@ -384,8 +390,11 @@
           "description": "Biological condition or tissue (e.g., 'brain', 'cancer', 'kidney')"
         },
         "species": {
-          "type": "string",
-          "description": "Species name (optional, e.g., 'homo sapiens')"
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "Species name (optional, e.g., 'homo sapiens'). Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "limit": {
           "type": [

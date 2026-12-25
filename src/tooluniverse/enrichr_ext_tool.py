@@ -14,6 +14,7 @@ from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 from typing import Any, Dict, List
 from .base_tool import BaseTool
+from .species_forms import OneOf, species_params
 from .tool_registry import register_tool
 
 ENRICHR_BASE = "https://maayanlab.cloud/Enrichr"
@@ -69,6 +70,18 @@ class EnrichrExtTool(BaseTool):
         self.session.mount("https://", _adapter)
         self.session.mount("http://", _adapter)
 
+    @species_params(
+        species=OneOf(
+            {
+                "human": "human",
+                "mouse": "mouse",
+                "fruit fly": "fly",
+                "worm": "worm",
+                "yeast": "yeast",
+                "zebrafish": "fish",
+            }
+        )
+    )
     def run(self, params: Dict[str, Any]) -> Dict[str, Any]:
         """Route to the appropriate operation."""
         operation = params.get("operation", "")

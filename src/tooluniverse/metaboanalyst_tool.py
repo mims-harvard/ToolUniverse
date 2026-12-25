@@ -17,6 +17,7 @@ from math import comb, isfinite
 from typing import Any, Dict, List, Optional, Tuple
 
 from .base_tool import BaseTool
+from .species_forms import KEGG, species_params
 from .tool_registry import register_tool
 
 KEGG_BASE = "https://rest.kegg.jp"
@@ -315,6 +316,7 @@ class MetaboAnalystTool(BaseTool):
     # ----------------------------------------------------------
     # dispatch
     # ----------------------------------------------------------
+    @species_params(organism=KEGG)
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         try:
             return self._dispatch(arguments)

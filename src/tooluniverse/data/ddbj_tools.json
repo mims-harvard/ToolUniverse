@@ -449,7 +449,7 @@
         },
         "organism_taxid": {
           "type": ["string", "integer", "null"],
-          "description": "Optional NCBI taxonomy ID filter, e.g. 9606 (human)."
+          "description": "Optional NCBI taxonomy ID filter, e.g. 9606 (human). Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "limit": {
           "type": ["integer", "null"],

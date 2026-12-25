@@ -17,6 +17,7 @@ import time
 import requests
 from typing import Dict, Any
 from .base_tool import BaseTool
+from .species_forms import TAXID_INT, species_params
 from .tool_registry import register_tool
 
 UNIPROT_BASE_URL = "https://rest.uniprot.org"
@@ -84,6 +85,7 @@ class UniProtIDMappingTool(BaseTool):
             "endpoint_type", "convert"
         )
 
+    @species_params(tax_id=TAXID_INT)
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the UniProt ID Mapping API call."""
         try:

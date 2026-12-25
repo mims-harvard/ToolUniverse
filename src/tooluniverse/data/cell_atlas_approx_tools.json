@@ -68,8 +68,11 @@
       "type": "object",
       "properties": {
         "organism": {
-          "type": "string",
-          "description": "Organism short code, e.g. 'h_sapiens' or 'm_musculus'."
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "Organism short code, e.g. 'h_sapiens' or 'm_musculus'. Also a common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "measurement_type": {
           "type": [
@@ -134,8 +137,11 @@
       "type": "object",
       "properties": {
         "organism": {
-          "type": "string",
-          "description": "Organism short code, e.g. 'h_sapiens'."
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "Organism short code, e.g. 'h_sapiens'. Also a common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "organ": {
           "type": "string",
@@ -206,8 +212,11 @@
       "type": "object",
       "properties": {
         "organism": {
-          "type": "string",
-          "description": "Organism short code, e.g. 'h_sapiens'."
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "Organism short code, e.g. 'h_sapiens'. Also a common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "features": {
           "type": "string",
@@ -293,8 +302,11 @@
       "type": "object",
       "properties": {
         "organism": {
-          "type": "string",
-          "description": "Organism short code, e.g. 'h_sapiens'."
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "Organism short code, e.g. 'h_sapiens'. Also a common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "features": {
           "type": "string",
@@ -380,8 +392,11 @@
       "type": "object",
       "properties": {
         "organism": {
-          "type": "string",
-          "description": "Organism short code, e.g. 'h_sapiens'."
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "Organism short code, e.g. 'h_sapiens'. Also a common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "organ": {
           "type": "string",
@@ -466,8 +481,11 @@
       "type": "object",
       "properties": {
         "organism": {
-          "type": "string",
-          "description": "Organism short code, e.g. 'h_sapiens'."
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "Organism short code, e.g. 'h_sapiens'. Also a common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "feature": {
           "type": "string",
@@ -546,8 +564,11 @@
       "type": "object",
       "properties": {
         "organism": {
-          "type": "string",
-          "description": "Organism short code, e.g. 'h_sapiens'."
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "Organism short code, e.g. 'h_sapiens'. Also a common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "celltype": {
           "type": "string",

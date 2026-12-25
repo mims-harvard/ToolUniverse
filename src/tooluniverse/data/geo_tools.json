@@ -11,8 +11,11 @@
           "description": "Search query terms (e.g., 'cancer', 'diabetes', 'microarray')"
         },
         "organism": {
-          "type": "string",
-          "description": "Organism name (e.g., 'Homo sapiens', 'Mus musculus')",
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "Organism name (e.g., 'Homo sapiens', 'Mus musculus'). Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606).",
           "default": ""
         },
         "study_type": {

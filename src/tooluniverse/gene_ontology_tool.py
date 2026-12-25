@@ -2,6 +2,7 @@ import requests
 from typing import Any, Dict, Optional
 from urllib.parse import quote
 from .base_tool import BaseTool
+from .species_forms import TAXON_CURIE, species_params
 from .tool_registry import register_tool
 
 # Defaults applied to GOlr URL templates when the caller omits the parameter.
@@ -135,6 +136,7 @@ class GeneOntologyTool(BaseTool):
                 "error": f"Failed to extract data using path '{extract_path}': {e}",
             }
 
+    @species_params(taxon=TAXON_CURIE)
     def run(self, arguments: Any = None) -> Any:
         """
         Executes the API call and returns the data.

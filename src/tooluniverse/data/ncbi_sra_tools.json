@@ -16,8 +16,11 @@
           "description": "Study accession to search (e.g., 'SRP000001', 'ERP000001', 'DRP000001'). Searches in [Study] field."
         },
         "organism": {
-          "type": "string",
-          "description": "Organism name to filter (e.g., 'Homo sapiens', 'Mus musculus', 'SARS-CoV-2'). Searches in [Organism] field."
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "Organism name to filter (e.g., 'Homo sapiens', 'Mus musculus', 'SARS-CoV-2'). Searches in [Organism] field. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "strategy": {
           "type": "string",

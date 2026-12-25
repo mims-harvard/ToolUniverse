@@ -21,6 +21,7 @@ from typing import Dict, Any
 import requests
 
 from .base_tool import BaseTool
+from .species_forms import INITIAL, species_params
 from .tool_registry import register_tool
 
 ATLASAPPROX_BASE_URL = "https://api.atlasapprox.org/v1"
@@ -55,6 +56,7 @@ class CellAtlasApproxTool(BaseTool):
         self.session.headers.update({"User-Agent": _BROWSER_UA})
         self.timeout = 30
 
+    @species_params(organism=INITIAL)
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         operation = (
             arguments.get("operation")

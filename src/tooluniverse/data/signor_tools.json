@@ -10,8 +10,11 @@
           "description": "Entity identifier - typically a UniProt accession (e.g., 'P04637' for TP53, 'Q00987' for MDM2, 'P38398' for BRCA1). Can also be a SIGNOR complex/pathway ID."
         },
         "organism": {
-          "type": "integer",
-          "description": "NCBI taxonomy ID. 9606 for human, 10090 for mouse.",
+          "type": [
+            "integer",
+            "string"
+          ],
+          "description": "NCBI taxonomy ID. 9606 for human, 10090 for mouse. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606).",
           "default": 9606
         },
         "limit": {

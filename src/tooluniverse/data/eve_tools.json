@@ -26,9 +26,12 @@
           "description": "Alternate allele"
         },
         "species": {
-          "type": "string",
+          "type": [
+            "string",
+            "integer"
+          ],
           "default": "human",
-          "description": "Species (default: human)"
+          "description": "Species (default: human). Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         }
       }
     },

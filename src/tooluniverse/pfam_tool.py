@@ -19,6 +19,7 @@ import requests
 from typing import Dict, Any, Optional
 from urllib.parse import parse_qs, urlparse
 from .base_tool import BaseTool
+from .species_forms import TAXID, species_params
 
 
 INTERPRO_BASE_URL = "https://www.ebi.ac.uk/interpro/api"
@@ -58,6 +59,7 @@ class PfamTool(BaseTool):
         fields = tool_config.get("fields", {})
         self.endpoint = fields.get("endpoint", "search_families")
 
+    @species_params(tax_id=TAXID)
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the Pfam API call."""
         try:

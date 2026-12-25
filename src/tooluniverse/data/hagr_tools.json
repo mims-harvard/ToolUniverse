@@ -11,8 +11,11 @@
       "required": ["species"],
       "properties": {
         "species": {
-          "type": "string",
-          "description": "Binomial scientific name (e.g. 'Homo sapiens', 'Mus musculus') or a common-name substring (e.g. 'naked mole-rat')."
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "Binomial scientific name (e.g. 'Homo sapiens', 'Mus musculus') or a common-name substring (e.g. 'naked mole-rat'). Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         }
       }
     },

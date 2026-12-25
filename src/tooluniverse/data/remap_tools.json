@@ -326,8 +326,11 @@
           "description": "Transcription factor / target name, e.g. 'FOXA1'."
         },
         "taxid": {
-          "type": "integer",
-          "description": "NCBI taxonomy id. Default 9606 (human).",
+          "type": [
+            "integer",
+            "string"
+          ],
+          "description": "NCBI taxonomy id. Default 9606 (human). Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606).",
           "default": 9606
         },
         "experiment": {

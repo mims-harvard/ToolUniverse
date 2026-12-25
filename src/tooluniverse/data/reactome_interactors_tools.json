@@ -175,9 +175,10 @@
         "species": {
           "type": [
             "integer",
+            "string",
             "null"
           ],
-          "description": "NCBI taxonomy ID for species filter (default: 9606 for human). Examples: 9606 (human), 10090 (mouse)."
+          "description": "NCBI taxonomy ID for species filter (default: 9606 for human). Examples: 9606 (human), 10090 (mouse). Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         }
       },
       "required": [
@@ -262,9 +263,10 @@
         "species": {
           "type": [
             "string",
+            "integer",
             "null"
           ],
-          "description": "Species name filter (default: 'Homo sapiens'). Examples: 'Homo sapiens', 'Mus musculus', 'Rattus norvegicus'."
+          "description": "Species name filter (default: 'Homo sapiens'). Examples: 'Homo sapiens', 'Mus musculus', 'Rattus norvegicus'. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "types": {
           "type": [

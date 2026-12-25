@@ -13,6 +13,7 @@ No authentication required.
 import requests
 from typing import Dict, Any
 from .base_tool import BaseTool
+from .species_forms import TAXID, species_params
 from .tool_registry import register_tool
 
 DFAM_BASE_URL = "https://www.dfam.org/api"
@@ -37,6 +38,7 @@ class DfamTool(BaseTool):
         fields = tool_config.get("fields", {})
         self.endpoint = fields.get("endpoint", "search_families")
 
+    @species_params(clade=TAXID)
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the Dfam API call."""
         try:

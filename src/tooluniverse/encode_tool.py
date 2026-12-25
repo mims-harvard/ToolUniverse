@@ -7,6 +7,7 @@ from urllib.request import Request, urlopen
 
 from tooluniverse.tool_registry import register_tool
 from tooluniverse.base_rest_tool import BaseRESTTool
+from tooluniverse.species_forms import SCIENTIFIC, species_params
 from tooluniverse.exceptions import (
     ToolError,
     ToolAuthError,
@@ -198,6 +199,7 @@ class ENCODESearchTool:
         """Classify exceptions into structured ToolError."""
         return _handle_encode_error(exception)
 
+    @species_params(organism=SCIENTIFIC)
     def run(self, arguments: Dict[str, Any]):
         # Read from fields.endpoint or settings.base_url
         fields = self.tool_config.get("fields", {})
@@ -231,6 +233,10 @@ class ENCODESearchTool:
             # ENCODE API requires target.label, not bare target
             "target": "target.label",
         }
+        if search_type == "Biosample":
+            # A biosample carries these itself; it has no replicates.
+            _param_map["organism"] = "organism.scientific_name"
+            _param_map["treatment"] = "treatments.treatment_term_name"
 
         # Add all provided arguments to query (remapping as needed)
         for key, value in arguments.items():

@@ -14,6 +14,7 @@ import requests
 from typing import Dict, Any, Optional, List
 from urllib.parse import urljoin
 from .base_tool import BaseTool
+from .species_forms import SCIENTIFIC, species_params
 from .tool_registry import register_tool
 
 # IMGT related URLs
@@ -41,6 +42,7 @@ class IMGTTool(BaseTool):
         self.timeout: int = tool_config.get("timeout", 30)
         self.parameter = tool_config.get("parameter", {})
 
+    @species_params(species=SCIENTIFIC)
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute IMGT query based on operation type."""
         operation = arguments.get("operation", "")

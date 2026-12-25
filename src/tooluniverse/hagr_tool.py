@@ -32,6 +32,7 @@ from typing import Any, Dict, List, Optional
 import requests
 
 from .base_tool import BaseTool
+from .species_forms import SCIENTIFIC_OR_TEXT, species_params
 from .tool_registry import register_tool
 
 _BASE = "https://genomics.senescence.info"
@@ -113,6 +114,7 @@ class HAGRTool(BaseTool):
         super().__init__(tool_config)
         self.fields = tool_config.get("fields") or {}
 
+    @species_params(species=SCIENTIFIC_OR_TEXT(dog="Canis familiaris"))
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         operation = self.fields.get("operation")
         try:

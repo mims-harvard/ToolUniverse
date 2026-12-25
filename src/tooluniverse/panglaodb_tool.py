@@ -22,6 +22,7 @@ import io
 import requests
 from typing import Dict, Any, List, Optional
 from .base_tool import BaseTool
+from .species_forms import OneOf, species_params
 from .tool_registry import register_tool
 
 PANGLAODB_MARKERS_URL = (
@@ -121,6 +122,7 @@ class PanglaoDBMarkerTool(BaseTool):
         PanglaoDBMarkerTool._MARKER_ROWS = rows
         return rows
 
+    @species_params(species=OneOf({"human": "human", "mouse": "mouse"}, "Hs", "Mm"))
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the requested PanglaoDB lookup."""
         if arguments is None:

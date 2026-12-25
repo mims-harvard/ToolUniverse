@@ -15,17 +15,19 @@
         "species": {
           "type": [
             "string",
+            "integer",
             "null"
           ],
-          "description": "Filter by species: 'Human', 'Mouse', 'Rat'"
+          "description": "Filter by species: 'Human', 'Mouse', 'Rat'. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         }
       },
       "required": []
     },
     "fields": {
+      "species_params": {"species": "common"},
       "endpoint": "https://klifs.net/api/kinase_names"
     },
-    "type": "BaseRESTTool",
+    "type": "SpeciesRESTTool",
     "test_examples": [
       {
         "kinase_group": "TK",

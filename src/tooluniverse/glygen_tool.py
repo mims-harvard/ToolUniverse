@@ -13,6 +13,7 @@ No authentication required. Free for academic/research use.
 import requests
 from typing import Dict, Any
 from .base_tool import BaseTool
+from .species_forms import TAXID_INT, species_params
 from .tool_registry import register_tool
 
 GLYGEN_BASE_URL = "https://api.glygen.org"
@@ -88,6 +89,7 @@ class GlyGenTool(BaseTool):
         )
         self.query_mode = tool_config.get("fields", {}).get("query_mode", "detail")
 
+    @species_params(organism_id=TAXID_INT)
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the GlyGen API call."""
         try:
