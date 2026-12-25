@@ -1,13 +1,30 @@
 [
   {
     "name": "CTD_get_chemical_gene_interactions",
-    "description": "PERMANENTLY UNAVAILABLE: this tool always returns an error. CTD's native batchQuery.go is CAPTCHA-blocked for programmatic clients, and the RENCI Automat mirror this tool used to fall back on has been fully decommissioned (its registry no longer lists a 'ctd' backend at all). No other free, live source of CTD's curated chemical-gene interactions was found. Use DGIdb_get_drug_gene_interactions or ChEMBL/OpenTargets tools for target-compound bioactivity data instead.",
+    "description": "Get CTD's curated chemical-gene interactions for a chemical: which genes it affects, how (expression, activity, methylation, binding...), in which species, and the PubMed article each interaction comes from. `interaction` is CTD's own sentence, `interaction_actions` its degree^kind codes (e.g. 'decreases^expression'), and object_direction_qualifier is 'increased' or 'decreased' when every action agrees. Example: cisplatin (D002945) has 19,709 curated interactions across human, mouse and rat. One page at a time: raise `limit` or page with `offset`.",
     "parameter": {
       "type": "object",
       "properties": {
         "input_terms": {
           "type": "string",
-          "description": "Chemical name, CAS RN, or MeSH ID. Unused -- this tool always returns an error; see the tool description."
+          "description": "Chemical name, CAS Registry Number, or MeSH/CTD chemical ID (e.g. 'cisplatin', 'D002945', '15663-27-1')."
+        },
+        "organism": {
+          "type": "string",
+          "description": "Keep only interactions curated in this species: CTD's own name ('Homo sapiens'), a common name ('human', 'mouse', 'rat') or an NCBI taxonomy ID ('9606'). Omitted, every species CTD curates is returned and metadata.organism_counts says how many of each."
+        },
+        "limit": {
+          "type": "integer",
+          "default": 100,
+          "minimum": 1,
+          "maximum": 1000,
+          "description": "Maximum associations per page."
+        },
+        "offset": {
+          "type": "integer",
+          "default": 0,
+          "minimum": 0,
+          "description": "Zero-based association offset; continue with metadata.next_offset while metadata.has_more is true."
         }
       },
       "required": [
@@ -22,7 +39,17 @@
       "report_type": "genes_curated"
     },
     "type": "CTDTool",
-    "test_examples": [],
+    "test_examples": [
+      {
+        "input_terms": "D002945",
+        "limit": 5
+      },
+      {
+        "input_terms": "bisphenol A",
+        "organism": "Homo sapiens",
+        "limit": 5
+      }
+    ],
     "return_schema": {
       "oneOf": [
         {
@@ -99,6 +126,46 @@
                   "null"
                 ],
                 "description": "InfoRes id of the source database (e.g., infores:ctd)"
+              },
+              "interaction": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "CTD's curated sentence, e.g. 'Cisplatin results in decreased expression of A1CF mRNA'"
+              },
+              "interaction_actions": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "CTD degree^kind codes, e.g. ['decreases^expression']"
+              },
+              "organism": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Species the interaction was curated in"
+              },
+              "organism_id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "NCBI taxonomy ID of that species"
+              },
+              "cas_registry_number": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "pubmed_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
               }
             }
           }
@@ -119,7 +186,7 @@
   },
   {
     "name": "CTD_get_chemical_diseases",
-    "description": "Get curated chemical-disease associations from CTD. Given a chemical name, returns diseases it is associated with, along with the underlying evidence type (marker/mechanism vs. therapeutic) and a supporting PubMed ID. Example: 'bisphenol A' returns associations with cancer, reproductive disorders, etc. Backed by mydisease.info's cached copy of CTD's curated chemical-disease data (CTD's own native batchQuery.go is CAPTCHA-blocked for programmatic clients, and the RENCI Automat mirror this tool previously used has been fully decommissioned).",
+    "description": "Get curated chemical-disease associations from CTD. Given a chemical name, returns diseases it is associated with, along with the underlying evidence type (marker/mechanism vs. therapeutic) and the supporting PubMed ids. Example: 'bisphenol A' returns associations with cancer, reproductive disorders, etc. Two backends can answer: CTD itself (metadata.backend 'CTD batchQuery (ctdbase.org)'), one row per chemical-disease pair with MeSH/OMIM disease ids, and the BioThings mydisease.info cache of the same curation used when CTD does not answer, one row per supporting publication with MONDO/UMLS disease ids. Read metadata.backend before comparing counts between calls.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -129,15 +196,15 @@
         },
         "limit": {
           "type": "integer",
+          "default": 100,
           "minimum": 1,
           "maximum": 1000,
-          "default": 100,
           "description": "Maximum associations per page."
         },
         "offset": {
           "type": "integer",
-          "minimum": 0,
           "default": 0,
+          "minimum": 0,
           "description": "Zero-based association offset; continue with metadata.next_offset while metadata.has_more is true."
         }
       },
@@ -198,7 +265,7 @@
               },
               "target_name_source": {
                 "type": "string",
-                "description": "Provenance of target_name: mydisease.mondo.label, EBI OLS (<ontology>), NLM MeSH, or unresolved."
+                "description": "Provenance of target_name: ctd.DiseaseName or ctd.ChemicalName when CTD answered, otherwise mydisease.mondo.label, EBI OLS (<ontology>), NLM MeSH or unresolved."
               },
               "predicate": {
                 "type": [
@@ -258,6 +325,20 @@
                   "type": "string"
                 },
                 "description": "PubMed ids backing the association, e.g. ['34379355']. The citation."
+              },
+              "disease_categories": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "CTD's own disease categories, e.g. ['Cancer']"
+              },
+              "omim_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "OMIM ids CTD lists for the disease"
               }
             }
           }
@@ -278,13 +359,26 @@
   },
   {
     "name": "CTD_get_gene_diseases",
-    "description": "PERMANENTLY UNAVAILABLE: this tool always returns an error. No live, free source of CTD's curated gene-disease associations was found (CTD's native API is CAPTCHA-blocked, and the RENCI Automat mirror this tool previously fell back on has been fully decommissioned). This tool returns a structured error and redirects callers to OpenTargets_get_diseases_phenotypes_by_target_ensembl. Use that tool instead.",
+    "description": "Get CTD's curated gene-disease associations: diseases a gene is a marker or mechanism of, or is therapeutic for, with CTD's disease categories, any OMIM ids and the supporting PubMed articles. Example: TP53 returns about 90 curated diseases. One page at a time: raise `limit` or page with `offset`.",
     "parameter": {
       "type": "object",
       "properties": {
         "input_terms": {
           "type": "string",
-          "description": "Gene symbol or NCBI Gene ID. Examples: 'TP53', 'BRCA1', 'CYP1A1', '7157' (Gene ID for TP53)."
+          "description": "Official gene symbol or NCBI Gene ID (e.g. 'TP53', '7157')."
+        },
+        "limit": {
+          "type": "integer",
+          "default": 100,
+          "minimum": 1,
+          "maximum": 1000,
+          "description": "Maximum associations per page."
+        },
+        "offset": {
+          "type": "integer",
+          "default": 0,
+          "minimum": 0,
+          "description": "Zero-based association offset; continue with metadata.next_offset while metadata.has_more is true."
         },
         "query": {
           "type": "string",
@@ -302,7 +396,16 @@
       "report_type": "diseases_curated"
     },
     "type": "CTDTool",
-    "test_examples": [],
+    "test_examples": [
+      {
+        "input_terms": "TP53",
+        "limit": 5
+      },
+      {
+        "input_terms": "CYP1A1",
+        "limit": 5
+      }
+    ],
     "return_schema": {
       "oneOf": [
         {
@@ -379,6 +482,34 @@
                   "null"
                 ],
                 "description": "InfoRes id of the source database (e.g., infores:ctd)"
+              },
+              "direct_evidence": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "'marker/mechanism', 'therapeutic', or both joined with '|'"
+              },
+              "disease_categories": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "omim_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "pubmed_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "target_name_source": {
+                "type": "string"
               }
             }
           }
@@ -399,13 +530,30 @@
   },
   {
     "name": "CTD_get_gene_chemicals",
-    "description": "PERMANENTLY UNAVAILABLE: this tool always returns an error. CTD's native batchQuery.go is CAPTCHA-blocked for programmatic clients, and the RENCI Automat mirror this tool used to fall back on has been fully decommissioned (its registry no longer lists a 'ctd' backend at all). No other free, live source of CTD's curated gene-chemical interactions was found. Use DGIdb_get_drug_gene_interactions or ChEMBL/OpenTargets tools for target-compound bioactivity data instead.",
+    "description": "Get CTD's curated chemical-gene interactions for a gene: which chemicals affect it, how (expression, activity, methylation, binding...), in which species, and the PubMed article each interaction comes from. `interaction` is CTD's own sentence and `interaction_actions` its degree^kind codes (e.g. 'increases^methylation'). Example: TP53 has over 5,000 curated interactions. One page at a time: raise `limit` or page with `offset`.",
     "parameter": {
       "type": "object",
       "properties": {
         "input_terms": {
           "type": "string",
-          "description": "Gene symbol or NCBI Gene ID. Unused -- this tool always returns an error; see the tool description."
+          "description": "Official gene symbol or NCBI Gene ID (e.g. 'TP53', '7157')."
+        },
+        "organism": {
+          "type": "string",
+          "description": "Keep only interactions curated in this species: CTD's own name ('Homo sapiens'), a common name ('human', 'mouse', 'rat') or an NCBI taxonomy ID ('9606'). Omitted, every species CTD curates is returned and metadata.organism_counts says how many of each."
+        },
+        "limit": {
+          "type": "integer",
+          "default": 100,
+          "minimum": 1,
+          "maximum": 1000,
+          "description": "Maximum associations per page."
+        },
+        "offset": {
+          "type": "integer",
+          "default": 0,
+          "minimum": 0,
+          "description": "Zero-based association offset; continue with metadata.next_offset while metadata.has_more is true."
         }
       },
       "required": [
@@ -417,7 +565,17 @@
       "report_type": "chems_curated"
     },
     "type": "CTDTool",
-    "test_examples": [],
+    "test_examples": [
+      {
+        "input_terms": "TP53",
+        "limit": 5
+      },
+      {
+        "input_terms": "CYP1A1",
+        "organism": "9606",
+        "limit": 5
+      }
+    ],
     "return_schema": {
       "oneOf": [
         {
@@ -494,6 +652,46 @@
                   "null"
                 ],
                 "description": "InfoRes id of the source database (e.g., infores:ctd)"
+              },
+              "interaction": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "CTD's curated sentence, e.g. 'Cisplatin results in decreased expression of A1CF mRNA'"
+              },
+              "interaction_actions": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "CTD degree^kind codes, e.g. ['decreases^expression']"
+              },
+              "organism": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Species the interaction was curated in"
+              },
+              "organism_id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "NCBI taxonomy ID of that species"
+              },
+              "cas_registry_number": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "pubmed_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
               }
             }
           }
@@ -514,7 +712,7 @@
   },
   {
     "name": "CTD_get_disease_chemicals",
-    "description": "Get curated disease-chemical associations from CTD. Given a disease name, MONDO CURIE, or MeSH disease ID, returns chemicals associated with it, including the underlying evidence type (marker/mechanism vs. therapeutic) and a supporting PubMed ID. Example: 'breast neoplasm' returns chemicals linked to breast cancer including both therapeutic agents and toxicants. Backed by mydisease.info's cached copy of CTD's curated chemical-disease data (CTD's own native batchQuery.go is CAPTCHA-blocked for programmatic clients, and the RENCI Automat mirror this tool previously used has been fully decommissioned).",
+    "description": "Get curated disease-chemical associations from CTD. Given a disease name, MONDO CURIE, or MeSH disease ID, returns chemicals associated with it, including the underlying evidence type (marker/mechanism vs. therapeutic) and the supporting PubMed ids. Example: 'breast neoplasm' returns chemicals linked to breast cancer including both therapeutic agents and toxicants. Two backends can answer: CTD itself (metadata.backend 'CTD batchQuery (ctdbase.org)'), one row per chemical-disease pair with MeSH/OMIM disease ids, and the BioThings mydisease.info cache of the same curation used when CTD does not answer, one row per supporting publication with MONDO/UMLS disease ids. Read metadata.backend before comparing counts between calls.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -524,15 +722,15 @@
         },
         "limit": {
           "type": "integer",
+          "default": 100,
           "minimum": 1,
           "maximum": 1000,
-          "default": 100,
           "description": "Maximum associations per page."
         },
         "offset": {
           "type": "integer",
-          "minimum": 0,
           "default": 0,
+          "minimum": 0,
           "description": "Zero-based association offset; continue with metadata.next_offset while metadata.has_more is true."
         }
       },
@@ -646,6 +844,24 @@
                   "type": "string"
                 },
                 "description": "PubMed ids backing the association, e.g. ['35928613']."
+              },
+              "disease_categories": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "CTD's own disease categories, e.g. ['Cancer']"
+              },
+              "omim_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "OMIM ids CTD lists for the disease"
+              },
+              "target_name_source": {
+                "type": "string",
+                "description": "Provenance of target_name: ctd.DiseaseName or ctd.ChemicalName when CTD answered, otherwise mydisease.mondo.label, EBI OLS (<ontology>), NLM MeSH or unresolved."
               }
             }
           }

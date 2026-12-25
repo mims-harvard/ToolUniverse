@@ -246,14 +246,10 @@ class MetaboliteTool(BaseTool):
     ) -> List[Dict[str, Any]]:
         """Query mydisease.info's cached CTD chemical-disease curation.
 
-        CTD's native batchQuery.go is altcha-CAPTCHA-blocked since early
-        2026, and the RENCI Automat mirror this method used as a fallback
-        has since been fully decommissioned (its registry no longer lists a
-        'ctd' backend at all -- see ctd_tool.py for the full history). This
-        queries the BioThings mydisease.info API instead, which still serves
-        CTD's chemical-disease edges under `ctd.chemical_related_to_disease`
-        on each disease document -- see ctd_tool.py's `_chemical_to_diseases`
-        for the same approach applied to the standalone CTD_* tools.
+        CTD's own batchQuery.go answers again (see ctd_tool.py), and the
+        standalone CTD_* tools query it directly; this method still reads the
+        BioThings mydisease.info cache of the same chemical-disease curation,
+        which needs no term resolution against CTD's chemical vocabulary.
         """
         safe = chemical_term.replace('"', "").replace("\\", "")
         # `_resolve_ctd_term` tries a CAS Registry Number candidate (from
@@ -262,6 +258,7 @@ class MetaboliteTool(BaseTool):
         match_field = (
             "cas_registry_number" if _CAS_RE.match(chemical_term) else "chemical_name"
         )
+<<<<<<< HEAD
         # A disease document lists every chemical related to the disease, so the
         # 76 documents that mention cholesterol weigh 3.7 MB; keeping only the
         # entries for this chemical leaves 30 kB. JMESPath compares case
@@ -280,6 +277,8 @@ class MetaboliteTool(BaseTool):
         jmespath = "ctd.chemical_related_to_disease|[@][]|[?{}]".format(
             " || ".join(f"{match_field}=='{literal}'" for literal in literals)
         )
+=======
+>>>>>>> origin/fix/ctd-batchquery
         hits = []
         page_offset = 0
         page_size = 200
@@ -325,7 +324,17 @@ class MetaboliteTool(BaseTool):
             disease_name_source = (
                 "mydisease.mondo.label" if disease_name else "unresolved"
             )
+<<<<<<< HEAD
             mesh_id = _first_nested_value(hit, "umls", "mesh", "preferred")
+=======
+            if not disease_name and disease_id:
+                mesh_fallback = _first_nested_value(hit, "umls", "mesh", "preferred")
+                disease_name, disease_name_source = (
+                    self._ctd_label_resolver._resolve_ontology_label(
+                        disease_id, mesh_fallback=mesh_fallback
+                    )
+                )
+>>>>>>> origin/fix/ctd-batchquery
             # BioThings occasionally merges more than one source record onto
             # the same disease document, in which case `ctd` itself is a
             # list of sub-documents instead of a single dict -- see
