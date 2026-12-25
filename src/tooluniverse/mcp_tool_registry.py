@@ -342,8 +342,9 @@ def remote_tool(fn):
     if required:
         parameter_schema["required"] = required
 
-    doc = inspect.getdoc(fn) or f"Run {tool_name}."
-    description = next((line.strip() for line in doc.splitlines() if line.strip()), "")
+    # All of the docstring: it is everything a colleague's AI knows about the function. With only
+    # the first line, "Doses in nanomolar" on the third never reached the caller.
+    description = (inspect.getdoc(fn) or "").strip() or f"Run {tool_name}."
     return_schema = _py_type_to_json_schema(
         hints.get("return", signature.return_annotation)
     )

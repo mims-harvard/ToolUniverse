@@ -486,6 +486,34 @@ def test_remote_tool_emits_json_schema_for_nullable_union_and_tuple():
     json.dumps(registry._mcp_tool_registry["typed"]["parameter_schema"])
 
 
+def test_the_whole_docstring_reaches_the_caller():
+    """Units and argument meanings usually stand below the first line."""
+
+    @registry.remote_tool
+    def fit_ic50(dose: list) -> dict:
+        """Fit a dose-response curve.
+
+        Args:
+            dose: concentrations in nanomolar, increasing
+        """
+        return {}
+
+    description = registry._mcp_tool_registry["fit_ic50"]["description"]
+    assert description.startswith("Fit a dose-response curve.")
+    assert "dose: concentrations in nanomolar, increasing" in description
+
+
+def test_remote_tool_without_a_docstring_still_says_something():
+    @registry.remote_tool
+    def undocumented() -> dict:
+        return {}
+
+    assert (
+        registry._mcp_tool_registry["undocumented"]["description"]
+        == "Run undocumented."
+    )
+
+
 def test_remote_tool_rejects_non_json_default():
     with pytest.raises(TypeError, match="default for 'value'.*JSON-serializable"):
 
