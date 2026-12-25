@@ -134,7 +134,7 @@ class PanelAppSearchTool(BaseRESTTool):
     _listing: Tuple[float, list] = (0.0, [])
 
     def _all_panels(self) -> list:
-        read_at, panels = PanelAppSearchTool._listing
+        read_at, panels = self._listing
         if panels and time.monotonic() - read_at < _LISTING_SECONDS:
             return panels
         panels = []
@@ -149,7 +149,7 @@ class PanelAppSearchTool(BaseRESTTool):
             params = None  # `next` already includes all query params
             if not url:
                 break
-        PanelAppSearchTool._listing = (time.monotonic(), panels)
+        self._listing = (time.monotonic(), panels)
         return panels
 
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:

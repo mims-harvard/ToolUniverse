@@ -105,7 +105,6 @@ def test_a_large_panel_is_paged_and_its_gene_list_is_whole():
 
 
 def test_the_panel_listing_is_read_once(monkeypatch):
-    monkeypatch.setattr(PanelAppSearchTool, "_listing", (0.0, []))
     tool = PanelAppSearchTool({"name": "PanelApp_search_panels", "fields": {}})
     calls = []
 
