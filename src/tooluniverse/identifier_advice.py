@@ -130,7 +130,7 @@ def _gene_named(arguments: Dict[str, Any]) -> Optional[str]:
     for parameter, value in arguments.items():
         if isinstance(value, list) and len(value) == 1:
             value = value[0]
-        if _GENE_PARAMETER.search(parameter) and isinstance(value, str):
+        if _GENE_PARAMETER.fullmatch(parameter) and isinstance(value, str):
             name = value.strip()
             is_id = any(form.fullmatch(name) for _, _, form, _ in _KINDS)
             if _GENE_NAME.fullmatch(name) and not is_id:
