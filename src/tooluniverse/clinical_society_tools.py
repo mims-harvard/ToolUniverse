@@ -18,6 +18,7 @@ from bs4 import BeautifulSoup
 
 from .base_tool import BaseTool
 from .credentials import get_credential
+from .ncbi_eutils_tool import wait_for_ncbi
 from .tool_registry import register_tool
 
 # ---------------------------------------------------------------------------
@@ -43,14 +44,6 @@ def _eutils_params(extra=None):
     return params
 
 
-def _rate_limit():
-    """Respect NCBI rate limit (3 requests/sec without key, 10 with key)."""
-    if get_credential("NCBI_API_KEY"):
-        time.sleep(0.15)
-    else:
-        time.sleep(0.4)
-
-
 def _pubmed_search(query, limit=10, sort="date"):
     """Search PubMed and return list of PMIDs."""
     params = _eutils_params(
@@ -62,6 +55,7 @@ def _pubmed_search(query, limit=10, sort="date"):
             "sort": sort,
         }
     )
+    wait_for_ncbi(params.get("api_key"))
     resp = requests.get(f"{EUTILS_BASE}/esearch.fcgi", params=params, timeout=20)
     resp.raise_for_status()
     data = resp.json()
@@ -79,6 +73,7 @@ def _pubmed_summaries(pmids):
             "retmode": "json",
         }
     )
+    wait_for_ncbi(params.get("api_key"))
     resp = requests.get(f"{EUTILS_BASE}/esummary.fcgi", params=params, timeout=20)
     resp.raise_for_status()
     data = resp.json()
@@ -100,6 +95,7 @@ def _pubmed_abstracts(pmids):
             "rettype": "abstract",
         }
     )
+    wait_for_ncbi(params.get("api_key"))
     resp = requests.get(f"{EUTILS_BASE}/efetch.fcgi", params=params, timeout=30)
     resp.raise_for_status()
 
@@ -237,10 +233,8 @@ def _search_and_fetch(query, limit=5, sort="relevance"):
     if not pmids:
         return []
 
-    _rate_limit()
     summaries = _pubmed_summaries(pmids)
 
-    _rate_limit()
     abstracts = _pubmed_abstracts(pmids)
 
     results = []
@@ -298,7 +292,6 @@ class ADAStandardsTool(BaseTool):
         if not pmids:
             return []
 
-        _rate_limit()
         summaries = _pubmed_summaries(pmids)
 
         sections = []
@@ -366,7 +359,6 @@ class ADAStandardsTool(BaseTool):
         articleids = summary.get("articleids", [])
         pmc_ids = [a["value"] for a in articleids if a.get("idtype") == "pmc"]
 
-        _rate_limit()
         # Fetch abstract
         abstracts = _pubmed_abstracts([pmid])
         abstract = abstracts.get(pmid, "")
@@ -385,7 +377,6 @@ class ADAStandardsTool(BaseTool):
         if pmc_ids:
             pmc_id = pmc_ids[0]
             result["pmc_url"] = f"https://www.ncbi.nlm.nih.gov/pmc/articles/{pmc_id}/"
-            _rate_limit()
             snippet, total, error = _pmc_full_text(pmc_id, 5000)
             result["full_text_snippet"] = snippet
             result["full_text_chars"] = len(snippet) if snippet else 0
@@ -482,7 +473,6 @@ class AHAACCGuidelineTool(BaseTool):
         articleids = summary.get("articleids", [])
         pmc_ids = [a["value"] for a in articleids if a.get("idtype") == "pmc"]
 
-        _rate_limit()
         abstracts = _pubmed_abstracts([pmid])
 
         result = {
@@ -499,7 +489,6 @@ class AHAACCGuidelineTool(BaseTool):
         if pmc_ids:
             pmc_id = pmc_ids[0]
             result["pmc_url"] = f"https://www.ncbi.nlm.nih.gov/pmc/articles/{pmc_id}/"
-            _rate_limit()
             snippet, total, error = _pmc_full_text(pmc_id, 6000)
             result["full_text_snippet"] = snippet
             result["full_text_chars"] = len(snippet) if snippet else 0

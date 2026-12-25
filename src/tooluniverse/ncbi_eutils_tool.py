@@ -9,6 +9,7 @@ import time
 import requests
 from typing import Dict, Any, Optional
 from .base_tool import BaseTool, request_url
+from .provider_rate_limit import enforce_provider_rate_limit
 
 
 def _as_list(value: Any) -> list:
@@ -139,6 +140,15 @@ def esearch_query_disclosure(
     # Top-level, unmissable statement of the mismatch for any caller that reads
     # metadata but not the individual warning keys.
     notes = []
+    if str(esearch_result.get("count")) == "0":
+        # Nothing came back, so there is no broader answer to warn about.
+        missing = [*not_found, *terms_dropped]
+        if missing and not fields_dropped:
+            metadata["query_not_executed_as_submitted"] = True
+            metadata["warning"] = (
+                f"{source} has no match for {missing}, and the search found nothing."
+            )
+            return metadata
     if not_found:
         notes.append(
             f"{source} could not match the quoted phrase(s) {not_found}; they "
@@ -168,14 +178,23 @@ def esearch_query_disclosure(
     return metadata
 
 
+def wait_for_ncbi(api_key: Optional[str] = None) -> None:
+    """Wait for this process's next turn at the E-utilities.
+
+    NCBI counts requests per address, or per key, across all databases: 3 a
+    second without a key and 10 with one. Every tool must therefore wait in the
+    same line; tools that each kept their own time added up to more and were
+    answered 429.
+    """
+    enforce_provider_rate_limit("ncbi", api_key or "", 10.0 if api_key else 3.0)
+
+
 class NCBIEUtilsTool(BaseTool):
     """Base class for NCBI E-utilities tools with rate limiting."""
 
     def __init__(self, tool_config):
         super().__init__(tool_config)
         self.base_url = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils"
-        self.last_request_time = 0
-        self.min_interval = 0.34  # ~3 requests/second (NCBI limit without API key)
         self.max_retries = 3
         self.initial_retry_delay = 1
         self.session = requests.Session()
@@ -191,14 +210,9 @@ class NCBIEUtilsTool(BaseTool):
         url = f"{self.base_url}{endpoint}"
 
         for attempt in range(self.max_retries):
-            # Rate limiting
-            elapsed = time.time() - self.last_request_time
-            if elapsed < self.min_interval:
-                time.sleep(self.min_interval - elapsed)
-
+            wait_for_ncbi((params or {}).get("api_key"))
             try:
                 response = self.session.get(url, params=params, timeout=self.timeout)
-                self.last_request_time = time.time()
                 response.raise_for_status()
 
                 # Try to parse JSON response

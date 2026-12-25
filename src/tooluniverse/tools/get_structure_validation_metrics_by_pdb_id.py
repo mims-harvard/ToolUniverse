@@ -1,7 +1,7 @@
 """
 get_structure_validation_metrics_by_pdb_id
 
-Retrieve structure validation metrics such as R-free, R-work, and clashscore for a PDB entry.
+Retrieve structure validation metrics for a PDB entry: R-free and R-work (diffraction structures ...
 """
 
 from typing import Any, Optional, Callable
@@ -16,7 +16,7 @@ def get_structure_validation_metrics_by_pdb_id(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Retrieve structure validation metrics such as R-free, R-work, and clashscore for a PDB entry.
+    Retrieve structure validation metrics for a PDB entry: R-free and R-work (diffraction structures ...
 
     Parameters
     ----------
