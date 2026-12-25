@@ -24,10 +24,18 @@ DATASET_GENCODE_VERSION = {
     "gtex_v7": "v19",
     "gtex_v8": "v26",
     "gtex_v10": "v39",
+    "gtex_v11": "v47",
     "gtex_snrnaseq_pilot": "v26",
     "kids_first_harmonization": "v26",
 }
 DEFAULT_GENCODE_VERSION = "v26"
+
+# Analyses GTEx has not repeated since V8. The API answers 200 with no rows for
+# every gene in a newer dataset, which reads as "no independent signal".
+V8_ONLY_OPERATIONS = {
+    "get_multi_tissue_eqtls": "multi-tissue (Metasoft) eQTL results",
+    "get_finemapping_and_independent_eqtl": "fine-mapping and independent eQTLs",
+}
 
 
 class GTExGeneResolutionError(ValueError):
@@ -164,6 +172,17 @@ class GTExV2Tool(BaseTool):
                 "status": "error",
                 "error": f"Unknown operation: {operation}",
                 "available_operations": list(operation_handlers.keys()),
+            }
+
+        dataset_id = arguments.get("dataset_id")
+        if operation in V8_ONLY_OPERATIONS and dataset_id not in (None, "gtex_v8"):
+            return {
+                "status": "error",
+                "error": (
+                    f"GTEx publishes {V8_ONLY_OPERATIONS[operation]} for gtex_v8 "
+                    f"only; {dataset_id} has none for any gene. Use "
+                    "dataset_id='gtex_v8'."
+                ),
             }
 
         try:
