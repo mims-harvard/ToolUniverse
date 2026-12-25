@@ -90,7 +90,7 @@ def test_chembl_lookup_records_failures_and_not_misses():
         side_effect=requests.ReadTimeout("read timed out"),
     ):
         assert tool._lookup_chembl_id_by_name("sotorasib", failures) is None
-    assert len(failures) == 2
+    assert len(failures) == 3
 
     failures = []
     with patch(

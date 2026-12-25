@@ -67,6 +67,8 @@ def _no_molecule_has_the_name(data: Any, params: Dict[str, Any]) -> bool:
         bool(params.get("pref_name__icontains"))
         and isinstance(data, dict)
         and data.get("molecules") == []
+        # An empty page past the last match is not a missing name.
+        and not (data.get("page_meta") or {}).get("total_count")
     )
 
 
@@ -490,7 +492,8 @@ class ChEMBLRESTTool(BaseTool):
         }
         brief = {**filters, "only": _TARGET_FIELDS, "limit": 1000}
         by_symbol = self._get_page(url, {**brief, _TARGET_SYNONYM: name})["targets"]
-        named = self._get_page(url, {**brief, "pref_name__icontains": name})
+        by_name = {**brief, "pref_name__icontains": name}
+        named = self._get_page(url, by_name)
         by_symbol.sort(
             key=lambda t: (
                 t["target_type"] != "SINGLE PROTEIN",
@@ -498,6 +501,15 @@ class ChEMBLRESTTool(BaseTool):
             )
         )
         found = {t["target_chembl_id"]: t for t in by_symbol + named["targets"]}
+        named_total, read = named["page_meta"]["total_count"], len(named["targets"])
+        # "kinase" is in 1,351 names and ChEMBL sends at most 1,000 at a time.
+        while read < named_total and len(found) < offset + limit:
+            more = self._get_page(url, {**by_name, "offset": read})["targets"]
+            if not more:
+                break
+            read += len(more)
+            for target in more:
+                found.setdefault(target["target_chembl_id"], target)
         page = list(found)[offset : offset + limit]
         targets = [found[target_id] for target_id in page]
         if page and params["only"] != _TARGET_FIELDS:
@@ -513,9 +525,15 @@ class ChEMBLRESTTool(BaseTool):
             targets = sorted(
                 wanted["targets"], key=lambda t: page.index(t["target_chembl_id"])
             )
-        more_named = named["page_meta"]["total_count"] - len(named["targets"])
-        total = len(found) + more_named
-        page_meta = {"limit": limit, "offset": offset, "total_count": total}
+        total = len(found) + named_total - read
+        end = offset + len(page)
+        page_meta = {
+            "limit": limit,
+            "offset": offset,
+            "total_count": total,
+            "next": f"offset={end}" if page and end < total else None,
+            "previous": f"offset={max(0, offset - limit)}" if offset else None,
+        }
         return {
             "status": "success",
             "data": {"targets": targets, "page_meta": page_meta},
@@ -580,8 +598,9 @@ class ChEMBLRESTTool(BaseTool):
                     if drug_name:
                         failures: list = []
                         mol_id = self._lookup_chembl_id_by_name(drug_name, failures)
-                        if not mol_id and len(failures) == 3:
-                            # every lookup failed: ChEMBL did not answer
+                        if not mol_id and failures:
+                            # Each lookup covers names the others do not, so
+                            # one that failed leaves the question open.
                             return {
                                 "status": "error",
                                 "error": f"Could not look up drug '{drug_name}': "
