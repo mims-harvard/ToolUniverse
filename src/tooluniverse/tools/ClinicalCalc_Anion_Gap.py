@@ -13,6 +13,7 @@ def ClinicalCalc_Anion_Gap(
     chloride: float,
     bicarbonate: float,
     albumin: Optional[float] = None,
+    albumin_unit: Optional[str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -31,6 +32,8 @@ def ClinicalCalc_Anion_Gap(
         Serum bicarbonate (HCO3) in mmol/L.
     albumin : float
         Serum albumin in g/dL (optional; enables albumin-corrected anion gap).
+    albumin_unit : str
+        Unit of 'albumin': 'g/dL' (default) or 'g/L'. The value is converted before u...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -52,6 +55,7 @@ def ClinicalCalc_Anion_Gap(
             "chloride": chloride,
             "bicarbonate": bicarbonate,
             "albumin": albumin,
+            "albumin_unit": albumin_unit,
         }.items()
         if v is not None
     }

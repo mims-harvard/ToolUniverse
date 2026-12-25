@@ -1,7 +1,7 @@
 """
 ClinicalCalc_MELD_Na
 
-MELD-Na score (UNOS/OPTN 2016): 90-day mortality risk in chronic liver disease and liver transpla...
+MELD-Na score (UNOS/OPTN 2016): 90-day mortality risk in chronic liver disease. It set US liver a...
 """
 
 from typing import Any, Optional, Callable
@@ -14,13 +14,15 @@ def ClinicalCalc_MELD_Na(
     inr: float,
     sodium: float,
     dialysis: Optional[bool] = None,
+    creatinine_unit: Optional[str] = None,
+    bilirubin_unit: Optional[str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    MELD-Na score (UNOS/OPTN 2016): 90-day mortality risk in chronic liver disease and liver transpla...
+    MELD-Na score (UNOS/OPTN 2016): 90-day mortality risk in chronic liver disease. It set US liver a...
 
     Parameters
     ----------
@@ -34,6 +36,10 @@ def ClinicalCalc_MELD_Na(
         Serum sodium in mmol/L. The formula bounds it to 125-137 before use and appli...
     dialysis : bool
         Two or more dialysis sessions in the past week (forces creatinine to 4.0)
+    creatinine_unit : str
+        Unit of 'creatinine': 'mg/dL' (default) or 'umol/L'. The value is converted b...
+    bilirubin_unit : str
+        Unit of 'bilirubin': 'mg/dL' (default) or 'umol/L'. The value is converted be...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -56,6 +62,8 @@ def ClinicalCalc_MELD_Na(
             "inr": inr,
             "sodium": sodium,
             "dialysis": dialysis,
+            "creatinine_unit": creatinine_unit,
+            "bilirubin_unit": bilirubin_unit,
         }.items()
         if v is not None
     }

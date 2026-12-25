@@ -377,7 +377,7 @@
   },
   {
     "name": "PubChem_search_compounds_by_substructure",
-    "description": "Search for CIDs in PubChem that contain the given substructure (SMILES). Returns up to max_results CIDs (default 10).",
+    "description": "Search for CIDs in PubChem that contain the given substructure (SMILES). Returns up to max_results CIDs (default 10). metadata.has_more tells whether PubChem holds more.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -427,7 +427,7 @@
   },
   {
     "name": "PubChem_search_compounds_by_similarity",
-    "description": "Search by similarity (Tanimoto coefficient), returns CID list of compounds with similarity above threshold to given SMILES molecule. Returns up to max_results CIDs (default 10).",
+    "description": "Search by similarity (Tanimoto coefficient), returns CID list of compounds with similarity above threshold to given SMILES molecule. Returns up to max_results CIDs (default 10). metadata.has_more tells whether PubChem holds more.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -631,7 +631,7 @@
   },
   {
     "name": "PubChem_get_compound_xrefs_by_CID",
-    "description": "Get external references (XRefs) for compound by CID, including links to ChEBI, DrugBank, KEGG, etc.",
+    "description": "Get external references of a compound by CID: registry IDs (which include ChEBI, ChEMBL, DrugBank, HMDB and KEGG identifiers), CAS numbers (RN), PubMed IDs, patent IDs, gene and taxonomy IDs, and depositor URLs. Long lists are paged; metadata gives the totals.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -662,6 +662,19 @@
               "SBURL"
             ]
           }
+        },
+        "limit": {
+          "type": "integer",
+          "default": 5000,
+          "minimum": 1,
+          "maximum": 100000,
+          "description": "Maximum number of references of each type to return (default 5000). metadata.total_results gives the full count."
+        },
+        "offset": {
+          "type": "integer",
+          "default": 0,
+          "minimum": 0,
+          "description": "Zero-based position to start from; pass metadata.next_offset to get the next page."
         }
       },
       "required": [
@@ -673,7 +686,8 @@
       "endpoint": "/compound/cid/{cid}/xrefs/{xref_types}/JSON",
       "use_pugview": false,
       "input_description": "Input is:\n- cid: compound ID;\n- xref_types: list of external database types to query.",
-      "output_description": "Returns a JSON object with structure example:\n{\n  \"InformationList\": {\n    \"Information\": [\n      {\n        \"CID\": 2244,\n        \"XRef\": {\n          \"ChEBI\": \"CHEBI:15365\",\n          \"DrugBank\": \"DB00945\",\n          \"KEGG\": \"D00134\",\n          ...\n        }\n      }\n    ]\n  }\n}\n\nWhere: In XRef dictionary, keys are external resource names, values are corresponding resource IDs. LLM can use this for cross-database linking and knowledge integration."
+      "output_description": "Returns InformationList.Information, a list with one object holding CID and one list per requested type, e.g. {\"CID\": 2244, \"RegistryID\": [\"CHEBI:15365\", \"DB00945\", ...]}.",
+      "page_mode": "lists"
     },
     "type": "PubChemRESTTool",
     "test_examples": [
@@ -999,13 +1013,26 @@
   },
   {
     "name": "PubChem_search_assays_by_target_gene",
-    "description": "Search bioassays by target gene symbol. Returns AIDs of assays that screen against the specified gene. Example: USP2 returns assays targeting USP2 protease.",
+    "description": "Search bioassays by target gene symbol. Returns the AIDs of assays against that gene, oldest first, with the total; for the newest, page from the end: offset = total_results - limit. Takes the official symbol only (ERBB2, not HER2). Example: USP2 returns assays targeting the USP2 protease.",
     "parameter": {
       "type": "object",
       "properties": {
         "gene_symbol": {
           "type": "string",
           "description": "Gene symbol to search (e.g., EGFR, USP2, TP53)"
+        },
+        "limit": {
+          "type": "integer",
+          "default": 5000,
+          "minimum": 1,
+          "maximum": 100000,
+          "description": "Maximum number of AIDs to return (default 5000). metadata.total_results gives the full count."
+        },
+        "offset": {
+          "type": "integer",
+          "default": 0,
+          "minimum": 0,
+          "description": "Zero-based position to start from; pass metadata.next_offset to get the next page."
         }
       },
       "required": [
@@ -1014,7 +1041,8 @@
     },
     "fields": {
       "endpoint": "/assay/target/genesymbol/{gene_symbol}/aids/JSON",
-      "use_pugview": false
+      "use_pugview": false,
+      "page_mode": "server"
     },
     "type": "PubChemRESTTool",
     "test_examples": [
@@ -1044,7 +1072,7 @@
   },
   {
     "name": "PubChem_search_assays_by_type",
-    "description": "Search bioassays by assay type. Types: screening (HTS), confirmatory, doseresponse, summary, cellbased, biochemical, invivo, invitro. Returns list of matching AIDs.",
+    "description": "Search bioassays by assay type. Types: screening (HTS), confirmatory, doseresponse, summary, cellbased, biochemical, invivo, invitro. Returns matching AIDs, roughly newest first, one page at a time with the total (confirmatory has about 494,000).",
     "parameter": {
       "type": "object",
       "properties": {
@@ -1061,6 +1089,19 @@
             "invitro"
           ],
           "description": "Type of assay to search for"
+        },
+        "limit": {
+          "type": "integer",
+          "default": 5000,
+          "minimum": 1,
+          "maximum": 100000,
+          "description": "Maximum number of AIDs to return (default 5000). metadata.total_results gives the full count."
+        },
+        "offset": {
+          "type": "integer",
+          "default": 0,
+          "minimum": 0,
+          "description": "Zero-based position to start from; pass metadata.next_offset to get the next page."
         }
       },
       "required": [
@@ -1069,7 +1110,8 @@
     },
     "fields": {
       "endpoint": "/assay/type/{assay_type}/aids/JSON",
-      "use_pugview": false
+      "use_pugview": false,
+      "page_mode": "server"
     },
     "type": "PubChemRESTTool",
     "test_examples": [
@@ -1096,13 +1138,43 @@
   },
   {
     "name": "PubChem_get_compound_bioactivity",
-    "description": "Get bioassay results summary for a compound by CID. Returns all assays the compound was tested in, activity outcomes (active/inactive), and target information. Critical for understanding compound's biological profile.",
+    "description": "Get the bioassays a compound was tested in, by CID: a table with one row per result giving the assay, the outcome (Active, Inactive, Inconclusive, Unspecified), target accession and NCBI Gene ID, activity value in uM and PubMed ID. A well-studied compound has thousands of rows (aspirin 6,201), so the answer is one page of 200 with the total and the count of each outcome in metadata; set activity_outcome='Active' for the hits only, or target_gene_id for one target.",
     "parameter": {
       "type": "object",
       "properties": {
         "cid": {
           "type": "integer",
           "description": "PubChem Compound ID"
+        },
+        "limit": {
+          "type": "integer",
+          "default": 200,
+          "minimum": 1,
+          "maximum": 100000,
+          "description": "Maximum number of rows to return (default 200). metadata.total_results gives the full count."
+        },
+        "offset": {
+          "type": "integer",
+          "default": 0,
+          "minimum": 0,
+          "description": "Zero-based position to start from; pass metadata.next_offset to get the next page."
+        },
+        "activity_outcome": {
+          "type": "string",
+          "enum": [
+            "Active",
+            "Inactive",
+            "Inconclusive",
+            "Unspecified"
+          ],
+          "description": "Keep only the assays with this outcome (optional). metadata.outcome_counts gives how many of each there are."
+        },
+        "target_gene_id": {
+          "type": [
+            "integer",
+            "string"
+          ],
+          "description": "Keep only the assays against this NCBI Gene ID (optional), e.g. 5743 for PTGS2."
         }
       },
       "required": [
@@ -1111,7 +1183,8 @@
     },
     "fields": {
       "endpoint": "/compound/cid/{cid}/assaysummary/JSON",
-      "use_pugview": false
+      "use_pugview": false,
+      "page_mode": "bioactivity"
     },
     "type": "PubChemRESTTool",
     "test_examples": [
@@ -1133,13 +1206,26 @@
   },
   {
     "name": "PubChem_get_assay_active_compounds",
-    "description": "Get CIDs of compounds that are ACTIVE in a bioassay. Returns compound IDs that passed the activity threshold. Use for hit identification from HTS screens.",
+    "description": "Get CIDs of compounds that are ACTIVE in a bioassay. Returns compound IDs that passed the activity threshold. Use for hit identification from HTS screens. Long lists are paged; metadata gives the total.",
     "parameter": {
       "type": "object",
       "properties": {
         "aid": {
           "type": "integer",
           "description": "PubChem BioAssay ID"
+        },
+        "limit": {
+          "type": "integer",
+          "default": 5000,
+          "minimum": 1,
+          "maximum": 100000,
+          "description": "Maximum number of CIDs to return (default 5000). metadata.total_results gives the full count."
+        },
+        "offset": {
+          "type": "integer",
+          "default": 0,
+          "minimum": 0,
+          "description": "Zero-based position to start from; pass metadata.next_offset to get the next page."
         }
       },
       "required": [
@@ -1148,7 +1234,8 @@
     },
     "fields": {
       "endpoint": "/assay/aid/{aid}/cids/JSON?cids_type=active",
-      "use_pugview": false
+      "use_pugview": false,
+      "page_mode": "lists"
     },
     "type": "PubChemRESTTool",
     "test_examples": [
@@ -1392,7 +1479,7 @@
   },
   {
     "name": "PubChem_get_substances_by_source",
-    "description": "Reverse sourcing: list ALL PubChem substance SIDs deposited/offered by a specific chemical vendor or data source (e.g., 'Combi-Blocks', 'Sigma-Aldrich', 'Enamine', 'TCI'). This is the inverse of the forward CID->vendor lookup (PubChem_get_compound_xrefs_by_CID): it answers 'what does vendor X actually stock/sell' by returning that depositor's full substance (SID) catalog. The 'source' name must match a PubChem registered substance source name exactly (case-sensitive) -- use PubChem_list_substance_sources first to validate/normalize the vendor name. Result lists can be very large (hundreds of thousands of SIDs).",
+    "description": "Reverse sourcing: list the PubChem substance SIDs deposited/offered by a specific chemical vendor or data source (e.g., 'Combi-Blocks', 'Sigma-Aldrich', 'Enamine', 'TCI'). This is the inverse of the forward CID->vendor lookup (PubChem_get_compound_xrefs_by_CID): it answers 'what does vendor X actually stock/sell' by returning that depositor's substance (SID) catalog, newest first. The 'source' name must match a PubChem registered substance source name exactly (case-sensitive) -- use PubChem_list_substance_sources first to validate/normalize the vendor name. The answer is one page (5,000 SIDs by default) with the total in metadata: Enamine has 5.2 million.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -1403,6 +1490,19 @@
         "vendor": {
           "type": "string",
           "description": "Alias for source. The vendor/source name to retrieve SIDs for."
+        },
+        "limit": {
+          "type": "integer",
+          "default": 5000,
+          "minimum": 1,
+          "maximum": 100000,
+          "description": "Maximum number of SIDs to return (default 5000). metadata.total_results gives the full count."
+        },
+        "offset": {
+          "type": "integer",
+          "default": 0,
+          "minimum": 0,
+          "description": "Zero-based position to start from; pass metadata.next_offset to get the next page."
         }
       },
       "required": []
@@ -1411,7 +1511,8 @@
       "endpoint": "/substance/sourceall/{source}/sids/JSON",
       "use_pugview": false,
       "input_description": "Input is a single 'source' (vendor/depositor) name exactly as registered in PubChem. The tool requests every substance SID attributed to that source.",
-      "output_description": "Returns {status:'success', data:{IdentifierList:{SID:[...]}}}. data.IdentifierList.SID is the list of all PubChem Substance IDs offered/deposited by that source. Use each SID with PubChem_get_substance_by_SID to expand to the depositor record and linked compound CIDs. An unknown/misspelled source name yields a PubChem HTTP 404 returned as status:'error'."
+      "output_description": "Returns {status:'success', data:{IdentifierList:{SID:[...]}}}. data.IdentifierList.SID is the list of all PubChem Substance IDs offered/deposited by that source. Use each SID with PubChem_get_substance_by_SID to expand to the depositor record and linked compound CIDs. An unknown/misspelled source name yields a PubChem HTTP 404 returned as status:'error'.",
+      "page_mode": "server"
     },
     "type": "PubChemRESTTool",
     "test_examples": [
