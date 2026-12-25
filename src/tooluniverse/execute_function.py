@@ -30,6 +30,7 @@ import contextlib
 import copy
 import inspect
 import json
+import re
 import random
 import string
 import os
@@ -137,6 +138,18 @@ class _BatchJob:
     cache_info: Optional[_BatchCacheInfo] = None
     cache_key_composed: Optional[str] = None
     skip_execution: bool = False
+
+
+def _accepted_types(schema: Any) -> set:
+    """The JSON types a schema accepts, through unions; null is not counted."""
+    if not isinstance(schema, dict):
+        return set()
+    declared = schema.get("type")
+    types = set(declared) if isinstance(declared, list) else {declared}
+    for key in ("anyOf", "oneOf"):
+        for option in schema.get(key) or []:
+            types |= _accepted_types(option)
+    return types - {None, "null"}
 
 
 class ToolCallable:
@@ -4662,13 +4675,31 @@ class ToolUniverse:
             items_schema = schema["items"]
             return [self._coerce_value_to_type(item, items_schema) for item in value]
 
+        accepted = _accepted_types(schema)
+        if isinstance(value, (int, float)) and not isinstance(value, bool):
+            # An id is a number to whoever writes the call (gene_id 7157) and
+            # text to the tool. Nothing is lost by writing it out.
+            if "string" in accepted and not accepted & {"integer", "number"}:
+                whole = isinstance(value, float) and value.is_integer()
+                return str(int(value) if whole else value)
+            return value
+
         # Only coerce string values
         if not isinstance(value, str):
             return value
 
+        if accepted == {"array"}:
+            return self._text_as_list(value, schema)
+
+        def takes_only_a_list(option: Any) -> bool:
+            # Skipped where the union takes text as well: text then stays text.
+            return "string" in accepted and _accepted_types(option) == {"array"}
+
         # Handle anyOf/oneOf schemas by recursively trying each option
         if "anyOf" in schema:
             for option in schema["anyOf"]:
+                if takes_only_a_list(option):
+                    continue
                 coerced = self._coerce_value_to_type(value, option)
                 if coerced is not value:  # Coercion succeeded
                     return coerced
@@ -4676,6 +4707,8 @@ class ToolUniverse:
 
         if "oneOf" in schema:
             for option in schema["oneOf"]:
+                if takes_only_a_list(option):
+                    continue
                 coerced = self._coerce_value_to_type(value, option)
                 if coerced is not value:  # Coercion succeeded
                     return coerced
@@ -4734,6 +4767,34 @@ class ToolUniverse:
                 return False
 
         return value
+
+    def _text_as_list(self, value: str, schema: dict) -> Any:
+        """The list meant by one text where a list is expected.
+
+        ``"EGFR"`` is a list of one; ``'["EGFR", "KRAS"]'`` is a list written as
+        JSON. Text that may hold several entries ("EGFR, KRAS", "EGFR KRAS") or
+        none ("null") is left for validation to refuse: as one entry it would
+        match nothing, silently.
+        """
+        text = value.strip()
+        if text.startswith(("[", '"')):
+            try:
+                parsed = json.loads(text)
+            except ValueError:
+                return value
+            coerced = self._coerce_value_to_type(parsed, schema)
+            return coerced if isinstance(coerced, list) else value
+        items = schema.get("items")
+        if not isinstance(items, dict) or "string" not in _accepted_types(items):
+            return value
+        if text.lower() in ("", "null", "none") or re.search(r"[,;|\n\t]", text):
+            return value
+        words = text.split()
+        if len(words) > 1 and all(w.isupper() or re.search(r"\d", w) for w in words):
+            return value
+        if re.fullmatch(r"[A-Z][A-Z0-9]+(/[A-Z][A-Z0-9]+)+", text):
+            return value
+        return [value]
 
     def _strip_omitted_none_arguments(
         self, function_name: str, arguments: dict
