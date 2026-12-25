@@ -146,6 +146,44 @@ def test_a_suffix_is_cut_only_from_an_unknown_name(name_list, name, generic):
     assert tool.run({"drug_name": name})["openfda.generic_name"] == generic
 
 
+@pytest.mark.parametrize(
+    "rows,expected",
+    [
+        (
+            [
+                {
+                    "openfda.generic_name": ["DOCUSATE AND X"],
+                    "openfda.brand_name": ["Senna-X"],
+                }
+            ],
+            {
+                "openfda.generic_name": "DOCUSATE AND X",
+                "openfda.brand_name": "Senna-X",
+            },
+        ),
+        ([], None),
+    ],
+)
+def test_another_product_is_asked_for_by_its_whole_name(
+    name_list, monkeypatch, rows, expected
+):
+    """'Senna-X' is not in the list, so openFDA is asked; it is never Senna."""
+    asked = []
+
+    def run(_self, arguments):
+        asked.append(arguments["drug_name"])
+        return {"results": rows}
+
+    monkeypatch.setattr(openfda_tool.FDADrugLabelTool, "run", run)
+    tool = openfda_tool.FDADrugLabelGetDrugGenericNameTool()
+    out = tool.run({"drug_name": "Senna-X"})
+    assert asked == ["Senna-X"]
+    if expected:
+        assert out == expected
+    else:
+        assert out["status"] == "error" and "Senna-X" in out["error"]
+
+
 def test_the_list_itself_is_not_kept(monkeypatch, tmp_path):
     monkeypatch.delitem(sys.modules, NAME_LIST, raising=False)
     stub = types.ModuleType(NAME_LIST)
