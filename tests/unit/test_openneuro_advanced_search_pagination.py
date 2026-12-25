@@ -54,7 +54,7 @@ def test_advanced_search_preserves_cursor_when_permission_hides_an_edge(mock_pos
     assert result["metadata"]["next_cursor"] == "cursor-6"
     assert result["metadata"]["result_set_complete"] is False
     sent = mock_post.call_args.kwargs["json"]["variables"]
-    assert sent["query"] == {"species": "human"}
+    assert sent["query"] == {"species": "human", "publicOnly": True}
     assert sent["after"] == "cursor-3"
 
 
