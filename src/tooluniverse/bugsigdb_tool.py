@@ -19,27 +19,42 @@ Export source:
 https://raw.githubusercontent.com/waldronlab/BugSigDBExports/devel/full_dump.csv
 
 Note on filtering: the full export is a single CSV, so this tool downloads it
-and filters locally (case-insensitive substring matching). The file is kept on
-disk for an hour and read row by row; parsed in memory it took about 450 MB.
-Each returned row keeps all BugSigDB columns and adds a parsed ``taxa`` list; the
-association direction is in the ``Abundance in Group 1`` column ('increased' or
-'decreased').
+and filters locally (case-insensitive substring matching). The table is kept on
+disk as an SQLite file and checked for changes after an hour; parsed in memory
+it took about 450 MB. Each returned row keeps all BugSigDB columns and adds a
+parsed ``taxa`` list; the association direction is in the ``Abundance in Group
+1`` column ('increased' or 'decreased').
 """
 
 import csv
-import itertools
-from typing import Any, Dict, Iterator, List, Optional
+from typing import Any, Dict, List, Optional
 
 import requests
 
 from .base_tool import BaseTool
-from .cached_download import cached_download
+from .bulk_table import BulkTable
 from .tool_registry import register_tool
 
 BUGSIGDB_DUMP_URL = (
     "https://raw.githubusercontent.com/waldronlab/BugSigDBExports/devel/full_dump.csv"
 )
 USER_AGENT = "ToolUniverse/1.0 (https://github.com/mims-harvard/ToolUniverse)"
+
+_TABLE = BulkTable(
+    "bugsigdb_full_dump",
+    BUGSIGDB_DUMP_URL,
+    required=("Condition", "Body site", "MetaPhlAn taxon names"),
+    keys={
+        "condition": lambda r: (r["Condition"] or "").strip(),
+        "condition_lower": lambda r: (r["Condition"] or "").lower(),
+        "site_lower": lambda r: (r["Body site"] or "").lower(),
+        "taxa_lower": lambda r: (r["MetaPhlAn taxon names"] or "").lower(),
+    },
+    max_age=3600,
+    timeout=30,
+    headers={"User-Agent": USER_AGENT},
+    indexed=("condition", "condition_lower", "site_lower"),
+)
 
 
 @register_tool("BugSigDBTool")
@@ -52,28 +67,6 @@ class BugSigDBTool(BaseTool):
 
     def __init__(self, tool_config):
         super().__init__(tool_config)
-
-    def _load_rows(self) -> Iterator[Dict[str, Any]]:
-        """The signatures one by one, from a copy at most an hour old."""
-        path = cached_download(
-            BUGSIGDB_DUMP_URL,
-            "bugsigdb_full_dump.csv",
-            max_age=3600,
-            timeout=30,
-            headers={"User-Agent": USER_AGENT},
-        )
-        with open(path, encoding="utf-8", newline="") as file:
-            # The export starts with a comment banner line ('# BugSigDB ...');
-            # the real header is the first line that is not a comment.
-            header = next(
-                (
-                    line
-                    for line in file
-                    if not line.lstrip().startswith("#") and line.count(",") > 5
-                ),
-                "",
-            )
-            yield from csv.DictReader(itertools.chain([header], file))
 
     @staticmethod
     def _parse_taxa(row: Dict[str, Any]) -> List[str]:
@@ -132,28 +125,21 @@ class BugSigDBTool(BaseTool):
         if limit < 1:
             return {"status": "error", "error": "limit must be >= 1"}
 
-        rows = self._load_rows()
-
-        cond_q = condition.lower().strip() if condition else None
-        site_q = body_site.lower().strip() if body_site else None
-        taxon_q = taxon.lower().strip() if taxon else None
-
-        total = 0
-        matches: List[Dict[str, Any]] = []
-        for row in rows:
-            if cond_q and cond_q not in (row.get("Condition") or "").lower():
-                continue
-            if site_q and site_q not in (row.get("Body site") or "").lower():
-                continue
-            if (
-                taxon_q
-                and taxon_q not in (row.get("MetaPhlAn taxon names") or "").lower()
-            ):
-                continue
-            total += 1
-            if len(matches) < limit:
-                row["taxa"] = self._parse_taxa(row)
-                matches.append(row)
+        conditions, values = ["1"], []
+        for column, wanted in (
+            ("condition_lower", condition),
+            ("site_lower", body_site),
+            ("taxa_lower", taxon),
+        ):
+            wanted = wanted.lower().strip() if wanted else None
+            if wanted:
+                conditions.append(f"instr({column}, ?)")
+                values.append(wanted)
+        where = " AND ".join(conditions)
+        with _TABLE.open() as table:
+            total, matches = table.find(where, values, limit)
+        for row in matches:
+            row["taxa"] = self._parse_taxa(row)
 
         return {
             "status": "success",
@@ -180,18 +166,19 @@ class BugSigDBTool(BaseTool):
         }
 
     def _list_conditions(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
-        rows = self._load_rows()
         search = arguments.get("search")
         q = search.lower().strip() if search else None
 
         counts: Dict[str, int] = {}
-        for row in rows:
-            cond = (row.get("Condition") or "").strip()
-            if not cond or cond == "NA":
-                continue
-            if q and q not in cond.lower():
-                continue
-            counts[cond] = counts.get(cond, 0) + 1
+        with _TABLE.open() as table:
+            for cond, rows in table.select(
+                "condition, count(*)", then="GROUP BY condition"
+            ):
+                if not cond or cond == "NA":
+                    continue
+                if q and q not in cond.lower():
+                    continue
+                counts[cond] = rows
 
         data = [
             {"condition": cond, "signature_count": n}

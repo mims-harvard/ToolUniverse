@@ -65,6 +65,7 @@ def _json_resp(body):
 def _file_resp(text):
     r = MagicMock()
     r.__enter__.return_value = r
+    r.headers = {}
     r.iter_content.return_value = [text.encode()]
     return r
 
@@ -163,7 +164,7 @@ class TestBugSigDBTool(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         cache = patch(
-            "tooluniverse.cached_download.get_user_cache_dir",
+            "tooluniverse.bulk_table.get_user_cache_dir",
             return_value=folder.name,
         )
         cache.start()
@@ -181,7 +182,7 @@ class TestBugSigDBTool(unittest.TestCase):
 
     def test_search_filters_and_parses_taxa(self):
         """Condition and body-site filters match and taxa are parsed into a list."""
-        with patch("tooluniverse.cached_download.requests.get") as get:
+        with patch("tooluniverse.bulk_table.requests.get") as get:
             get.return_value = _file_resp(BUGSIGDB_CSV)
             result = _bugsigdb_tool().run(
                 {
@@ -199,7 +200,7 @@ class TestBugSigDBTool(unittest.TestCase):
 
     def test_search_by_taxon(self):
         """The taxon filter matches against the signature's member taxa."""
-        with patch("tooluniverse.cached_download.requests.get") as get:
+        with patch("tooluniverse.bulk_table.requests.get") as get:
             get.return_value = _file_resp(BUGSIGDB_CSV)
             result = _bugsigdb_tool().run(
                 {"operation": "search_signatures", "taxon": "Prevotella"}
@@ -210,7 +211,7 @@ class TestBugSigDBTool(unittest.TestCase):
 
     def test_list_conditions_counts_and_sorts(self):
         """list_conditions counts signatures per condition, sorted by count."""
-        with patch("tooluniverse.cached_download.requests.get") as get:
+        with patch("tooluniverse.bulk_table.requests.get") as get:
             get.return_value = _file_resp(BUGSIGDB_CSV)
             result = _bugsigdb_tool().run({"operation": "list_conditions"})
         self.assertEqual(result["status"], "success")
@@ -223,7 +224,7 @@ class TestBugSigDBTool(unittest.TestCase):
         resp.status_code = 500
         err = requests.exceptions.HTTPError()
         err.response = resp
-        with patch("tooluniverse.cached_download.requests.get") as get:
+        with patch("tooluniverse.bulk_table.requests.get") as get:
             get.return_value = _file_resp("")
             get.return_value.raise_for_status.side_effect = err
             result = _bugsigdb_tool().run(
