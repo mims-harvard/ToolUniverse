@@ -241,6 +241,18 @@
     ]
   },
   {
+    "name": "CONTEXT_DEV_API_KEY",
+    "requirement": "optional",
+    "type": "secret",
+    "domain": "Other",
+    "register_url": "https://context.dev/signup",
+    "purpose": "Authenticate the backend='context' option (Context Search, https://api.context.dev/v1/search) with query-relevant Highlights. Searches use account credits.",
+    "without": "The default web_search chain is unaffected; backend='context' falls back to the normal DDGS chain without a key.",
+    "used_by": [
+      "web_search_tools.json"
+    ]
+  },
+  {
     "name": "DEEPDNA_MCP_URL",
     "requirement": "required",
     "type": "endpoint",
