@@ -12,10 +12,16 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple, Union
 import yaml
 import requests
-from huggingface_hub import hf_hub_download
 
 from ..utils import get_user_cache_dir
 from .validator import validate_with_schema
+
+
+def hf_hub_download(*args: Any, **kwargs: Any) -> str:
+    """huggingface_hub's function, imported when a profile is fetched from there."""
+    from huggingface_hub import hf_hub_download as download
+
+    return download(*args, **kwargs)
 
 
 def _is_github_repo_url(uri: str) -> bool:

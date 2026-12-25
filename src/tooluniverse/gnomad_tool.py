@@ -56,6 +56,11 @@ _DATASET_FAMILIES = (
 
 _DEFAULT_ASSEMBLY = "GRCh38"
 
+# chr7:g.140753336A>T. Its position is in the dataset's own assembly.
+_GENOMIC_HGVS = re.compile(
+    r"(?:chr)?([0-9]{1,2}|X|Y|M|MT):g\.(\d+)([ACGT])>([ACGT])", re.IGNORECASE
+)
+
 # Where to send a caller for the callset the selected dataset does not carry.
 _CALLSET_ALTERNATIVES = {
     "exome": "dataset='gnomad_r4' (GRCh38) or dataset='gnomad_r2_1' (GRCh37)",
@@ -214,12 +219,29 @@ class gnomADGraphQLTool(BaseTool):
         )
         self.timeout = 30
 
+    @staticmethod
+    def _in_gnomad_terms(query: str, variables: Dict[str, Any]) -> tuple:
+        """Ask for a variant the way it was given: by rsID or by HGVS position.
+
+        gnomAD takes an rsID, but as another argument of the same field, and
+        reads chrom, position and alleles with any separator except HGVS's.
+        """
+        variant = str(variables.get("variantId") or "").strip()
+        if re.fullmatch(r"rs\d+", variant, re.IGNORECASE):
+            query = query.replace("variantId: $variantId", "rsid: $variantId")
+            return query, {**variables, "variantId": variant.lower()}
+        hgvs = _GENOMIC_HGVS.fullmatch(variant)
+        if hgvs:
+            return query, {**variables, "variantId": "-".join(hgvs.groups())}
+        return query, variables
+
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute GraphQL query with given arguments."""
+        query, arguments = self._in_gnomad_terms(self.query_schema, arguments)
         try:
             response = self.session.post(
                 self.endpoint_url,
-                json={"query": self.query_schema, "variables": arguments},
+                json={"query": query, "variables": arguments},
                 timeout=self.timeout,
             )
             status_code = getattr(response, "status_code", None)
@@ -232,6 +254,18 @@ class gnomADGraphQLTool(BaseTool):
                 first = errors[0] if isinstance(errors, list) and errors else None
                 msg = first.get("message") if isinstance(first, dict) else None
                 msg = msg or "gnomAD GraphQL query returned errors"
+                if msg.startswith("Multiple variants found"):
+                    msg = (
+                        f"{arguments.get('variantId')} names more than one variant in "
+                        "gnomAD, one per alternate allele. List them with "
+                        "gnomad_search_variants and pass one variant_id."
+                    )
+                elif msg == "Invalid variant ID":
+                    msg = (
+                        f"'{arguments.get('variantId')}' is not a variant gnomAD can "
+                        "read. Use chromosome-position-ref-alt (7-140753336-A-T), "
+                        "chr7:g.140753336A>T or an rsID."
+                    )
                 return {
                     "status": "error",
                     "error": msg,
