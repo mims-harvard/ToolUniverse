@@ -17,7 +17,6 @@ from .base_tool import BaseTool
 from .tool_registry import register_tool
 
 PDBE_COMPOUND_BASE_URL = "https://www.ebi.ac.uk/pdbe/graph-api/compound"
-PDBE_SEARCH_URL = "https://www.ebi.ac.uk/pdbe/search/pdb/select"
 
 
 @register_tool("PDBECompoundTool")
@@ -193,47 +192,6 @@ class PDBECompoundTool(BaseTool):
             },
         }
 
-    def _search_entries(self, comp_id: str, limit: int, offset: int):
-        """One page of PDB entries containing the compound, and the exact total.
-
-        PDBe's search index groups by pdb_id, so ngroups is the number of
-        distinct entries: it agreed with the in_pdb list exactly where both
-        were measured (CFF 96, matches 192 chain-level documents).
-        """
-        params = {
-            "q": f"compound_id:{comp_id}",
-            "fl": "pdb_id",
-            "wt": "json",
-            "rows": limit,
-            "start": offset,
-            "group": "true",
-            "group.field": "pdb_id",
-            "group.ngroups": "true",
-            "sort": "pdb_id asc",
-        }
-        response = requests.get(PDBE_SEARCH_URL, params=params, timeout=self.timeout)
-        response.raise_for_status()
-        grouped = (response.json().get("grouped") or {}).get("pdb_id") or {}
-        total = grouped.get("ngroups") or 0
-        if not total:
-            return (
-                None,
-                None,
-                {
-                    "status": "error",
-                    "error": (
-                        f"No PDB entry in the search index contains compound "
-                        f"'{comp_id}'."
-                    ),
-                },
-            )
-        pdb_ids = [
-            group.get("groupValue")
-            for group in grouped.get("groups") or []
-            if group.get("groupValue")
-        ]
-        return pdb_ids, total, None
-
     def _get_structures(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Get PDB structures containing a specific compound via PDBe API."""
         comp_id = arguments.get("comp_id", "")
@@ -274,37 +232,15 @@ class PDBECompoundTool(BaseTool):
 
         # The summary endpoint has no pdb_entries field. The official
         # compound/in_pdb endpoint returns every containing PDB entry plus
-        # occurrence qualifiers (bound/subcomponent type and copy counts) --
-        # but it has no paging, so one page of ten entries used to cost the
-        # whole list: measured 98 s / 599 KB for HEM, 77 s / 360 KB for ATP,
-        # 9.4 s for a small ligand. PDBe's own search index answers the same
-        # question, paged, in about half a second, so it serves the page and
-        # the exact total; the occurrence qualifiers are fetched only when
-        # asked for.
-        include_occurrences = bool(arguments.get("include_occurrences", False))
-        occurrences: list = []
-        occurrences_note = None
-        if include_occurrences:
-            pdb_url = f"https://www.ebi.ac.uk/pdbe/api/pdb/compound/in_pdb/{comp_id}"
-            pdb_response = requests.get(pdb_url, timeout=self.timeout)
-            pdb_response.raise_for_status()
-            all_occurrences = pdb_response.json().get(comp_id, []) or []
-            occurrences = all_occurrences[offset : offset + limit]
-            pdb_ids = [row.get("pdb_id") for row in occurrences if row.get("pdb_id")]
-            total = len(all_occurrences)
-        else:
-            pdb_ids, total, search_error = self._search_entries(comp_id, limit, offset)
-            if search_error is not None:
-                return search_error
-            occurrences_note = (
-                "occurrences (ligand_type, ligand_total_number, "
-                "ligand_distinct_number per entry) is empty because it comes "
-                "from an endpoint that returns every entry at once: for a "
-                "common ligand that is hundreds of kilobytes and a minute or "
-                "more. Re-run with include_occurrences=true to fetch it."
-            )
-        page = occurrences
-        next_offset = offset + len(pdb_ids)
+        # occurrence qualifiers (bound/subcomponent type and copy counts).
+        pdb_url = f"https://www.ebi.ac.uk/pdbe/api/pdb/compound/in_pdb/{comp_id}"
+        pdb_response = requests.get(pdb_url, timeout=self.timeout)
+        pdb_response.raise_for_status()
+        occurrences = pdb_response.json().get(comp_id, []) or []
+        page = occurrences[offset : offset + limit]
+        pdb_ids = [row.get("pdb_id") for row in page if row.get("pdb_id")]
+        total = len(occurrences)
+        next_offset = offset + len(page)
         has_more = next_offset < total
 
         return {
@@ -317,9 +253,8 @@ class PDBECompoundTool(BaseTool):
                 "first_observed_in": first_seen,
                 "pdb_entries": pdb_ids,
                 "occurrences": page,
-                "occurrences_note": occurrences_note,
                 "total_structures": total,
-                "returned": len(pdb_ids),
+                "returned": len(page),
                 "offset": offset,
                 "limit": limit,
                 "has_more": has_more,
@@ -327,13 +262,8 @@ class PDBECompoundTool(BaseTool):
             },
             "metadata": {
                 "source": "PDBe Graph API (ebi.ac.uk/pdbe)",
-                "entry_list_source": (
-                    "pdbe/api/pdb/compound/in_pdb"
-                    if include_occurrences
-                    else "pdbe/search/pdb (paged)"
-                ),
                 "total_structures": total,
-                "returned": len(pdb_ids),
+                "returned": len(page),
                 "offset": offset,
                 "limit": limit,
                 "has_more": has_more,

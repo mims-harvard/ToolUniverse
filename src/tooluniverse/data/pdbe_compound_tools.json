@@ -226,7 +226,7 @@
   },
   {
     "name": "PDBe_get_compound_structures",
-    "description": "Get every PDB structure containing a chemical compound through explicit limit/offset pages from PDBe's own search index. Returns the exact number of entries, next_offset and the page's PDB IDs in about a second. Occurrence qualifiers (ligand type, total copies, distinct copies) come from an unpaged endpoint that returns every entry at once (about a minute and hundreds of kilobytes for a common ligand), so they are fetched only with include_occurrences=true. Follow next_offset while has_more is true; ATP and NAG occur in thousands of structures.",
+    "description": "Get every PDB structure containing a chemical compound through explicit limit/offset pages from PDBe's official compound/in_pdb endpoint. Returns exact total, next_offset, PDB IDs, and occurrence qualifiers (ligand type, total copies, distinct copies). Follow next_offset while has_more is true; ATP and NAG occur in thousands of structures.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -246,11 +246,6 @@
           "minimum": 0,
           "default": 0,
           "description": "Zero-based structure offset; continue with next_offset"
-        },
-        "include_occurrences": {
-          "type": "boolean",
-          "default": false,
-          "description": "Also return each entry's ligand_type and copy counts. This needs PDBe's unpaged compound/in_pdb endpoint: about a minute and hundreds of kilobytes for a common ligand."
         }
       },
       "required": [
