@@ -444,6 +444,45 @@ class BaseTool:
                 rendered = str(part)
         return rendered or "root"
 
+    # Longer texts are cut, or replaced by where to find them, in a validation reply.
+    _REPLY_TEXT_LIMIT = 200
+
+    @classmethod
+    def _describe_schema_failure(cls, error: Any) -> tuple:
+        """Return ``(message, validation_error, expected)`` for a jsonschema error.
+
+        ``str(error)`` prints the failing schema and the whole rejected value.
+        The reply carries the schema in ``details["schema"]`` already, and the
+        caller has the value, so an agent paid for the same text twice. What is
+        kept is the message, the rule that failed and where it stands in that
+        schema, and the rejected value where the message does not quote it.
+        """
+        limit = cls._REPLY_TEXT_LIMIT
+
+        def indices(path):
+            return "".join(f"[{part!r}]" for part in path)
+
+        value = short_value = repr(error.instance)
+        if len(value) > limit:
+            short_value = f"{value[:limit]}... ({len(value)} characters)"
+        message = error.message.replace(value, short_value, 1)
+
+        # The whole message is in the reply's "error" already.
+        quote = message if len(message) <= 2 * limit else f"{message[: 2 * limit]}..."
+        rule = list(error.absolute_schema_path)
+        text = (
+            f"{quote}\n\nFailed validating {error.validator!r} "
+            f"in schema{indices(rule[:-1])}\n"
+            f"On instance{indices(error.absolute_path)}"
+        )
+        if value not in error.message:
+            text += f": {short_value}"
+
+        expected = str(error.validator_value)
+        if len(expected) > limit:
+            expected = f"see schema{indices(rule)}"
+        return message, text, expected
+
     def validate_parameters(self, arguments: Dict[str, Any]) -> Optional[ToolError]:
         """
         Validate parameters against tool schema.
@@ -598,9 +637,10 @@ class BaseTool:
             # under anyOf/oneOf, jsonschema reports a sub-error whose `path`
             # is relative to the parameter, so it starts at the index.
             instance_path = list(e.absolute_path)
+            message, validation_error, expected = self._describe_schema_failure(e)
             error_msg = (
                 f"Parameter validation failed for "
-                f"'{self._format_instance_path(instance_path)}': {e.message}"
+                f"'{self._format_instance_path(instance_path)}': {message}"
             )
 
             # Add type hint if it's a type error
@@ -608,10 +648,6 @@ class BaseTool:
                 error_msg += (
                     f". Expected {e.validator_value}, got {type(e.instance).__name__}."
                 )
-
-            # Add allowed values if it's an enum error
-            if e.validator == "enum":
-                error_msg += f". Allowed values: {e.validator_value}."
 
             # Feature-25A-03: when a required property is missing, check if the user
             # provided a case-variant of it (e.g. kinase_id instead of kinase_ID).
@@ -698,15 +734,13 @@ class BaseTool:
             return ToolValidationError(
                 error_msg,
                 details={
-                    "validation_error": str(e),
-                    "path": list(e.absolute_path) if e.absolute_path else [],
+                    "validation_error": validation_error,
+                    "path": instance_path,
                     "schema": schema,
                     # The top level argument the caller passed; the full
                     # path stays in "path" above.
                     "parameter": str(instance_path[0]) if instance_path else "root",
-                    "expected": str(e.validator_value)
-                    if hasattr(e, "validator_value")
-                    else None,
+                    "expected": expected,
                 },
             )
         except Exception as e:

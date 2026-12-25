@@ -1,7 +1,7 @@
 """
 GDC_get_cnv_data
 
-Query copy number variation (CNV) files from GDC/TCGA projects. Returns CNV segment and gene-leve...
+Copy number data from GDC/TCGA. With gene_symbol: how many cases of the project have the gene amp...
 """
 
 from typing import Any, Optional, Callable
@@ -18,16 +18,16 @@ def GDC_get_cnv_data(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Query copy number variation (CNV) files from GDC/TCGA projects. Returns CNV segment and gene-leve...
+    Copy number data from GDC/TCGA. With gene_symbol: how many cases of the project have the gene amp...
 
     Parameters
     ----------
     project_id : str
         GDC project (e.g., 'TCGA-BRCA')
     gene_symbol : str
-        Optional: Gene symbol to focus analysis
+        HGNC gene symbol (e.g. 'ERBB2'). Adds the gene's copy number changes across t...
     size : int
-        Number of results
+        Number of files to list (1-100).
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False

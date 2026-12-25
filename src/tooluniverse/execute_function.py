@@ -29,6 +29,7 @@ import contextlib
 import copy
 import inspect
 import json
+import re
 import random
 import string
 import os
@@ -54,6 +55,7 @@ from .exceptions import (
     ToolServerError,
 )
 from .base_tool import resolve_configured_operation
+from .identifier_spelling import canonical_spelling
 from .tool_registry import (
     auto_discover_tools,
     get_tool_registry,
@@ -61,6 +63,7 @@ from .tool_registry import (
     get_tool_class_lazy,
     get_tool_errors,
     mark_tool_unavailable,
+    usable_tool_configs,
 )
 from .logging_config import (
     get_logger,
@@ -134,6 +137,18 @@ class _BatchJob:
     cache_info: Optional[_BatchCacheInfo] = None
     cache_key_composed: Optional[str] = None
     skip_execution: bool = False
+
+
+def _accepted_types(schema: Any) -> set:
+    """The JSON types a schema accepts, through unions; null is not counted."""
+    if not isinstance(schema, dict):
+        return set()
+    declared = schema.get("type")
+    types = set(declared) if isinstance(declared, list) else {declared}
+    for key in ("anyOf", "oneOf"):
+        for option in schema.get(key) or []:
+            types |= _accepted_types(option)
+    return types - {None, "null"}
 
 
 class ToolCallable:
@@ -813,7 +828,7 @@ class ToolUniverse:
                 with open(_ws_profile_yaml, "r", encoding="utf-8") as _f:
                     self._workspace_profile_config = _yaml.safe_load(_f) or {}
             except Exception as _exc:
-                self.logger.debug(f"Could not read workspace profile.yaml: {_exc}")
+                self.logger.warning(f"Could not read {_ws_profile_yaml}: {_exc}")
 
         # Phase 5 – auto-load Profile
         # Priority: profile= param → TOOLUNIVERSE_PROFILE env var → workspace profile.yaml
@@ -1489,6 +1504,12 @@ class ToolUniverse:
                         )
                         continue
 
+                    # Packaged files are checked by the tests, user files here.
+                    if not str(all_tool_files[each]).startswith(current_dir + os.sep):
+                        loaded_tool_list = usable_tool_configs(
+                            loaded_tool_list, all_tool_files[each], self.logger
+                        )
+
                     # Add MCP annotations to each tool config
                     from .tool_defaults import add_annotations_to_tool_config
 
@@ -1521,7 +1542,8 @@ class ToolUniverse:
                     else:
                         # Real errors (parsing, permissions, etc.) should still be logged
                         self.logger.error(
-                            f"Error loading tools from category '{each}': {e}"
+                            f"Error loading tools from category '{each}' "
+                            f"({all_tool_files[each]}): {e}"
                         )
             else:
                 self.logger.warning(
@@ -1576,12 +1598,16 @@ class ToolUniverse:
         """Load tools selected with ``tu connect`` without contacting a registry."""
         if not self.load_workspace:
             return
+        source = "connections.json"
         try:
-            from .remote_connections import connection_configs
+            from .remote_connections import connection_configs, connections_path
 
-            configs = connection_configs()
+            source = connections_path()
+            configs = usable_tool_configs(connection_configs(), source, self.logger)
         except Exception as exc:
-            self.logger.warning(f"Could not read remote tool connections: {exc}")
+            self.logger.warning(
+                f"Could not read remote tool connections from {source}: {exc}"
+            )
             return
 
         existing = {
@@ -1914,7 +1940,11 @@ class ToolUniverse:
             # directories (e.g. flat vs organised layout) get distinct module names.
             path_hash = hashlib.md5(str(py_file.resolve()).encode()).hexdigest()[:6]
             module_name = f"_tooluniverse_user.{py_file.stem}_{path_hash}"
-            current_mtime = py_file.stat().st_mtime
+            try:
+                current_mtime = py_file.stat().st_mtime
+            except OSError as e:
+                self.logger.warning(f"Failed to load user tool file {py_file}: {e}")
+                continue
 
             if module_name in sys.modules:
                 cached_mtime = self._user_tool_mtimes.get(module_name)
@@ -1926,9 +1956,9 @@ class ToolUniverse:
                 try:
                     importlib.reload(sys.modules[module_name])
                     self._user_tool_mtimes[module_name] = current_mtime
-                except Exception as e:
+                except (Exception, SystemExit) as e:
                     self.logger.warning(
-                        f"Failed to reload user tool file {py_file}: {e}"
+                        f"Failed to reload user tool file {py_file}: {type(e).__name__}: {e}"
                     )
                 continue
 
@@ -1941,10 +1971,12 @@ class ToolUniverse:
                 spec.loader.exec_module(module)
                 self._user_tool_mtimes[module_name] = current_mtime
                 self.logger.info(f"Loaded user tool file: {py_file}")
-            except Exception as e:
+            except (Exception, SystemExit) as e:
                 # Remove broken module so a later fix-and-retry can reload it
                 sys.modules.pop(module_name, None)
-                self.logger.warning(f"Failed to load user tool file {py_file}: {e}")
+                self.logger.warning(
+                    f"Failed to load user tool file {py_file}: {type(e).__name__}: {e}"
+                )
 
     def _load_user_json_configs(self, json_files):
         """
@@ -1961,10 +1993,9 @@ class ToolUniverse:
             try:
                 with open(json_file, "r", encoding="utf-8") as f:
                     data = json.load(f)
-                configs = [data] if isinstance(data, dict) else data
-                for config in configs:
-                    if not isinstance(config, dict) or "name" not in config:
-                        continue
+                if json_file.name == "connections.json" and "connections" in data:
+                    continue  # written by ``tu connect``, read on its own below
+                for config in usable_tool_configs(data, json_file, self.logger):
                     if "source_file" not in config:
                         config["source_file"] = str(json_file)
                     add_annotations_to_tool_config(config)
@@ -4648,13 +4679,31 @@ class ToolUniverse:
             items_schema = schema["items"]
             return [self._coerce_value_to_type(item, items_schema) for item in value]
 
+        accepted = _accepted_types(schema)
+        if isinstance(value, (int, float)) and not isinstance(value, bool):
+            # An id is a number to whoever writes the call (gene_id 7157) and
+            # text to the tool. Nothing is lost by writing it out.
+            if "string" in accepted and not accepted & {"integer", "number"}:
+                whole = isinstance(value, float) and value.is_integer()
+                return str(int(value) if whole else value)
+            return value
+
         # Only coerce string values
         if not isinstance(value, str):
             return value
 
+        if accepted == {"array"}:
+            return self._text_as_list(value, schema)
+
+        def takes_only_a_list(option: Any) -> bool:
+            # Skipped where the union takes text as well: text then stays text.
+            return "string" in accepted and _accepted_types(option) == {"array"}
+
         # Handle anyOf/oneOf schemas by recursively trying each option
         if "anyOf" in schema:
             for option in schema["anyOf"]:
+                if takes_only_a_list(option):
+                    continue
                 coerced = self._coerce_value_to_type(value, option)
                 if coerced is not value:  # Coercion succeeded
                     return coerced
@@ -4662,6 +4711,8 @@ class ToolUniverse:
 
         if "oneOf" in schema:
             for option in schema["oneOf"]:
+                if takes_only_a_list(option):
+                    continue
                 coerced = self._coerce_value_to_type(value, option)
                 if coerced is not value:  # Coercion succeeded
                     return coerced
@@ -4721,6 +4772,34 @@ class ToolUniverse:
 
         return value
 
+    def _text_as_list(self, value: str, schema: dict) -> Any:
+        """The list meant by one text where a list is expected.
+
+        ``"EGFR"`` is a list of one; ``'["EGFR", "KRAS"]'`` is a list written as
+        JSON. Text that may hold several entries ("EGFR, KRAS", "EGFR KRAS") or
+        none ("null") is left for validation to refuse: as one entry it would
+        match nothing, silently.
+        """
+        text = value.strip()
+        if text.startswith(("[", '"')):
+            try:
+                parsed = json.loads(text)
+            except ValueError:
+                return value
+            coerced = self._coerce_value_to_type(parsed, schema)
+            return coerced if isinstance(coerced, list) else value
+        items = schema.get("items")
+        if not isinstance(items, dict) or "string" not in _accepted_types(items):
+            return value
+        if text.lower() in ("", "null", "none") or re.search(r"[,;|\n\t]", text):
+            return value
+        words = text.split()
+        if len(words) > 1 and all(w.isupper() or re.search(r"\d", w) for w in words):
+            return value
+        if re.fullmatch(r"[A-Z][A-Z0-9]+(/[A-Z][A-Z0-9]+)+", text):
+            return value
+        return [value]
+
     def _strip_omitted_none_arguments(
         self, function_name: str, arguments: dict
     ) -> dict:
@@ -4776,7 +4855,9 @@ class ToolUniverse:
         for param_name, param_value in arguments.items():
             if param_name in properties:
                 param_schema = properties[param_name]
-                coerced_value = self._coerce_value_to_type(param_value, param_schema)
+                coerced_value = canonical_spelling(
+                    param_name, self._coerce_value_to_type(param_value, param_schema)
+                )
 
                 # Log when coercion occurs
                 if coerced_value != param_value:

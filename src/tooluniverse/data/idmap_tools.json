@@ -148,7 +148,7 @@
   },
   {
     "name": "OpenTargets_map_any_disease_id_to_all_other_ids",
-    "description": "Given any known disease or phenotype ID (EFO, OMIM, MONDO, UMLS, ICD10, MedDRA, etc.), return all known cross-referenced IDs including the EFO ID.",
+    "description": "Given a disease or phenotype ID from any common vocabulary (OMIM, UMLS, MeSH, ICD-10, DOID, NCIt, Orphanet, SNOMED CT, MONDO, HP, or a retired EFO ID), or an exact disease name, return the current Open Targets disease (MONDO/EFO/HP id and name) and all its cross-referenced IDs. IDs Open Targets does not know are translated through Mondo's exact mappings. MedDRA codes are not covered; an ICD-10 subcode without a mapping falls back to its parent code and says so in metadata.note.",
     "label": [
       "Disease",
       "Phenotype",
@@ -162,18 +162,26 @@
       "properties": {
         "inputId": {
           "type": "string",
-          "description": "Any known disease ID (e.g. OMIM:604302, UMLS:C0003873, ICD10:M05, MONDO_0008383, etc.)"
+          "description": "A disease ID, e.g. 'OMIM:180300', 'UMLS:C0003873', 'MESH:D001172', 'ICD10:E84', 'EFO_0000685', 'MONDO_0008383', or an exact disease name."
         }
       },
       "required": [
         "inputId"
       ]
     },
-    "query_schema": "query mapAnyDiseaseIdToDbXRefs($inputId: String!) {\n  mapIds(queryTerms: [$inputId], entityNames: [\"disease\"]) {\n    mappings {\n      term\n      hits {\n        id\n        name\n        object {\n          ... on Disease {\n            id\n            name\n            dbXRefs\n          }\n        }\n      }\n    }\n  }\n}",
-    "type": "OpenTarget",
+    "type": "DiseaseIdMapTool",
     "test_examples": [
       {
         "inputId": "MONDO_0004975"
+      },
+      {
+        "inputId": "OMIM:180300"
+      },
+      {
+        "inputId": "ICD10:E84"
+      },
+      {
+        "inputId": "EFO_0000685"
       }
     ],
     "return_schema": {
@@ -203,7 +211,41 @@
                           "null"
                         ],
                         "items": {
-                          "type": "object"
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "description": "Open Targets disease id."
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "object": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "name": {
+                                  "type": "string"
+                                },
+                                "dbXRefs": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "description": "Cross-references, e.g. 'OMIM:180300', 'EFO:0000685'."
+                                },
+                                "obsoleteTerms": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "description": "Retired ids this disease replaces."
+                                }
+                              }
+                            }
+                          }
                         },
                         "description": "The diseases the identifier mapped to, each with its id and name, e.g. {'id': 'MONDO_0004975', 'name': 'Alzheimer disease'}. The mapping this tool exists to produce."
                       }
@@ -213,6 +255,22 @@
               }
             }
           }
+        },
+        "metadata": {
+          "type": "object",
+          "properties": {
+            "resolved_with": {
+              "type": "string",
+              "description": "'Open Targets' or the Mondo mapping."
+            },
+            "note": {
+              "type": "string",
+              "description": "Present when only a broader ICD-10 parent code could be mapped."
+            }
+          }
+        },
+        "error": {
+          "type": "string"
         }
       }
     }
