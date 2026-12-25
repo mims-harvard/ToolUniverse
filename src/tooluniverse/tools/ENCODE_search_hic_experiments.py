@@ -1,7 +1,7 @@
 """
 ENCODE_search_hic_experiments
 
-Search ENCODE Hi-C and intact Hi-C experiments for 3D genome organization data. Hi-C captures chr...
+Search ENCODE Hi-C experiments (intact, in situ and other protocols, one per call) for 3D genome ...
 """
 
 from typing import Any, Optional, Callable
@@ -13,24 +13,27 @@ def ENCODE_search_hic_experiments(
     biosample_term_name: Optional[str] = None,
     organism: Optional[str] = "Homo sapiens",
     limit: Optional[int] = 25,
+    organ: Optional[str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Search ENCODE Hi-C and intact Hi-C experiments for 3D genome organization data. Hi-C captures chr...
+    Search ENCODE Hi-C experiments (intact, in situ and other protocols, one per call) for 3D genome ...
 
     Parameters
     ----------
     assay_type : str
-        Hi-C assay type: 'intact Hi-C' (newer protocol, better resolution) or 'Hi-C' ...
+        Hi-C assay type as ENCODE names it: 'intact Hi-C' (newer protocol, better res...
     biosample_term_name : str
         Biosample name filter (e.g., 'K562', 'GM12878', 'H1'). Leave empty for all.
     organism : str
         Organism scientific name (e.g., 'Homo sapiens', 'Mus musculus').
     limit : int
         Maximum number of results to return.
+    organ : str
+        Organ or tissue system as ENCODE groups biosamples (e.g. 'brain', 'liver', 'h...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -52,6 +55,7 @@ def ENCODE_search_hic_experiments(
             "biosample_term_name": biosample_term_name,
             "organism": organism,
             "limit": limit,
+            "organ": organ,
         }.items()
         if v is not None
     }
