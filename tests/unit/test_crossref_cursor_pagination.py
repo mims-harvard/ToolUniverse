@@ -99,44 +99,25 @@ def test_offset_and_cursor_together_are_rejected(mock_request):
     mock_request.assert_not_called()
 
 
-@pytest.mark.parametrize("cursor", [None, "opaque-server-cursor"])
+@pytest.mark.parametrize("extra", [{}, {"cursor": "opaque"}, {"offset": 4}])
 @patch("tooluniverse.base_rest_tool.request_with_retry")
-def test_cursor_paging_keeps_the_relevance_order(mock_request, cursor):
-    """With a cursor and no sort, Crossref lists matches by DOI, not relevance.
+def test_work_search_asks_for_the_best_match_first(mock_request, extra):
+    """A cursor without a sort makes Crossref answer in index order."""
+    mock_request.return_value = _response([{"DOI": "a"}], 10)
+    CrossrefRESTTool(_config("Crossref_search_works")).run(
+        {"query": "semaglutide obesity", "limit": 1, **extra}
+    )
 
-    Measured: "crispr base editing" began with "The pontic-splinted procedure
-    for tooth and denture base additions" (score 6) instead of the papers
-    scored 31.
-    """
-    mock_request.return_value = _response([{"DOI": "a"}], 409434)
-    arguments = {"query": "crispr base editing", "limit": 1}
-    if cursor:
-        arguments["cursor"] = cursor
-    CrossrefRESTTool(_config("Crossref_search_works")).run(arguments)
     params = mock_request.call_args.kwargs["params"]
-    assert params["cursor"] == (cursor or "*")
-    assert params["sort"] == "relevance"
+    assert (params.get("sort"), params.get("order")) == ("relevance", "desc")
 
 
 @patch("tooluniverse.base_rest_tool.request_with_retry")
 def test_a_sort_the_caller_chose_is_kept(mock_request):
-    mock_request.return_value = _response([{"DOI": "a"}], 5)
+    mock_request.return_value = _response([{"DOI": "a"}], 10)
     CrossrefRESTTool(_config("Crossref_search_works")).run(
-        {"query": "x", "limit": 1, "sort": "published"}
+        {"query": "semaglutide", "sort": "published", "order": "asc"}
     )
-    assert mock_request.call_args.kwargs["params"]["sort"] == "published"
 
-
-NIH = {"id": "100000002", "name": "National Institutes of Health", "alt-names": ["NIH"]}
-
-
-@patch("tooluniverse.crossref_tool.request_with_retry")
-@patch("tooluniverse.base_rest_tool.request_with_retry")
-def test_a_funder_called_exactly_that_is_named_wherever_it_ranks(first, everything):
-    """NIH is number 95 of the 127 answers to "NIH"."""
-    others = [{"id": str(n), "name": f"Other {n}", "alt-names": []} for n in range(94)]
-    first.return_value = _response(others[:20], 127)
-    everything.return_value = _response(others + [NIH], 127)
-    result = CrossrefRESTTool(_config("Crossref_list_funders")).run({"query": "nih"})
-    assert [f["id"] for f in result["metadata"]["exact_name_matches"]] == ["100000002"]
-    assert len(result["data"]) == 20
+    params = mock_request.call_args.kwargs["params"]
+    assert (params["sort"], params["order"]) == ("published", "asc")

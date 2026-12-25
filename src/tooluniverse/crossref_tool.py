@@ -120,15 +120,14 @@ class CrossrefRESTTool(BaseRESTTool):
             }
         arguments["limit"] = limit
         arguments["cursor"] = None if offset is not None else cursor
-        # With a cursor Crossref drops the relevance order it uses otherwise:
-        # "crispr base editing" began with a 2001 paper on denture bases.
-        if (
-            offset is None
-            and arguments.get("query")
-            and not arguments.get("sort")
-            and self.tool_config.get("name") == "Crossref_search_works"
+        # With a cursor and no sort, /works answers in index order: the first hit
+        # for a paper's exact title was an unrelated 1999 article, scored 5.5
+        # against 55.6 for the real match.
+        if self.tool_config["name"] == "Crossref_search_works" and arguments.get(
+            "query"
         ):
-            arguments["sort"] = "relevance"
+            arguments.setdefault("sort", "relevance")
+            arguments.setdefault("order", "desc")
         result = super().run(arguments)
         if result.get("status") != "success":
             return result
