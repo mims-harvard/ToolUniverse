@@ -14,6 +14,7 @@ No authentication required.
 import requests
 from typing import Dict, Any
 from .base_tool import BaseTool
+from .identifier_spelling import without_ensembl_version
 from .tool_registry import register_tool
 
 ENSEMBL_REST_BASE = "https://rest.ensembl.org"
@@ -75,9 +76,7 @@ class EnsemblOverlapTool(BaseTool):
             return {"status": "error", "error": f"Unknown endpoint: {self.endpoint}"}
 
     @staticmethod
-    def _attach_variation_fields(
-        feature: Dict[str, Any], item: Dict[str, Any]
-    ) -> None:
+    def _attach_variation_fields(feature: Dict[str, Any], item: Dict[str, Any]) -> None:
         """Add variation-specific fields when the overlapping feature is a variant.
 
         Ensembl variation features carry the alleles, the consequence type and
@@ -199,7 +198,7 @@ class EnsemblOverlapTool(BaseTool):
 
     def _overlap_gene(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Get features overlapping an Ensembl gene ID."""
-        gene_id = arguments.get("gene_id", "")
+        gene_id = without_ensembl_version(arguments.get("gene_id", ""))
         feature_types = arguments.get("feature_types", "gene")
         try:
             limit = max(1, int(arguments.get("limit") or 100))

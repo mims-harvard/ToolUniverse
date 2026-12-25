@@ -32,7 +32,7 @@ def RGD_get_qtls_in_region(
     stop : int
         Region stop coordinate.
     map_key : int
-        Assembly map key. 360=rat rn7/GRCr8, 372=rat mRatBN7.2, 38=human GRCh38, 17=h...
+        RGD's key of the assembly the coordinates are in. 380=rat GRCr8 (rn8), 372=ra...
     limit : int
         Maximum number of overlapping QTLs to return in this page.
     offset : int

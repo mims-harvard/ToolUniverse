@@ -38,9 +38,9 @@ def HealthEcon_markov_trace(
     initial : list[Any]
         Initial state distribution (normalized to a cohort of size 1).
     state_costs : list[Any]
-        Cost incurred per cycle in each state.
+        Cost incurred per cycle in each state (not scaled by cycle_length_years).
     state_utilities : list[Any]
-        QALY weight per cycle in each state.
+        Utility of each state as an annual weight (0-1). It is multiplied by cycle_le...
     cycles : int
         Number of cycles (time horizon).
     discount_rate : float
@@ -52,7 +52,7 @@ def HealthEcon_markov_trace(
     cycle_length_years : float
         Length of one cycle in years (default 1).
     half_cycle_correction : bool
-        Weight the first and last cycle by 0.5 (trapezoidal). Default false.
+        Trapezoidal half-cycle correction: averages the membership at the start and t...
     return_trace : bool
         Include the per-cycle state membership, cost and QALY.
     stream_callback : Callable, optional

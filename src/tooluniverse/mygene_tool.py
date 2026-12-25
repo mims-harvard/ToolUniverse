@@ -12,6 +12,7 @@ import re
 import requests
 from typing import Dict, Any, Optional, List
 from .base_tool import BaseTool
+from .identifier_spelling import without_ensembl_version
 from .tool_registry import register_tool
 
 # Base URL for MyGene.info API v3
@@ -130,7 +131,7 @@ class MyGeneTool(BaseTool):
 
         Endpoint: GET /query
         """
-        query = arguments.get("query", "")
+        query = without_ensembl_version(arguments.get("query", ""))
         species = arguments.get("species", "human")
         fields = arguments.get("fields", "symbol,name,entrezgene,ensembl.gene")
         sort = arguments.get("sort")
@@ -171,7 +172,7 @@ class MyGeneTool(BaseTool):
 
         Endpoint: GET /gene/<geneid>
         """
-        gene_id = arguments.get("gene_id", "")
+        gene_id = without_ensembl_version(arguments.get("gene_id", ""))
         fields = arguments.get(
             "fields", "symbol,name,entrezgene,ensembl,summary,generif,pathway"
         )
@@ -211,7 +212,7 @@ class MyGeneTool(BaseTool):
 
         # Convert list to comma-separated string if needed
         if isinstance(gene_ids, list):
-            gene_ids_str = ",".join(str(g) for g in gene_ids)
+            gene_ids_str = ",".join(str(without_ensembl_version(g)) for g in gene_ids)
         else:
             gene_ids_str = str(gene_ids)
 

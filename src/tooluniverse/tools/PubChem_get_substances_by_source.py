@@ -1,7 +1,7 @@
 """
 PubChem_get_substances_by_source
 
-Reverse sourcing: list ALL PubChem substance SIDs deposited/offered by a specific chemical vendor...
+Reverse sourcing: list the PubChem substance SIDs deposited/offered by a specific chemical vendor...
 """
 
 from typing import Any, Optional, Callable
@@ -11,13 +11,15 @@ from ._shared_client import get_shared_client
 def PubChem_get_substances_by_source(
     source: Optional[str] = None,
     vendor: Optional[str] = None,
+    limit: Optional[int] = 5000,
+    offset: Optional[int] = 0,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Reverse sourcing: list ALL PubChem substance SIDs deposited/offered by a specific chemical vendor...
+    Reverse sourcing: list the PubChem substance SIDs deposited/offered by a specific chemical vendor...
 
     Parameters
     ----------
@@ -25,6 +27,10 @@ def PubChem_get_substances_by_source(
         Exact PubChem substance source / vendor name (case-sensitive), e.g., "Combi-B...
     vendor : str
         Alias for source. The vendor/source name to retrieve SIDs for.
+    limit : int
+        Maximum number of SIDs to return (default 5000). metadata.total_results gives...
+    offset : int
+        Zero-based position to start from; pass metadata.next_offset to get the next ...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -40,7 +46,14 @@ def PubChem_get_substances_by_source(
 
     # Strip None values so optional parameters don't trigger schema validation errors
     _args = {
-        k: v for k, v in {"source": source, "vendor": vendor}.items() if v is not None
+        k: v
+        for k, v in {
+            "source": source,
+            "vendor": vendor,
+            "limit": limit,
+            "offset": offset,
+        }.items()
+        if v is not None
     }
     return get_shared_client().run_one_function(
         {
