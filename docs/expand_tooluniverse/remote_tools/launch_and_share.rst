@@ -21,7 +21,8 @@ Create ``my_model.py``:
 
 ``@remote_tool`` derives the MCP input schema from type hints and defaults. It
 returns the original function unchanged, so ordinary unit tests can call
-``predict(...)`` directly.
+``predict(...)`` directly. The whole docstring becomes the tool's description: state
+each input's meaning, unit and limits there.
 
 To let callers disable a threshold, declare ``threshold: float | None = 0.5``.
 Omitting ``threshold`` in an MCP call uses ``0.5``. Setting ``threshold`` to JSON
