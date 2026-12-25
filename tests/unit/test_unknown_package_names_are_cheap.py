@@ -159,3 +159,27 @@ def test_full_discovery_remains_where_there_is_no_source(tmp_path, map_state):
     )
     assert out["ZzFrozen"] == "found"
     assert out["full_discovery"] is True
+
+
+def test_a_tool_name_that_does_not_exist_imports_no_tool_module(tmp_path):
+    out = _run(
+        """
+        tu = tooluniverse.ToolUniverse()
+        loads = []
+        tu.load_tools = lambda **kwargs: loads.append(kwargs)
+        for name in ("No_such_tool", "_ipython_display_", "__wrapped__"):
+            try:
+                getattr(tu.tools, name)
+            except AttributeError as exc:
+                out[name] = str(exc)
+        out["loads"] = loads
+        """,
+        tmp_path,
+    )
+
+    assert out["No_such_tool"].startswith("Tool 'No_such_tool' not found")
+    assert out["__wrapped__"] == "Tool '__wrapped__' not found"
+    # Only a name that could be a tool's is looked for in the catalogue.
+    assert out["loads"] == [{"include_tools": ["No_such_tool"]}]
+    assert not out["full_discovery"]
+    assert out["imported"] == []
