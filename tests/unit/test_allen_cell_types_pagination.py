@@ -71,7 +71,7 @@ def test_allen_cell_types_forwards_start_and_exposes_continuation(monkeypatch):
         ({"start_row": -1}, "start_row"),
         ({"start_row": True}, "start_row"),
         ({"start_row": "2"}, "start_row"),
-        ({"species": 9606}, "species"),
+        ({"species": 123}, "species"),
         ({"structure": 123}, "structure"),
     ],
 )

@@ -318,7 +318,7 @@ def run_with_species(
             continue
         changed[name], error = form.convert(value, name)
         if error:
-            return {"status": "error", "error": error}
+            return {"status": "error", "error": error, "parameter": name}
         if str(value).strip() and not (form.checked or find_species(value)):
             unknown.append(f"{name}={value!r}")
     result = run({**arguments, **changed} if changed else arguments)

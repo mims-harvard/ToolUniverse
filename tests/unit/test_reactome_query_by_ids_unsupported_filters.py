@@ -94,7 +94,7 @@ def test_species_path_parameter_tools_are_unaffected():
         tool.run({"species": "Homo sapiens"}, validate=False)
 
     # species is a path parameter here, so it must still be honoured.
-    assert "Homo sapiens" in calls["url"]
+    assert "9606" in calls["url"]
 
 
 def test_config_no_longer_advertises_working_filters():
