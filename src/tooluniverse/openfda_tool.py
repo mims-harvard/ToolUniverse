@@ -4092,7 +4092,8 @@ class FDADrugLabelGetDrugGenericNameTool(FDADrugLabelTool):
                 return {
                     "status": "error",
                     "error": f"openFDA has no drug label named '{arguments['drug_name']}'. "
-                    "Check the spelling, or try the name without its suffix.",
+                    "Check the spelling, or write a space instead of the hyphen. "
+                    "The name without its suffix can be another product.",
                 }
             for field in ("openfda.generic_name", "openfda.brand_name"):
                 drug_info[field] = rows[0][field][0]
