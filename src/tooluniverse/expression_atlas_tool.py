@@ -14,14 +14,36 @@ API Base URL: https://www.ebi.ac.uk/gxa/
 No authentication required.
 """
 
+import json
+import re
+import threading
+import time
+from collections import OrderedDict
+from concurrent.futures import ThreadPoolExecutor
+from typing import Any, Dict, List, Optional, Tuple
+
 import requests
-from typing import Dict, Any
+
 from .base_tool import BaseTool
 from .tool_registry import register_tool
 
 # Base URLs
 GXA_BASE = "https://www.ebi.ac.uk/gxa"
-EBI_SEARCH_BASE = "https://www.ebi.ac.uk/ebisearch/ws/rest"
+
+# A gene search that is not cached at EBI takes 15 to 50 s.
+GENE_SEARCH_TIMEOUT = 90
+
+# How long a call waits for the list of all experiments: as long as it can when
+# it needs the list, briefly when the list only adds detail.
+CATALOGUE_WAIT = 90
+CATALOGUE_EXTRA_WAIT = 3
+CATALOGUE_MAX_AGE = 24 * 3600
+
+_DIFFERENTIAL_CUTOFF = (
+    "Expression Atlas lists a contrast only when the gene passes its cutoff "
+    "(adjusted p < 0.05 and at least a 2-fold change), so an absent experiment "
+    "does not show that the gene was unchanged or not measured there."
+)
 
 # EBI's edge returns HTTP 403 to the default python-requests User-Agent.
 # A browser-like User-Agent is required for programmatic JSON access.
@@ -32,6 +54,120 @@ _HEADERS = {
     ),
     "Accept": "application/json",
 }
+
+
+_CONTRAST_FIELDS = (
+    "experimentAccession",
+    "experimentType",
+    "experimentName",
+    "species",
+    "factors",
+    "bioentityName",
+    "bioentityIdentifier",
+    "comparison",
+    "contrastId",
+    "foldChange",
+    "pValue",
+    "tStatistic",
+    "regulation",
+    "numReplicates",
+)
+
+MAX_REMEMBERED_SEARCHES = 32
+_ROWS: "OrderedDict[Any, List[Dict[str, Any]]]" = OrderedDict()
+_ROWS_LOCK = threading.Lock()
+
+
+class _Catalogue:
+    """The list of all experiments, downloaded once and shared by all calls.
+
+    It is one 2 MB document that the server sends slowly at busy times. The
+    download runs in the background, so that a call which gives up waiting still
+    leaves the list ready for the next one.
+    """
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._done: Optional[threading.Event] = None
+        self._experiments: Optional[List[Dict[str, Any]]] = None
+        self._error: Optional[Exception] = None
+        self._loaded_at = 0.0
+
+    def get(self, wait: float) -> Optional[List[Dict[str, Any]]]:
+        """The experiments, or None if they did not arrive in time."""
+        with self._lock:
+            fresh = time.monotonic() - self._loaded_at < CATALOGUE_MAX_AGE
+            if self._experiments is not None and fresh:
+                return self._experiments
+            if self._done is None:
+                self._done = threading.Event()
+                self._error = None
+                threading.Thread(
+                    target=self._download, args=(self._done,), daemon=True
+                ).start()
+            done = self._done
+        if done.wait(wait) and self._error and wait > CATALOGUE_EXTRA_WAIT:
+            raise self._error
+        return self._experiments
+
+    def _download(self, done: threading.Event) -> None:
+        try:
+            response = requests.get(
+                f"{GXA_BASE}/json/experiments", timeout=60, headers=_HEADERS
+            )
+            response.raise_for_status()
+            self._experiments = response.json().get("experiments") or []
+            self._loaded_at = time.monotonic()
+        except Exception as e:
+            self._error = e
+        finally:
+            with self._lock:
+                self._done = None
+            done.set()
+
+
+_CATALOGUE = _Catalogue()
+
+
+def _gene_categories(gene: str, synonyms: bool) -> List[str]:
+    """Kinds of gene name to search for, most likely first."""
+    if re.fullmatch(r"ENS[A-Z]*G\d+(\.\d+)?|FBgn\d+|WBGene\d+", gene, re.I):
+        return ["ensgene"]
+    return ["symbol", *(["synonym"] if synonyms else []), "ensgene"]
+
+
+def _by_experiment(rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Group differential results by experiment, strongest change first."""
+    experiments: Dict[str, Dict[str, Any]] = {}
+    for row in sorted(rows, key=lambda r: -abs(r.get("foldChange") or 0)):
+        accession = row.get("experimentAccession") or ""
+        experiment = experiments.setdefault(
+            accession,
+            {
+                "experiment_accession": accession,
+                "experiment_type": row.get("experimentType"),
+                "experiment_description": row.get("experimentName"),
+                "species": row.get("species"),
+                "num_assays": None,
+                "gene_mentioned": True,
+                "factors": row.get("factors") or [],
+                "comparisons": [],
+            },
+        )
+        experiment["comparisons"].append(
+            {
+                "gene": row.get("bioentityName"),
+                "gene_id": row.get("bioentityIdentifier"),
+                "comparison": row.get("comparison"),
+                "contrast_id": row.get("contrastId"),
+                "log2_fold_change": row.get("foldChange"),
+                "adjusted_p_value": row.get("pValue"),
+                "t_statistic": row.get("tStatistic"),
+                "regulation": row.get("regulation"),
+                "replicates": row.get("numReplicates"),
+            }
+        )
+    return list(experiments.values())
 
 
 @register_tool("ExpressionAtlasTool")
@@ -70,38 +206,86 @@ class ExpressionAtlasTool(BaseTool):
         else:
             return {"status": "error", "error": f"Unknown operation: {operation}"}
 
-    def _gene_experiment_ids(self, gene: str) -> set:
-        """Look up experiment accessions whose EBI Search description-index
-        entry happens to mention `gene`. Confirmed live: baseline-type
-        experiment descriptions (e.g. "The Genotype-Tissue Expression
-        (GTEx) project v8") almost never contain individual gene symbols
-        (0/4561 hits for HK1, 1/4561 for TP53), so this is a best-effort
-        text-coincidence tag, not real per-gene filtering -- callers must
-        not treat a non-empty result set as "this gene's expression data."
-        """
-        gene_experiment_ids: set = set()
-        search_resp = requests.get(
-            f"{EBI_SEARCH_BASE}/atlas-experiments",
-            params={"query": gene, "size": 100, "format": "json"},
-            timeout=self.timeout,
+    # ------------------------------------------------------------------
+    # Per-gene results
+    # ------------------------------------------------------------------
+    def _gene_get(self, path: str, category: str, args: Dict[str, str]) -> Any:
+        """One request to a gene search of the Expression Atlas website."""
+        query = {"value": args["gene"]}
+        if category:
+            query["category"] = category
+        params = {"geneQuery": json.dumps([query])}
+        if args.get("condition"):
+            params["conditionQuery"] = json.dumps([{"value": args["condition"]}])
+        if args.get("species"):
+            params["species"] = args["species"].lower()
+        return requests.get(
+            f"{GXA_BASE}/json/{path}",
+            params=params,
+            timeout=max(self.timeout, GENE_SEARCH_TIMEOUT),
             headers=_HEADERS,
         )
-        if search_resp.status_code == 200:
-            for entry in search_resp.json().get("entries", []):
-                gene_experiment_ids.add(entry.get("id"))
-        return gene_experiment_ids
 
-    @staticmethod
-    def _gene_filter_warning(gene: str) -> str:
-        return (
-            f"'gene_mentioned' only reflects a text-search coincidence "
-            f"against experiment descriptions, not real per-gene "
-            f"expression values -- this API has no working way to filter "
-            f"experiments by whether they actually studied '{gene}'. The "
-            f"experiment list below is effectively the full, unfiltered "
-            f"catalog for the given species/condition constraints, not a "
-            f"gene-specific result set."
-        )
+    def _remembered(self, search: Any, args: Dict[str, str]) -> List[Dict[str, Any]]:
+        """The rows of a gene search, kept so that the next page is immediate."""
+        key = (search.__name__, tuple(sorted(args.items())))
+        with _ROWS_LOCK:
+            if key in _ROWS:
+                _ROWS.move_to_end(key)
+                return _ROWS[key]
+        rows = search(**args)
+        with _ROWS_LOCK:
+            _ROWS[key] = rows
+            while len(_ROWS) > MAX_REMEMBERED_SEARCHES:
+                _ROWS.popitem(last=False)
+        return rows
+
+    def _differential_rows(self, **args: str) -> List[Dict[str, Any]]:
+        """Contrasts in which the gene is differentially expressed."""
+        for category in _gene_categories(args["gene"], synonyms=True):
+            response = self._gene_get("search/differential_results", category, args)
+            response.raise_for_status()
+            rows = response.json().get("results") or []
+            if rows:
+                # A row also lists every GO term and probe of the gene (7 KB).
+                return [{k: r.get(k) for k in _CONTRAST_FIELDS} for r in rows]
+        return []
+
+    def _baseline_rows(self, **args: str) -> List[Dict[str, Any]]:
+        """Experiments with baseline values of the gene, one row per experiment
+        or, for a developmental series, per stage."""
+        categories = _gene_categories(args["gene"], synonyms=False)
+        if re.fullmatch(r"AT[1-5CM]G\d{5}", args["gene"], re.I):
+            # This search knows Arabidopsis loci only without a category.
+            categories = [""]
+        for category in categories:
+            response = self._gene_get("baseline_experiments", category, args)
+            if response.status_code == 400:
+                # What a gene without baseline data gets:
+                # "Missing property in path $['facets']['experimentType']"
+                continue
+            response.raise_for_status()
+            data = response.json()
+            columns = [c.get("factorValue") for c in data.get("columnHeaders") or []]
+            rows = []
+            for profile in (data.get("profiles") or {}).get("rows") or []:
+                values = {
+                    column: cell["value"]
+                    for column, cell in zip(columns, profile.get("expressions") or [])
+                    if isinstance(cell, dict) and "value" in cell
+                }
+                rows.append(
+                    {
+                        **{
+                            k: profile.get(k)
+                            for k in ("id", "name", "experimentType", "expressionUnit")
+                        },
+                        "values": values,
+                    }
+                )
+            if rows:
+                return rows
+        return []
 
     @staticmethod
     def _page(records, arguments):
@@ -144,364 +328,283 @@ class ExpressionAtlasTool(BaseTool):
         }
 
     def _get_baseline_expression(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
-        """
-        List baseline expression experiments for a species.
-
-        Fetches the Expression Atlas experiment catalog and returns its
-        baseline experiments for the requested species. The list is not
-        filtered by gene -- the underlying API has no reliable way to do so
-        (see the inline note below), so ``gene`` only labels the request and
-        drives the follow-up suggestion.
-        """
-        gene = arguments.get("gene", "")
-        species = arguments.get("species", "homo sapiens")
-
+        """Baseline expression of a gene per tissue, in every experiment that has it."""
+        gene = str(arguments.get("gene") or "").strip()
+        species = arguments.get("species") or "homo sapiens"
         if not gene:
-            return {
-                "status": "error",
-                "error": "gene parameter is required",
-            }
+            return {"status": "error", "error": "gene parameter is required"}
 
         try:
-            # Step 1: Get all experiments from Expression Atlas
-            all_url = f"{GXA_BASE}/json/experiments"
-            all_resp = requests.get(all_url, timeout=self.timeout, headers=_HEADERS)
-            all_resp.raise_for_status()
-            all_data = all_resp.json()
-            all_experiments = all_data.get("experiments", [])
+            rows = self._remembered(
+                self._baseline_rows, {"gene": gene, "species": species}
+            )
+        except Exception as e:
+            return self._failure(e)
+        if not rows:
+            return {
+                "status": "error",
+                "error": f"Expression Atlas has no baseline expression of '{gene}' in "
+                f"'{species}'. Use the official gene symbol or the Ensembl gene ID, "
+                "and the full species name (e.g. 'mus musculus').",
+            }
 
-            # Filter for baseline experiments in the species
-            species_lower = species.lower()
-            baseline_exps = [
-                e
-                for e in all_experiments
-                if "BASELINE" in e.get("rawExperimentType", "")
-                and e.get("species", "").lower() == species_lower
-            ]
-
-            # NOTE: this used to also tag each experiment with a
-            # "gene_mentioned" flag by full-text-searching EBI Search's
-            # experiment *description* field for the gene symbol. Confirmed
-            # live that this never works as intended: descriptions are
-            # one-line study summaries that essentially never contain a bare
-            # gene symbol, so gene_mentioned was false for every real gene
-            # (and could false-positive on short symbols that happen to
-            # substring-match unrelated words). The GXA API itself also
-            # silently ignores a geneQuery filter on /json/experiments
-            # (confirmed live: identical result count with and without it),
-            # so there's no cheap way to filter this list by gene. Listing
-            # species-level baseline experiments honestly, without a broken
-            # per-gene relevance signal. Do NOT recommend
-            # GxA_get_experiment_expression + gene_id as a way to check
-            # whether a specific experiment has data for a gene: confirmed
-            # live (Fix round 32) that its gene filter is silently ignored
-            # too -- e.g. E-MTAB-2836 reports searchResultTotal="9570" but
-            # every geneQuery variant tried (plain symbol, JSON-wrapped
-            # symbol, Ensembl ID, with/without specific=true) returns the
-            # same 29-row default sample, so an empty/no-match result from
-            # it is not evidence the gene is absent. For actual per-gene
-            # expression, point callers at tools confirmed to work, e.g.
-            # GTEx_get_expression_summary.
-            results = [
+        # The gene search leaves out the design of the experiments. Add it when
+        # the catalogue is at hand; the expression values do not wait for it.
+        catalogue = _CATALOGUE.get(wait=CATALOGUE_EXTRA_WAIT) or []
+        known = {e.get("experimentAccession"): e for e in catalogue}
+        results = []
+        for row in rows:
+            # A series is listed as "E-MTAB-4840 - Carnegie Stage 13".
+            accession = (row.get("id") or "").split(" - ")[0]
+            exp = known.get(accession, {})
+            results.append(
                 {
-                    "experiment_accession": exp.get("experimentAccession", ""),
-                    "experiment_type": exp.get("rawExperimentType"),
-                    "experiment_description": exp.get("experimentDescription"),
-                    "species": exp.get("species"),
+                    "experiment_accession": accession,
+                    "experiment_name": row.get("name"),
+                    "experiment_type": row.get("experimentType"),
+                    "experiment_description": exp.get("experimentDescription")
+                    or row.get("name"),
+                    "species": exp.get("species") or species,
+                    "expression_unit": row.get("expressionUnit"),
+                    "expression": row["values"],
                     "num_assays": exp.get("numberOfAssays"),
                     "last_update": exp.get("lastUpdate"),
-                    # Which variables the experiment measured across --
-                    # organism part, cell type, developmental stage -- which
-                    # is how a caller picks among 30 baseline experiments for
-                    # one species. 7,159 factor values came back across the
-                    # listing and the rows carried none of them, along with
-                    # the technology that produced the data.
                     "experimental_factors": exp.get("experimentalFactors") or [],
                     "technology_type": exp.get("technologyType") or [],
                     "kingdom": exp.get("kingdom"),
                 }
-                for exp in baseline_exps
-            ]
-            results.sort(key=lambda x: -(x.get("num_assays") or 0))
-            _page, _offset, _note = self._page(results, arguments)
-
-            return {
-                "status": "success",
-                "data": {
-                    "gene": gene,
-                    "species": species,
-                    "baseline_experiments": _page,
-                    "total_baseline": len(baseline_exps),
-                    "returned_baseline": len(_page),
-                    "offset": _offset,
-                    **self._page_fields(results, _page, _offset, arguments),
-                    **({"page_note": _note} if _note else {}),
-                },
-                "note": (
-                    f"This lists baseline experiments for '{species}'; it does "
-                    "not filter by gene (the underlying API has no reliable way "
-                    f"to do so). This list does not tell you whether '{gene}' "
-                    "was measured in any of these experiments. Do not use "
-                    "GxA_get_experiment_expression with gene_id to check for a "
-                    "gene's presence in an experiment -- its gene filter is "
-                    "silently ignored by the upstream API, so it returns only "
-                    "a small default sample of an experiment's genes and an "
-                    "empty/no-match result is not evidence the gene is absent. "
-                    "For actual per-gene expression data, use a tool confirmed "
-                    "to filter correctly, such as GTEx_get_expression_summary "
-                    f"(gene_symbol='{gene}') for human tissue expression, or "
-                    "HPA_get_rna_expression_in_specific_tissues."
-                ),
-                "source": ("EBI Expression Atlas - Baseline Expression"),
-            }
-
-        except requests.exceptions.Timeout:
-            return {
-                "status": "error",
-                "error": (f"Expression Atlas API timeout after {self.timeout}s"),
-            }
-        except requests.exceptions.HTTPError as e:
-            sc = e.response.status_code if e.response is not None else "unknown"
-            return {
-                "status": "error",
-                "error": (f"Expression Atlas API HTTP error: {sc}"),
-            }
-        except requests.exceptions.RequestException as e:
-            return {
-                "status": "error",
-                "error": (f"Expression Atlas API request failed: {str(e)}"),
-            }
-        except Exception as e:
-            return {
-                "status": "error",
-                "error": f"Unexpected error: {str(e)}",
-            }
+            )
+        results.sort(key=lambda x: -len(x["expression"]))
+        page, offset, note = self._page(results, arguments)
+        return {
+            "status": "success",
+            "data": {
+                "gene": gene,
+                "species": species,
+                "baseline_experiments": page,
+                "total_baseline": len(results),
+                "returned_baseline": len(page),
+                "offset": offset,
+                **self._page_fields(results, page, offset, arguments),
+                **({"page_note": note} if note else {}),
+            },
+            "note": (
+                f"'expression' holds the measured level of {gene} per tissue or cell "
+                "type, in 'expression_unit'. A tissue that is absent was not "
+                "measured in that experiment; 0 means below the Atlas cutoff (0.5 for "
+                "TPM), which includes low expression such as 0.3."
+            ),
+            "source": "EBI Expression Atlas - Baseline Expression",
+        }
 
     def _search_differential_experiments(
         self, arguments: Dict[str, Any]
     ) -> Dict[str, Any]:
-        """
-        Search for differential expression experiments by gene
-        and/or condition.
-        """
-        gene = arguments.get("gene", "")
-        condition = arguments.get("condition", "")
-        species = arguments.get("species", "homo sapiens")
-
+        """Differential results of a gene, or differential experiments on a condition."""
+        gene = str(arguments.get("gene") or "").strip()
+        condition = str(arguments.get("condition") or "").strip()
+        species = arguments.get("species") or "homo sapiens"
         if not gene and not condition:
             return {
                 "status": "error",
-                "error": ("Either gene or condition parameter is required"),
+                "error": "Either gene or condition parameter is required",
             }
 
         try:
-            # Get all experiments
-            url = f"{GXA_BASE}/json/experiments"
-            response = requests.get(url, timeout=self.timeout, headers=_HEADERS)
-            response.raise_for_status()
-            data = response.json()
-
-            all_experiments = data.get("experiments", [])
-            species_lower = species.lower()
-
-            # Filter for differential experiments
-            diff_exps = [
-                e
-                for e in all_experiments
-                if "DIFFERENTIAL" in e.get("rawExperimentType", "")
-                and (not species or e.get("species", "").lower() == species_lower)
-            ]
-
-            # If condition specified, filter by description
-            if condition:
-                cond_lower = condition.lower()
-                diff_exps = [
-                    e
-                    for e in diff_exps
-                    if cond_lower in e.get("experimentDescription", "").lower()
-                ]
-
-            # If gene specified, cross-reference with
-            # EBI Search gene-experiment matches
-            gene_exp_ids = self._gene_experiment_ids(gene) if gene else set()
-
-            experiments = []
-            for exp in diff_exps:
-                acc = exp.get("experimentAccession", "")
-                experiments.append(
+            if gene:
+                rows = self._remembered(
+                    self._differential_rows,
+                    {"gene": gene, "condition": condition, "species": species},
+                )
+                experiments = _by_experiment(rows)
+            else:
+                experiments = [
                     {
-                        "experiment_accession": acc,
+                        "experiment_accession": exp.get("experimentAccession", ""),
                         "experiment_type": exp.get("rawExperimentType"),
                         "experiment_description": exp.get("experimentDescription"),
                         "species": exp.get("species"),
                         "num_assays": exp.get("numberOfAssays"),
-                        "gene_mentioned": (acc in gene_exp_ids if gene else None),
+                        "gene_mentioned": None,
                         "factors": exp.get("experimentalFactors", []),
                     }
-                )
-
-            # Sort: gene-mentioned first
-            if gene:
-                experiments.sort(
-                    key=lambda x: (
-                        not x.get("gene_mentioned", False),
-                        -(x.get("num_assays") or 0),
-                    )
-                )
-
-            _page, _offset, _note = self._page(experiments, arguments)
-            result_data = {
-                "gene": gene,
-                "condition": condition,
-                "species": species,
-                "experiments": _page,
-                "experiment_count": len(experiments),
-                "returned_experiments": len(_page),
-                "offset": _offset,
-                **self._page_fields(experiments, _page, _offset, arguments),
-                **({"page_note": _note} if _note else {}),
-            }
-            if gene:
-                result_data["warning"] = self._gene_filter_warning(gene)
-
-            return {
-                "status": "success",
-                "data": result_data,
-                "source": ("EBI Expression Atlas - Differential Expression"),
-            }
-
-        except requests.exceptions.Timeout:
-            return {
-                "status": "error",
-                "error": (f"Expression Atlas API timeout after {self.timeout}s"),
-            }
-        except requests.exceptions.HTTPError as e:
-            sc = e.response.status_code if e.response is not None else "unknown"
-            return {
-                "status": "error",
-                "error": (f"Expression Atlas API HTTP error: {sc}"),
-            }
-        except requests.exceptions.RequestException as e:
-            return {
-                "status": "error",
-                "error": (f"Expression Atlas API request failed: {str(e)}"),
-            }
+                    for exp in self._catalogue_matches(condition, species)
+                    if "DIFFERENTIAL" in (exp.get("rawExperimentType") or "")
+                ]
         except Exception as e:
-            return {
-                "status": "error",
-                "error": f"Unexpected error: {str(e)}",
-            }
+            return self._failure(e)
+
+        page, offset, note = self._page(experiments, arguments)
+        data = {
+            "gene": gene,
+            "condition": condition,
+            "species": species,
+            "experiments": page,
+            "experiment_count": len(experiments),
+            "returned_experiments": len(page),
+            "offset": offset,
+            **self._page_fields(experiments, page, offset, arguments),
+            **({"page_note": note} if note else {}),
+        }
+        if gene:
+            data["contrast_count"] = len(rows)
+            data["warning"] = _DIFFERENTIAL_CUTOFF
+            if not rows:
+                data["warning"] = (
+                    f"No result for '{gene}': either the name is not a gene symbol, "
+                    "synonym or Ensembl gene ID of this species, or it passes the "
+                    f"cutoff in no contrast. {_DIFFERENTIAL_CUTOFF}"
+                )
+        return {
+            "status": "success",
+            "data": data,
+            "source": "EBI Expression Atlas - Differential Expression",
+        }
 
     def _search_experiments(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
-        """
-        Search Expression Atlas experiments by gene and/or condition.
-
-        Uses EBI Search for gene-specific queries and filters
-        the full experiment catalog by species and condition text.
-        """
-        gene = arguments.get("gene", "")
-        condition = arguments.get("condition", "")
-        species = arguments.get("species", "")
-
+        """Experiments with results for a gene and/or described by a condition."""
+        gene = str(arguments.get("gene") or "").strip()
+        condition = str(arguments.get("condition") or "").strip()
+        species = arguments.get("species") or ""
         if not gene and not condition:
             return {
                 "status": "error",
-                "error": ("Either gene or condition parameter is required"),
+                "error": "Either gene or condition parameter is required",
             }
 
+        warning = None
         try:
-            # Get gene-specific experiment IDs from EBI Search
-            gene_exp_ids = self._gene_experiment_ids(gene) if gene else set()
-
-            # Get full experiment catalog
-            url = f"{GXA_BASE}/json/experiments"
-            response = requests.get(url, timeout=self.timeout, headers=_HEADERS)
-            response.raise_for_status()
-            data = response.json()
-            all_experiments = data.get("experiments", [])
-
-            # Apply filters
-            filtered = all_experiments
-            if species:
-                sp_lower = species.lower()
-                filtered = [
-                    e for e in filtered if e.get("species", "").lower() == sp_lower
-                ]
-            if condition:
-                cond_lower = condition.lower()
-                filtered = [
-                    e
-                    for e in filtered
-                    if cond_lower in e.get("experimentDescription", "").lower()
-                ]
-
-            # Build results
-            experiments = []
-            for exp in filtered:
-                acc = exp.get("experimentAccession", "")
-                experiments.append(
+            if gene:
+                # The gene searches answer for one species at a time.
+                species = species or "homo sapiens"
+                experiments, warning = self._experiments_of_gene(
+                    gene, condition, species
+                )
+            else:
+                experiments = [
                     {
-                        "experiment_accession": acc,
+                        "experiment_accession": exp.get("experimentAccession", ""),
                         "experiment_type": exp.get("rawExperimentType"),
                         "experiment_description": exp.get("experimentDescription"),
                         "species": exp.get("species"),
                         "num_assays": exp.get("numberOfAssays"),
-                        "gene_mentioned": (acc in gene_exp_ids if gene else None),
+                        "gene_mentioned": None,
                     }
-                )
+                    for exp in self._catalogue_matches(condition, species)
+                ]
+        except Exception as e:
+            return self._failure(e)
 
-            # Sort: gene-mentioned first
-            if gene:
-                experiments.sort(
-                    key=lambda x: (
-                        not x.get("gene_mentioned", False),
-                        -(x.get("num_assays") or 0),
-                    )
-                )
-
-            _page, _offset, _note = self._page(experiments, arguments)
-            result_data = {
+        page, offset, note = self._page(experiments, arguments)
+        return {
+            "status": "success",
+            "data": {
                 "gene": gene,
                 "condition": condition,
                 "species": species,
-                "experiments": _page,
+                "experiments": page,
                 "total_count": len(experiments),
-                "returned_experiments": len(_page),
-                "offset": _offset,
-                **self._page_fields(experiments, _page, _offset, arguments),
-                "gene_specific_count": len(gene_exp_ids),
-                **({"page_note": _note} if _note else {}),
-            }
-            if gene:
-                result_data["warning"] = self._gene_filter_warning(gene)
+                "returned_experiments": len(page),
+                "offset": offset,
+                **self._page_fields(experiments, page, offset, arguments),
+                "gene_specific_count": len(experiments) if gene else 0,
+                **({"page_note": note} if note else {}),
+                **({"warning": warning} if warning else {}),
+            },
+            "source": "EBI Expression Atlas",
+        }
 
-            return {
-                "status": "success",
-                "data": result_data,
-                "source": "EBI Expression Atlas",
+    def _experiments_of_gene(
+        self, gene: str, condition: str, species: str
+    ) -> Tuple[List[Dict[str, Any]], str]:
+        """Experiments holding baseline values or differential results of a gene."""
+        args = {"gene": gene, "condition": condition, "species": species}
+        searches = {
+            "differential": self._differential_rows,
+            "baseline": self._baseline_rows,
+        }
+        answers: Dict[str, List[Dict[str, Any]]] = {}
+        failed: Dict[str, Exception] = {}
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            running = {
+                kind: pool.submit(self._remembered, f, args)
+                for kind, f in searches.items()
             }
+            for kind, future in running.items():
+                try:
+                    answers[kind] = future.result()
+                except Exception as e:
+                    failed[kind] = e
+        if len(failed) == len(searches):
+            raise failed["differential"]
 
-        except requests.exceptions.Timeout:
-            return {
-                "status": "error",
-                "error": (f"Expression Atlas API timeout after {self.timeout}s"),
-            }
-        except requests.exceptions.HTTPError as e:
-            sc = e.response.status_code if e.response is not None else "unknown"
-            return {
-                "status": "error",
-                "error": (f"Expression Atlas API HTTP error: {sc}"),
-            }
-        except requests.exceptions.RequestException as e:
-            return {
-                "status": "error",
-                "error": (f"Expression Atlas API request failed: {str(e)}"),
-            }
-        except Exception as e:
-            return {
-                "status": "error",
-                "error": f"Unexpected error: {str(e)}",
-            }
+        found: Dict[str, Dict[str, Any]] = {}
+        for exp in _by_experiment(answers.get("differential", [])):
+            exp.pop("comparisons")
+            exp.pop("factors")
+            found[exp["experiment_accession"]] = {**exp, "gene_data": "differential"}
+        for row in answers.get("baseline", []):
+            accession = (row.get("id") or "").split(" - ")[0]
+            found.setdefault(
+                accession,
+                {
+                    "experiment_accession": accession,
+                    "experiment_type": row.get("experimentType"),
+                    "experiment_description": row.get("name"),
+                    "species": species,
+                    "num_assays": None,
+                    "gene_mentioned": True,
+                    "gene_data": "baseline",
+                },
+            )
+        warning = (
+            f"Every experiment listed holds results for {gene}. {_DIFFERENTIAL_CUTOFF}"
+        )
+        for kind, error in failed.items():
+            warning = (
+                f"INCOMPLETE: the search for {kind} results failed "
+                f"({self._failure(error)['error']}), so such experiments are missing. "
+                + warning
+            )
+        return list(found.values()), warning
+
+    def _catalogue_matches(self, condition: str, species: str) -> List[Dict[str, Any]]:
+        """Experiments whose description contains the condition text."""
+        catalogue = _CATALOGUE.get(wait=CATALOGUE_WAIT)
+        if catalogue is None:
+            raise requests.exceptions.Timeout(
+                "The list of all Expression Atlas experiments is still downloading "
+                f"after {CATALOGUE_WAIT}s; the EBI server is slow at the moment. The "
+                "download goes on, so the same call will work in a minute or two."
+            )
+        species, condition = species.lower(), condition.lower()
+        return [
+            e
+            for e in catalogue
+            if (not species or (e.get("species") or "").lower() == species)
+            and condition in (e.get("experimentDescription") or "").lower()
+        ]
+
+    def _failure(self, e: Exception) -> Dict[str, Any]:
+        """The error value for a failed request."""
+        if isinstance(e, requests.exceptions.Timeout):
+            text = (
+                str(e)
+                if "still downloading" in str(e)
+                else (
+                    "Expression Atlas did not answer in time. The EBI server is slow at "
+                    "times; the same call usually works later, and adding a condition "
+                    "makes a gene search faster."
+                )
+            )
+        elif isinstance(e, requests.exceptions.HTTPError):
+            code = e.response.status_code if e.response is not None else "unknown"
+            text = f"Expression Atlas API HTTP error: {code}"
+        elif isinstance(e, requests.exceptions.RequestException):
+            text = f"Expression Atlas API request failed: {e}"
+        else:
+            text = f"Unexpected error: {e}"
+        return {"status": "error", "error": text}
 
     def _get_experiment(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """
