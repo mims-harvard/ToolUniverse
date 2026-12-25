@@ -6,6 +6,7 @@ import json
 import marshal
 import pickle
 import pprint
+from typing import Any, Dict
 
 import pytest
 import yaml
@@ -144,6 +145,21 @@ def test_pydantic_writes_the_schema_and_not_its_storage():
     assert is_packed(reply.result[0])
     assert json.loads(reply.model_dump_json()) == {"result": [plain()]}
     assert reply.model_dump() == {"result": [plain()]}
+
+
+def test_a_model_that_holds_a_record_gives_the_schema_to_its_readers():
+    from pydantic import BaseModel
+
+    class Holder(BaseModel):
+        tool: Dict[str, Any]
+
+    class Parts(BaseModel):
+        return_schema: Dict[str, Any]
+
+    held = Holder(tool=record())
+    parts = Parts.model_validate(record())
+    assert held.tool == plain() and parts.return_schema == plain()["return_schema"]
+    assert not holds_packed([held.tool, parts.return_schema])
 
 
 def test_a_change_to_a_nested_value_stays_in_the_record():
