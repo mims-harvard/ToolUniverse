@@ -16,6 +16,10 @@ from .logging_config import get_logger
 logger = get_logger("EnrichrTool")
 
 
+# Names and identifiers a gene may be given by.
+_GENE_SCOPES = "symbol,alias,prev_symbol,entrezgene,ensembl.gene,uniprot,refseq"
+
+
 @register_tool("EnrichrTool")
 class EnrichrTool(BaseTool):
     """
@@ -174,7 +178,7 @@ class EnrichrTool(BaseTool):
                 "https://mygene.info/v3/query",
                 data={
                     "q": ",".join(genes),
-                    "scopes": "symbol,alias",
+                    "scopes": _GENE_SCOPES,
                     "fields": "symbol,alias",
                     "species": "human",
                 },

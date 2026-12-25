@@ -276,3 +276,31 @@ def test_members_are_looked_for_where_the_class_comes_from():
     assert result["data"][0]["name"] == "vandetanib"
     assert result["metadata"]["rela_source"] == "FDASPL"
     assert result["metadata"]["requested_rela_source"] == "ATC"
+
+
+def test_a_failed_look_at_the_class_is_not_a_missing_class():
+    answers = iter([_answer({}), _answer(status=503)])
+    tool = rxclass_tool.RxClassTool(
+        {"name": "x", "fields": {"operation": "get_class_members"}}
+    )
+    with patch.object(
+        rxclass_tool.requests, "get", side_effect=lambda *_, **__: next(answers)
+    ):
+        result = tool.run({"class_id": "N0000175605"})
+    assert result["status"] == "error"
+    assert "HTTP 503" in result["error"]
+    assert result["retryable"] is True
+
+
+def test_genes_may_be_given_by_identifier():
+    """Entrez, Ensembl and UniProt IDs were resolved by the former search."""
+    asked = {}
+
+    def post(url, data=None, **_):
+        asked.update(data)
+        return _answer([{"query": "7157", "symbol": "TP53"}])
+
+    tool = enrichr_tool.EnrichrTool({"name": "enrichr_gene_enrichment_analysis"})
+    with patch.object(enrichr_tool.requests, "post", side_effect=post):
+        assert tool._official_symbols(["7157"]) == {"7157": "TP53"}
+    assert {"entrezgene", "ensembl.gene", "uniprot"} <= set(asked["scopes"].split(","))

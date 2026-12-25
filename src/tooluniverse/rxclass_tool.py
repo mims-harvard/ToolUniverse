@@ -85,6 +85,10 @@ def _unknown_source(value):
     }
 
 
+class _LookupFailed(Exception):
+    """A follow-up request failed; holds the answer of _api_get."""
+
+
 @register_tool("RxClassTool")
 class RxClassTool(BaseTool):
     """
@@ -284,6 +288,8 @@ class RxClassTool(BaseTool):
         looked_up = self._api_get(
             f"{RXCLASS_BASE}/class/byId.json", {"classId": params["classId"]}
         )
+        if not looked_up["ok"]:
+            raise _LookupFailed(looked_up)
         concepts = (
             (looked_up.get("data") or {}).get("rxclassMinConceptList") or {}
         ).get("rxclassMinConcept") or []
@@ -299,6 +305,8 @@ class RxClassTool(BaseTool):
         if rela:
             query["rela"] = rela
         answer = self._api_get(f"{RXCLASS_BASE}/classMembers.json", query)
+        if not answer["ok"]:
+            raise _LookupFailed(answer)
         members = ((answer.get("data") or {}).get("drugMemberGroup") or {}).get(
             "drugMember"
         )
@@ -363,7 +371,15 @@ class RxClassTool(BaseTool):
         members = data.get("drugMemberGroup", {}).get("drugMember", [])
         if not members:
             # Members are listed only under the source that made the class.
-            found_class, elsewhere = self._members_in_own_source(params)
+            try:
+                found_class, elsewhere = self._members_in_own_source(params)
+            except _LookupFailed as e:
+                failure = {k: v for k, v in e.args[0].items() if k != "ok"}
+                failure["error"] = (
+                    f"'{class_id}' has no members in {rela_source}, and the source "
+                    f"it belongs to could not be asked: {failure['error']}"
+                )
+                return {"status": "error", **failure}
             if elsewhere:
                 rela_source, ttys, members = elsewhere
         if not members:
