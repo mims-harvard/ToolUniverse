@@ -427,9 +427,9 @@ class ClinVarRESTTool(BaseTool):
                 f"submission: variation IDs {', '.join(ids)}. Pass one of them as "
                 "variant_id, or list them with ClinVar_search_variants."
             )
-        else:
-            message = f"No ClinVar record found for '{text}'."
-        return None, {"status": "error", "error": message}
+            return None, {"status": "error", "error": message}
+        # Unknown to ClinVar: esummary's own answer says so.
+        return text, None
 
     def _fetch_variant(self, variant_id: str) -> Dict[str, Any]:
         """Fetch a single variant by ID via esummary. Returns (variant_data, error_result) tuple-style dict.
@@ -456,6 +456,11 @@ class ClinVarRESTTool(BaseTool):
             # real error instead of forwarding the raw success envelope.
             ncbi_err = data.get("error") or data.get("result", {}).get("error")
             msg = f"No ClinVar record found for variant_id '{variant_id}'."
+            if not str(variant_id).isdigit():
+                msg += (
+                    " Pass a numeric ClinVar Variation ID (e.g. 12345), a VCV or RCV"
+                    " accession, or an rsID that ClinVar lists."
+                )
             if ncbi_err:
                 msg += f" NCBI: {ncbi_err}"
             return {
