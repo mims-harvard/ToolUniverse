@@ -786,7 +786,7 @@
   {
     "type": "ChEMBLRESTTool",
     "name": "ChEMBL_search_targets",
-    "description": "Search targets by name, organism, target type, or other criteria. Use this tool to find target ChEMBL IDs needed for other tools.",
+    "description": "Search targets by gene symbol, name, organism, target type, or other criteria. Use this tool to find target ChEMBL IDs needed for other tools. Returns ID, name, organism and type; ask for target_components with `fields`.",
     "fields": {
       "endpoint": "/target.json"
     },
@@ -799,7 +799,7 @@
         },
         "pref_name__contains": {
           "type": "string",
-          "description": "Filter by target name (contains)"
+          "description": "Gene symbol or protein name, or part of the name (e.g., 'EGFR', 'epidermal growth factor'). Exact symbols come first."
         },
         "organism": {
           "type": "string",
