@@ -6,6 +6,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
+from helpers.cellmarker import publish as publish_cellmarker
 from tooluniverse.base_rest_tool import BaseRESTTool
 from tooluniverse.bioimage_archive_tool import BioImageArchiveTool
 from tooluniverse.bioregistry_tool import BioregistryTool
@@ -1876,68 +1877,45 @@ def test_clingen_actionability_catalogs_expose_later_curations(operation, contex
     assert result["next_offset"] == 4
 
 
-def _cellmarker_dataframe():
-    pd = pytest.importorskip("pandas")
+def _cellmarker_rows(symbol=None):
     rows = [
-        ("T cell", "T1", "Normal cell"),
-        ("CD8+ T cell", "T2", "Cancer cell"),
-        ("Fat cell (adipocyte)", "FAT", "Normal cell"),
-        ("Mast cell", "MAST", "Cancer cell"),
-        ("T cell", "T3", "Cancer cell"),
+        ("T cell", "T1", "Normal"),
+        ("CD8+ T cell", "T2", "Cancer"),
+        ("Fat cell (adipocyte)", "FAT", "Normal"),
+        ("Mast cell", "MAST", "Cancer"),
+        ("T cell", "T3", "Cancer"),
     ]
-    return pd.DataFrame(
-        [
-            {
-                "species": "Human",
-                "tissue_class": "Lung",
-                "tissue_type": "Lung",
-                "cancer_type": "Lung cancer",
-                "cell_type": context,
-                "cell_name": cell_name,
-                "marker": symbol,
-                "Symbol": symbol,
-                "marker_source": "Experiment",
-                "cell_marker": symbol,
-                "source": "Experiment",
-                "supports": 1,
-                # Provenance / ontology / gene-identifier columns the widened
-                # _records now reads (see test_cellmarker_surfaces_provenance).
-                "cellontology_id": "CL_0000084",
-                "uberon_id": "UBERON_0002048",
-                "gene_id": "100",
-                "gene_name": f"{symbol} gene",
-                "gene_type": "protein_coding",
-                "uniprot_id": "P00001",
-                "technology_seq": "scRNA-seq",
-                "pmid": "12345678",
-                "title": "A study",
-                "journal": "A journal",
-                "year": "2023",
-            }
-            for cell_name, symbol, context in rows
-        ]
-    )
+    return [
+        {
+            "tissue_class": "Lung",
+            "tissue_type": "Lung",
+            "disease": "Lung cancer",
+            "disease_category": context,
+            "cell_name": cell_name,
+            "symbol": symbol or own_symbol,
+        }
+        for cell_name, own_symbol, context in rows
+    ]
 
 
-def test_cellmarker_cell_type_uses_phrase_boundaries_and_paginates_both_lists():
+def test_cellmarker_cell_type_uses_phrase_boundaries_and_paginates_both_lists(
+    monkeypatch, tmp_path
+):
+    publish_cellmarker(monkeypatch, tmp_path, _cellmarker_rows())
     tool = CellMarkerTool(
         {
             "name": "CellMarker_search_by_cell_type",
             "fields": {"operation": "search_by_cell_type"},
         }
     )
-    with patch(
-        "tooluniverse.cellmarker_tool._load_dataframe",
-        return_value=_cellmarker_dataframe(),
-    ):
-        result = tool.run(
-            {
-                "operation": "search_by_cell_type",
-                "cell_name": "T cell",
-                "limit": 1,
-                "offset": 1,
-            }
-        )
+    result = tool.run(
+        {
+            "operation": "search_by_cell_type",
+            "cell_name": "T cell",
+            "limit": 1,
+            "offset": 1,
+        }
+    )
 
     data = result["data"]
     assert data["total_records"] == 3
@@ -1947,32 +1925,32 @@ def test_cellmarker_cell_type_uses_phrase_boundaries_and_paginates_both_lists():
     assert all("Fat cell" not in record["cell_name"] for record in data["records"])
 
 
-def test_cellmarker_gene_and_cancer_searches_expose_later_records():
-    df = _cellmarker_dataframe()
-    df.loc[:, "cell_marker"] = "CD68"
+def test_cellmarker_gene_and_cancer_searches_expose_later_records(
+    monkeypatch, tmp_path
+):
+    publish_cellmarker(monkeypatch, tmp_path, _cellmarker_rows("CD68"))
     tool = CellMarkerTool(
         {
             "name": "CellMarker_search_by_gene",
             "fields": {"operation": "search_by_gene"},
         }
     )
-    with patch("tooluniverse.cellmarker_tool._load_dataframe", return_value=df):
-        gene = tool.run(
-            {
-                "operation": "search_by_gene",
-                "gene_symbol": "CD68",
-                "limit": 2,
-                "offset": 2,
-            }
-        )
-        cancer = tool.run(
-            {
-                "operation": "search_cancer_markers",
-                "cancer_type": "Lung",
-                "limit": 1,
-                "offset": 1,
-            }
-        )
+    gene = tool.run(
+        {
+            "operation": "search_by_gene",
+            "gene_symbol": "CD68",
+            "limit": 2,
+            "offset": 2,
+        }
+    )
+    cancer = tool.run(
+        {
+            "operation": "search_cancer_markers",
+            "cancer_type": "Lung",
+            "limit": 1,
+            "offset": 1,
+        }
+    )
 
     assert [item["cell_name"] for item in gene["data"]["records"]] == [
         "Fat cell (adipocyte)",
