@@ -174,10 +174,10 @@ class RxNormTool(BaseTool):
             # Continue even if this endpoint fails
             pass
 
-        # Method 2: Get brand names (tradenames) from related endpoint
+        # Method 2: brand names of an ingredient, or the ingredients of a brand
         try:
             url = f"{self.base_url}/rxcui/{rxcui}/related.json"
-            params = {"rela": "has_tradename"}
+            params = {"rela": "has_tradename tradename_of"}
             response = requests.get(url, params=params, timeout=self.timeout)
             response.raise_for_status()
             data = response.json()

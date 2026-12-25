@@ -2,7 +2,7 @@
   {
     "name": "Rfam_get_family",
     "type": "RfamTool",
-    "description": "Get comprehensive RNA family information from Rfam database. Returns family metadata including description, curation details, RNA type (snoRNA, miRNA, tRNA, etc.), number of sequences, species coverage, search parameters, and structure source. Rfam v15.1 contains 4,227 RNA families. Query by RF accession (e.g., RF00360) or family name (e.g., snoZ107_R87). Use for: RNA family discovery, understanding RNA function, checking curation quality, identifying RNA types. Available formats: json, xml.",
+    "description": "Get comprehensive RNA family information from Rfam database. Returns family metadata including description, curation details, RNA type (snoRNA, miRNA, tRNA, etc.), number of sequences, species coverage, search parameters, and structure source. Query by RF accession (e.g., RF00360) or family name (e.g., snoZ107_R87). Use for: RNA family discovery, understanding RNA function, checking curation quality, identifying RNA types. Available formats: json, xml.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -66,7 +66,7 @@
   {
     "name": "Rfam_get_alignment",
     "type": "RfamTool",
-    "description": "Get RNA family seed alignment in multiple formats. Returns curated multiple sequence alignment used to build covariance model. Formats: stockholm (default, with structure annotation), pfam (stockholm single-line), fasta (gapped), fastau (ungapped). Optional gzip compression for large alignments. Use for: sequence analysis, structure prediction, phylogenetic studies, homology detection. Alignments show conserved positions and base pairing.",
+    "description": "Get RNA family seed alignment in multiple formats. Returns curated multiple sequence alignment used to build covariance model. Formats: stockholm (default, with structure annotation), pfam (stockholm single-line), fasta (gapped), fastau (ungapped). Use for: sequence analysis, structure prediction, phylogenetic studies, homology detection. Alignments show conserved positions and base pairing.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -96,7 +96,7 @@
         "gzip": {
           "type": "boolean",
           "default": false,
-          "description": "Compress output with gzip"
+          "description": "Download compressed. The answer is plain text either way."
         }
       },
       "required": [
@@ -351,7 +351,7 @@
   {
     "name": "Rfam_get_sequence_regions",
     "type": "RfamTool",
-    "description": "Get list of all genomic regions containing RNA family members. Returns tab-delimited data with sequence IDs, coordinates, scores, and species. Shows where family is found across genomes. Warning: Some large families return 403 error due to too many regions. Use for: genome annotation, identifying RNA locations, cross-species comparisons, coverage analysis. Available formats: text (tab-delimited), json, xml.",
+    "description": "Get the genomic regions that contain members of an RNA family: sequence accession, start, end, bit score, description, species and taxonomy id. Small families are returned whole as text (tab-delimited), json (records) or xml. Large families (tRNA, 5S rRNA, ...), which Rfam does not list at once, are returned as pages of records with total_regions, has_more and next_page; pass page and page_size to page any family. Use for: genome annotation, identifying RNA locations, cross-species comparisons, coverage analysis.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -376,6 +376,17 @@
           ],
           "default": "text",
           "description": "Output format"
+        },
+        "page": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Page number, from 1. When page or page_size is given, records are returned page by page."
+        },
+        "page_size": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200,
+          "description": "Regions per page (default 100, at most 200)."
         }
       },
       "required": [
@@ -389,7 +400,7 @@
           "type": "string"
         },
         "regions": {
-          "type": "string"
+          "type": ["string", "array"]
         },
         "data": {
           "type": "object"
@@ -413,6 +424,10 @@
         "operation": "get_sequence_regions",
         "family_id": "RF00360",
         "format": "text"
+      },
+      {
+        "family_id": "RF00001",
+        "page_size": 5
       }
     ],
     "fields": {
