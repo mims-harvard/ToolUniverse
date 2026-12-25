@@ -73,11 +73,35 @@ def _load_edges(args: Dict[str, Any]) -> Any:
     return out
 
 
+class _BoundedCache(dict):
+    """A memo that stops growing once it holds `max_entries` source nodes.
+
+    One cache is shared by every randomization, so on a large interactome it
+    would otherwise hold a full lengths map per node touched. Past the bound it
+    serves what it has and recomputes the rest.
+    """
+
+    def __init__(self, max_entries: int):
+        super().__init__()
+        self.max_entries = max_entries
+
+    def __setitem__(self, key, value):
+        if len(self) < self.max_entries:
+            super().__setitem__(key, value)
+
+
+def _length_budget(n_nodes: int) -> int:
+    """Source nodes to memoize, keeping the cache near 200 MB at ~50 B/entry."""
+    return max(200, 4_000_000 // max(n_nodes, 1))
+
+
 def _lengths(graph, nx, node, cache) -> Dict[Any, int]:
     """Shortest-path lengths from `node` to all reachable nodes (memoized)."""
-    if node not in cache:
-        cache[node] = nx.single_source_shortest_path_length(graph, node)
-    return cache[node]
+    hit = cache.get(node)
+    if hit is None:
+        hit = nx.single_source_shortest_path_length(graph, node)
+        cache[node] = hit
+    return hit
 
 
 def _closest_to_set(graph, nx, node, node_set, cache) -> Optional[int]:
@@ -227,7 +251,7 @@ class NetworkProximityTool(BaseTool):
                 f"(set_a in net: {len(a)}, set_b in net: {len(b)})."
             )
 
-        cache: Dict[Any, Dict[Any, int]] = {}
+        cache = _BoundedCache(_length_budget(graph.number_of_nodes()))
         observed = _measure(graph, nx, a, b, measure, cache)
         if observed is None:
             return _err("set_a and set_b are in disconnected components.")
@@ -241,11 +265,17 @@ class NetworkProximityTool(BaseTool):
         rng = random.Random(seed)
         node_to_bin = _degree_binning(graph)
 
+        # One shortest-path cache for every randomization. A fresh {} per
+        # randomization re-ran breadth-first search from the same nodes over and
+        # over: the default n_rand=1000 on a 1,500-node graph with 30 + 40 seeds
+        # cost 83 s of processor time, and the graph never changes between
+        # randomizations, so the lengths are identical each time.
+        rand_cache = cache
         randoms = []
         for _ in range(n_rand):
             ra = _degree_matched(a, node_to_bin, rng)
             rb = _degree_matched(b, node_to_bin, rng)
-            dr = _measure(graph, nx, ra, rb, measure, {})
+            dr = _measure(graph, nx, ra, rb, measure, rand_cache)
             if dr is not None:
                 randoms.append(dr)
 
