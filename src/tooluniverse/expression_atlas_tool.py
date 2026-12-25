@@ -386,7 +386,8 @@ class ExpressionAtlasTool(BaseTool):
             "note": (
                 f"'expression' holds the measured level of {gene} per tissue or cell "
                 "type, in 'expression_unit'. A tissue that is absent was not "
-                "measured in that experiment; 0 means measured and not detected."
+                "measured in that experiment; 0 means below the Atlas cutoff (0.5 for "
+                "TPM), which includes low expression such as 0.3."
             ),
             "source": "EBI Expression Atlas - Baseline Expression",
         }

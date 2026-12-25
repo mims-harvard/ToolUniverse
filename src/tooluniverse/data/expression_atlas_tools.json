@@ -93,7 +93,7 @@
                   },
                   "expression": {
                     "type": "object",
-                    "description": "Level of the gene per tissue, cell type or stage. An absent tissue was not measured; 0 is measured and not detected.",
+                    "description": "Level of the gene per tissue, cell type or stage. An absent tissue was not measured; 0 is below the Atlas cutoff (0.5 for TPM), not necessarily absent.",
                     "additionalProperties": {
                       "type": "number"
                     }

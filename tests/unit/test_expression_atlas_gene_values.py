@@ -126,7 +126,9 @@ def atlas(monkeypatch):
 
 def test_baseline_gives_the_level_of_the_gene_per_tissue(atlas):
     """An unmeasured tissue is absent, a measured zero is kept."""
-    data = atlas("get_baseline_expression", gene="TP53")["data"]
+    result = atlas("get_baseline_expression", gene="TP53")
+    assert "below the Atlas cutoff" in result["note"]
+    data = result["data"]
     first, second = data["baseline_experiments"]
     assert first["experiment_accession"] == "E-GTEX-8"
     assert first["expression"] == {"brain": 2.0, "liver": 0.0}
