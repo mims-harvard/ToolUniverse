@@ -31,6 +31,22 @@ import pytest
 
 from tooluniverse.restful_tool import MonarchDiseasesForMultiplePhenoTool
 
+
+def _detailed(value):
+    """Adapt a single-value fake to the (result, failure_reason) seam.
+
+    MonarchTool calls ``execute_RESTful_query_detailed`` so that an upstream
+    failure reaches the caller instead of only stdout; these fakes were written
+    against the boolean-returning wrapper.
+    """
+    if isinstance(value, (list, tuple)):
+        pages = iter(value)
+        return lambda *a, **k: (next(pages), None)
+    if callable(value):
+        return lambda *a, **k: (value(*a, **k), None)
+    return lambda *a, **k: (value, None)
+
+
 pytestmark = pytest.mark.unit
 
 DATA = pathlib.Path(__file__).resolve().parents[2] / "src" / "tooluniverse" / "data"
@@ -62,7 +78,8 @@ def test_one_disease_whose_label_differs_between_legs_still_matches():
         _page([_association("MONDO:0018982", "Niemann-Pick disease type C")]),
     ]
     with patch(
-        "tooluniverse.restful_tool.execute_RESTful_query", side_effect=legs
+        "tooluniverse.restful_tool.execute_RESTful_query_detailed",
+        side_effect=_detailed(legs),
     ):
         result = _tool().run({"HPO_ID_list": ["HP:0001250", "HP:0002524"], "limit": 50})
     # The first leg's label is the one reported, in the first leg's order.
@@ -87,7 +104,8 @@ def test_two_diseases_sharing_a_label_do_not_vouch_for_each_other():
         _page([_association("MONDO:1", "shared name")]),
     ]
     with patch(
-        "tooluniverse.restful_tool.execute_RESTful_query", side_effect=legs
+        "tooluniverse.restful_tool.execute_RESTful_query_detailed",
+        side_effect=_detailed(legs),
     ):
         result = _tool().run({"HPO_ID_list": ["HP:1", "HP:2"], "limit": 50})
     assert result == []
@@ -101,7 +119,8 @@ def test_a_response_without_a_curie_falls_back_to_the_label():
         _page([{"subject_label": "disease a"}]),
     ]
     with patch(
-        "tooluniverse.restful_tool.execute_RESTful_query", side_effect=legs
+        "tooluniverse.restful_tool.execute_RESTful_query_detailed",
+        side_effect=_detailed(legs),
     ):
         result = _tool().run({"HPO_ID_list": ["HP:1", "HP:2"], "limit": 50})
     assert result == ["disease a"]

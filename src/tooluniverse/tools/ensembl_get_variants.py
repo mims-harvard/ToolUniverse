@@ -14,6 +14,7 @@ def ensembl_get_variants(
     feature: Optional[str] = "variation",
     offset: Optional[int] = 0,
     limit: Optional[int] = 500,
+    assembly: Optional[str] = "GRCh38",
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -34,6 +35,8 @@ def ensembl_get_variants(
         Zero-based offset within all variants returned by Ensembl.
     limit : int
         Maximum variants returned in this response (default 500, max 5000). Set null ...
+    assembly : str
+        Human genome assembly the coordinates are given and returned in: 'GRCh38' (hg...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -56,6 +59,7 @@ def ensembl_get_variants(
             "feature": feature,
             "offset": offset,
             "limit": limit,
+            "assembly": assembly,
         }.items()
         if v is not None
     }

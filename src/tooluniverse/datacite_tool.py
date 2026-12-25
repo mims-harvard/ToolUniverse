@@ -11,6 +11,26 @@ from .base_rest_tool import BaseRESTTool
 from .tool_registry import register_tool
 
 
+# A few records carry a whole document as their description (895,000 characters
+# measured on one Zenodo record).
+SEARCH_DESCRIPTION_CHARS = 5000
+
+
+def _shorten_descriptions(records: list) -> list:
+    """Cut long descriptions in place; return the DOIs that were cut."""
+    cut = []
+    for record in records:
+        attributes = record.get("attributes") if isinstance(record, dict) else None
+        for entry in (attributes or {}).get("descriptions") or []:
+            text = entry.get("description") if isinstance(entry, dict) else None
+            if isinstance(text, str) and len(text) > SEARCH_DESCRIPTION_CHARS:
+                entry["description"] = text[:SEARCH_DESCRIPTION_CHARS]
+                entry["description_total_chars"] = len(text)
+                if record.get("id") not in cut:
+                    cut.append(record.get("id"))
+    return cut
+
+
 @register_tool("DataCiteRESTTool")
 class DataCiteRESTTool(BaseRESTTool):
     """REST tool for DataCite API endpoints with custom parameter mapping."""
@@ -22,7 +42,6 @@ class DataCiteRESTTool(BaseRESTTool):
             "resource_type": "resource-type-id",
             "page_size": "page[size]",
             "page_number": "page[number]",
-            "publisher": "publisher",
             "year": "published",
         }
 
@@ -96,6 +115,13 @@ class DataCiteRESTTool(BaseRESTTool):
         normalized = dict(arguments)
         normalized["page_size"] = page_size
         normalized["page_number"] = page_number
+        publisher = normalized.pop("publisher", None)
+        if isinstance(publisher, str) and publisher.strip():
+            # DataCite ignores a `publisher` query parameter without a word.
+            name = publisher.strip().replace("\\", " ").replace('"', " ")
+            clause = f'publisher.name:"{name}"'
+            query = str(normalized.get("query") or "").strip()
+            normalized["query"] = f"({query}) AND {clause}" if query else clause
         result = super().run(normalized)
         if result.get("status") != "success":
             return result
@@ -123,6 +149,7 @@ class DataCiteRESTTool(BaseRESTTool):
             if total_is_exact and pages_known
             else None
         )
+        shortened = _shorten_descriptions(records)
         returned = len(records)
         has_more = bool(pages_known and returned and page < upstream_pages)
         upstream_truncated = bool(
@@ -144,6 +171,18 @@ class DataCiteRESTTool(BaseRESTTool):
                 total_is_exact and page == 1 and returned == total
             ),
             "pagination_scope": "datacite_jsonapi_10000_result_window",
+            **(
+                {
+                    "shortened_descriptions": shortened,
+                    "shortened_descriptions_note": (
+                        "Descriptions of these DOIs were cut to "
+                        f"{SEARCH_DESCRIPTION_CHARS} characters; DataCite_get_doi "
+                        "returns them whole."
+                    ),
+                }
+                if shortened
+                else {}
+            ),
             "warning": (
                 "DataCite matched more records than its approximately 10,000-record "
                 "deep-pagination window exposes. Refine the query or add filters to "

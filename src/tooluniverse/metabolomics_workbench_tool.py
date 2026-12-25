@@ -9,6 +9,8 @@ experimental results.
 API Documentation: https://www.metabolomicsworkbench.org/tools/mw_rest.php
 """
 
+import time
+
 import requests
 from typing import Any, Dict, Optional
 from urllib.parse import quote
@@ -17,6 +19,34 @@ from .tool_registry import register_tool
 
 # Base URL for Metabolomics Workbench REST API
 MWBENCH_BASE_URL = "https://www.metabolomicsworkbench.org/rest"
+
+# Metabolomics Workbench closes the connection without a reply on some
+# requests: the shipped exact-mass example (mass 386.6535, tolerance 0.01)
+# failed with RemoteDisconnected on 2026-12-24 while the same call succeeded
+# moments later. A single attempt turned that into "Tool unavailable".
+_ATTEMPTS = 3
+_BACKOFF_SECONDS = 0.5
+
+
+def _get_with_retry(url: str, timeout: float) -> requests.Response:
+    """GET, asked again when the connection drops or the server stalls.
+
+    Kept on `requests.get` rather than a pooled session so that the one
+    request site stays the seam the tests patch.
+    """
+    for attempt in range(1, _ATTEMPTS + 1):
+        try:
+            response = requests.get(url, timeout=timeout)
+        except (requests.exceptions.ConnectionError, requests.exceptions.Timeout):
+            if attempt == _ATTEMPTS:
+                raise
+            time.sleep(_BACKOFF_SECONDS * attempt)
+            continue
+        if response.status_code in (429, 500, 502, 503, 504) and attempt < _ATTEMPTS:
+            time.sleep(_BACKOFF_SECONDS * attempt)
+            continue
+        return response
+    raise AssertionError("unreachable")
 
 
 def _add_leading_zero(value: str) -> str:
@@ -107,7 +137,7 @@ class MetabolomicsWorkbenchTool(BaseTool):
             url = f"{MWBENCH_BASE_URL}/{sub_path.strip('/')}"
 
         try:
-            response = requests.get(url, timeout=self.timeout)
+            response = _get_with_retry(url, self.timeout)
             response.raise_for_status()
 
             # The API sometimes returns "null" as a string or an empty string with 200 OK
@@ -304,9 +334,9 @@ class MetabolomicsWorkbenchTool(BaseTool):
         a record whose every field is the literal string "-", not with an error.
         """
         try:
-            response = requests.get(
+            response = _get_with_retry(
                 f"{MWBENCH_BASE_URL}/refmet/match/{quote(str(name), safe='')}/name/json",
-                timeout=self.timeout,
+                self.timeout,
             )
             response.raise_for_status()
             payload = response.json()
