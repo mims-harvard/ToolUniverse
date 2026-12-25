@@ -857,11 +857,17 @@ class SMCP(FastMCP):
             clear_existing=clear_existing,
         )
 
-    def _ensure_compact_mode_categories(self):
-        """Load tool discovery categories required for compact mode."""
+    def _ensure_compact_mode_categories(self, just_loaded: bool = False):
+        """Load tool discovery categories required for compact mode.
+
+        ``just_loaded`` says that this server's own filters produced what is
+        loaded now, so that loading a category again could only repeat it.
+        """
         if not self.compact_mode:
             return
         for category in ("tool_finder", "compact_mode"):
+            if just_loaded and self._category_is_in_place(category):
+                continue
             try:
                 # ADDED to the selection above, not loaded instead of it.
                 self._load_tools_with_filters(
@@ -869,6 +875,18 @@ class SMCP(FastMCP):
                 )
             except Exception as e:
                 self.logger.debug(f"Could not load category {category}: {e}")
+
+    def _category_is_in_place(self, category: str) -> bool:
+        """Whether loading ``category`` once more would leave everything as it is."""
+        tu = self.tooluniverse
+        if any(tool.get("type") == "MCPAutoLoaderTool" for tool in tu.all_tools):
+            return False  # every load asks the remote servers again
+        tools = tu.tool_category_dicts.get(category)
+        # A tool of the same name from another category or file gives way to this
+        # category's own when it is loaded after that one.
+        return bool(tools) and all(
+            tu.all_tool_dict.get(tool["name"], tool) is tool for tool in tools
+        )
 
     def _load_by_categories(self):
         """Load tools for the requested categories with validation and fallback."""
@@ -892,7 +910,7 @@ class SMCP(FastMCP):
             else:
                 self._load_tools_with_filters(tool_type=self.tool_categories)
 
-            self._ensure_compact_mode_categories()
+            self._ensure_compact_mode_categories(just_loaded=True)
 
         except Exception as e:
             self.logger.error(f"Error loading specified categories: {e}")
@@ -1269,7 +1287,7 @@ class SMCP(FastMCP):
         ):
             # Load all tools by default (unless Profile already handled it)
             self._load_tools_with_filters()
-            self._ensure_compact_mode_categories()
+            self._ensure_compact_mode_categories(just_loaded=True)
             if self.compact_mode:
                 self.logger.info(
                     f"Compact mode: Loaded {len(self.tooluniverse.all_tools)} tools in background"
