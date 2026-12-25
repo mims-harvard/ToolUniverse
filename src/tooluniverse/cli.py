@@ -1546,7 +1546,7 @@ def cmd_report(args: argparse.Namespace) -> None:
         tu = _get_tu()
         known = False
         if tool_name:
-            tu.load_tools(include_tools=[tool_name])
+            tu.load_tools(include_tools=[tool_name], _only_files_naming_tools=True)
             known = tool_name in (tu.all_tool_dict or {})
         # Only borrow the tool's own example when the call is about to be made.
         # Filling it in under --no-run would put a call into the report that
@@ -1570,7 +1570,10 @@ def cmd_report(args: argparse.Namespace) -> None:
         if known and failure is None and not args.no_run:
             failure = tu.run({"name": tool_name, "arguments": arguments})
 
-        tu.load_tools(include_tools=["ToolUniverse_report_problem"])
+        tu.load_tools(
+            include_tools=["ToolUniverse_report_problem"],
+            _only_files_naming_tools=True,
+        )
         result = tu.run(
             {
                 "name": "ToolUniverse_report_problem",
