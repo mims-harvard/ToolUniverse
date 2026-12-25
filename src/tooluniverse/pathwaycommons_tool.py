@@ -325,8 +325,17 @@ class PathwayCommonsTool(BaseTool):
         # its own so db and id can never be mismatched.
         xref_uris = self._traverse(uri, "Pathway/xref")
 
-        if name == [] and not any(
-            (sub_pathways, participants, processes, data_source, xref_uris)
+        # None is a failed request, which says nothing about the URI.
+        if all(
+            values == []
+            for values in (
+                name,
+                sub_pathways,
+                participants,
+                processes,
+                data_source,
+                xref_uris,
+            )
         ):
             return {
                 "status": "error",

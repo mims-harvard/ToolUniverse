@@ -240,6 +240,19 @@ class Re3DataTool(BaseTool):
                 }
 
             repos = _parse_repo_list(resp.text)
+            if not repos:
+                # re3data answers a filter value it does not know with an empty
+                # list; such a value matches nothing without the query either.
+                for key in ("subjects[]", "countries[]"):
+                    if key in params and not self._filter_is_known(key, params[key]):
+                        return {
+                            "status": "error",
+                            "error": (
+                                f"re3data holds no repository at all under "
+                                f"'{params[key]}', so check that name or code. It is "
+                                f"not known whether '{query}' has matches."
+                            ),
+                        }
 
             return {
                 "status": "success",
@@ -253,6 +266,18 @@ class Re3DataTool(BaseTool):
             }
         except Exception as e:
             return {"status": "error", "error": f"re3data API error: {str(e)}"}
+
+    def _filter_is_known(self, key: str, value: str) -> bool:
+        """Whether any repository has this filter value; True if not answered."""
+        resp = request_with_retry(
+            self.session,
+            "GET",
+            f"{self.BASE_URL}/repositories",
+            params={"query": "", key: value},
+            timeout=self.timeout,
+            max_attempts=3,
+        )
+        return resp.status_code != 200 or bool(_parse_repo_list(resp.text))
 
     def _get_repository(self, args: Dict[str, Any]) -> Dict[str, Any]:
         repo_id = args.get("repository_id")

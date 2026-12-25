@@ -101,6 +101,14 @@ def test_pathway_commons_unknown_uri_is_an_error():
     assert "no pathway" in result["error"]
 
 
+def test_pathway_commons_failed_requests_do_not_make_a_uri_unknown():
+    tool = PathwayCommonsTool({"name": "p", "fields": {"operation": "get_pathway"}})
+    # The name is absent, and every other request fails.
+    tool._traverse = lambda _uri, path: [] if path.endswith("displayName") else None
+    result = tool.run({"uri": "http://foo/bar"})
+    assert "no pathway" not in str(result.get("error"))
+
+
 def _re3data(body, **arguments):
     calls = []
 
@@ -133,6 +141,17 @@ def test_re3data_refuses_a_filter_it_cannot_apply(filters):
     result, calls = _re3data(LIST, **filters)
     assert result["status"] == "error"
     assert not calls
+
+
+@pytest.mark.parametrize("known", [True, False])
+def test_re3data_unknown_code_is_told_from_no_match(known):
+    def send(_session, _method, _url, params=None, **_kwargs):
+        return _reply(LIST if known and not params["query"] else "<list></list>")
+
+    with patch("tooluniverse.re3data_tool.request_with_retry", send):
+        tool = Re3DataTool({"name": "re3data_search_repositories"})
+        result = tool.run({"query": "genomics", "countries": "ZZZ"})
+    assert result["status"] == ("success" if known else "error")
 
 
 def test_re3data_web_page_is_not_an_empty_registry():
