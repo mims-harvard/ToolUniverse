@@ -172,7 +172,7 @@ class SGDTool(BaseTool):
                 url, headers={"Accept": "application/json"}, timeout=self.timeout
             )
             response.raise_for_status()
-            return response.text
+            return json.dumps(response.json())
 
         return json.loads(cached_text(url, None, fetch))
 

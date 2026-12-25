@@ -114,11 +114,14 @@ def test_no_gene_ontology_tool_declares_a_parameter_its_endpoint_cannot_use():
     that violated it.
     """
     inert = []
+    source = (DATA_DIR.parent / "gene_ontology_tool.py").read_text()
     for config in json.loads((DATA_DIR / "gene_ontology_tools.json").read_text()):
         endpoint = config["fields"]["endpoint"]
         if "?" not in endpoint:
             continue  # Biolink template path does forward params
         for name in config["parameter"]["properties"]:
+            if f'arguments.get("{name}")' in source:
+                continue  # applied to the answer, not sent
             if f"{{{name}}}" not in endpoint:
                 inert.append(f"{config['name']}.{name}")
 

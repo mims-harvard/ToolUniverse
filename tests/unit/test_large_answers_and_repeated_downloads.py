@@ -171,6 +171,20 @@ def test_a_chip_atlas_table_that_does_not_exist_is_named():
         assert out["status"] == "error" and "NOPE" in out["error"], out
 
 
+def test_a_web_page_is_not_an_empty_table():
+    page = _Response("<!DOCTYPE html><html>Down for maintenance</html>")
+    ctx, _ = _served(chipatlas_tool, page)
+    with ctx:
+        out = chipatlas_tool.ChIPAtlasTool({"name": "x", "parameter": {}}).run(
+            {"operation": "search_datasets", "antigen": "CTCF", "genome": "hg38"}
+        )
+    assert out["status"] == "error" and "web page" in str(out)
+    ctx, _ = _served(kegg_ext_tool, page)
+    with ctx:
+        out = kegg_ext_tool.KEGGExtTool({"fields": {"endpoint": "list_brite"}}).run({})
+    assert out["status"] == "error" and "web page" in str(out)
+
+
 def test_sgd_regulation_is_downloaded_once():
     tool = sgd_tool.SGDTool(_config("sgd_tools.json", "SGD_get_regulation"))
     rows = [{"locus1": {"display_name": f"R{i}" * 20}} for i in range(12_000)]

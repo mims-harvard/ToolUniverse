@@ -22,7 +22,14 @@ def _table(url: str) -> str:
 
     def fetch() -> str:
         response = requests.get(url, timeout=30)
+        if response.status_code == 404:
+            raise requests.exceptions.HTTPError("HTTP 404", response=response)
         response.raise_for_status()
+        if response.text.lstrip()[:1] == "<":
+            raise ValueError(
+                f"ChIP-Atlas sent a web page instead of the table {url}, so this "
+                "says nothing about the query. Try again later."
+            )
         return response.text
 
     return cached_text(url, None, fetch)
