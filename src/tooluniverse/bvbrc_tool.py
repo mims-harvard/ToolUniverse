@@ -47,6 +47,11 @@ def _eq(field: str, value: Any) -> str:
         # accepts for "STRESS RESPONSE, DEFENSE, VIRULENCE" is its first word
         # with a wildcard. Callers are told, in filter_note.
         head = text.replace(",", " ").split()[0]
+        if head.isupper():
+            # A wildcard match is case-sensitive, and BV-BRC writes these
+            # categories in title case ("Stress Response, Defense,
+            # Virulence"), while the tool's own option list shouted them.
+            head = head.capitalize()
         return f"eq({field},{quote(head, safe='')}*)"
     if _PLAIN_VALUE.match(text):
         # Quoting is not free: eq(taxon_id,"1773") matches nothing, so a value
@@ -689,9 +694,7 @@ class BVBRCTool(BaseTool):
         if gene:
             conditions.append(_eq("gene", gene))
         if prop:
-            # BV-BRC RQL requires wildcard for multi-word values in and() queries
-            prop_val = prop.replace(" ", "*") if " " in prop else prop
-            conditions.append(_eq("property", prop_val))
+            conditions.append(_eq("property", prop))
         if source:
             conditions.append(_eq("source", source))
         if taxon_id:
@@ -1005,9 +1008,7 @@ class BVBRCTool(BaseTool):
         if taxon_id:
             conditions.append(_eq("taxon_id", taxon_id))
         if superclass:
-            # BV-BRC RQL requires wildcard for multi-word values in and() queries
-            sc_val = superclass.replace(" ", "*") if " " in superclass else superclass
-            conditions.append(_eq("superclass", sc_val))
+            conditions.append(_eq("superclass", superclass))
         if subsystem_name:
             conditions.append(f"keyword({subsystem_name})")
         if role_name:

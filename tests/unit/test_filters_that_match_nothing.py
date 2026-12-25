@@ -81,7 +81,7 @@ def test_a_superclass_with_a_comma_says_what_was_matched():
     url, result = _bvbrc(
         "subsystem", taxon_id="83332", superclass="STRESS RESPONSE, DEFENSE, VIRULENCE"
     )
-    assert "eq(superclass,STRESS*)" in url
+    assert "eq(superclass,Stress*)" in url
     assert "cannot match" in result["metadata"]["filter_note"]
 
 
