@@ -25,6 +25,7 @@ Constants:
     tool_type_mappings: Mapping of tool type strings to their implementation classes
 """
 
+import asyncio
 import contextlib
 import copy
 import inspect
@@ -54,6 +55,7 @@ from .exceptions import (
     ToolServerError,
 )
 from .base_tool import resolve_configured_operation
+from .identifier_advice import with_identifier_advice
 from .tool_registry import (
     auto_discover_tools,
     get_tool_registry,
@@ -3914,6 +3916,10 @@ class ToolUniverse:
                 classified_error = self._classify_exception(e, function_name, arguments)
                 return self._create_dual_format_error(classified_error)
 
+            result = with_identifier_advice(
+                self.all_tool_dict.get(function_name), tool_arguments, result
+            )
+
             # Apply output hooks if enabled
             if self.hook_manager:
                 context = {
@@ -4159,6 +4165,13 @@ class ToolUniverse:
             # Classify and return structured error
             classified_error = self._classify_exception(e, function_name, arguments)
             return self._create_dual_format_error(classified_error)
+
+        result = await asyncio.to_thread(
+            with_identifier_advice,
+            self.all_tool_dict.get(function_name),
+            tool_arguments,
+            result,
+        )
 
         # Apply output hooks if enabled
         if self.hook_manager:
