@@ -733,6 +733,20 @@ class ListToolsTool(BaseTool):
             }
 
 
+def _without_server_details(tool):
+    """Copy a tool definition without what a caller cannot use.
+
+    ``source_file`` is the absolute path of a file on this server and can hold a user's name.
+    ``original_name`` is kept where it says something: for the tools with a shortened name.
+    """
+    return {
+        key: value
+        for key, value in tool.items()
+        if key != "source_file"
+        and not (key == "original_name" and value == tool.get("name"))
+    }
+
+
 @register_tool("GetToolInfo")
 class GetToolInfoTool(BaseTool):
     """Get tool information with configurable detail level. Supports single or batch tool queries."""
@@ -894,7 +908,7 @@ class GetToolInfoTool(BaseTool):
                             "status": "error",
                             "error": error,
                         }
-                    return tool_config
+                    return _without_server_details(tool_config)
                 else:
                     # Batch: use get_tool_specification_by_names
                     tools_definitions = (
@@ -912,7 +926,9 @@ class GetToolInfoTool(BaseTool):
                     ]
 
                     # Combine found and missing tools
-                    all_tools = tools_definitions + missing_tools
+                    all_tools = [
+                        _without_server_details(tool) for tool in tools_definitions
+                    ] + missing_tools
 
                     return {
                         "total_requested": len(tool_names),
