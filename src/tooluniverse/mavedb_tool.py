@@ -285,6 +285,7 @@ class MaveDBTool(BaseTool):
             if not page or offset + len(score_sets) >= total:
                 break
         next_offset = offset + len(score_sets)
+        score_sets = score_sets[:limit]
         results = []
         for ss in score_sets:
             target_genes = [
