@@ -245,7 +245,7 @@ class ToolNamespace:
 
         # Attempt a targeted on-demand load for this tool name
         try:
-            self.engine.load_tools(include_tools=[name])
+            self.engine.load_tools(include_tools=[name], _only_files_naming_tools=True)
         except Exception:
             # Ignore load errors here; we'll surface a clearer error below if still missing
             pass
@@ -633,7 +633,8 @@ class ToolUniverse:
         # Initialize any necessary attributes here FIRST
         self.all_tools: List[Dict[str, Any]] = []
         self.all_tool_dict: Dict[str, Dict[str, Any]] = {}
-        self.tool_category_dicts: Dict[str, List[Dict[str, Any]]] = {}
+        self._category_read_lock = threading.Lock()
+        self.tool_category_dicts = {}
         # Maps tool name → missing required API key names (for better "not found" errors)
         self._excluded_api_key_tools: Dict[str, List[str]] = {}
         # Keep the corresponding configurations for discovery-only consumers such as
@@ -1259,6 +1260,7 @@ class ToolUniverse:
         quiet=True,
         clear_existing=None,
         _apply_profile_defaults=True,
+        _only_files_naming_tools=False,
     ):
         """
         Load tools into the instance, with optional filtering.
@@ -1469,63 +1471,52 @@ class ToolUniverse:
             else None
         )
 
+        # A caller that wants a few tools by name need not have every file parsed.
+        unread = set()
+        if _only_files_naming_tools and include_tools_set and categories is None:
+            unread = {
+                each
+                for each in categories_to_load
+                if not self._file_may_hold(all_tool_files[each], include_tools_set)
+            }
+        read = {
+            each: self._read_category(each, all_tool_files[each])
+            for each in categories_to_load
+            if each in all_tool_files and each not in unread
+        }
+        if unread:
+            names_read = {
+                tool.get("name")
+                for tools in read.values()
+                for tool in tools or []
+                if isinstance(tool, dict)
+            }
+            if not include_tools_set <= names_read:
+                # Not a packaged tool, or its file spells the name with escapes.
+                for each in categories_to_load:
+                    if each in unread:
+                        read[each] = self._read_category(each, all_tool_files[each])
+                unread = set()
+
         # Load tools from specified categories
         for each in categories_to_load:
-            if each in all_tool_files:
-                try:
-                    loaded_data = read_json_list(all_tool_files[each])
-
-                    # Handle different data formats
-                    if isinstance(loaded_data, dict):
-                        # A single tool config dict — wrap in a list.
-                        # (list(loaded_data.values()) would produce string "tools".)
-                        loaded_tool_list = [loaded_data]
-                        self.logger.debug(f"Single-dict JSON wrapped into list: 1 tool")
-                    elif isinstance(loaded_data, list):
-                        loaded_tool_list = loaded_data
-                    else:
-                        self.logger.warning(
-                            f"Unexpected data format from {all_tool_files[each]}: {type(loaded_data)}"
-                        )
-                        continue
-
-                    # Add MCP annotations to each tool config
-                    from .tool_defaults import add_annotations_to_tool_config
-
-                    for tool in loaded_tool_list:
-                        if isinstance(tool, dict):
-                            # Normalize 'tool_name' → 'name' for user-written configs
-                            if "name" not in tool and "tool_name" in tool:
-                                tool["name"] = tool.pop("tool_name")
-                            # Set source_file and category for proper annotation derivation
-                            if "source_file" not in tool:
-                                tool["source_file"] = all_tool_files[each]
-                            if "category" not in tool:
-                                tool["category"] = each
-                            add_annotations_to_tool_config(tool)
-
-                    self.all_tools += loaded_tool_list
-                    self.tool_category_dicts[each] = loaded_tool_list
-                    self.logger.debug(
-                        f"Loaded {len(loaded_tool_list)} tools from category '{each}'"
-                    )
-                except Exception as e:
-                    # Optional tool files (FileNotFoundError) should not be treated as errors
-                    error_msg = str(e)
-                    if "No such file or directory" in error_msg or isinstance(
-                        e, FileNotFoundError
-                    ):
-                        self.logger.debug(
-                            f"Optional tool category '{each}' not found: {all_tool_files.get(each)}"
-                        )
-                    else:
-                        # Real errors (parsing, permissions, etc.) should still be logged
-                        self.logger.error(
-                            f"Error loading tools from category '{each}': {e}"
-                        )
-            else:
+            if each in unread:
+                # A list already read from the file stays; anything else, such as
+                # the bare names register_custom_tool adds, waits for the file.
+                known = self._tool_category_dicts.get(each)
+                if known is None or not all(isinstance(t, dict) for t in known):
+                    self._tool_category_dicts[each] = []
+                    self._unread_categories[each] = all_tool_files[each]
+            elif each not in all_tool_files:
                 self.logger.warning(
                     f"Tool category '{each}' not found in available tool files"
+                )
+            elif read[each] is not None:
+                self.all_tools += read[each]
+                self._unread_categories.pop(each, None)
+                self._tool_category_dicts[each] = read[each]
+                self.logger.debug(
+                    f"Loaded {len(read[each])} tools from category '{each}'"
                 )
 
         # Import user Python tools so their @register_tool decorators run,
@@ -1571,6 +1562,92 @@ class ToolUniverse:
         # Process MCP Auto Loader tools
         self.logger.debug("Checking for MCP Auto Loader tools...")
         self._process_mcp_auto_loaders()
+
+    @property
+    def tool_category_dicts(self) -> Dict[str, List[Dict[str, Any]]]:
+        """Tools by category, as their files define them.
+
+        Loading a tool by name leaves most files unread; the first look at this
+        table reads them.
+        """
+        if getattr(self, "_unread_categories", None):
+            with self._category_read_lock:
+                for each, file_path in list(self._unread_categories.items()):
+                    tools = self._read_category(each, file_path)
+                    if tools is None:
+                        self._tool_category_dicts.pop(each, None)
+                    else:
+                        self._tool_category_dicts[each] = tools
+                    self._unread_categories.pop(each, None)
+        return self._tool_category_dicts
+
+    @tool_category_dicts.setter
+    def tool_category_dicts(self, value):
+        self._tool_category_dicts = value
+        # Maps category → its file, for the categories a named load did not read.
+        self._unread_categories: Dict[str, str] = {}
+
+    def _file_may_hold(self, file_path, tool_names) -> bool:
+        """Whether a tool file mentions one of these names, or a disabled tool.
+
+        Disabled-by-default tools are recorded on every load, so that asking for
+        one is answered with how to enable it.
+        """
+        try:
+            with open(file_path, "rb") as f:
+                content = f.read()
+        except OSError:
+            return True  # let the reader report it
+        return b'"load_by_default"' in content or any(
+            json.dumps(name).encode() in content for name in tool_names
+        )
+
+    def _read_category(self, each, file_path):
+        """Read one category's tool configs, or None if the file has none to give."""
+        try:
+            loaded_data = read_json_list(file_path)
+
+            # Handle different data formats
+            if isinstance(loaded_data, dict):
+                # A single tool config dict — wrap in a list.
+                # (list(loaded_data.values()) would produce string "tools".)
+                loaded_tool_list = [loaded_data]
+                self.logger.debug("Single-dict JSON wrapped into list: 1 tool")
+            elif isinstance(loaded_data, list):
+                loaded_tool_list = loaded_data
+            else:
+                self.logger.warning(
+                    f"Unexpected data format from {file_path}: {type(loaded_data)}"
+                )
+                return None
+
+            # Add MCP annotations to each tool config
+            from .tool_defaults import add_annotations_to_tool_config
+
+            for tool in loaded_tool_list:
+                if isinstance(tool, dict):
+                    # Normalize 'tool_name' → 'name' for user-written configs
+                    if "name" not in tool and "tool_name" in tool:
+                        tool["name"] = tool.pop("tool_name")
+                    # Set source_file and category for proper annotation derivation
+                    if "source_file" not in tool:
+                        tool["source_file"] = file_path
+                    if "category" not in tool:
+                        tool["category"] = each
+                    add_annotations_to_tool_config(tool)
+            return loaded_tool_list
+        except Exception as e:
+            # Optional tool files (FileNotFoundError) should not be treated as errors
+            if "No such file or directory" in str(e) or isinstance(
+                e, FileNotFoundError
+            ):
+                self.logger.debug(
+                    f"Optional tool category '{each}' not found: {file_path}"
+                )
+            else:
+                # Real errors (parsing, permissions, etc.) should still be logged
+                self.logger.error(f"Error loading tools from category '{each}': {e}")
+            return None
 
     def _load_connected_remote_tools(self):
         """Load tools selected with ``tu connect`` without contacting a registry."""
