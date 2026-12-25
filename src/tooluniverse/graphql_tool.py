@@ -87,7 +87,25 @@ def remove_none_and_empty_values(json_obj):
         return json_obj
 
 
-def execute_query(endpoint_url, query, variables=None):
+def _fields_without_data(data):
+    """Paths of the entity's own fields that came back null or empty.
+
+    Read before remove_none_and_empty_values() takes them out. Only the fields
+    of each top-level entity: they are what the caller asked about.
+    """
+    if not isinstance(data, dict):
+        return []
+    return [
+        f"{entity}.{field}"
+        for entity, fields in data.items()
+        if isinstance(fields, dict)
+        for field, value in fields.items()
+        if value is None or value == []
+    ]
+
+
+def execute_query(endpoint_url, query, variables=None, without_data=None):
+    """Run a query; ``without_data``, if given, collects the empty fields' paths."""
     response = requests.post(
         endpoint_url, json={"query": query, "variables": variables}, timeout=30
     )
@@ -96,6 +114,8 @@ def execute_query(endpoint_url, query, variables=None):
             print(f"HTTP {response.status_code} from API: {response.text[:200]}")
             return None
         result = response.json()
+        if without_data is not None and isinstance(result, dict):
+            without_data.extend(_fields_without_data(result.get("data")))
         result = remove_none_and_empty_values(result)
         # Check if the response contains errors
         if "errors" in result:
@@ -155,8 +175,12 @@ class GraphQLTool(BaseTool):
             # larger default, capping results far below what the query allows.
             size_default = self.parameters["size"].get("default", self.default_size)
             arguments["size"] = size_default
+        without_data = []
         result = execute_query(
-            endpoint_url=self.endpoint_url, query=self.query_schema, variables=arguments
+            endpoint_url=self.endpoint_url,
+            query=self.query_schema,
+            variables=arguments,
+            without_data=without_data,
         )
         if result is None:
             return {"status": "error", "error": "No data returned from API"}
@@ -169,6 +193,17 @@ class GraphQLTool(BaseTool):
         if not data:
             return {"status": "error", "error": self._empty_result_error(arguments)}
         result = {"status": "success", "data": data}
+        # The stripping above also removes a field that has nothing recorded, and
+        # an answer without the one field the tool is for (PCSK9's safety
+        # liabilities) reads as a broken tool, not as "none known".
+        if without_data and "hits" not in self.query_schema:
+            result["metadata"] = {
+                "fields_without_data": without_data,
+                "fields_without_data_note": (
+                    "The source was asked for these fields and has nothing "
+                    "recorded in them for this entry, so they are left out of data."
+                ),
+            }
         # Fix Round 17: for a search(...)-shaped query, the same stripping
         # collapses a genuine 0-hit result down to an opaque empty container
         # ({"search": {}}) once its "hits": [] list is removed -- indistinguishable
@@ -294,6 +329,14 @@ def _ot_resolve_id(endpoint_url: str, query_string: str, entity: str) -> str | N
     return None
 
 
+# What each identifier parameter looks like, and the kind of entity Open Targets'
+# own search resolves a name to.
+_OT_NAMED_IDS = {
+    "chemblId": (re.compile(r"CHEMBL\d+", re.IGNORECASE), "drug"),
+    "ensemblId": (re.compile(r"ENS[A-Z]*G\d+(\.\d+)?", re.IGNORECASE), "target"),
+}
+
+
 def _ot_entity_not_found_message(arguments):
     """Build a helpful error when an OpenTargets ID does not resolve.
 
@@ -328,6 +371,13 @@ def _ot_entity_not_found_message(arguments):
             "the hyphen form gnomAD emits ('19-44908684-T-C') is auto-converted, "
             "so a remaining failure means the variant is genuinely absent from "
             "OpenTargets. rsIDs are not accepted here."
+        )
+    chembl_id = arguments.get("chemblId")
+    if chembl_id is not None:
+        return (
+            f"OpenTargets returned no drug for '{chembl_id}'. Pass the drug's "
+            "ChEMBL ID (e.g. CHEMBL941 for imatinib); look it up by name with "
+            "OpenTargets_get_drug_chembId_by_generic_name."
         )
     return (
         "OpenTargets returned no entity for the provided identifier(s). Verify "
@@ -419,6 +469,17 @@ class OpentargetTool(GraphQLTool):
         if isinstance(_ens, str):
             arguments["ensemblId"] = re.sub(r"^(ENSG\d+)\.\d+$", r"\1", _ens)
 
+        # A name in an identifier parameter ("imatinib", "PCSK9") can only mean
+        # the entity of that name; look it up rather than answer "no entity".
+        resolved_names = []
+        for _key, (_form, _entity) in _OT_NAMED_IDS.items():
+            _name = arguments.get(_key)
+            if isinstance(_name, str) and _name and not _form.fullmatch(_name.strip()):
+                _found = _ot_resolve_id(self.endpoint_url, _name.strip(), _entity)
+                if _found:
+                    arguments[_key] = _found
+                    resolved_names.append(f"{_key} '{_name}' -> {_found}")
+
         # Normalize common aliases before resolution
         if "ensemblId" not in arguments and "gene_symbol" not in arguments:
             for alias in ("target", "gene", "gene_name"):
@@ -506,6 +567,11 @@ class OpentargetTool(GraphQLTool):
             arguments["index"] = int(_index)
 
         result = super().run(arguments)
+
+        if resolved_names and result.get("status") == "success":
+            result.setdefault("metadata", {})["name_lookup_note"] = (
+                "Looked up by name in Open Targets: " + "; ".join(resolved_names)
+            )
 
         if renamed_datasources and result.get("status") == "success":
             result.setdefault("metadata", {})["datasource_rename_note"] = (
