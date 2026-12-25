@@ -11,6 +11,8 @@ from ._shared_client import get_shared_client
 def HGNC_search_genes(
     query: str,
     search_field: Optional[str] = None,
+    limit: Optional[int] = 100,
+    offset: Optional[int] = 0,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -25,6 +27,10 @@ def HGNC_search_genes(
         Search query - gene symbol, partial name, or keyword. Supports wildcards (*)....
     search_field : str
         Field to search in. Options: 'symbol', 'name', 'alias_symbol', 'prev_symbol',...
+    limit : int
+        Maximum gene records per page (default 100). HGNC itself returns every match,...
+    offset : int
+        Zero-based record offset; continue with metadata.next_offset while metadata.h...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -41,7 +47,12 @@ def HGNC_search_genes(
     # Strip None values so optional parameters don't trigger schema validation errors
     _args = {
         k: v
-        for k, v in {"query": query, "search_field": search_field}.items()
+        for k, v in {
+            "query": query,
+            "search_field": search_field,
+            "limit": limit,
+            "offset": offset,
+        }.items()
         if v is not None
     }
     return get_shared_client().run_one_function(

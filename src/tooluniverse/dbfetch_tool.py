@@ -5,12 +5,31 @@ This tool provides access to Dbfetch service for retrieving database entries
 from multiple databases (UniProt, PDB, etc.) in various formats.
 """
 
+import time
 import requests
 import xml.etree.ElementTree as ET
 from typing import Any, Dict, List
 from .base_tool import BaseTool
 from .tool_registry import register_tool
 from .utils import hoist_error
+
+# Dbfetch's metadata document is one 16 kB file describing every database it
+# serves, and it is slow: 26 s on a good measure and over the 120 s read
+# timeout on a bad one. It changes about as often as EBI adds a database, so
+# both tools that read it share one parsed copy for an hour instead of
+# fetching it again per call.
+_DATABASE_INFO_TTL = 3600.0
+_database_info_cache: Dict[str, Any] = {"fetched_at": 0.0, "databases": None}
+
+
+def _cached_database_info():
+    """The parsed document if a fresh copy is held, else None."""
+    if _database_info_cache["databases"] is None:
+        return None
+    if time.monotonic() - _database_info_cache["fetched_at"] > _DATABASE_INFO_TTL:
+        return None
+    return _database_info_cache["databases"]
+
 
 # Namespace on the Dbfetch metadata document served at
 # https://www.ebi.ac.uk/Tools/dbfetch/dbfetch/dbfetch.databases
@@ -73,15 +92,24 @@ class DbfetchRESTTool(BaseTool):
         self.base_url = "https://www.ebi.ac.uk/Tools/dbfetch/dbfetch"
         self.session = requests.Session()
         self.session.headers.update({"Accept": "*/*", "User-Agent": "ToolUniverse/1.0"})
-        self.timeout = 30
+        self.timeout = tool_config.get("timeout", 60)
+        self._served_from_cache = False
 
     def _fetch_database_info(self) -> List[Dict[str, Any]]:
-        """Fetch and parse the live Dbfetch database metadata document."""
+        """The Dbfetch database metadata document, fetched at most hourly."""
+        cached = _cached_database_info()
+        if cached is not None:
+            self._served_from_cache = True
+            return cached
         response = self.session.get(
             self.base_url + "/dbfetch.databases", timeout=self.timeout
         )
         response.raise_for_status()
-        return _parse_databases(response.text)
+        databases = _parse_databases(response.text)
+        _database_info_cache["databases"] = databases
+        _database_info_cache["fetched_at"] = time.monotonic()
+        self._served_from_cache = False
+        return databases
 
     def _build_params(self, args: Dict[str, Any]) -> Dict[str, Any]:
         """Build query parameters for Dbfetch API"""
@@ -127,6 +155,11 @@ class DbfetchRESTTool(BaseTool):
                     "status": "success",
                     "count": len(databases),
                     "databases": databases,
+                    "metadata": {
+                        "source": "Dbfetch databaseInfoList (www.ebi.ac.uk)",
+                        "served_from_cache": self._served_from_cache,
+                        "cache_seconds": _DATABASE_INFO_TTL,
+                    },
                 }
 
             # List the formats a specific database actually accepts, read from
@@ -157,6 +190,11 @@ class DbfetchRESTTool(BaseTool):
                     "default_format": match.get("default_format", ""),
                     "formats": match.get("formats", []),
                     "count": len(match.get("formats", [])),
+                    "metadata": {
+                        "source": "Dbfetch databaseInfoList (www.ebi.ac.uk)",
+                        "served_from_cache": self._served_from_cache,
+                        "cache_seconds": _DATABASE_INFO_TTL,
+                    },
                 }
 
             response = self.session.get(
@@ -176,6 +214,12 @@ class DbfetchRESTTool(BaseTool):
                 "data": data,
             }
 
+        except requests.exceptions.Timeout:
+            return hoist_error(
+                f"Dbfetch did not answer within {self.timeout}s. Its database "
+                "metadata document is often slow; retry, and a successful call "
+                "is reused for an hour."
+            )
         except requests.exceptions.RequestException as e:
             return hoist_error(f"Dbfetch API error: {str(e)}")
         except Exception as e:

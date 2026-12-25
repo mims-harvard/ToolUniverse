@@ -74,7 +74,7 @@ def test_partial_upstream_response_is_an_error(response):
     assert "partial result set" in result["error"]
 
 
-def test_search_returns_full_unpaginated_count_and_encodes_path():
+def test_search_reports_the_full_count_and_encodes_path():
     docs = [{"symbol": "BRCA1"}, {"symbol": "BRCA2"}]
     with patch(
         "tooluniverse.hgnc_tool.requests.get", return_value=_response(docs)
@@ -86,7 +86,7 @@ def test_search_returns_full_unpaginated_count_and_encodes_path():
     assert result["metadata"]["total_results"] == 2
     assert result["metadata"]["returned"] == 2
     assert result["metadata"]["result_set_complete"] is True
-    assert result["metadata"]["pagination_supported"] is False
+    assert result["metadata"]["has_more"] is False
 
 
 @pytest.mark.parametrize(

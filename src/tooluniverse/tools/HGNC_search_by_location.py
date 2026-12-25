@@ -1,7 +1,7 @@
 """
 HGNC_search_by_location
 
-Search HGNC for every gene mapped to a cytogenetic band. The upstream endpoint is unpaginated; th...
+Search HGNC for every gene mapped to a cytogenetic band. All genes in the band are returned unles...
 """
 
 from typing import Any, Optional, Callable
@@ -10,18 +10,24 @@ from ._shared_client import get_shared_client
 
 def HGNC_search_by_location(
     location: str,
+    limit: Optional[int] = 5000,
+    offset: Optional[int] = 0,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
 ) -> list[Any] | dict[str, Any]:
     """
-    Search HGNC for every gene mapped to a cytogenetic band. The upstream endpoint is unpaginated; th...
+    Search HGNC for every gene mapped to a cytogenetic band. All genes in the band are returned unles...
 
     Parameters
     ----------
     location : str
         Cytogenetic band location. Examples: '17p13.1' (TP53 region), '17q21.31' (BRC...
+    limit : int
+        Maximum gene records per page. The default returns the whole band.
+    offset : int
+        Zero-based record offset; continue with metadata.next_offset while metadata.h...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -36,7 +42,11 @@ def HGNC_search_by_location(
     # Handle mutable defaults to avoid B006 linting error
 
     # Strip None values so optional parameters don't trigger schema validation errors
-    _args = {k: v for k, v in {"location": location}.items() if v is not None}
+    _args = {
+        k: v
+        for k, v in {"location": location, "limit": limit, "offset": offset}.items()
+        if v is not None
+    }
     return get_shared_client().run_one_function(
         {
             "name": "HGNC_search_by_location",

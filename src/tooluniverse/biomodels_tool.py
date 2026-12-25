@@ -26,21 +26,82 @@ class BioModelsRESTTool(BaseRESTTool):
         """Build params while respecting BioModels' minimum upstream page size of 10."""
         params = super()._build_params(args)
         if self.tool_config.get("fields", {}).get("pagination") == "biomodels_offset":
-            size_key = "size" if "parameterSearch" in self.tool_config["fields"]["endpoint"] else "numResults"
+            size_key = (
+                "size"
+                if "parameterSearch" in self.tool_config["fields"]["endpoint"]
+                else "numResults"
+            )
             if isinstance(params.get(size_key), int) and params[size_key] < 10:
                 params[size_key] = 10
         return params
 
+    def _download_metadata(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
+        """Describe a model download without fetching its bytes.
+
+        This tool returns a URL and the file's metadata, never the archive, but
+        it used to GET the archive to do it: MODEL1707110000 is a 38 MB COMBINE
+        file, read into memory and thrown away. A HEAD gives the same headers.
+        """
+        endpoint = self.tool_config["fields"]["endpoint"]
+        url = endpoint.format(**{k: v for k, v in arguments.items() if v is not None})
+        params = {}
+        if arguments.get("filename"):
+            params["filename"] = arguments["filename"]
+        try:
+            response = requests.head(
+                url,
+                params=params,
+                allow_redirects=True,
+                timeout=self.tool_config.get("timeout", 30),
+            )
+            response.raise_for_status()
+        except requests.exceptions.RequestException as exc:
+            return {
+                "status": "error",
+                "error": f"BioModels download lookup failed: {exc}",
+                "url": url,
+            }
+        length = response.headers.get("Content-Length")
+        return {
+            "status": "success",
+            "data": {
+                "download_url": response.url,
+                "requested_url": url,
+                "filename": response.headers.get("Content-Disposition", ""),
+                "content_type": response.headers.get("Content-Type", ""),
+                "size_bytes": int(length) if (length or "").isdigit() else None,
+            },
+            "url": url,
+            "metadata": {
+                "note": (
+                    "The file itself is not downloaded; fetch download_url to "
+                    "retrieve it."
+                )
+            },
+        }
+
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Validate recoverable offset pagination before invoking BaseRESTTool."""
+        if "download" in self.tool_config.get("fields", {}).get("endpoint", ""):
+            return self._download_metadata(arguments or {})
         if self.tool_config.get("fields", {}).get("pagination") == "biomodels_offset":
             props = self.tool_config.get("parameter", {}).get("properties", {})
             limit = arguments.get("limit", props.get("limit", {}).get("default", 10))
             offset = arguments.get("offset", props.get("offset", {}).get("default", 0))
-            if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 100:
-                return {"status": "error", "error": "limit must be an integer from 1 to 100"}
+            if (
+                isinstance(limit, bool)
+                or not isinstance(limit, int)
+                or not 1 <= limit <= 100
+            ):
+                return {
+                    "status": "error",
+                    "error": "limit must be an integer from 1 to 100",
+                }
             if isinstance(offset, bool) or not isinstance(offset, int) or offset < 0:
-                return {"status": "error", "error": "offset must be a non-negative integer"}
+                return {
+                    "status": "error",
+                    "error": "offset must be a non-negative integer",
+                }
             arguments = dict(arguments, limit=limit, offset=offset)
         return super().run(arguments)
 
@@ -66,9 +127,7 @@ class BioModelsRESTTool(BaseRESTTool):
             total_is_exact = isinstance(total, int) and not isinstance(total, bool)
             next_offset = offset + len(page)
             stalled = bool(total_is_exact and not page and offset < total)
-            has_more = bool(
-                total_is_exact and page and next_offset < total
-            )
+            has_more = bool(total_is_exact and page and next_offset < total)
             normalized = dict(data)
             normalized[records_key] = page
             return {
@@ -126,7 +185,9 @@ class BioModelsRESTTool(BaseRESTTool):
         except ValueError:
             text = response.text or ""
             content_type = response.headers.get("Content-Type", "")
-            retryable = "text/html" in content_type.lower() or text.lstrip().startswith("<")
+            retryable = "text/html" in content_type.lower() or text.lstrip().startswith(
+                "<"
+            )
             return {
                 "status": "error",
                 "error": "BioModels returned a non-JSON response",
