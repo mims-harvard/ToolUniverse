@@ -134,6 +134,15 @@ def test_a_profile_named_by_its_unit_is_found():
     assert out["data"]["profile_id"] == "cll_broad_2022_mrna_seq_tpm"
 
 
+def test_a_mirna_profile_is_not_taken_for_gene_expression():
+    """pancan_pcawg_2020 lists its miRNA profile first; it holds no genes."""
+    get, post = _expression(
+        3, [_profile("x_2020_mirna"), _profile("x_2020_mrna_seq_fpkm_capture")]
+    )
+    out = _run("get_gene_expression", {"study_id": "x_2020", "gene": "TP53"}, get, post)
+    assert out["data"]["profile_id"] == "x_2020_mrna_seq_fpkm_capture"
+
+
 PFS_ONLY = [
     ("P1", "PFS_MONTHS", "3.5"),
     ("P1", "PFS_STATUS", "1:PROGRESSION"),

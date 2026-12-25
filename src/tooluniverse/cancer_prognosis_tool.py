@@ -399,10 +399,12 @@ class CancerPrognosisTool(BaseTool):
                         p.get("description"),
                     )
         # Newer studies name the profile by its unit, e.g. *_mrna_seq_tpm.
+        # cBioPortal files miRNA under the same type; it holds no genes.
         for p in profiles:
             if (
                 p.get("molecularAlterationType") == "MRNA_EXPRESSION"
                 and p.get("datatype") == "CONTINUOUS"
+                and "_mirna" not in p.get("molecularProfileId", "").lower()
             ):
                 return (
                     p.get("molecularProfileId", ""),
