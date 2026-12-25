@@ -434,7 +434,11 @@ class HGNCTool(BaseTool):
         # HGNC's search endpoint has no server-side paging, so a broad query
         # answers with everything it matched: "tumor protein" by name is 13,735
         # records and 842 kB. The page is taken here.
-        limit = arguments.get("limit", 100)
+        # A band lookup promises every gene in the band, so it is only cut when
+        # the caller asks.
+        limit = arguments.get(
+            "limit", 5000 if self.default_search_field == "location" else 100
+        )
         offset = arguments.get("offset", 0)
         if (
             isinstance(limit, bool)

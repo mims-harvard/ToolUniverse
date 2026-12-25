@@ -578,7 +578,7 @@
   },
   {
     "name": "HGNC_search_genes",
-    "description": "Search HGNC by symbol, name, alias, previous symbol, external ID, or location. Wildcards are supported. The HGNC REST search endpoint returns its entire result set and ignores Solr-style rows/start controls (verified live: name=kinase returned 812/812); ToolUniverse therefore exposes no fake pagination and verifies len(docs)==numFound before reporting result_set_complete=true. A broad query can match thousands of genes (e.g. 'tumor protein' by name matches 13,735); metadata.total_results is HGNC's own count and the records come one page at a time, continuing with metadata.next_offset.",
+    "description": "Search HGNC by symbol, name, alias, previous symbol, external ID, or location. Wildcards are supported. HGNC returns its entire result set and ignores rows/start controls, so the tool checks that set is complete and then pages it locally: 100 records by default, continuing with metadata.next_offset while metadata.has_more is true. metadata.total_results is the full number of matches (e.g. 13,735 for 'tumor protein' in the name field).",
     "parameter": {
       "type": "object",
       "properties": {
@@ -691,7 +691,7 @@
   },
   {
     "name": "HGNC_search_by_location",
-    "description": "Search HGNC for every gene mapped to a cytogenetic band. The upstream endpoint is unpaginated; the wrapper verifies returned count against numFound before marking the result set complete. Example: 17p13.1 includes TP53. A broad query can match thousands of genes (e.g. 'tumor protein' by name matches 13,735); metadata.total_results is HGNC's own count and the records come one page at a time, continuing with metadata.next_offset.",
+    "description": "Search HGNC for every gene mapped to a cytogenetic band. All genes in the band are returned unless you set `limit`; metadata.total_results is the full count and metadata.result_set_complete says whether this answer holds all of them. Example: 17p13.1 includes TP53.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -702,10 +702,10 @@
         },
         "limit": {
           "type": "integer",
-          "default": 100,
+          "default": 5000,
           "minimum": 1,
           "maximum": 5000,
-          "description": "Maximum gene records per page (default 100). HGNC itself returns every match, so the page is taken by the tool."
+          "description": "Maximum gene records per page. The default returns the whole band."
         },
         "offset": {
           "type": "integer",

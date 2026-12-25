@@ -161,3 +161,16 @@ def test_hgnc_search_pages_a_broad_query():
         f"GENE{i}" for i in range(246, 251)
     ]
     assert later["metadata"]["has_more"] is False
+
+
+def test_a_band_lookup_still_returns_every_gene_by_default():
+    docs = [{"hgnc_id": f"HGNC:{i}", "symbol": f"GENE{i}"} for i in range(1, 251)]
+    payload = json.dumps({"response": {"numFound": 250, "start": 0, "docs": docs}})
+    tool = HGNCTool(config("hgnc_tools.json", "HGNC_search_by_location"))
+    with patch.object(hgnc_tool.requests, "get", lambda *a, **k: Reply(payload)):
+        out = tool.run({"location": "17p13.1"})
+        cut = tool.run({"location": "17p13.1", "limit": 10})
+    assert len(out["data"]) == 250
+    assert out["metadata"]["result_set_complete"] is True
+    assert len(cut["data"]) == 10
+    assert cut["metadata"]["result_set_complete"] is False
