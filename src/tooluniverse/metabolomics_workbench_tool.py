@@ -13,10 +13,18 @@ import requests
 from typing import Any, Dict, Optional
 from urllib.parse import quote
 from .base_tool import BaseTool
+from .http_utils import request_with_retry
 from .tool_registry import register_tool
 
 # Base URL for Metabolomics Workbench REST API
 MWBENCH_BASE_URL = "https://www.metabolomicsworkbench.org/rest"
+
+# Metabolomics Workbench closes the connection without a reply on some
+# requests: the shipped exact-mass example (mass 386.6535, tolerance 0.01)
+# failed with RemoteDisconnected on 2026-12-24 while the same call succeeded
+# moments later. A single attempt turned that into "Tool unavailable", so both
+# request sites below retry.
+_SESSION = requests.Session()
 
 
 def _add_leading_zero(value: str) -> str:
@@ -107,7 +115,9 @@ class MetabolomicsWorkbenchTool(BaseTool):
             url = f"{MWBENCH_BASE_URL}/{sub_path.strip('/')}"
 
         try:
-            response = requests.get(url, timeout=self.timeout)
+            response = request_with_retry(
+                _SESSION, "GET", url, timeout=self.timeout, max_attempts=3
+            )
             response.raise_for_status()
 
             # The API sometimes returns "null" as a string or an empty string with 200 OK
@@ -304,9 +314,12 @@ class MetabolomicsWorkbenchTool(BaseTool):
         a record whose every field is the literal string "-", not with an error.
         """
         try:
-            response = requests.get(
+            response = request_with_retry(
+                _SESSION,
+                "GET",
                 f"{MWBENCH_BASE_URL}/refmet/match/{quote(str(name), safe='')}/name/json",
                 timeout=self.timeout,
+                max_attempts=3,
             )
             response.raise_for_status()
             payload = response.json()

@@ -8,6 +8,7 @@ No authentication required. Endpoint: https://graphql.cryoetdataportal.czscience
 import requests
 from typing import Dict, Any
 from .base_tool import BaseTool
+from .http_utils import request_with_retry
 from .tool_registry import register_tool
 
 GRAPHQL_URL = "https://graphql.cryoetdataportal.czscience.com/graphql"
@@ -18,16 +19,30 @@ GRAPHQL_URL = "https://graphql.cryoetdataportal.czscience.com/graphql"
 _DATASETS_PER_DEPOSITION = 20
 
 
+_SESSION = requests.Session()
+
+
 def _gql(query: str, variables: dict = None) -> Dict[str, Any]:
-    """Execute a GraphQL query and return parsed JSON."""
+    """Execute a GraphQL query and return parsed JSON.
+
+    The portal's GraphQL endpoint answers HTTP 503 intermittently: 3 of 6
+    identical `{datasets(limit:1){id title}}` requests were refused on
+    2026-12-24, and the same request sent again answered 200. A single attempt
+    therefore reported half the calls to every CryoET tool as a dead service,
+    so the request is retried with backoff.
+    """
     payload = {"query": query}
     if variables:
         payload["variables"] = variables
-    resp = requests.post(
+    resp = request_with_retry(
+        _SESSION,
+        "POST",
         GRAPHQL_URL,
         json=payload,
         headers={"Content-Type": "application/json"},
         timeout=30,
+        max_attempts=4,
+        backoff_seconds=1.0,
     )
     resp.raise_for_status()
     return resp.json()
