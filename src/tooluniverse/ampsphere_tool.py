@@ -37,7 +37,9 @@ from .base_tool import BaseTool
 from .tool_registry import register_tool
 
 _BASE_URL = "https://ampsphere-api.big-data-biology.org/v1"
-_TIMEOUT = 30
+# (connect, read). A host that refuses connections -- as this one did for a
+# whole day in December 2026 -- costs 5 s rather than 30 s a call.
+_TIMEOUT = (5, 30)
 _HEADERS = {"Accept": "application/json"}
 _SOURCE = "AMPSphere (Global Microbial smORF Catalogue)"
 
