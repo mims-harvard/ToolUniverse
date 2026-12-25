@@ -19,15 +19,24 @@ class DynamicPackageDiscovery(BaseTool):
         self.session = requests.Session()
         self.session.headers.update({"User-Agent": "ToolUniverse-PackageDiscovery/1.0"})
 
-        # Initialize WebSearchTool instance
-        from .web_search_tool import WebSearchTool
+        self._web_search_tool = None
 
-        self.web_search_tool = WebSearchTool({"name": "WebSearchTool"})
+    @property
+    def web_search_tool(self):
+        """The web search tool, made when a search first needs it."""
+        if self._web_search_tool is None:
+            from .web_search_tool import WebSearchTool
+
+            self._web_search_tool = WebSearchTool({"name": "WebSearchTool"})
+        return self._web_search_tool
+
+    @web_search_tool.setter
+    def web_search_tool(self, tool):
+        self._web_search_tool = tool
 
     def _search_pypi_via_web(self, query: str) -> List[Dict[str, Any]]:
         """Search PyPI using web search tool"""
         try:
-            # Use pre-initialized WebSearchTool instance
             result = self.web_search_tool.run(
                 {
                     "query": f"{query} site:pypi.org",

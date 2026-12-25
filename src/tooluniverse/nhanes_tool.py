@@ -5,16 +5,20 @@ Provides information about NHANES (National Health and Nutrition Examination Sur
 Supports dataset discovery, search, and direct XPT download+parse for analysis.
 """
 
+from __future__ import annotations
+
 import io
 import math
 import re
-from typing import Dict, Any, Optional
+from typing import TYPE_CHECKING, Dict, Any, Optional
 
-import pandas as pd
 import requests
 
 from .base_tool import BaseTool
 from .tool_registry import register_tool
+
+if TYPE_CHECKING:
+    import pandas as pd
 
 
 @register_tool("NHANESTool")
@@ -220,7 +224,8 @@ class NHANESTool(BaseTool):
                 )
                 for var_name, var_desc, file_name, file_desc, use_constraints in rows:
                     if search_term and not any(
-                        search_term in s.lower() for s in [var_desc, var_name, file_desc]
+                        search_term in s.lower()
+                        for s in [var_desc, var_name, file_desc]
                     ):
                         continue
                     if file_name not in seen_files:
@@ -335,6 +340,9 @@ class NHANESTool(BaseTool):
         # Check for HTML error page (CDC returns 200 with HTML for missing files)
         if content[:5] == b"<!DOC" or content[:5] == b"<html":
             raise ValueError(f"File not found at {url} (CDC returned HTML error page)")
+        # Imported here: the other two NHANES tools do not need it
+        import pandas as pd
+
         df = pd.read_sas(io.BytesIO(content), format="xport")
         return df.replace(self._SAS_XPORT_ZERO_ARTIFACT, 0.0)
 
