@@ -14,6 +14,7 @@ from .base_tool import BaseTool
 from .europe_pmc_tool import _extract_text_from_html
 from .extras import install_hint
 from .lazy_markitdown import MARKITDOWN_AVAILABLE, MarkItDown
+from .ncbi_eutils_tool import wait_for_ncbi
 from .tool_registry import register_tool
 
 
@@ -443,6 +444,7 @@ class PubMedGuidelinesTool(BaseTool):
             if api_key:
                 search_params["api_key"] = api_key
 
+            wait_for_ncbi(api_key)
             search_response = self.session.get(
                 f"{self.base_url}/esearch.fcgi", params=search_params, timeout=30
             )
@@ -465,12 +467,11 @@ class PubMedGuidelinesTool(BaseTool):
                 )
 
             # Get details for PMIDs
-            time.sleep(0.5)  # Be respectful with API calls
-
             detail_params = {"db": "pubmed", "id": ",".join(pmids), "retmode": "json"}
             if api_key:
                 detail_params["api_key"] = api_key
 
+            wait_for_ncbi(api_key)
             detail_response = self.session.get(
                 f"{self.base_url}/esummary.fcgi", params=detail_params, timeout=30
             )
@@ -478,7 +479,6 @@ class PubMedGuidelinesTool(BaseTool):
             detail_data = detail_response.json()
 
             # Fetch abstracts using efetch
-            time.sleep(0.5)
             abstract_params = {
                 "db": "pubmed",
                 "id": ",".join(pmids),
@@ -488,6 +488,7 @@ class PubMedGuidelinesTool(BaseTool):
             if api_key:
                 abstract_params["api_key"] = api_key
 
+            wait_for_ncbi(api_key)
             abstract_response = self.session.get(
                 f"{self.base_url}/efetch.fcgi", params=abstract_params, timeout=30
             )
@@ -1978,6 +1979,7 @@ class CMAGuidelinesTool(BaseTool):
                 "sort": "relevance",
                 "retmode": "json",
             }
+            wait_for_ncbi()
             search_resp = requests.get(
                 self.pubmed_search_url, params=search_params, timeout=15
             )
@@ -1987,8 +1989,6 @@ class CMAGuidelinesTool(BaseTool):
             if not pmids:
                 return []
 
-            time.sleep(0.4)  # Respect PubMed rate limit (3 req/s without API key)
-
             from xml.etree import ElementTree as ET
 
             fetch_params = {
@@ -1997,6 +1997,7 @@ class CMAGuidelinesTool(BaseTool):
                 "retmode": "xml",
                 "rettype": "abstract",
             }
+            wait_for_ncbi()
             fetch_resp = requests.get(
                 self.pubmed_fetch_url, params=fetch_params, timeout=15
             )
