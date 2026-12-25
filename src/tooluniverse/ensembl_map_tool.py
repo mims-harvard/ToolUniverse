@@ -9,6 +9,8 @@ API: https://rest.ensembl.org
 No authentication required.
 """
 
+import re
+
 import requests
 from typing import Dict, Any
 from .base_tool import BaseTool
@@ -17,6 +19,17 @@ from .http_utils import upstream_reason_suffix
 
 ENSEMBL_BASE_URL = "https://rest.ensembl.org"
 ENSEMBL_HEADERS = {"User-Agent": "ToolUniverse/1.0", "Accept": "application/json"}
+
+# UCSC names of the assemblies Ensembl knows by their GRC names.
+_ASSEMBLY_NAMES = {
+    "hg18": "NCBI36",
+    "hg19": "GRCh37",
+    "hg38": "GRCh38",
+    "mm9": "NCBIM37",
+    "mm10": "GRCm38",
+    "mm39": "GRCm39",
+}
+_COORDINATE_TYPES = {"cdna": "cDNA", "cds": "CDS", "translation": "protein"}
 
 
 @register_tool("EnsemblMapTool")
@@ -81,6 +94,20 @@ class EnsemblMapTool(BaseTool):
                 "status": "error",
                 "error": "source_assembly, chromosome, start, end, and target_assembly are all required.",
             }
+        if int(start) > int(end):
+            return {
+                "status": "error",
+                "error": f"start ({start}) must not be greater than end ({end}).",
+            }
+        source_asm, target_asm = (
+            _ASSEMBLY_NAMES.get(str(a).strip().lower(), str(a).strip())
+            for a in (source_asm, target_asm)
+        )
+        chrom = str(chrom).strip()
+        if chrom.lower().startswith("chr"):
+            chrom = chrom[3:]
+        if chrom.upper() == "M":
+            chrom = "MT"
 
         url = f"{ENSEMBL_BASE_URL}/map/{species}/{source_asm}/{chrom}:{start}..{end}/{target_asm}"
         response = requests.get(
@@ -108,6 +135,17 @@ class EnsemblMapTool(BaseTool):
             "metadata": {
                 "source": "Ensembl REST API (rest.ensembl.org)",
                 "total_mappings": len(mappings),
+                **(
+                    {}
+                    if mappings
+                    else {
+                        "note": (
+                            f"{chrom}:{start}-{end} of {source_asm} has no "
+                            f"counterpart in {target_asm}, or lies beyond the "
+                            "end of the chromosome."
+                        )
+                    }
+                ),
             },
         }
 
@@ -123,13 +161,29 @@ class EnsemblMapTool(BaseTool):
                 "error": "ensembl_id, start, and end are all required.",
             }
 
-        # Determine if this is a protein (ENSP) or transcript (ENST) ID
-        if ensembl_id.startswith("ENSP"):
-            coord_type = "translation"
-        elif ensembl_id.startswith("ENST"):
-            coord_type = "cdna"
-        else:
-            coord_type = "cdna"  # Default to cDNA
+        if int(start) > int(end):
+            return {
+                "status": "error",
+                "error": f"start ({start}) must not be greater than end ({end}).",
+            }
+        # Ensembl answers a versioned ID with an HTML error page.
+        ensembl_id = re.sub(r"^(ENS\w+)\.\d+$", r"\1", str(ensembl_id).strip())
+
+        # ENSP..., and ENSMUSP... for species other than human
+        is_protein = re.match(r"^ENS[A-Z]*P\d+$", ensembl_id, re.IGNORECASE)
+        coord_type = "translation" if is_protein else "cdna"
+        requested = str(arguments.get("coordinate_type") or "").strip().lower()
+        if requested and not is_protein:
+            if requested not in ("cdna", "cds"):
+                return {
+                    "status": "error",
+                    "error": (
+                        f"coordinate_type '{requested}' does not fit the transcript "
+                        f"{ensembl_id}: use 'cdna' or 'cds', or give its protein ID "
+                        "(ENSP...) for amino acid positions."
+                    ),
+                }
+            coord_type = requested
 
         url = f"{ENSEMBL_BASE_URL}/map/{coord_type}/{ensembl_id}/{start}..{end}"
         response = requests.get(
@@ -142,6 +196,17 @@ class EnsemblMapTool(BaseTool):
         data = response.json()
 
         mappings = data.get("mappings", [])
+        # Past the end of the sequence Ensembl repeats the given numbers with
+        # gap=1; they are not genomic coordinates.
+        beyond = [m for m in mappings if m.get("gap")]
+        if beyond and len(beyond) == len(mappings):
+            return {
+                "status": "error",
+                "error": (
+                    f"{_COORDINATE_TYPES[coord_type]} position {start}-{end} lies "
+                    f"outside {ensembl_id}: it has no genomic coordinates."
+                ),
+            }
 
         return {
             "status": "success",
@@ -175,7 +240,18 @@ class EnsemblMapTool(BaseTool):
             "metadata": {
                 "source": "Ensembl REST API (rest.ensembl.org)",
                 "query_id": ensembl_id,
-                "coordinate_type": "protein" if coord_type == "translation" else "cDNA",
+                "coordinate_type": _COORDINATE_TYPES[coord_type],
                 "total_mappings": len(mappings),
+                **(
+                    {
+                        "note": (
+                            f"{len(beyond)} segment(s) with gap=1 lie outside "
+                            f"{ensembl_id}; their start and end are not genomic "
+                            "coordinates."
+                        )
+                    }
+                    if beyond
+                    else {}
+                ),
             },
         }

@@ -24,7 +24,7 @@ def AllenBrain_search_structures(
     Parameters
     ----------
     acronym : str
-        Structure acronym for exact match. Examples: 'CA1', 'VISp', 'TH', 'HIP', 'CTX'.
+        Structure acronym, matched exactly: case carries meaning here ('IC' is the in...
     name : str
         Structure name for partial match (alternative to acronym). Example: 'hippocam...
     num_rows : int
