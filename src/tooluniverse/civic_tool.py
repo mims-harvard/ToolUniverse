@@ -319,14 +319,18 @@ class CIViCTool(BaseTool):
         ]
         return matches[0] if len(matches) == 1 else None
 
-    def _names_with_alias(self, kind: str, alias: str) -> list:
-        """CIViC names of the diseases or therapies that list ``alias`` as an alias.
+    def _rows_with_alias(self, kind: str, alias: str) -> list:
+        """CIViC's diseases or therapies with an alias that contains ``alias``.
 
         The search filters read the name only, so "Keytruda" or "gastric cancer"
         finds nothing although CIViC records both as aliases.
         """
         root, argument, field = {
-            "disease": ("browseDiseases", "diseaseAlias", "diseaseAliases"),
+            "disease": (
+                "browseDiseases",
+                "diseaseAlias",
+                "diseaseAliases evidenceItemCount",
+            ),
             "therapy": ("browseTherapies", "therapyAlias", "therapyAliases"),
         }[kind]
         try:
@@ -338,12 +342,16 @@ class CIViCTool(BaseTool):
             nodes = (data.get(root) or {}).get("nodes") or []
         except Exception:
             return []
+        return [node for node in nodes if node.get("name")]
+
+    def _names_with_alias(self, kind: str, alias: str) -> list:
+        """CIViC names of the diseases or therapies with exactly this alias."""
+        field = {"disease": "diseaseAliases", "therapy": "therapyAliases"}[kind]
         wanted = alias.strip().lower()
         return [
             node["name"]
-            for node in nodes
-            if node.get("name")
-            and wanted in {str(a).strip().lower() for a in node.get(field) or []}
+            for node in self._rows_with_alias(kind, alias)
+            if wanted in {str(a).strip().lower() for a in node.get(field) or []}
         ]
 
     def _search_by_registered_name(
@@ -365,20 +373,31 @@ class CIViCTool(BaseTool):
             )
         payload = self._execute_paginated_search(arguments, root_field)
         connection = (payload.get("data") or {}).get(root_field) or {}
-        if payload.get("errors") or arguments.get("after"):
+        if payload.get("errors"):
             return payload, arguments, notes
-        if connection.get("nodes"):
-            if isinstance(disease, str) and disease.strip() and not full_name:
+        # A page past the end of a real match has no rows but a count.
+        if connection.get("nodes") or connection.get("totalCount"):
+            first_page = not arguments.get("after")
+            if (
+                first_page
+                and isinstance(disease, str)
+                and disease.strip()
+                and not full_name
+            ):
+                wanted = disease.strip().lower()
                 elsewhere = [
-                    name
-                    for name in self._names_with_alias("disease", disease)
-                    if disease.strip().lower() not in name.lower()
+                    f"'{node['name']}'"
+                    for node in sorted(
+                        self._rows_with_alias("disease", disease),
+                        key=lambda node: -(node.get("evidenceItemCount") or 0),
+                    )
+                    if wanted not in node["name"].lower()
                 ]
                 if elsewhere:
                     payload["alias_note"] = (
-                        f"'{disease}' is also CIViC's alias for "
-                        f"{', '.join(repr(n) for n in elsewhere[:5])}, which this "
-                        "name filter leaves out; search that name for the rest."
+                        f"Only disease names containing '{disease}' were searched. "
+                        "CIViC also has it in an alias of "
+                        f"{', '.join(elsewhere[:5])}; search that name for the rest."
                     )
             return payload, arguments, notes
         retry = dict(arguments)
@@ -1136,7 +1155,13 @@ class CIViCTool(BaseTool):
                 if browse and isinstance(text, str) and not data.get("errors"):
                     kind, root = browse
                     found = ((data.get("data") or {}).get(root) or {}).get("nodes")
-                    names = [] if found else self._names_with_alias(kind, text)
+                    names = []
+                    abbreviated = CIVIC_DISEASE_ABBREVIATIONS.get(text.strip().upper())
+                    if kind == "disease" and abbreviated:
+                        # "ALL" and "MM" also match unrelated names.
+                        names = [abbreviated]
+                    elif not found:
+                        names = self._names_with_alias(kind, text)
                     if names:
                         retry = {**arguments, "name": names[0]}
                         data = {
@@ -1146,8 +1171,13 @@ class CIViCTool(BaseTool):
                             )
                         }
                         _alias_notes = [
-                            f"{kind} '{text}' → '{names[0]}' (registered in CIViC "
-                            f"as an alias of {', '.join(names[:6])})"
+                            f"{kind} '{text}' → '{names[0]}' "
+                            + (
+                                "(CIViC matches full names)"
+                                if names == [abbreviated]
+                                else "(registered in CIViC as an alias of "
+                                f"{', '.join(names[:6])})"
+                            )
                         ]
 
             # Check for GraphQL errors

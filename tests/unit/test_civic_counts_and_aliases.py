@@ -82,15 +82,18 @@ def _server(url, json=None, **_):
         }
     elif "browseDiseases" in query:
         aliases = {
-            "gastric cancer": "Stomach Cancer",
-            "lung cancer": "Lung Non-small Cell Carcinoma",
+            "Stomach Cancer": "Gastric Cancer",
+            "Lung Non-small Cell Carcinoma": "Non-small Cell Lung Cancer",
+            "Lymphoblastic Leukemia": "ALL1",
+            "Small Intestine Cancer": "Small Bowel Cancer",
         }
-        alias = v.get("alias")
-        data["browseDiseases"] = {
-            "nodes": [{"name": aliases[alias], "diseaseAliases": [alias]}]
-            if alias in aliases
-            else []
-        }
+        alias, name = (v.get("alias") or "").lower(), (v.get("name") or "").lower()
+        rows = [
+            {"id": 1, "name": n, "diseaseAliases": [a], "evidenceItemCount": 60}
+            for n, a in aliases.items()
+            if (alias in a.lower() if alias else name in n.lower())
+        ]
+        data["browseDiseases"] = _page(rows, v)
     elif "evidenceItems(" in query or "assertions(" in query:
         rows = [
             {
@@ -186,7 +189,47 @@ def test_an_alias_that_also_matches_names_is_pointed_out():
     """'lung cancer' matches few names; NSCLC, its registered meaning, is not one."""
     result = _run("civic_search_evidence_items", {"disease": "lung cancer"})
     assert result["metadata"]["total_results"] == 9
-    assert "Lung Non-small Cell Carcinoma" in result["alias_note"]
+    assert "'Lung Non-small Cell Carcinoma'" in result["alias_note"]
+
+
+@pytest.mark.parametrize("arguments", [{"therapy": "Zelboraf"}, {"disease": "NSCLC"}])
+def test_an_alias_search_continues_on_the_next_page(arguments):
+    """Page 2 of a translated search answered 0 results and no more pages."""
+    tool = "civic_search_evidence_items"
+    first = _run(tool, {**arguments, "limit": 5})
+    cursor = first["metadata"]["next_cursor"]
+    second = _run(tool, {**arguments, "limit": 5, "after": cursor})
+    totals = [page["metadata"]["total_results"] for page in (first, second)]
+    assert totals[0] == totals[1] > 5
+    ids = [
+        {n["id"] for n in page["data"]["evidenceItems"]["nodes"]}
+        for page in (first, second)
+    ]
+    assert len(ids[1]) == 5 and not ids[0] & ids[1]
+
+
+def test_a_cursor_past_the_end_does_not_start_an_alias_search():
+    queries = []
+
+    def server(url, json=None, **kwargs):
+        queries.append(json["query"])
+        return _server(url, json=json, **kwargs)
+
+    arguments = {"disease": "Stomach Cancer", "limit": 5, "after": "50"}
+    result = _run("civic_search_evidence_items", arguments, server)
+    assert result["metadata"]["total_results"] == 50
+    assert not any("FindByAlias" in q for q in queries)
+
+
+@pytest.mark.parametrize(
+    "text, name",
+    [("NSCLC", "Lung Non-small Cell Carcinoma"), ("ALL", "Lymphoblastic Leukemia")],
+)
+def test_disease_search_knows_the_same_abbreviations(text, name):
+    result = _run("civic_search_diseases", {"name": text})
+    nodes = result["data"]["browseDiseases"]["nodes"]
+    assert [n["name"] for n in nodes] == [name]
+    assert name in result["normalization_note"]
 
 
 def test_a_gene_alias_resolves():
