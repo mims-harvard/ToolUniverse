@@ -47,10 +47,12 @@ class PersistentCache:
 
     @property
     def _conn(self) -> sqlite3.Connection:
-        """The connection, opened again after a fork. Use it with the lock held."""
+        """The connection, opened again after a fork.
+
+        Use it with the lock held and ``enabled`` checked under that lock: closing
+        it under a running query crashes the interpreter.
+        """
         if self._open_conn is None:
-            if not self.enabled:
-                raise sqlite3.ProgrammingError("The cache is closed")
             self._init_storage()
         return self._open_conn
 
@@ -115,9 +117,9 @@ class PersistentCache:
         self._lock.release()
 
     def cleanup_expired(self):
-        if not self.enabled:
-            return
         with self._lock:
+            if not self.enabled:
+                return
             now = time.time()
             self._conn.execute(
                 "DELETE FROM cache_entries WHERE expires_at IS NOT NULL AND expires_at <= ?",
@@ -125,18 +127,17 @@ class PersistentCache:
             )
 
     def get(self, cache_key: str) -> Optional[CacheEntry]:
-        if not self.enabled:
-            return None
         with self._lock:
-            cur = self._conn.execute(
+            if not self.enabled:
+                return None
+            row = self._conn.execute(
                 """
                 SELECT cache_key, namespace, version, value, ttl, created_at,
                        last_accessed, expires_at, hit_count
                 FROM cache_entries WHERE cache_key = ?
                 """,
                 (cache_key,),
-            )
-            row = cur.fetchone()
+            ).fetchone()
             if not row:
                 return None
 
@@ -180,9 +181,9 @@ class PersistentCache:
         created_at: Optional[float] = None,
         expires_at: Optional[float] = None,
     ):
-        if not self.enabled:
-            return
         with self._lock:
+            if not self.enabled:
+                return
             # Use provided timestamps if available, otherwise calculate them
             if created_at is None:
                 created_at = time.time()
@@ -217,17 +218,17 @@ class PersistentCache:
             )
 
     def delete(self, cache_key: str):
-        if not self.enabled:
-            return
         with self._lock:
+            if not self.enabled:
+                return
             self._conn.execute(
                 "DELETE FROM cache_entries WHERE cache_key = ?", (cache_key,)
             )
 
     def clear(self, namespace: Optional[str] = None):
-        if not self.enabled:
-            return
         with self._lock:
+            if not self.enabled:
+                return
             if namespace:
                 self._conn.execute(
                     "DELETE FROM cache_entries WHERE namespace = ?", (namespace,)
@@ -236,9 +237,9 @@ class PersistentCache:
                 self._conn.execute("DELETE FROM cache_entries")
 
     def iter_entries(self, namespace: Optional[str] = None) -> Iterator[CacheEntry]:
-        if not self.enabled:
-            return iter([])
         with self._lock:
+            if not self.enabled:
+                return iter([])
             if namespace:
                 cur = self._conn.execute(
                     """
@@ -272,9 +273,9 @@ class PersistentCache:
             )
 
     def stats(self) -> Dict[str, Any]:
-        if not self.enabled:
-            return {"enabled": False}
         with self._lock:
+            if not self.enabled:
+                return {"enabled": False}
             cur = self._conn.execute(
                 "SELECT COUNT(*), SUM(LENGTH(value)) FROM cache_entries"
             )

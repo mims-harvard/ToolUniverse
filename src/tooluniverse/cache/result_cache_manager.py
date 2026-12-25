@@ -166,6 +166,7 @@ class ResultCacheManager:
         """
         self.async_persist = False
         self._reset_writer()
+        self.memory.renew_lock()
         if self.singleflight:
             self.singleflight = SingleFlight()
 

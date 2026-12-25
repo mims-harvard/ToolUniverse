@@ -60,6 +60,10 @@ class LRUCache:
             self.hits = 0
             self.misses = 0
 
+    def renew_lock(self):
+        """In a forked child: another thread of the parent may have held it."""
+        self._lock = threading.RLock()
+
     def _evict_if_needed(self):
         while len(self._data) > self.max_size or (
             self.max_bytes is not None and self._bytes > self.max_bytes

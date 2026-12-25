@@ -286,18 +286,18 @@ def test_a_forked_child_uses_the_cache_on_its_own(cache_path):
             return manager.get(namespace="tool", version="v1", cache_key=key)
 
         def busy():
-            with manager.singleflight_guard("busy"):
+            with manager.singleflight_guard("busy"), manager.memory._lock:
                 inside.set()
-                threading.Event().wait()
+                forked.wait()
 
         manager = ResultCacheManager(persistent_path=sys.argv[1])
-        inside = threading.Event()
-        threading.Thread(target=busy, daemon=True).start()
-        inside.wait()
         store("before")
         manager.flush()
         with manager.persistent._lock:
             store("queued at the fork")
+            inside, forked = threading.Event(), threading.Event()
+            threading.Thread(target=busy).start()
+            inside.wait()
             child = os.fork()
         if child == 0:
             signal.alarm(30)  # ends a child that waits for ever
@@ -309,6 +309,7 @@ def test_a_forked_child_uses_the_cache_on_its_own(cache_path):
                 pass
             manager.close()
             os._exit(0)
+        forked.set()
         assert os.waitpid(child, 0)[1] == 0
         store("after")
         assert read("child 19") == "child 19"
@@ -368,3 +369,46 @@ def test_new_cache_settings_close_the_old_manager(cache_env):
     assert old.stats()["persistent"] == {"enabled": False}
     assert tu.cache_manager.get(**KEY) == "key"
     tu.close()
+
+
+def test_closing_while_other_threads_read(cache_env):
+    """Closing the sqlite connection under a running query crashed Python."""
+    printed = _run_script(
+        """
+        import sys, threading
+        from tooluniverse import ToolUniverse
+        from tooluniverse.base_tool import BaseTool
+
+        class Echo(BaseTool):
+            def run(self, arguments=None, **kwargs):
+                return {"status": "success", "data": arguments["n"]}
+
+        tu = ToolUniverse(tool_files={}, keep_default_tools=False)
+        tu.register_custom_tool(Echo, tool_config={
+            "name": "Echo", "type": "Echo", "description": "d",
+            "parameter": {"type": "object", "properties": {"n": {"type": "integer"}}}})
+        stop, wrong = threading.Event(), []
+
+        def call(n):
+            while not stop.is_set():
+                n = (n + 1) % 300
+                answer = tu.run_one_function({"name": "Echo", "arguments": {"n": n}}, use_cache=True)
+                if answer != {"status": "success", "data": n}:
+                    wrong.append(answer)
+
+        callers = [threading.Thread(target=call, args=(n,)) for n in (0, 100, 200)]
+        for caller in callers:
+            caller.start()
+        for number in range(30):
+            stop.wait(0.02)
+            tu._apply_cache_config({"memory_size": 5})
+        disk_alive = tu.cache_manager.persistent is not None
+        tu.close()
+        stop.wait(0.02)
+        stop.set()
+        for caller in callers:
+            caller.join()
+        print("wrong", len(wrong), "disk", disk_alive)
+        """
+    )
+    assert printed[-4:] == ["wrong", "0", "disk", "True"]
