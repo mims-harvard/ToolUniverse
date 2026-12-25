@@ -30,7 +30,11 @@ pytestmark = pytest.mark.unit
 
 def _tool(operation):
     return DNATool(
-        {"name": f"DNA_{operation}", "fields": {"operation": operation}, "parameter": {}}
+        {
+            "name": f"DNA_{operation}",
+            "fields": {"operation": operation},
+            "parameter": {},
+        }
     )
 
 
@@ -57,10 +61,12 @@ def test_tm_is_reported_for_pcr_salt_not_1_molar(primer, expected):
 
 
 def test_primer_design_reports_the_conditions_and_honours_salt():
-    sequence = ("ATGCGTAAAGGAGAAGAACTTTTCACTGGAGTTGTCCCAATTCTTGTTGAATTAGATGGT"
-               "GATGTTAATGGGCACAAATTTTCTGTCAGTGGAGAGGGTGAAGGTGATGCAACATACGGA"
-               "AAACTTACCCTTAAATTTATTTGCACTACTGGAAAACTACCTGTTCCATGGCCAACACTT"
-               "GTCACTACTTTCTCTTATGGTGTTCAATGCTTTTCAAGATACCCAGATCATATGAAACAG") * 2
+    sequence = (
+        "ATGCGTAAAGGAGAAGAACTTTTCACTGGAGTTGTCCCAATTCTTGTTGAATTAGATGGT"
+        "GATGTTAATGGGCACAAATTTTCTGTCAGTGGAGAGGGTGAAGGTGATGCAACATACGGA"
+        "AAACTTACCCTTAAATTTATTTGCACTACTGGAAAACTACCTGTTCCATGGCCAACACTT"
+        "GTCACTACTTTCTCTTATGGTGTTCAATGCTTTTCAAGATACCCAGATCATATGAAACAG"
+    ) * 2
     tool = _tool("primer_design")
     low = tool.run({"sequence": sequence, "product_size_min": 150})
     assert low["status"] == "success", low
@@ -68,16 +74,12 @@ def test_primer_design_reports_the_conditions_and_honours_salt():
     assert conditions["monovalent_salt_mM"] == 50.0
     assert conditions["primer_conc_nM"] == 250.0
 
-    high = tool.run(
-        {"sequence": sequence, "product_size_min": 150, "salt_mm": 1000}
-    )
+    high = tool.run({"sequence": sequence, "product_size_min": 150, "salt_mm": 1000})
     assert high["status"] == "success", high
     assert high["data"]["tm_conditions"]["monovalent_salt_mM"] == 1000.0
     # Same template, more salt: the reported Tm of the chosen forward primer
     # cannot be the same number.
-    assert (
-        high["data"]["forward_primer"]["tm"] != low["data"]["forward_primer"]["tm"]
-    )
+    assert high["data"]["forward_primer"]["tm"] != low["data"]["forward_primer"]["tm"]
 
 
 def test_degenerate_recognition_site_is_found_on_the_forward_strand(monkeypatch):
@@ -119,8 +121,7 @@ def test_circular_is_declared_in_the_schema():
 
     config = json.loads(
         (
-            Path(__file__).parent.parent.parent
-            / "src/tooluniverse/data/dna_tools.json"
+            Path(__file__).parent.parent.parent / "src/tooluniverse/data/dna_tools.json"
         ).read_text()
     )
     by_name = {t["name"]: t for t in config}
