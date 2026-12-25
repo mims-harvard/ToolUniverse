@@ -70,13 +70,31 @@ def _go_id(value):
     return f"GO:{match.group(1).zfill(7)}" if match else str(value).strip()
 
 
+# In ECO these terms are parents of other GO codes: "IDA" with descendants is
+# mostly IPI (P04637: 755 annotations, 141 of them IDA).
+_EXACT = {"EXP", "IDA", "HTP", "ISS"}
+# Annotations with these carry codes below the one of the abbreviation.
+_WITH_DESCENDANTS = {"IEA", "ISA", "ISM", "ISO", "RCA"}
+
+
 def _evidence(value):
-    """QuickGO takes ECO codes only; everyone writes IDA or IEA."""
-    codes = []
-    for code in str(value).split(","):
-        code = code.strip().upper()
-        codes.append(f"ECO:{_ECO[code]}" if code in _ECO else code)
-    return ",".join(codes)
+    """The evidence filter: QuickGO takes ECO codes only; everyone writes IDA or IEA."""
+    codes = [code.strip().upper() for code in str(value).split(",") if code.strip()]
+    params = {
+        "evidenceCode": ",".join(
+            f"ECO:{_ECO[code]}" if code in _ECO else code for code in codes
+        )
+    }
+    exact = [code for code in codes if code in _EXACT]
+    wide = [c for c in codes if c in _WITH_DESCENDANTS or c not in _ECO]
+    if exact and wide:
+        raise ValueError(
+            f"QuickGO cannot filter on {', '.join(exact)} together with "
+            f"{', '.join(wide)} in one request; ask for them in separate calls."
+        )
+    if exact:
+        params["evidenceCodeUsage"] = "exact"
+    return params
 
 
 def _aspect(value):
@@ -199,7 +217,7 @@ class QuickGOTool(BaseTool):
 
         evidence_code = arguments.get("evidence_code")
         if evidence_code:
-            params["evidenceCode"] = _evidence(evidence_code)
+            params.update(_evidence(evidence_code))
 
         headers = {"Accept": "application/json"}
         response = requests.get(
@@ -316,7 +334,7 @@ class QuickGOTool(BaseTool):
 
         evidence_code = arguments.get("evidence_code")
         if evidence_code:
-            params["evidenceCode"] = _evidence(evidence_code)
+            params.update(_evidence(evidence_code))
 
         headers = {"Accept": "application/json"}
         response = requests.get(

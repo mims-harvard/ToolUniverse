@@ -159,3 +159,16 @@ def test_massbank_matches_are_paged(name):
     assert len(rest["data"]) == 50
     # MassBank knows neither parameter.
     assert not {"limit", "offset"} & set(ask.call_args.kwargs["params"])
+
+
+def test_ida_does_not_bring_ipi_with_it():
+    """IPI is below IDA in ECO; IEA rows carry codes below the one of IEA."""
+    from tooluniverse.quickgo_tool import _evidence
+
+    assert _evidence("ida") == {
+        "evidenceCode": "ECO:0000314",
+        "evidenceCodeUsage": "exact",
+    }
+    assert _evidence("IEA") == {"evidenceCode": "ECO:0000501"}
+    with pytest.raises(ValueError, match="separate calls"):
+        _evidence("IDA,IEA")
