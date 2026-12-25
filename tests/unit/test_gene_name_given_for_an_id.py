@@ -11,7 +11,8 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from tooluniverse import ToolUniverse
-from tooluniverse.identifier_advice import _human_gene, with_identifier_advice
+from tooluniverse import identifier_advice
+from tooluniverse.identifier_advice import with_identifier_advice
 
 pytestmark = pytest.mark.unit
 
@@ -33,8 +34,9 @@ GENE = {
 
 
 @pytest.fixture(autouse=True)
-def forget_genes():
-    _human_gene.cache_clear()
+def forget_genes(monkeypatch):
+    identifier_advice._human_genes.cache_clear()
+    monkeypatch.setattr(identifier_advice, "_no_lookup_before", 0.0)
 
 
 @pytest.fixture
@@ -136,3 +138,86 @@ def test_the_official_symbol_is_named_for_another_name(mygene, given):
 )
 def test_no_advice_for_an_official_symbol_or_another_species(mygene, arguments):
     assert with_identifier_advice(SYMBOL, arguments, NO_MUTATIONS) is NO_MUTATIONS
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        {"total": 12, "filters": {}},
+        {"score": 0.7, "warnings": []},
+        {"summary": "Receptor tyrosine kinase", "synonyms": []},
+    ],
+)
+def test_an_answer_with_a_finding_is_not_empty(mygene, data):
+    result = {"status": "success", "data": data}
+    assert with_identifier_advice(SYMBOL, {"gene_symbol": "HER1"}, result) is result
+    mygene.assert_not_called()
+
+
+def test_values_about_the_call_are_not_findings(mygene):
+    data = {"gene": "HER1", "page": 1, "page_size": 50, "total": 0, "variants": []}
+    result = {"status": "success", "data": data}
+    answer = with_identifier_advice(SYMBOL, {"gene_symbol": "HER1"}, result)
+    assert "try EGFR" in answer["metadata"]["note"]
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        {"error": "DISGENET_API_KEY is required"},
+        {"error": "Request timed out after 30 seconds"},
+        {"error": "HTTP error: 429"},
+        {"error": "503 Server Error: Backend is unhealthy"},
+        {"error": "Service failed", "status_code": 502},
+        {"error": "HTTPSConnectionPool: Max retries exceeded"},
+    ],
+)
+def test_the_name_is_not_blamed_for_an_unrelated_failure(mygene, error):
+    result = {"status": "error", **error}
+    assert with_identifier_advice(SYMBOL, {"gene_symbol": "HER1"}, result) is result
+    mygene.assert_not_called()
+
+
+def test_mygene_is_not_asked_again_while_it_is_down():
+    import requests
+
+    with patch(
+        "tooluniverse.identifier_advice.requests.get", side_effect=requests.Timeout
+    ) as get:
+        for name in ("HER1", "HER2", "HER3"):
+            with_identifier_advice(SYMBOL, {"gene_symbol": name}, NO_MUTATIONS)
+    assert get.call_count == 1
+
+
+def _named(*symbols):
+    return MagicMock(json=lambda: {"hits": [{"symbol": s} for s in symbols]})
+
+
+def test_an_official_symbol_is_not_taken_for_the_alias_of_another_gene(mygene):
+    """MyGene lists FASN, an alias of which is FAS, before FAS itself."""
+    mygene.return_value = _named("FASN", "FAS")
+    given = {"gene_symbol": "FAS"}
+    assert with_identifier_advice(SYMBOL, given, NO_MUTATIONS) is NO_MUTATIONS
+
+
+@pytest.mark.parametrize(
+    "config,parameter", [(SYMBOL, "gene_symbol"), (UNIPROT, "accession")]
+)
+def test_every_gene_with_that_alias_is_named(mygene, config, parameter):
+    """CD20 is an alias of KRT20 too, which MyGene lists first."""
+    mygene.return_value = _named("KRT20", "MS4A1")
+    result = with_identifier_advice(config, {parameter: "CD20"}, NO_MUTATIONS)
+    assert "KRT20, MS4A1" in result["metadata"]["note"]
+
+
+def test_no_human_identifier_for_another_species(mygene):
+    given = {"accession": "EGFR", "organism": "mouse"}
+    note = with_identifier_advice(UNIPROT, given, EMPTY)["metadata"]["note"]
+    assert "not a UniProt accession" in note and "P00533" not in note
+    mygene.assert_not_called()
+
+
+def test_a_parameter_that_only_resembles_gene_is_not_one(mygene):
+    given = {"generic_name": "CAT", "gene_set_name": "HER1"}
+    assert with_identifier_advice(SYMBOL, given, NO_MUTATIONS) is NO_MUTATIONS
+    mygene.assert_not_called()
