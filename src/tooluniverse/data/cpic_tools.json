@@ -28,7 +28,8 @@
     "fields": {
       "endpoint": "https://api.cpicpgx.org/v1/gene?symbol=eq.{symbol}",
       "path_aliases": {"gene": "symbol", "gene_symbol": "symbol"},
-      "uppercase_params": ["symbol", "gene", "gene_symbol"]
+      "uppercase_params": ["symbol", "gene", "gene_symbol"],
+      "empty_result_note": "CPIC has no entry for this symbol. Check the HGNC symbol; CPIC_list_pgx_genes lists the genes CPIC covers."
     },
     "type": "BaseRESTTool",
     "test_examples": [
@@ -612,7 +613,7 @@
       "properties": {
         "guideline_id": {
           "type": "integer",
-          "description": "CPIC guideline numeric ID. Alternative to drug/drug_name. Use CPIC_list_guidelines to browse IDs."
+          "description": "CPIC guideline numeric ID. Alternative to drug/drug_name; given together with a drug, the guideline's rows are narrowed to that drug. Use CPIC_list_guidelines to browse IDs."
         },
         "drug": {
           "type": "string",
@@ -627,14 +628,14 @@
             "string",
             "null"
           ],
-          "description": "Filter to recommendation rows for this pharmacogene (e.g. 'CYP2C19', 'CYP2D6'), matched case-insensitively against each row's own phenotypes dict. Combine with phenotype for an exact single-row lookup."
+          "description": "Filter to recommendation rows for this pharmacogene (e.g. 'CYP2C19', 'CYP2D6'), matched case-insensitively against the genes of each row (HLA genes included, e.g. 'HLA-B'). Combine with phenotype for an exact single-row lookup."
         },
         "phenotype": {
           "type": [
             "string",
             "null"
           ],
-          "description": "Filter to recommendation rows whose phenotype exactly matches this CPIC term (case-insensitive), e.g. 'Poor Metabolizer', 'Likely Poor Metabolizer', 'Normal Metabolizer', 'Ultrarapid Metabolizer'. Note 'Poor Metabolizer' and 'Likely Poor Metabolizer' are distinct CPIC categories, not synonyms -- use the exact term. If gene is also given, matches only that gene's phenotype value; otherwise matches any gene's phenotype value in the row."
+          "description": "Filter to recommendation rows whose phenotype exactly matches this CPIC term (case-insensitive), e.g. 'Poor Metabolizer', 'Likely Poor Metabolizer', 'Normal Metabolizer', 'Ultrarapid Metabolizer'; for HLA genes the allele result, e.g. 'HLA-B*57:01 positive'. Note 'Poor Metabolizer' and 'Likely Poor Metabolizer' are distinct CPIC categories, not synonyms -- use the exact term. If gene is also given, matches only that gene's phenotype value; otherwise matches any gene's phenotype value in the row."
         },
         "limit": {
           "type": [
