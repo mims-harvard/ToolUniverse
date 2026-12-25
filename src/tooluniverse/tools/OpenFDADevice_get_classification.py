@@ -11,6 +11,7 @@ from ._shared_client import get_shared_client
 def OpenFDADevice_get_classification(
     device_name: str,
     limit: Optional[int] = None,
+    offset: Optional[int] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -22,9 +23,11 @@ def OpenFDADevice_get_classification(
     Parameters
     ----------
     device_name : str
-        Device type name, e.g. 'pacemaker', 'insulin pump'.
+        Device type name, e.g. 'pacemaker', 'insulin pump'. All words must match; no ...
     limit : int
         Max classifications to return, 1-100. Default 20.
+    offset : int
+        Records to skip, 0-25000. Use metadata.next_offset while metadata.has_more is...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -41,7 +44,11 @@ def OpenFDADevice_get_classification(
     # Strip None values so optional parameters don't trigger schema validation errors
     _args = {
         k: v
-        for k, v in {"device_name": device_name, "limit": limit}.items()
+        for k, v in {
+            "device_name": device_name,
+            "limit": limit,
+            "offset": offset,
+        }.items()
         if v is not None
     }
     return get_shared_client().run_one_function(
