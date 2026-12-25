@@ -49,8 +49,7 @@ _SPECIES = {
     "homo sapiens": "human",
     "mus musculus": "mouse",
     "rattus norvegicus": "rat",
-    "macaca mulatta": "monkey",
-    "macaque": "monkey",
+    "macaca mulatta": "macaque",
     "danio rerio": "zebrafish",
 }
 
@@ -196,8 +195,9 @@ class OpenNeuroTool(GraphQLTool):
                     "returned": len(page),
                     "offset": offset,
                     "has_more": offset + len(page) < len(matching),
-                    "folder_count": len(folder_names),
+                    "total_folders": len(folder_names),
                     "folders": folder_names[:50],
+                    "folders_truncated": len(folder_names) > 50,
                     "note": (
                         f"This snapshot has {len(folder_names)} folders at its root, "
                         "so the whole file tree was not read; only the files in the "

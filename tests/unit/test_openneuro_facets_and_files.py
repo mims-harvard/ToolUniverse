@@ -56,6 +56,8 @@ def _search_answer(count):
         ({"species": "Human"}, {"species": "human"}),
         ({"species": "Homo sapiens"}, {"species": "human"}),
         ({"species": "Mus musculus"}, {"species": "mouse"}),
+        ({"species": "Macaque"}, {"species": "macaque"}),
+        ({"species": "Macaca mulatta"}, {"species": "macaque"}),
         ({"bidsDatasetType": "Raw"}, {"bidsDatasetType": "raw"}),
     ],
 )
@@ -147,7 +149,7 @@ def test_a_root_with_many_folders_is_not_walked():
     meta = result["metadata"]
     assert len(sent) == 1
     assert meta["scope"] == "dataset root only"
-    assert (meta["folder_count"], meta["root_files"]) == (150, 1)
+    assert (meta["total_folders"], meta["root_files"]) == (150, 1)
     assert "total_files" not in meta
     assert "folder=" in meta["note"]
     assert [f["filename"] for f in result["data"]["snapshot"]["files"]] == ["README"]
