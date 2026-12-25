@@ -1,5 +1,6 @@
 """A tool's parameter schema is checked against its metaschema once, not per call."""
 
+import jsonschema
 import pytest
 from jsonschema import Draft202012Validator
 from jsonschema.exceptions import SchemaError
@@ -76,3 +77,19 @@ def test_the_memory_of_checked_schemas_is_bounded(checks, monkeypatch):
     for n in range(20):
         base_tool._validate_arguments({"count": 1}, {**schema(), "title": str(n)})
         assert len(base_tool._CHECKED_SCHEMAS) <= 5
+
+
+def test_a_replaced_jsonschema_validate_still_gets_every_call(checks, monkeypatch):
+    # The hosted service bounds the work on a hostile argument this way.
+    calls = []
+
+    def bounded(arguments, wanted):
+        calls.append(arguments)
+        raise jsonschema.ValidationError("refused by the host")
+
+    monkeypatch.setattr(jsonschema, "validate", bounded)
+    tool = make(schema())
+    for _ in range(2):
+        assert "refused by the host" in str(tool.validate_parameters({"count": 1}))
+    assert calls == [{"count": 1}, {"count": 1}]
+    assert checks == []

@@ -153,9 +153,17 @@ def _validate_arguments(arguments: Dict[str, Any], schema: Any) -> None:
     call. That was most of the time spent on a small local call, and its answer
     cannot change while the schema does not. Remembered by content, so a schema
     edited in place is checked again.
+
+    A program that puts its own ``jsonschema.validate`` in place, for example to
+    bound the work on a hostile argument, still gets every call.
     """
+    import jsonschema
     from jsonschema.exceptions import best_match
-    from jsonschema.validators import validator_for
+    from jsonschema.validators import validate, validator_for
+
+    if jsonschema.validate is not validate:
+        jsonschema.validate(arguments, schema)
+        return
 
     validator_class = validator_for(schema)
     try:
