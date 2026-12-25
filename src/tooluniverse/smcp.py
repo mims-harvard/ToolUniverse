@@ -142,6 +142,7 @@ from .credentials import ContextThreadPoolExecutor
 from .logging_config import (
     get_logger,
 )
+from .result_pictures import take_pictures, with_pictures
 
 
 def _save_full_response(serialized: str) -> str:
@@ -2513,6 +2514,9 @@ class SMCP(FastMCP):
                         )
 
                     result = await loop.run_in_executor(self.executor, run_callable)
+                    result, pictures = await loop.run_in_executor(
+                        self.executor, take_pictures, result
+                    )
 
                     # Ensure result is properly serialized to JSON
                     if isinstance(result, str):
@@ -2546,6 +2550,8 @@ class SMCP(FastMCP):
                             max_chars,
                             persist_full_result=self.persist_oversized_results,
                         )
+                    if pictures:
+                        return with_pictures(serialized, pictures)
                     return serialized
 
                 except Exception as e:

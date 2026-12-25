@@ -2566,6 +2566,11 @@ def _start_remote_tool_server(args: argparse.Namespace) -> None:
         collect_tools_for_serve,
     )
 
+    # Calls run in worker threads, where matplotlib's window backends end the whole process on
+    # macOS and fail with Tk. A shared tool has no window to show; a tool that sets its own
+    # backend still can.
+    os.environ.setdefault("MPLBACKEND", "Agg")
+
     for raw_path in args.files:
         path = Path(raw_path).expanduser().resolve()
         if not path.is_file() or path.suffix != ".py":
