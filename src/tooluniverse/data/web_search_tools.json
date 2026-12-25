@@ -250,16 +250,12 @@
     "test_examples": [
       {
         "query": "python requests library",
-        "max_results": 5,
-        "expected_output_type": "object",
-        "description": "Search for Python requests library information"
+        "max_results": 5
       },
       {
         "query": "machine learning APIs",
         "search_type": "api_documentation",
-        "max_results": 3,
-        "expected_output_type": "object",
-        "description": "Search for machine learning API documentation"
+        "max_results": 3
       }
     ],
     "metadata": {
@@ -455,23 +451,17 @@
       {
         "query": "pandas",
         "focus": "api_docs",
-        "max_results": 5,
-        "expected_output_type": "object",
-        "description": "Search for pandas API documentation"
+        "max_results": 5
       },
       {
         "query": "requests",
         "focus": "python_packages",
-        "max_results": 3,
-        "expected_output_type": "object",
-        "description": "Search for requests Python package information"
+        "max_results": 3
       },
       {
         "query": "scikit-learn",
         "focus": "github_repos",
-        "max_results": 3,
-        "expected_output_type": "object",
-        "description": "Search for scikit-learn GitHub repositories"
+        "max_results": 3
       }
     ],
     "metadata": {
