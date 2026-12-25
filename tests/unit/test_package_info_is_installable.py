@@ -8,6 +8,8 @@ PyPI's legacy `license` field held, which is empty since PEP 639 moved it to
 55 KB, MDAnalysis 95 KB).
 """
 
+import ast
+import builtins
 import json
 import re
 from pathlib import Path
@@ -55,6 +57,34 @@ def test_every_package_carries_a_conda_command_with_its_channel():
         elif not conda.startswith("#") and not re.search(r"\s-c\s", conda):
             offenders.append(f"{file_name}::{config['name']}: {conda}")
     assert not offenders, "\n  ".join(["conda commands without a channel:"] + offenders)
+
+
+def test_every_snippet_is_python_that_defines_the_names_it_uses():
+    """A replaced call without its import is a NameError for whoever runs it."""
+    offenders = []
+    for file_name, config in _configs():
+        snippet = (config.get("local_info") or {}).get("usage_example") or ""
+        if "import *" in snippet:
+            continue
+        used, defined = {}, set(dir(builtins))
+        for node in ast.walk(ast.parse(snippet)):
+            if isinstance(node, ast.Name):
+                if isinstance(node.ctx, ast.Load):
+                    used.setdefault(node.id, node.lineno)
+                else:
+                    defined.add(node.id)
+            elif isinstance(node, ast.alias):
+                defined.add((node.asname or node.name).split(".")[0])
+            elif isinstance(node, (ast.FunctionDef, ast.ClassDef)):
+                defined.add(node.name)
+            elif isinstance(node, ast.arg):
+                defined.add(node.arg)
+            elif isinstance(node, ast.ExceptHandler) and node.name:
+                defined.add(node.name)
+        missing = {name: line for name, line in used.items() if name not in defined}
+        if missing:
+            offenders.append(f"{file_name}::{config['name']}: {missing}")
+    assert not offenders, "\n  ".join(["snippets with undefined names:"] + offenders)
 
 
 def test_a_package_without_a_verified_command_says_so_instead_of_guessing():

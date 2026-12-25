@@ -1910,7 +1910,7 @@
         "pip": "pip install reportlab",
         "conda": "conda install -c conda-forge reportlab"
       },
-      "usage_example": "from reportlab.pdfgen import canvas\nfrom reportlab.lib.pagesizes import letter, A4\nfrom reportlab.platypus.doctemplate import SimpleDocTemplate\nfrom reportlab.platypus.flowables import Spacer\nfrom reportlab.platypus.paragraph import Paragraph\nfrom reportlab.lib.styles import getSampleStyleSheet\n\n# Simple PDF with canvas\nc = canvas.Canvas('hello.pdf', pagesize=letter)\nc.drawString(100, 750, 'Hello World!')\nc.showPage()\nc.save()\n\n# More complex document\ndoc = SimpleDocTemplate('report.pdf', pagesize=A4)\nstyles = getSampleStyleSheet()\nstory = []\n\n# Add title\ntitle = Paragraph('My Report', styles['Title'])\nstory.append(title)\nstory.append(Spacer(1, 12))\n\n# Add content\ncontent = Paragraph('This is the content of my report.', styles['Normal'])\nstory.append(content)\n\ndoc.build(story)",
+      "usage_example": "from reportlab.pdfgen import canvas\nfrom reportlab.lib.pagesizes import letter, A4\nfrom reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer\nfrom reportlab.lib.styles import getSampleStyleSheet\n\n# Simple PDF with canvas\nc = canvas.Canvas('hello.pdf', pagesize=letter)\nc.drawString(100, 750, 'Hello World!')\nc.showPage()\nc.save()\n\n# More complex document\ndoc = SimpleDocTemplate('report.pdf', pagesize=A4)\nstyles = getSampleStyleSheet()\nstory = []\n\n# Add title\ntitle = Paragraph('My Report', styles['Title'])\nstory.append(title)\nstory.append(Spacer(1, 12))\n\n# Add content\ncontent = Paragraph('This is the content of my report.', styles['Normal'])\nstory.append(content)\n\ndoc.build(story)",
       "quick_start": [
         "1. Install ReportLab: pip install reportlab",
         "2. Import: from reportlab.pdfgen import canvas",
@@ -2014,7 +2014,7 @@
     "local_info": {
       "installation": {
         "pip": "pip install pyvcf",
-        "conda": "# no conda package; use the pip command"
+        "conda": "conda install -c conda-forge pyvcf"
       }
     },
     "parameter": {
