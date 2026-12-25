@@ -932,12 +932,14 @@ class ToolFinderKeyword(BaseTool):
             gated_configs = getattr(
                 self.tooluniverse, "_excluded_api_key_tool_configs", {}
             )
-            loaded_names = {tool.get("name", "") for tool in all_tools}
-            all_tools.extend(
-                config
-                for name, config in gated_configs.items()
-                if name not in loaded_names
-            )
+            # Each name is read once per query and carried along: the steps below
+            # all go by name, and the catalogue holds thousands of tools.
+            names = [tool.get("name", "") for tool in all_tools]
+            loaded_names = set(names)
+            for name, config in gated_configs.items():
+                if name not in loaded_names:
+                    all_tools.append(config)
+                    names.append(config.get("name", ""))
 
             # Filter by categories if specified
             if categories:
@@ -945,6 +947,7 @@ class ToolFinderKeyword(BaseTool):
                 filtered_tools = [
                     t for t in all_tools if t.get("category") in categories_set
                 ]
+                names = [tool.get("name", "") for tool in filtered_tools]
             else:
                 filtered_tools = all_tools
 
