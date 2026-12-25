@@ -91,9 +91,7 @@ def test_nothing_is_added_or_asked_otherwise(mygene, config, arguments, result):
 def test_the_advice_stands_without_the_lookup():
     import requests
 
-    with patch(
-        "requests.get", side_effect=requests.Timeout
-    ):
+    with patch("requests.get", side_effect=requests.Timeout):
         result = with_identifier_advice(UNIPROT, {"accession": "EGFR"}, EMPTY)
     assert result["metadata"]["note"] == (
         "'EGFR' is not a UniProt accession, which accession needs."
@@ -181,9 +179,7 @@ def test_the_name_is_not_blamed_for_an_unrelated_failure(mygene, error):
 def test_mygene_is_not_asked_again_while_it_is_down():
     import requests
 
-    with patch(
-        "requests.get", side_effect=requests.Timeout
-    ) as get:
+    with patch("requests.get", side_effect=requests.Timeout) as get:
         for name in ("HER1", "HER2", "HER3"):
             with_identifier_advice(SYMBOL, {"gene_symbol": name}, NO_MUTATIONS)
     assert get.call_count == 1
