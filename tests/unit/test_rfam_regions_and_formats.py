@@ -115,3 +115,53 @@ def test_structures_as_text():
     """format=text was sent without the parameter the address needs: HTTP 500."""
     result = _run("get_structure_mapping", family_id="RF00002", format="text")
     assert result["structures"] == "pdb_id\tchain\tresolution\n4v5z\tB1\t"
+
+
+def test_a_gateway_timeout_is_repeated_once_and_then_said_plainly():
+    """Pages of tRNA take 30 s and sometimes answer 504 with an HTML page."""
+    calls = []
+
+    def slow(failures):
+        def get(url, headers=None, params=None, timeout=None):
+            calls.append(url)
+            if url.endswith("/sequences") and calls.count(url) <= failures:
+                return _Response("<html>504 Gateway Time-out</html>", 504)
+            return _server(url, headers, params, timeout)
+
+        return get
+
+    tool = RfamTool({"name": "r", "parameter": {}, "fields": {}})
+    arguments = {"operation": "get_sequence_regions", "family_id": "RF00001"}
+    with patch("tooluniverse.rfam_tool.requests.get", slow(1)):
+        assert tool.run(arguments)["status"] == "success"
+    calls.clear()
+    with patch("tooluniverse.rfam_tool.requests.get", slow(9)):
+        answer = tool.run(arguments)
+    assert sum(url.endswith("/sequences") for url in calls) == 2
+    assert answer["status"] == "error" and answer["retryable"] is True
+    assert "504" in answer["error"] and "Rfam.full_region.gz" in answer["error"]
+    assert "<html" not in json.dumps(answer)
+
+
+@pytest.mark.parametrize(
+    "operation",
+    [
+        "get_family_accession",
+        "get_family_id",
+        "get_covariance_model",
+        "get_alignment",
+        "get_tree_data",
+        "get_sequence_regions",
+    ],
+)
+def test_a_web_page_is_not_returned_as_data(operation):
+    page = _Response("<!DOCTYPE html><html>Down</html>")
+    tool = RfamTool({"name": "r", "parameter": {}, "fields": {}})
+    with patch("tooluniverse.rfam_tool.requests.get", return_value=page):
+        answer = tool.run({"operation": operation, "family_id": "RF00360"})
+    assert answer["status"] == "error"
+
+
+def test_the_paged_total_says_that_it_includes_seed_rows():
+    data = _run("get_sequence_regions", family_id="RF00001")["data"]
+    assert "seed" in data["note"]
