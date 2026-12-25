@@ -11,6 +11,10 @@ from .base_tool import BaseTool
 from .tool_registry import register_tool
 
 
+# KEGG's /find stops at this many rows without saying so.
+KEGG_FIND_CAP = 10000
+
+
 def _page(rows, arguments, kind: str, hint: str) -> Dict[str, Any]:
     """One page of parsed rows, with the total and how to get the rest.
 
@@ -39,12 +43,29 @@ def _page(rows, arguments, kind: str, hint: str) -> Dict[str, Any]:
         "limit": limit,
         "has_more": offset + len(page) < total,
     }
-    if out["has_more"] or offset:
+    if out["has_more"]:
         out["truncation_note"] = (
             f"This page holds {len(page)} of {total} {kind}, starting at offset "
             f"{offset}. Raise `limit` or pass `offset`={offset + len(page)} for the "
             f"next page. {hint}"
         )
+    elif offset:
+        out["truncation_note"] = (
+            f"This page holds {len(page)} of {total} {kind}, starting at offset "
+            f"{offset}. There are no more after it."
+        )
+    return out
+
+
+def _find_page(rows, arguments, kind: str, hint: str) -> Dict[str, Any]:
+    """A page of a /find answer, whose total is a floor once KEGG cut it."""
+    out = _page(rows, arguments, kind, hint)
+    out["total_is_lower_bound"] = len(rows) >= KEGG_FIND_CAP
+    if out["total_is_lower_bound"]:
+        out["truncation_note"] = (
+            f"KEGG itself stops at {KEGG_FIND_CAP} rows, so there are at least "
+            f"{len(rows)} {kind} and those past it cannot be reached by paging. "
+        ) + out.get("truncation_note", hint)
     return out
 
 
@@ -128,7 +149,7 @@ class KEGGSearchPathway(KEGGRESTTool):
                         pathways.append(
                             {"pathway_id": parts[0], "description": parts[1]}
                         )
-            paged = _page(
+            paged = _find_page(
                 pathways,
                 arguments,
                 "matching pathways",
@@ -206,7 +227,7 @@ class KEGGFindGenes(KEGGRESTTool):
                     parts = line.split("\t", 1)
                     if len(parts) == 2:
                         genes.append({"gene_id": parts[0], "description": parts[1]})
-            paged = _page(
+            paged = _find_page(
                 genes,
                 arguments,
                 "matching genes",
@@ -283,11 +304,19 @@ class KEGGListOrganisms(KEGGRESTTool):
                         "kegg_genome_id": genome_id,
                     }
                 )
+            keyword = str(arguments.get("keyword") or "").strip().lower()
+            if keyword:
+                organisms = [
+                    row
+                    for row in organisms
+                    if keyword == row["organism_code"].lower()
+                    or keyword in row["organism_name"].lower()
+                ]
             paged = _page(
                 organisms,
                 arguments,
                 "KEGG genomes",
-                "KEGG holds every sequenced genome here, so the full list is long.",
+                "Pass `keyword` (e.g. 'zebrafish' or 'Danio') to look one up.",
             )
             result["data"] = paged.pop("rows")
             result.update(paged)

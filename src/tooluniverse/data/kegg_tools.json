@@ -2,7 +2,7 @@
   {
     "type": "KEGGSearchPathway",
     "name": "kegg_search_pathway",
-    "description": "Search KEGG pathways by keyword. Returns pathway IDs and descriptions matching the search term. Returns one page of pathways: the reply carries count, total_found, offset, limit and has_more, plus a truncation_note when more remain.",
+    "description": "Search KEGG pathways by keyword. Returns pathway IDs and descriptions matching the search term. Returns one page of pathways: the reply carries count, total_found, offset, limit and has_more, plus a truncation_note when more remain. KEGG stops at 10,000 matches; total_is_lower_bound is then true.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -181,7 +181,7 @@
   {
     "type": "KEGGFindGenes",
     "name": "kegg_find_genes",
-    "description": "Find genes in KEGG database by keyword. Can search across all organisms or within a specific organism. Returns one page of genes: the reply carries count, total_found, offset, limit and has_more, plus a truncation_note when more remain.",
+    "description": "Find genes in KEGG database by keyword. Can search across all organisms or within a specific organism. Returns one page of genes: the reply carries count, total_found, offset, limit and has_more, plus a truncation_note when more remain. KEGG stops at 10,000 matches; total_is_lower_bound is then true.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -366,10 +366,17 @@
   {
     "type": "KEGGListOrganisms",
     "name": "kegg_list_organisms",
-    "description": "List all available organisms in the KEGG database. Returns organism codes, names, and descriptions. Returns one page of KEGG genomes: the reply carries count, total_found, offset, limit and has_more, plus a truncation_note when more remain.",
+    "description": "List the organisms in the KEGG database, or look one up with keyword. Returns organism codes, names, and descriptions. Returns one page of KEGG genomes: the reply carries count, total_found, offset, limit and has_more, plus a truncation_note when more remain.",
     "parameter": {
       "type": "object",
       "properties": {
+        "keyword": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional: only organisms whose scientific or common name contains this text, or whose KEGG code is exactly this (e.g. 'zebrafish', 'Danio', 'dre')."
+        },
         "limit": {
           "type": [
             "integer",

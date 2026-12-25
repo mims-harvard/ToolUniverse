@@ -102,3 +102,38 @@ def test_the_page_parameters_are_declared():
         properties = _config(name)["parameter"]["properties"]
         assert "limit" in properties, name
         assert "offset" in properties, name
+
+
+def test_a_total_at_keggs_own_ceiling_is_a_floor():
+    """KEGG answers "insulin" and "kinase" both with exactly 10,000 rows."""
+    tool = KEGGFindGenes(_config("kegg_find_genes"))
+    rows = [f"hsa:{i}\tgene {i}" for i in range(10000)]
+    with patch.object(tool, "_make_request", return_value=_text(rows)):
+        result = tool.run({"keyword": "kinase"})
+    assert result["total_is_lower_bound"] is True
+    assert "at least 10000" in result["truncation_note"]
+    with patch.object(tool, "_make_request", return_value=_text(rows[:9999])):
+        result = tool.run({"keyword": "kinase"})
+    assert result["total_is_lower_bound"] is False
+
+
+def test_the_last_page_offers_no_next_one():
+    tool = KEGGFindGenes(_config("kegg_find_genes"))
+    rows = [f"hsa:{i}\tgene {i}" for i in range(10)]
+    with patch.object(tool, "_make_request", return_value=_text(rows)):
+        result = tool.run({"keyword": "x", "limit": 5, "offset": 5})
+    assert result["has_more"] is False
+    assert "next page" not in result["truncation_note"]
+
+
+@pytest.mark.parametrize("keyword", ["zebrafish", "Danio", "DRE"])
+def test_an_organism_can_be_looked_up_past_the_first_page(keyword):
+    rows = [f"T{i}\tq{i}; Bacterium dreadful {i}" for i in range(300)]
+    rows.append("T01004\tdre; Danio rerio (zebrafish)")
+    tool = KEGGListOrganisms(_config("kegg_list_organisms"))
+    with patch.object(tool, "_make_request", return_value=_text(rows)):
+        result = tool.run({"keyword": keyword, "limit": 500})
+    codes = [row["organism_code"] for row in result["data"]]
+    assert "dre" in codes
+    if keyword != "DRE":
+        assert codes == ["dre"]
