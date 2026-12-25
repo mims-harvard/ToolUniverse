@@ -2752,7 +2752,7 @@ class ToolUniverse:
             # Use shortened name throughout (it's now the primary identifier)
             tool_name_list.append(shortened_name)
             if enable_full_desc:
-                tool_desc_list.append(json.dumps(tool))
+                tool_desc_list.append(json.dumps(snapshot(tool)))
             else:
                 tool_desc_list.append(shortened_name + ": " + tool["description"])
 

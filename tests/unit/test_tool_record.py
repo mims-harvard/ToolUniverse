@@ -10,9 +10,11 @@ import pprint
 import pytest
 import yaml
 
-from tooluniverse import execute_function
+from tooluniverse import execute_function, tool_finder_embedding
 from tooluniverse.execute_function import ToolUniverse
 from tooluniverse.smcp import SMCP
+from tooluniverse.tool_finder_embedding import ToolFinderEmbedding
+from tooluniverse.tool_finder_jev import ToolFinderJev
 from tooluniverse.tool_record import (
     _Packed,
     copy_fields,
@@ -244,12 +246,18 @@ PASSES = {
     "openai": lambda tu, names: tu.get_tool_specification_by_names(names, "openai"),
     "prompts": lambda tu, names: tu.prepare_tool_prompts(tu.all_tools),
     "prompt": lambda tu, names: tu.tool_specification(names[0], return_prompt=True),
+    "full descriptions": lambda tu, names: tu.refresh_tool_name_desc(
+        enable_full_desc=True
+    ),
     "deep copy": lambda tu, names: tu.return_all_loaded_tools(),
     "search": lambda tu, names: (
         tu.callable_functions.pop("Tool_Finder_Keyword", None)
         or tu.init_tool(
             tu.all_tool_dict["Tool_Finder_Keyword"], add_to_cache=False
         )._build_tool_index(tu.all_tools)
+    ),
+    "jev search": lambda tu, names: ToolFinderJev({"name": "jev"}, tu)._ensure_index(
+        tu.all_tools
     ),
     "list custom": lambda tu, names: run(
         tu, "list_tools", mode="custom", fields=["parameter", "return_schema"]
@@ -291,6 +299,30 @@ def test_custom_listing_pages_and_names_the_fields_that_no_tool_has(catalogue):
     assert everything["unknown_fields"] == page["unknown_fields"] == ["nonsense"]
     for tool in everything["tools"]:
         assert tool["parameter"] == catalogue.all_tool_dict[tool["name"]]["parameter"]
+
+
+def test_the_embedding_finder_does_not_ask_for_text_it_drops(catalogue, monkeypatch):
+    class Reached(Exception):
+        pass
+
+    def stop(text):
+        raise Reached
+
+    asked = []
+    monkeypatch.setattr(
+        catalogue,
+        "refresh_tool_name_desc",
+        lambda **how: asked.append(how)
+        or ToolUniverse.refresh_tool_name_desc(catalogue, **how),
+    )
+    # What follows needs a model or its saved output.
+    monkeypatch.setattr(tool_finder_embedding, "get_md5", stop)
+    finder = ToolFinderEmbedding.__new__(ToolFinderEmbedding)
+    finder._embed_provider = finder.trust_remote_code = finder.document_prompt = None
+    with pytest.raises(Reached):
+        finder.load_tool_desc_embedding(catalogue, exclude_names=["list_tools"])
+    assert not asked[0].get("enable_full_desc")
+    assert set(finder.tool_name) == set(catalogue.all_tool_dict) - {"list_tools"}
 
 
 def limited(tu, name, accepted, refused):
