@@ -75,6 +75,14 @@ def test_a_close_name_is_used_and_said():
     assert result["metadata"]["matched_name"] == "Glucocerebrosides"
 
 
+def test_a_longer_name_that_contains_the_query_is_another_compound():
+    server = _pubchem(
+        {"propionyl-D5-L-carnitine HCl": 9}, ["propionyl-D5-L-carnitine HCl"]
+    )
+    result, *_ = _run("get_info", {"compound_name": "L-carnitine/HCl"}, server)
+    assert result["status"] == "error"
+
+
 def test_an_unknown_cid_is_an_error():
     """It returned a success in which every field was null."""
     result, *_ = _run("get_info", {"pubchem_cid": 999999999}, _pubchem({}))
@@ -138,6 +146,29 @@ def test_only_the_entries_of_this_chemical_are_downloaded():
 
     with patch(GET, side_effect=server):
         rows = _tool("get_diseases")._ctd_diseases("cholesterol")
+    # `[@][]` keeps diseases whose only chemical comes as an object, not a list.
+    assert sent[0]["jmespath"].startswith(
+        "ctd.chemical_related_to_disease|[@][]|[?chemical_name=="
+    )
     assert "chemical_name=='Cholesterol'" in sent[0]["jmespath"]
     assert "jmespath" not in sent[1]
     assert len(rows) == 1
+
+
+def test_a_disease_with_one_chemical_survives_the_upstream_filter():
+    """mydisease.info sends one chemical as an object; `[?...]` alone drops it."""
+    entry = {"chemical_name": "Arsenic", "pubmed": 17050553}
+    related = {"MONDO:0007239": entry, "MONDO:2": [entry]}
+
+    def server(url, params=None, **_):
+        makes_lists = "|[@][]|" in params["jmespath"]
+        hits = []
+        for disease, value in related.items():
+            if isinstance(value, dict):
+                value = [value] if makes_lists else None
+            hits.append({"_id": disease, "ctd": {"chemical_related_to_disease": value}})
+        return _response(_disease_hits(hits))
+
+    with patch(GET, side_effect=server):
+        rows = _tool("get_diseases")._ctd_diseases("Arsenic")
+    assert [row["DiseaseID"] for row in rows] == list(related)

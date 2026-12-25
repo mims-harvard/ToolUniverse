@@ -57,12 +57,13 @@ def _close_name(query: str, suggestion: str) -> bool:
     """Whether a PubChem autocomplete suggestion plausibly means ``query``.
 
     Autocomplete is fuzzy without limit: "zzznotachemical" suggests "EPA
-    Pesticide Chemical Code 081003", which is magnesium trichloroacetate.
+    Pesticide Chemical Code 081003", which is magnesium trichloroacetate. A name
+    that only contains the query ("propionyl-D5-L-carnitine HCl") is another one.
     """
     a, b = (re.sub(r"[^a-z0-9]", "", text.lower()) for text in (query, suggestion))
     if not a or not b:
         return False
-    return a in b or SequenceMatcher(None, a, b).ratio() >= 0.8
+    return b.startswith(a) or SequenceMatcher(None, a, b).ratio() >= 0.8
 
 
 def _pubchem_get(url: str, timeout: int) -> Optional[Dict[str, Any]]:
@@ -275,7 +276,8 @@ class MetaboliteTool(BaseTool):
             )
         )
         literals = [t.replace("\\", "\\\\").replace("'", "\\'") for t in spellings]
-        jmespath = "ctd.chemical_related_to_disease|[?{}]".format(
+        # `[@][]` turns the single object of a disease with one chemical into a list.
+        jmespath = "ctd.chemical_related_to_disease|[@][]|[?{}]".format(
             " || ".join(f"{match_field}=='{literal}'" for literal in literals)
         )
         hits = []
