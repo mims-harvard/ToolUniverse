@@ -14,6 +14,7 @@ from typing import Any, Dict, Optional
 
 # from rdkit import Chem
 from .base_tool import BaseTool
+from .generic_drug_name import retry_with_generic_name
 from .extras import install_hint
 from .tool_registry import register_tool
 from .http_utils import request_with_retry
@@ -557,6 +558,7 @@ class ChEMBLRESTTool(BaseTool):
             },
         }
 
+    @retry_with_generic_name
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the ChEMBL API call"""
         try:

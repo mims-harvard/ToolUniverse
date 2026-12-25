@@ -11,6 +11,7 @@ API Documentation: https://www.dgidb.org/api
 import requests
 from typing import Dict, Any
 from .base_tool import BaseTool
+from .generic_drug_name import retry_with_generic_name
 from .tool_registry import register_tool
 
 # Base URL for DGIdb GraphQL API
@@ -134,6 +135,7 @@ class DGIdbTool(BaseTool):
             "metadata": metadata,
         }
 
+    @retry_with_generic_name
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the DGIdb API call."""
         operation = self.operation

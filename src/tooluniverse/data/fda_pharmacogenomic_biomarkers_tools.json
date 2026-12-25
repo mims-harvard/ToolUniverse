@@ -1,6 +1,11 @@
 [
   {
     "name": "fda_pharmacogenomic_biomarkers",
+    "fields": {
+      "drug_name_params": [
+        "drug_name"
+      ]
+    },
     "type": "FDAPharmacogenomicBiomarkersTool",
     "description": "Retrieve the FDA Table of Pharmacogenomic Biomarkers in Drug Labeling, optionally filtered by drug or biomarker. Each row carries the drug, therapeutic area, biomarker, labeling section(s), and DrugLabelingURL (the drug's Drugs@FDA record) with its FDA ApplicationNumber parsed from that link. Results are recoverably paginated: start with offset=0 and continue with next_offset while has_more is true. count is the complete filtered-row count.",
     "parameter": {
