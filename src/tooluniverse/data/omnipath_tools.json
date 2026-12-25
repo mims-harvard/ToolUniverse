@@ -568,7 +568,7 @@
             "string",
             "array"
           ],
-          "description": "UniProt accession(s), comma-separated. Note: gene symbols are NOT supported for this endpoint; use UniProt IDs. Examples: 'P01137' (TGFB1), 'P00533' (EGFR), 'P01137,P37173' (TGFB1+TGFBR2)."
+          "description": "UniProt accession(s) or human gene symbol(s), comma-separated or a list. Symbols are looked up as UniProt accessions first. Examples: 'P01137' (TGFB1), 'TGFB1', 'P01137,P37173'."
         },
         "databases": {
           "type": [
@@ -995,6 +995,14 @@
             null
           ],
           "description": "DoRothEA confidence level filter: A=highest (1-2 sources), B=high (3+ sources), C=medium, D=low, E=lowest. A/B recommended for analysis."
+        },
+        "limit": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "description": "Return only this many, best curated first; metadata has the total. A well-studied factor such as TP53 has over 1,000 (about 0.9 MB)."
         }
       },
       "required": []
@@ -1109,6 +1117,14 @@
             "null"
           ],
           "description": "Comma-separated DoRothEA confidence levels to include (e.g., 'A,B' for high confidence only). Options: A, B, C, D, E. Default: all levels."
+        },
+        "limit": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "description": "Return only this many, best curated first; metadata has the total. A well-studied factor such as TP53 has over 1,000 (about 0.9 MB)."
         }
       },
       "required": [
@@ -1282,6 +1298,13 @@
               "annotations": {
                 "type": "object",
                 "description": "Label/value annotation pairs for this member from the resource (e.g., {\"tier\": \"1\", \"hallmark\": \"True\"} for CancerGeneCensus; {\"mainclass\": \"Transporters\"} for Surfaceome; {\"group\": \"AGC\"} for kinase.com)."
+              },
+              "annotation_records": {
+                "type": "array",
+                "description": "Present when the resource annotates this member more than once (several pathways, tissues, diseases): every annotation as its own label/value object. `annotations` then holds only the last one.",
+                "items": {
+                  "type": "object"
+                }
               }
             }
           }
