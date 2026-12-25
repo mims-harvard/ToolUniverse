@@ -12,19 +12,39 @@ clinical judgement.
 """
 
 import math
+import re
 from typing import Dict, Any, Callable, Optional
 
 from .base_tool import BaseTool
 from .tool_registry import register_tool
 
 
+_PRESENT = {"true", "yes", "y", "1", "present", "positive"}
+_ABSENT = {"false", "no", "n", "0", "absent", "negative", "none", ""}
+
+
 def _truthy(v: Any) -> bool:
-    """Interpret a boolean-ish argument (True/'yes'/1) as a clinical 'present'."""
+    """Interpret a boolean-ish argument (True/'yes'/1) as a clinical 'present'.
+
+    A word that is neither yes nor no is refused: scoring "HFrEF" or "severe"
+    as absent would lower the risk of a patient who has the finding.
+    """
+    if v is None:
+        return False
     if isinstance(v, bool):
         return v
     if isinstance(v, (int, float)):
         return v != 0
-    return str(v).strip().lower() in ("true", "yes", "y", "1", "present", "positive")
+    word = str(v).strip().lower()
+    if word in _PRESENT:
+        return True
+    if word in _ABSENT:
+        return False
+    raise ValueError(f"{v!r} is not a yes/no value; pass true or false")
+
+
+def _given(a: Dict[str, Any], key: str) -> bool:
+    return a.get(key) is not None and str(a[key]).strip() != ""
 
 
 # Fix-R49: Fix-R48 (below) closed the bottom of the range and left the top
@@ -78,14 +98,28 @@ def _truthy(v: Any) -> bool:
 # is what caught this -- for no gain.
 _PHYSIOLOGIC_BOUNDS: Dict[str, "tuple[Optional[float], float]"] = {
     "age": (None, 200),  # years
-    "albumin": (None, 30.0),  # g/dL
+    # 10 g/dL separates the two units completely: no patient has more, and no
+    # albumin reported in g/L is below it. At the earlier bound of 30 a
+    # cirrhotic's 25 g/L scored as a normal albumin (Child-Pugh class A).
+    "albumin": (None, 10.0),  # g/dL
+    "alt": (None, 100000.0),  # U/L
+    "ast": (None, 100000.0),  # U/L
+    "bicarbonate": (None, 100.0),  # mmol/L
     "bilirubin": (None, 1000.0),  # mg/dL
-    "hdl_cholesterol": (None, 500.0),  # mg/dL
+    "calcium": (3.5, 40.0),  # mg/dL; 1.5-3.5 is a value in mmol/L
+    "chloride": (40.0, 200.0),  # mmol/L
+    "diastolic_bp": (None, 300.0),  # mmHg
+    "hdl_cholesterol": (4.0, 500.0),  # mg/dL; 0.5-3 is a value in mmol/L
+    "heart_rate": (10.0, 400.0),  # beats/min
     "height_cm": (20.0, 280.0),  # cm
     "inr": (None, 100.0),
+    "oxygen_saturation": (10.0, 100.0),  # percent; 0.97 is a fraction
+    "plasma_sodium": (50.0, 250.0),  # mmol/L
+    "platelets": (None, 5000.0),  # 10^9/L; 150000 is a count per uL
+    "qt_interval_ms": (100.0, 1500.0),  # ms; 0.4 is a value in seconds
     "sodium": (50.0, 250.0),  # mmol/L
-    "systolic_bp": (None, 400.0),  # mmHg
-    "total_cholesterol": (None, 3000.0),  # mg/dL
+    "systolic_bp": (30.0, 400.0),  # mmHg; 16 is a value in kPa
+    "total_cholesterol": (20.0, 3000.0),  # mg/dL; 3-15 is a value in mmol/L
     "weight_kg": (
         0.2,
         600.0,
@@ -98,6 +132,74 @@ _IMPOSSIBLE = (
     "This is not a physiologically possible value, so no score is "
     "reported for it -- check the value and its units."
 )
+
+# What the value most often is when it falls outside the bounds.
+_UNIT_HINTS: Dict[str, str] = {
+    "albumin": "The unit is g/dL; for a value in g/L also pass albumin_unit='g/L'.",
+    "ast": "The unit is U/L.",
+    "bilirubin": (
+        "The unit is mg/dL; for a value in umol/L also pass bilirubin_unit='umol/L'."
+    ),
+    "calcium": (
+        "The unit is mg/dL; for a value in mmol/L also pass calcium_unit='mmol/L'."
+    ),
+    "hdl_cholesterol": (
+        "The unit is mg/dL; for values in mmol/L also pass cholesterol_unit='mmol/L'."
+    ),
+    "height_cm": "The unit is centimetres (1 inch = 2.54 cm, 1 m = 100 cm).",
+    "oxygen_saturation": "The unit is percent: pass 97, not 0.97.",
+    "platelets": "The unit is 10^9/L: 150000 per microlitre is 150.",
+    "qt_interval_ms": "The unit is milliseconds: 0.4 s is 400.",
+    "systolic_bp": "The unit is mmHg.",
+    "total_cholesterol": (
+        "The unit is mg/dL; for values in mmol/L also pass cholesterol_unit='mmol/L'."
+    ),
+}
+
+# Laboratory values that are reported in another unit in much of the world.
+# unit parameter -> (value parameters, own unit, {other unit: factor}, decimals).
+# The converted value is rounded as a laboratory reports it, so that the
+# published cut-offs of both units agree (bilirubin 34 umol/L is 2.0 mg/dL).
+_UNITS: Dict[str, tuple] = {
+    "albumin_unit": (("albumin",), "g/dL", {"g/L": 0.1}, 2),
+    "bilirubin_unit": (("bilirubin",), "mg/dL", {"umol/L": 1 / 17.1}, 1),
+    "calcium_unit": (("calcium",), "mg/dL", {"mmol/L": 4.008}, 2),
+    "cholesterol_unit": (
+        ("total_cholesterol", "hdl_cholesterol"),
+        "mg/dL",
+        {"mmol/L": 38.67},
+        1,
+    ),
+    "creatinine_unit": (("creatinine",), "mg/dL", {"umol/L": 1 / 88.42}, 2),
+}
+
+
+def _convert_units(args: Dict[str, Any]) -> "tuple[Dict[str, Any], list]":
+    """Bring values given with a ``*_unit`` argument into the formula's unit."""
+    args = dict(args)
+    notes = []
+    for unit_key, (keys, own, others, decimals) in _UNITS.items():
+        if not _given(args, unit_key):
+            continue
+        wanted = str(args[unit_key]).strip().lower().replace("\u00b5", "u")
+        wanted = wanted.replace("\u03bc", "u")
+        if wanted == own.lower():
+            continue
+        factor = {u.lower(): f for u, f in others.items()}.get(wanted)
+        if factor is None:
+            raise ValueError(
+                f"'{unit_key}' must be one of {[own, *others]}, got {args[unit_key]!r}"
+            )
+        for key in keys:
+            if not _given(args, key):
+                continue
+            try:
+                value = float(args[key])
+            except (TypeError, ValueError):
+                continue  # refused by name in _req_number
+            args[key] = round(value * factor, decimals)
+            notes.append(f"{key} {value:g} {args[unit_key]} = {args[key]:g} {own}")
+    return args, notes
 
 
 def _req_number(
@@ -137,30 +239,33 @@ def _req_number(
     val = args.get(key)
     if val is None or val == "":
         raise ValueError(f"'{key}' is required")
+    if isinstance(val, bool):
+        raise ValueError(f"'{key}' must be a number, got {val!r}")
     try:
         value = float(val)
     except (TypeError, ValueError):
         raise ValueError(f"'{key}' must be a number, got {val!r}")
+    if not math.isfinite(value):
+        raise ValueError(f"'{key}' must be a finite number, got {val!r}")
 
     # The bound is formatted with %g because it is a round number written here;
     # the offending value is not, and %g rounds it to 6 significant digits. A
     # sodium of 79.999999999 formatted that way produced "'sodium' must be at
     # least 80, got 80." -- a refusal that reads as a contradiction, and the
     # opposite of the actionable message these bounds exist to give.
+    advice = " ".join(filter(None, (_IMPOSSIBLE, _UNIT_HINTS.get(key))))
     if must_exceed is not None and value <= must_exceed:
         raise ValueError(
-            f"'{key}' must be greater than {must_exceed:g}, got {value}. " + _IMPOSSIBLE
+            f"'{key}' must be greater than {must_exceed:g}, got {value}. " + advice
         )
 
     minimum, maximum = _PHYSIOLOGIC_BOUNDS.get(key, (None, None))
     if minimum is not None and value < minimum:
         raise ValueError(
-            f"'{key}' must be at least {minimum:g}, got {value}. " + _IMPOSSIBLE
+            f"'{key}' must be at least {minimum:g}, got {value}. " + advice
         )
     if maximum is not None and value > maximum:
-        raise ValueError(
-            f"'{key}' must be at most {maximum:g}, got {value}. " + _IMPOSSIBLE
-        )
+        raise ValueError(f"'{key}' must be at most {maximum:g}, got {value}. " + advice)
     return value
 
 
@@ -255,12 +360,24 @@ def _cha2ds2_vasc(a: Dict[str, Any]) -> Dict[str, Any]:
         "Female": int(female),
     }
     score = sum(comp.values())
-    if score == 0:
-        interp = "Low risk (0) — no anticoagulation generally needed"
-    elif score == 1:
-        interp = "Low-moderate risk (1) — consider anticoagulation"
+    # Female sex adds a point but is not an indication by itself: the 2019 and
+    # 2023 ACC/AHA guidelines treat at 1 (men) / 2 (women) and recommend at
+    # 2 / 3, so the decision is read off the score without the sex point.
+    other = score - int(female)
+    if other == 0:
+        interp = f"Low risk ({score}) — no anticoagulation generally needed"
+        if female:
+            interp += "; the point is for female sex, which alone is no indication"
+    elif other == 1:
+        interp = (
+            f"Low-moderate risk ({score}) — consider anticoagulation "
+            "(one risk factor besides sex: a score of 1 in men, 2 in women)"
+        )
     else:
-        interp = f"Elevated risk ({score}) — oral anticoagulation recommended"
+        interp = (
+            f"Elevated risk ({score}) — oral anticoagulation recommended "
+            "(2 or more in men, 3 or more in women)"
+        )
     extra = {"max_score": 9}
     if sex_note:
         extra["assumptions"] = [sex_note]
@@ -449,6 +566,34 @@ def _wells_pe(a: Dict[str, Any]) -> Dict[str, Any]:
 # --------------------------------------------------------------------------- #
 # Continuous-formula scores
 # --------------------------------------------------------------------------- #
+def _meld_band(score: int) -> str:
+    """Observed 3-month mortality by MELD band (Wiesner 2003, original MELD)."""
+    if score <= 9:
+        name, rate = "low", "1.9%"
+    elif score <= 19:
+        name, rate = "moderate", "6.0%"
+    elif score <= 29:
+        name, rate = "high", "19.6%"
+    elif score <= 39:
+        name, rate = "very high", "52.6%"
+    else:
+        name, rate = "extremely high", "71.3%"
+    return (
+        f"{name} 90-day mortality risk (~{rate} observed in this band of the "
+        "original MELD score)"
+    )
+
+
+def _creatinine_unit_caveat(creat: float) -> list:
+    if creat <= 20:
+        return []
+    return [
+        f"Creatinine {creat:g} mg/dL is far above the range seen even in "
+        "dialysis-dependent kidney failure, and the score uses the maximum for it. "
+        "If the value is in umol/L, pass creatinine_unit='umol/L'."
+    ]
+
+
 def _meld_na(a: Dict[str, Any]) -> Dict[str, Any]:
     """MELD-Na for liver disease severity (UNOS/OPTN 2016)."""
     # The UNOS floors below (max(x, 1.0)) would otherwise absorb a negative
@@ -480,14 +625,7 @@ def _meld_na(a: Dict[str, Any]) -> Dict[str, Any]:
         na_used = min(max(na, 125.0), 137.0)
         meld = meld + 1.32 * (137 - na_used) - (0.033 * meld * (137 - na_used))
     score = int(min(round(meld), 40))
-    if score <= 9:
-        band = "low (~1.9% 90-day mortality)"
-    elif score <= 19:
-        band = "moderate"
-    elif score <= 29:
-        band = "high"
-    else:
-        band = "very high (>50% 90-day mortality at >=40)"
+    band = _meld_band(score)
     # Every clamped input is disclosed the same way, not just sodium. Reporting
     # only the post-clamp value is what let creatinine 900 mg/dL return
     # creatinine_used 4.0 with status success and nothing anywhere saying 900
@@ -524,6 +662,10 @@ def _meld_na(a: Dict[str, Any]) -> Dict[str, Any]:
             "floor of 1, sodium to [125, 137]), so these differ from what you "
             "supplied: " + "; ".join(clamped) + "."
         )
+    caveats = _creatinine_unit_caveat(creat) + [
+        "MELD-Na was the US liver allocation score until July 2023; allocation "
+        "now uses MELD 3.0 (ClinicalCalc_MELD_3), which adds sex and albumin."
+    ]
     if na_used is None:
         comp["sodium_note"] = (
             "MELD-Na applies its sodium term only when the MELD component "
@@ -531,7 +673,67 @@ def _meld_na(a: Dict[str, Any]) -> Dict[str, Any]:
             "score."
         )
     return _ok(
-        score, f"MELD-Na {score}: {band} 90-day mortality risk", comp, max_score=40
+        score,
+        f"MELD-Na {score}: {band}",
+        comp,
+        max_score=40,
+        caveats=caveats,
+    )
+
+
+def _meld_3(a: Dict[str, Any]) -> Dict[str, Any]:
+    """MELD 3.0 (Kim 2021), the US liver allocation score since July 2023."""
+    creat = _req_number(a, "creatinine", must_exceed=0)  # mg/dL
+    bili = _req_number(a, "bilirubin", must_exceed=0)  # mg/dL
+    inr = _req_number(a, "inr", must_exceed=0)
+    na = _req_number(a, "sodium", must_exceed=0)  # mmol/L
+    alb = _req_number(a, "albumin", must_exceed=0)  # g/dL
+    dialysis = _truthy(a.get("dialysis"))
+    female, sex_note = _resolve_sex(a)
+
+    c = 3.0 if dialysis else min(max(creat, 1.0), 3.0)
+    b = max(bili, 1.0)
+    i = max(inr, 1.0)
+    na_used = min(max(na, 125.0), 137.0)
+    alb_used = min(max(alb, 1.5), 3.5)
+    raw = (
+        (1.33 if female else 0.0)
+        + 4.56 * math.log(b)
+        + 0.82 * (137 - na_used)
+        - 0.24 * (137 - na_used) * math.log(b)
+        + 9.09 * math.log(i)
+        + 11.14 * math.log(c)
+        + 1.85 * (3.5 - alb_used)
+        - 1.83 * (3.5 - alb_used) * math.log(c)
+        + 6
+    )
+    score = int(min(max(math.floor(raw + 0.5), 6), 40))
+    comp = {
+        "creatinine_used": c,
+        "creatinine_reported": creat,
+        "bilirubin_used": b,
+        "bilirubin_reported": bili,
+        "inr_used": i,
+        "inr_reported": inr,
+        "sodium_used": na_used,
+        "sodium_reported": na,
+        "albumin_used": alb_used,
+        "albumin_reported": alb,
+        "sex": "female" if female else "male",
+        "dialysis": dialysis,
+        "unrounded": round(raw, 3),
+    }
+    extra: Dict[str, Any] = {"max_score": 40}
+    caveats = _creatinine_unit_caveat(creat)
+    if caveats:
+        extra["caveats"] = caveats
+    if sex_note:
+        extra["assumptions"] = [sex_note]
+    return _ok(
+        score,
+        f"MELD 3.0 {score}: {_meld_band(score)}",
+        comp,
+        **extra,
     )
 
 
@@ -623,6 +825,11 @@ def _ckd_epi(a: Dict[str, Any]) -> Dict[str, Any]:
         )
     if caveats:
         extra["caveats"] = caveats
+    if 60 <= egfr <= 150:
+        stage += (
+            "; G1 and G2 are CKD only with other evidence of kidney damage "
+            "(e.g. albuminuria) for 3 months or more (KDIGO)"
+        )
     return _ok(
         egfr,
         f"eGFR {egfr} mL/min/1.73m^2 — CKD stage {stage}",
@@ -691,6 +898,26 @@ _ASCVD_COEFF = {
 }
 
 
+def _resolve_race(raw: Any) -> "tuple[bool, Optional[str]]":
+    """(uses the African American equations, note when the mapping is a choice)."""
+    race = " ".join(re.sub(r"[^a-z]+", " ", str(raw or "").lower()).split())
+    if not race:
+        return False, None  # the caller has its own note for a missing race
+    if not re.search(r"\b(non|not) (black|african)", race) and (
+        re.search(r"\bblack\b|\bafrican americans?\b|\bafro american\b", race)
+        or race in ("aa", "african")
+    ):
+        return True, None
+    if re.search(r"\b(white|caucasian|european)\b", race) or race == "other":
+        return False, None
+    return False, (
+        f"race {raw!r}: the Pooled Cohort Equations have no coefficients for this "
+        "group, so the White coefficients were used, as the guideline advises. "
+        "They may overestimate risk in East Asian and Mexican American people and "
+        "underestimate it in South Asian, American Indian and Puerto Rican people."
+    )
+
+
 def _ascvd(a: Dict[str, Any]) -> Dict[str, Any]:
     """10-year ASCVD risk by the 2013 ACC/AHA Pooled Cohort Equations (Goff 2013).
 
@@ -712,12 +939,10 @@ def _ascvd(a: Dict[str, Any]) -> Dict[str, Any]:
     diabetes = _truthy(a.get("diabetes"))
     female, sex_note = _resolve_sex(a)
     race_raw = a.get("race")
-    black = str(race_raw or "").strip().lower() in (
-        "black",
-        "african american",
-        "aa",
-    )
+    black, race_note = _resolve_race(race_raw)
     assumptions = []
+    if race_note:
+        assumptions.append(race_note)
     if sex_note:
         assumptions.append(sex_note)
     if race_raw is None or str(race_raw).strip() == "":
@@ -782,7 +1007,35 @@ def _ascvd(a: Dict[str, Any]) -> Dict[str, Any]:
     extra = {"unit": "percent"}
     if assumptions:
         extra["assumptions"] = assumptions
+    caveats = [
+        f"{name} {value:g} is outside the {low}-{high} range the equations accept; "
+        "the result is an extrapolation."
+        for name, value, low, high in (
+            ("total_cholesterol", tc, 130, 320),
+            ("hdl_cholesterol", hdl, 20, 100),
+            ("systolic_bp", sbp, 90, 200),
+        )
+        if not low <= value <= high
+    ]
+    caveats.append(
+        "For people without known ASCVD. The 2026 ACC/AHA dyslipidemia guideline "
+        "replaced these equations by PREVENT-ASCVD, which generally gives lower risks and has "
+        "other categories (<3%, 3-<5%, 5-<10%, >=10%): do not apply its treatment "
+        "thresholds to this number."
+    )
+    extra["caveats"] = caveats
     return _ok(risk, f"10-year ASCVD risk {risk}% — {band} risk", comp, **extra)
+
+
+def _bmi_caveat(weight_kg: float, height_cm: float, low: float = 10.0) -> list:
+    bmi = weight_kg / (height_cm / 100.0) ** 2
+    if low <= bmi <= 80:
+        return []
+    return [
+        f"weight_kg {weight_kg:g} with height_cm {height_cm:g} is a body mass index "
+        f"of {bmi:.0f}: check that the weight is in kg (1 lb = 0.4536 kg) and the "
+        "height in cm (1 inch = 2.54 cm)."
+    ]
 
 
 def _cockcroft_gault(a: Dict[str, Any]) -> Dict[str, Any]:
@@ -796,6 +1049,9 @@ def _cockcroft_gault(a: Dict[str, Any]) -> Dict[str, Any]:
     age = _req_number(a, "age", must_exceed=0)
     weight_kg = _req_number(a, "weight_kg", must_exceed=0)
     scr = _req_number(a, "creatinine", must_exceed=0)
+    if age > 120:
+        # (140 - age) turns the result negative from 140 on.
+        raise ValueError(f"'age' must be at most 120 years, got {age:g}")
     female, sex_note = _resolve_sex(a)
     height_raw = a.get("height_cm")
 
@@ -838,6 +1094,7 @@ def _cockcroft_gault(a: Dict[str, Any]) -> Dict[str, Any]:
 
     if height_raw is not None and str(height_raw).strip() != "":
         height_cm = _req_number(a, "height_cm", must_exceed=0)
+        caveats.extend(_bmi_caveat(weight_kg, height_cm))
         height_in = height_cm / 2.54
         inches_over_60 = max(0.0, height_in - 60.0)
         ibw = round((45.5 if female else 50.0) + 2.3 * inches_over_60, 1)
@@ -895,6 +1152,16 @@ def _cockcroft_gault(a: Dict[str, Any]) -> Dict[str, Any]:
     )
 
 
+def _round_dose(x: float, decimals: int = 3) -> float:
+    """Round to ``decimals``, but never below 4 significant digits.
+
+    0.0003 mg (a neonate's 0.5 mcg/kg) rounded to 3 decimals is a dose of 0.
+    """
+    if x and abs(x) < 1:
+        decimals = max(decimals, 3 - math.floor(math.log10(abs(x))))
+    return round(x, decimals)
+
+
 def _weight_bsa_dose(a: Dict[str, Any]) -> Dict[str, Any]:
     """Pure arithmetic weight-based (dose_per_kg) or Mosteller BSA-based (dose_per_m2) dose calculator.
 
@@ -933,6 +1200,7 @@ def _weight_bsa_dose(a: Dict[str, Any]) -> Dict[str, Any]:
         "dose_unit": unit,
     }
 
+    caveats: list = []
     if has_dpk:
         rate = _req_number(a, "dose_per_kg", must_exceed=0)
         raw_single = weight_kg * rate
@@ -947,6 +1215,7 @@ def _weight_bsa_dose(a: Dict[str, Any]) -> Dict[str, Any]:
             }
         height_cm = _req_number(a, "height_cm", must_exceed=0)
         rate = _req_number(a, "dose_per_m2", must_exceed=0)
+        caveats = _bmi_caveat(weight_kg, height_cm, low=4.0)
         bsa = math.sqrt((height_cm * weight_kg) / 3600.0)
         raw_single = bsa * rate
         comp["basis"] = "mosteller_bsa_m2"
@@ -967,33 +1236,42 @@ def _weight_bsa_dose(a: Dict[str, Any]) -> Dict[str, Any]:
             )
 
     daily = single * doses_per_day
+    # The most doses that can fall in one 24 h window. Given every 48 h it is a
+    # whole dose, not the half dose of the 24 h average.
+    window_doses = math.ceil(round(doses_per_day, 9))
     max_daily = a.get("max_daily_dose")
     if max_daily is not None and str(max_daily).strip() != "":
         cap_d = _req_number(a, "max_daily_dose", must_exceed=0)
         comp["max_daily_dose"] = cap_d
-        if daily > cap_d:
-            daily = cap_d
-            single = daily / doses_per_day
+        if single * window_doses > cap_d:
+            single = cap_d / window_doses
+            daily = single * doses_per_day
             capped_reasons.append(
                 f"daily dose capped at max_daily_dose ({cap_d} {unit}/day)"
             )
 
-    single_r = round(single, 3)
-    daily_r = round(daily, 3)
-    comp["uncapped_single_dose"] = round(raw_single, 3)
+    single_r = _round_dose(single)
+    daily_r = _round_dose(daily)
+    comp["uncapped_single_dose"] = _round_dose(raw_single)
     comp["single_dose"] = single_r
     comp["total_daily_dose"] = daily_r
-    comp["effective_dose_per_kg_per_dose"] = round(single / weight_kg, 4)
-    comp["effective_dose_per_kg_per_day"] = round(daily / weight_kg, 4)
+    if window_doses != doses_per_day:
+        comp["max_total_in_any_24h"] = _round_dose(single * window_doses)
+    comp["effective_dose_per_kg_per_dose"] = _round_dose(single / weight_kg, 4)
+    comp["effective_dose_per_kg_per_day"] = _round_dose(daily / weight_kg, 4)
     if capped_reasons:
         comp["caps_applied"] = capped_reasons
 
     cap_note = f" [{'; '.join(capped_reasons)}]" if capped_reasons else ""
     interp = (
         f"Single dose: {single_r} {unit} every {interval_hours:g}h "
-        f"(total {daily_r} {unit}/24h, {comp['effective_dose_per_kg_per_day']} {unit}/kg/day){cap_note}"
+        f"({'average' if window_doses != doses_per_day else 'total'} "
+        f"{daily_r} {unit}/24h, {comp['effective_dose_per_kg_per_day']} {unit}/kg/day){cap_note}"
     )
-    return _ok(single_r, interp, comp, unit=unit)
+    extra: Dict[str, Any] = {"unit": unit}
+    if caveats:
+        extra["caveats"] = caveats
+    return _ok(single_r, interp, comp, **extra)
 
 
 # --------------------------------------------------------------------------- #
@@ -1018,6 +1296,12 @@ def _fib4(a: Dict[str, Any]) -> Dict[str, Any]:
         band = "high probability of advanced fibrosis (>3.25; F3-F4 likely)"
     comp = {"age": age, "ast": ast, "alt": alt, "platelets_10e9_L": plt}
     extra: Dict[str, Any] = {}
+    # Sterling's cut-offs come from HIV/HCV coinfection; for fatty liver disease
+    # the AGA 2021 pathway uses 1.30 and 2.67.
+    if 1.3 <= score < 1.45:
+        band += "; in fatty liver disease (MASLD) indeterminate, cut-offs 1.30 and 2.67"
+    elif 2.67 < score <= 3.25:
+        band += "; in fatty liver disease (MASLD) high, cut-offs 1.30 and 2.67"
     if age < 35 or age > 65:
         extra["caveats"] = [
             f"FIB-4's 1.45/3.25 cutoffs were derived and validated in adults aged 35-65; "
@@ -1150,6 +1434,12 @@ def _fena(a: Dict[str, Any]) -> Dict[str, Any]:
     ucr = _req_number(a, "urine_creatinine", must_exceed=0)  # mg/dL
     pcr = _req_number(a, "plasma_creatinine", must_exceed=0)  # mg/dL
     fena = round((una * pcr) / (pna * ucr) * 100, 2)
+    if fena > 100:
+        raise ValueError(
+            f"FENa would be {fena:g}%, more sodium than is filtered. Give "
+            "'urine_creatinine' and 'plasma_creatinine' in the same unit "
+            "(1 mmol/L = 1000 umol/L; 1 mg/dL = 88.42 umol/L)."
+        )
     if fena < 1:
         band = (
             "<1%: pattern consistent with pre-renal azotemia (sodium avidly retained)"
@@ -1188,14 +1478,33 @@ def _qtc(a: Dict[str, Any]) -> Dict[str, Any]:
     fridericia = round(qt / (rr ** (1.0 / 3.0)), 1)
     female, sex_note = _resolve_sex(a)
     hi = 460 if female else 450
-    if bazett >= 500:
-        band = f"markedly prolonged (QTcB {bazett} ms; >=500 ms carries substantial torsades risk)"
-    elif bazett > hi:
-        band = f"prolonged (QTcB {bazett} ms; above the {hi} ms threshold for {'women' if female else 'men'})"
-    elif bazett >= (hi - 20):
-        band = f"borderline (QTcB {bazett} ms)"
-    else:
-        band = f"normal (QTcB {bazett} ms)"
+
+    # AHA/ACCF/HRS 2009 (Rautaharju): prolonged >=450 ms (men) / >=460 ms
+    # (women), short <=390 ms. ESC 2022: suspect short QT syndrome at <=360 ms.
+    def _band(qtc: float) -> str:
+        if qtc >= 500:
+            return "markedly prolonged"
+        if qtc >= hi:
+            return "prolonged"
+        if qtc >= hi - 20:
+            return "borderline"
+        if qtc <= 360:
+            return "short"
+        return "normal"
+
+    name = _band(bazett)
+    band = f"{name} (QTcB {bazett} ms"
+    if name == "markedly prolonged":
+        band += "; >=500 ms carries substantial torsades risk"
+    elif name == "prolonged":
+        band += (
+            f"; at or above the {hi} ms threshold for {'women' if female else 'men'}"
+        )
+    elif name == "short":
+        band += "; <=360 ms raises the question of short QT syndrome"
+    band += ")"
+    if _band(fridericia) != name:
+        band += f"; by Fridericia {_band(fridericia)} (QTcF {fridericia} ms)"
     comp = {
         "qt_interval_ms": qt,
         "heart_rate": hr,
@@ -1291,7 +1600,14 @@ def _perc(a: Dict[str, Any]) -> Dict[str, Any]:
     }
     failed = [k for k, v in criteria.items() if v]
     score = len(failed)
-    if score == 0:
+    unknown = [k for k in _FINDINGS["perc"] if not _given(a, k)]
+    if score == 0 and unknown:
+        interp = (
+            f"PERC incomplete: none of the {8 - len(unknown)} supplied criteria is met, "
+            f"but {', '.join(unknown)} were not supplied. PE CANNOT be excluded by PERC "
+            "until all 8 criteria are known to be negative."
+        )
+    elif score == 0:
         interp = (
             "PERC negative (0/8): in a patient whose clinical pretest probability is already "
             "low (<15%), PE can be excluded without D-dimer or imaging."
@@ -1304,6 +1620,90 @@ def _perc(a: Dict[str, Any]) -> Dict[str, Any]:
     return _ok(score, interp, criteria, max_score=8)
 
 
+# Findings that count as absent when the caller does not mention them. The
+# answer names them, because a score that leaves out a finding is too low.
+_FINDINGS: Dict[str, tuple] = {
+    "cha2ds2_vasc": (
+        "chf",
+        "hypertension",
+        "diabetes",
+        "stroke_history",
+        "vascular_disease",
+    ),
+    "has_bled": (
+        "hypertension",
+        "renal_disease",
+        "liver_disease",
+        "stroke_history",
+        "bleeding_history",
+        "labile_inr",
+        "drugs",
+        "alcohol",
+    ),
+    "curb_65": ("confusion", "elevated_urea", "high_resp_rate", "low_bp"),
+    "qsofa": ("high_resp_rate", "altered_mentation", "low_sbp"),
+    "child_pugh": ("ascites", "encephalopathy"),
+    "wells_dvt": (
+        "active_cancer",
+        "immobilization",
+        "recent_surgery",
+        "localized_tenderness",
+        "leg_swollen",
+        "calf_swelling",
+        "pitting_edema",
+        "collateral_veins",
+        "previous_dvt",
+        "alternative_diagnosis",
+    ),
+    "wells_pe": (
+        "clinical_dvt",
+        "pe_most_likely",
+        "tachycardia",
+        "immobilization",
+        "previous_vte",
+        "hemoptysis",
+        "malignancy",
+    ),
+    "meld_na": ("dialysis",),
+    "meld_3": ("dialysis",),
+    "ascvd": ("bp_treated", "smoker", "diabetes"),
+    "chads2": ("chf", "hypertension", "diabetes", "stroke_history"),
+    "perc": (
+        "unilateral_leg_swelling",
+        "hemoptysis",
+        "recent_surgery_or_trauma",
+        "prior_vte",
+        "exogenous_estrogen",
+    ),
+}
+# The value that gives the most points; True where not listed. An alternative
+# diagnosis lowers the Wells DVT score, so its worst case is its absence.
+_WORST = {
+    "ascites": "severe",
+    "encephalopathy": "grade3-4",
+    "alternative_diagnosis": False,
+}
+
+
+def _disclose_missing(calculator, handler, args, result) -> Dict[str, Any]:
+    """Name the findings counted as absent and how far they could move the score."""
+    missing = [k for k in _FINDINGS.get(calculator, ()) if not _given(args, k)]
+    if not missing or result.get("status") != "success":
+        return result
+    data = result["data"]
+    worst = handler({**args, **{k: _WORST.get(k, True) for k in missing}})["data"]
+    data["not_supplied"] = missing
+    data["score_if_all_present"] = worst["score"]
+    if data["interpretation"].startswith("PERC incomplete"):
+        return result  # already says so
+    data["interpretation"] += (
+        f". Not supplied and counted as absent: {', '.join(missing)}"
+    )
+    if worst["score"] != data["score"]:
+        data["interpretation"] += f"; with them the score could reach {worst['score']}"
+    return result
+
+
 _DISPATCH: Dict[str, Callable[[Dict[str, Any]], Dict[str, Any]]] = {
     "cha2ds2_vasc": _cha2ds2_vasc,
     "has_bled": _has_bled,
@@ -1313,6 +1713,7 @@ _DISPATCH: Dict[str, Callable[[Dict[str, Any]], Dict[str, Any]]] = {
     "wells_dvt": _wells_dvt,
     "wells_pe": _wells_pe,
     "meld_na": _meld_na,
+    "meld_3": _meld_3,
     "ckd_epi": _ckd_epi,
     "ascvd": _ascvd,
     "cockcroft_gault": _cockcroft_gault,
@@ -1346,7 +1747,20 @@ class ClinicalCalculatorTool(BaseTool):
                 "error": f"Unknown calculator '{self.calculator}'. Available: {', '.join(sorted(_DISPATCH))}",
             }
         try:
-            return handler(arguments or {})
+            args, converted = _convert_units(arguments or {})
+            findings = _FINDINGS.get(self.calculator, ())
+            if self.calculator in ("qsofa", "wells_dvt", "wells_pe") and not any(
+                _given(args, k) for k in findings
+            ):
+                raise ValueError(
+                    "No finding was supplied, so there is nothing to score. Pass "
+                    f"true or false for: {', '.join(findings)}"
+                )
+            result = handler(args)
+            result = _disclose_missing(self.calculator, handler, args, result)
+            if converted and result.get("status") == "success":
+                result["data"]["unit_conversions"] = converted
+            return result
         except ValueError as e:
             return {"status": "error", "error": str(e)}
         except Exception as e:  # noqa: BLE001 - tools must never raise

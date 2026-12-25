@@ -1,7 +1,7 @@
 ---
 
 name: tooluniverse-clinical-risk-scoring
-description: "Compute and interpret validated bedside clinical risk scores and pretest probabilities for an INDIVIDUAL patient — pick the right score for the scenario, gather inputs, run the deterministic calculator tool, and read the result against an interpretation table. Covers CHA2DS2-VASc (AF stroke risk), HAS-BLED (bleeding on anticoagulation), CURB-65 (pneumonia severity / admit decision), qSOFA (sepsis screen), Child-Pugh + MELD-Na (cirrhosis severity / transplant priority), Wells DVT and Wells PE (VTE pretest probability), ASCVD (10-year cardiovascular risk / statin decision), and eGFR CKD-EPI (kidney function / drug dosing). Also covers liver-fibrosis indices (APRI, FIB-4), PERC (PE rule-out, pairs with Wells PE), CHADS2 (older AF stroke score), Cockcroft-Gault creatinine clearance (renal drug dosing), and common bedside calculators (anion gap, albumin-corrected calcium, FENa, mean arterial pressure, QTc, Glasgow Coma Scale, weight/BSA-based dosing). Use when asked things like \"stroke..."
+description: "Compute and interpret validated bedside clinical risk scores and pretest probabilities for an INDIVIDUAL patient — pick the right score for the scenario, gather inputs, run the deterministic calculator tool, and read the result against an interpretation table. Covers CHA2DS2-VASc (AF stroke risk), HAS-BLED (bleeding on anticoagulation), CURB-65 (pneumonia severity / admit decision), qSOFA (sepsis screen), Child-Pugh + MELD-Na / MELD 3.0 (cirrhosis severity / transplant priority), Wells DVT and Wells PE (VTE pretest probability), ASCVD (10-year cardiovascular risk / statin decision), and eGFR CKD-EPI (kidney function / drug dosing). Also covers liver-fibrosis indices (APRI, FIB-4), PERC (PE rule-out, pairs with Wells PE), CHADS2 (older AF stroke score), Cockcroft-Gault creatinine clearance (renal drug dosing), and common bedside calculators (anion gap, albumin-corrected calcium, FENa, mean arterial pressure, QTc, Glasgow Coma Scale, weight/BSA-based dosing). Use when asked things like \"stroke..."
 ---
 
 # Clinical Risk Scoring
@@ -18,6 +18,7 @@ This skill is **decision-support only** — see LIMITATIONS. It does not replace
 | Community-acquired pneumonia — severity / admit? | CURB-65 | `ClinicalCalc_CURB_65` |
 | Suspected sepsis (infection + ? deterioration) | qSOFA | `ClinicalCalc_qSOFA` |
 | Cirrhosis / chronic liver disease severity | Child-Pugh **and** MELD-Na (pair) | `ClinicalCalc_Child_Pugh` + `ClinicalCalc_MELD_Na` |
+| US liver transplant priority (since July 2023) | MELD 3.0 | `ClinicalCalc_MELD_3` |
 | Suspected DVT — pretest probability | Wells DVT | `ClinicalCalc_Wells_DVT` |
 | Suspected PE — pretest probability | Wells PE | `ClinicalCalc_Wells_PE` |
 | Primary CVD prevention — 10-yr risk / statin? | ASCVD | `ClinicalCalc_ASCVD_risk` |
@@ -37,12 +38,15 @@ Required vs optional inputs per tool (omitted booleans default to `false`/absent
 | `ClinicalCalc_qSOFA` | (none) | `high_resp_rate`(>=22), `altered_mentation`, `low_sbp`(<=100) |
 | `ClinicalCalc_Child_Pugh` | `bilirubin`, `albumin`, `inr` | `ascites`(none/mild/moderate), `encephalopathy`(none/grade1-2/grade3-4) |
 | `ClinicalCalc_MELD_Na` | `creatinine`, `bilirubin`, `inr`, `sodium` | `dialysis` (forces creatinine to 4.0) |
+| `ClinicalCalc_MELD_3` | `creatinine`, `bilirubin`, `inr`, `sodium`, `albumin` | `sex`, `dialysis` (sets creatinine to 3.0) |
 | `ClinicalCalc_Wells_DVT` | (none) | `active_cancer`, `immobilization`, `recent_surgery`, `localized_tenderness`, `leg_swollen`, `calf_swelling`, `pitting_edema`, `collateral_veins`, `previous_dvt`, `alternative_diagnosis`(-2) |
 | `ClinicalCalc_Wells_PE` | (none) | `clinical_dvt`(3), `pe_most_likely`(3), `tachycardia`(1.5), `immobilization`(1.5), `previous_vte`(1.5), `hemoptysis`(1), `malignancy`(1) |
 | `ClinicalCalc_ASCVD_risk` | `age`(40-79), `total_cholesterol`, `hdl_cholesterol`, `systolic_bp` | `bp_treated`, `smoker`, `diabetes`, `female`, `race`("white"/"black") |
 | `ClinicalCalc_eGFR_CKD_EPI` | `creatinine`, `age` | `female` |
 
-If a required value is missing, ask the user for it — do not guess. State explicitly which booleans you assumed `false`.
+If a required value is missing, ask the user for it — do not guess. State explicitly which booleans you assumed `false`; every answer lists them in `not_supplied`, with `score_if_all_present`.
+
+Values in SI units need the unit argument: `creatinine_unit`/`bilirubin_unit` "umol/L", `albumin_unit` "g/L", `calcium_unit`/`cholesterol_unit` "mmol/L".
 
 ## Step 3 — Compute
 
@@ -58,7 +62,7 @@ Every tool returns `data.score` plus a human-readable `data.interpretation` and 
 | Score | Stroke risk | Action |
 |---|---|---|
 | 0 (men) / 1 (women, sex point only) | Low | No anticoagulation |
-| 1 (men) | Intermediate | Consider anticoagulation |
+| 1 (men) / 2 (women) | Intermediate | Consider anticoagulation |
 | **>=2 (men) / >=3 (women)** | Elevated | **Oral anticoagulation recommended** |
 
 ### HAS-BLED (major bleeding on anticoagulation, 0–9)
@@ -91,14 +95,14 @@ qSOFA is a **screen**, not a diagnosis; a low score never excludes sepsis.
 | B | 7–9 | ~80% | Significant functional compromise |
 | C | 10–15 | ~45% | Decompensated; high surgical/anesthetic risk |
 
-### MELD-Na (90-day mortality / transplant priority, 6–40)
+### MELD-Na and MELD 3.0 (90-day mortality, 6–40; US allocation uses MELD 3.0)
 | MELD-Na | 90-day mortality (approx) | Transplant relevance |
 |---|---|---|
 | <=9 | ~2% | Low priority |
 | 10–19 | ~6% | |
 | 20–29 | ~20% | Rising allocation priority |
 | 30–39 | ~50% | High priority |
-| **>=40** | **>50%** | Highest priority |
+| **>=40** | **~70%** | Highest priority |
 Pair with Child-Pugh: Child-Pugh class anchors chronic severity / surgical risk; MELD-Na drives short-term mortality and transplant listing.
 
 ### Wells DVT (pretest probability)
@@ -121,6 +125,8 @@ Pair with Child-Pugh: Child-Pugh class anchors chronic severity / surgical risk;
 | **7.5–19.9%** | Intermediate | Moderate-intensity statin reasonable |
 | **>=20%** | High | High-intensity statin |
 
+The 2026 ACC/AHA dyslipidemia guideline replaced these equations by PREVENT-ASCVD, with other categories (<3%, 3–<5%, 5–<10%, >=10%); do not mix the two.
+
 ### eGFR CKD-EPI (mL/min/1.73m^2) → CKD stage
 | eGFR | Stage | Note |
 |---|---|---|
@@ -142,15 +148,15 @@ booleans, echo the components. Compute with `tu run <Tool> '{...}'`.
 | Tool | Computes | Required inputs | Read the result |
 |---|---|---|---|
 | `ClinicalCalc_APRI` | AST-to-platelet ratio index (liver fibrosis) | `ast`, `platelets` | >1.0 suggests significant fibrosis/cirrhosis; <0.5 makes it unlikely |
-| `ClinicalCalc_FIB4` | FIB-4 fibrosis index | `age`, `ast`, `alt`, `platelets` | <1.30 low risk (esp. age<65); >2.67 advanced fibrosis likely |
-| `ClinicalCalc_PERC` | PE rule-out criteria (8-item) | `age`, `heart_rate`, `oxygen_saturation` (+ booleans) | **Only valid when pretest probability is already low** (pair after Wells PE). All 8 negative → PE can be excluded without D-dimer |
+| `ClinicalCalc_FIB4` | FIB-4 fibrosis index | `age`, `ast`, `alt`, `platelets` | Viral hepatitis: <1.45 low, >3.25 advanced fibrosis likely; fatty liver disease: <1.30 and >2.67 |
+| `ClinicalCalc_PERC` | PE rule-out criteria (8-item) | `age`, `heart_rate`, `oxygen_saturation` (+ booleans) | **Only valid when pretest probability is already low** (pair after Wells PE). Supply all 8; all negative → PE can be excluded without D-dimer |
 | `ClinicalCalc_CHADS2` | Older AF stroke score | `age` (+ chf/hypertension/diabetes/stroke_history) | Superseded by **CHA2DS2-VASc** (above) — prefer that; CHADS2 only if a protocol specifically requires it |
 | `ClinicalCalc_Cockcroft_Gault` | Creatinine clearance (mL/min) | `age`, `weight_kg`, `creatinine` (+ `female`) | The CrCl many **FDA drug labels** dose against — use for renal dose adjustment (eGFR CKD-EPI is for CKD staging) |
 | `ClinicalCalc_FENa` | Fractional excretion of sodium (%) | `urine_sodium`, `plasma_sodium`, `urine_creatinine`, `plasma_creatinine` | <1% pre-renal AKI; >2% intrinsic (ATN). Invalid after diuretics |
 | `ClinicalCalc_Anion_Gap` | Serum anion gap (mmol/L) | `sodium`, `chloride`, `bicarbonate` (+ `albumin` to correct) | >12 high-anion-gap metabolic acidosis; correct for low albumin (+2.5 per 1 g/dL below 4.0) |
 | `ClinicalCalc_Corrected_Calcium` | Albumin-corrected calcium (mg/dL) | `calcium`, `albumin` | Reinterpret total calcium when albumin is low before calling hypo/hypercalcemia |
 | `ClinicalCalc_MAP` | Mean arterial pressure (mmHg) | `systolic_bp`, `diastolic_bp` | <65 flags inadequate organ perfusion |
-| `ClinicalCalc_QTc` | Rate-corrected QT (ms) | `qt_interval_ms`, `heart_rate` | Reports Bazett and Fridericia; prolonged if >450 (men)/>470 (women) |
+| `ClinicalCalc_QTc` | Rate-corrected QT (ms) | `qt_interval_ms`, `heart_rate` | Reports Bazett and Fridericia; prolonged if >=450 (men)/>=460 (women); short if <=360 |
 | `ClinicalCalc_GCS` | Glasgow Coma Scale (3-15) | `eye_response`, `verbal_response`, `motor_response` | <=8 severe (consider airway protection); 9-12 moderate; 13-15 mild |
 | `ClinicalCalc_Weight_BSA_Dose` | Weight-(mg/kg) or Mosteller-BSA-(mg/m^2) based dose | `weight_kg`, `interval_hours` (+ dose basis) | A dosing aid — always check against the drug label and max dose |
 
@@ -163,7 +169,7 @@ estimates to report together.
 
 ## Worked example A — Atrial fibrillation, weigh anticoagulation (paired)
 
-76-year-old woman with AF, hypertension, type 2 diabetes; on an NSAID; no prior stroke/bleed, BP controlled, stable INR.
+76-year-old woman with AF, hypertension, type 2 diabetes; on an NSAID; no prior stroke/bleed, BP 170/95 despite treatment, stable INR.
 
 ```bash
 tu run ClinicalCalc_CHA2DS2_VASc '{"age":76,"female":true,"hypertension":true,"diabetes":true}'
