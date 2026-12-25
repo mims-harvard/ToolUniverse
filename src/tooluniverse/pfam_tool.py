@@ -23,6 +23,14 @@ from .base_tool import BaseTool
 
 INTERPRO_BASE_URL = "https://www.ebi.ac.uk/interpro/api"
 
+# InterPro keeps GO terms on its own entries: `go_terms` of a Pfam entry is always
+# null, whatever the family does.
+_GO_NOTE = (
+    "InterPro records no GO terms on Pfam entries themselves, so go_terms is empty "
+    "here for every family. Pfam_get_family_detail reads them from the InterPro "
+    "entry the family belongs to (integrated_interpro)."
+)
+
 
 def _json_or_none(response):
     """Parse a JSON response body, returning None when there is no body.
@@ -187,9 +195,35 @@ class PfamTool(BaseTool):
             },
             "metadata": {
                 "source": "InterPro API (Pfam family search)",
+                "go_terms_note": _GO_NOTE,
                 "query": query,
             },
         }
+
+    def _go_terms(self, meta: Dict[str, Any]):
+        """Return (GO terms or None if unread, where they come from)."""
+        if meta.get("go_terms"):
+            return meta["go_terms"], "the Pfam entry"
+        interpro = meta.get("integrated")
+        if not interpro:
+            return [], (
+                "none: InterPro lists GO terms on its own entries, and this family "
+                "is not part of one"
+            )
+        try:
+            response = requests.get(
+                f"{INTERPRO_BASE_URL}/entry/interpro/{interpro}", timeout=self.timeout
+            )
+            response.raise_for_status()
+            entry = (_json_or_none(response) or {})["metadata"]
+        except (requests.exceptions.RequestException, ValueError, KeyError):
+            return None, (
+                f"not read: InterPro entry {interpro}, which carries them, did not "
+                "answer. This does not mean the family has none; try again."
+            )
+        return entry.get("go_terms") or [], (
+            f"InterPro entry {interpro}, which this family is part of"
+        )
 
     def _get_family_detail(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Get detailed information about a specific Pfam family."""
@@ -246,8 +280,7 @@ class PfamTool(BaseTool):
         lit = meta.get("literature", {})
         literature_count = len(lit) if lit else 0
 
-        # Extract GO terms
-        go_terms = meta.get("go_terms", []) or []
+        go_terms, go_source = self._go_terms(meta)
 
         return {
             "status": "success",
@@ -258,7 +291,7 @@ class PfamTool(BaseTool):
                 "type": meta.get("type", ""),
                 "source_database": meta.get("source_database", ""),
                 "integrated_interpro": meta.get("integrated"),
-                "description": description[:2000] if description else None,
+                "description": description or None,
                 "clan_accession": clan_accession,
                 "clan_name": clan_name,
                 "counters": {
@@ -277,11 +310,13 @@ class PfamTool(BaseTool):
                 else None,
                 "wikipedia_title": wikipedia_title,
                 "literature_count": literature_count,
-                "go_terms": go_terms[:20] if go_terms else [],
+                "go_terms": go_terms or [],
+                "go_terms_total": None if go_terms is None else len(go_terms),
             },
             "metadata": {
                 "source": "InterPro API (Pfam family detail)",
                 "pfam_accession": pfam_acc,
+                "go_terms_source": go_source,
             },
         }
 
@@ -372,16 +407,14 @@ class PfamTool(BaseTool):
                         {
                             entry.get("source_database")
                             for entry in entries
-                            if isinstance(entry, dict)
-                            and entry.get("source_database")
+                            if isinstance(entry, dict) and entry.get("source_database")
                         }
                     ),
                     "entries_integrated": sorted(
                         {
                             entry.get("entry_integrated")
                             for entry in entries
-                            if isinstance(entry, dict)
-                            and entry.get("entry_integrated")
+                            if isinstance(entry, dict) and entry.get("entry_integrated")
                         }
                     ),
                     # The taxonomy rows the same response carries for the
@@ -499,6 +532,7 @@ class PfamTool(BaseTool):
             },
             "metadata": {
                 "source": "InterPro API (Pfam annotations for protein)",
+                "go_terms_note": _GO_NOTE,
                 "accession": accession,
             },
         }
