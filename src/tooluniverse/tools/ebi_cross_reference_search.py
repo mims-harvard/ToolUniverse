@@ -28,7 +28,7 @@ def ebi_cross_reference_search(
     query : str
         Search query. Can include cross-reference filters like 'xref_uniprot:P04637'
     size : int
-        Number of results to return
+        Entries per page (default 10, max 1000).
     format : str
         Response format. Only 'json' is produced by this endpoint.
     stream_callback : Callable, optional

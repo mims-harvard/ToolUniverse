@@ -84,7 +84,7 @@ from .credentials import (
     has_credential_context,
     is_credential_name,
 )
-from .credential_instance_cache import CredentialInstanceCache
+from .credential_instance_cache import CredentialInstanceCache, config_version
 
 # Determine the directory where the current file is located
 current_dir = os.path.dirname(os.path.abspath(__file__))
@@ -656,6 +656,9 @@ class ToolUniverse:
         # execute them, but dropping their metadata made real tools undiscoverable.
         self._excluded_api_key_tool_configs: Dict[str, Dict[str, Any]] = {}
         self._excluded_any_api_key_tools: Dict[str, List[str]] = {}
+        # Maps tool name → the loaded record of a tool in either table above, so
+        # that a request with the credentials can activate it without a reload.
+        self._gated_tool_records: dict[str, dict[str, Any]] = {}
         # Maps tool name → the env var that enables it, for tools shipped with
         # "load_by_default": false (they run caller-supplied code; see #992).
         self._excluded_opt_in_tools: Dict[str, str] = {}
@@ -1116,26 +1119,86 @@ class ToolUniverse:
         credential can activate just the requested tool without changing process environment.
         Once loaded, execution-time checks keep later requests fail-closed.
         """
-        missing_keys = self._excluded_api_key_tools.get(function_name)
-        alternative_keys = self._excluded_any_api_key_tools.get(function_name)
-        required_ready = bool(missing_keys) and all(
-            self._get_api_key(key) for key in missing_keys
-        )
-        alternative_ready = bool(alternative_keys) and any(
-            self._get_api_key(key) for key in alternative_keys
-        )
-        if not required_ready and not alternative_ready:
+        if (
+            function_name not in self._excluded_api_key_tools
+            and function_name not in self._excluded_any_api_key_tools
+        ):
             return
 
         with self._credential_tool_load_lock:
-            if function_name in self.all_tool_dict:
-                self._excluded_api_key_tools.pop(function_name, None)
-                self._excluded_any_api_key_tools.pop(function_name, None)
+            missing_keys = self._excluded_api_key_tools.get(function_name)
+            alternative_keys = self._excluded_any_api_key_tools.get(function_name)
+            required_ready = bool(missing_keys) and all(
+                self._get_api_key(key) for key in missing_keys
+            )
+            alternative_ready = bool(alternative_keys) and any(
+                self._get_api_key(key) for key in alternative_keys
+            )
+            if not required_ready and not alternative_ready:
                 return
-            self.load_tools(include_tools=[function_name], quiet=True)
-            if function_name in self.all_tool_dict:
-                self._excluded_api_key_tools.pop(function_name, None)
-                self._excluded_any_api_key_tools.pop(function_name, None)
+
+            if function_name not in self.all_tool_dict:
+                tool = self._gated_tool_records.get(function_name)
+                if tool is None or tool.get("type") == "MCPAutoLoaderTool":
+                    # Nothing was kept, or loading it means contacting its server.
+                    self.load_tools(include_tools=[function_name], quiet=True)
+                    if function_name not in self.all_tool_dict:
+                        return
+                elif self._gate_on_credentials(tool):
+                    return
+                else:
+                    self.all_tools.append(tool)
+                    self.refresh_tool_name_desc()
+
+            # Only now: a request that finds no entry here expects the tool loaded.
+            self._excluded_api_key_tools.pop(function_name, None)
+            self._excluded_api_key_tool_configs.pop(function_name, None)
+            self._excluded_any_api_key_tools.pop(function_name, None)
+            self._gated_tool_records.pop(function_name, None)
+
+    def _gate_on_credentials(self, tool: dict[str, Any]) -> list[str]:
+        """Return the credentials a tool still lacks, and set it aside if there are any."""
+        tool_name = tool.get("name", "")
+
+        if "required_api_keys" in tool:
+            all_keys_available, missing_keys = self._check_api_key_requirements(tool)
+            if not all_keys_available:
+                self._excluded_api_key_tools[tool_name] = list(missing_keys)
+                self._excluded_api_key_tool_configs[tool_name] = copy.deepcopy(tool)
+                self._gated_tool_records[tool_name] = tool
+                self.logger.debug(
+                    f"Skipping tool '{tool_name}' due to missing API keys: {', '.join(missing_keys)}"
+                )
+                return missing_keys
+
+        if tool.get("type") == "AgenticTool":
+            from .agentic_tool import AgenticTool
+
+            if not AgenticTool.has_any_api_keys():
+                self.logger.debug(
+                    f"Skipping agentic tool '{tool_name}' due to missing LLM API keys"
+                )
+                # Each of these ungates the tool on its own, so each is
+                # worth naming to someone who has none of them.
+                # VLLM_SERVER_URL was missing here while the warning below
+                # already offered it, and AZURE_OPENAI_API_KEY stands
+                # for the Azure pair, whose endpoint is no use by itself.
+                self._excluded_any_api_key_tools[tool_name] = [
+                    "AZURE_OPENAI_API_KEY",
+                    "OPENAI_API_KEY",
+                    "OPENROUTER_API_KEY",
+                    "GEMINI_API_KEY",
+                    "VLLM_SERVER_URL",
+                ]
+                self._gated_tool_records[tool_name] = tool
+                return [
+                    (
+                        "LLM API keys (AZURE_OPENAI_API_KEY, OPENAI_API_KEY, "
+                        "OPENROUTER_API_KEY, GEMINI_API_KEY, or VLLM_SERVER_URL)"
+                    )
+                ]
+
+        return []
 
     def _missing_required_credentials(self, function_name: str) -> List[str]:
         """Return missing credentials for a loaded or initially gated tool."""
@@ -1391,6 +1454,7 @@ class ToolUniverse:
             self._excluded_api_key_tools = {}
             self._excluded_api_key_tool_configs = {}
             self._excluded_any_api_key_tools = {}
+            self._gated_tool_records = {}
             self._excluded_opt_in_tools = {}
 
         # Handle tools_file parameter (alternative to include_tools)
@@ -1778,48 +1842,15 @@ class ToolUniverse:
                 continue
 
             # Check API key requirements
+            missing_keys = self._gate_on_credentials(each)
+            if missing_keys:
+                all_missing_keys.update(missing_keys)
+                continue
             if "required_api_keys" in each:
-                all_keys_available, missing_keys = self._check_api_key_requirements(
-                    each
-                )
-                if not all_keys_available:
-                    all_missing_keys.update(missing_keys)
-                    self._excluded_api_key_tools[tool_name] = list(missing_keys)
-                    self._excluded_api_key_tool_configs[tool_name] = copy.deepcopy(each)
-                    self.logger.debug(
-                        f"Skipping tool '{tool_name}' due to missing API keys: {', '.join(missing_keys)}"
-                    )
-                    continue
                 # A partial reload after the operator supplied the key should not
                 # leave stale discovery metadata saying that the tool is gated.
                 self._excluded_api_key_tools.pop(tool_name, None)
                 self._excluded_api_key_tool_configs.pop(tool_name, None)
-
-            # Check API key requirements for AgenticTool type
-            if each.get("type") == "AgenticTool":
-                from .agentic_tool import AgenticTool
-
-                if not AgenticTool.has_any_api_keys():
-                    self.logger.debug(
-                        f"Skipping agentic tool '{tool_name}' due to missing LLM API keys"
-                    )
-                    all_missing_keys.add(
-                        "LLM API keys (AZURE_OPENAI_API_KEY, OPENAI_API_KEY, "
-                        "OPENROUTER_API_KEY, GEMINI_API_KEY, or VLLM_SERVER_URL)"
-                    )
-                    # Each of these ungates the tool on its own, so each is
-                    # worth naming to someone who has none of them.
-                    # VLLM_SERVER_URL was missing here while the warning just
-                    # above already offered it, and AZURE_OPENAI_API_KEY stands
-                    # for the Azure pair, whose endpoint is no use by itself.
-                    self._excluded_any_api_key_tools[tool_name] = [
-                        "AZURE_OPENAI_API_KEY",
-                        "OPENAI_API_KEY",
-                        "OPENROUTER_API_KEY",
-                        "GEMINI_API_KEY",
-                        "VLLM_SERVER_URL",
-                    ]
-                    continue
 
             # Last-seen wins: user tools loaded after built-ins naturally override them
             if tool_name in tool_name_to_idx:
@@ -2760,7 +2791,8 @@ class ToolUniverse:
         # when load_tools() is called with include_tools=[] (which skips the clear at
         # the top of load_tools()), causing excluded tools to remain in all_tool_dict
         # even after being correctly removed from all_tools.
-        self.all_tool_dict = {}
+        # Published only when complete: other requests read it meanwhile.
+        all_tool_dict = {}
         tool_name_list = []
         tool_desc_list = []
         for tool in self.all_tools:
@@ -2786,12 +2818,14 @@ class ToolUniverse:
                 tool_desc_list.append(shortened_name + ": " + tool["description"])
 
             # Store with SHORTENED name as key (primary identifier)
-            self.all_tool_dict[shortened_name] = tool
+            all_tool_dict[shortened_name] = tool
 
             # Register aliases with the name mapper for backward compatibility
             if "aliases" in tool and tool["aliases"]:
                 for alias in tool["aliases"]:
                     self.name_mapper.add_alias(alias, shortened_name)
+
+        self.all_tool_dict = all_tool_dict
 
         # Apply filtering if any filter argument is provided
         if any([include_names, exclude_names, include_categories, exclude_categories]):
@@ -4517,16 +4551,9 @@ class ToolUniverse:
         scoped_credentials = current_credentials()
         if scoped_credentials is not None and function_name in self.all_tool_dict:
             tool_config = self.all_tool_dict[function_name]
-            config_payload = json.dumps(
-                tool_config,
-                sort_keys=True,
-                separators=(",", ":"),
-                default=repr,
-            ).encode("utf-8")
-            config_version = hashlib.sha256(config_payload).hexdigest()
             return self._credential_instance_cache.get_or_create(
                 tool_name=function_name,
-                config_version=config_version,
+                config_version=config_version(tool_config),
                 credentials=scoped_credentials,
                 factory=lambda: self.init_tool(tool_config, add_to_cache=False),
             )
@@ -5097,6 +5124,7 @@ class ToolUniverse:
         self._excluded_api_key_tools = {}
         self._excluded_api_key_tool_configs = {}
         self._excluded_any_api_key_tools = {}
+        self._gated_tool_records = {}
         self._excluded_opt_in_tools = {}
         self._credential_instance_cache.clear()
 
@@ -5728,6 +5756,7 @@ class ToolUniverse:
         self._excluded_api_key_tools = {}
         self._excluded_api_key_tool_configs = {}
         self._excluded_any_api_key_tools = {}
+        self._gated_tool_records = {}
         self._excluded_opt_in_tools = {}
         self.callable_functions = {}
         self._credential_instance_cache.clear()
