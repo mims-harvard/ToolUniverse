@@ -14,6 +14,8 @@ API base: https://rxnav.nlm.nih.gov/REST/rxclass
 No authentication required. Free public NLM API.
 """
 
+import re
+
 import requests
 from typing import Dict, Any
 from .base_tool import BaseTool
@@ -25,11 +27,62 @@ RXNORM_BASE = "https://rxnav.nlm.nih.gov/REST"
 # Supported relaSource values for byDrugName endpoint
 RELA_SOURCES = {
     "ATC": "WHO Anatomical Therapeutic Chemical classification",
-    "FDASPL": "FDA Pharmacologic Class (EPC, MoA, PE)",
-    "MESH": "MeSH pharmacological actions",
+    "FDASPL": "FDA Established Pharmacologic Class (EPC)",
+    "DAILYMED": "DailyMed EPC, mechanism of action and physiologic effect",
+    "MEDRT": "MED-RT mechanism of action, physiologic effect and disease relations",
     "VA": "VA Drug Classification",
-    "DAILYMED": "DailyMed drug classification",
+    "ATCPROD": "ATC codes of drug products",
+    "RXNORM": "Controlled substance schedule",
+    "SNOMEDCT": "SNOMED CT disposition and structure",
+    "CDC": "CDC vaccine codes",
+    "FMTSME": "Former FMTSME classes",
 }
+
+# Class kinds a caller may name instead of the source that holds them.
+_SOURCE_ALIASES = {
+    "EPC": "FDASPL",
+    "FDA": "FDASPL",
+    "MOA": "DAILYMED",
+    "PE": "DAILYMED",
+    "MESH": "MEDRT",
+}
+
+# classType -> where RxClass keeps the members: (source, relation, term types).
+_MEMBERS_OF = {
+    "EPC": ("FDASPL", None, None),
+    "MOA": ("DAILYMED", "has_moa", None),
+    "PE": ("DAILYMED", "has_pe", None),
+    "VA": ("VA", "has_vaclass", "SCD"),
+}
+
+
+def _source(value):
+    """The relaSource a caller means, or None when there is no such source."""
+    name = re.sub(r"[^A-Z]", "", str(value or "ATC").upper())
+    name = _SOURCE_ALIASES.get(name, name)
+    return name if name in RELA_SOURCES or name == "ALL" else None
+
+
+def _no_members_note(class_id, rela_source, found_class):
+    if not found_class:
+        return f"RxClass has no class with id '{class_id}'."
+    note = (
+        f"No drug members found for {found_class.get('className')} "
+        f"({found_class.get('classType')} class '{class_id}') in {rela_source}."
+    )
+    if found_class.get("classType") == "DISEASE":
+        note += " For the drugs of a disease use RxClass_get_disease_relations."
+    return note
+
+
+def _unknown_source(value):
+    return {
+        "status": "error",
+        "error": (
+            f"Unknown rela_source '{value}'. Use one of: "
+            + ", ".join([*RELA_SOURCES, "ALL"])
+        ),
+    }
 
 
 @register_tool("RxClassTool")
@@ -105,15 +158,15 @@ class RxClassTool(BaseTool):
     def _get_drug_classes(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         drug_name = arguments.get("drug_name") or arguments.get("name")
         rxcui = arguments.get("rxcui")
-        rela_source = arguments.get("rela_source", "ATC")
+        rela_source = _source(arguments.get("rela_source"))
         limit = arguments.get("limit", 20)
         offset = arguments.get("offset", 0)
 
         if not drug_name and not rxcui:
             return {"status": "error", "error": "Provide 'drug_name' or 'rxcui'."}
 
-        if rela_source not in RELA_SOURCES and rela_source != "ALL":
-            rela_source = "ATC"
+        if rela_source is None:
+            return _unknown_source(arguments.get("rela_source"))
 
         try:
             if rxcui:
@@ -182,7 +235,8 @@ class RxClassTool(BaseTool):
             mc = item.get("rxclassMinConceptItem", {})
             drug_mc = item.get("minConcept", {})
             class_id = mc.get("classId", "")
-            class_key = (class_id, drug_mc.get("rxcui", ""))
+            # One disease can be both treated and contraindicated.
+            class_key = (class_id, drug_mc.get("rxcui", ""), item.get("rela", ""))
             if class_key in seen:
                 continue
             seen.add(class_key)
@@ -224,14 +278,40 @@ class RxClassTool(BaseTool):
             },
         }
 
+    def _members_in_own_source(self, params):
+        """(class record, (source, ttys, members)) for a class with no members
+        in the source asked for."""
+        looked_up = self._api_get(
+            f"{RXCLASS_BASE}/class/byId.json", {"classId": params["classId"]}
+        )
+        concepts = (
+            (looked_up.get("data") or {}).get("rxclassMinConceptList") or {}
+        ).get("rxclassMinConcept") or []
+        if not concepts:
+            return None, None
+        source, rela, ttys = _MEMBERS_OF.get(
+            concepts[0].get("classType"), (None, None, None)
+        )
+        if not source:
+            return concepts[0], None
+        ttys = ttys or params["ttys"]
+        query = {**params, "relaSource": source, "ttys": ttys}
+        if rela:
+            query["rela"] = rela
+        answer = self._api_get(f"{RXCLASS_BASE}/classMembers.json", query)
+        members = ((answer.get("data") or {}).get("drugMemberGroup") or {}).get(
+            "drugMember"
+        )
+        return concepts[0], (source, ttys, members) if members else None
+
     # ------------------------------------------------------------------
     # operation: get_class_members
     # ------------------------------------------------------------------
 
     def _get_class_members(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         class_id = arguments.get("class_id") or arguments.get("classId")
-        rela_source = arguments.get("rela_source", "ATC")
-        ttys = arguments.get("ttys", "IN")
+        rela_source = _source(arguments.get("rela_source"))
+        ttys = arguments.get("ttys") or "IN"
         limit = arguments.get("limit", 50)
         offset = arguments.get("offset", 0)
 
@@ -240,6 +320,9 @@ class RxClassTool(BaseTool):
                 "status": "error",
                 "error": "Provide 'class_id' (e.g., 'M01AE', 'N02BA').",
             }
+        if rela_source in (None, "ALL"):
+            return _unknown_source(arguments.get("rela_source"))
+        requested_source, found_class = rela_source, None
 
         try:
             url = f"{RXCLASS_BASE}/classMembers.json"
@@ -279,6 +362,11 @@ class RxClassTool(BaseTool):
 
         members = data.get("drugMemberGroup", {}).get("drugMember", [])
         if not members:
+            # Members are listed only under the source that made the class.
+            found_class, elsewhere = self._members_in_own_source(params)
+            if elsewhere:
+                rela_source, ttys, members = elsewhere
+        if not members:
             return {
                 "status": "success",
                 "data": [],
@@ -292,7 +380,8 @@ class RxClassTool(BaseTool):
                     "has_more": False,
                     "next_offset": None,
                     "result_set_complete": True,
-                    "note": f"No drug members found for class '{class_id}'. Verify class ID and rela_source.",
+                    "class": found_class,
+                    "note": _no_members_note(class_id, rela_source, found_class),
                 },
             }
 
@@ -342,6 +431,11 @@ class RxClassTool(BaseTool):
             "metadata": {
                 "class_id": class_id,
                 "rela_source": rela_source,
+                **(
+                    {"requested_rela_source": requested_source, "class": found_class}
+                    if found_class
+                    else {}
+                ),
                 "ttys": ttys,
                 "count": len(drugs),
                 "total_count": total,
