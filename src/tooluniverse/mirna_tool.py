@@ -99,7 +99,7 @@ def _resolve_species_taxid(species: str, timeout: int = 30):
     if key in _RESOLVED_TAXIDS:
         cached = _RESOLVED_TAXIDS[key]
         if cached:
-            return cached, None
+            return cached[0], None
         return None, _unknown_species_error(species)
     try:
         resp = _rate_limited_get(
@@ -118,15 +118,45 @@ def _resolve_species_taxid(species: str, timeout: int = 30):
             ),
             "parameter": "species",
         }
-    taxid = None
-    if isinstance(rows, list):
-        for row in rows:
-            if isinstance(row, dict) and row.get("taxId"):
-                taxid = str(row["taxId"])
-                break
-    _RESOLVED_TAXIDS[key] = taxid
-    if not taxid:
+    candidates = [r for r in rows if isinstance(r, dict) and r.get("taxId")]
+    # ENA answers a common name with every taxon that carries it: "monkey"
+    # returns Platyrrhini (parvorder) and Cercopithecidae (family), neither of
+    # which is a species. Taking the first would silently filter on one branch
+    # of the tree, so prefer an exact scientific-name match, then a sole
+    # species-rank hit, and otherwise refuse and name the candidates.
+    exact = [
+        r for r in candidates if str(r.get("scientificName", "")).strip().lower() == key
+    ]
+    species_rank = [r for r in candidates if str(r.get("rank", "")) == "species"]
+    if exact:
+        chosen = exact[0]
+    elif len(species_rank) == 1:
+        chosen = species_rank[0]
+    elif len(candidates) == 1:
+        chosen = candidates[0]
+    else:
+        chosen = None
+    if chosen is None:
+        if candidates:
+            named = ", ".join(
+                f"{r.get('scientificName')} (taxon {r.get('taxId')}, "
+                f"{r.get('rank') or 'no rank'})"
+                for r in candidates[:6]
+            )
+            return None, {
+                "status": "error",
+                "error": (
+                    f"'{species}' names more than one taxon, and filtering on "
+                    "one of them would quietly narrow the search to that branch "
+                    f"of the tree: {named}. Re-query with the scientific name "
+                    "or the NCBI taxon id you mean."
+                ),
+                "parameter": "species",
+            }
+        _RESOLVED_TAXIDS[key] = None
         return None, _unknown_species_error(species)
+    taxid = str(chosen["taxId"])
+    _RESOLVED_TAXIDS[key] = (taxid, chosen.get("scientificName"))
     return taxid, None
 
 
@@ -201,6 +231,8 @@ class miRNASearchTool(BaseTool):
             search_parts = [query]
             if rna_type_filter:
                 search_parts.append(f"rna_type:{rna_type_filter}")
+            taxid = None
+            resolved_species = None
             if species:
                 species = str(species).strip()
                 if species.isdigit():
@@ -209,6 +241,8 @@ class miRNASearchTool(BaseTool):
                     taxid, species_error = _resolve_species_taxid(species, self.timeout)
                     if species_error:
                         return species_error
+                    cached = _RESOLVED_TAXIDS.get(species.lower())
+                    resolved_species = cached[1] if cached else None
                 search_parts.append(f"TAXONOMY:{taxid}")
             search_query = " AND ".join(search_parts)
 
@@ -280,6 +314,8 @@ class miRNASearchTool(BaseTool):
                 "metadata": {
                     "source": "EBI Search / RNAcentral",
                     "query": search_query,
+                    "species_taxid": taxid,
+                    "species_scientific_name": resolved_species,
                 },
             }
 

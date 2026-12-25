@@ -33,16 +33,25 @@ class _Response:
 # --- Allen Brain Atlas ----------------------------------------------------
 
 
-def _allen(monkeypatch, payload=None):
-    seen = {}
+def _allen(monkeypatch, payload=None, exact_rows=None, il_rows=None):
+    """Record every criteria sent. exact_rows: what the $eq query returns."""
+    seen = {"criteria": None, "all": []}
 
     def fake_get(url, params=None, timeout=None):
-        seen["criteria"] = (params or {}).get("criteria")
-        return _Response(
-            payload
-            if payload is not None
-            else {"success": True, "msg": [], "total_rows": 0}
-        )
+        criteria = (params or {}).get("criteria")
+        seen["criteria"] = criteria
+        seen["all"].append(criteria)
+        if payload is not None:
+            return _Response(payload)
+        if "$eq" in (criteria or "") and exact_rows is not None:
+            return _Response(
+                {"success": True, "msg": exact_rows, "total_rows": len(exact_rows)}
+            )
+        if "$il" in (criteria or "") and il_rows is not None:
+            return _Response(
+                {"success": True, "msg": il_rows, "total_rows": len(il_rows)}
+            )
+        return _Response({"success": True, "msg": [], "total_rows": 0})
 
     monkeypatch.setattr(allen_brain_tool.requests, "get", fake_get)
     return seen
@@ -55,10 +64,36 @@ def _tool(query_type):
 
 
 def test_gene_acronym_is_matched_without_regard_to_case(monkeypatch):
-    """Gene acronym is matched without regard to case."""
-    seen = _allen(monkeypatch)
-    _tool("gene_search").run({"gene_acronym": "gad1"})
+    """Gene acronym is matched without regard to case when nothing matches exactly."""
+    seen = _allen(monkeypatch, il_rows=[{"acronym": "GAD1"}])
+    result = _tool("gene_search").run({"gene_acronym": "gad1"})
+    assert "acronym$eq'gad1'" in seen["all"][0]
     assert "acronym$il'gad1'" in seen["criteria"]
+    assert result["metadata"]["matched_case_insensitively"] is True
+
+
+def test_an_exactly_spelt_acronym_keeps_its_exact_answer(monkeypatch):
+    """An exactly spelt acronym keeps its exact answer.
+
+    Case carries meaning: structure 'IC' is the inferior colliculus and 'ic'
+    the internal capsule, so a value that matches exactly must not be widened.
+    """
+    rows = [{"acronym": "IC", "name": "Inferior colliculus"}]
+    seen = _allen(monkeypatch, exact_rows=rows)
+    result = _tool("structure_search").run({"acronym": "IC"})
+    assert result["data"] == rows
+    assert len(seen["all"]) == 1
+    assert "$il" not in seen["all"][0]
+    assert result["metadata"]["acronym_match"] == "exact"
+
+
+def test_expression_datasets_keep_an_exact_acronym(monkeypatch):
+    """Expression datasets keep an exact acronym."""
+    rows = [{"id": 1, "failed": False}]
+    seen = _allen(monkeypatch, exact_rows=rows)
+    result = _tool("expression_data").run({"gene_acronym": "Gad1"})
+    assert result["data"] == rows
+    assert all("$il" not in c for c in seen["all"])
 
 
 def test_gene_name_search_is_matched_without_regard_to_case(monkeypatch):
@@ -81,6 +116,7 @@ def test_expression_datasets_match_the_acronym_without_regard_to_case(monkeypatc
     """Expression datasets match the acronym without regard to case."""
     seen = _allen(monkeypatch)
     _tool("expression_data").run({"gene_acronym": "gad1"})
+    assert "genes[acronym$eq'gad1']" in seen["all"][0]
     assert "genes[acronym$il'gad1']" in seen["criteria"]
 
 
@@ -124,6 +160,56 @@ def test_a_species_outside_the_local_map_is_resolved_to_a_taxon_id(monkeypatch):
     assert "TAXONOMY:9913" in result["metadata"]["query"]
 
 
+def test_a_species_name_that_fits_several_taxa_is_refused(monkeypatch):
+    """A species name that fits several taxa is refused, naming them."""
+    searched = []
+
+    def fake_get(url, params=None, timeout=None):
+        if "ena/taxonomy" in url:
+            return _Response(
+                [
+                    {
+                        "taxId": "9479",
+                        "scientificName": "Platyrrhini",
+                        "rank": "parvorder",
+                    },
+                    {
+                        "taxId": "9527",
+                        "scientificName": "Cercopithecidae",
+                        "rank": "family",
+                    },
+                ]
+            )
+        searched.append(url)
+        return _Response({"hitCount": 0, "entries": []})
+
+    monkeypatch.setattr(mirna_tool.requests, "get", fake_get)
+    mirna_tool._RESOLVED_TAXIDS.clear()
+    tool = mirna_tool.miRNASearchTool({"name": "t", "type": "miRNASearchTool"})
+    result = tool.run({"query": "HOTAIR", "species": "monkey"})
+    assert result["status"] == "error"
+    assert "Platyrrhini" in result["error"] and "Cercopithecidae" in result["error"]
+    assert not searched
+
+
+def test_the_answer_names_the_taxon_the_filter_used(monkeypatch):
+    """The answer names the taxon the filter used."""
+
+    def fake_get(url, params=None, timeout=None):
+        if "ena/taxonomy" in url:
+            return _Response(
+                [{"taxId": "9913", "scientificName": "Bos taurus", "rank": "species"}]
+            )
+        return _Response({"hitCount": 0, "entries": []})
+
+    monkeypatch.setattr(mirna_tool.requests, "get", fake_get)
+    mirna_tool._RESOLVED_TAXIDS.clear()
+    tool = mirna_tool.miRNASearchTool({"name": "t", "type": "miRNASearchTool"})
+    metadata = tool.run({"query": "HOTAIR", "species": "cow"})["metadata"]
+    assert metadata["species_taxid"] == "9913"
+    assert metadata["species_scientific_name"] == "Bos taurus"
+
+
 def test_an_unresolvable_species_is_an_error_not_an_empty_result(monkeypatch):
     """An unresolvable species is an error not an empty result."""
     searched = []
@@ -154,7 +240,7 @@ def _clear_lapis_cache():
     cache.clear()
 
 
-def _lapis(monkeypatch, values=("Switzerland", "Zürich")):
+def _lapis(monkeypatch, values=(("Switzerland", 517), ("Zürich", 86))):
     getattr(cov_spectrum_tool.CoVSpectrumTool, "_FIELD_VALUES", {}).clear()
     seen = {}
 
@@ -162,7 +248,7 @@ def _lapis(monkeypatch, values=("Switzerland", "Zürich")):
         field = (params or {}).get("fields")
         if field and not params.get("pangoLineage"):
             name = field[0] if isinstance(field, list) else field
-            return _Response({"data": [{name: v, "count": 1} for v in values]})
+            return _Response({"data": [{name: v, "count": c} for v, c in values]})
         seen["params"] = params
         return _Response({"data": [{"count": 517}]})
 
@@ -198,3 +284,17 @@ def test_a_location_the_dataset_does_not_hold_is_an_error(monkeypatch):
     result = _cov().run({"country": "Helvetia"})
     assert result["status"] == "error"
     assert result["parameter"] == "country"
+
+
+def test_an_exactly_spelt_location_wins_over_a_folded_one(monkeypatch):
+    """An exactly spelt location wins over a folded one.
+
+    LAPIS holds both "USA" (65,981 sequences) and "Usa" (1): folding alone
+    would answer one of them for the other.
+    """
+    seen = _lapis(monkeypatch, values=(("USA", 65981), ("Usa", 1)))
+    _cov().run({"division": "Usa"})
+    assert seen["params"]["division"] == "Usa"
+    seen = _lapis(monkeypatch, values=(("USA", 65981), ("Usa", 1)))
+    _cov().run({"division": "usa"})
+    assert seen["params"]["division"] == "USA"

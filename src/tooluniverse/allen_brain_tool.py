@@ -33,6 +33,16 @@ def _query_failure(result):
     }
 
 
+def _match_note(is_acronym: bool, folded: bool):
+    """Say how the value was matched, since case carries meaning here."""
+    if not is_acronym:
+        return {"acronym_match": None}
+    return {
+        "acronym_match": "case-insensitive (no exact match)" if folded else "exact",
+        "matched_case_insensitively": folded,
+    }
+
+
 def _rma_value_error(field: str, value: str):
     """RMA string literals are single-quoted and have no escape for a quote.
 
@@ -165,6 +175,32 @@ class AllenBrainTool(BaseTool):
             "result_set_complete": not truncated,
         }
 
+    def _acronym_query(
+        self, template: str, acronym: str, num_rows: int, start_row: int
+    ):
+        """Run an acronym query, exact first, case-insensitive only if empty.
+
+        Case carries meaning in the atlas -- structure 'IC' is the inferior
+        colliculus and 'ic' the internal capsule -- so an exactly spelt acronym
+        must keep its exact answer. Falling back to $il only when $eq matched
+        nothing is what rescues 'gad1' and 'ca1' without widening a correct
+        call. Returns (result, matched_case_insensitively).
+        """
+        result = self._make_rma_query(
+            template.format(op="eq", value=acronym),
+            num_rows=num_rows,
+            start_row=start_row,
+        )
+        if result.get("success") and not result.get("msg") and start_row == 0:
+            fallback = self._make_rma_query(
+                template.format(op="il", value=acronym),
+                num_rows=num_rows,
+                start_row=start_row,
+            )
+            if fallback.get("success") and fallback.get("msg"):
+                return fallback, True
+        return result, False
+
     def _search_genes(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Search for genes by acronym or name."""
         gene_acronym = arguments.get("gene_acronym", "")
@@ -180,26 +216,36 @@ class AllenBrainTool(BaseTool):
         if bad:
             return bad
 
+        folded = False
         if gene_acronym:
-            criteria = f"model::Gene,rma::criteria,[acronym$il'{gene_acronym}']"
+            result, folded = self._acronym_query(
+                "model::Gene,rma::criteria,[acronym${op}'{value}']",
+                gene_acronym,
+                num_rows,
+                start_row,
+            )
         elif gene_name:
             criteria = f"model::Gene,rma::criteria,[name$il'*{gene_name}*']"
+            result = self._make_rma_query(
+                criteria, num_rows=num_rows, start_row=start_row
+            )
         else:
             return {
                 "status": "error",
                 "error": "Either gene_acronym or gene_name is required",
             }
 
-        result = self._make_rma_query(criteria, num_rows=num_rows, start_row=start_row)
         failure = _query_failure(result)
         if failure:
             return failure
 
         records = result.get("msg", [])
+        metadata = self._page_metadata(result, len(records), num_rows, start_row)
+        metadata.update(_match_note(bool(gene_acronym), folded))
         return {
             "status": "success",
             "data": records,
-            "metadata": self._page_metadata(result, len(records), num_rows, start_row),
+            "metadata": metadata,
         }
 
     def _search_structures(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
@@ -215,23 +261,33 @@ class AllenBrainTool(BaseTool):
         if bad:
             return bad
 
+        folded = False
         if acronym:
-            criteria = f"model::Structure,rma::criteria,[acronym$il'{acronym}']"
+            result, folded = self._acronym_query(
+                "model::Structure,rma::criteria,[acronym${op}'{value}']",
+                acronym,
+                num_rows,
+                start_row,
+            )
         elif name:
             criteria = f"model::Structure,rma::criteria,[name$il'*{name}*']"
+            result = self._make_rma_query(
+                criteria, num_rows=num_rows, start_row=start_row
+            )
         else:
             return {"status": "error", "error": "Either acronym or name is required"}
 
-        result = self._make_rma_query(criteria, num_rows=num_rows, start_row=start_row)
         failure = _query_failure(result)
         if failure:
             return failure
 
         records = result.get("msg", [])
+        metadata = self._page_metadata(result, len(records), num_rows, start_row)
+        metadata.update(_match_note(bool(acronym), folded))
         return {
             "status": "success",
             "data": records,
-            "metadata": self._page_metadata(result, len(records), num_rows, start_row),
+            "metadata": metadata,
         }
 
     def _get_expression_data(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
@@ -249,19 +305,28 @@ class AllenBrainTool(BaseTool):
         if bad:
             return bad
 
-        criteria = (
-            f"model::SectionDataSet,"
-            f"rma::criteria,"
-            f"genes[acronym$il'{gene_acronym}'],"
+        template = (
+            "model::SectionDataSet,"
+            "rma::criteria,"
+            "genes[acronym${op}'{value}'],"
             f"products[id$eq{product_id}]"
         )
-
         result = self._make_rma_query(
-            criteria,
+            template.format(op="eq", value=gene_acronym),
             num_rows=num_rows,
             start_row=start_row,
             include="genes",
         )
+        folded = False
+        if result.get("success") and not result.get("msg") and start_row == 0:
+            fallback = self._make_rma_query(
+                template.format(op="il", value=gene_acronym),
+                num_rows=num_rows,
+                start_row=start_row,
+                include="genes",
+            )
+            if fallback.get("success") and fallback.get("msg"):
+                result, folded = fallback, True
         failure = _query_failure(result)
         if failure:
             return failure
@@ -283,6 +348,7 @@ class AllenBrainTool(BaseTool):
                 "usable_total_is_unknown": True,
                 "gene_acronym": gene_acronym,
                 "product_id": product_id,
+                **_match_note(True, folded),
             },
         }
 

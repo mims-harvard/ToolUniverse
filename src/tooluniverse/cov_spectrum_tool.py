@@ -117,11 +117,24 @@ class CoVSpectrumTool(BaseTool):
         try:
             payload = self._get("aggregated", {"fields": [field]})
             rows = payload.get("data", []) if isinstance(payload, dict) else []
-            values = {
-                _match_key(str(row[field])): str(row[field])
-                for row in rows
-                if isinstance(row, dict) and row.get(field)
-            }
+            # Two spellings can fold to the same key -- division holds both
+            # "USA" (65,981 sequences) and "Usa" (1) -- so the folded key keeps
+            # the spelling with more sequences, and every exact spelling is
+            # kept under itself so an exactly typed value always wins.
+            values: Dict[str, str] = {}
+            weights: Dict[str, int] = {}
+            for row in rows:
+                if not isinstance(row, dict) or not row.get(field):
+                    continue
+                value = str(row[field])
+                count = row.get("count") or 0
+                key = _match_key(value)
+                if key not in values or count > weights.get(key, -1):
+                    values[key] = value
+                    weights[key] = count
+            for row in rows:
+                if isinstance(row, dict) and row.get(field):
+                    values.setdefault(str(row[field]), str(row[field]))
         except Exception:
             values = {}
         if values:
@@ -135,12 +148,13 @@ class CoVSpectrumTool(BaseTool):
             # The enumeration could not be fetched; send the value unchanged
             # rather than refusing a request that may well be correct.
             return value, None
-        match = known.get(_match_key(value))
+        match = known.get(value) or known.get(_match_key(value))
         if match:
             return match, None
         import difflib
 
-        close = difflib.get_close_matches(value, list(known.values()), n=5, cutoff=0.6)
+        distinct = sorted(set(known.values()))
+        close = difflib.get_close_matches(value, distinct, n=5, cutoff=0.6)
         suggestion = f" Did you mean: {', '.join(close)}?" if close else ""
         return None, {
             "status": "error",
@@ -148,7 +162,7 @@ class CoVSpectrumTool(BaseTool):
                 f"CoV-Spectrum holds no sequences under {field} '{value}', so "
                 "the filter would have returned an empty count that reads as a "
                 f"real absence.{suggestion} The open dataset has "
-                f"{len(known)} distinct {field} values."
+                f"{len(distinct)} distinct {field} values."
             ),
             "parameter": field,
         }

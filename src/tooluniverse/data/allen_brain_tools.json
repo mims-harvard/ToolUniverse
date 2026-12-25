@@ -10,7 +10,7 @@
             "string",
             "null"
           ],
-          "description": "Gene symbol/acronym for exact match. Examples: 'Gad1', 'Pvalb', 'Sst', 'Bdnf', 'Th'. Matching is case-insensitive."
+          "description": "Gene symbol/acronym, matched exactly. Examples: 'Gad1', 'Pvalb', 'Sst', 'Bdnf', 'Th'. If no gene matches exactly, the search is repeated ignoring case and metadata.acronym_match says so."
         },
         "gene_name": {
           "type": [
@@ -153,7 +153,7 @@
             "string",
             "null"
           ],
-          "description": "Structure acronym for exact match. Examples: 'CA1', 'VISp', 'TH', 'HIP', 'CTX'. Matching is case-insensitive."
+          "description": "Structure acronym, matched exactly: case carries meaning here ('IC' is the inferior colliculus, 'ic' the internal capsule). If no structure matches exactly, the search is repeated ignoring case and metadata.acronym_match says so."
         },
         "name": {
           "type": [
@@ -316,7 +316,7 @@
       "properties": {
         "gene_acronym": {
           "type": "string",
-          "description": "Gene symbol/acronym. Examples: 'Gad1', 'Pvalb', 'Sst', 'Bdnf', 'Th', 'Slc17a7'. Matching is case-insensitive."
+          "description": "Gene symbol/acronym, matched exactly; if nothing matches exactly the search is repeated ignoring case and metadata.acronym_match says so. Examples: 'Gad1', 'Pvalb', 'Sst', 'Bdnf', 'Th', 'Slc17a7'."
         },
         "product_id": {
           "type": "integer",
