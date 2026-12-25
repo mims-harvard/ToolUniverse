@@ -29,7 +29,7 @@ Omitting ``threshold`` in an MCP call uses ``0.5``. Setting ``threshold`` to JSO
 
 A returned matplotlib figure, Pillow image or image file (as bytes) reaches the caller
 as a picture, alone or inside a dict or list. The pictures of one answer are made
-smaller where needed to stay under 560 kB together; more than 20 are left out. The text
+smaller where needed to stay under 500 kB together; more than 20 are left out. The text
 of the answer says so.
 
 Run Locally or on a LAN

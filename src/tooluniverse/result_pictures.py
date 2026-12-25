@@ -22,8 +22,8 @@ FIGURE_DPI = 150
 
 # What one answer may carry. The Python MCP client stops at an answer of 1 MiB ("Server-sent event
 # exceeded the 1048576 byte limit") and the caller then gets nothing, not even the numbers. Base64
-# makes these 750 kB, and the text next to them has up to 100,000 characters.
-MAX_PICTURE_BYTES = 560_000
+# makes these 667 kB, and the text next to them, up to 100,000 characters, can take 300 kB more.
+MAX_PICTURE_BYTES = 500_000
 # Claude refuses a conversation with a picture wider or taller than this, or with many pictures.
 MAX_SIDE = 8000
 MAX_PICTURES = 20
