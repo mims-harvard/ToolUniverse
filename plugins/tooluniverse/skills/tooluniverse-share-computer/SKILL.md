@@ -79,6 +79,7 @@ Rules that keep it safe and usable:
 - One decorated function per operation, with type hints and a docstring written for a scientist reading a tool list: it becomes the tool's description.
 - Inputs are plain values (text, numbers, lists). Never accept a file path, a URL, SQL, a shell command, or a model name chosen by the caller.
 - Check input sizes. Return small JSON-friendly results (numbers, text, short lists); never return secrets, local paths, raw model objects or huge arrays.
+- A plot or image: return the matplotlib figure (or Pillow image) itself, alone or inside the dict with the numbers. Newer than ToolUniverse 1.6.4, colleagues' AI scientists see it as a picture; never write it out as base64 text. Draw on the figure's own axes (`fig, ax = plt.subplots()`, then `ax.plot(...)`).
 - Load models once at import time, not on every call.
 - A database: write one function per fixed, read-only, parameterized query. Never pass caller text into SQL.
 
