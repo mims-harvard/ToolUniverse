@@ -132,6 +132,14 @@ class TestPagingPastTheOffsetLimit:
         assert meta["next_start"] == 200
         assert "start" in meta["note"]
 
+    def test_the_last_page_is_served_when_it_crosses_the_service_limit(self):
+        """900 + 300 is past 1000, but hits 900 to 941 are within reach."""
+        result, service = _run({"query": "P04637", "max": 300, "first": 900})
+        assert result["status"] == "success"
+        assert len(result["data"]) == 42
+        assert result["metadata"]["has_more"] is False
+        assert service.calls[-1]["size"] == 1000
+
     def test_a_page_the_service_cannot_reach_is_refused_with_the_reason(self):
         result, service = _run({"query": "P04637", "max": 100, "first": 1500})
         assert result["status"] == "error"

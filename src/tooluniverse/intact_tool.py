@@ -232,15 +232,14 @@ class IntActRESTTool(BaseTool):
         if start >= _EBI_SEARCH_OFFSET_LIMIT:
             # The service does not honour an offset this far in: ask for one
             # page covering start+size from the beginning and cut it here.
-            wanted = start + size
-            if wanted > _EBI_SEARCH_MAX_SIZE:
+            if start >= _EBI_SEARCH_MAX_SIZE:
                 return (
                     {
                         "status": "error",
                         "error": (
                             f"EBI Search can only return the first "
                             f"{_EBI_SEARCH_MAX_SIZE} results of a query, and "
-                            f"start={start} with size={size} asks past that. "
+                            f"start={start} is past that. "
                             "Narrow the query (add a species or a second "
                             "identifier) instead of paging further."
                         ),
@@ -250,12 +249,14 @@ class IntActRESTTool(BaseTool):
                     [],
                     None,
                 )
+            # A page that crosses the limit is served up to it.
+            wanted = min(start + size, _EBI_SEARCH_MAX_SIZE)
             params["start"] = 0
             params["size"] = wanted
             local_offset = start
             note = self._note(
                 note,
-                f"Results {start}-{start + size} were taken from one request "
+                f"Results {start}-{wanted} were taken from one request "
                 "for the first "
                 f"{wanted}: EBI Search applies `start` only inside the first "
                 f"{_EBI_SEARCH_OFFSET_LIMIT} results and answers later offsets "
