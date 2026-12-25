@@ -93,6 +93,16 @@ PEDIGREE_BASE_F = {
 }
 
 
+def _sig(value: float, digits: int = 6) -> float:
+    """Round a p-value to significant figures; round(p, 6) reported every p
+    below 5e-7 as 0.0, which a chi-square test never produces."""
+    if value is None or not isinstance(value, (int, float)):
+        return value
+    if not math.isfinite(value) or value == 0:
+        return value
+    return float(f"{value:.{digits}g}")
+
+
 @register_tool("PopGenTool")
 class PopGenTool(BaseTool):
     """Population genetics calculator: HWE, Fst, inbreeding, haplotypes."""
@@ -171,7 +181,7 @@ class PopGenTool(BaseTool):
                 "allele_freq_A": round(p, 4),
                 "allele_freq_a": round(q, 4),
                 "chi2": round(chi2, 4),
-                "p_value": round(p_value, 6),
+                "p_value": _sig(p_value),
                 "df": 1,
                 "in_HWE": p_value > 0.05,
                 "interpretation": interp,

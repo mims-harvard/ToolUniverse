@@ -774,7 +774,7 @@ def _print_result(result: Any, args: argparse.Namespace, render_fn=None) -> None
             print(result)
             return
     if args.raw:
-        print(json.dumps(result, ensure_ascii=False))
+        print(json.dumps(result, ensure_ascii=False, separators=(",", ":")))
     elif args.json or render_fn is None:
         print(json.dumps(result, indent=2, ensure_ascii=False))
     else:

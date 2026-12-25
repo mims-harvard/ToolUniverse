@@ -11,6 +11,19 @@ from .base_tool import BaseTool
 from .tool_registry import register_tool
 
 
+# EBI Search answers at most 1000 entries per request ("The size parameter in
+# the json format must be between 0 and 1,000") and starts at most at 100,000.
+_MAX_SIZE = 1000
+_MAX_START = 100000
+
+# Field metadata per domain, fetched once per process: the field names a domain
+# can return, and the ones that can filter. EBI Search accepts any name and
+# answers an empty list for one it does not know, so a misspelt field or facet
+# looks like "this entry has nothing there" or, for a facet, like a filter that
+# matched everything.
+_DOMAIN_FIELDS: Dict[str, Dict[str, set]] = {}
+
+
 @register_tool("EBISearchRESTTool")
 class EBISearchRESTTool(BaseTool):
     """
@@ -64,6 +77,61 @@ class EBISearchRESTTool(BaseTool):
             return f"{self.base_url}/{domain}"
 
         return self.base_url
+
+    def _domain_fields(self, domain: str) -> Dict[str, set]:
+        """{'retrievable', 'facet'} field names of a domain, or {} if unknown."""
+        if domain not in _DOMAIN_FIELDS:
+            fields = {"retrievable": set(), "facet": set()}
+            try:
+                response = self.session.get(
+                    f"{self.base_url}/{domain}",
+                    params={"format": "json"},
+                    timeout=self.timeout,
+                )
+                domains = response.json().get("domains") or [{}]
+                for info in domains[0].get("fieldInfos") or []:
+                    options = {
+                        option.get("name"): option.get("value")
+                        for option in info.get("options") or []
+                    }
+                    for key in fields:
+                        if options.get(key) == "true":
+                            fields[key].add(info.get("id"))
+            except (requests.exceptions.RequestException, ValueError, KeyError):
+                return {}
+            _DOMAIN_FIELDS[domain] = fields
+        return _DOMAIN_FIELDS[domain]
+
+    def _check_names(self, args: Dict[str, Any]) -> Optional[str]:
+        """Reject field and facet names the domain does not have."""
+        domain = args.get("domain") or ""
+        if not domain:
+            return None
+        known = self._domain_fields(domain)
+        # A parent domain (ensembl, chembl, allebi) lists no fields of its own;
+        # there is nothing to check against.
+        if not known or not known["retrievable"]:
+            return None
+        requested = [
+            f.strip() for f in str(args.get("fields") or "").split(",") if f.strip()
+        ]
+        unknown = [f for f in requested if f not in known["retrievable"]]
+        if unknown:
+            return (
+                f"{domain} cannot return the field(s) {', '.join(unknown)}; it would "
+                "answer an empty list for each, which reads as a missing value. Its "
+                f"retrievable fields: {', '.join(sorted(known['retrievable']))}."
+            )
+        facets = str(args.get("facets") or "")
+        names = [f.split(":")[0].strip() for f in facets.split(",") if ":" in f]
+        unknown = [f for f in names if f not in known["facet"]]
+        if unknown:
+            return (
+                f"{domain} has no facet {', '.join(unknown)}. EBI Search ignores a "
+                "filter on an unknown facet and answers the unfiltered result as a "
+                f"success. Its facets: {', '.join(sorted(known['facet']))}."
+            )
+        return None
 
     def _build_params(self, args: Dict[str, Any]) -> Dict[str, Any]:
         """Build query parameters for EBI Search API"""
@@ -154,6 +222,48 @@ class EBISearchRESTTool(BaseTool):
             pass
         return None
 
+    def _list_domains(self, data: Dict[str, Any], url: str) -> Dict[str, Any]:
+        """The domain tree without every domain's field list.
+
+        The full answer is 4.3 MB, almost all of it the 252 fields of uniprot and
+        the like, and it is read to choose a domain. The fields of one domain
+        come from ebi_get_domain_fields.
+        """
+
+        def strip(domain: Dict[str, Any]) -> Dict[str, Any]:
+            info = {
+                item.get("name"): item.get("value")
+                for item in domain.get("indexInfos") or []
+            }
+            kept = {
+                "id": domain.get("id"),
+                "name": domain.get("name"),
+                "description": (domain.get("description") or "").strip(),
+                "entries": info.get("Number of entries"),
+                "last_modification_date": info.get("Last modification date"),
+                "field_count": len(domain.get("fieldInfos") or []),
+                "subdomains": [strip(sub) for sub in domain.get("subdomains") or []],
+            }
+            return {k: v for k, v in kept.items() if v or isinstance(v, int)}
+
+        domains = [strip(d) for d in data.get("domains") or []]
+
+        def count(domain):
+            return 1 + sum(count(sub) for sub in domain.get("subdomains") or [])
+
+        return {
+            "status": "success",
+            "data": domains,
+            "url": url,
+            "count": len(domains),
+            "total_domains": sum(count(d) for d in domains),
+            "note": (
+                "Searchable domains, nested under their parent. Each domain's own "
+                "field names are not included (they are 4 MB in total): get them "
+                "for one domain with ebi_get_domain_fields."
+            ),
+        }
+
     def _extract_data(self, data: Dict, extract_path: Optional[str] = None) -> Any:
         """Extract specific data from API response"""
         if not extract_path:
@@ -202,6 +312,27 @@ class EBISearchRESTTool(BaseTool):
         tool_name = self.tool_config.get("name", "")
 
         try:
+            size = arguments.get("size")
+            if isinstance(size, int) and not isinstance(size, bool):
+                if not 0 <= size <= _MAX_SIZE:
+                    return {
+                        "status": "error",
+                        "error": f"size must be between 0 and {_MAX_SIZE}.",
+                    }
+            start = arguments.get("start")
+            if isinstance(start, int) and not isinstance(start, bool):
+                if not 0 <= start <= _MAX_START:
+                    return {
+                        "status": "error",
+                        "error": (
+                            f"start must be between 0 and {_MAX_START}; EBI Search "
+                            "cannot page further. Narrow the query instead."
+                        ),
+                    }
+            name_error = self._check_names(arguments)
+            if name_error:
+                return {"status": "error", "error": name_error}
+
             # Build URL
             url = self._build_url(arguments)
 
@@ -225,6 +356,9 @@ class EBISearchRESTTool(BaseTool):
 
             # Parse JSON response
             data = response.json()
+
+            if tool_name == "ebi_list_domains":
+                return self._list_domains(data, response.url)
 
             # Extract data if specified
             extract_path = self.tool_config["fields"].get("extract_path")
@@ -250,9 +384,7 @@ class EBISearchRESTTool(BaseTool):
                     # Add note about available facets
                     if isinstance(facets, dict) and facets:
                         available_facets = list(facets.keys())
-                        response_data["available_facets"] = available_facets[
-                            :10
-                        ]  # First 10
+                        response_data["available_facets"] = available_facets
                     elif isinstance(facets, list) and facets:
                         response_data["facets_note"] = (
                             f"Found {len(facets)} facet categories"
