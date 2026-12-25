@@ -23,6 +23,7 @@ from .http_utils import (
     request_with_retry,
     upstream_reason,
 )
+from .ncbi_eutils_tool import pmid_argument
 from .provider_rate_limit import enforce_provider_rate_limit
 from .shared_http_session import create_shared_pool_session
 
@@ -1942,6 +1943,19 @@ class BaseRESTTool(BaseTool):
                 arguments = dict(arguments)
                 arguments["top"] = top
                 arguments["skip"] = skip
+
+            # `fields.pmid_params` lists params that must be PMIDs. `source` picks
+            # another Europe PMC database, whose ids are not PMIDs.
+            for key in self.tool_config.get("fields", {}).get("pmid_params") or []:
+                if arguments.get(key) and arguments.get("source") in (None, "MED"):
+                    try:
+                        arguments = {**arguments, key: pmid_argument(arguments[key])}
+                    except ValueError as error:
+                        return {
+                            "status": "error",
+                            "error": str(error),
+                            "parameter": key,
+                        }
 
             # Normalize case-sensitive params before building the request.
             # Some backends (e.g. CPIC's PostgREST `name=eq.{name}` filter) only

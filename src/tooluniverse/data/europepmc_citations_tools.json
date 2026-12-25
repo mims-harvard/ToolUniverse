@@ -29,6 +29,9 @@
       ]
     },
     "fields": {
+      "pmid_params": [
+        "pmid"
+      ],
       "endpoint": "https://www.ebi.ac.uk/europepmc/webservices/rest/MED/{pmid}/citations?format=json&page={page}&pageSize={pageSize}",
       "pagination": "epmc_page",
       "record_container": "citationList",
@@ -276,6 +279,9 @@
       ]
     },
     "fields": {
+      "pmid_params": [
+        "pmid"
+      ],
       "endpoint": "https://www.ebi.ac.uk/europepmc/webservices/rest/MED/{pmid}/references?format=json&page={page}&pageSize={pageSize}",
       "pagination": "epmc_page",
       "record_container": "referenceList",
@@ -519,6 +525,9 @@
       ]
     },
     "fields": {
+      "pmid_params": [
+        "pmid"
+      ],
       "endpoint": "https://www.ebi.ac.uk/europepmc/webservices/rest/{source}/{pmid}/datalinks?format=json&page={page}&pageSize={pageSize}"
     },
     "return_schema": {

@@ -15,6 +15,9 @@
       ]
     },
     "fields": {
+      "pmid_params": [
+        "pmids"
+      ],
       "endpoint": "https://icite.od.nih.gov/api/pubs",
       "extract_path": "data"
     },
