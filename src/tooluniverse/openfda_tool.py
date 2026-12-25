@@ -3,6 +3,7 @@ import copy
 import hashlib
 import json
 import re
+import threading
 from typing import Any, Dict
 
 import requests
@@ -680,6 +681,10 @@ def extract_sentences_with_keywords(text_list, keywords):
 _OPENFDA_TIMEOUT = 30
 
 
+# How many bytes this thread's last openFDA answer had.
+_LAST_ANSWER = threading.local()
+
+
 def _openfda_get(url, timeout=_OPENFDA_TIMEOUT):
     """GET an openFDA URL and decode it, as openFDA-shaped data or error."""
     try:
@@ -691,6 +696,7 @@ def _openfda_get(url, timeout=_OPENFDA_TIMEOUT):
                 "message": f"Could not reach openFDA ({type(exc).__name__}: {exc})",
             }
         }
+    _LAST_ANSWER.size = len(getattr(response, "content", None) or b"")
     try:
         return response.json()
     except Exception:
@@ -2432,6 +2438,13 @@ def _build_section_note(sibling_map, extracted_results):
 DEFAULT_LABEL_WINDOW = 8
 # Labels fetched for a search by label text when the caller sets no limit.
 TEXT_SEARCH_FETCH = 25
+# The aggregated indication search reads every label. Their size differs a lot
+# (10 KB each for "nasal congestion", 145 KB for "migraine"), so the size of
+# each answer sets how many labels the next one asks for.
+_AGGREGATE_FIRST_BATCH = 100
+_AGGREGATE_BATCH_BYTES = 40_000_000
+_OPENFDA_MAX_LIMIT = 1000
+_OPENFDA_MAX_SKIP = 25000
 _FIX5_OPENFDA_FILTER_VERSION = "fix5_v1"
 
 _FIX5_SALT_AND_FORM_WORDS = frozenset(
@@ -2903,6 +2916,11 @@ def _default_label_window(result, arguments, window=DEFAULT_LABEL_WINDOW):
 
         deduped, dedup_removed = _fix5_dedup_rows(filtered)
         shown_rows = _fix5_route_diverse_slice(deduped, window)
+        # Labels the search matches at openFDA, of which only `rows` were read.
+        matching = (result.get("meta") or {}).get("total")
+        if not isinstance(matching, int):
+            matching = len(rows)
+        partial = matching > len(rows)
 
         # Preserve unmodified pass-through for a small result (<= window) that was
         # not filtered. Exact-name hits are returned untouched even when byte-identical
@@ -2932,6 +2950,7 @@ def _default_label_window(result, arguments, window=DEFAULT_LABEL_WINDOW):
             "unrelated_excluded": unrelated_excluded,
             "exact_duplicates_removed": dedup_removed,
             "labels_shown": len(shown_rows),
+            "labels_matching_search": max(matching, len(rows)),
             "routes_of_all_matched_labels": routes,
             "routes_of_shown_labels": sorted(
                 {_label_route(r) for r in shown_rows if isinstance(r, dict)}
@@ -2954,9 +2973,20 @@ def _default_label_window(result, arguments, window=DEFAULT_LABEL_WINDOW):
             )
             out["label_window_note"] = (
                 f"Showing {len(shown_rows)} unique single-ingredient/matched label(s) selected across "
-                f"{len(rows)} matched records (excluded {combo_excluded} combination-product, "
+                f"{len(rows)} matched records "
+                + (
+                    f"(of {matching} matching the search; the others were not read "
+                    "and are not in the counts and routes given here) "
+                    if partial
+                    else ""
+                )
+                + f"(excluded {combo_excluded} combination-product, "
                 f"{unrelated_excluded} unrelated/excipient, and {dedup_removed} duplicate-manufacturer labels). "
-                f"Routes among all matched labels: "
+                + (
+                    "Routes among the labels read: "
+                    if partial
+                    else "Routes among all matched labels: "
+                )
                 + ", ".join(f"{k} {v}" for k, v in routes.items())
                 + ". To inspect additional labels, call again with limit (up to 100) and skip."
                 + route_hint
@@ -4049,7 +4079,7 @@ class FDADrugLabelGetDrugGenericNameTool(FDADrugLabelTool):
 class FDADrugLabelGetDrugNamesByIndicationAggregated(FDADrugLabelTool):
     """
     Enhanced version of FDA_get_drug_names_by_indication that:
-    - Iterates through all results in batches of 250 (no limit)
+    - Iterates through all results in batches (no limit)
     - Aggregates results by generic name
     - Returns one entry per generic name with indication and all brand names
     """
@@ -4061,7 +4091,7 @@ class FDADrugLabelGetDrugNamesByIndicationAggregated(FDADrugLabelTool):
         """
         Run the aggregated drug names search by indication.
 
-        Iterates through all results in batches of 250, aggregates by
+        Iterates through all results in batches, aggregates by
         generic name, and returns a list where each entry contains:
         - generic_name: The generic drug name
         - indication: The indication (from input)
@@ -4077,12 +4107,13 @@ class FDADrugLabelGetDrugNamesByIndicationAggregated(FDADrugLabelTool):
         # Key: generic_name (normalized), Value: set of brand names
         aggregated_results = {}
 
-        # openFDA sends whole labels, so a batch of 1000 was 109 MB in one
-        # response for "migraine" (measured 2026-12-24). 250 takes as long in
-        # total and holds a quarter of that at a time.
-        step = 250
+        # openFDA sends whole labels: a batch of 1000 was 109 MB in one response
+        # for "migraine" (measured 2026-12-24).
+        step = _AGGREGATE_FIRST_BATCH
         skip = 0
         total_fetched = 0
+        total_available = None
+        stopped = None
         max_iterations = 1000  # Safety limit to prevent infinite loops
 
         iteration = 0
@@ -4099,6 +4130,10 @@ class FDADrugLabelGetDrugNamesByIndicationAggregated(FDADrugLabelTool):
             if batch_result is None or "error" in batch_result:
                 # If we've already fetched some results, return what we have
                 if total_fetched > 0:
+                    error = (batch_result or {}).get("error")
+                    if isinstance(error, dict):
+                        error = error.get("message") or error.get("code")
+                    stopped = f"openFDA failed on a later page ({error})"
                     break
                 # Otherwise return the error
                 error_msg = "No results returned"
@@ -4143,21 +4178,26 @@ class FDADrugLabelGetDrugNamesByIndicationAggregated(FDADrugLabelTool):
 
             total_fetched += len(results)
 
-            # Check if we've reached the end
-            # If we got fewer results than requested, we've reached the end
-            if len(results) < step:
-                # No more results to fetch
-                break
-
-            # Also check meta for total if available
+            # A page can hold fewer rows than asked for before the end, because
+            # duplicates are dropped from it, so the total decides.
             total_available = meta.get("total", None)
-            if total_available is not None:
-                if skip + len(results) >= total_available:
-                    # Reached the total available
+            if total_available is None:
+                if len(results) < step:
                     break
+            elif skip + step >= total_available:
+                break
 
             # Move to next batch
             skip += step
+            if skip > _OPENFDA_MAX_SKIP:
+                stopped = "openFDA does not serve matches further down the list"
+                break
+            size = getattr(_LAST_ANSWER, "size", 0)
+            if size:
+                step = min(
+                    max(int(_AGGREGATE_BATCH_BYTES * step / size), 100),
+                    _OPENFDA_MAX_LIMIT,
+                )
 
         # Convert aggregated results to list format
         result_list = []
@@ -4170,14 +4210,17 @@ class FDADrugLabelGetDrugNamesByIndicationAggregated(FDADrugLabelTool):
                 }
             )
 
-        return {
-            "meta": {
-                "total_generic_names": len(result_list),
-                "total_records_processed": total_fetched,
-                "indication": indication,
-            },
-            "results": result_list,
+        out_meta = {
+            "total_generic_names": len(result_list),
+            "total_records_processed": total_fetched,
+            "indication": indication,
         }
+        if stopped:
+            out_meta["incomplete"] = (
+                f"{stopped}, so these names come from the first {total_fetched} of "
+                f"{total_available} matching labels. Use a narrower indication."
+            )
+        return {"meta": out_meta, "results": result_list}
 
 
 @register_tool("FDADrugLabelStats")

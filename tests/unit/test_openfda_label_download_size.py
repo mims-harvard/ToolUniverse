@@ -57,20 +57,25 @@ def test_the_callers_limit_is_used():
     assert _asked_limit(name, {"warning_text": "suicidal", "limit": 60}) == 60
 
 
-def test_aggregated_names_read_every_label_in_small_batches():
+def _aggregate(total, label_bytes, dropped=0, fails_at=None):
+    """Run the aggregated search over ``total`` labels. Returns (answer, pages)."""
     asked = []
 
     def page(self, arguments, **_):
-        asked.append((arguments["skip"], arguments["limit"]))
-        rows = max(0, min(arguments["limit"], 600 - arguments["skip"]))
+        skip, limit = arguments["skip"], arguments["limit"]
+        asked.append((skip, limit))
+        if skip == fails_at:
+            return {"error": {"code": "OVER_RATE_LIMIT", "message": "Slow down"}}
+        rows = max(0, min(limit, total - skip))
+        O._LAST_ANSWER.size = rows * label_bytes
         return {
-            "meta": {"total": 600},
+            "meta": {"total": total},
             "results": [
                 {
-                    "openfda.generic_name": [f"DRUG {arguments['skip'] + i}"],
+                    "openfda.generic_name": [f"DRUG {skip + i}"],
                     "openfda.brand_name": ["Brand"],
                 }
-                for i in range(rows)
+                for i in range(max(0, rows - dropped))
             ],
         }
 
@@ -78,6 +83,31 @@ def test_aggregated_names_read_every_label_in_small_batches():
         CONFIGS["FDA_get_drug_names_by_indication_aggregated"]
     )
     with patch.object(O.FDADrugLabelTool, "run", page):
-        result = tool.run({"indication": "migraine"})
-    assert result["meta"]["total_generic_names"] == 600
-    assert asked == [(0, 250), (250, 250), (500, 250)]
+        return tool.run({"indication": "migraine"}), asked
+
+
+def test_aggregated_names_ask_for_fewer_labels_when_they_are_large():
+    result, asked = _aggregate(700, label_bytes=160_000)
+    assert result["meta"]["total_generic_names"] == 700
+    assert "incomplete" not in result["meta"]
+    assert asked == [(0, 100), (100, 250), (350, 250), (600, 250)]
+
+
+def test_aggregated_names_ask_for_many_labels_when_they_are_small():
+    result, asked = _aggregate(2272, label_bytes=10_000)
+    assert result["meta"]["total_generic_names"] == 2272
+    assert asked == [(0, 100), (100, 1000), (1100, 1000), (2100, 1000)]
+
+
+def test_a_duplicate_dropped_from_a_page_is_not_the_end_of_the_list():
+    result, asked = _aggregate(700, label_bytes=160_000, dropped=1)
+    assert len(asked) == 4
+    assert result["meta"]["total_records_processed"] == 696
+
+
+@pytest.mark.parametrize("total,fails_at", [(700, 350), (40_000, None)])
+def test_names_from_only_a_part_of_the_labels_say_so(total, fails_at):
+    result, _ = _aggregate(total, label_bytes=160_000, fails_at=fails_at)
+    read = result["meta"]["total_records_processed"]
+    assert 0 < read < total
+    assert f"first {read} of {total} matching labels" in result["meta"]["incomplete"]
