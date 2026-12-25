@@ -125,7 +125,7 @@ tu.tools.civic_search_molecular_profiles(limit=50)
 ## Section 9: Pharmacology
 
 ```python
-tu.tools.GtoPdb_search_targets(type=target_type)  # "GPCR", "VGIC", "Enzyme", etc
+tu.tools.GtoPdb_search_targets(name=target_name)  # type= is refused: not in GtoPdb's PubChem copy
 tu.tools.GtoPdb_search_targets(gene_symbol=gene)
 tu.tools.GtoPdb_get_interactions(target_id=tid)
 tu.tools.GtoPdb_search_ligands(approved=True)  # then GtoPdb_get_interactions(ligandId=...) per ligand
