@@ -599,6 +599,14 @@ class PubChemRESTTool(BaseTool):
             # Raw bytes crash JSON serialization at the CLI/MCP layer
             # (confirmed live: "TypeError: Object of type bytes is not
             # JSON serializable"), so base64-encode it into a proper envelope.
+            # A maintenance page also comes with HTTP 200; it is not an image.
+            if resp.content.lstrip()[:1] == b"<" and out_fmt == "PNG":
+                return {
+                    "status": "error",
+                    "error": "PubChem returned a web page instead of the image; "
+                    "try again later.",
+                    "retryable": True,
+                }
             return {
                 "status": "success",
                 "data": {
