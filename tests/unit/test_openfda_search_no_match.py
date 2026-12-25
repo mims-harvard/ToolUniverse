@@ -203,3 +203,12 @@ def test_the_event_search_checks_only_the_callers_own_fields():
 def test_every_raw_openfda_search_uses_it():
     """No openFDA search is left reading a no-match as an API error."""
     assert not [n for n, t in CONFIGS.items() if t["type"] == "BaseRESTTool"]
+
+
+def test_no_description_recommends_a_field_openfda_does_not_have():
+    """Each of these was shown as an example and answers 404 (2026-12-24)."""
+    text = " ".join(
+        t["parameter"]["properties"]["search"]["description"] for t in CONFIGS.values()
+    )
+    for dead in ("decision_date_year", "marketing_status:", "recall_status:Open'"):
+        assert dead not in text

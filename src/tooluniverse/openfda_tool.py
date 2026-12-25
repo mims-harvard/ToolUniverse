@@ -4468,7 +4468,10 @@ class OpenFDASearchTool(BaseRESTTool):
             return answer
         # Some searches have a wider form to try, which the config names.
         hint = (self.tool_config.get("fields") or {}).get("unreachable_alternatives")
-        note = "openFDA has no record matching this search."
+        note = (
+            "openFDA has no record matching this search. Some fields match only a "
+            "whole value in its exact case ('Radiology', not 'radiology')."
+        )
         return {
             "status": "success",
             "data": {

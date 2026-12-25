@@ -7,7 +7,7 @@
       "properties": {
         "search": {
           "type": "string",
-          "description": "Lucene query to search drug labels (e.g., 'openfda.brand_name:aspirin', 'openfda.generic_name:metformin', 'indications_and_usage:diabetes', 'openfda.pharm_class_epc:\"beta blocker\"')"
+          "description": "Lucene query to search drug labels (e.g., 'openfda.brand_name:aspirin', 'openfda.generic_name:metformin', 'indications_and_usage:diabetes', 'openfda.pharm_class_epc:\"beta-Adrenergic Blocker\"')"
         },
         "limit": {
           "type": [
@@ -1035,7 +1035,7 @@
       "properties": {
         "search": {
           "type": "string",
-          "description": "Lucene query for NDC products (e.g., 'brand_name:lipitor', 'generic_name:atorvastatin', 'active_ingredients.name:metformin', 'finished:true AND marketing_status:\"Prescription\"')"
+          "description": "Lucene query for NDC products (e.g., 'brand_name:lipitor', 'generic_name:atorvastatin', 'active_ingredients.name:metformin', 'finished:true AND product_type:\"HUMAN PRESCRIPTION DRUG\"')"
         },
         "limit": {
           "type": [
@@ -1843,7 +1843,7 @@
       "properties": {
         "search": {
           "type": "string",
-          "description": "Lucene query for 510(k) devices (e.g., 'device_name:stethoscope', 'applicant:siemens', 'decision_date_year:2023', 'advisory_committee_description:radiology')"
+          "description": "Lucene query for 510(k) devices (e.g., 'device_name:stethoscope', 'applicant:siemens', 'decision_date:[20230101 TO 20231231]', 'advisory_committee_description:Radiology')"
         },
         "limit": {
           "type": [
@@ -2375,7 +2375,7 @@
       "properties": {
         "search": {
           "type": "string",
-          "description": "Lucene query for drug shortages (e.g., 'status:Current', 'generic_name:amoxicillin', 'dosage_form:Injection', 'therapeutic_category:Antibiotic'). Combine with AND/OR."
+          "description": "Lucene query for drug shortages (e.g., 'status:Current', 'generic_name:amoxicillin', 'dosage_form:Injection', 'therapeutic_category:\"Anti-Infective\"'). Combine with AND/OR."
         },
         "limit": {
           "type": [
@@ -3237,7 +3237,7 @@
       "properties": {
         "search": {
           "type": "string",
-          "description": "Lucene query for device recalls (e.g., 'product_description:catheter', 'recalling_firm:Medtronic', 'recall_status:Open', 'product_code:DXN')."
+          "description": "Lucene query for device recalls (e.g., 'product_description:catheter', 'recalling_firm:Medtronic', 'recall_status:\"Open, Classified\"', 'product_code:DXN')."
         },
         "limit": {
           "type": [
