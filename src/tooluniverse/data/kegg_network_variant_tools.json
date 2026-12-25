@@ -18,9 +18,7 @@
           "description": "Maximum number of results (default: 25)."
         }
       },
-      "required": [
-        "keyword"
-      ]
+      "required": ["keyword"]
     },
     "fields": {
       "endpoint": "search_network"
@@ -30,24 +28,14 @@
       "items": {
         "type": "object",
         "properties": {
-          "network_id": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          }
+          "network_id": {"type": "string"},
+          "name": {"type": "string"}
         }
       }
     },
     "test_examples": [
-      {
-        "keyword": "EGFR",
-        "max_results": 5
-      },
-      {
-        "keyword": "p53",
-        "max_results": 5
-      }
+      {"keyword": "EGFR", "max_results": 5},
+      {"keyword": "p53", "max_results": 5}
     ]
   },
   {
@@ -61,15 +49,9 @@
           "type": "string",
           "description": "KEGG network ID in N##### format (e.g., 'N00001' for EGF-EGFR-RAS-ERK, 'N00010' for WNT signaling)."
         },
-        "include_raw": {
-          "type": "boolean",
-          "default": false,
-          "description": "Also give the record as KEGG's original text (raw_data), and every line of raw_fields. A large record exceeds 100,000 characters."
-        }
+        "include_raw": {"type": "boolean", "default": false, "description": "Also give the record as KEGG's original text (raw_data), and every line of raw_fields. A large record exceeds 100,000 characters."}
       },
-      "required": [
-        "network_id"
-      ]
+      "required": ["network_id"]
     },
     "fields": {
       "endpoint": "get_network"
@@ -77,94 +59,28 @@
     "return_schema": {
       "type": "object",
       "properties": {
-        "network_id": {
-          "type": "string"
-        },
-        "name": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "type": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "KEGG network TYPE, e.g. 'Reference' or 'Variant'; tells which network family the id belongs to."
-        },
-        "definition": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "expanded": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "references": {
-          "type": "array",
-          "description": "Literature REFERENCE lines for the network.",
-          "items": {
-            "type": "string"
-          }
-        },
-        "raw_fields": {
-          "type": "object",
-          "description": "Every top-level KEGG flat-file section mapped to its content lines, so no section can be silently dropped.",
-          "additionalProperties": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          }
-        },
-        "raw_data": {
-          "type": "string",
-          "description": "Only with include_raw=true. The unparsed KEGG flat-file record."
-        },
-        "classes": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "diseases": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "drugs": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "elements": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
+        "network_id": {"type": "string"},
+        "name": {"type": ["string", "null"]},
+        "type": {"type": ["string", "null"], "description": "KEGG network TYPE, e.g. 'Reference' or 'Variant'; tells which network family the id belongs to."},
+        "definition": {"type": ["string", "null"]},
+        "expanded": {"type": ["string", "null"]},
+        "references": {"type": "array", "description": "Literature REFERENCE lines for the network.", "items": {"type": "string"}},
+        "raw_fields": {"type": "object", "description": "Every top-level KEGG flat-file section mapped to its content lines, so no section can be silently dropped.", "additionalProperties": {"type": "array", "items": {"type": "string"}}},
+        "raw_data": {"type": "string", "description": "Only with include_raw=true. The unparsed KEGG flat-file record."},
+        "raw_fields_cut": {"type": "object", "description": "Sections of raw_fields that were cut: number of lines in the record, and shown"},
+        "classes": {"type": "array", "items": {"type": "string"}},
+        "diseases": {"type": "array", "items": {"type": "string"}},
+        "drugs": {"type": "array", "items": {"type": "string"}},
+        "elements": {"type": "array", "items": {"type": "string"}},
         "genes": {
           "type": "array",
           "description": "Gene symbols driving an N#####-style network, with Entrez IDs and descriptions. Empty for nt######-style (Map-class) network IDs.",
           "items": {
             "type": "object",
             "properties": {
-              "entrez_id": {
-                "type": "string"
-              },
-              "symbol": {
-                "type": "string"
-              },
-              "description": {
-                "type": "string"
-              }
+              "entrez_id": {"type": "string"},
+              "symbol": {"type": "string"},
+              "description": {"type": "string"}
             }
           }
         },
@@ -174,28 +90,16 @@
           "items": {
             "type": "object",
             "properties": {
-              "pathway_id": {
-                "type": "string"
-              },
-              "name": {
-                "type": "string"
-              }
+              "pathway_id": {"type": "string"},
+              "name": {"type": "string"}
             }
           }
-        },
-        "raw_fields_cut": {
-          "type": "object",
-          "description": "Sections of raw_fields that were cut: number of lines in the record, and shown"
         }
       }
     },
     "test_examples": [
-      {
-        "network_id": "N00001"
-      },
-      {
-        "network_id": "N00010"
-      }
+      {"network_id": "N00001"},
+      {"network_id": "N00010"}
     ]
   },
   {
@@ -217,9 +121,7 @@
           "description": "Maximum number of results (default: 25)."
         }
       },
-      "required": [
-        "keyword"
-      ]
+      "required": ["keyword"]
     },
     "fields": {
       "endpoint": "search_variant"
@@ -229,24 +131,14 @@
       "items": {
         "type": "object",
         "properties": {
-          "variant_id": {
-            "type": "string"
-          },
-          "description": {
-            "type": "string"
-          }
+          "variant_id": {"type": "string"},
+          "description": {"type": "string"}
         }
       }
     },
     "test_examples": [
-      {
-        "keyword": "BRAF",
-        "max_results": 5
-      },
-      {
-        "keyword": "TP53",
-        "max_results": 5
-      }
+      {"keyword": "BRAF", "max_results": 5},
+      {"keyword": "TP53", "max_results": 5}
     ]
   },
   {
@@ -260,15 +152,9 @@
           "type": "string",
           "description": "KEGG variant ID. Can be with prefix 'hsa_var:673v1' or without '673v1'. Get IDs from KEGG_search_variant. Format: {entrez_gene_id}v{variant_number}."
         },
-        "include_raw": {
-          "type": "boolean",
-          "default": false,
-          "description": "Also give the record as KEGG's original text (raw_data), and every line of raw_fields. A large record exceeds 100,000 characters."
-        }
+        "include_raw": {"type": "boolean", "default": false, "description": "Also give the record as KEGG's original text (raw_data), and every line of raw_fields. A large record exceeds 100,000 characters."}
       },
-      "required": [
-        "variant_id"
-      ]
+      "required": ["variant_id"]
     },
     "fields": {
       "endpoint": "get_variant"
@@ -276,128 +162,37 @@
     "return_schema": {
       "type": "object",
       "properties": {
-        "variant_id": {
-          "type": "string"
-        },
-        "name": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "type": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "gene": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "organism": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
+        "variant_id": {"type": "string"},
+        "name": {"type": ["string", "null"]},
+        "type": {"type": ["string", "null"]},
+        "gene": {"type": ["string", "null"]},
+        "organism": {"type": ["string", "null"]},
         "variations": {
           "type": "array",
           "items": {
             "type": "object",
             "properties": {
-              "mutation": {
-                "type": "string"
-              },
-              "clinvar": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              },
-              "dbsnp": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              },
-              "cosmic": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              },
-              "cosmic_fusion": {
-                "type": "array",
-                "description": "COSMIC Fusion (COSF) identifiers.",
-                "items": {
-                  "type": "string"
-                }
-              },
-              "omim_variant": {
-                "type": "array",
-                "description": "OMIM allelic variant (OmimVar) identifiers.",
-                "items": {
-                  "type": "string"
-                }
-              }
+              "mutation": {"type": "string"},
+              "clinvar": {"type": "array", "items": {"type": "string"}},
+              "dbsnp": {"type": "array", "items": {"type": "string"}},
+              "cosmic": {"type": "array", "items": {"type": "string"}},
+              "cosmic_fusion": {"type": "array", "description": "COSMIC Fusion (COSF) identifiers.", "items": {"type": "string"}},
+              "omim_variant": {"type": "array", "description": "OMIM allelic variant (OmimVar) identifiers.", "items": {"type": "string"}}
             }
           }
         },
-        "networks": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "diseases": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "drugs": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "references": {
-          "type": "array",
-          "description": "Literature REFERENCE lines for the variant.",
-          "items": {
-            "type": "string"
-          }
-        },
-        "raw_fields": {
-          "type": "object",
-          "description": "Every top-level KEGG flat-file section mapped to its content lines, so no section can be silently dropped.",
-          "additionalProperties": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          }
-        },
-        "raw_data": {
-          "type": "string",
-          "description": "Only with include_raw=true. The unparsed KEGG flat-file record."
-        },
-        "raw_fields_cut": {
-          "type": "object",
-          "description": "Sections of raw_fields that were cut: number of lines in the record, and shown"
-        }
+        "networks": {"type": "array", "items": {"type": "string"}},
+        "diseases": {"type": "array", "items": {"type": "string"}},
+        "drugs": {"type": "array", "items": {"type": "string"}},
+        "references": {"type": "array", "description": "Literature REFERENCE lines for the variant.", "items": {"type": "string"}},
+        "raw_fields": {"type": "object", "description": "Every top-level KEGG flat-file section mapped to its content lines, so no section can be silently dropped.", "additionalProperties": {"type": "array", "items": {"type": "string"}}},
+        "raw_data": {"type": "string", "description": "Only with include_raw=true. The unparsed KEGG flat-file record."},
+        "raw_fields_cut": {"type": "object", "description": "Sections of raw_fields that were cut: number of lines in the record, and shown"}
       }
     },
     "test_examples": [
-      {
-        "variant_id": "hsa_var:673v1"
-      },
-      {
-        "variant_id": "hsa_var:7157v1"
-      }
+      {"variant_id": "hsa_var:673v1"},
+      {"variant_id": "hsa_var:7157v1"}
     ]
   }
 ]
