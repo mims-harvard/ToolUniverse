@@ -220,6 +220,17 @@ def _condition_filter_disclosure(
     return {}
 
 
+# The identifiers, besides the plain Variation ID, that name a ClinVar record.
+_RECORD_IDENTIFIER = re.compile(r"((VCV|RCV|SCV)\d+(\.\d+)?|rs\d+)", re.IGNORECASE)
+
+# A gene symbol followed by an HGVS name or a protein change (V600E, Val600Glu).
+_GENE_AND_CHANGE = re.compile(
+    r"([A-Za-z][A-Za-z0-9-]{1,14})[\s:]+"
+    r"([cpg]\.\S+|(?:[A-Z]|[A-Z][a-z]{2})\d+(?:[A-Z][a-z]{2}|[A-Z*]|del|dup|fs\S*))",
+    re.IGNORECASE,
+)
+
+
 class ClinVarRESTTool(BaseTool):
     """Base class for ClinVar REST API tools."""
 
@@ -391,12 +402,59 @@ class ClinVarRESTTool(BaseTool):
                 locations.append(entry)
         return locations
 
+    def _variation_id(self, variant_id: Any) -> tuple:
+        """``(Variation ID, None)`` for any identifier ClinVar records carry.
+
+        ClinVar's pages, papers and the other tools name a record by its VCV or
+        RCV accession or by rsID; esummary takes only the number. A VCV accession
+        is that number padded with zeros. The others are looked up, and one that
+        belongs to several records is reported rather than guessed.
+        """
+        text = str(variant_id).strip()
+        vcv = re.fullmatch(r"(?:VCV)?0*(\d+)(?:\.\d+)?", text, re.IGNORECASE)
+        if vcv:
+            return vcv.group(1), None
+        if not _RECORD_IDENTIFIER.fullmatch(text):
+            return text, None
+        # The index holds accessions without their version (RCV000014992.30).
+        term = text.split(".")[0]
+        found = self._make_request(
+            "/esearch.fcgi", {"db": "clinvar", "term": term, "retmode": "json"}
+        )
+        if found.get("status") != "success":
+            return None, found
+        ids = found["data"].get("esearchresult", {}).get("idlist", [])
+        if len(ids) == 1:
+            return ids[0], None
+        if ids:
+            message = (
+                f"'{text}' belongs to {len(ids)} ClinVar records, one per allele or "
+                f"submission: variation IDs {', '.join(ids)}. Pass one of them as "
+                "variant_id, or list them with ClinVar_search_variants."
+            )
+            return None, {"status": "error", "error": message}
+        # Unknown to ClinVar: esummary's own answer says so.
+        return text, None
+
     def _fetch_variant(self, variant_id: str) -> Dict[str, Any]:
         """Fetch a single variant by ID via esummary. Returns (variant_data, error_result) tuple-style dict.
 
         On success: {"variant_data": {...}, "result": {...}}
         On error: {"error_result": {...}}
         """
+        requested = str(variant_id).strip()
+        variant_id, error = self._variation_id(variant_id)
+        if error:
+            return {"error_result": error}
+        note = {}
+        if re.match(r"[RS]CV", requested, re.IGNORECASE):
+            one = "condition" if requested[0] in "Rr" else "submission"
+            note["identifier_note"] = (
+                f"{requested} covers one {one} of Variation ID {variant_id}. The "
+                "classification here is the aggregate for the whole variation and "
+                f"can differ from that of {requested}; "
+                "ClinVar_get_submitted_records lists the single submissions."
+            )
         params = {"db": "clinvar", "id": variant_id, "retmode": "json"}
         result = self._make_request("/esummary.fcgi", params)
 
@@ -413,10 +471,10 @@ class ClinVarRESTTool(BaseTool):
             # real error instead of forwarding the raw success envelope.
             ncbi_err = data.get("error") or data.get("result", {}).get("error")
             msg = f"No ClinVar record found for variant_id '{variant_id}'."
-            if isinstance(variant_id, str) and variant_id.lower().startswith("rs"):
+            if not str(variant_id).isdigit():
                 msg += (
-                    " Pass a numeric ClinVar Variation ID (e.g. 12345), not a"
-                    " dbSNP rsID."
+                    " Pass a numeric ClinVar Variation ID (e.g. 12345), a VCV or RCV"
+                    " accession, or an rsID that ClinVar lists."
                 )
             if ncbi_err:
                 msg += f" NCBI: {ncbi_err}"
@@ -438,7 +496,12 @@ class ClinVarRESTTool(BaseTool):
                 }
             }
 
-        return {"variant_data": variant_data, "result": result}
+        return {
+            "variant_data": variant_data,
+            "result": result,
+            "variant_id": variant_id,
+            "note": note,
+        }
 
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the tool with given arguments."""
@@ -499,6 +562,17 @@ class ClinVarSearchVariants(ClinVarRESTTool):
         if isinstance(_q, str) and re.search(r"\[[a-z0-9]+\]", _q, re.IGNORECASE):
             arguments = dict(arguments, raw_term=_q)
             arguments.pop("query", None)
+        # "BRAF V600E" is a gene and a change in it. As a disease it matches
+        # nothing, and the free-text retry then led with MLH1 records.
+        _change = _GENE_AND_CHANGE.fullmatch(str(arguments.get("query") or "").strip())
+        if _change and not (arguments.get("gene") or arguments.get("variant_name")):
+            as_change = dict(arguments, gene=_change[1], variant_name=_change[2])
+            as_change.pop("query")
+            found = self.run(as_change)
+            # Legacy names are not in the variant-name index (MTHFR C677T is
+            # c.665C>T there), and "diabetes T2D" is no change: search as text.
+            if found.get("status") != "success" or found["data"].get("total_count"):
+                return found
         if not arguments.get("condition") and arguments.get("query"):
             arguments = dict(arguments, condition=arguments["query"])
         # `variant` is the intuitive name for the variant filter (the schema
@@ -586,7 +660,12 @@ class ClinVarSearchVariants(ClinVarRESTTool):
         if "variant_id" in arguments:
             # Feature-70B-004: [variant_id] is not recognized by ClinVar eSearch.
             # Use [uid] to look up by numeric variation ID.
-            query_parts.append(f"{arguments['variant_id']}[uid]")
+            # An accession or rsID is matched as a bare term, like `rsid` above.
+            _vid = str(arguments["variant_id"]).strip()
+            if _RECORD_IDENTIFIER.fullmatch(_vid):
+                query_parts.append(_vid.split(".")[0])
+            else:
+                query_parts.append(f"{_vid}[uid]")
 
         if arguments.get("variant_name"):
             # Fix-R78B-1: the Fix-R5D-1/R8C-1 comment above assumed there was
@@ -1140,6 +1219,7 @@ class ClinVarGetVariantDetails(ClinVarRESTTool):
 
         variant_data = fetch["variant_data"]
         result = fetch["result"]
+        variant_id = fetch.get("variant_id", variant_id)
         result["variant_id"] = variant_id
         # Fix-R8E-1/R6C-2: assign the formatted payload *over* `result["data"]`
         # (the full, unprocessed esummary envelope from _make_request) instead
@@ -1163,6 +1243,7 @@ class ClinVarGetVariantDetails(ClinVarRESTTool):
                 "variation_name", ""
             ),
             **self._parse_variant_summary(variant_data),
+            **fetch.get("note", {}),
             "raw_data": variant_data,
         }
 
@@ -1189,6 +1270,7 @@ class ClinVarGetClinicalSignificance(ClinVarRESTTool):
 
         variant_data = fetch["variant_data"]
         result = fetch["result"]
+        variant_id = fetch.get("variant_id", variant_id)
         result["variant_id"] = variant_id
 
         # Extract clinical significance information
@@ -1243,6 +1325,7 @@ class ClinVarGetClinicalSignificance(ClinVarRESTTool):
                 "review_status": oncogenicity.get("review_status", ""),
                 "last_evaluated": oncogenicity.get("last_evaluated", ""),
             },
+            **fetch.get("note", {}),
             "raw_data": variant_data,
         }
 

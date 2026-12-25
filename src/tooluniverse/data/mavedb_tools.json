@@ -983,7 +983,7 @@
         },
         "hgvs_pro": {
           "type": "string",
-          "description": "Optional filter: HGVS protein notation substring (e.g., 'Arg175', 'p.Arg175His'). Case-insensitive partial match on protein-level HGVS."
+          "description": "Optional filter on the protein change, case-insensitive: a residue ('Arg175' or 'R175' for every substitution at 175) or one variant ('p.Arg175His' or 'R175H')."
         },
         "limit": {
           "type": [
@@ -1077,13 +1077,26 @@
   },
   {
     "name": "MaveDB_search_experiments",
-    "description": "Search MaveDB for experiments (groups of related score sets from the same study). Each experiment may contain multiple score sets from different replicates, conditions, or analysis methods. Returns experiment URNs, titles, associated score sets, and publications. Search by gene name, protein, or assay keywords.",
+    "description": "Search MaveDB for experiments (groups of related score sets from the same study). Each experiment may contain multiple score sets from different replicates, conditions, or analysis methods. Returns experiment URNs, titles, associated score sets, and publications. Search by gene name, protein, or assay keywords. Returns 20 at a time (limit/offset); total_experiments is the number of matches.",
     "parameter": {
       "type": "object",
       "properties": {
         "query": {
           "type": "string",
           "description": "Search query: gene symbol (e.g., 'TP53', 'BRCA1'), protein name, or keywords describing the experiment."
+        },
+        "limit": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Experiments to return (default 20; 0 for all, which can be several MB).",
+          "default": 20
+        },
+        "offset": {
+          "type": "integer",
+          "description": "Zero-based offset; continue with data.next_offset while data.has_more is true.",
+          "default": 0
         }
       },
       "required": [
@@ -1357,6 +1370,27 @@
               }
             }
           }
+        },
+        "returned": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "offset": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "next_offset": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "has_more": {
+          "type": "boolean"
         }
       }
     }
@@ -1376,14 +1410,14 @@
             "string",
             "null"
           ],
-          "description": "Optional UniProt accession (e.g., 'P01116' for KRAS). If supplied, the tool fetches the canonical sequence and verifies the MaveDB position numbering against it via a landmark check; sets numbering_offset and surfaces a warning in numbering_check if the positions don't match (silent off-by-N is the #1 silent bug in DMS analysis)."
+          "description": "Optional UniProt accession (e.g. 'P01116' for KRAS). If given, the wild-type residue of every measured position is compared with the canonical sequence: numbering_offset is what to add to a MaveDB position to get the UniProt one (0 when they agree, null when no offset fits), and numbering_check gives the counts."
         },
         "score_field": {
           "type": [
             "string",
             "null"
           ],
-          "description": "Optional explicit column name to use as the variant score (e.g., 'score', 'ddG', 'fitness'). If omitted, tries 'score' → 'ddG' → 'fitness' → first numeric non-HGVS field in that order. The actual field used is reported in data.score_field_used."
+          "description": "Optional column to use as the score (e.g. 'score', 'dG'); an unknown name is an error that lists the columns. If omitted: 'score', else 'ddG', 'fitness', or the first numeric column. One column fills the whole matrix; a variant without a value in it is null. Reported in score_field_used."
         }
       },
       "required": [
@@ -1464,6 +1498,14 @@
                 "integer",
                 "null"
               ]
+            },
+            "n_without_score": {
+              "type": "integer",
+              "description": "Single-missense rows with no value in the score column."
+            },
+            "n_cells_averaged": {
+              "type": "integer",
+              "description": "Cells holding the mean of several rows (nucleotide-level score sets)."
             }
           },
           "required": [

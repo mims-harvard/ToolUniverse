@@ -181,7 +181,7 @@ Gene-level:
 1. `RGD_search_genes(query="<gene_symbol>")` then `RGD_get_gene(rgd_id=<id>)` — rat gene details
 2. `RGD_get_annotations(rgd_id=<id>)` — disease/phenotype/GO annotations for the gene
 3. `RGD_get_orthologs(rgd_id=<id>)` — rat-to-human/mouse orthologs
-4. `RGD_get_qtls_in_region(chromosome="1", start=1, stop=10000000, map_key=360)` — QTLs in a region
+4. `RGD_get_qtls_in_region(chromosome="1", start=1, stop=10000000, map_key=372)` — QTLs in a region (372 = rn7; use the key of the assembly your coordinates are in)
 
 Strain-level (rat disease models — use when the question is "which rat strain models disease X?"):
 5. `RGD_search_strains(query="hypertensive", strain_type="inbred")` — find strains by keyword/type (types: inbred, congenic, consomic, transgenic, recombinant_inbred, ...)

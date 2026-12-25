@@ -25,10 +25,12 @@ Constants:
     tool_type_mappings: Mapping of tool type strings to their implementation classes
 """
 
+import asyncio
 import contextlib
 import copy
 import inspect
 import json
+import re
 import random
 import string
 import os
@@ -54,6 +56,8 @@ from .exceptions import (
     ToolServerError,
 )
 from .base_tool import resolve_configured_operation
+from .identifier_advice import with_identifier_advice
+from .identifier_spelling import canonical_spelling
 from .tool_registry import (
     auto_discover_tools,
     get_tool_registry,
@@ -61,6 +65,7 @@ from .tool_registry import (
     get_tool_class_lazy,
     get_tool_errors,
     mark_tool_unavailable,
+    usable_tool_configs,
 )
 from .logging_config import (
     get_logger,
@@ -81,7 +86,7 @@ from .credentials import (
     has_credential_context,
     is_credential_name,
 )
-from .credential_instance_cache import CredentialInstanceCache
+from .credential_instance_cache import CredentialInstanceCache, config_version
 
 # Determine the directory where the current file is located
 current_dir = os.path.dirname(os.path.abspath(__file__))
@@ -134,6 +139,18 @@ class _BatchJob:
     cache_info: Optional[_BatchCacheInfo] = None
     cache_key_composed: Optional[str] = None
     skip_execution: bool = False
+
+
+def _accepted_types(schema: Any) -> set:
+    """The JSON types a schema accepts, through unions; null is not counted."""
+    if not isinstance(schema, dict):
+        return set()
+    declared = schema.get("type")
+    types = set(declared) if isinstance(declared, list) else {declared}
+    for key in ("anyOf", "oneOf"):
+        for option in schema.get(key) or []:
+            types |= _accepted_types(option)
+    return types - {None, "null"}
 
 
 class ToolCallable:
@@ -641,6 +658,9 @@ class ToolUniverse:
         # execute them, but dropping their metadata made real tools undiscoverable.
         self._excluded_api_key_tool_configs: Dict[str, Dict[str, Any]] = {}
         self._excluded_any_api_key_tools: Dict[str, List[str]] = {}
+        # Maps tool name → the loaded record of a tool in either table above, so
+        # that a request with the credentials can activate it without a reload.
+        self._gated_tool_records: dict[str, dict[str, Any]] = {}
         # Maps tool name → the env var that enables it, for tools shipped with
         # "load_by_default": false (they run caller-supplied code; see #992).
         self._excluded_opt_in_tools: Dict[str, str] = {}
@@ -813,7 +833,7 @@ class ToolUniverse:
                 with open(_ws_profile_yaml, "r", encoding="utf-8") as _f:
                     self._workspace_profile_config = _yaml.safe_load(_f) or {}
             except Exception as _exc:
-                self.logger.debug(f"Could not read workspace profile.yaml: {_exc}")
+                self.logger.warning(f"Could not read {_ws_profile_yaml}: {_exc}")
 
         # Phase 5 – auto-load Profile
         # Priority: profile= param → TOOLUNIVERSE_PROFILE env var → workspace profile.yaml
@@ -1101,26 +1121,86 @@ class ToolUniverse:
         credential can activate just the requested tool without changing process environment.
         Once loaded, execution-time checks keep later requests fail-closed.
         """
-        missing_keys = self._excluded_api_key_tools.get(function_name)
-        alternative_keys = self._excluded_any_api_key_tools.get(function_name)
-        required_ready = bool(missing_keys) and all(
-            self._get_api_key(key) for key in missing_keys
-        )
-        alternative_ready = bool(alternative_keys) and any(
-            self._get_api_key(key) for key in alternative_keys
-        )
-        if not required_ready and not alternative_ready:
+        if (
+            function_name not in self._excluded_api_key_tools
+            and function_name not in self._excluded_any_api_key_tools
+        ):
             return
 
         with self._credential_tool_load_lock:
-            if function_name in self.all_tool_dict:
-                self._excluded_api_key_tools.pop(function_name, None)
-                self._excluded_any_api_key_tools.pop(function_name, None)
+            missing_keys = self._excluded_api_key_tools.get(function_name)
+            alternative_keys = self._excluded_any_api_key_tools.get(function_name)
+            required_ready = bool(missing_keys) and all(
+                self._get_api_key(key) for key in missing_keys
+            )
+            alternative_ready = bool(alternative_keys) and any(
+                self._get_api_key(key) for key in alternative_keys
+            )
+            if not required_ready and not alternative_ready:
                 return
-            self.load_tools(include_tools=[function_name], quiet=True)
-            if function_name in self.all_tool_dict:
-                self._excluded_api_key_tools.pop(function_name, None)
-                self._excluded_any_api_key_tools.pop(function_name, None)
+
+            if function_name not in self.all_tool_dict:
+                tool = self._gated_tool_records.get(function_name)
+                if tool is None or tool.get("type") == "MCPAutoLoaderTool":
+                    # Nothing was kept, or loading it means contacting its server.
+                    self.load_tools(include_tools=[function_name], quiet=True)
+                    if function_name not in self.all_tool_dict:
+                        return
+                elif self._gate_on_credentials(tool):
+                    return
+                else:
+                    self.all_tools.append(tool)
+                    self.refresh_tool_name_desc()
+
+            # Only now: a request that finds no entry here expects the tool loaded.
+            self._excluded_api_key_tools.pop(function_name, None)
+            self._excluded_api_key_tool_configs.pop(function_name, None)
+            self._excluded_any_api_key_tools.pop(function_name, None)
+            self._gated_tool_records.pop(function_name, None)
+
+    def _gate_on_credentials(self, tool: dict[str, Any]) -> list[str]:
+        """Return the credentials a tool still lacks, and set it aside if there are any."""
+        tool_name = tool.get("name", "")
+
+        if "required_api_keys" in tool:
+            all_keys_available, missing_keys = self._check_api_key_requirements(tool)
+            if not all_keys_available:
+                self._excluded_api_key_tools[tool_name] = list(missing_keys)
+                self._excluded_api_key_tool_configs[tool_name] = copy.deepcopy(tool)
+                self._gated_tool_records[tool_name] = tool
+                self.logger.debug(
+                    f"Skipping tool '{tool_name}' due to missing API keys: {', '.join(missing_keys)}"
+                )
+                return missing_keys
+
+        if tool.get("type") == "AgenticTool":
+            from .agentic_tool import AgenticTool
+
+            if not AgenticTool.has_any_api_keys():
+                self.logger.debug(
+                    f"Skipping agentic tool '{tool_name}' due to missing LLM API keys"
+                )
+                # Each of these ungates the tool on its own, so each is
+                # worth naming to someone who has none of them.
+                # VLLM_SERVER_URL was missing here while the warning below
+                # already offered it, and AZURE_OPENAI_API_KEY stands
+                # for the Azure pair, whose endpoint is no use by itself.
+                self._excluded_any_api_key_tools[tool_name] = [
+                    "AZURE_OPENAI_API_KEY",
+                    "OPENAI_API_KEY",
+                    "OPENROUTER_API_KEY",
+                    "GEMINI_API_KEY",
+                    "VLLM_SERVER_URL",
+                ]
+                self._gated_tool_records[tool_name] = tool
+                return [
+                    (
+                        "LLM API keys (AZURE_OPENAI_API_KEY, OPENAI_API_KEY, "
+                        "OPENROUTER_API_KEY, GEMINI_API_KEY, or VLLM_SERVER_URL)"
+                    )
+                ]
+
+        return []
 
     def _missing_required_credentials(self, function_name: str) -> List[str]:
         """Return missing credentials for a loaded or initially gated tool."""
@@ -1376,6 +1456,7 @@ class ToolUniverse:
             self._excluded_api_key_tools = {}
             self._excluded_api_key_tool_configs = {}
             self._excluded_any_api_key_tools = {}
+            self._gated_tool_records = {}
             self._excluded_opt_in_tools = {}
 
         # Handle tools_file parameter (alternative to include_tools)
@@ -1489,6 +1570,12 @@ class ToolUniverse:
                         )
                         continue
 
+                    # Packaged files are checked by the tests, user files here.
+                    if not str(all_tool_files[each]).startswith(current_dir + os.sep):
+                        loaded_tool_list = usable_tool_configs(
+                            loaded_tool_list, all_tool_files[each], self.logger
+                        )
+
                     # Add MCP annotations to each tool config
                     from .tool_defaults import add_annotations_to_tool_config
 
@@ -1521,7 +1608,8 @@ class ToolUniverse:
                     else:
                         # Real errors (parsing, permissions, etc.) should still be logged
                         self.logger.error(
-                            f"Error loading tools from category '{each}': {e}"
+                            f"Error loading tools from category '{each}' "
+                            f"({all_tool_files[each]}): {e}"
                         )
             else:
                 self.logger.warning(
@@ -1576,12 +1664,16 @@ class ToolUniverse:
         """Load tools selected with ``tu connect`` without contacting a registry."""
         if not self.load_workspace:
             return
+        source = "connections.json"
         try:
-            from .remote_connections import connection_configs
+            from .remote_connections import connection_configs, connections_path
 
-            configs = connection_configs()
+            source = connections_path()
+            configs = usable_tool_configs(connection_configs(), source, self.logger)
         except Exception as exc:
-            self.logger.warning(f"Could not read remote tool connections: {exc}")
+            self.logger.warning(
+                f"Could not read remote tool connections from {source}: {exc}"
+            )
             return
 
         existing = {
@@ -1752,48 +1844,15 @@ class ToolUniverse:
                 continue
 
             # Check API key requirements
+            missing_keys = self._gate_on_credentials(each)
+            if missing_keys:
+                all_missing_keys.update(missing_keys)
+                continue
             if "required_api_keys" in each:
-                all_keys_available, missing_keys = self._check_api_key_requirements(
-                    each
-                )
-                if not all_keys_available:
-                    all_missing_keys.update(missing_keys)
-                    self._excluded_api_key_tools[tool_name] = list(missing_keys)
-                    self._excluded_api_key_tool_configs[tool_name] = copy.deepcopy(each)
-                    self.logger.debug(
-                        f"Skipping tool '{tool_name}' due to missing API keys: {', '.join(missing_keys)}"
-                    )
-                    continue
                 # A partial reload after the operator supplied the key should not
                 # leave stale discovery metadata saying that the tool is gated.
                 self._excluded_api_key_tools.pop(tool_name, None)
                 self._excluded_api_key_tool_configs.pop(tool_name, None)
-
-            # Check API key requirements for AgenticTool type
-            if each.get("type") == "AgenticTool":
-                from .agentic_tool import AgenticTool
-
-                if not AgenticTool.has_any_api_keys():
-                    self.logger.debug(
-                        f"Skipping agentic tool '{tool_name}' due to missing LLM API keys"
-                    )
-                    all_missing_keys.add(
-                        "LLM API keys (AZURE_OPENAI_API_KEY, OPENAI_API_KEY, "
-                        "OPENROUTER_API_KEY, GEMINI_API_KEY, or VLLM_SERVER_URL)"
-                    )
-                    # Each of these ungates the tool on its own, so each is
-                    # worth naming to someone who has none of them.
-                    # VLLM_SERVER_URL was missing here while the warning just
-                    # above already offered it, and AZURE_OPENAI_API_KEY stands
-                    # for the Azure pair, whose endpoint is no use by itself.
-                    self._excluded_any_api_key_tools[tool_name] = [
-                        "AZURE_OPENAI_API_KEY",
-                        "OPENAI_API_KEY",
-                        "OPENROUTER_API_KEY",
-                        "GEMINI_API_KEY",
-                        "VLLM_SERVER_URL",
-                    ]
-                    continue
 
             # Last-seen wins: user tools loaded after built-ins naturally override them
             if tool_name in tool_name_to_idx:
@@ -1914,7 +1973,11 @@ class ToolUniverse:
             # directories (e.g. flat vs organised layout) get distinct module names.
             path_hash = hashlib.md5(str(py_file.resolve()).encode()).hexdigest()[:6]
             module_name = f"_tooluniverse_user.{py_file.stem}_{path_hash}"
-            current_mtime = py_file.stat().st_mtime
+            try:
+                current_mtime = py_file.stat().st_mtime
+            except OSError as e:
+                self.logger.warning(f"Failed to load user tool file {py_file}: {e}")
+                continue
 
             if module_name in sys.modules:
                 cached_mtime = self._user_tool_mtimes.get(module_name)
@@ -1926,9 +1989,9 @@ class ToolUniverse:
                 try:
                     importlib.reload(sys.modules[module_name])
                     self._user_tool_mtimes[module_name] = current_mtime
-                except Exception as e:
+                except (Exception, SystemExit) as e:
                     self.logger.warning(
-                        f"Failed to reload user tool file {py_file}: {e}"
+                        f"Failed to reload user tool file {py_file}: {type(e).__name__}: {e}"
                     )
                 continue
 
@@ -1941,10 +2004,12 @@ class ToolUniverse:
                 spec.loader.exec_module(module)
                 self._user_tool_mtimes[module_name] = current_mtime
                 self.logger.info(f"Loaded user tool file: {py_file}")
-            except Exception as e:
+            except (Exception, SystemExit) as e:
                 # Remove broken module so a later fix-and-retry can reload it
                 sys.modules.pop(module_name, None)
-                self.logger.warning(f"Failed to load user tool file {py_file}: {e}")
+                self.logger.warning(
+                    f"Failed to load user tool file {py_file}: {type(e).__name__}: {e}"
+                )
 
     def _load_user_json_configs(self, json_files):
         """
@@ -1961,10 +2026,9 @@ class ToolUniverse:
             try:
                 with open(json_file, "r", encoding="utf-8") as f:
                     data = json.load(f)
-                configs = [data] if isinstance(data, dict) else data
-                for config in configs:
-                    if not isinstance(config, dict) or "name" not in config:
-                        continue
+                if json_file.name == "connections.json" and "connections" in data:
+                    continue  # written by ``tu connect``, read on its own below
+                for config in usable_tool_configs(data, json_file, self.logger):
                     if "source_file" not in config:
                         config["source_file"] = str(json_file)
                     add_annotations_to_tool_config(config)
@@ -2729,7 +2793,8 @@ class ToolUniverse:
         # when load_tools() is called with include_tools=[] (which skips the clear at
         # the top of load_tools()), causing excluded tools to remain in all_tool_dict
         # even after being correctly removed from all_tools.
-        self.all_tool_dict = {}
+        # Published only when complete: other requests read it meanwhile.
+        all_tool_dict = {}
         tool_name_list = []
         tool_desc_list = []
         for tool in self.all_tools:
@@ -2755,12 +2820,14 @@ class ToolUniverse:
                 tool_desc_list.append(shortened_name + ": " + tool["description"])
 
             # Store with SHORTENED name as key (primary identifier)
-            self.all_tool_dict[shortened_name] = tool
+            all_tool_dict[shortened_name] = tool
 
             # Register aliases with the name mapper for backward compatibility
             if "aliases" in tool and tool["aliases"]:
                 for alias in tool["aliases"]:
                     self.name_mapper.add_alias(alias, shortened_name)
+
+        self.all_tool_dict = all_tool_dict
 
         # Apply filtering if any filter argument is provided
         if any([include_names, exclude_names, include_categories, exclude_categories]):
@@ -3914,6 +3981,10 @@ class ToolUniverse:
                 classified_error = self._classify_exception(e, function_name, arguments)
                 return self._create_dual_format_error(classified_error)
 
+            result = with_identifier_advice(
+                self.all_tool_dict.get(function_name), tool_arguments, result
+            )
+
             # Apply output hooks if enabled
             if self.hook_manager:
                 context = {
@@ -4159,6 +4230,13 @@ class ToolUniverse:
             # Classify and return structured error
             classified_error = self._classify_exception(e, function_name, arguments)
             return self._create_dual_format_error(classified_error)
+
+        result = await asyncio.to_thread(
+            with_identifier_advice,
+            self.all_tool_dict.get(function_name),
+            tool_arguments,
+            result,
+        )
 
         # Apply output hooks if enabled
         if self.hook_manager:
@@ -4486,16 +4564,9 @@ class ToolUniverse:
         scoped_credentials = current_credentials()
         if scoped_credentials is not None and function_name in self.all_tool_dict:
             tool_config = self.all_tool_dict[function_name]
-            config_payload = json.dumps(
-                tool_config,
-                sort_keys=True,
-                separators=(",", ":"),
-                default=repr,
-            ).encode("utf-8")
-            config_version = hashlib.sha256(config_payload).hexdigest()
             return self._credential_instance_cache.get_or_create(
                 tool_name=function_name,
-                config_version=config_version,
+                config_version=config_version(tool_config),
                 credentials=scoped_credentials,
                 factory=lambda: self.init_tool(tool_config, add_to_cache=False),
             )
@@ -4648,13 +4719,31 @@ class ToolUniverse:
             items_schema = schema["items"]
             return [self._coerce_value_to_type(item, items_schema) for item in value]
 
+        accepted = _accepted_types(schema)
+        if isinstance(value, (int, float)) and not isinstance(value, bool):
+            # An id is a number to whoever writes the call (gene_id 7157) and
+            # text to the tool. Nothing is lost by writing it out.
+            if "string" in accepted and not accepted & {"integer", "number"}:
+                whole = isinstance(value, float) and value.is_integer()
+                return str(int(value) if whole else value)
+            return value
+
         # Only coerce string values
         if not isinstance(value, str):
             return value
 
+        if accepted == {"array"}:
+            return self._text_as_list(value, schema)
+
+        def takes_only_a_list(option: Any) -> bool:
+            # Skipped where the union takes text as well: text then stays text.
+            return "string" in accepted and _accepted_types(option) == {"array"}
+
         # Handle anyOf/oneOf schemas by recursively trying each option
         if "anyOf" in schema:
             for option in schema["anyOf"]:
+                if takes_only_a_list(option):
+                    continue
                 coerced = self._coerce_value_to_type(value, option)
                 if coerced is not value:  # Coercion succeeded
                     return coerced
@@ -4662,6 +4751,8 @@ class ToolUniverse:
 
         if "oneOf" in schema:
             for option in schema["oneOf"]:
+                if takes_only_a_list(option):
+                    continue
                 coerced = self._coerce_value_to_type(value, option)
                 if coerced is not value:  # Coercion succeeded
                     return coerced
@@ -4721,6 +4812,34 @@ class ToolUniverse:
 
         return value
 
+    def _text_as_list(self, value: str, schema: dict) -> Any:
+        """The list meant by one text where a list is expected.
+
+        ``"EGFR"`` is a list of one; ``'["EGFR", "KRAS"]'`` is a list written as
+        JSON. Text that may hold several entries ("EGFR, KRAS", "EGFR KRAS") or
+        none ("null") is left for validation to refuse: as one entry it would
+        match nothing, silently.
+        """
+        text = value.strip()
+        if text.startswith(("[", '"')):
+            try:
+                parsed = json.loads(text)
+            except ValueError:
+                return value
+            coerced = self._coerce_value_to_type(parsed, schema)
+            return coerced if isinstance(coerced, list) else value
+        items = schema.get("items")
+        if not isinstance(items, dict) or "string" not in _accepted_types(items):
+            return value
+        if text.lower() in ("", "null", "none") or re.search(r"[,;|\n\t]", text):
+            return value
+        words = text.split()
+        if len(words) > 1 and all(w.isupper() or re.search(r"\d", w) for w in words):
+            return value
+        if re.fullmatch(r"[A-Z][A-Z0-9]+(/[A-Z][A-Z0-9]+)+", text):
+            return value
+        return [value]
+
     def _strip_omitted_none_arguments(
         self, function_name: str, arguments: dict
     ) -> dict:
@@ -4776,7 +4895,9 @@ class ToolUniverse:
         for param_name, param_value in arguments.items():
             if param_name in properties:
                 param_schema = properties[param_name]
-                coerced_value = self._coerce_value_to_type(param_value, param_schema)
+                coerced_value = canonical_spelling(
+                    param_name, self._coerce_value_to_type(param_value, param_schema)
+                )
 
                 # Log when coercion occurs
                 if coerced_value != param_value:
@@ -5016,6 +5137,7 @@ class ToolUniverse:
         self._excluded_api_key_tools = {}
         self._excluded_api_key_tool_configs = {}
         self._excluded_any_api_key_tools = {}
+        self._gated_tool_records = {}
         self._excluded_opt_in_tools = {}
         self._credential_instance_cache.clear()
 
@@ -5647,6 +5769,7 @@ class ToolUniverse:
         self._excluded_api_key_tools = {}
         self._excluded_api_key_tool_configs = {}
         self._excluded_any_api_key_tools = {}
+        self._gated_tool_records = {}
         self._excluded_opt_in_tools = {}
         self.callable_functions = {}
         self._credential_instance_cache.clear()
