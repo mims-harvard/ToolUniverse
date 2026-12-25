@@ -36,6 +36,12 @@ from .tool_registry import register_tool
 
 _N_PERM = 1000
 _SEED = 0
+# Scores closer than this are equal: rounding must not decide a tie. Real scores
+# differ by far more, since one step of the running sum is 1 / (genes not in the set).
+_TIE = 1e-10
+# Members scored at a time. Small enough for the processor's cache: a million was up
+# to 15 times slower than summing the ranking when the sets are large.
+_BLOCK = 20_000
 
 
 @register_tool("GSEAPrerankTool")
@@ -58,8 +64,17 @@ class GSEAPrerankTool(BaseTool):
         if gs_error is not None:
             return gs_error
 
-        weight = float(args.get("weight") or 1.0)
-        n_perm = int(args.get("n_permutations") or _N_PERM)
+        try:
+            # 0 is a weight (every member counts the same), not a missing value.
+            weight = args.get("weight")
+            weight = 1.0 if weight is None else float(weight)
+            n_perm = args.get("n_permutations")
+            n_perm = _N_PERM if n_perm is None else int(n_perm)
+        except (TypeError, ValueError):
+            return self._err("weight and n_permutations must be numbers.")
+        if not 0 <= weight < np.inf or n_perm < 1:
+            return self._err("weight must be 0 or more, n_permutations 1 or more.")
+        weights = np.abs(scores) ** weight
         index = {g: i for i, g in enumerate(genes)}
         rng = np.random.default_rng(_SEED)
 
@@ -75,7 +90,7 @@ class GSEAPrerankTool(BaseTool):
                     {"gene_set": name, "n_overlap": int(len(hits)), "skipped": True}
                 )
                 continue
-            results.append(self._enrich(name, genes, scores, hits, weight, n_perm, rng))
+            results.append(self._enrich(name, genes, weights, hits, n_perm, rng))
 
         results.sort(key=lambda r: (r.get("p_value", 1.0), -abs(r.get("nes", 0.0))))
         return {
@@ -99,20 +114,29 @@ class GSEAPrerankTool(BaseTool):
         }
 
     # ----------------------------------------------------------- enrichment
-    def _enrich(self, name, genes, scores, hits, weight, n_perm, rng):
-        es, leading = self._running_es(scores, hits, weight, return_leading=True)
-        # Seeded permutation null: for each permutation, score a random set of
-        # the same size by drawing distinct gene ranks. Draw order is fixed by
-        # the seeded rng, so the null (and p-value) is reproducible.
+    def _enrich(self, name, genes, weights, hits, n_perm, rng):
         n_hits = len(hits)
-        null = np.array(
-            [
-                self._running_es(
-                    scores, rng.choice(len(genes), n_hits, replace=False), weight
-                )
-                for _ in range(n_perm)
+        (es,), (point,) = self._enrichment_scores(weights, hits[None, :])
+        # Leading edge: the members up to the peak of a rise, or from the bottom
+        # of a fall. Points alternate: just before a member, then at it.
+        member, at_member = divmod(int(point), 2)
+        if es > 0:
+            leading = hits[: member + at_member]
+        else:
+            leading = hits[member:] if es < 0 else []
+        # Seeded permutation null: score random sets of the same size, drawn as
+        # distinct gene ranks. The draw order is fixed by the seeded rng, so the
+        # null (and p-value) is reproducible.
+        null = np.empty(n_perm)
+        block = max(1, _BLOCK // n_hits)
+        for start in range(0, n_perm, block):
+            draws = [
+                rng.choice(len(genes), n_hits, replace=False)
+                for _ in range(min(block, n_perm - start))
             ]
-        )
+            null[start : start + block], _ = self._enrichment_scores(
+                weights, np.sort(np.array(draws), axis=1)
+            )
         # NES normalizes ES by the mean |ES| of the same-sign null. If no
         # permutation shares the sign of es, fall back to the full null's mean
         # |ES| (and to 1.0 if even that is zero, to avoid division by zero).
@@ -125,9 +149,9 @@ class GSEAPrerankTool(BaseTool):
         # Nominal p conditions on the observed ES direction, not the full null.
         # Retain the +1 correction; no matching-sign permutations gives p = 1.
         if es >= 0:
-            p = (np.sum(null >= es) + 1) / (np.sum(null >= 0) + 1)
+            p = (np.sum(null >= es - _TIE) + 1) / (np.sum(null >= 0) + 1)
         else:
-            p = (np.sum(null <= es) + 1) / (np.sum(null < 0) + 1)
+            p = (np.sum(null <= es + _TIE) + 1) / (np.sum(null < 0) + 1)
         return {
             "gene_set": name,
             "n_overlap": int(len(hits)),
@@ -141,29 +165,33 @@ class GSEAPrerankTool(BaseTool):
         }
 
     @staticmethod
-    def _running_es(scores, hits, weight, return_leading=False):
-        """Weighted KS running-sum enrichment score over the ranked list."""
-        n = len(scores)
-        tag = np.zeros(n, dtype=bool)
-        tag[hits] = True
-        hit_w = np.abs(scores[hits]) ** weight
-        n_r = hit_w.sum()
-        if n_r == 0:
-            return (0.0, []) if return_leading else 0.0
-        inc = np.zeros(n)
-        inc[hits] = hit_w / n_r
-        dec = (~tag).astype(float) / (n - len(hits))
-        running = np.cumsum(inc - dec)
-        peak = int(np.argmax(np.abs(running)))
-        es = float(running[peak])
-        if not return_leading:
-            return es
-        # leading edge: set members up to (and including) the ES peak
-        if es >= 0:
-            leading = [i for i in hits if i <= peak]
-        else:
-            leading = [i for i in hits if i >= peak]
-        return es, leading
+    def _enrichment_scores(weights, hits):
+        """Weighted KS enrichment score of many sets of one size at a time.
+
+        ``hits`` has one set a row, as ascending gene ranks. The running sum
+        rises only at a member and falls everywhere else, so its largest
+        deviation is at a member or just before one: looking there costs the size
+        of the set, not of the whole ranking. When a rise and a fall are equally
+        large, the one met first in the ranking counts.
+
+        Returns the scores and, for each, which point it is (2 * i just before
+        member i, 2 * i + 1 at it).
+        """
+        rows, n_hits = hits.shape
+        hit_w = weights[hits]
+        total = hit_w.sum(axis=1, keepdims=True)
+        # A set whose members all weigh zero has no enrichment.
+        scored = total > 0
+        inc = np.divide(hit_w, total, out=np.zeros_like(hit_w), where=scored)
+        misses = (hits - np.arange(n_hits)) / max(1, len(weights) - n_hits)
+        at_member = np.cumsum(inc, axis=1) - misses
+        points = np.empty((rows, 2 * n_hits))
+        points[:, 0::2] = at_member - inc
+        points[:, 1::2] = at_member
+        points *= scored
+        size = np.abs(points)
+        peak = np.argmax(size >= size.max(axis=1, keepdims=True) - _TIE, axis=1)
+        return points[np.arange(rows), peak], peak
 
     # -------------------------------------------------------------- inputs
     def _parse_ranking(self, args: Dict[str, Any]):

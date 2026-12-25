@@ -23,7 +23,7 @@ from typing import Dict, Any, Optional
 from .base_tool import BaseTool
 from .credentials import get_credential
 from .http_utils import upstream_reason
-from .ncbi_eutils_tool import esearch_query_disclosure
+from .ncbi_eutils_tool import esearch_query_disclosure, wait_for_ncbi
 from .tool_registry import register_tool
 
 ENCODE_BASE_URL = "https://www.encodeproject.org"
@@ -164,17 +164,21 @@ def _annotation_row(ann: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
-def _encode_empty_result_note(biosample: Any = None) -> str:
+def _encode_empty_result_note(biosample: Any = None, extra: Any = None) -> str:
     """Explain a genuinely empty ENCODE result, hinting at ontology spelling."""
-    note = (
-        "No matching ENCODE experiments. The filters are applied as given -- "
-        "this is a real zero-result answer, not a dropped filter."
-    )
+    extra = extra or {}
+    note = "No matching ENCODE experiments; this is a real zero-result answer. "
+    if extra.get("corrected_filters"):
+        note += (
+            "Only the spelling in corrected_filters was changed; no filter was dropped."
+        )
+    else:
+        note += "The filters are applied as given; none was dropped."
     if biosample:
         note += (
-            f" ENCODE requires exact ontology names, so check biosample='{biosample}' "
-            "(e.g. 'K562', 'HepG2', 'liver', 'brain', 'breast epithelium', 'MCF-7'; "
-            "'breast' must be spelled 'breast epithelium' or 'mammary gland'). "
+            f" ENCODE requires exact biosample names, so check '{biosample}' "
+            "(e.g. 'K562', 'HepG2', 'liver', 'breast epithelium', 'MCF-7'). A whole "
+            "organ such as 'brain' or 'breast' goes in the organ parameter. "
             "Use GEO_search_chipseq_datasets for disease-based searches."
         )
     return note
@@ -199,6 +203,8 @@ def _request_with_backoff(url: str, *, timeout: int, **kwargs) -> requests.Respo
     """
     last_resp = None
     for attempt in range(_MAX_RETRIES + 1):
+        if url.startswith(NCBI_EUTILS_URL):
+            wait_for_ncbi((kwargs.get("params") or {}).get("api_key"))
         last_resp = requests.get(url, timeout=timeout, **kwargs)
         if last_resp.status_code not in _RETRY_STATUS_CODES:
             return last_resp
@@ -512,9 +518,12 @@ class EpigenomicsTool(BaseTool):
             words = [w for w in re.split(r"[\W_]+", asked) if len(w) > 2] + [asked]
             close = [t for t in terms if any(w in t.casefold() for w in words)]
             if terms:
-                extra.setdefault("values_with_results", {})[field] = (close or terms)[
-                    :25
-                ]
+                values = close or terms
+                extra.setdefault("values_with_results", {})[field] = values[:25]
+                if len(values) > 25:
+                    extra.setdefault("values_with_results_total", {})[field] = len(
+                        values
+                    )
         return raw, extra
 
     def _encode_terms(self, params: Dict[str, Any]) -> Dict[str, list]:
@@ -579,7 +588,7 @@ class EpigenomicsTool(BaseTool):
                     "source": "ENCODE",
                     "total": 0,
                     "organism": organism,
-                    "note": _encode_empty_result_note(biosample),
+                    "note": _encode_empty_result_note(biosample, extra),
                     **extra,
                 },
             }
@@ -670,7 +679,7 @@ class EpigenomicsTool(BaseTool):
                     "source": "ENCODE",
                     "total": 0,
                     "organism": organism,
-                    "note": _encode_empty_result_note(biosample),
+                    "note": _encode_empty_result_note(biosample, extra),
                     **extra,
                 },
             }

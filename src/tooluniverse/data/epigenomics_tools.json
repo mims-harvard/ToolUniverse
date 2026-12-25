@@ -25,7 +25,7 @@
             "string",
             "null"
           ],
-          "description": "Biosample name from ENCODE ontology (cell lines or tissues, NOT disease names). Examples: 'K562', 'HepG2', 'GM12878', 'liver', 'brain'. For disease-specific data, search by relevant cell lines (e.g., K562/MOLM-13 for AML). Leave empty to search all."
+          "description": "Biosample name from ENCODE ontology (cell lines or tissues, NOT disease names). Examples: 'K562', 'HepG2', 'GM12878', 'liver'. For disease-specific data, search by relevant cell lines (e.g., K562/MOLM-13 for AML). Leave empty to search all."
         },
         "biosample": {
           "type": [
@@ -58,14 +58,14 @@
             "string",
             "null"
           ],
-          "description": "Alias for biosample_term_name. Cell type or tissue (e.g., 'GM12878', 'K562', 'liver', 'brain')."
+          "description": "Alias for biosample_term_name. Cell type or tissue (e.g., 'GM12878', 'K562', 'liver')."
         },
         "tissue": {
           "type": [
             "string",
             "null"
           ],
-          "description": "Alias for biosample_term_name. Tissue or cell line (e.g., 'liver', 'brain', 'breast epithelium', 'MCF-7')."
+          "description": "Alias for biosample_term_name. Tissue or cell line (e.g., 'liver', 'breast epithelium', 'MCF-7')."
         },
         "organ": {
           "type": [
@@ -201,7 +201,7 @@
             "string",
             "null"
           ],
-          "description": "Biosample name filter (e.g., 'K562', 'liver', 'brain', 'motor neuron'). Leave empty for all."
+          "description": "Biosample name filter (e.g., 'K562', 'liver', 'motor neuron'). Leave empty for all."
         },
         "organism": {
           "type": "string",
@@ -2314,7 +2314,7 @@
             "string",
             "null"
           ],
-          "description": "Biosample name from ENCODE ontology (e.g., 'K562', 'HepG2', 'GM12878', 'liver', 'brain'). Leave empty to search all biosamples."
+          "description": "Biosample name from ENCODE ontology (e.g., 'K562', 'HepG2', 'GM12878', 'liver'). Leave empty to search all biosamples."
         },
         "biosample": {
           "type": [
@@ -2335,7 +2335,7 @@
             "string",
             "null"
           ],
-          "description": "Alias for biosample_term_name. Tissue type (e.g., 'liver', 'brain', 'heart')."
+          "description": "Alias for biosample_term_name. Tissue type (e.g., 'liver', 'heart')."
         },
         "organism": {
           "type": "string",

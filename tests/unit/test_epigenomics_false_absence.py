@@ -168,3 +168,22 @@ def test_ucsc_refusal_says_where_the_track_exists(monkeypatch):
     assert asked == ["mm10"]
     assert out["status"] == "error"
     assert "hg38 and hg19" in out["error"]
+
+
+def test_a_cut_list_of_values_gives_its_total(encode, monkeypatch):
+    many = [
+        {"assay_title": "Histone ChIP-seq", "target.label": "H3K9ac", TERM: f"cell {n}"}
+        for n in range(30)
+    ]
+    monkeypatch.setitem(globals(), "EXPERIMENTS", many)
+    out = EpigenomicsTool(TOOLS["ENCODE_search_histone_experiments"]).run(
+        {"histone_mark": "h3k9ac", "biosample": "zzz"}
+    )
+    meta = out["metadata"]
+    assert len(meta["values_with_results"][TERM]) == 25
+    assert meta["values_with_results_total"][TERM] == 30
+    # The note agrees with what the metadata says was done.
+    assert meta["corrected_filters"] == {"h3k9ac": "H3K9ac"}
+    note = str(out)
+    assert "corrected_filters was changed" in note
+    assert "applied as given" not in note
