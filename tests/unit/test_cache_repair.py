@@ -1,5 +1,8 @@
 """The result cache: private copies, the writer thread, forks, version hashes, reconfiguration."""
 
+import hashlib
+import inspect
+import json
 import os
 import pickle
 import sqlite3
@@ -301,3 +304,33 @@ def test_a_forked_child_uses_the_cache_on_its_own(cache_path):
     )
     keys = {f"child {number}" for number in range(20)}
     assert _keys_on_disk(cache_path) == keys | {"before", "queued at the fork", "after"}
+
+
+# --- version hashes ---------------------------------------------------------
+
+
+def test_the_source_of_a_class_is_read_once(monkeypatch):
+    """Tools of one class share it, and the hash is the one stored answers have."""
+    from tooluniverse.base_tool import BaseTool
+
+    class Tool(BaseTool):
+        STATIC_CACHE_VERSION = "7"
+
+    source = inspect.getsource(Tool)
+    reads = []
+    monkeypatch.setattr(inspect, "getsource", lambda item: reads.append(item) or source)
+    schemas = [{"type": "object", "properties": {"b": {}, "a": {}}}, {}, {"n": 1}]
+    versions = [
+        Tool({"name": f"tool{number}", "parameter": schema}).get_cache_version()
+        for number, schema in enumerate(schemas)
+    ]
+    assert versions == [
+        hashlib.sha256(
+            ("7" + source + json.dumps(schema, sort_keys=True)).encode()
+        ).hexdigest()[:16]
+        for schema in schemas
+    ]
+    assert reads == [Tool]
+
+    monkeypatch.setattr(Tool, "STATIC_CACHE_VERSION", "8")
+    assert Tool({"name": "tool0", "parameter": {}}).get_cache_version() != versions[1]
