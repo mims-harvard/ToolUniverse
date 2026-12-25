@@ -23,7 +23,7 @@ def HPA_generic_search(
     Parameters
     ----------
     search_query : str
-        Search term for the query
+        Search term. Free text, so other genes that mention the word are returned too...
     columns : str
         Comma-separated list of columns to retrieve. Defaults to 'g,gs,gd'. Common op...
     format : str
