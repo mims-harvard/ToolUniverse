@@ -19,7 +19,12 @@ from unittest.mock import patch
 import pytest
 
 import tooluniverse
-from tooluniverse import restful_tool
+from tooluniverse import (
+    aflow_tool,
+    ampsphere_record_tool,
+    ampsphere_tool,
+    restful_tool,
+)
 
 pytestmark = pytest.mark.unit
 
@@ -27,6 +32,7 @@ _MODULES = (
     "restful_tool.py",
     "openalex_tool.py",
     "ampsphere_tool.py",
+    "ampsphere_record_tool.py",
     "aflow_tool.py",
 )
 
@@ -92,3 +98,18 @@ def test_the_shared_restful_query_sends_its_timeout():
     connect, read = seen["timeout"]
     assert 0 < connect <= 10
     assert read >= connect
+
+
+@pytest.mark.parametrize(
+    "timeout",
+    [
+        ampsphere_tool._TIMEOUT,
+        ampsphere_record_tool._TIMEOUT,
+        aflow_tool.AFLOWTool.TIMEOUT,
+    ],
+    ids=["ampsphere", "ampsphere_record", "aflow"],
+)
+def test_a_host_that_refuses_connections_costs_a_short_wait(timeout):
+    """One number would be the wait for the connection too."""
+    connect, read = timeout
+    assert connect <= 10 < read

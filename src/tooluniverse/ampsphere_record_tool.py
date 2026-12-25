@@ -30,7 +30,7 @@ from .base_tool import BaseTool
 from .tool_registry import register_tool
 
 _BASE_URL = "https://ampsphere-api.big-data-biology.org/v1"
-_TIMEOUT = 30
+_TIMEOUT = (5, 30)  # (connect, read), as in ampsphere_tool.py
 _HEADERS = {"Accept": "application/json"}
 _SOURCE = "AMPSphere (Big Data Biology Lab, ampsphere.big-data-biology.org)"
 
