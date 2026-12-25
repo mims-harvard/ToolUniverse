@@ -21,9 +21,13 @@ pytestmark = pytest.mark.unit
 
 
 def _run(genes, terms_by_lib):
-    tool = EnrichrTool({"name": "enrichr_gene_enrichment_analysis", "type": "EnrichrTool"})
+    tool = EnrichrTool(
+        {"name": "enrichr_gene_enrichment_analysis", "type": "EnrichrTool"}
+    )
     with (
-        patch.object(tool, "get_official_gene_name", side_effect=lambda g: g),
+        patch.object(
+            tool, "_official_symbols", side_effect=lambda gs: {g: g for g in gs}
+        ),
         patch.object(tool, "submit_gene_list", return_value="id"),
         patch.object(
             tool,
@@ -53,7 +57,10 @@ def test_no_truncation_flag_when_every_library_fits_under_the_cap():
     genes = ["G1", "G2", "G3"]
     result = _run(
         genes,
-        {"KEGG_2021_Human": _terms(3, genes), "Reactome_Pathways_2024": _terms(5, genes)},
+        {
+            "KEGG_2021_Human": _terms(3, genes),
+            "Reactome_Pathways_2024": _terms(5, genes),
+        },
     )
     meta = result["metadata"]
     assert meta["enriched_terms_available"] == {

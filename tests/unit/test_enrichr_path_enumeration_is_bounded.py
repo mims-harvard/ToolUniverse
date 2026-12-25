@@ -72,7 +72,9 @@ def _run(genes, libs=("KEGG_2021_Human",), **caps):
         setattr(tool, name, value)
     terms = [[0, f"term{i}", 0.01, 0, 0.5 + i / 10, list(genes)] for i in range(3)]
     with (
-        patch.object(tool, "get_official_gene_name", side_effect=lambda g: g),
+        patch.object(
+            tool, "_official_symbols", side_effect=lambda gs: {g: g for g in gs}
+        ),
         patch.object(tool, "submit_gene_list", return_value="id"),
         patch.object(
             tool, "get_enrichment_results", side_effect=lambda _id, lib: {lib: terms}
@@ -102,7 +104,9 @@ def test_flag_resets_between_runs():
     tool._paths_truncated = True
     terms = [[0, "term1", 0.01, 0, 0.5, ["G1", "G2"]]]
     with (
-        patch.object(tool, "get_official_gene_name", side_effect=lambda g: g),
+        patch.object(
+            tool, "_official_symbols", side_effect=lambda gs: {g: g for g in gs}
+        ),
         patch.object(tool, "submit_gene_list", return_value="id"),
         patch.object(
             tool, "get_enrichment_results", side_effect=lambda _id, lib: {lib: terms}

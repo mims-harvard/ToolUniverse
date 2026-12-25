@@ -129,7 +129,7 @@ class EPMCAnnotationsTool(BaseRESTTool):
         """Get all text-mined annotations from an article."""
         pmid = str(arguments.get("pmid", "")).strip()
         pmcid = str(arguments.get("pmcid", "")).strip()
-        annotation_type = arguments.get("annotation_type", "").strip()
+        annotation_type = (arguments.get("annotation_type") or "").strip()
 
         if not pmid and not pmcid:
             return {

@@ -2,7 +2,7 @@
   {
     "type": "EnrichrTool",
     "name": "enrichr_gene_enrichment_analysis",
-    "description": "Perform gene enrichment analysis using Enrichr to find biological pathways, processes, and molecular functions associated with a list of genes. Returns connectivity paths between genes and enrichment terms, up to 4 steps long (metadata.max_path_edges): two genes that share a term, or that are linked through one other gene. The connectivity graph is built from only the strongest enriched terms per library (metadata.terms_per_library_cap, default 5) to keep path enumeration tractable; Enrichr often returns many more significant terms than this, so metadata.enriched_terms_available reports how many terms each library actually had and metadata.terms_truncated flags when terms beyond the cap were dropped. This tool is for gene-to-pathway connectivity, not a complete enrichment table.",
+    "description": "Gene set enrichment with Enrichr: which pathways, processes and functions are over-represented in a list of human genes. Returns enriched_terms: per library the best terms (top_terms, default 10) with p-value, adjusted p-value, odds ratio, combined score and the genes they share with the list. metadata.enriched_terms_available gives how many terms each library had. Also returns how genes connect through shared terms (connected_paths between the first two genes, and connections from each gene), up to 4 steps long and built from the best 5 terms per library only. Aliases are replaced by official symbols (metadata.renamed_genes), and genes not recognised and libraries that failed are named in the metadata.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -27,6 +27,13 @@
             "GO_Molecular_Function_2023",
             "GO_Biological_Process_2023"
           ]
+        },
+        "top_terms": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500,
+          "default": 10,
+          "description": "Terms to return per library in enriched_terms."
         }
       },
       "required": [
@@ -58,6 +65,43 @@
         "connections": {
           "type": "object",
           "description": "Per gene-to-enrichment-term connectivity paths found in the enrichment graph (only real pathway/ontology terms are considered as targets, not other genes). Each key is 'Connectivity: <gene> - <term>' and its value is a list of (path, weight) pairs, where weight is the sum of Enrichr combined scores along that path; higher weight means stronger combined enrichment evidence linking the gene to that term."
+        },
+        "enriched_terms": {
+          "type": "object",
+          "description": "Library name -> its best terms, strongest first.",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "rank": {
+                  "type": "integer"
+                },
+                "term": {
+                  "type": "string"
+                },
+                "p_value": {
+                  "type": "number"
+                },
+                "odds_ratio": {
+                  "type": "number"
+                },
+                "combined_score": {
+                  "type": "number"
+                },
+                "overlapping_genes": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "adjusted_p_value": {
+                  "type": "number",
+                  "description": "Benjamini-Hochberg adjusted p-value."
+                }
+              }
+            }
+          }
         }
       }
     }
