@@ -127,19 +127,35 @@
   {
     "type": "EnsemblRESTTool",
     "name": "ensembl_lookup_gene",
-    "description": "Lookup gene information by Ensembl gene ID or symbol. Returns gene details including location, description, and external references. Supports both stable IDs (e.g., ENSG00000139618) and gene symbols (e.g., BRCA1). For gene symbols, species parameter is required.",
+    "description": "Look up a gene by Ensembl stable ID or by symbol. Returns location (GRCh38, or GRCh37/hg19 with assembly='GRCh37'), strand, biotype, description and canonical transcript. Accepts stable IDs with or without a version (ENSG00000139618, ENSG00000139618.15), IDs of other species' databases (WBGene00006763, FBgn0003996, AT2G18790), symbols (BRCA1) and, where they are unambiguous, synonyms (HER2). For symbols and synonyms give the species.",
     "endpoint": "/lookup/symbol/{species}/{gene_id}",
     "parameter": {
       "type": "object",
       "properties": {
         "gene_id": {
           "type": "string",
-          "description": "Ensembl gene ID or symbol (e.g., 'ENSG00000139618' or 'BRCA1'). If using a stable ID, the tool will automatically route to /lookup/id endpoint."
+          "description": "Ensembl gene ID or gene symbol (e.g., 'ENSG00000139618', 'BRCA1', 'WBGene00006763'). A version suffix is ignored: Ensembl answers with the current version."
         },
         "species": {
           "type": "string",
           "description": "Species name required for gene symbols (default 'homo_sapiens'). Examples: 'homo_sapiens', 'mus_musculus', 'rattus_norvegicus'",
           "default": "homo_sapiens"
+        },
+        "assembly": {
+          "type": "string",
+          "enum": [
+            "GRCh38",
+            "GRCh37",
+            "hg38",
+            "hg19"
+          ],
+          "default": "GRCh38",
+          "description": "Human genome assembly the coordinates are given and returned in: 'GRCh38' (hg38, default) or 'GRCh37' (hg19, from Ensembl's GRCh37 server)."
+        },
+        "expand": {
+          "type": "boolean",
+          "default": false,
+          "description": "Also return the gene's transcripts, exons and translations (about 90 KB for a gene like BRCA2)."
         }
       },
       "required": [
@@ -250,14 +266,14 @@
   {
     "type": "EnsemblRESTTool",
     "name": "ensembl_get_sequence",
-    "description": "Get DNA or protein sequence for a gene, transcript, or genomic region. Returns sequence in JSON format with metadata. Supports multiple sequence types: genomic, CDS, cDNA, and peptide sequences.",
+    "description": "Get the DNA, cDNA, CDS or protein sequence of an Ensembl gene, transcript or protein ID. A gene ID with type cdna, cds or protein returns one sequence per transcript, as a list. For a genomic region use EnsemblSeq_get_region_sequence.",
     "endpoint": "/sequence/id/{id}",
     "parameter": {
       "type": "object",
       "properties": {
         "id": {
           "type": "string",
-          "description": "Ensembl gene/transcript ID (e.g., 'ENSG00000139618' or 'ENST00000380152')"
+          "description": "Ensembl gene, transcript or protein ID (e.g., 'ENSG00000139618', 'ENST00000380152', 'ENSP00000369497')"
         },
         "type": {
           "type": "string",
@@ -279,6 +295,17 @@
           "type": "boolean",
           "default": true,
           "description": "Return multiple sequences if available (e.g., all transcripts)"
+        },
+        "assembly": {
+          "type": "string",
+          "enum": [
+            "GRCh38",
+            "GRCh37",
+            "hg38",
+            "hg19"
+          ],
+          "default": "GRCh38",
+          "description": "Human genome assembly the coordinates are given and returned in: 'GRCh38' (hg38, default) or 'GRCh37' (hg19, from Ensembl's GRCh37 server)."
         }
       },
       "required": [
@@ -360,6 +387,17 @@
           "minimum": 1,
           "maximum": 5000,
           "description": "Maximum variants returned in this response (default 500, max 5000). Set null to return the complete upstream array."
+        },
+        "assembly": {
+          "type": "string",
+          "enum": [
+            "GRCh38",
+            "GRCh37",
+            "hg38",
+            "hg19"
+          ],
+          "default": "GRCh38",
+          "description": "Human genome assembly the coordinates are given and returned in: 'GRCh38' (hg38, default) or 'GRCh37' (hg19, from Ensembl's GRCh37 server)."
         }
       },
       "required": [
@@ -448,7 +486,7 @@
     "aliases": [
       "Ensembl_get_variant_info"
     ],
-    "description": "Get detailed information about a specific genetic variation by its ID (e.g., rs699). Returns variation details including alleles, frequencies, consequences, and evidence. Use ensembl_get_variants to find variant IDs in a region.",
+    "description": "Get detailed information about a specific genetic variation by its ID (e.g., rs699): position, alleles, most severe consequence, clinical significance and synonyms. Set pops=1 for allele frequencies per population and phenotypes=1 for phenotype associations. Use ensembl_get_variants to find variant IDs in a region.",
     "endpoint": "/variation/{species}/{id}",
     "parameter": {
       "type": "object",
@@ -470,6 +508,22 @@
           "type": "integer",
           "default": 0,
           "description": "Include phenotype associations (0=no, 1=yes)"
+        },
+        "assembly": {
+          "type": "string",
+          "enum": [
+            "GRCh38",
+            "GRCh37",
+            "hg38",
+            "hg19"
+          ],
+          "default": "GRCh38",
+          "description": "Human genome assembly the coordinates are given and returned in: 'GRCh38' (hg38, default) or 'GRCh37' (hg19, from Ensembl's GRCh37 server)."
+        },
+        "pops": {
+          "type": "integer",
+          "default": 0,
+          "description": "Include allele frequencies and counts per population (gnomAD, 1000 Genomes and others) in 'populations' (0=no, 1=yes)."
         }
       },
       "required": []
@@ -584,6 +638,17 @@
           "type": "integer",
           "default": 1,
           "description": "Include phenotype associations (must be 1 for this tool)"
+        },
+        "assembly": {
+          "type": "string",
+          "enum": [
+            "GRCh38",
+            "GRCh37",
+            "hg38",
+            "hg19"
+          ],
+          "default": "GRCh38",
+          "description": "Human genome assembly the coordinates are given and returned in: 'GRCh38' (hg38, default) or 'GRCh37' (hg19, from Ensembl's GRCh37 server)."
         }
       },
       "required": [
@@ -745,11 +810,16 @@
         },
         "external_db": {
           "type": "string",
-          "description": "Filter by external database name (optional, e.g., 'UniProt', 'RefSeq', 'HGNC')"
+          "description": "Keep one database (optional): 'UniProt', 'RefSeq', 'HGNC', 'EntrezGene', 'PDB', or an exact Ensembl name such as 'Uniprot/SWISSPROT' or 'RefSeq_mRNA'. For a gene, databases that are attached to its transcripts and proteins (UniProt, RefSeq) are searched there."
         },
         "object_type": {
           "type": "string",
           "description": "Object type filter (optional, e.g., 'gene', 'transcript', 'translation')"
+        },
+        "all_levels": {
+          "type": "integer",
+          "default": 0,
+          "description": "For a gene without external_db: also return the cross-references of its transcripts and proteins, where UniProt and RefSeq accessions are (0=no, 1=yes; several hundred rows)."
         }
       },
       "required": [
@@ -841,7 +911,7 @@
         },
         "external_db": {
           "type": "string",
-          "description": "Filter by external database name (optional)"
+          "description": "Keep one database (optional), e.g. 'HGNC', 'EntrezGene', 'UniProt'"
         }
       },
       "required": [
@@ -934,12 +1004,27 @@
         },
         "feature": {
           "type": "string",
-          "description": "Feature type (must be 'regulatory' for this tool)"
+          "description": "'regulatory' (default: promoters, enhancers, CTCF sites, open chromatin) or 'motif' (transcription factor binding motifs)",
+          "default": "regulatory",
+          "enum": [
+            "regulatory",
+            "motif"
+          ]
+        },
+        "assembly": {
+          "type": "string",
+          "enum": [
+            "GRCh38",
+            "GRCh37",
+            "hg38",
+            "hg19"
+          ],
+          "default": "GRCh38",
+          "description": "Human genome assembly the coordinates are given and returned in: 'GRCh38' (hg38, default) or 'GRCh37' (hg19, from Ensembl's GRCh37 server)."
         }
       },
       "required": [
-        "region",
-        "feature"
+        "region"
       ]
     },
     "return_schema": {
@@ -1011,7 +1096,7 @@
   {
     "type": "EnsemblRESTTool",
     "name": "ensembl_get_genetree",
-    "description": "Get gene tree (phylogenetic tree) for a gene. Returns evolutionary relationships showing orthologues and paralogues across species. Use this to study gene evolution and find related genes in other species. Gene tree IDs can be found in gene lookup responses or by querying the Compara database.",
+    "description": "Get the gene tree (phylogenetic tree) of a gene: the orthologues and paralogues across species, with branch lengths and duplication/speciation nodes. Takes a gene tree ID or an Ensembl gene ID (the tree that gene belongs to). Trees cover hundreds of genes: use prune_species or prune_taxon to keep the species you need.",
     "endpoint": "/genetree/id/{id}",
     "timeout": 60,
     "parameter": {
@@ -1019,15 +1104,15 @@
       "properties": {
         "id": {
           "type": "string",
-          "description": "Gene tree ID (e.g., 'ENSGT00390000003602'). Gene tree IDs can be found in gene lookup responses with expand=1, or by querying Ensembl Compara database."
+          "description": "Gene tree ID (e.g., 'ENSGT00390000003602') or Ensembl gene ID (e.g., 'ENSG00000139618')"
         },
         "prune_species": {
           "type": "string",
-          "description": "Prune tree to specific species (optional, e.g., 'homo_sapiens,mus_musculus')"
+          "description": "Keep these species only (optional, comma-separated, e.g., 'homo_sapiens,mus_musculus')"
         },
         "prune_taxon": {
           "type": "string",
-          "description": "Prune tree to specific taxon (optional)"
+          "description": "Keep these taxa only (optional, comma-separated NCBI taxonomy IDs, e.g., '9443' for primates)"
         },
         "aligned": {
           "type": "boolean",
@@ -1098,11 +1183,11 @@
         },
         "target_species": {
           "type": "string",
-          "description": "Target species to find homologues in (optional, e.g., 'mouse', 'mus_musculus'). Leave empty to search all species."
+          "description": "Species to find homologues in (optional, comma-separated for several, e.g., 'mouse' or 'mus_musculus,danio_rerio'). Leave empty to search all species."
         },
         "target_taxon": {
           "type": "string",
-          "description": "Target taxonomic group (optional, e.g., 'Mammalia', 'Primates')"
+          "description": "NCBI taxonomy ID of a group to find homologues in (optional, comma-separated for several, e.g., '9443' for primates, '40674' for mammals)"
         },
         "type": {
           "type": "string",
@@ -1184,7 +1269,7 @@
   {
     "type": "EnsemblRESTTool",
     "name": "ensembl_get_alignment",
-    "description": "Get genomic alignments between species for a genomic region. Returns multiple alignments showing conserved sequences across species groups. Supports EPO and PECAN alignment methods for predefined species groups (mammals, primates, fish, birds, sauropsids). Useful for studying sequence conservation.",
+    "description": "Get the multiple genome alignment of a genomic region: the aligned sequence of each species in the group, with its own coordinates and strand. Useful for studying sequence conservation. Methods EPO, EPO_EXTENDED (mammals, primates, fish, sauropsids) and PECAN (amniotes).",
     "endpoint": "/alignment/region/{species}/{region}",
     "parameter": {
       "type": "object",
@@ -1195,12 +1280,12 @@
         },
         "region": {
           "type": "string",
-          "description": "Genomic region in format 'chromosome:start-end' (e.g., '2:106000000-106100000')"
+          "description": "Genomic region in format 'chromosome:start-end' (e.g., '2:106040000-106041000'). Keep it to a few kb: 100 kb of the mammals alignment is 5 MB and takes 30 s."
         },
         "species_set_group": {
           "type": "string",
           "default": "mammals",
-          "description": "Predefined species group for multiple alignment. Options: 'mammals', 'primates', 'fish', 'birds', 'sauropsids'. Required for EPO method."
+          "description": "Species group of the alignment: 'mammals', 'primates', 'fish', 'sauropsids' for EPO and EPO_EXTENDED. PECAN exists for 'amniotes' only and always uses it."
         },
         "method": {
           "type": "string",
@@ -1210,7 +1295,7 @@
             "PECAN"
           ],
           "default": "EPO",
-          "description": "Alignment method: EPO (high quality multiple), EPO_EXTENDED (extended coverage), PECAN (low coverage)"
+          "description": "Alignment method: EPO (whole-genome multiple alignment with inferred ancestors), EPO_EXTENDED (EPO plus lower-coverage genomes), PECAN (whole-genome multiple alignment of amniotes)"
         },
         "compact": {
           "type": "boolean",
@@ -1219,7 +1304,7 @@
         },
         "display_species_set": {
           "type": "string",
-          "description": "Comma-separated list to filter which species to display in results (optional, e.g., 'mouse,rat')"
+          "description": "Species to show (optional, comma-separated, e.g., 'homo_sapiens,mus_musculus')"
         }
       },
       "required": [
@@ -1244,7 +1329,7 @@
     "test_examples": [
       {
         "species": "human",
-        "region": "2:106000000-106100000",
+        "region": "2:106040000-106041000",
         "species_set_group": "mammals",
         "method": "EPO"
       }
@@ -1486,14 +1571,14 @@
   {
     "type": "EnsemblRESTTool",
     "name": "ensembl_get_ontology_ancestors",
-    "description": "WARNING (checked 2026-09-21): Ensembl's REST server currently answers this endpoint with the term's DESCENDANTS/children, not its ancestors (e.g. GO:0007165 signal transduction returns 582 more specific signalling terms), for GO, SO and HPO alike. To list real ancestors use ols_get_term_ancestors (any OBO ontology) or ensembl_get_ontology_descendants (which currently returns the parents). Original description: Get ancestor terms for a GO (Gene Ontology) term. Returns parent terms up the ontology hierarchy showing broader biological concepts. Use this to understand term relationships and perform hierarchical analysis.",
+    "description": "Get ancestors (broader terms, through is_a) of an ontology term from Ensembl's copy of GO, SO, HPO and other ontologies: accession, name, definition and synonyms of each. Ensembl's copy lacks some relations, so the list can be partial (GO:0006915 gives 1 of its 4 ancestors) or empty; for the complete list use ols_get_term_ancestors.",
     "endpoint": "/ontology/ancestors/{id}",
     "parameter": {
       "type": "object",
       "properties": {
         "id": {
           "type": "string",
-          "description": "GO term ID (e.g., 'GO:0005737' for cytoplasm)"
+          "description": "Ontology term ID (e.g., 'GO:0006915', 'HP:0001250', 'SO:0001583')"
         }
       },
       "required": [
@@ -1560,14 +1645,14 @@
   {
     "type": "EnsemblRESTTool",
     "name": "ensembl_get_ontology_descendants",
-    "description": "WARNING (checked 2026-09-21): Ensembl's REST server currently answers this endpoint with the term's PARENTS/ancestors, not its children (e.g. GO:0006915 apoptotic process returns only GO:0012501 programmed cell death), for GO, SO and HPO alike; many terms return an empty list. To list real children use QuickGO_get_term_children (GO), ols_get_term_children (any OBO ontology) or ensembl_get_ontology_ancestors (which currently returns the children). Original description: Get descendant terms for a GO (Gene Ontology) term. Returns child terms down the ontology hierarchy showing more specific biological concepts. Use this to find related specific terms and expand queries.",
+    "description": "Get descendants (more specific terms) of an ontology term from Ensembl's copy of GO, SO, HPO and other ontologies: accession, name, definition and synonyms of each. Set closest_term=true for the immediate children only. Ensembl's copy lacks some relations, so the list can be partial; for the complete children of a term use ols_get_term_children, or QuickGO_get_term_children for GO.",
     "endpoint": "/ontology/descendants/{id}",
     "parameter": {
       "type": "object",
       "properties": {
         "id": {
           "type": "string",
-          "description": "GO term ID (e.g., 'GO:0005737' for cytoplasm)"
+          "description": "Ontology term ID (e.g., 'GO:0006915', 'HP:0001250', 'SO:0001583')"
         },
         "closest_term": {
           "type": "boolean",
@@ -1747,6 +1832,17 @@
         "biotype": {
           "type": "string",
           "description": "Filter by biotype (optional, e.g., 'protein_coding', 'lincRNA', 'miRNA')"
+        },
+        "assembly": {
+          "type": "string",
+          "enum": [
+            "GRCh38",
+            "GRCh37",
+            "hg38",
+            "hg19"
+          ],
+          "default": "GRCh38",
+          "description": "Human genome assembly the coordinates are given and returned in: 'GRCh38' (hg38, default) or 'GRCh37' (hg19, from Ensembl's GRCh37 server)."
         }
       },
       "required": [
@@ -1943,6 +2039,17 @@
             "b"
           ],
           "description": "PolyPhen prediction: p=prediction, s=score, b=both"
+        },
+        "assembly": {
+          "type": "string",
+          "enum": [
+            "GRCh38",
+            "GRCh37",
+            "hg38",
+            "hg19"
+          ],
+          "default": "GRCh38",
+          "description": "Human genome assembly the coordinates are given and returned in: 'GRCh38' (hg38, default) or 'GRCh37' (hg19, from Ensembl's GRCh37 server)."
         }
       },
       "required": [
@@ -2046,6 +2153,17 @@
           "type": "string",
           "default": "structural_variation",
           "description": "Feature type to retrieve. Fixed to 'structural_variation' for this tool."
+        },
+        "assembly": {
+          "type": "string",
+          "enum": [
+            "GRCh38",
+            "GRCh37",
+            "hg38",
+            "hg19"
+          ],
+          "default": "GRCh38",
+          "description": "Human genome assembly the coordinates are given and returned in: 'GRCh38' (hg38, default) or 'GRCh37' (hg19, from Ensembl's GRCh37 server)."
         }
       },
       "required": [
@@ -2127,6 +2245,17 @@
         "id": {
           "type": "string",
           "description": "Structural variant accession from Ensembl/DGVa (e.g., 'nsv2769779', 'esv3647486'). Use ensembl_get_structural_variants to find IDs."
+        },
+        "assembly": {
+          "type": "string",
+          "enum": [
+            "GRCh38",
+            "GRCh37",
+            "hg38",
+            "hg19"
+          ],
+          "default": "GRCh38",
+          "description": "Human genome assembly the coordinates are given and returned in: 'GRCh38' (hg38, default) or 'GRCh37' (hg19, from Ensembl's GRCh37 server)."
         }
       },
       "required": [

@@ -44,7 +44,10 @@ def _http_get_text(url: str, timeout: int = _TIMEOUT) -> str:
     # HTTP 406, so deliberately send no Accept header here.
     req = Request(url)
     with urlopen(req, timeout=timeout) as resp:
-        return resp.read().decode("utf-8", errors="ignore")
+        text = resp.read().decode("utf-8", errors="ignore")
+    if not text.lstrip().startswith(">"):
+        raise ValueError("RNAcentral did not answer with a FASTA record")
+    return text
 
 
 @register_tool("RNAcentralGenomeTool")
@@ -181,6 +184,8 @@ class RNAcentralGenomeTool(BaseTool):
             return self._error(f"HTTP {e.code} from RNAcentral.", "sequence")
         except (URLError, TimeoutError) as e:
             return self._error(f"Network error: {e}", "sequence")
+        except ValueError as e:
+            return self._error(f"{e}; try again later.", "sequence")
 
         lines = [ln for ln in text.splitlines() if ln.strip()]
         header = ""

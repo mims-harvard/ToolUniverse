@@ -183,6 +183,45 @@ def _build_article_result(pmid, summary, abstract=""):
     return result
 
 
+def _pmc_full_text(pmc_id, max_chars):
+    """Fetch an open-access full text from PMC.
+
+    Returns (snippet, total_chars, error). The snippet is cut to max_chars;
+    the caller discloses the cut, so that a text which simply ends is not
+    confused with one that was shortened, and a failed fetch is not confused
+    with an article that has no full text.
+    """
+    ft_url = (
+        f"https://www.ncbi.nlm.nih.gov/research/bionlp/RESTful/"
+        f"pmcoa.cgi/BioC_json/{pmc_id}/unicode"
+    )
+    try:
+        ft_resp = requests.get(ft_url, timeout=30)
+        # The BioC service answers 429 under load; one wait is enough in
+        # practice and the failure used to be swallowed entirely.
+        if ft_resp.status_code in (429, 500, 502, 503):
+            time.sleep(2)
+            ft_resp = requests.get(ft_url, timeout=30)
+        if ft_resp.status_code != 200:
+            return None, 0, f"PMC full text request returned HTTP {ft_resp.status_code}"
+        ft_data = ft_resp.json()
+    except Exception as exc:  # network, timeout or non-JSON answer
+        return None, 0, f"PMC full text could not be fetched: {exc}"
+
+    passages = []
+    for doc in ft_data.get("documents", []):
+        for passage in doc.get("passages", []):
+            text = passage.get("text", "")
+            section = passage.get("infons", {}).get("section_type", "")
+            ptype = passage.get("infons", {}).get("type", "")
+            if text and ptype != "ref" and section not in ("REF", "COMP_INT"):
+                passages.append(text)
+    if not passages:
+        return None, 0, "PMC returned no body text for this article"
+    combined = "\n\n".join(passages)
+    return combined[:max_chars], len(combined), None
+
+
 def _search_and_fetch(query, limit=5, sort="relevance"):
     """Combined search + summary + abstract fetch pipeline.
 
@@ -337,30 +376,13 @@ class ADAStandardsTool(BaseTool):
         if pmc_ids:
             pmc_id = pmc_ids[0]
             result["pmc_url"] = f"https://www.ncbi.nlm.nih.gov/pmc/articles/{pmc_id}/"
-            try:
-                ft_url = f"https://www.ncbi.nlm.nih.gov/research/bionlp/RESTful/pmcoa.cgi/BioC_json/{pmc_id}/unicode"
-                ft_resp = requests.get(ft_url, timeout=30)
-                if ft_resp.status_code == 200:
-                    ft_data = ft_resp.json()
-                    # Extract text passages
-                    passages = []
-                    for doc in ft_data.get("documents", []):
-                        for passage in doc.get("passages", []):
-                            text = passage.get("text", "")
-                            section = passage.get("infons", {}).get("section_type", "")
-                            ptype = passage.get("infons", {}).get("type", "")
-                            if (
-                                text
-                                and ptype != "ref"
-                                and section not in ("REF", "COMP_INT")
-                            ):
-                                passages.append(text)
-                    if passages:
-                        # Return first 5000 chars of combined passages
-                        combined = "\n\n".join(passages)
-                        result["full_text_snippet"] = combined[:5000]
-            except Exception:
-                pass  # PMC full text is optional
+            snippet, total, error = _pmc_full_text(pmc_id, 5000)
+            result["full_text_snippet"] = snippet
+            result["full_text_chars"] = len(snippet) if snippet else 0
+            result["full_text_total_chars"] = total
+            result["full_text_truncated"] = bool(snippet) and total > len(snippet)
+            if error:
+                result["full_text_error"] = error
 
         return result
 
@@ -466,30 +488,13 @@ class AHAACCGuidelineTool(BaseTool):
         if pmc_ids:
             pmc_id = pmc_ids[0]
             result["pmc_url"] = f"https://www.ncbi.nlm.nih.gov/pmc/articles/{pmc_id}/"
-            try:
-                ft_url = (
-                    f"https://www.ncbi.nlm.nih.gov/research/bionlp/RESTful/"
-                    f"pmcoa.cgi/BioC_json/{pmc_id}/unicode"
-                )
-                ft_resp = requests.get(ft_url, timeout=30)
-                if ft_resp.status_code == 200:
-                    ft_data = ft_resp.json()
-                    passages = []
-                    for doc in ft_data.get("documents", []):
-                        for passage in doc.get("passages", []):
-                            text = passage.get("text", "")
-                            section = passage.get("infons", {}).get("section_type", "")
-                            ptype = passage.get("infons", {}).get("type", "")
-                            if (
-                                text
-                                and ptype != "ref"
-                                and section not in ("REF", "COMP_INT")
-                            ):
-                                passages.append(text)
-                    if passages:
-                        result["full_text_snippet"] = "\n\n".join(passages)[:6000]
-            except Exception:
-                pass
+            snippet, total, error = _pmc_full_text(pmc_id, 6000)
+            result["full_text_snippet"] = snippet
+            result["full_text_chars"] = len(snippet) if snippet else 0
+            result["full_text_total_chars"] = total
+            result["full_text_truncated"] = bool(snippet) and total > len(snippet)
+            if error:
+                result["full_text_error"] = error
 
         return result
 

@@ -16,7 +16,9 @@ dependencies = [
     "graphql-core>=3.2.0",
     "fastapi>=0.116.0",
     "uvicorn>=0.36.0",
-    "pydantic>=2.11.0",
+    # 2.11 copies a dict subclass without asking it, and so would hand out the
+    # packed form of a ToolRecord's schema (tool_record.py).
+    "pydantic>=2.12.0",
     # openai / google-genai are NOT here on purpose: they are optional extras
     # (`tooluniverse[openai]`, `tooluniverse[gemini]`), both covered by [all].
     "pyyaml>=6.0.0",
@@ -143,7 +145,7 @@ gemini = [
 ]
 client = [
     "requests>=2.32.0",
-    "pydantic>=2.11.0",
+    "pydantic>=2.12.0",
 ]
 smolagents = [
     "smolagents>=1.22.0",

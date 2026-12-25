@@ -10,6 +10,7 @@ from ._shared_client import get_shared_client
 
 def EpiGraphDB_search_opengwas(
     query: str,
+    top_n: Optional[int] = 10,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -22,6 +23,8 @@ def EpiGraphDB_search_opengwas(
     ----------
     query : str
         Trait or phenotype name to search for in OpenGWAS (e.g., 'body mass index', '...
+    top_n : int
+        Number of studies to return, best match first (default 10, maximum 200).
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -36,7 +39,7 @@ def EpiGraphDB_search_opengwas(
     # Handle mutable defaults to avoid B006 linting error
 
     # Strip None values so optional parameters don't trigger schema validation errors
-    _args = {k: v for k, v in {"query": query}.items() if v is not None}
+    _args = {k: v for k, v in {"query": query, "top_n": top_n}.items() if v is not None}
     return get_shared_client().run_one_function(
         {
             "name": "EpiGraphDB_search_opengwas",

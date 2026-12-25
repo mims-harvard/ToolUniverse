@@ -70,6 +70,16 @@ IMMUNE_MARKERS: Dict[str, str] = {
 # has over a thousand samples and the default reads the first 100.
 SAMPLES_PER_ESTIMATE = 100
 
+# Page size for /studies/{id}/samples. The endpoint pages, so one request is
+# not the cohort.
+_SAMPLE_PAGE_SIZE = 1000
+
+# Upper bound on the cohort a correlation or survival test is computed over.
+# Larger than any TCGA study in CANCER_STUDY_MAP (the largest, brca_tcga, has
+# 1108 samples), so these two operations use the whole cohort and say how much
+# of it they used.
+MAX_COHORT_SAMPLES = 5000
+
 
 def _p_value(value: Any) -> Optional[float]:
     """A p-value rounded to six SIGNIFICANT figures, not six decimals.
@@ -201,20 +211,77 @@ class TIMERTool(BaseTool):
         return None
 
     def _get_samples(self, study_id: str, n: int = 200) -> List[str]:
-        for attempt in range(3):
-            try:
-                r = requests.get(
-                    f"{CBIOPORTAL_BASE}/studies/{study_id}/samples",
-                    params={"projection": "ID", "pageSize": n},
-                    timeout=20,
-                )
-                if r.status_code == 200:
-                    return [s["sampleId"] for s in r.json()]
-            except requests.exceptions.RequestException:
-                pass
-            if attempt < 2:
-                time.sleep(2**attempt)
-        return []
+        """Up to ``n`` sample ids, paged.
+
+        cBioPortal caps a page; asking for one page of `n` and reading it as
+        the cohort silently dropped the rest. brca_tcga has 1108 samples, so
+        the survival analysis ran on the first 1000 and reported no cap.
+        """
+        collected: List[str] = []
+        page = 0
+        while len(collected) < n:
+            want = min(_SAMPLE_PAGE_SIZE, n - len(collected))
+            batch = None
+            for attempt in range(3):
+                try:
+                    r = requests.get(
+                        f"{CBIOPORTAL_BASE}/studies/{study_id}/samples",
+                        params={
+                            "projection": "ID",
+                            "pageSize": want,
+                            "pageNumber": page,
+                        },
+                        timeout=20,
+                    )
+                    if r.status_code == 200:
+                        batch = [s["sampleId"] for s in r.json()]
+                        break
+                except requests.exceptions.RequestException:
+                    pass
+                if attempt < 2:
+                    time.sleep(2**attempt)
+            if not batch:
+                break
+            collected.extend(batch)
+            if len(batch) < want:
+                break
+            page += 1
+        return collected[:n]
+
+    @staticmethod
+    def _primary_tumour_expression(
+        records: List[Dict],
+    ) -> Tuple[Dict[str, float], Dict[str, int]]:
+        """Per-patient primary-tumour expression, and what was set aside.
+
+        A TCGA patient can have more than one sample: brca_tcga carries 1101
+        primary tumours (-01) and 7 metastases (-06), and 7 patients have
+        both. Keying expression by patient id let whichever record arrived
+        last win, so a metastasis could silently replace the primary tumour
+        value the analysis is about. Primary tumours only; several for one
+        patient are averaged rather than overwritten.
+        """
+        by_patient: Dict[str, List[float]] = {}
+        counts = {"primary": 0, "non_primary": 0, "no_value": 0}
+        for rec in records:
+            sample_id = rec.get("sampleId") or ""
+            value = rec.get("value")
+            if value is None:
+                counts["no_value"] += 1
+                continue
+            parts = sample_id.split("-")
+            # TCGA-XX-XXXX-01 -> primary tumour; 03/09 are primary blood
+            # tumours, used by the leukaemia studies.
+            code = parts[3][:2] if len(parts) > 3 else ""
+            if code and code not in ("01", "03", "09"):
+                counts["non_primary"] += 1
+                continue
+            counts["primary"] += 1
+            by_patient.setdefault("-".join(parts[:3]), []).append(float(value))
+        averaged = {
+            patient: sum(values) / len(values) for patient, values in by_patient.items()
+        }
+        return averaged, counts
 
     def _get_gene_id(self, symbol: str) -> Optional[int]:
         r = requests.get(
@@ -367,9 +434,7 @@ class TIMERTool(BaseTool):
             if target_by_sample:
                 for cell_type, sym in IMMUNE_MARKERS.items():
                     m_eid = symbol_to_entrez.get(sym)
-                    marker_by_sample = (
-                        expr_by_entrez.get(m_eid, {}) if m_eid else {}
-                    )
+                    marker_by_sample = expr_by_entrez.get(m_eid, {}) if m_eid else {}
                     common = sorted(set(marker_by_sample) & set(target_by_sample))
                     if not common:
                         continue
@@ -453,7 +518,7 @@ class TIMERTool(BaseTool):
                 "error": f"Gene '{gene2}' not found in cBioPortal",
             }
 
-        sample_ids = self._get_samples(study_id, n=200)
+        sample_ids = self._get_samples(study_id, n=MAX_COHORT_SAMPLES)
         if not sample_ids:
             return {"status": "error", "error": f"No samples for {cancer}"}
 
@@ -520,7 +585,16 @@ class TIMERTool(BaseTool):
                 "spearman_r": round(float(corr), 4),
                 "p_value": _p_value(pval) if pval is not None else None,
                 "profile_id": profile_id,
-                "note": "TIMER2.0/3.0 API unavailable; correlation computed from cBioPortal TCGA expression",
+                "cohort": {
+                    "samples_fetched": len(sample_ids),
+                    "samples_with_both_genes": len(common),
+                },
+                "note": (
+                    "TIMER2.0/3.0 API unavailable; correlation computed from "
+                    "cBioPortal TCGA expression over every sample of the "
+                    "study that carries both genes (it used to be the first "
+                    "200 the API returned)."
+                ),
             },
         }
 
@@ -551,7 +625,7 @@ class TIMERTool(BaseTool):
             return {"status": "error", "error": f"No survival data for {cancer}"}
 
         # Get expression for all available samples
-        sample_ids = self._get_samples(study_id, n=1000)
+        sample_ids = self._get_samples(study_id, n=MAX_COHORT_SAMPLES)
         expr_records = self._get_expression(profile_id, [eid], sample_ids)
         if not expr_records:
             return {
@@ -559,17 +633,7 @@ class TIMERTool(BaseTool):
                 "error": f"Expression data unavailable for {gene}",
             }
 
-        # Map sampleId → (patientId, expression) — sampleId has -01 suffix for primary tumor
-        sample_to_expr: Dict[str, float] = {
-            rec["sampleId"]: float(rec["value"])
-            for rec in expr_records
-            if rec.get("value") is not None
-        }
-        # Map patientId from sampleId (TCGA-XX-XXXX-01 → TCGA-XX-XXXX)
-        patient_expr: Dict[str, float] = {}
-        for sid, val in sample_to_expr.items():
-            pid = "-".join(sid.split("-")[:3])  # TCGA-XX-XXXX
-            patient_expr[pid] = val
+        patient_expr, sample_counts = self._primary_tumour_expression(expr_records)
 
         # Intersect with patients having OS data
         common_pids = sorted(set(patient_expr) & set(os_months) & set(os_status))
@@ -611,7 +675,11 @@ class TIMERTool(BaseTool):
             )
             result = logrank(x, y)
             logrank_stat = round(float(result.statistic), 4)
-            logrank_pval = round(float(result.pvalue), 6)
+            # Six significant figures, not six decimals: round(p, 6) turns
+            # every p below 5e-7 into 0.0, which is a claim no test makes.
+            # The module's own _p_value already did this for the correlation
+            # operation; this sibling was still rounding.
+            logrank_pval = _p_value(result.pvalue)
         except Exception:
             logrank_stat = None
             logrank_pval = None
@@ -649,6 +717,19 @@ class TIMERTool(BaseTool):
                 "log_rank_statistic": logrank_stat,
                 "log_rank_p_value": logrank_pval,
                 "profile_id": profile_id,
-                "note": "TIMER2.0/3.0 API unavailable; survival computed from cBioPortal TCGA data",
+                "cohort": {
+                    "samples_fetched": len(sample_ids),
+                    "expression_records": len(expr_records),
+                    "primary_tumour_samples_used": sample_counts["primary"],
+                    "non_primary_samples_excluded": sample_counts["non_primary"],
+                    "patients_with_expression": len(patient_expr),
+                    "patients_with_expression_and_survival": len(common_pids),
+                },
+                "note": (
+                    "TIMER2.0/3.0 API unavailable; survival computed from "
+                    "cBioPortal TCGA data. Primary tumour samples only "
+                    "(-01/-03/-09); see cohort for what was set aside. "
+                    "p-values below 1e-300 can underflow to 0.0 in scipy."
+                ),
             },
         }

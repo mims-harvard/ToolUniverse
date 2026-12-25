@@ -25,7 +25,7 @@ def ols_get_efo_term_descendants(
     iri : str
         Term IRI returned by `ols_search_efo_terms`.
     obo_id : str
-        OBO ID like 'EFO:0001444' (will be converted to an EFO IRI).
+        OBO ID like 'EFO:0001444' or 'MONDO:0005015'.
     size : int
         Maximum number of descendant rows to return (the full subtree size is reporte...
     stream_callback : Callable, optional

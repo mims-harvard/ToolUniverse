@@ -2,7 +2,7 @@
   {
     "type": "EFOTool",
     "name": "OSL_get_efo_id_by_disease_name",
-    "description": "Legacy helper to find an EFO term ID from a disease name using EMBL-EBI OLS search.\n\nReturns the best match as `{efo_id, name}` (or `null` if none). Note: the tool name contains a legacy typo (`OSL_` vs `OLS_`). If you need richer ontology data (IRI, synonyms, children), use the newer `ols_*` tools in `efo_tools.json`.",
+    "description": "Find the EFO term ID of a disease from its name, synonym or abbreviation ('type 2 diabetes', 'COPD', 'ALS').\n\nReturns the best match as `{efo_id, name, matched_on}`, or `null` if there is none. `matched_on` says whether the text is the term's name, an exact synonym, a looser synonym, or only similar text; `other_candidates` lists further terms, and `note` warns when the match is not sure. Many disease IDs are MONDO IDs, because EFO takes its diseases from MONDO. For synonyms, definitions and narrower terms use the `ols_*` tools.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -18,6 +18,9 @@
     "test_examples": [
       {
         "disease": "Diabetes Mellitus"
+      },
+      {
+        "disease": "ALS"
       }
     ],
     "return_schema": {
@@ -31,6 +34,22 @@
             },
             "name": {
               "type": "string"
+            },
+            "matched_on": {
+              "type": "string",
+              "description": "What the text matched: 'term name', 'exact synonym', 'looser synonym' or 'similar text'."
+            },
+            "other_candidates": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": true
+              },
+              "description": "Up to five further terms, best first."
+            },
+            "note": {
+              "type": "string",
+              "description": "Present when the match is loose or the name is shared by several diseases."
             }
           },
           "required": [
@@ -63,7 +82,7 @@
   {
     "type": "OLSRESTTool",
     "name": "ols_search_efo_terms",
-    "description": "Search EFO terms (OLS v4). Use this to find term IRIs and OBO IDs for a concept, then pass the `iri` (or `obo_id`) into `ols_get_efo_term` / `ols_get_efo_term_children`.\n\nExample: search for 'diabetes mellitus' to discover `obo_id` like 'EFO:0000400' and `iri` like 'http://www.ebi.ac.uk/efo/EFO_0000400'.",
+    "description": "Search EFO terms (OLS v4). Use this to find term IRIs and OBO IDs for a concept, then pass the `iri` (or `obo_id`) into `ols_get_efo_term` / `ols_get_efo_term_children`.\n\nExample: search for 'diabetes mellitus' to discover `obo_id` 'MONDO:0005015' and `iri` 'http://purl.obolibrary.org/obo/MONDO_0005015'.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -203,7 +222,7 @@
   {
     "type": "OLSRESTTool",
     "name": "ols_get_efo_term",
-    "description": "Get details for a single EFO term by `iri` (recommended) or `obo_id` (e.g., 'EFO:0000400'). Use `ols_search_efo_terms` first to discover IDs.\n\n`iri` example: 'http://www.ebi.ac.uk/efo/EFO_0000400'.",
+    "description": "Get details for a single EFO term by `iri` (recommended) or `obo_id` (e.g., 'MONDO:0005015'). Use `ols_search_efo_terms` first to discover IDs.\n\n`iri` example: 'http://purl.obolibrary.org/obo/MONDO_0005015'.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -213,7 +232,7 @@
         },
         "obo_id": {
           "type": "string",
-          "description": "OBO ID like 'EFO:0000400' (will be converted to an EFO IRI)."
+          "description": "OBO ID like 'EFO:0001444' or 'MONDO:0005015'."
         }
       },
       "oneOf": [
@@ -403,7 +422,7 @@
         },
         "obo_id": {
           "type": "string",
-          "description": "OBO ID like 'EFO:0000400' (will be converted to an EFO IRI)."
+          "description": "OBO ID like 'EFO:0001444' or 'MONDO:0005015'."
         },
         "size": {
           "type": "integer",
@@ -426,7 +445,7 @@
     },
     "test_examples": [
       {
-        "obo_id": "EFO:0000400",
+        "obo_id": "MONDO:0005015",
         "size": 2
       }
     ],
@@ -593,7 +612,7 @@
   {
     "type": "OLSRESTTool",
     "name": "ols_get_efo_term_descendants",
-    "description": "List transitive DESCENDANTS of an EFO term (the full subtree, not just direct children). Provide `iri` or `obo_id`.\n\nDescendants returns every term beneath the given node, so it is far larger than `ols_get_efo_term_children` (e.g. EFO:0001444 has 360 children but ~25021 descendants). The `total` field is the full subtree size (page.totalElements); `descendants` holds up to `size` rows.\n\nKnown limitation: EFO disease terms (e.g. EFO:0000400) route their subclasses through MONDO IRIs, so both children and descendants return 0 for those. This tool adds value on native EFO branches (measurement, organism-part, experimental-factor). Tip: use `ols_search_efo_terms` first, then pass the returned `obo_id` or `iri`.",
+    "description": "List transitive DESCENDANTS of an EFO term (the full subtree, not just direct children). Provide `iri` or `obo_id`.\n\nDescendants returns every term beneath the given node, so it is far larger than `ols_get_efo_term_children` (e.g. EFO:0001444 has 360 children but ~25021 descendants). The `total` field is the full subtree size (page.totalElements); `descendants` holds up to `size` rows.\n\nA retired ID (EFO:0000400, now MONDO:0005015) has no subtree of its own; the subtree of its successor is returned and `note` says so. Tip: use `ols_search_efo_terms` first, then pass the returned `obo_id` or `iri`.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -603,7 +622,7 @@
         },
         "obo_id": {
           "type": "string",
-          "description": "OBO ID like 'EFO:0001444' (will be converted to an EFO IRI)."
+          "description": "OBO ID like 'EFO:0001444' or 'MONDO:0005015'."
         },
         "size": {
           "type": "integer",

@@ -1,7 +1,7 @@
 [
   {
     "name": "EVA_get_variants_by_gene",
-    "description": "Get genetic variants from the European Variation Archive (EVA) for a specific gene. Results use exact skip pagination: start with offset=0 and continue with metadata.next_offset while metadata.has_more is true, always keeping the same limit because EVA aligns skip to page boundaries. metadata.total_results is exact. Returns allele frequencies, study sources, and variant type. Species defaults to human GRCh38.",
+    "description": "Get genetic variants from the European Variation Archive (EVA) for a specific gene. Results use exact skip pagination: start with offset=0 and continue with metadata.next_offset while metadata.has_more is true, always keeping the same limit because EVA aligns skip to page boundaries. metadata.total_results is exact. By default returns each variant's position, reference/alternate alleles, HGVS names, type and consequence annotation. Species defaults to human GRCh38. Per-study cohort allele frequencies (sourceEntries[].cohortStats) and the submitting study ids are NOT in the default answer: that block carries every study's per-sample genotypes too and is ~110 KB per variant (97% of the payload, minutes per call). Set include_sample_data=true when you need frequencies or study provenance, for a handful of variants at a time; with it on, samplesData alone is about 85% of the bytes.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -26,6 +26,14 @@
           "minimum": 0,
           "default": 0,
           "description": "Zero-based variant offset. It must be a multiple of limit; continue with metadata.next_offset using the same limit."
+        },
+        "include_sample_data": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "default": false,
+          "description": "Include EVA's per-study sourceEntries for each variant (study and file ids, cohort allele frequencies, per-sample genotypes). Off by default: it adds about 110 KB per variant and turns a five-variant query into a multi-minute call. Turn it on for a handful of variants at a time."
         }
       },
       "required": [
@@ -38,9 +46,12 @@
       "param_mapping": {
         "offset": "skip"
       },
-      "pagination": "eva_skip"
+      "pagination": "eva_skip",
+      "client_only_params": [
+        "include_sample_data"
+      ]
     },
-    "type": "BaseRESTTool",
+    "type": "EVAVariantsTool",
     "test_examples": [
       {
         "gene": "BRCA2",
@@ -115,7 +126,8 @@
                           "type": "object"
                         },
                         "sourceEntries": {
-                          "type": "object"
+                          "type": "object",
+                          "description": "Per-study records: study/file ids, cohortStats allele frequencies and per-sample genotypes. Present only when include_sample_data=true."
                         },
                         "annotation": {
                           "type": [
@@ -157,6 +169,13 @@
                 "null"
               ],
               "description": "The query as EVA executed it: 'metadata', 'limit', 'skip' and 'count'. The limit and skip that were actually applied, which the request alone does not pin down once defaults are in play."
+            },
+            "omitted_fields_note": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Present whenever include_sample_data was not set: says that the per-study sourceEntries block (study and file ids, cohortStats allele frequencies, per-sample genotypes) was not requested, and how to ask for it."
             }
           },
           "not": {
@@ -182,7 +201,7 @@
   },
   {
     "name": "EVA_get_variants_by_region",
-    "description": "Get genetic variants from EVA within a genomic region. Start with offset=0 and continue with metadata.next_offset while metadata.has_more is true, always keeping the same limit because EVA aligns skip to page boundaries. EVA can report numTotalResults=0 on non-empty region pages; ToolUniverse detects this conflict, exposes upstream_total_inconsistent, and uses full-page continuation until a short page establishes the exact total. Returns SNVs, indels, and structural variants.",
+    "description": "Get genetic variants from EVA within a genomic region. Start with offset=0 and continue with metadata.next_offset while metadata.has_more is true, always keeping the same limit because EVA aligns skip to page boundaries. EVA can report numTotalResults=0 on non-empty region pages; ToolUniverse detects this conflict, exposes upstream_total_inconsistent, and uses full-page continuation until a short page establishes the exact total. Returns SNVs, indels and structural variants, by default with position, alleles, HGVS names, type and consequence annotation. Per-study cohort allele frequencies (sourceEntries[].cohortStats) and the submitting study ids are NOT in the default answer: that block carries every study's per-sample genotypes too and is ~110 KB per variant (97% of the payload, minutes per call). Set include_sample_data=true when you need frequencies or study provenance, for a handful of variants at a time; with it on, samplesData alone is about 85% of the bytes.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -207,6 +226,14 @@
           "minimum": 0,
           "default": 0,
           "description": "Zero-based variant offset. It must be a multiple of limit; continue with metadata.next_offset using the same limit."
+        },
+        "include_sample_data": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "default": false,
+          "description": "Include EVA's per-study sourceEntries for each variant (study and file ids, cohort allele frequencies, per-sample genotypes). Off by default: it adds about 110 KB per variant and turns a five-variant query into a multi-minute call. Turn it on for a handful of variants at a time."
         }
       },
       "required": [
@@ -219,9 +246,12 @@
       "param_mapping": {
         "offset": "skip"
       },
-      "pagination": "eva_skip"
+      "pagination": "eva_skip",
+      "client_only_params": [
+        "include_sample_data"
+      ]
     },
-    "type": "BaseRESTTool",
+    "type": "EVAVariantsTool",
     "test_examples": [
       {
         "region": "17:41200000-41210000",
@@ -292,7 +322,8 @@
                           "type": "object"
                         },
                         "sourceEntries": {
-                          "type": "object"
+                          "type": "object",
+                          "description": "Per-study records: study/file ids, cohortStats allele frequencies and per-sample genotypes. Present only when include_sample_data=true."
                         },
                         "annotation": {
                           "type": [
@@ -327,6 +358,13 @@
                 "null"
               ],
               "description": "The query as EVA executed it: 'metadata', 'limit', 'skip' and 'count'. The limit and skip that were actually applied, which the request alone does not pin down once defaults are in play."
+            },
+            "omitted_fields_note": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Present whenever include_sample_data was not set: says that the per-study sourceEntries block (study and file ids, cohortStats allele frequencies, per-sample genotypes) was not requested, and how to ask for it."
             }
           },
           "not": {
