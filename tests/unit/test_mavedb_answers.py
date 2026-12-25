@@ -40,6 +40,25 @@ def test_search_pages_past_one_hundred_and_reports_the_real_total():
     assert result["metadata"]["next_offset"] == 150
 
 
+def test_a_page_past_the_end_reports_the_real_total():
+    """An empty page says nothing about the total; asking from 0 does."""
+    asked = []
+
+    def post(url, json, timeout):
+        asked.append(json)
+        if json["offset"] == 0:
+            body = {"scoreSets": [{"urn": "u0"}], "numScoreSets": 62}
+        else:
+            # What the service really answers past the end: the offset.
+            body = {"scoreSets": [], "numScoreSets": json["offset"]}
+        return MagicMock(status_code=200, json=lambda: body)
+
+    result = _tool("search", post=post).run({"query": "BRCA1", "offset": 500})
+    assert result["data"] == []
+    assert result["metadata"]["total_results"] == 62
+    assert [a["offset"] for a in asked] == [500, 0]
+
+
 def test_experiment_search_returns_a_page_and_the_total():
     body = [{"urn": f"urn:{i}"} for i in range(759)] + [{"urn": "tmp:x"}]
     post = MagicMock(return_value=MagicMock(status_code=200, json=lambda: body))
@@ -60,7 +79,15 @@ CSV = (
 
 @pytest.mark.parametrize(
     "text, expected",
-    [("Lys2", 2), ("K2", 2), ("K2R", 1), ("p.Lys2Arg", 1), ("Ser2", 0), ("arg", 1)],
+    [
+        ("Lys2", 2),
+        ("K2", 2),
+        ("K2R", 1),
+        ("k2r", 1),
+        ("p.Lys2Arg", 1),
+        ("Ser2", 0),
+        ("arg", 1),
+    ],
 )
 def test_residue_filter(text, expected):
     tool = _csv_tool("get_variant_scores", CSV)

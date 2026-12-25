@@ -110,7 +110,8 @@ def _hgvs_pro_pattern(text: str) -> "re.Pattern[str]":
     MaveDB writes three-letter residues, so 'R175H' is translated. A filter
     ending in a position stops there: 'Gly12' is not Gly120.
     """
-    one = _ONE_LETTER_FILTER_RE.match(text)
+    # The filter is documented as case-insensitive: 'r175h' must work too.
+    one = _ONE_LETTER_FILTER_RE.match(text.strip().upper())
     if one and one.group(1) in _ONE_TO_THREE:
         ref, pos, alt = one.groups()
         text = f"{_ONE_TO_THREE[ref]}{pos}"
@@ -251,6 +252,22 @@ class MaveDBTool(BaseTool):
             "record_id": tg.get("id"),
         }
 
+    def _search_total(self, query: str, fallback: int) -> int:
+        """The number of matches, asked for from the start of the result set."""
+        try:
+            resp = self.session.post(
+                f"{MAVEDB_API}/score-sets/search",
+                json={"text": query, "offset": 0, "limit": 1},
+                timeout=30,
+            )
+            if resp.status_code == 200:
+                total = (resp.json() or {}).get("numScoreSets")
+                if total is not None:
+                    return total
+        except Exception:
+            pass
+        return fallback
+
     def _search(self, params: Dict[str, Any]) -> Dict[str, Any]:
         """Search MaveDB score sets by text query."""
         query = params.get("query", "")
@@ -281,7 +298,13 @@ class MaveDBTool(BaseTool):
             data = resp.json()
             page = data.get("scoreSets") or []
             score_sets.extend(page)
-            total = data.get("numScoreSets") or offset + len(score_sets)
+            total = data.get("numScoreSets")
+            if not page or not total:
+                # For a page past the end the service echoes the offset as
+                # numScoreSets (BRCA1 at offset 500: "500", against 62 real
+                # matches), so an empty page's total has to be asked for from
+                # the start of the result set.
+                total = self._search_total(query, offset + len(score_sets))
             if not page or offset + len(score_sets) >= total:
                 break
         next_offset = offset + len(score_sets)
