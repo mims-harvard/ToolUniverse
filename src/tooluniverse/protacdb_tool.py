@@ -37,6 +37,38 @@ _PROPERTY_FILTERS = [
 ]
 
 
+# PROTAC-DB reports every potency column as a bare number. Its own interface
+# labels the columns: "The degradation capacity is characterized by DC50 (nM),
+# Dmax (%)" and "The binding affinities (nM) between PROTACs and targeted
+# proteins" (statics/Protacdb.js). The records themselves carry no unit, so a
+# caller reading dc50 = 40 for MZ1 had nothing to say whether that was 40 nM
+# (it is, matching the published value) or 40 uM. The units travel with the
+# answer now.
+_UNITS = {
+    "dc50": "nM (half-maximal degradation concentration)",
+    "dmax": "percent (maximum degradation)",
+    "ic50": "nM",
+    "ec50": "nM",
+    "gi50": "nM",
+    "gr50": "nM",
+    "ed50": "nM",
+    "ic50_pt": "nM (PROTAC to target protein binding affinity)",
+    "ec50_pt": "nM (PROTAC to target protein binding affinity)",
+    "kd_pt": "nM (PROTAC to target protein binding affinity)",
+    "ic50_pe": "nM (PROTAC to E3 ligase binding affinity)",
+    "ec50_pe": "nM (PROTAC to E3 ligase binding affinity)",
+    "kd_pe": "nM (PROTAC to E3 ligase binding affinity)",
+    "ic50_ce": "nM (ternary complex to E3 ligase binding affinity)",
+    "ec50_ce": "nM (ternary complex to E3 ligase binding affinity)",
+    "kd_ce": "nM (ternary complex to E3 ligase binding affinity)",
+    "molwt": "g/mol",
+    "exactmolwt": "g/mol",
+    "tpsa": "angstrom^2",
+    "source": "unit labels from PROTAC-DB's own column headers; "
+    "'n/a' means the record has no value",
+}
+
+
 @register_tool("ProtacDBTool")
 class ProtacDBTool(BaseTool):
     """
@@ -186,6 +218,7 @@ class ProtacDBTool(BaseTool):
         return {
             "status": "success",
             "data": compounds,
+            "units": _UNITS,
             "returned": returned,
             "total_matching": total_matching,
             "has_more": has_more,
@@ -209,7 +242,11 @@ class ProtacDBTool(BaseTool):
 
         if resp.status_code == 200:
             try:
-                return {"status": "success", "data": resp.json()}
+                return {
+                    "status": "success",
+                    "data": resp.json(),
+                    "units": _UNITS,
+                }
             except Exception:
                 return {
                     "status": "error",

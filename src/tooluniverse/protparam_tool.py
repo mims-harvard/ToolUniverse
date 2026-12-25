@@ -455,7 +455,13 @@ class ProtParamTool:
         stability = "stable" if ii < stability_threshold else "unstable"
 
         # Charged residues
+        # ExPASy ProtParam, which this tool is described as being similar to,
+        # counts only Arg + Lys as positively charged. This field has always
+        # included His as well (TP53: 58 here against ExPASy's 51), so it is
+        # kept as it is -- callers read it -- and the Arg+Lys count is reported
+        # beside it, each saying which residues it covers.
         pos_charged = counts.get("R", 0) + counts.get("K", 0) + counts.get("H", 0)
+        pos_charged_arg_lys = counts.get("R", 0) + counts.get("K", 0)
         neg_charged = counts.get("D", 0) + counts.get("E", 0)
 
         return {
@@ -484,11 +490,21 @@ class ProtParamTool:
                 "aliphatic_index": ai,
                 "gravy": gravy_val,
                 "positively_charged_residues": pos_charged,
+                "positively_charged_residues_arg_lys": pos_charged_arg_lys,
                 "negatively_charged_residues": neg_charged,
+                "charged_residue_definitions": {
+                    "positively_charged_residues": "Arg + Lys + His",
+                    "positively_charged_residues_arg_lys": (
+                        "Arg + Lys, the ExPASy ProtParam definition"
+                    ),
+                    "negatively_charged_residues": "Asp + Glu",
+                },
                 "amino_acid_composition": composition,
                 "formula_note": (
                     "Molecular weight uses average isotopic masses. pI is "
-                    "calculated using the EMBOSS pKa scale. Stability is "
+                    "calculated using the EMBOSS pKa scale, which differs from "
+                    "the scale ExPASy ProtParam uses (TP53: 6.78 here, 6.33 "
+                    "there). Stability is "
                     "ToolUniverse-derived from the Guruprasad instability-index "
                     "threshold (<40 stable; >=40 unstable)."
                 ),
