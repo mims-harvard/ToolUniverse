@@ -2,24 +2,24 @@
   {
     "type": "DBLPTool",
     "name": "DBLP_search_publications",
-    "description": "NOTE (checked 2026-12-22): dblp.org answered programs with a browser check instead of data, so this tool fails; the site opens in a browser. openalex_literature_search covers the same papers. Search DBLP publications with offset pagination while preserving the historical list return type. Every paper contains search_pagination with total_matches, accessible_results, upstream_truncated, has_more, and next_offset. DBLP may compute only a ranked subset of broad matches, so refine the query when upstream_truncated is true. Fields DBLP does not provide (abstract, citations, open-access status, keywords) are null/empty and explicitly listed in unavailable_fields rather than fabricated as zero, false, or placeholder text. Alternatives: Crossref_search_works, SemanticScholar_search_papers, openalex_search_works.",
+    "description": "Search DBLP, the computer science bibliography (8.9 million publications), through DBLP's public SPARQL service. Every word must occur, as the start of a word, in the title, an author name, the venue or the year. Papers whose title holds the whole query come first, then the newest. Every paper carries search_pagination with total_matches, has_more and next_offset. No match returns an empty list. Fields DBLP does not provide (abstract, citations, open-access status, keywords) are null/empty and listed in unavailable_fields.",
     "parameter": {
       "type": "object",
       "properties": {
         "query": {
           "type": "string",
-          "description": "Search query for DBLP publications. Use keywords separated by spaces to refine your search."
+          "description": "Words separated by spaces, e.g. 'attention is all you need' or 'jumper alphafold 2021'. 'graph|network' takes either word, 'net$' the whole word only. 'author:Jure_Leskovec', 'venue:NeurIPS' and 'year:2017' search one field."
         },
         "limit": {
           "type": "integer",
-          "description": "Page size (1-1000), matching DBLP's documented h limit.",
+          "description": "Page size (1-1000).",
           "default": 10,
           "minimum": 1,
           "maximum": 1000
         },
         "offset": {
           "type": "integer",
-          "description": "Zero-based first hit (DBLP f parameter). Continue with each paper's search_pagination.next_offset.",
+          "description": "Zero-based first hit. Continue with each paper's search_pagination.next_offset.",
           "default": 0,
           "minimum": 0
         }
@@ -228,6 +228,22 @@
                 "type": "boolean"
               }
             }
+          },
+          "volume": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pages": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "withdrawn": {
+            "type": "boolean",
+            "description": "True when DBLP marks the publication as withdrawn."
           }
         }
       }
@@ -242,17 +258,20 @@
         "limit": 1,
         "offset": 1
       }
-    ]
+    ],
+    "fields": {
+      "operation": "publications"
+    }
   },
   {
     "name": "DBLP_search_authors",
-    "description": "NOTE (checked 2026-12-22): dblp.org answered programs with a browser check instead of data, so this tool fails; the site opens in a browser. openalex_search_authors finds authors. Search and disambiguate DBLP authors by name with offset pagination. Each response includes metadata.total_matches, accessible_results, upstream_truncated, has_more, and next_offset; follow next_offset within the computed DBLP window and refine broad queries when upstream_truncated is true. Hits resolve names to canonical PID URLs and may include affiliations, aliases, or awards.",
+    "description": "Search and tell apart DBLP authors by name, through DBLP's public SPARQL service. Every word must begin a word of the same name (aliases count). Authors with most publications come first. Each hit has the canonical name, PID URL, number of publications and, when known, aliases, affiliations, awards, ORCID and homepage. Page with metadata.has_more and metadata.next_offset; metadata.total_matches is exact.",
     "parameter": {
       "type": "object",
       "properties": {
         "query": {
           "type": "string",
-          "description": "Author name to search for (e.g., 'jure leskovec', 'yann lecun', 'Geoffrey Hinton'). Spaces are treated as prefix-matched terms by DBLP."
+          "description": "Author name to search for (e.g., 'jure leskovec', 'yann lecun', 'Geoffrey Hinton')."
         },
         "limit": {
           "type": "integer",
@@ -263,7 +282,7 @@
         },
         "offset": {
           "type": "integer",
-          "description": "Zero-based first hit (DBLP f parameter). Continue with metadata.next_offset.",
+          "description": "Zero-based first hit. Continue with metadata.next_offset.",
           "default": 0,
           "minimum": 0
         }
@@ -273,18 +292,9 @@
       ]
     },
     "fields": {
-      "endpoint": "https://dblp.org/search/author/api",
-      "param_mapping": {
-        "query": "q",
-        "limit": "h",
-        "offset": "f"
-      },
-      "pagination": "dblp_offset",
-      "params": {
-        "format": "json"
-      }
+      "operation": "authors"
     },
-    "type": "BaseRESTTool",
+    "type": "DBLPTool",
     "test_examples": [
       {
         "query": "jure leskovec",
@@ -339,7 +349,7 @@
                           "type": "object"
                         }
                       ],
-                      "description": "Author hits; a single hit may be returned as an object by DBLP. Each hit contains @id, @score, and info with author name, PID URL, and optional aliases or notes."
+                      "description": "Author hits: @id (PID) and info with author, url, publications, and when known aliases, notes (affiliations, awards), orcid, homepage."
                     }
                   }
                 }
@@ -369,7 +379,7 @@
   },
   {
     "name": "DBLP_search_venues",
-    "description": "NOTE (checked 2026-12-22): dblp.org answered programs with a browser check instead of data, so this tool fails; the site opens in a browser. Search DBLP venues by acronym or full name with offset pagination. Each response includes metadata.total_matches, accessible_results, upstream_truncated, has_more, and next_offset; follow next_offset within the computed DBLP window and refine broad queries when upstream_truncated is true. Hits contain canonical venue names, acronyms, type, and DBLP URLs.",
+    "description": "Search DBLP venues (conferences, journals, series) by acronym or name, former names included, through DBLP's public SPARQL service. Venues with most publications come first. Each hit has the full name, acronym, type, DBLP page and number of publications. Page with metadata.has_more and metadata.next_offset; metadata.total_matches is exact.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -386,7 +396,7 @@
         },
         "offset": {
           "type": "integer",
-          "description": "Zero-based first hit (DBLP f parameter). Continue with metadata.next_offset.",
+          "description": "Zero-based first hit. Continue with metadata.next_offset.",
           "default": 0,
           "minimum": 0
         }
@@ -396,18 +406,9 @@
       ]
     },
     "fields": {
-      "endpoint": "https://dblp.org/search/venue/api",
-      "param_mapping": {
-        "query": "q",
-        "limit": "h",
-        "offset": "f"
-      },
-      "pagination": "dblp_offset",
-      "params": {
-        "format": "json"
-      }
+      "operation": "venues"
     },
-    "type": "BaseRESTTool",
+    "type": "DBLPTool",
     "test_examples": [
       {
         "query": "ICML",
@@ -462,7 +463,7 @@
                           "type": "object"
                         }
                       ],
-                      "description": "Venue hits; a single hit may be returned as an object by DBLP. Each hit contains @id, @score, and info with venue name, optional acronym/type, and URL."
+                      "description": "Venue hits: @id and info with venue, acronym, type, url, publications, issn."
                     }
                   }
                 }
