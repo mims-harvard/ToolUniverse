@@ -15,7 +15,7 @@ def test_blank_gene_symbol_is_a_local_validation_error(gene_symbol):
     arguments = {"operation": "search_by_gene"}
     if gene_symbol is not None:
         arguments["gene_symbol"] = gene_symbol
-    with patch("tooluniverse.cellmarker_tool._load_dataframe") as load:
+    with patch("tooluniverse.cellmarker_tool._open_index") as load:
         result = tool.run(arguments)
 
     load.assert_not_called()
