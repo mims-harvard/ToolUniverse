@@ -165,6 +165,8 @@ def test_a_tool_name_that_does_not_exist_imports_no_tool_module(tmp_path):
     out = _run(
         """
         tu = tooluniverse.ToolUniverse()
+        # Only what a look-up imports counts, not what starting does.
+        before |= tool_modules()
         loads = []
         tu.load_tools = lambda **kwargs: loads.append(kwargs)
         for name in ("No_such_tool", "_ipython_display_", "__wrapped__"):
