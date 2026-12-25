@@ -298,3 +298,61 @@ def test_an_exactly_spelt_location_wins_over_a_folded_one(monkeypatch):
     seen = _lapis(monkeypatch, values=(("USA", 65981), ("Usa", 1)))
     _cov().run({"division": "usa"})
     assert seen["params"]["division"] == "USA"
+
+
+def test_a_taxon_above_species_is_refused(monkeypatch):
+    """A taxon above species is refused.
+
+    RNAcentral files each sequence under its own species or strain and does not
+    roll taxa up: TAXONOMY:7227 has 43,675 lncRNAs and its genus 7215 has none,
+    so a genus filter would answer "0 hits" as a success.
+    """
+    searched = []
+
+    def fake_get(url, params=None, timeout=None):
+        if "ena/taxonomy" in url:
+            return _Response(
+                [{"taxId": "7215", "scientificName": "Drosophila", "rank": "genus"}]
+            )
+        searched.append(url)
+        return _Response({"hitCount": 0, "entries": []})
+
+    monkeypatch.setattr(mirna_tool.requests, "get", fake_get)
+    mirna_tool._RESOLVED_TAXIDS.clear()
+    tool = mirna_tool.miRNASearchTool({"name": "t", "type": "miRNASearchTool"})
+    result = tool.run({"query": "let-7", "species": "Drosophila"})
+    assert result["status"] == "error"
+    assert "genus" in result["error"] and "7227" in result["error"]
+    assert not searched
+
+
+def test_a_strain_below_species_is_accepted(monkeypatch):
+    """A strain below species is accepted."""
+
+    def fake_get(url, params=None, timeout=None):
+        if "ena/taxonomy" in url:
+            return _Response(
+                [
+                    {
+                        "taxId": "381124",
+                        "scientificName": "Mus musculus molossinus",
+                        "rank": "subspecies",
+                    }
+                ]
+            )
+        return _Response({"hitCount": 3, "entries": []})
+
+    monkeypatch.setattr(mirna_tool.requests, "get", fake_get)
+    mirna_tool._RESOLVED_TAXIDS.clear()
+    tool = mirna_tool.miRNASearchTool({"name": "t", "type": "miRNASearchTool"})
+    result = tool.run({"query": "let-7", "species": "Mus musculus molossinus"})
+    assert result["status"] == "success"
+    assert result["metadata"]["species_taxid"] == "381124"
+
+
+def test_the_apostrophe_refusal_suggests_the_longest_part(monkeypatch):
+    """The apostrophe refusal suggests the longest part of the name."""
+    _allen(monkeypatch)
+    result = _tool("gene_search").run({"gene_name": "5'-nucleotidase"})
+    assert result["status"] == "error"
+    assert "'-nucleotidase'" in result["error"]

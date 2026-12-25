@@ -155,9 +155,63 @@ def _resolve_species_taxid(species: str, timeout: int = 30):
             }
         _RESOLVED_TAXIDS[key] = None
         return None, _unknown_species_error(species)
+    rank = str(chosen.get("rank") or "")
+    if rank in _ABOVE_SPECIES_RANKS:
+        return None, {
+            "status": "error",
+            "error": (
+                f"'{species}' resolves to {chosen.get('scientificName')} "
+                f"(taxon {chosen['taxId']}), which is a {rank}, not a species. "
+                "The RNAcentral index this tool searches files every sequence "
+                "under its own species or strain and does not roll taxa up, so "
+                "filtering on a taxon above species returns no hits at all "
+                "rather than everything below it. Name a species "
+                "(Drosophila melanogaster, taxon 7227) or a strain."
+            ),
+            "parameter": "species",
+        }
     taxid = str(chosen["taxId"])
     _RESOLVED_TAXIDS[key] = (taxid, chosen.get("scientificName"))
     return taxid, None
+
+
+# RNAcentral files a sequence under its own species or strain; a taxon above
+# species matches nothing (TAXONOMY:7227 has 43,675 lncRNAs, its genus 7215 has
+# none), so such a filter must be refused rather than answered with "0 hits".
+_ABOVE_SPECIES_RANKS = {
+    "genus",
+    "subgenus",
+    "species group",
+    "species subgroup",
+    "series",
+    "section",
+    "subsection",
+    "tribe",
+    "subtribe",
+    "family",
+    "subfamily",
+    "superfamily",
+    "parvorder",
+    "infraorder",
+    "suborder",
+    "order",
+    "superorder",
+    "cohort",
+    "subcohort",
+    "infraclass",
+    "subclass",
+    "class",
+    "superclass",
+    "subphylum",
+    "phylum",
+    "superphylum",
+    "subkingdom",
+    "kingdom",
+    "superkingdom",
+    "domain",
+    "realm",
+    "clade",
+}
 
 
 def _unknown_species_error(species: str) -> Dict[str, Any]:

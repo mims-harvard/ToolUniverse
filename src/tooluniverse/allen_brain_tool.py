@@ -56,8 +56,8 @@ def _rma_value_error(field: str, value: str):
             "error": (
                 f"{field} may not contain an apostrophe: the Allen Brain Atlas "
                 "query language has no escape for one inside a quoted value. "
-                f"Search for a part of the name without it, e.g. "
-                f"'{value.split(chr(39))[0] or value.split(chr(39))[-1]}'."
+                f"Search for the longest part of the name without it, "
+                f"e.g. '{max(str(value).split(chr(39)), key=len)}'."
             ),
             "parameter": field,
         }
