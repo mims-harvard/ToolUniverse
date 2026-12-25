@@ -21,6 +21,7 @@ from tooluniverse.finemap_abf_tool import FinemapABFTool
 from tooluniverse.gsva_tool import GSVATool
 from tooluniverse.mendelian_randomization_tool import MendelianRandomizationTool
 from tooluniverse.phykit_tool import PhyKITTool
+from tooluniverse.popgen_tool import PopGenTool
 from tooluniverse.spectral_match_tool import SpectralMatchTool
 from tooluniverse.spredixcan_tool import SPrediXcanTool
 from tooluniverse.ssgsea_tool import SSGSEATool
@@ -159,6 +160,40 @@ def test_coloc_and_finemap_refuse_what_they_cannot_use():
     )
     tiny = ok(FinemapABFTool, beta=[0.1, 0.1], se=[1e-9, 1e-9])
     assert tiny["top_pip"] == pytest.approx(0.5)
+
+
+def haplotypes(**arguments):
+    return ok(PopGenTool, operation="haplotype_count", **arguments)
+
+
+def test_haplotype_estimate_never_exceeds_the_chromosomes():
+    d = haplotypes(n_snps=20, generations=10, recomb_rate=0.01)
+    assert d["estimated_distinct_haplotypes"] is None
+    assert "population_size" in d["note"]
+    d = haplotypes(n_snps=20, generations=10, recomb_rate=0.01, population_size=100)
+    assert d["max_possible_haplotypes"] == 200
+    assert 30 < d["estimated_distinct_haplotypes"] < 60
+    again = haplotypes(n_snps=20, generations=10, recomb_rate=0.01, population_size=100)
+    assert again == d
+
+
+def test_haplotype_simulation_agrees_with_exact_cases():
+    """Generation 0 keeps two founders; one meiosis at r = 0.5 is a uniform draw."""
+    d = haplotypes(n_snps=6, generations=0, population_size=50)
+    assert d["estimated_distinct_haplotypes"] == 2
+    d = haplotypes(n_snps=6, generations=5, recomb_rate=0, population_size=50)
+    assert d["estimated_distinct_haplotypes"] <= 2
+    d = haplotypes(n_snps=8, generations=12, recomb_rate=0.5, population_size=100)
+    assert d["estimated_distinct_haplotypes"] == pytest.approx(130, abs=20)
+
+
+def test_a_large_haplotype_simulation_is_not_started():
+    d = haplotypes(n_snps=50, generations=100, population_size=100000)
+    assert d["estimated_distinct_haplotypes"] is None
+    assert "Not simulated" in d["note"] and d["max_possible_haplotypes"] == 200000
+    assert "population_size" in refused(
+        PopGenTool, operation="haplotype_count", n_snps=5, population_size=0
+    )
 
 
 def test_dn_ds_leaves_stop_codons_out():
