@@ -170,8 +170,9 @@ class NHANESTool(BaseTool):
         failures: list = []
         for cycle in cycles:
             cycles_searched.append(cycle)
-            self._search_cycle(
-                cycle, components, search_term, datasets, seen_files, failures
+            failures += (
+                self._search_cycle(cycle, components, search_term, datasets, seen_files)
+                or []
             )
         if len(failures) == len(cycles) * len(components):
             return {
@@ -226,9 +227,12 @@ class NHANESTool(BaseTool):
         search_term: str,
         datasets: list,
         seen_files: set,
-        failures: list,
-    ) -> None:
-        """Search one NHANES cycle's variable list, appending hits in place."""
+    ) -> list:
+        """Search one cycle's variable list, appending hits in place.
+
+        Returns what could not be read, one text per component.
+        """
+        failures: list = []
         for component in components:
             url = (
                 "https://wwwn.cdc.gov/Nchs/Nhanes/search/variablelist.aspx"
@@ -303,6 +307,7 @@ class NHANESTool(BaseTool):
                         datasets.append(row)
             except Exception as exc:
                 failures.append(f"{component} {cycle}: {type(exc).__name__}: {exc}")
+        return failures
 
     @classmethod
     def _cycle_suffix(cls, cycle: str) -> Optional[str]:
