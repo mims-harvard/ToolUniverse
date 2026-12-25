@@ -55,7 +55,9 @@ _CHEMBL_HANDLED_ARGS = _CHEMBL_QUERY_CONTROLS | frozenset(
 _CHEMBL_FILTER_FIELDS: Dict[str, Optional[set]] = {}
 
 
-_TARGET_FIELDS = "target_chembl_id,pref_name,organism,target_type"
+_TARGET_FIELDS = (
+    "target_chembl_id,pref_name,organism,target_type,tax_id,species_group_flag"
+)
 _TARGET_SYNONYM = (
     "target_components__target_component_synonyms__component_synonym__iexact"
 )

@@ -5,6 +5,9 @@ them, and not the EGFR protein (CHEMBL203); 335 KB, after up to 145 seconds.
 "Gleevec" was not a drug at all.
 """
 
+import json
+from pathlib import Path
+
 import pytest
 import requests
 
@@ -185,3 +188,21 @@ def test_mechanisms_say_which_molecule_the_name_led_to():
         "drug_name": "Gleevec",
         "used": "CHEMBL941",
     }
+
+
+def test_every_field_left_out_by_default_can_be_asked_for():
+    """The short answer drops the two large lists; `fields` must accept them."""
+    path = Path(__file__).parents[2] / "src/tooluniverse/data/chembl_tools.json"
+    config = next(
+        tool
+        for tool in json.loads(path.read_text(encoding="utf-8"))
+        if tool["name"] == "ChEMBL_search_targets"
+    )
+    target = config["return_schema"]["properties"]["data"]["properties"]["targets"]
+    documented = set(target["items"]["properties"])
+    assert documented <= set(
+        config["parameter"]["properties"]["fields"]["items"]["enum"]
+    )
+    _, sent = _search()
+    left_out = documented - set(sent[0]["only"].split(","))
+    assert left_out == {"target_components", "cross_references"}

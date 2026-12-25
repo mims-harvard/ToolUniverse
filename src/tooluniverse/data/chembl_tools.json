@@ -786,7 +786,7 @@
   {
     "type": "ChEMBLRESTTool",
     "name": "ChEMBL_search_targets",
-    "description": "Search targets by gene symbol, name, organism, target type, or other criteria. Use this tool to find target ChEMBL IDs needed for other tools. Returns ID, name, organism and type; ask for target_components with `fields`.",
+    "description": "Search targets by gene symbol, name, organism, target type, or other criteria. Use this tool to find target ChEMBL IDs needed for other tools. Returns ID, name, organism, type and taxonomy ID; ask for target_components or cross_references (large) with `fields`.",
     "fields": {
       "endpoint": "/target.json"
     },
@@ -819,10 +819,13 @@
               "pref_name",
               "organism",
               "target_type",
-              "target_components"
+              "target_components",
+              "cross_references",
+              "tax_id",
+              "species_group_flag"
             ]
           },
-          "description": "Optional list of ChEMBL target fields to include in each returned target object (projection). ToolUniverse maps this to ChEMBL's `only` query parameter (comma-separated). Supported fields: target_chembl_id, pref_name, organism, target_type, target_components."
+          "description": "Optional list of ChEMBL target fields to include in each returned target object (projection). ToolUniverse maps this to ChEMBL's `only` query parameter (comma-separated). Supported fields: target_chembl_id, pref_name, organism, target_type, target_components, cross_references, tax_id, species_group_flag."
         },
         "limit": {
           "type": "integer",
