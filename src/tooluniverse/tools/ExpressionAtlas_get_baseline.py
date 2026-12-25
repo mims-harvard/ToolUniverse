@@ -1,7 +1,7 @@
 """
 ExpressionAtlas_get_baseline
 
-List baseline gene expression experiments in EBI Expression Atlas for a given species. The `gene`...
+Get the baseline (normal, untreated) expression of a gene per tissue, cell type or developmental ...
 """
 
 from typing import Any, Optional, Callable
@@ -19,7 +19,7 @@ def ExpressionAtlas_get_baseline(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    List baseline gene expression experiments in EBI Expression Atlas for a given species. The `gene`...
+    Get the baseline (normal, untreated) expression of a gene per tissue, cell type or developmental ...
 
     Parameters
     ----------
@@ -28,7 +28,7 @@ def ExpressionAtlas_get_baseline(
     species : str
         Species name (default: 'homo sapiens'). Also supports 'mus musculus', 'rattus...
     limit : int
-        Maximum number of experiments to return (default 50, max 500). Compare with t...
+        Maximum number of experiment rows to return (default 50, max 500). Compare wi...
     offset : int
         Zero-based index of the first experiment to return, for paging through result...
     stream_callback : Callable, optional

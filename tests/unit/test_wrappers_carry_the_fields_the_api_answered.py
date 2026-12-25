@@ -10958,13 +10958,12 @@ def test_openaire_declares_that_most_of_its_matches_are_unreachable():
     assert "10,000" in props["warning"]["description"]
 
 
-def test_an_expression_atlas_hit_declares_that_a_mention_is_not_a_measurement():
-    """ "only reflects a text-search coincidence against experiment descriptions".
+def test_an_expression_atlas_gene_search_declares_its_cutoff():
+    """Only contrasts passing the Atlas cutoff are listed.
 
-    Both Expression Atlas search tools return that `warning`, and a `page_note`
-    saying they showed 50 of 1528 and 1651 matches. A hit flagged
-    gene_mentioned is not evidence that the gene was assayed, let alone
-    differentially expressed.
+    Both Expression Atlas search tools say so in `warning`: an experiment that is
+    absent from the answer is no evidence that the gene did not change there. The
+    `page_note` says when the list is one page.
     """
     for tool in (
         "ExpressionAtlas_search_differential",
@@ -10973,11 +10972,8 @@ def test_an_expression_atlas_hit_declares_that_a_mention_is_not_a_measurement():
         props = _success_props(_config(tool)["return_schema"])
         for name in ("warning", "page_note"):
             assert name in props, f"{tool}: {name} is returned and not declared"
-        assert "coincidence" in props["warning"]["description"]
-        assert (
-            "ranked" in props["page_note"]["description"]
-            or "Showing" in props["page_note"]["description"]
-        )
+        assert "cutoff" in props["warning"]["description"]
+        assert "Showing" in props["page_note"]["description"]
 
 
 def test_the_survival_tools_declare_the_conventions_their_numbers_rest_on():
