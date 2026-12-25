@@ -4,7 +4,7 @@ import requests
 import math
 from typing import Dict, Any, List, Tuple, Optional
 from .base_tool import BaseTool
-from .http_utils import request_with_retry
+from .http_utils import redact_url_secrets, request_with_retry
 from .openfda_adv_tool import (
     COUNT_MAX_LIMIT,
     COUNT_MAX_LIMIT_ANONYMOUS,
@@ -422,6 +422,8 @@ def _api_request_failed_error(exc: Exception) -> Dict[str, Any]:
     marker = " for url:"
     if marker in message:
         message = message.split(marker, 1)[0].rstrip()
+    # A refused or timed-out connection names the address in another way.
+    message = redact_url_secrets(message)
     return {
         "status": "error",
         "error": (

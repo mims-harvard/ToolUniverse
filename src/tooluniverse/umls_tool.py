@@ -1,6 +1,7 @@
 import requests
 from typing import Dict, Any, Optional
 from .base_tool import BaseTool
+from .http_utils import redact_url_secrets
 from .tool_registry import register_tool
 
 UMLS_BASE_URL = "https://uts-ws.nlm.nih.gov/rest"
@@ -96,7 +97,10 @@ class UMLSRESTTool(BaseTool):
                 },
             }
         except requests.exceptions.RequestException as e:
-            return {"status": "error", "error": f"Request failed: {str(e)}"}
+            return {
+                "status": "error",
+                "error": f"Request failed: {redact_url_secrets(str(e))}",
+            }
         except ValueError as e:
             return {"status": "error", "error": f"Failed to parse JSON: {str(e)}"}
 

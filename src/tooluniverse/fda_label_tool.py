@@ -18,7 +18,7 @@ from typing import Any
 
 from .base_tool import BaseTool
 from .fda_label_routes import normalise_route, route_clause
-from .http_utils import request_with_retry
+from .http_utils import redact_url_secrets, request_with_retry
 from .tool_registry import register_tool
 
 FDA_LABEL_URL = "https://api.fda.gov/drug/label.json"
@@ -457,9 +457,15 @@ class FDALabelTool(BaseTool):
         except requests.exceptions.Timeout:
             return {"status": "error", "error": "openFDA request timed out"}
         except requests.exceptions.RequestException as e:
-            return {"status": "error", "error": f"openFDA request failed: {e}"}
+            return {
+                "status": "error",
+                "error": f"openFDA request failed: {redact_url_secrets(str(e))}",
+            }
         except Exception as e:
-            return {"status": "error", "error": f"Unexpected error: {e}"}
+            return {
+                "status": "error",
+                "error": f"Unexpected error: {redact_url_secrets(str(e))}",
+            }
 
     def _query_drug_fields(
         self,
