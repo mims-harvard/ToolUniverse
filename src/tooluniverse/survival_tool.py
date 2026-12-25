@@ -27,6 +27,11 @@ except ImportError:
 HAS_SCIPY = find_spec("scipy") is not None
 
 
+def _p_out(p: float) -> float:
+    """Six significant figures: six decimals would report every p < 5e-7 as 0.0."""
+    return float(f"{p:.6g}")
+
+
 @register_tool("SurvivalTool")
 class SurvivalTool(BaseTool):
     """
@@ -369,7 +374,6 @@ class SurvivalTool(BaseTool):
         durations_a, events_a: Group A survival data
         durations_b, events_b: Group B survival data
         """
-
         for field in ("durations_a", "events_a", "durations_b", "events_b"):
             if not arguments.get(field):
                 return {"status": "error", "error": f"{field} is required"}
@@ -470,12 +474,8 @@ class SurvivalTool(BaseTool):
                 }
         else:
             chi2_stat = (O1_total - E1_total) ** 2 / var_total
-            # The chi-square distribution with one degree of freedom. erfc is
-            # the complement computed directly: 1 - erf(x) cancels to exactly
-            # 0.0 from a chi2 near 75 upward, where the p-value is small but
-            # not zero (chi2=100 is 1.5e-23), and a p-value of 0.0 has no
-            # logarithm. erfc matches scipy.stats.chi2.sf to 6e-14 relative
-            # all the way down to 1e-306.
+            # Chi-square with one degree of freedom. 1 - cdf is exactly 0 from
+            # chi2 = 75 on, where the p-value is 5e-18.
             p_value = math.erfc(math.sqrt(chi2_stat / 2))
 
         # n_events_in_statistic counts only events that contributed to the chi2.
@@ -505,7 +505,7 @@ class SurvivalTool(BaseTool):
                 "expected": round(float(E2_total), 2),
             },
             "chi2_statistic": round(float(chi2_stat), 4),
-            "p_value": round(float(p_value), 6),
+            "p_value": _p_out(p_value),
             "degrees_of_freedom": 1,
             "interpretation": (
                 "Statistically significant difference in survival (p < 0.05)"
@@ -733,44 +733,26 @@ class SurvivalTool(BaseTool):
         # (should not occur after the zero-variance check above, but be safe).
         with np.errstate(invalid="ignore", divide="ignore"):
             z_scores = beta_original / (se / X_std)
-        p_values = 2 * (1 - ndtr(np.abs(z_scores)))
+        p_values = 2 * ndtr(-np.abs(z_scores))
         # hazard_ratios computed per-covariate below (with overflow guard)
 
         coef_results = []
         for i, name in enumerate(cov_names):
             p_val = float(p_values[i])
-            # Guard against exact 0.0 p-value and round-to-zero pathologies.
-            # p_val == 0.0 can arise from norm.cdf underflow (|z| > ~8.2)
-            # on large datasets with a strong but finite covariate — NOT separation.
-            # The previous code set p_val_out = None silently, with no explanation;
-            # the user could not distinguish "insufficient data" from "p << 1e-15".
-            # round(1e-6, 4) = 0.0 slipped through as p_value = 0.0 in
-            # the output, violating the code's own invariant that exact 0 is not valid.
             p_underflow_note = None
             if np.isnan(p_val):
                 p_val_out = None
             elif p_val == 0.0:
-                # Exact zero from norm.cdf precision limit (|z| > ~8.2).
-                # Not a separation artifact by itself — the covariate is extremely
-                # significant.  Report None with a note so callers understand.
+                # No p-value is exactly 0: report None and say why, so that it is
+                # not read as "insufficient data".
                 p_val_out = None
                 p_underflow_note = (
-                    "p-value underflow: the Wald test z-score exceeds IEEE-754 "
-                    "double precision (|z| > ~8.2; p < ~6e-16). The covariate is "
-                    "extremely statistically significant. Treat as p < 1e-15."
+                    "p-value underflow: the Wald test z-score is beyond what a "
+                    "double can express (|z| > ~38). The covariate is extremely "
+                    "statistically significant. Treat as p < 1e-300."
                 )
             else:
-                _rounded = round(p_val, 4)
-                if _rounded == 0.0:
-                    # round-to-zero: 0 < p_val < 5e-5; reporting 0.0 is misleading.
-                    p_val_out = None
-                    p_underflow_note = (
-                        f"p-value rounds to zero at 4-decimal precision "
-                        f"(raw value: {p_val:.2e}). "
-                        "The result is highly significant. Treat as p < 0.0001."
-                    )
-                else:
-                    p_val_out = _rounded
+                p_val_out = _p_out(p_val)
             se_scaled = float(se[i]) / float(X_std[i])
 
             # Guard CI computation against overflow (complete separation produces a
@@ -870,13 +852,10 @@ class SurvivalTool(BaseTool):
                 ci_lo_out = None
                 ci_hi_out = None
             # Determine significant field:
-            # - underflow (p_val == 0 or rounds to 0) AND no separation → True (highly sig)
+            # - underflow (p_val == 0) AND no separation → True (highly sig)
             # - separation → None (unknown)
             # - normal finite p_val_out → bool comparison
-            # Use p_val_out (the rounded display value) for the significance
-            # comparison.  If raw p_val=0.04998, p_val_out=round(0.04998,4)=0.05.
-            # Using raw p_val < 0.05 would give significant=True while p_value=0.05,
-            # contradicting the universal convention that p=0.05 is not significant.
+            # p_val_out is compared, so that p_value and significant always agree.
             if p_val_out is not None:
                 _significant = bool(p_val_out < 0.05)
             elif p_underflow_note is not None:

@@ -285,6 +285,12 @@ class DrugSynergyTool(BaseTool):
         Input: doses_a, doses_b (1D arrays), viability_matrix (2D).
         Output: ZIP delta synergy score.
         """
+        if not HAS_SCIPY:
+            return {
+                "status": "error",
+                "error": f"scipy is required for ZIP calculations. {install_hint('stats', 'scipy')}",
+            }
+
         doses_a = arguments.get("doses_a", [])
         doses_b = arguments.get("doses_b", [])
         viability_matrix = arguments.get("viability_matrix", [])
@@ -480,8 +486,6 @@ class DrugSynergyTool(BaseTool):
             return emax * x**hill / (ic50**hill + x**hill)
 
         def fit_hill(doses, effects):
-            if not HAS_SCIPY:
-                return None
             try:
                 valid = doses > 0
                 d, e = doses[valid], effects[valid]
