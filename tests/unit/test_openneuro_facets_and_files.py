@@ -38,7 +38,10 @@ def _search_answer(count):
         n = count(request["variables"].get("q") or request["variables"]["query"])
         page = {"count": n, "hasNextPage": False, "endCursor": None}
         return {
-            "data": {"participantCount": 1, "advancedSearch": {"pageInfo": page, "edges": []}}
+            "data": {
+                "participantCount": 1,
+                "advancedSearch": {"pageInfo": page, "edges": []},
+            }
         }
 
     return answer
@@ -51,6 +54,8 @@ def _search_answer(count):
         ({"modality": "fMRI"}, {"modality": "mri"}),
         ({"sex": "female"}, {"sex": "Female"}),
         ({"species": "Human"}, {"species": "human"}),
+        ({"species": "Homo sapiens"}, {"species": "human"}),
+        ({"species": "Mus musculus"}, {"species": "mouse"}),
         ({"bidsDatasetType": "Raw"}, {"bidsDatasetType": "raw"}),
     ],
 )
@@ -121,3 +126,50 @@ def test_folder_reads_only_that_folder_and_keeps_full_paths():
     result, _ = _run(FILES, {**BASE, "folder": "sub-09"}, _files_answer)
     assert result["status"] == "error"
     assert "sub-01" in result["error"]
+
+
+def test_a_root_with_many_folders_is_not_walked():
+    """A default call must not read a whole archive-sized tree."""
+
+    def answer(request):
+        variables = request["variables"]
+        assert variables["recursive"] is False, "the tree was walked anyway"
+        files = [
+            {"id": f"id-{i}", "filename": f"sub-{i:04d}", "size": 0, "directory": True}
+            for i in range(150)
+        ]
+        files.append(
+            {"id": "id-readme", "filename": "README", "size": 7, "directory": False}
+        )
+        return {"data": {"snapshot": {"id": "ds:1", "tag": "1", "files": files}}}
+
+    result, sent = _run(FILES, dict(BASE), answer)
+    meta = result["metadata"]
+    assert len(sent) == 1
+    assert meta["scope"] == "dataset root only"
+    assert (meta["folder_count"], meta["root_files"]) == (150, 1)
+    assert "total_files" not in meta
+    assert "folder=" in meta["note"]
+    assert [f["filename"] for f in result["data"]["snapshot"]["files"]] == ["README"]
+
+
+def test_a_failed_spelling_query_keeps_the_search_result():
+    """The extra capitalisation query is a convenience, not the answer."""
+    first = []
+
+    def answer(request):
+        if first:
+            raise RuntimeError("gateway timeout")
+        first.append(1)
+        page = {"count": 27, "hasNextPage": False, "endCursor": None}
+        return {
+            "data": {
+                "participantCount": 1,
+                "advancedSearch": {"pageInfo": page, "edges": []},
+            }
+        }
+
+    result, _ = _run("OpenNeuro_advanced_search", {"diagnosis": "Epilepsy"}, answer)
+    assert result["status"] == "success"
+    assert result["metadata"]["total_results"] == 27
+    assert "other_diagnosis_spellings" not in result["metadata"]

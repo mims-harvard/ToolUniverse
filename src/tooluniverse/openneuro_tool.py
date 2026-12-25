@@ -44,8 +44,19 @@ _ADVANCED_SEARCH_FACETS = frozenset(
 # dropped so that every dataset matches ("female", "Human").
 _SEXES = {"m": "Male", "male": "Male", "f": "Female", "female": "Female"}
 _MODALITIES = {"fmri": "mri", "smri": "mri", "dwi": "mri", "fnirs": "nirs"}
+# The index stores the common name, so the scientific one matches nothing.
+_SPECIES = {
+    "homo sapiens": "human",
+    "mus musculus": "mouse",
+    "rattus norvegicus": "rat",
+    "macaca mulatta": "monkey",
+    "macaque": "monkey",
+    "danio rerio": "zebrafish",
+}
 
 _FILE_LIMIT = 200
+# Above this many folders at the root, reading the whole tree costs a minute.
+_FOLDER_LIMIT = 100
 
 
 def _normalize_facets(facets):
@@ -54,6 +65,8 @@ def _normalize_facets(facets):
     for key in ("modality", "species"):
         if isinstance(facets.get(key), str):
             facets[key] = facets[key].strip().lower()
+    if "species" in facets:
+        facets["species"] = _SPECIES.get(facets["species"], facets["species"])
     if "modality" in facets:
         facets["modality"] = _MODALITIES.get(facets["modality"], facets["modality"])
     if "sex" in facets:
@@ -153,6 +166,47 @@ class OpenNeuroTool(GraphQLTool):
                 }
             arguments["tree"] = folders[part]
             prefix += f"{part}/"
+
+        if not folder:
+            # A default call must not walk a whole archive-sized tree: AOMIC
+            # ds003097 has 941 root entries and 394,526 files (94 s), against
+            # 1.8 s for its root.
+            root = super().run({**arguments, "recursive": False})
+            if root.get("status") != "success":
+                return root
+            entries = ((root.get("data") or {}).get("snapshot") or {}).get(
+                "files"
+            ) or []
+            folder_names = sorted(f["filename"] for f in entries if f.get("directory"))
+            if len(folder_names) > _FOLDER_LIMIT:
+                root_files = [f for f in entries if not f.get("directory")]
+                root_files.sort(key=lambda f: f["filename"])
+                matching = [
+                    f
+                    for f in root_files
+                    if path.lower() in (f.get("filename") or "").lower()
+                ]
+                page = matching[offset : offset + limit]
+                root["data"]["snapshot"]["files"] = page
+                root["metadata"] = {
+                    "scope": "dataset root only",
+                    "root_files": len(root_files),
+                    "root_bytes": sum(f.get("size") or 0 for f in root_files),
+                    "matching_files": len(matching),
+                    "returned": len(page),
+                    "offset": offset,
+                    "has_more": offset + len(page) < len(matching),
+                    "folder_count": len(folder_names),
+                    "folders": folder_names[:50],
+                    "note": (
+                        f"This snapshot has {len(folder_names)} folders at its root, "
+                        "so the whole file tree was not read; only the files in the "
+                        "root are listed, and the counts cover those only. Pass "
+                        "folder (e.g. folder='" + folder_names[0] + "') to list one "
+                        "subtree, including its own subfolders."
+                    ),
+                }
+                return root
 
         result = super().run({**arguments, "recursive": True})
         snapshot = (result.get("data") or {}).get("snapshot")
@@ -300,8 +354,13 @@ class OpenNeuroTool(GraphQLTool):
                     and readable_on_page == total,
                 },
             }
+            result["metadata"]["facet_values_sent"] = query_obj
             if query_obj.get("diagnosis"):
-                spellings = self._other_diagnosis_spellings(query_obj)
+                try:
+                    spellings = self._other_diagnosis_spellings(query_obj)
+                except Exception:
+                    # An extra convenience query must not lose the answer.
+                    spellings = None
                 if spellings:
                     result["metadata"]["other_diagnosis_spellings"] = spellings
             if payload.get("errors"):
