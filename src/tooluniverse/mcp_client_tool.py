@@ -280,9 +280,10 @@ class BaseMCPClient:
             if not isinstance(prefix, str) or any(char in prefix for char in "\r\n"):
                 raise ValueError(f"Invalid prefix for HTTP header {header_name}")
 
-            value = os.environ.get(env_name)
+            value = (os.environ.get(env_name) or "").strip()
             if value:
-                if any(char in value for char in "\r\n"):
+                # httpx/h11 echo an illegal header value, secret included, in errors.
+                if any(not " " <= char <= "~" for char in value):
                     raise ValueError(f"Invalid value for HTTP header {header_name}")
                 headers[header_name] = f"{prefix}{value}"
         return headers

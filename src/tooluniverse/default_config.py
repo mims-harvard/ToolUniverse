@@ -509,6 +509,9 @@ default_tool_files = {
     "mcp_auto_loader_aimosti": os.path.join(
         current_dir, "data", "mcp_auto_loader_aimosti.json"
     ),
+    "mcp_auto_loader_tinyfish": os.path.join(
+        current_dir, "data", "mcp_auto_loader_tinyfish.json"
+    ),
     "cryoet": os.path.join(current_dir, "data", "cryoet_tools.json"),
     "esm": os.path.join(current_dir, "data", "esm_tools.json"),
     "structure_annotation": os.path.join(
