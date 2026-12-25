@@ -1,5 +1,6 @@
 """The result cache: private copies, the writer thread, forks, version hashes, reconfiguration."""
 
+import asyncio
 import hashlib
 import inspect
 import json
@@ -412,3 +413,33 @@ def test_closing_while_other_threads_read(cache_env):
         """
     )
     assert printed[-4:] == ["wrong", "0", "disk", "True"]
+
+
+# --- tools without cache methods --------------------------------------------
+
+
+@pytest.mark.parametrize("way", ["sync", "async", "batch"])
+def test_use_cache_with_a_tool_that_has_no_cache_methods(cache_env, way):
+    """Some tool classes do not inherit from BaseTool; they run uncached."""
+    from tooluniverse import ToolUniverse
+
+    class Plain:
+        def __init__(self, tool_config):
+            pass
+
+        def run(self, arguments=None):
+            return {"status": "success", "data": arguments["n"]}
+
+    tu = ToolUniverse(tool_files={}, keep_default_tools=False)
+    schema = {"type": "object", "properties": {"n": {"type": "integer"}}}
+    config = {"name": "Plain", "type": "Plain", "description": "d", "parameter": schema}
+    tu.register_custom_tool(Plain, tool_config=config)
+    call = {"name": "Plain", "arguments": {"n": 1}}
+    if way == "sync":
+        answer = tu.run_one_function(call, use_cache=True)
+    elif way == "async":
+        answer = asyncio.run(tu.run_one_function_async(call, use_cache=True))
+    else:
+        answer = tu.run([call], use_cache=True)[0]
+    assert answer == {"status": "success", "data": 1}
+    tu.close()
