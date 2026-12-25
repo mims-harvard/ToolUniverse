@@ -12,6 +12,7 @@ def ensembl_get_variation_phenotypes(
     id: str,
     species: Optional[str] = "human",
     phenotypes: Optional[int] = 1,
+    assembly: Optional[str] = "GRCh38",
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -28,6 +29,8 @@ def ensembl_get_variation_phenotypes(
         Species name (default 'human')
     phenotypes : int
         Include phenotype associations (must be 1 for this tool)
+    assembly : str
+        Human genome assembly the coordinates are given and returned in: 'GRCh38' (hg...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -44,7 +47,12 @@ def ensembl_get_variation_phenotypes(
     # Strip None values so optional parameters don't trigger schema validation errors
     _args = {
         k: v
-        for k, v in {"id": id, "species": species, "phenotypes": phenotypes}.items()
+        for k, v in {
+            "id": id,
+            "species": species,
+            "phenotypes": phenotypes,
+            "assembly": assembly,
+        }.items()
         if v is not None
     }
     return get_shared_client().run_one_function(
