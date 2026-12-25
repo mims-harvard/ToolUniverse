@@ -1,7 +1,7 @@
 """
 cdc_data_get_dataset
 
-Retrieve data from a specific CDC dataset on Data.CDC.gov. Requires a dataset ID (view ID) which ...
+Retrieve the rows of a CDC dataset on Data.CDC.gov as records, one object per row, keyed by the d...
 """
 
 from typing import Any, Optional, Callable
@@ -20,7 +20,7 @@ def cdc_data_get_dataset(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Retrieve data from a specific CDC dataset on Data.CDC.gov. Requires a dataset ID (view ID) which ...
+    Retrieve the rows of a CDC dataset on Data.CDC.gov as records, one object per row, keyed by the d...
 
     Parameters
     ----------

@@ -2631,12 +2631,21 @@ def _start_remote_tool_server(args: argparse.Namespace) -> None:
         raise RuntimeError(NOT_SIGNED_IN_REASON)
 
     server_errors = []
+    sharing = threading.Event()
 
     def run_server():
         try:
             _start_server_for_port(args.port)
+            server_errors.append("it stopped")
         except BaseException as exc:  # surface failures from the daemon thread
             server_errors.append(exc)
+        if sharing.is_set():
+            # The main thread waits inside the relay, which would go on sharing a
+            # computer without tools. End, so that whoever started this can restart it.
+            print(f"The tool server failed: {server_errors[0]!r}", file=sys.stderr)
+            sys.stderr.flush()
+            sys.stdout.flush()
+            os._exit(1)
 
     thread = threading.Thread(
         target=run_server, name="tooluniverse-remote-mcp", daemon=True
@@ -2659,6 +2668,9 @@ def _start_remote_tool_server(args: argparse.Namespace) -> None:
         "Manage the computer and publish one selected tool at: "
         "https://connect.aiscientist.tools/remote-servers"
     )
+    sharing.set()
+    if server_errors:
+        raise RuntimeError(f"local MCP server failed: {server_errors[0]}")
     try:
         RelayAgent(
             args.service,

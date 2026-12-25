@@ -79,7 +79,8 @@
         "medicinalproduct": [
           "patient.drug.medicinalproduct",
           "patient.drug.openfda.generic_name",
-          "patient.drug.openfda.brand_name"
+          "patient.drug.openfda.brand_name",
+          "patient.drug.activesubstance.activesubstancename"
         ],
         "patientsex": [
           "patient.patientsex"
@@ -301,7 +302,8 @@
         "medicinalproduct": [
           "patient.drug.medicinalproduct",
           "patient.drug.openfda.generic_name",
-          "patient.drug.openfda.brand_name"
+          "patient.drug.openfda.brand_name",
+          "patient.drug.activesubstance.activesubstancename"
         ],
         "patientsex": [
           "patient.patientsex"
@@ -514,7 +516,8 @@
         "medicinalproduct": [
           "patient.drug.medicinalproduct",
           "patient.drug.openfda.generic_name",
-          "patient.drug.openfda.brand_name"
+          "patient.drug.openfda.brand_name",
+          "patient.drug.activesubstance.activesubstancename"
         ],
         "patientsex": [
           "patient.patientsex"
@@ -720,7 +723,8 @@
         "medicinalproduct": [
           "patient.drug.medicinalproduct",
           "patient.drug.openfda.generic_name",
-          "patient.drug.openfda.brand_name"
+          "patient.drug.openfda.brand_name",
+          "patient.drug.activesubstance.activesubstancename"
         ],
         "patientsex": [
           "patient.patientsex"
@@ -923,7 +927,8 @@
         "medicinalproduct": [
           "patient.drug.medicinalproduct",
           "patient.drug.openfda.generic_name",
-          "patient.drug.openfda.brand_name"
+          "patient.drug.openfda.brand_name",
+          "patient.drug.activesubstance.activesubstancename"
         ],
         "patientsex": [
           "patient.patientsex"
@@ -1132,7 +1137,8 @@
         "medicinalproduct": [
           "patient.drug.medicinalproduct",
           "patient.drug.openfda.generic_name",
-          "patient.drug.openfda.brand_name"
+          "patient.drug.openfda.brand_name",
+          "patient.drug.activesubstance.activesubstancename"
         ],
         "patientsex": [
           "patient.patientsex"
@@ -1320,7 +1326,8 @@
         "medicinalproduct": [
           "patient.drug.medicinalproduct",
           "patient.drug.openfda.generic_name",
-          "patient.drug.openfda.brand_name"
+          "patient.drug.openfda.brand_name",
+          "patient.drug.activesubstance.activesubstancename"
         ],
         "serious": [
           "serious"
@@ -1547,7 +1554,8 @@
         "medicinalproduct": [
           "patient.drug.medicinalproduct",
           "patient.drug.openfda.generic_name",
-          "patient.drug.openfda.brand_name"
+          "patient.drug.openfda.brand_name",
+          "patient.drug.activesubstance.activesubstancename"
         ]
       },
       "return_fields": [
@@ -1709,7 +1717,8 @@
         "medicinalproduct": [
           "patient.drug.medicinalproduct",
           "patient.drug.openfda.generic_name",
-          "patient.drug.openfda.brand_name"
+          "patient.drug.openfda.brand_name",
+          "patient.drug.activesubstance.activesubstancename"
         ],
         "seriousnessdeath": [
           "seriousnessdeath"
@@ -1923,7 +1932,8 @@
         "medicinalproducts": [
           "patient.drug.medicinalproduct",
           "patient.drug.openfda.generic_name",
-          "patient.drug.openfda.brand_name"
+          "patient.drug.openfda.brand_name",
+          "patient.drug.activesubstance.activesubstancename"
         ],
         "patientsex": [
           "patient.patientsex"
@@ -2142,7 +2152,8 @@
         "medicinalproducts": [
           "patient.drug.medicinalproduct",
           "patient.drug.openfda.generic_name",
-          "patient.drug.openfda.brand_name"
+          "patient.drug.openfda.brand_name",
+          "patient.drug.activesubstance.activesubstancename"
         ],
         "patientsex": [
           "patient.patientsex"
@@ -2353,7 +2364,8 @@
         "medicinalproducts": [
           "patient.drug.medicinalproduct",
           "patient.drug.openfda.generic_name",
-          "patient.drug.openfda.brand_name"
+          "patient.drug.openfda.brand_name",
+          "patient.drug.activesubstance.activesubstancename"
         ],
         "patientsex": [
           "patient.patientsex"
@@ -2561,7 +2573,8 @@
         "medicinalproducts": [
           "patient.drug.medicinalproduct",
           "patient.drug.openfda.generic_name",
-          "patient.drug.openfda.brand_name"
+          "patient.drug.openfda.brand_name",
+          "patient.drug.activesubstance.activesubstancename"
         ],
         "patientsex": [
           "patient.patientsex"
@@ -2775,7 +2788,8 @@
         "medicinalproducts": [
           "patient.drug.medicinalproduct",
           "patient.drug.openfda.generic_name",
-          "patient.drug.openfda.brand_name"
+          "patient.drug.openfda.brand_name",
+          "patient.drug.activesubstance.activesubstancename"
         ],
         "patientsex": [
           "patient.patientsex"
@@ -2968,7 +2982,8 @@
         "medicinalproducts": [
           "patient.drug.medicinalproduct",
           "patient.drug.openfda.generic_name",
-          "patient.drug.openfda.brand_name"
+          "patient.drug.openfda.brand_name",
+          "patient.drug.activesubstance.activesubstancename"
         ],
         "serious": [
           "serious"
@@ -3205,7 +3220,8 @@
         "medicinalproduct": [
           "patient.drug.medicinalproduct",
           "patient.drug.openfda.generic_name",
-          "patient.drug.openfda.brand_name"
+          "patient.drug.openfda.brand_name",
+          "patient.drug.activesubstance.activesubstancename"
         ],
         "serious": [
           "serious"
@@ -3370,7 +3386,8 @@
         "medicinalproduct": [
           "patient.drug.medicinalproduct",
           "patient.drug.openfda.generic_name",
-          "patient.drug.openfda.brand_name"
+          "patient.drug.openfda.brand_name",
+          "patient.drug.activesubstance.activesubstancename"
         ],
         "serious": [
           "serious"
@@ -3542,7 +3559,8 @@
         "medicinalproduct": [
           "patient.drug.medicinalproduct",
           "patient.drug.openfda.generic_name",
-          "patient.drug.openfda.brand_name"
+          "patient.drug.openfda.brand_name",
+          "patient.drug.activesubstance.activesubstancename"
         ],
         "serious": [
           "serious"

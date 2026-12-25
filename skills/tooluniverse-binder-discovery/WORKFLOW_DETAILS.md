@@ -211,8 +211,7 @@ def get_bindingdb_ligands(tu, uniprot_id, affinity_cutoff=10000):
                 'pmid': entry.get('pmid'),
                 'monomer_id': entry.get('monomerid')
             })
-        ligands.sort(key=lambda x: float(x['affinity_nM']) if x['affinity_nM'] else 1e6)
-        return ligands[:50]
+        return ligands[:50]  # rows arrive strongest first
     return []
 
 def find_compound_polypharmacology(tu, smiles, similarity_cutoff=0.85):

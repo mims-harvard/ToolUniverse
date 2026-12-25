@@ -249,6 +249,18 @@ class BaseRESTTool(BaseTool):
         try:
             data = response.json()
         except Exception:
+            # A provider that wants a key often answers a keyless request with its sign-up page
+            # instead of an error: api.census.gov redirects to missing_key.html. "The requested
+            # resource may not exist" sends that caller to check an identifier that is fine.
+            auth_param = fields.get("auth_param") or {}
+            key_name = auth_param.get("env_var", "")
+            missing_key = (
+                f"This tool sends {key_name} as the {auth_param.get('param', 'token')!r} parameter and no "
+                f"{key_name} is set, which is how some providers answer a request without a key: set your own "
+                f"{key_name} and try again."
+                if key_name and not self.credential(key_name)
+                else ""
+            )
             text = response.text
             # Detect HTML error pages returned instead of JSON/text data
             content_type = response.headers.get("content-type", "")
@@ -267,11 +279,21 @@ class BaseRESTTool(BaseTool):
                     }
                 return {
                     "status": "error",
-                    "error": f"{self.api_name}: server returned an HTML page instead of data. The requested resource may not exist.",
-                    "url": url,
+                    "error": f"{self.api_name}: server returned an HTML page instead of data. "
+                    + (missing_key or "The requested resource may not exist."),
+                    "url": redact_url_secrets(url),
                 }
             # Non-JSON response (e.g., BibTeX, plain text) - return as string
             data = text
+
+        refusal = self._declared_failure(data)
+        if refusal:
+            return {
+                "status": "error",
+                "error": f"{self.api_name} answered HTTP {response.status_code} but its own answer reports a failure: {refusal}",
+                "url": redact_url_secrets(url),
+                "data": data,
+            }
 
         # Handle extract_path for nested data
         extract_path = self.tool_config.get("fields", {}).get("extract_path")
@@ -300,6 +322,42 @@ class BaseRESTTool(BaseTool):
             result["count"] = len(data)
 
         return result
+
+    DECLARED_FAILURE_STATES = frozenset({"error", "err", "fail", "failed", "failure"})
+    #: Where a provider writes the reason, in the order a caller would read them.
+    DECLARED_FAILURE_REASON_KEYS = (
+        "data",
+        "message",
+        "error",
+        "detail",
+        "reason",
+        "errors",
+    )
+
+    def _declared_failure(self, data: Any) -> Optional[str]:
+        """The reason when the provider answered 2xx but its body says the request failed.
+
+        WAQI answers HTTP 200 with ``{"status": "error", "data": "Invalid key"}`` for a token it
+        rejects, so a wrapper that reads only the HTTP status hands the caller a refusal wrapped in
+        ``"status": "success"``. Only the body's own top-level status is read, and only when it
+        states one of the failure words: a payload that merely contains an "error" key, or a record
+        whose own field is called status, is not a failed request.
+        """
+        if not isinstance(data, dict):
+            return None
+        declared = data.get("status")
+        if (
+            not isinstance(declared, str)
+            or declared.strip().lower() not in self.DECLARED_FAILURE_STATES
+        ):
+            return None
+        for key in self.DECLARED_FAILURE_REASON_KEYS:
+            reason = data.get(key)
+            if isinstance(reason, str) and reason.strip():
+                return reason.strip()
+            if isinstance(reason, (list, dict)) and reason:
+                return str(reason)[:300]
+        return declared.strip()
 
     @staticmethod
     def _resolve_path(data: Any, path) -> Any:

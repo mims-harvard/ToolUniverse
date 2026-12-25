@@ -11,6 +11,8 @@ from ._shared_client import get_shared_client
 def BindingDB_get_ligands_by_uniprots(
     uniprot_ids: str,
     affinity_cutoff: Optional[int] = 10000,
+    limit: Optional[int] = None,
+    offset: Optional[int] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -25,6 +27,10 @@ def BindingDB_get_ligands_by_uniprots(
         Maximum affinity in nM (default: 10000)
     uniprot_ids : str
         Comma-separated UniProt IDs (e.g., P00176,P00183)
+    limit : int
+        How many measurements to return, strongest first (default 100). total_affinit...
+    offset : int
+        How many to skip (default 0). Continue with next_offset while has_more is true.
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -44,6 +50,8 @@ def BindingDB_get_ligands_by_uniprots(
         for k, v in {
             "affinity_cutoff": affinity_cutoff,
             "uniprot_ids": uniprot_ids,
+            "limit": limit,
+            "offset": offset,
         }.items()
         if v is not None
     }

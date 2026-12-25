@@ -285,3 +285,10 @@ def test_openfda_search_drug_events_uses_the_same_union():
         assert f'{field}:"SEROQUEL"' in search, f"{field} missing from {search}"
     assert search.startswith("("), search
     assert ") AND patient.reaction.reactionmeddrapt:" in search, search
+
+
+def test_the_active_substance_is_searched_too():
+    """openFDA attaches no generic name to semaglutide, so without FDA's own
+    active-substance field the generic name found 8,260 of 111,278 reports."""
+    clause = '(patient.drug.activesubstance.activesubstancename:"SEMAGLUTIDE")'
+    assert clause[1:-1] in _drug_clause("SEMAGLUTIDE")

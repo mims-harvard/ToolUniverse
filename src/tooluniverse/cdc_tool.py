@@ -75,8 +75,7 @@ class CDCRESTTool(BaseTool):
             query_params["$order"] = arguments["order_by"]
 
         # Handle SoQL aggregation parameters (Socrata SODA $select/$group).
-        # These only take effect on the /resource/{id}.json endpoint; the legacy
-        # /api/views/{id}/rows.json endpoint silently ignores them.
+        # These take effect on the /resource/{id}.json endpoint, which every data tool here uses.
         if "select_clause" in arguments and arguments["select_clause"]:
             query_params["$select"] = arguments["select_clause"]
 
