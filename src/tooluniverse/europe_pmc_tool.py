@@ -1768,25 +1768,36 @@ class EuropePMCStructuredFullTextTool(BaseTool):
         # --- body sections ---
         sections: dict[str, list[dict]] = {}
         body = root.find(".//body")
-        if body is not None:
-            for sec in body.findall("sec"):
-                sec_type_attr = sec.attrib.get("sec-type", "")
-                title_el = sec.find("title")
-                sec_title = self._itertext(title_el) if title_el is not None else ""
+        blocks = [] if body is None else body.findall("sec")
+        # NCBI keeps acknowledgements, data availability and competing interests
+        # in the back matter; Europe PMC moves them into the body.
+        back = root.find("back")
+        if back is None:
+            back = root.find("article/back")
+        if back is not None:
+            blocks += [el for el in back if el.tag in ("ack", "notes", "sec")]
+        for sec in blocks:
+            sec_type_attr = sec.attrib.get("sec-type", "")
+            title_el = sec.find("title")
+            sec_title = self._itertext(title_el) if title_el is not None else ""
 
-                # Classify
-                canonical = self._classify_section(sec_title)
-                if canonical == "other" and sec_type_attr:
-                    # Fallback to sec-type attribute
-                    canonical = self._classify_section(sec_type_attr)
+            # Classify
+            canonical = (
+                "acknowledgments"
+                if sec.tag == "ack"
+                else self._classify_section(sec_title)
+            )
+            if canonical == "other" and sec_type_attr:
+                # Fallback to sec-type attribute
+                canonical = self._classify_section(sec_type_attr)
 
-                # Skip reference-list and footnote sections
-                if sec_type_attr in ("ref-list", "fn-group"):
-                    continue
+            # Skip reference-list and footnote sections
+            if sec_type_attr in ("ref-list", "fn-group"):
+                continue
 
-                text = self._itertext(sec)
-                entry = {"title": sec_title, "text": text}
-                sections.setdefault(canonical, []).append(entry)
+            text = self._itertext(sec)
+            entry = {"title": sec_title, "text": text}
+            sections.setdefault(canonical, []).append(entry)
 
         # Flatten single-entry sections into strings for common ones
         structured_body: dict[str, str | list[dict]] = {}

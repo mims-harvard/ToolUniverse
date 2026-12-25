@@ -151,3 +151,16 @@ def test_a_source_that_did_not_answer_is_not_a_missing_article(europe, ncbi):
 def test_an_article_no_source_has_is_still_reported_as_unavailable():
     """Both sources answered."""
     assert _fetch(_page("", 404), _page("", 404))["unanswered"] is False
+
+
+def test_back_matter_of_ncbis_copy_is_kept():
+    """AlphaFold's data availability and competing interests were missing."""
+    tool = epmc.EuropePMCStructuredFullTextTool({"name": "EuropePMC_get_full_text"})
+    sections = tool._parse_article_xml(
+        """<article><body><sec><title>Results</title><p>Seen.</p></sec></body><back>
+        <ack><title>Thanks</title> <p>To B.</p></ack><notes><title>Data availability
+        </title><p>In the PDB.</p></notes><ref-list><title>References</title></ref-list>
+        </back></article>"""
+    )["sections"]
+    assert sections["acknowledgments"] == "Thanks To B."
+    assert [s["title"] for s in sections["other_sections"]] == ["Data availability"]
