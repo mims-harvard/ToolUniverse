@@ -248,7 +248,7 @@
   "ChEMBL_get_drug_mechanisms": "7e99afd53c7779ca771a01db8d13d2e0",
   "ChEMBL_get_molecule": "76eb38462ad3ce91cbbc46fb1a84cdc5",
   "ChEMBL_get_molecule_image": "385dbbdb0785fc8190b40154332e7e52",
-  "ChEMBL_get_molecule_targets": "edbf4517fb0d9ec3710f4b507f141745",
+  "ChEMBL_get_molecule_targets": "81abf6f2b8c39c99e1c94462c0628f01",
   "ChEMBL_get_target": "7c35b674a1e170cb082eed144b60cf13",
   "ChEMBL_get_target_activities": "4d4e380ca4a17d476e760559e31f84ab",
   "ChEMBL_get_target_assays": "ec13c52dc8a09dedc04fbe8581892855",
