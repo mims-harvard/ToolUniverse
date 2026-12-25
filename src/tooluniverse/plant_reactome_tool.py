@@ -181,6 +181,18 @@ class PlantReactomeTool(BaseTool):
         The index answers HTTP 500 ("Solr exception") for every query since
         2026-12; the database behind it still lists the pathways of a species.
         """
+        # Long words match without their ending: biosynthesis, biosynthetic.
+        words = [
+            w[:-3] if len(w) > 8 else w
+            for w in re.split(r"[^a-z0-9]+", query.lower())
+            if w
+        ]
+        if not words:
+            return {
+                "status": "error",
+                "error": f"No letters or digits to look for in query {query!r}. "
+                "Plant Reactome names its pathways in English.",
+            }
         wanted = (species or "Oryza sativa").strip()
         response = requests.get(
             f"{PLANT_REACTOME_BASE_URL}/data/species/all", timeout=self.timeout
@@ -204,12 +216,6 @@ class PlantReactomeTool(BaseTool):
         )
         response.raise_for_status()
         pathways = response.json()
-        # Long words match without their ending: biosynthesis, biosynthetic.
-        words = [
-            w[:-3] if len(w) > 8 else w
-            for w in re.split(r"[^a-z0-9]+", query.lower())
-            if w
-        ]
         results = [
             {
                 "stId": item.get("stId", ""),

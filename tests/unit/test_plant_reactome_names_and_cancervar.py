@@ -83,3 +83,8 @@ def test_cancervar_without_a_record_says_so(body):
     assert result["status"] == "error"
     assert "holds no interpretation" in result["error"]
     assert "Expecting value" not in result["error"]
+
+
+def test_a_query_without_searchable_words_does_not_match_every_pathway():
+    result = _search(_reply("Solr exception", 500), query="\u5149\u5408\u4f5c\u7528")
+    assert result["status"] == "error"
