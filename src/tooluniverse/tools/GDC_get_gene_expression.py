@@ -1,7 +1,7 @@
 """
 GDC_get_gene_expression
 
-Query RNA-Seq gene expression files from GDC/TCGA projects. Returns file metadata for expression ...
+RNA-Seq expression from GDC/TCGA. With gene_id or gene_symbol: that gene's value in every case of...
 """
 
 from typing import Any, Optional, Callable
@@ -12,22 +12,28 @@ def GDC_get_gene_expression(
     project_id: str,
     gene_id: Optional[str] = None,
     size: Optional[int] = 10,
+    gene_symbol: Optional[str] = None,
+    max_cases: Optional[int] = 100,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Query RNA-Seq gene expression files from GDC/TCGA projects. Returns file metadata for expression ...
+    RNA-Seq expression from GDC/TCGA. With gene_id or gene_symbol: that gene's value in every case of...
 
     Parameters
     ----------
     project_id : str
         GDC project (e.g., 'TCGA-BRCA', 'TCGA-LUAD', 'TCGA-GBM')
     gene_id : str
-        Optional: Ensembl gene ID (e.g., 'ENSG00000141510' for TP53)
+        Ensembl gene ID (e.g. 'ENSG00000141510' for TP53; a version suffix is ignored...
     size : int
-        Number of results
+        Number of files to list (1-100).
+    gene_symbol : str
+        HGNC gene symbol (e.g. 'TP53'), instead of gene_id.
+    max_cases : int
+        How many per-case values to list (the summary always covers all cases).
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -44,7 +50,13 @@ def GDC_get_gene_expression(
     # Strip None values so optional parameters don't trigger schema validation errors
     _args = {
         k: v
-        for k, v in {"project_id": project_id, "gene_id": gene_id, "size": size}.items()
+        for k, v in {
+            "project_id": project_id,
+            "gene_id": gene_id,
+            "size": size,
+            "gene_symbol": gene_symbol,
+            "max_cases": max_cases,
+        }.items()
         if v is not None
     }
     return get_shared_client().run_one_function(
