@@ -98,7 +98,7 @@ def test_webpage_title_run_uses_default_timeout_when_omitted():
     resp.status_code = 200
     resp.text = "<html><head><title>Example</title></head></html>"
 
-    with patch("tooluniverse.url_tool.requests.get", return_value=resp) as mock_get:
+    with patch("tooluniverse.url_tool.public_url.get", return_value=resp) as mock_get:
         result = tool.run({"url": "https://example.com"})
         called_timeout = mock_get.call_args.kwargs["timeout"]
 

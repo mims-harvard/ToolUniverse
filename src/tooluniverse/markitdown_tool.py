@@ -12,6 +12,7 @@ import urllib.parse
 import urllib.request
 import tempfile
 from typing import Dict, Any
+from . import public_url
 from .base_tool import BaseTool
 from .tool_registry import register_tool
 
@@ -131,13 +132,16 @@ class MarkItDownTool(BaseTool):
     def _download_from_url(self, url: str) -> str:
         """Download content from URL to temporary file."""
         try:
-            with urllib.request.urlopen(url, timeout=30) as response:
-                content = response.read()
+            response = public_url.get(url, timeout=30)
+            response.raise_for_status()
+            content = response.content
 
             # Create temporary file
             with tempfile.NamedTemporaryFile(delete=False) as temp_file:
                 temp_file.write(content)
                 return temp_file.name
+        except public_url.PrivateAddressError:
+            raise
         except Exception:
             return None
 

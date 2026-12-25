@@ -46,6 +46,7 @@ from typing import Any, Dict, List, Optional
 
 import requests
 
+from . import public_url
 from .base_tool import BaseTool
 from .tool_registry import register_tool
 
@@ -227,7 +228,7 @@ class HuggingFaceInferenceTool(BaseTool):
 
         # image_url
         try:
-            resp = requests.get(image_url, timeout=_TIMEOUT)
+            resp = public_url.get(image_url, timeout=_TIMEOUT)
         except requests.exceptions.Timeout:
             return _err(f"Timeout after {_TIMEOUT}s fetching image_url {image_url}.")
         except requests.exceptions.RequestException as exc:

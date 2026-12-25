@@ -538,7 +538,7 @@ def test_only_the_rendering_path_of_url_tool_needs_the_browser_extra(monkeypatch
 
     html_head = MagicMock()
     html_head.headers = {"Content-Type": "text/html; charset=utf-8"}
-    monkeypatch.setattr(url_tool.requests, "head", lambda *a, **kw: html_head)
+    monkeypatch.setattr(url_tool.public_url, "head", lambda *a, **kw: html_head)
 
     tool = url_tool.URLToPDFTextTool(
         {"name": "t", "type": "URLToPDFTextTool", "fields": {"return_key": "text"}}
@@ -562,8 +562,8 @@ def test_a_plain_download_still_works_without_the_browser_extra(monkeypatch):
     body = MagicMock()
     body.status_code = 200
     body.text = "plain text content"
-    monkeypatch.setattr(url_tool.requests, "head", lambda *a, **kw: head)
-    monkeypatch.setattr(url_tool.requests, "get", lambda *a, **kw: body)
+    monkeypatch.setattr(url_tool.public_url, "head", lambda *a, **kw: head)
+    monkeypatch.setattr(url_tool.public_url, "get", lambda *a, **kw: body)
 
     tool = url_tool.URLToPDFTextTool(
         {"name": "t", "type": "URLToPDFTextTool", "fields": {"return_key": "text"}}
