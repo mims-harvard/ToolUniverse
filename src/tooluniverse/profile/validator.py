@@ -22,8 +22,6 @@ This provides a robust, flexible, and maintainable validation system that can:
 from copy import deepcopy
 from typing import Any, Dict, List, Tuple
 import yaml
-import jsonschema
-from jsonschema import validate
 
 PROFILE_SCHEMA = {
     "type": "object",
@@ -328,6 +326,8 @@ def validate_with_schema(
     """
     errors = []
 
+    import jsonschema
+
     try:
         # Parse YAML
         config = yaml.safe_load(yaml_content)
@@ -336,7 +336,7 @@ def validate_with_schema(
 
         # Validate required fields before filling defaults so that missing
         # required keys (e.g. "name") are caught rather than silently injected.
-        validate(instance=config, schema=PROFILE_SCHEMA)
+        jsonschema.validate(instance=config, schema=PROFILE_SCHEMA)
 
         # Fill default values if requested (after validation)
         if fill_defaults_flag:

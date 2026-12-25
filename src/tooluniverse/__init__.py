@@ -28,14 +28,6 @@ if not _LIGHT_IMPORT:
     from .execute_function import ToolUniverse
     from .base_tool import BaseTool
     from .default_config import default_tool_files
-    from .profile import (
-        ProfileLoader,
-        validate_profile_config,
-        validate_with_schema,
-        validate_yaml_file_with_schema,
-        validate_yaml_format_by_template,
-        PROFILE_SCHEMA,
-    )
 
 from .tool_registry import (
     register_tool,
@@ -75,6 +67,15 @@ if not _LIGHT_IMPORT:
 
 if TYPE_CHECKING:
     # Loaded on demand below; type checkers read the names from here.
+    from .http_client import ToolUniverseClient
+    from .profile import (
+        PROFILE_SCHEMA,
+        ProfileLoader,
+        validate_profile_config,
+        validate_with_schema,
+        validate_yaml_file_with_schema,
+        validate_yaml_format_by_template,
+    )
     from .smcp import SMCP, create_smcp_server
 
 # SMCP is the MCP server. Importing it brings in FastMCP and the MCP SDK, about
@@ -116,14 +117,19 @@ def _load_smcp_name(name: str) -> Any:
     return names[name]
 
 
-# Import HTTP Client with graceful fallback for minimal installation
-if not _LIGHT_IMPORT:
+# The HTTP client brings in requests, which a process needs only once it calls a
+# web service. Served by ``__getattr__`` in the same way.
+_HTTP_CLIENT_NAMES = ("ToolUniverseClient", "_HTTP_CLIENT_AVAILABLE")
+
+
+def _load_http_client_name(name: str) -> Any:
+    """Import the HTTP client on first use, or stand in for it without requests."""
     try:
         from .http_client import ToolUniverseClient
 
-        _HTTP_CLIENT_AVAILABLE = True
+        available = True
     except ImportError:
-        _HTTP_CLIENT_AVAILABLE = False
+        available = False
 
         class ToolUniverseClient:  # type: ignore[no-redef]
             def __init__(self, *args: Any, **kwargs: Any) -> None:
@@ -131,8 +137,26 @@ if not _LIGHT_IMPORT:
                     "HTTP Client requires requests and pydantic. "
                     "Install with: pip install tooluniverse[client]"
                 )
-else:
-    _HTTP_CLIENT_AVAILABLE = False
+
+    names = globals()
+    names.setdefault("ToolUniverseClient", ToolUniverseClient)
+    names.setdefault("_HTTP_CLIENT_AVAILABLE", available)
+    return names[name]
+
+
+# Other public names, imported from their module when first asked for. The first
+# three are already imported above unless this is a light import.
+_LAZY_NAMES = {
+    "ToolUniverse": ".execute_function",
+    "BaseTool": ".base_tool",
+    "default_tool_files": ".default_config",
+    "ProfileLoader": ".profile",
+    "validate_profile_config": ".profile",
+    "validate_with_schema": ".profile",
+    "validate_yaml_file_with_schema": ".profile",
+    "validate_yaml_format_by_template": ".profile",
+    "PROFILE_SCHEMA": ".profile",
+}
 
 
 def _import_own_submodule(name: str) -> Any:
@@ -165,40 +189,18 @@ def __getattr__(name: str) -> Any:
     Dynamic dispatch for tool classes.
     This replaces the manual _LazyImportProxy list.
     """
-    # Provider-only CLI startup intentionally skips the public SDK imports
-    # above. Resolve an explicitly requested public symbol from its owning
-    # module instead of treating it as a scientific tool and triggering a noisy
-    # full-package discovery. Cache it so subsequent imports are ordinary.
-    if _LIGHT_IMPORT:
-        light_public_symbols = {
-            "ToolUniverse": (".execute_function", "ToolUniverse"),
-            "BaseTool": (".base_tool", "BaseTool"),
-            "default_tool_files": (".default_config", "default_tool_files"),
-            "ProfileLoader": (".profile", "ProfileLoader"),
-            "validate_profile_config": (".profile", "validate_profile_config"),
-            "validate_with_schema": (".profile", "validate_with_schema"),
-            "validate_yaml_file_with_schema": (
-                ".profile",
-                "validate_yaml_file_with_schema",
-            ),
-            "validate_yaml_format_by_template": (
-                ".profile",
-                "validate_yaml_format_by_template",
-            ),
-            "PROFILE_SCHEMA": (".profile", "PROFILE_SCHEMA"),
-            "SMCP": (".smcp", "SMCP"),
-            "create_smcp_server": (".smcp", "create_smcp_server"),
-            "ToolUniverseClient": (".http_client", "ToolUniverseClient"),
-        }
-        target = light_public_symbols.get(name)
-        if target:
-            module = importlib.import_module(target[0], __name__)
-            value = getattr(module, target[1])
-            globals()[name] = value
-            return value
-
+    # Resolve a public symbol from its owning module instead of treating it as a
+    # scientific tool and triggering a noisy full-package discovery. Cache it so
+    # subsequent imports are ordinary.
+    if name in _LAZY_NAMES:
+        module = importlib.import_module(_LAZY_NAMES[name], __name__)
+        value = getattr(module, name)
+        globals()[name] = value
+        return value
     if name in _SMCP_NAMES:
         return _load_smcp_name(name)
+    if name in _HTTP_CLIENT_NAMES:
+        return _load_http_client_name(name)
 
     # 1. A submodule of this package is a module, not a scientific tool.
     # Resolve it as one before consulting the tool registry. Looking a module
