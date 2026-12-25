@@ -16,7 +16,7 @@ results. Jobs are content-hash cached server-side, so repeated requests for the
 same structure return quickly.
 
 API base: https://www.ebi.ac.uk/pdbe/pdbe-kb/pisa/api/
-Coordinates: https://www.ebi.ac.uk/pdbe/entry-files/download/<id>.cif
+Coordinates: https://files.rcsb.org/download/<id>.cif (PDBe as fallback)
 Returns JSON. No authentication required.
 
 Reference: Krissinel & Henrick, J Mol Biol 2007 (PMID: 17681537)
@@ -30,7 +30,12 @@ from .tool_registry import register_tool
 
 
 PISA_API_BASE = "https://www.ebi.ac.uk/pdbe/pdbe-kb/pisa/api"
-PISA_COORD_URL = "https://www.ebi.ac.uk/pdbe/entry-files/download/{pdb_id}.cif"
+# Both archives serve the same bytes, so PISA finds a job it has already run
+# whichever is used. RCSB sends 4hhb in 2 s where PDBe took over 50 s.
+PISA_COORD_URLS = (
+    "https://files.rcsb.org/download/{pdb_id}.cif",
+    "https://www.ebi.ac.uk/pdbe/entry-files/download/{pdb_id}.cif",
+)
 
 
 def _safe_float(value: Any) -> Optional[float]:
@@ -73,7 +78,6 @@ class PDBePISATool(BaseTool):
         self.timeout = 30
         # PISA jobs are computed asynchronously; poll up to this many seconds.
         self.poll_budget = 90
-        self.poll_interval = 3
 
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the PDBePISA API tool with given arguments."""
@@ -123,19 +127,28 @@ class PDBePISATool(BaseTool):
                 "error": f"Invalid PDB id '{pdb_id}': expected an alphanumeric code (e.g. '4hhb').",
             }
 
-        # 1. Fetch the deposited coordinates from PDBe.
-        coord = self.session.get(
-            PISA_COORD_URL.format(pdb_id=pdb_id), timeout=self.timeout
-        )
-        if coord.status_code == 404:
+        # 1. Fetch the deposited coordinates.
+        coord, failure = None, ""
+        for template in PISA_COORD_URLS:
+            try:
+                coord = self.session.get(
+                    template.format(pdb_id=pdb_id), timeout=self.timeout
+                )
+            except requests.exceptions.RequestException as e:
+                failure = str(e)
+                continue
+            if coord.status_code == 200:
+                break
+            failure = f"HTTP {coord.status_code}"
+        if coord is None or coord.status_code != 200:
+            if coord is not None and coord.status_code == 404:
+                return {
+                    "ok": False,
+                    "error": f"PDB entry '{pdb_id}' not found (coordinate download returned HTTP 404).",
+                }
             return {
                 "ok": False,
-                "error": f"PDB entry '{pdb_id}' not found at PDBe (coordinate download returned HTTP 404).",
-            }
-        if coord.status_code != 200:
-            return {
-                "ok": False,
-                "error": f"Could not fetch coordinates for '{pdb_id}' (HTTP {coord.status_code}).",
+                "error": f"Could not fetch coordinates for '{pdb_id}' ({failure}).",
             }
 
         # 2. Submit to PISA. 200/202 = accepted, 208 = already computed (cached).
@@ -156,12 +169,15 @@ class PDBePISATool(BaseTool):
         # 3. Poll job-status: HTTP 202 = still running, 200 + status_code 0 = done,
         #    any non-zero status_code = failure.
         deadline = time.time() + self.poll_budget
+        # Small entries finish within seconds, so start short.
+        wait = 1.0
         while time.time() < deadline:
             status = self.session.get(
                 f"{PISA_API_BASE}/job-status/{job_id}", timeout=self.timeout
             )
             if status.status_code == 202:
-                time.sleep(self.poll_interval)
+                time.sleep(wait)
+                wait = min(wait * 1.5, 5.0)
                 continue
             if status.status_code == 200:
                 body = status.json()
@@ -190,6 +206,35 @@ class PDBePISATool(BaseTool):
         resp.raise_for_status()
         return resp.json()
 
+    def _interface_rows(self, job_id: str) -> list:
+        """The interface table, each row completed with what its sides are.
+
+        The table names both sides by chain only, so the haem of chain A against
+        chain A reads as an "A-A" interface. The ancillary table says which side
+        is a ligand and whether the contact comes from crystal packing.
+        """
+        rows = self._get_json(f"tabular-results/interfaces/{job_id}") or []
+        try:
+            extra = self._get_json(f"results/ancillary/interfaces/{job_id}")
+        except (requests.exceptions.RequestException, ValueError):
+            extra = None
+        details = {
+            d.get("interface_id"): d
+            for d in (extra.get("interfaces") if isinstance(extra, dict) else None)
+            or []
+        }
+        return [{**details.get(row.get("interface_id"), {}), **row} for row in rows]
+
+    @staticmethod
+    def _side(row: Dict[str, Any], n: int) -> Dict[str, Any]:
+        side = {
+            "chain_id": (row.get(f"auth_asym_id_{n}") or "").strip(),
+            "ligand": row.get(f"ccd_id_{n}"),
+        }
+        if side["ligand"]:
+            side["ligand_residue"] = _safe_int(row.get(f"auth_seq_id_start_{n}"))
+        return side
+
     def _get_interfaces(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Get interface analysis for a PDB entry."""
         pdb_id = arguments.get("pdb_id")
@@ -200,7 +245,7 @@ class PDBePISATool(BaseTool):
         if not job["ok"]:
             return {"status": "error", "error": job["error"]}
 
-        rows = self._get_json(f"tabular-results/interfaces/{job['job_id']}") or []
+        rows = self._interface_rows(job["job_id"])
         interfaces = []
         for row in rows:
             interfaces.append(
@@ -218,17 +263,17 @@ class PDBePISATool(BaseTool):
                         "complex_keys_with_interface"
                     )
                     or [],
+                    # True for a contact made only by crystal packing.
+                    "crystallographic_contact": row.get("crystallographic_contact"),
+                    "symmetry_operation": row.get("symmetry_operation"),
+                    "covalent": row.get("contains_covalent_linkage"),
                     "molecules": [
                         {
-                            "chain_id": (row.get("auth_asym_id_1") or "").strip(),
-                            "interface_residues": _safe_int(row.get("int_nres_1")),
-                            "interface_atoms": _safe_int(row.get("int_natoms_1")),
-                        },
-                        {
-                            "chain_id": (row.get("auth_asym_id_2") or "").strip(),
-                            "interface_residues": _safe_int(row.get("int_nres_2")),
-                            "interface_atoms": _safe_int(row.get("int_natoms_2")),
-                        },
+                            **self._side(row, n),
+                            "interface_residues": _safe_int(row.get(f"int_nres_{n}")),
+                            "interface_atoms": _safe_int(row.get(f"int_natoms_{n}")),
+                        }
+                        for n in (1, 2)
                     ],
                 }
             )
@@ -258,6 +303,9 @@ class PDBePISATool(BaseTool):
             assemblies.append(
                 {
                     "id": _safe_int(row.get("complex_key")),
+                    # Complexes with the same set id fill the crystal together;
+                    # different ids are alternative solutions.
+                    "pqs_set_id": _safe_int(row.get("pqs_set_id")),
                     "analysis_type": (row.get("pisa_analysis_type") or "").strip(),
                     "formula": (row.get("formula") or "").strip(),
                     "composition": (row.get("composition") or "").strip(),
@@ -298,28 +346,36 @@ class PDBePISATool(BaseTool):
         if not job["ok"]:
             return {"status": "error", "error": job["error"]}
 
-        rows = self._get_json(f"tabular-results/interfaces/{job['job_id']}") or []
+        rows = self._interface_rows(job["job_id"])
         chain_data: Dict[str, Any] = {}
+        ligands: Dict[str, Any] = {}
         for row in rows:
             iface_id = _safe_int(row.get("interface_id"))
             area = _safe_float(row.get("int_area"))
             solv = _safe_float(row.get("int_solv_energy"))
-            sides = [
-                ((row.get("auth_asym_id_1") or "").strip(), row.get("int_nres_1")),
-                ((row.get("auth_asym_id_2") or "").strip(), row.get("int_nres_2")),
-            ]
-            for chain_id, nres in sides:
-                cd = chain_data.setdefault(
-                    chain_id,
+            for n in (1, 2):
+                side = self._side(row, n)
+                chain_id, nres = side["chain_id"], row.get(f"int_nres_{n}")
+                if side["ligand"]:
+                    # A ligand carries its chain's letter but is not the chain.
+                    key = f"[{side['ligand']}]{chain_id}:{side['ligand_residue']}"
+                    group, head = ligands, {"component_id": key, **side}
+                else:
+                    key, group, head = chain_id, chain_data, {"chain_id": chain_id}
+                cd = group.setdefault(
+                    key,
                     {
-                        "chain_id": chain_id,
+                        **head,
                         "total_interface_area": 0.0,
+                        "crystal_contact_area": 0.0,
                         "interface_count": 0,
                         "interface_participations": [],
                     },
                 )
                 if area is not None:
                     cd["total_interface_area"] += area
+                    if row.get("crystallographic_contact"):
+                        cd["crystal_contact_area"] += area
                 cd["interface_count"] += 1
                 cd["interface_participations"].append(
                     {
@@ -336,5 +392,6 @@ class PDBePISATool(BaseTool):
                 "pdb_code": pdb_id.strip().lower(),
                 "n_interfaces": len(rows),
                 "chains": list(chain_data.values()),
+                "ligands": list(ligands.values()),
             },
         }

@@ -183,6 +183,75 @@ def test_bad_pdb_id_is_rejected_before_submission():
     assert "Invalid PDB id" in result["error"]
 
 
+def _haem_rows():
+    base = {"auth_asym_id_1": "A", "auth_asym_id_2": "A", "int_nres_1": 1}
+    table = [
+        {**base, "interface_id": 5, "int_area": 614.6, "int_nres_2": 26},
+        {**base, "interface_id": 9, "int_area": 200.0, "int_nres_2": 7},
+    ]
+    ancillary = {
+        "interfaces": [
+            {
+                "interface_id": 5,
+                "ccd_id_1": "HEM",
+                "auth_seq_id_start_1": 142,
+                "crystallographic_contact": False,
+            },
+            {"interface_id": 9, "crystallographic_contact": True},
+        ]
+    }
+    return table, ancillary
+
+
+def _session_with_ancillary():
+    table, ancillary = _haem_rows()
+    session = _fake_session(table)
+    plain = session.get.side_effect
+    session.get.side_effect = lambda url, **kw: (
+        _Resp(ancillary) if "/ancillary/" in url else plain(url, **kw)
+    )
+    return session
+
+
+def test_a_haem_is_not_reported_as_the_chain_it_sits_in():
+    tool = _tool("get_interfaces")
+    tool.session = _session_with_ancillary()
+    haem, contact = tool.run({"pdb_id": "4hhb"})["data"]["interfaces"]
+    assert haem["molecules"][0]["ligand"] == "HEM"
+    assert haem["molecules"][0]["ligand_residue"] == 142
+    assert haem["molecules"][1]["ligand"] is None
+    assert contact["crystallographic_contact"] is True
+
+
+def test_ligand_area_is_not_added_to_the_chain_twice():
+    tool = _tool("get_monomer_analysis")
+    tool.session = _session_with_ancillary()
+    data = tool.run({"pdb_id": "4hhb"})["data"]
+    (chain,) = data["chains"]
+    # Haem contact once, crystal contact on both sides.
+    assert chain["total_interface_area"] == pytest.approx(1014.6)
+    assert chain["crystal_contact_area"] == pytest.approx(400.0)
+    assert [lig["component_id"] for lig in data["ligands"]] == ["[HEM]A:142"]
+
+
+def test_slow_first_archive_falls_back_to_the_second():
+    tool = _tool("get_interfaces")
+    session = _fake_session([])
+    plain, asked = session.get.side_effect, []
+
+    def get(url, **kw):
+        asked.append(url)
+        if len(asked) == 1:
+            raise pisa.requests.exceptions.ConnectTimeout("slow")
+        return plain(url, **kw)
+
+    session.get.side_effect = get
+    tool.session = session
+    assert tool.run({"pdb_id": "4hhb"})["status"] == "success"
+    assert "files.rcsb.org" in asked[0]
+    assert "ebi.ac.uk" in asked[1]
+
+
 @pytest.mark.network
 def test_live_interfaces_for_1cbs():
     result = _tool("get_interfaces").run({"pdb_id": "1cbs"})

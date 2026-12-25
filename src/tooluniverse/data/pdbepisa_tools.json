@@ -2,7 +2,7 @@
   {
     "name": "PDBePISA_get_interfaces",
     "type": "PDBePISATool",
-    "description": "Analyze protein-protein and protein-ligand interfaces in a crystal structure using PDBePISA. Submits the PDB entry's coordinates to the PISA backend and returns, for each interface, the buried interface area, solvation free energy, p-value, complexation significance score (CSS), counts of hydrogen bonds / salt bridges / disulfide bonds, and the two participating chains with their interface residue and atom counts. Use after retrieving a PDB structure from RCSB/PDBe tools to assess the biological relevance of crystal contacts: a low p-value (<0.5) with a negative solvation energy suggests a biologically relevant interface. Analysis runs as a server-side job (seconds for most structures).",
+    "description": "Analyze protein-protein and protein-ligand interfaces in a crystal structure using PDBePISA. Submits the PDB entry's coordinates to the PISA backend and returns, for each interface, the buried interface area, solvation free energy, p-value, complexation significance score (CSS), counts of hydrogen bonds / salt bridges / disulfide bonds, whether it is a crystal-packing contact, and the two sides with their interface residue and atom counts. A side with `ligand` set (e.g. HEM) is a bound small molecule that carries its chain's letter, not the chain itself. Use after retrieving a PDB structure from RCSB/PDBe tools to assess the biological relevance of crystal contacts: a low p-value (<0.5) with a negative solvation energy suggests a biologically relevant interface. PISA computes an entry on first request: usually under 30 s for a small one, a minute or more for a large one; the result is then stored, so a repeat is fast.",
     "category": "Structural Biology",
     "fields": {
       "operation": "get_interfaces"
@@ -122,9 +122,44 @@
                         "null"
                       ],
                       "description": "Number of this chain's atoms at the interface."
+                    },
+                    "ligand": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Chemical component code when this side is a ligand; null for a polymer chain."
+                    },
+                    "ligand_residue": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "description": "Residue number of the ligand; only for ligands."
                     }
                   }
                 }
+              },
+              "crystallographic_contact": {
+                "type": [
+                  "boolean",
+                  "null"
+                ],
+                "description": "True when the two sides touch only through crystal symmetry."
+              },
+              "symmetry_operation": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Symmetry operation applied to the second side; 'X,Y,Z' is none."
+              },
+              "covalent": {
+                "type": [
+                  "boolean",
+                  "null"
+                ],
+                "description": "True when the two sides are covalently linked."
               }
             }
           }
@@ -143,7 +178,7 @@
   {
     "name": "PDBePISA_get_assemblies",
     "type": "PDBePISATool",
-    "description": "Get predicted biological assemblies (complexes) from a crystal structure using PDBePISA. Submits the PDB entry's coordinates and returns each predicted complex with its formula and composition, macromolecular size, dissociation energy, interaction energy, accessible and buried surface areas, entropy, symmetry number, and interface count. Use after structure retrieval from RCSB/PDBe to determine the biologically relevant oligomeric state. A positive dissociation energy indicates a stable assembly. Analysis runs as a server-side job (seconds for most structures).",
+    "description": "Get predicted biological assemblies (complexes) from a crystal structure using PDBePISA. Submits the PDB entry's coordinates and returns each predicted complex with its formula and composition, macromolecular size, dissociation energy, interaction energy, accessible and buried surface areas, entropy, symmetry number, and interface count. Use after structure retrieval from RCSB/PDBe to determine the biologically relevant oligomeric state. Complexes sharing a pqs_set_id fill the crystal together; different ids are alternative solutions, listed by PISA from most to least likely. A positive dissociation energy indicates a stable assembly. PISA computes an entry on first request: usually under 30 s for a small one, a minute or more for a large one; the result is then stored, so a repeat is fast.",
     "category": "Structural Biology",
     "fields": {
       "operation": "get_assemblies"
@@ -255,6 +290,13 @@
                   "null"
                 ],
                 "description": "Number of interfaces within the assembly."
+              },
+              "pqs_set_id": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "PISA solution this complex belongs to; null for the deposited asymmetric unit."
               }
             }
           }
@@ -273,7 +315,7 @@
   {
     "name": "PDBePISA_get_monomer_analysis",
     "type": "PDBePISATool",
-    "description": "Analyze solvent-accessible surface area and interface participation for each chain in a PDB structure using PDBePISA. Returns per-chain total interface area, number of interface contacts, and detailed interface participations. Useful for identifying which chains are most involved in crystal contacts and protein interactions. Use with RCSB/PDBe structure data and STRING network analysis.",
+    "description": "Sum the interface area each chain buries, and list the interfaces it takes part in, in a PDB structure using PDBePISA. Returns per-chain total interface area, the part of it from crystal packing, number of interfaces, and the interfaces themselves. Bound ligands are listed apart, under `ligands`. Useful for identifying which chains are most involved in crystal contacts and protein interactions. Use with RCSB/PDBe structure data and STRING network analysis. PISA computes an entry on first request: usually under 30 s for a small one, a minute or more for a large one; the result is then stored, so a repeat is fast.",
     "category": "Structural Biology",
     "fields": {
       "operation": "get_monomer_analysis"
@@ -344,6 +386,77 @@
                     }
                   }
                 }
+              },
+              "crystal_contact_area": {
+                "type": "number",
+                "description": "Part of total_interface_area made only by crystal symmetry, in square angstroms."
+              }
+            }
+          }
+        },
+        "ligands": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "component_id": {
+                "type": "string",
+                "description": "e.g. '[HEM]A:142'."
+              },
+              "chain_id": {
+                "type": "string"
+              },
+              "ligand": {
+                "type": "string"
+              },
+              "ligand_residue": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "Residue number."
+              },
+              "total_interface_area": {
+                "type": "number"
+              },
+              "interface_count": {
+                "type": "integer"
+              },
+              "interface_participations": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "interface_id": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "interface_area": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "solvation_energy": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "interface_residues": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              },
+              "crystal_contact_area": {
+                "type": "number",
+                "description": "Part of total_interface_area made only by crystal symmetry, in square angstroms."
               }
             }
           }
