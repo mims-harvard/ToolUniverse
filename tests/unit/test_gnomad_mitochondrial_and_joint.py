@@ -258,3 +258,149 @@ class TestJointCallset:
         )
         assert result["data"]["joint"] is None
         assert result["status"] == "success"
+
+
+class TestAFailedRequestIsNotAnAbsence:
+    """Only gnomAD's own "Variant not found" may read as absence."""
+
+    def _error_response(self, body=None, exception=None):
+        tool = gnomADGraphQLQueryTool(_GET_VARIANT_CONFIG)
+
+        def post(url, json=None, **kwargs):
+            if exception is not None:
+                raise exception
+            response = MagicMock()
+            response.json.return_value = body
+            response.raise_for_status.return_value = None
+            response.status_code = 200
+            response.url = "https://gnomad.broadinstitute.org/api"
+            return response
+
+        with patch.object(tool.session, "post", side_effect=post):
+            return tool.run({"variant_id": "M-3243-A-G"})
+
+    def test_gnomads_variant_not_found_is_absence(self):
+        """This one does come back as "no such mitochondrial variant"."""
+        result = self._error_response(
+            {
+                "data": {"mitochondrial_variant": None},
+                "errors": [{"message": "Variant not found"}],
+            }
+        )
+        assert result["status"] == "error"
+        assert "No mitochondrial variant 'M-3243-A-G'" in result["error"]
+
+    def test_a_server_error_stays_a_server_error(self):
+        import requests
+
+        result = self._error_response(
+            exception=requests.exceptions.HTTPError("500 Server Error")
+        )
+        assert result["status"] == "error"
+        assert "No mitochondrial variant" not in result["error"]
+
+    def test_a_timeout_stays_a_timeout(self):
+        import requests
+
+        result = self._error_response(
+            exception=requests.exceptions.Timeout("timed out")
+        )
+        assert result["status"] == "error"
+        assert "No mitochondrial variant" not in result["error"]
+
+    def test_any_other_graphql_error_is_returned_as_it_is(self):
+        result = self._error_response(
+            {"data": None, "errors": [{"message": "Internal server error"}]}
+        )
+        assert result["status"] == "error"
+        assert "Internal server error" in result["error"]
+        assert "No mitochondrial variant" not in result["error"]
+
+
+class TestTheSpellingsOfOneMitochondrialVariant:
+    """gnomAD resolves only M-pos-REF-ALT with upper-case alleles."""
+
+    @pytest.mark.parametrize(
+        "written",
+        [
+            "M-3243-A-G",
+            "m-3243-a-g",
+            "MT-3243-A-G",
+            "chrM-3243-a-g",
+            "chrMT:3243:A:G",
+            "  M-3243-A-G  ",
+            # HGVS, how an mtDNA variant is normally written
+            "m.3243A>G",
+            "M.3243a>g",
+            "chrM:m.3243A>G",
+            "NC_012920.1:m.3243A>G",
+            "chrM:g.3243A>G",
+            "MT:g.3243A>G",
+        ],
+    )
+    def test_every_spelling_reaches_the_same_gnomad_id(self, written):
+        assert mitochondrial_variant_id(written) == "M-3243-A-G"
+
+    @pytest.mark.parametrize(
+        "written",
+        [
+            # a nuclear HGVS id must not be diverted to the mtDNA query
+            "g.3243A>G",
+            "chr13:g.20189546A>G",
+            "NC_000013.11:g.20189546A>G",
+            # not a substitution: gnomAD has no id of this shape
+            "m.3243delA",
+            "chrM:m.8993_8994insT",
+            "13-20189546-AC-A",
+        ],
+    )
+    def test_what_must_not_be_treated_as_mitochondrial(self, written):
+        assert mitochondrial_variant_id(written) is None
+
+
+class TestTheDefaultDatasetHoldsTheExomes:
+    """gnomad_r3 is genomes-only; an exome-only variant read as "not found"."""
+
+    def test_the_shipped_default_is_the_joint_v4_callset(self):
+        import json
+        from pathlib import Path
+
+        configs = json.loads(
+            (
+                Path(__file__).parents[2] / "src/tooluniverse/data/gnomad_tools.json"
+            ).read_text()
+        )
+        for config in configs:
+            defaults = (config.get("fields") or {}).get("default_variables") or {}
+            if "dataset" in defaults:
+                assert defaults["dataset"] == "gnomad_r4", config["name"]
+            declared = (
+                (config.get("parameter") or {}).get("properties", {}).get("dataset")
+            )
+            if declared and "default" in declared:
+                assert declared["default"] == "gnomad_r4", config["name"]
+
+    def test_an_absent_variant_names_the_callset_and_the_build(self):
+        """BRAF V600E is in gnomad_r4 only; "Variant not found" hid which."""
+        recorder = _Recorder(None, "variant")
+
+        def post(url, json=None, **kwargs):
+            response = MagicMock()
+            response.json.return_value = {
+                "data": {"variant": None},
+                "errors": [{"message": "Variant not found"}],
+            }
+            response.raise_for_status.return_value = None
+            response.status_code = 200
+            response.url = "https://gnomad.broadinstitute.org/api"
+            return response
+
+        tool = gnomADGraphQLQueryTool(_GET_VARIANT_CONFIG)
+        with patch.object(tool.session, "post", side_effect=post):
+            result = tool.run({"variant_id": "7-140753336-A-T", "dataset": "gnomad_r3"})
+        assert result["status"] == "error"
+        assert "7-140753336-A-T" in result["error"]
+        assert "gnomad_r3" in result["error"]
+        assert "GRCh38" in result["error"]
+        assert result["dataset"] == "gnomad_r3"
+        assert recorder.queries == []
