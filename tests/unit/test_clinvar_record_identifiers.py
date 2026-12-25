@@ -39,10 +39,20 @@ def test_a_vcv_accession_is_its_variation_id(given):
     assert [e for e, _ in tool.sent] == ["/esummary.fcgi"]
 
 
-def test_an_rcv_accession_is_looked_up():
+@pytest.mark.parametrize("given", ["RCV000014992", "RCV000014992.30"])
+def test_an_rcv_accession_is_looked_up_without_its_version(given):
     tool = _tool(ClinVarGetVariantDetails, ids=["13961"])
-    result = tool.run({"variant_id": "RCV000014992"})
+    result = tool.run({"variant_id": given})
     assert result["data"]["variant_id"] == "13961"
+    # ClinVar indexes accessions without the version.
+    assert tool.sent[0][1]["term"] == "RCV000014992"
+    # An RCV is one condition; the answer is the whole variation's aggregate.
+    assert "aggregate" in result["data"]["identifier_note"]
+
+
+def test_a_variation_id_needs_no_identifier_note():
+    result = _tool(ClinVarGetVariantDetails).run({"variant_id": "VCV000013961"})
+    assert "identifier_note" not in result["data"]
 
 
 def test_an_rsid_of_several_records_names_them():
@@ -59,6 +69,7 @@ def test_an_rsid_of_several_records_names_them():
         ({"variant_id": "VCV000009325.7"}, "VCV000009325"),
         ({"variant_id": "9325"}, "9325[uid]"),
         ({"query": "BRAF V600E"}, 'BRAF[gene] AND "V600E"[Variant name]'),
+        ({"query": "braf v600e"}, 'braf[gene] AND "v600e"[Variant name]'),
         ({"query": "diabetes type 2"}, '"diabetes type 2"[dis]'),
     ],
 )
@@ -66,3 +77,12 @@ def test_the_search_term(arguments, term):
     tool = _tool(ClinVarSearchVariants, ids=["9325"])
     tool.run(arguments)
     assert tool.sent[0][1]["term"] == term
+
+
+def test_a_change_the_name_index_lacks_is_searched_as_text():
+    """ClinVar names MTHFR C677T c.665C>T; only the free text finds it."""
+    tool = _tool(ClinVarSearchVariants)
+    tool.run({"query": "MTHFR C677T"})
+    terms = [params.get("term") for _, params in tool.sent]
+    assert terms[0] == 'MTHFR[gene] AND "C677T"[Variant name]'
+    assert "MTHFR C677T[All Fields]" in terms or "MTHFR C677T" in terms[-1]

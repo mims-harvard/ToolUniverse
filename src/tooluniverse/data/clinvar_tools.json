@@ -346,6 +346,10 @@
               "type": "string",
               "description": "ClinVar review status for the germline classification"
             },
+            "identifier_note": {
+              "type": "string",
+              "description": "Present for an RCV or SCV accession: the classification is the aggregate for the whole variation, not that condition's or submission's own."
+            },
             "raw_data": {
               "type": "object",
               "description": "Unprocessed NCBI esummary record for this variant"
@@ -532,6 +536,10 @@
                   "description": "Date the classification was last evaluated"
                 }
               }
+            },
+            "identifier_note": {
+              "type": "string",
+              "description": "Present for an RCV or SCV accession: the classification is the aggregate for the whole variation, not that condition's or submission's own."
             },
             "raw_data": {
               "type": "object",

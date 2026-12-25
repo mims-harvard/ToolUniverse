@@ -225,7 +225,8 @@ _RECORD_IDENTIFIER = re.compile(r"((VCV|RCV|SCV)\d+(\.\d+)?|rs\d+)", re.IGNORECA
 # A gene symbol followed by an HGVS name or a protein change (V600E, Val600Glu).
 _GENE_AND_CHANGE = re.compile(
     r"([A-Za-z][A-Za-z0-9-]{1,14})[\s:]+"
-    r"([cpg]\.\S+|(?:[A-Z]|[A-Z][a-z]{2})\d+(?:[A-Z][a-z]{2}|[A-Z*]|del|dup|fs\S*))"
+    r"([cpg]\.\S+|(?:[A-Z]|[A-Z][a-z]{2})\d+(?:[A-Z][a-z]{2}|[A-Z*]|del|dup|fs\S*))",
+    re.IGNORECASE,
 )
 
 
@@ -413,8 +414,10 @@ class ClinVarRESTTool(BaseTool):
             return vcv.group(1), None
         if not _RECORD_IDENTIFIER.fullmatch(text):
             return text, None
+        # The index holds accessions without their version (RCV000014992.30).
+        term = text.split(".")[0]
         found = self._make_request(
-            "/esearch.fcgi", {"db": "clinvar", "term": text, "retmode": "json"}
+            "/esearch.fcgi", {"db": "clinvar", "term": term, "retmode": "json"}
         )
         if found.get("status") != "success":
             return None, found
@@ -437,9 +440,19 @@ class ClinVarRESTTool(BaseTool):
         On success: {"variant_data": {...}, "result": {...}}
         On error: {"error_result": {...}}
         """
+        requested = str(variant_id).strip()
         variant_id, error = self._variation_id(variant_id)
         if error:
             return {"error_result": error}
+        note = {}
+        if re.match(r"[RS]CV", requested, re.IGNORECASE):
+            one = "condition" if requested[0] in "Rr" else "submission"
+            note["identifier_note"] = (
+                f"{requested} covers one {one} of Variation ID {variant_id}. The "
+                "classification here is the aggregate for the whole variation and "
+                f"can differ from that of {requested}; "
+                "ClinVar_get_submitted_records lists the single submissions."
+            )
         params = {"db": "clinvar", "id": variant_id, "retmode": "json"}
         result = self._make_request("/esummary.fcgi", params)
 
@@ -480,6 +493,7 @@ class ClinVarRESTTool(BaseTool):
             "variant_data": variant_data,
             "result": result,
             "variant_id": variant_id,
+            "note": note,
         }
 
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
@@ -545,8 +559,13 @@ class ClinVarSearchVariants(ClinVarRESTTool):
         # nothing, and the free-text retry then led with MLH1 records.
         _change = _GENE_AND_CHANGE.fullmatch(str(arguments.get("query") or "").strip())
         if _change and not (arguments.get("gene") or arguments.get("variant_name")):
-            arguments = dict(arguments, gene=_change[1], variant_name=_change[2])
-            arguments.pop("query")
+            as_change = dict(arguments, gene=_change[1], variant_name=_change[2])
+            as_change.pop("query")
+            found = self.run(as_change)
+            # Legacy names are not in the variant-name index (MTHFR C677T is
+            # c.665C>T there), and "diabetes T2D" is no change: search as text.
+            if found.get("status") != "success" or found["data"].get("total_count"):
+                return found
         if not arguments.get("condition") and arguments.get("query"):
             arguments = dict(arguments, condition=arguments["query"])
         # `variant` is the intuitive name for the variant filter (the schema
@@ -1217,6 +1236,7 @@ class ClinVarGetVariantDetails(ClinVarRESTTool):
                 "variation_name", ""
             ),
             **self._parse_variant_summary(variant_data),
+            **fetch.get("note", {}),
             "raw_data": variant_data,
         }
 
@@ -1298,6 +1318,7 @@ class ClinVarGetClinicalSignificance(ClinVarRESTTool):
                 "review_status": oncogenicity.get("review_status", ""),
                 "last_evaluated": oncogenicity.get("last_evaluated", ""),
             },
+            **fetch.get("note", {}),
             "raw_data": variant_data,
         }
 
