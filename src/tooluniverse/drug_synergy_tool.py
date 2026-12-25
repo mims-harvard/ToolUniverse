@@ -12,6 +12,7 @@ No external API calls. Uses numpy/scipy for computation.
 """
 
 import math
+from importlib.util import find_spec
 from typing import Dict, Any
 from .base_tool import BaseTool
 from .extras import install_hint
@@ -24,12 +25,9 @@ try:
 except ImportError:
     HAS_NUMPY = False
 
-try:
-    from scipy.optimize import curve_fit, brentq
-
-    HAS_SCIPY = True
-except ImportError:
-    HAS_SCIPY = False
+# Imported by the calculations that need it: loading scipy.optimize takes longer than any
+# calculation here.
+HAS_SCIPY = find_spec("scipy") is not None
 
 
 @register_tool("DrugSynergyTool")
@@ -287,6 +285,12 @@ class DrugSynergyTool(BaseTool):
         Input: doses_a, doses_b (1D arrays), viability_matrix (2D).
         Output: ZIP delta synergy score.
         """
+        if not HAS_SCIPY:
+            return {
+                "status": "error",
+                "error": f"scipy is required for ZIP calculations. {install_hint('stats', 'scipy')}",
+            }
+
         doses_a = arguments.get("doses_a", [])
         doses_b = arguments.get("doses_b", [])
         viability_matrix = arguments.get("viability_matrix", [])
@@ -482,8 +486,6 @@ class DrugSynergyTool(BaseTool):
             return emax * x**hill / (ic50**hill + x**hill)
 
         def fit_hill(doses, effects):
-            if not HAS_SCIPY:
-                return None
             try:
                 valid = doses > 0
                 d, e = doses[valid], effects[valid]
@@ -518,6 +520,8 @@ class DrugSynergyTool(BaseTool):
                     return None
                 p0 = [np.median(d), 1.0, emax_init]
                 bounds = ([0, 0.1, 0], [np.inf, 10, 1])
+                from scipy.optimize import curve_fit
+
                 popt, _ = curve_fit(hill_curve, d, e, p0=p0, bounds=bounds, maxfev=5000)
                 return popt
             except Exception:
@@ -639,6 +643,8 @@ class DrugSynergyTool(BaseTool):
             def hill(x, dm, m, emax):
                 x = np.maximum(x, 1e-15)
                 return emax * x**m / (dm**m + x**m)
+
+            from scipy.optimize import curve_fit
 
             popt, _ = curve_fit(hill, d, e, p0=p0, bounds=bounds, maxfev=5000)
             return popt  # (Dm, m, Emax)
