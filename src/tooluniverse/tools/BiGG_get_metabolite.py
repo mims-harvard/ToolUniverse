@@ -25,7 +25,7 @@ def BiGG_get_metabolite(
     operation : str
         Operation type
     metabolite_id : str
-        Required: BiGG metabolite ID (e.g., 'g3p_c' with compartment, or 'g3p' without)
+        Required: BiGG metabolite ID: 'g3p' in the universal database, 'g3p_c' (with ...
     model_id : str
         Model ID or 'universal' for universal metabolite database
     stream_callback : Callable, optional
