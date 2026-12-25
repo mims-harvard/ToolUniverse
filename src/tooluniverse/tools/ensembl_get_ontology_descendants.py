@@ -1,7 +1,7 @@
 """
 ensembl_get_ontology_descendants
 
-WARNING (checked 2026-09-21): Ensembl's REST server currently answers this endpoint with the term...
+Get all descendants (more specific terms) of an ontology term from Ensembl: GO, SO, HPO and the o...
 """
 
 from typing import Any, Optional, Callable
@@ -17,12 +17,12 @@ def ensembl_get_ontology_descendants(
     validate: bool = True,
 ) -> list[Any] | dict[str, Any]:
     """
-    WARNING (checked 2026-09-21): Ensembl's REST server currently answers this endpoint with the term...
+    Get all descendants (more specific terms) of an ontology term from Ensembl: GO, SO, HPO and the o...
 
     Parameters
     ----------
     id : str
-        GO term ID (e.g., 'GO:0005737' for cytoplasm)
+        Ontology term ID (e.g., 'GO:0006915', 'HP:0001250', 'SO:0001583')
     closest_term : bool
         Return only immediate children
     stream_callback : Callable, optional

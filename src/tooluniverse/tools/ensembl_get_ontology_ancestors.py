@@ -1,7 +1,7 @@
 """
 ensembl_get_ontology_ancestors
 
-WARNING (checked 2026-09-21): Ensembl's REST server currently answers this endpoint with the term...
+Get all ancestors (broader terms, through is_a) of an ontology term from Ensembl: GO, SO, HPO and...
 """
 
 from typing import Any, Optional, Callable
@@ -16,12 +16,12 @@ def ensembl_get_ontology_ancestors(
     validate: bool = True,
 ) -> list[Any] | dict[str, Any]:
     """
-    WARNING (checked 2026-09-21): Ensembl's REST server currently answers this endpoint with the term...
+    Get all ancestors (broader terms, through is_a) of an ontology term from Ensembl: GO, SO, HPO and...
 
     Parameters
     ----------
     id : str
-        GO term ID (e.g., 'GO:0005737' for cytoplasm)
+        Ontology term ID (e.g., 'GO:0006915', 'HP:0001250', 'SO:0001583')
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
