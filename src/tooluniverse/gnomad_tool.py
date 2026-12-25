@@ -25,7 +25,7 @@ from .tool_registry import register_tool
 #    defaulted to `gnomad_r4`, so sibling calls on the same variant disagreed by
 #    design. They all default to `gnomad_r4` now -- r3 is genomes-only, so an
 #    exome-only variant such as BRAF V600E (7-140753336-A-T, ac=2/an=1460618 in
-#    the v4 exomes and in no other dataset) was reported as "Variant not found"
+#    the v4 exomes, absent from r3) was reported as "Variant not found"
 #    under the old default. The dataset is still echoed in every answer, because
 #    a caller may select any of them.
 # 2. gnomAD v3 is a genomes-only callset -- it has no exome component at all --
@@ -222,6 +222,11 @@ def build_mitochondrial_record(variant: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
+# chr7:g.140753336A>T. Its position is in the dataset's own assembly.
+_GENOMIC_HGVS = re.compile(
+    r"(?:chr)?([0-9]{1,2}|X|Y|M|MT):g\.(\d+)([ACGT])>([ACGT])", re.IGNORECASE
+)
+
 # Where to send a caller for the callset the selected dataset does not carry.
 _CALLSET_ALTERNATIVES = {
     "exome": "dataset='gnomad_r4' (GRCh38) or dataset='gnomad_r2_1' (GRCh37)",
@@ -380,6 +385,22 @@ class gnomADGraphQLTool(BaseTool):
         )
         self.timeout = 30
 
+    @staticmethod
+    def _in_gnomad_terms(query: str, variables: Dict[str, Any]) -> tuple:
+        """Ask for a variant the way it was given: by rsID or by HGVS position.
+
+        gnomAD takes an rsID, but as another argument of the same field, and
+        reads chrom, position and alleles with any separator except HGVS's.
+        """
+        variant = str(variables.get("variantId") or "").strip()
+        if re.fullmatch(r"rs\d+", variant, re.IGNORECASE):
+            query = query.replace("variantId: $variantId", "rsid: $variantId")
+            return query, {**variables, "variantId": variant.lower()}
+        hgvs = _GENOMIC_HGVS.fullmatch(variant)
+        if hgvs:
+            return query, {**variables, "variantId": "-".join(hgvs.groups())}
+        return query, variables
+
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute this tool's GraphQL query with the given variables."""
         return self.execute(self.query_schema, arguments)
@@ -436,6 +457,7 @@ class gnomADGraphQLTool(BaseTool):
         null_data_is_absence: bool = False,
     ) -> Dict[str, Any]:
         """POST one GraphQL query and normalise gnomAD's answer."""
+        query, variables = self._in_gnomad_terms(query, variables)
         try:
             response = self.session.post(
                 self.endpoint_url,
@@ -452,6 +474,18 @@ class gnomADGraphQLTool(BaseTool):
                 first = errors[0] if isinstance(errors, list) and errors else None
                 msg = first.get("message") if isinstance(first, dict) else None
                 msg = msg or "gnomAD GraphQL query returned errors"
+                if msg.startswith("Multiple variants found"):
+                    msg = (
+                        f"{variables.get('variantId')} names more than one variant in "
+                        "gnomAD, one per alternate allele. List them with "
+                        "gnomad_search_variants and pass one variant_id."
+                    )
+                elif msg == "Invalid variant ID":
+                    msg = (
+                        f"'{variables.get('variantId')}' is not a variant gnomAD can "
+                        "read. Use chromosome-position-ref-alt (7-140753336-A-T), "
+                        "chr7:g.140753336A>T or an rsID."
+                    )
                 return {
                     "status": "error",
                     "error": msg,
@@ -564,7 +598,7 @@ class gnomADGraphQLQueryTool(gnomADGraphQLTool):
         gnomAD answers a bare "Variant not found", which reads as "not in
         gnomAD" even when only the selected callset lacks it: BRAF V600E
         (7-140753336-A-T) is in gnomad_r4 with ac=2/an=1,460,618 in the exomes
-        and in no other dataset, and a GRCh37 id is never in a GRCh38 callset.
+        and not in gnomad_r3, and a GRCh37 id is never in a GRCh38 callset.
         For clinical interpretation that difference is the whole answer.
         """
         if result.get("status") == "success":
@@ -584,6 +618,11 @@ class gnomADGraphQLQueryTool(gnomADGraphQLTool):
             f"called in, and only under coordinates of that build: if the "
             f"identifier is on the other build, try dataset={other}."
         )
+        if re.fullmatch(r"\s*rs\d+\s*", str(variant_id), re.IGNORECASE):
+            result["error"] += (
+                " gnomAD does not look up mitochondrial variants by rsID: pass "
+                "those by position (M-3243-A-G or m.3243A>G)."
+            )
         result["dataset"] = dataset
         result["reference_genome"] = assembly
         return result

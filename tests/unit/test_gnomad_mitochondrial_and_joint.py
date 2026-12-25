@@ -381,7 +381,7 @@ class TestTheDefaultDatasetHoldsTheExomes:
                 assert declared["default"] == "gnomad_r4", config["name"]
 
     def test_an_absent_variant_names_the_callset_and_the_build(self):
-        """BRAF V600E is in gnomad_r4 only; "Variant not found" hid which."""
+        """BRAF V600E is in gnomad_r4 and not in r3; "Variant not found" hid which."""
         recorder = _Recorder(None, "variant")
 
         def post(url, json=None, **kwargs):
@@ -404,3 +404,27 @@ class TestTheDefaultDatasetHoldsTheExomes:
         assert "GRCh38" in result["error"]
         assert result["dataset"] == "gnomad_r3"
         assert recorder.queries == []
+
+
+def test_with_hgvs_and_rsid_input_the_mitochondrial_query_still_answers():
+    """chrM:g.3243A>G must not be rewritten for the nuclear query."""
+    recorder = _Recorder(_MITO_PAYLOAD, "mitochondrial_variant")
+    result = _run(
+        gnomADGraphQLQueryTool,
+        _GET_VARIANT_CONFIG,
+        {"variant_id": "chrM:g.3243A>G"},
+        recorder,
+    )
+    assert result["status"] == "success"
+    assert "mitochondrial_variant(" in recorder.queries[0]
+
+
+def test_an_unknown_rsid_may_be_a_mitochondrial_variant():
+    """gnomAD holds rs199474657 (m.3243A>G) but finds it by position only."""
+    response = MagicMock(status_code=200)
+    response.json.return_value = {"errors": [{"message": "Variant not found"}]}
+    tool = gnomADGraphQLQueryTool(_GET_VARIANT_CONFIG)
+    with patch.object(tool.session, "post", return_value=response):
+        result = tool.run({"variant_id": "rs199474657"})
+    assert result["status"] == "error"
+    assert "M-3243-A-G" in result["error"]
