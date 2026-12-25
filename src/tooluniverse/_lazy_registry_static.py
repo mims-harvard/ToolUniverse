@@ -490,6 +490,7 @@ STATIC_LAZY_REGISTRY = {
     "MGnifyExpandedTool": "mgnify_expanded_tool",
     "MGnifyStudiesTool": "mgnify_tool",
     "MHCMotifAtlasTool": "mhcmotifatlas_tool",
+    "MIBiGRepositoryTool": "mibig_tool",
     "MODOMICSTool": "modomics_tool",
     "MPDRESTTool": "mpd_tool",
     "MSigDBTool": "msigdb_tool",

@@ -1,13 +1,26 @@
 [
   {
     "name": "MIBiG_list_clusters",
-    "description": "List biosynthetic gene clusters (BGCs) from the MIBiG repository. MIBiG (Minimum Information about a Biosynthetic Gene Cluster) is the standard repository for experimentally characterized BGCs producing natural products like antibiotics, antifungals, and anticancer compounds. Returns all BGC entries with accession, products, biosynthetic class (PKS, NRPS, Terpene, etc.), organism, quality, and completeness. Contains 3,013 BGC entries from bacteria, fungi, and plants. Use search_term to filter results client-side by product name or organism.",
+    "description": "List biosynthetic gene clusters (BGCs) from the MIBiG repository, the standard collection of experimentally characterized clusters producing natural products such as antibiotics, antifungals and anticancer compounds. Each entry has its accession, products, biosynthetic classes (PKS, NRPS, Terpene...), source organism, quality and completeness. `search_term` matches literal text in the accession, product names, classes and organism, e.g. 'erythromycin', 'Streptomyces' or 'NRPS'. MIBiG serves its whole catalogue (3,234 clusters) in one response, so the filter and the page are applied here: metadata.total_results is the number of matches and metadata.total_in_repository the size of the catalogue.",
     "parameter": {
       "type": "object",
       "properties": {
         "search_term": {
           "type": "string",
-          "description": "Optional text to filter results by product name or organism. The API returns all entries; filtering is applied client-side. Examples: 'erythromycin', 'vancomycin', 'Streptomyces', 'PKS'. Leave empty to get all 3,013 BGC entries."
+          "description": "Optional text matched against accession, product names, biosynthetic classes and organism. Examples: 'erythromycin', 'vancomycin', 'Streptomyces', 'PKS'. Omit to list the whole repository."
+        },
+        "limit": {
+          "type": "integer",
+          "default": 50,
+          "minimum": 1,
+          "maximum": 1000,
+          "description": "Maximum clusters per page (default 50)."
+        },
+        "offset": {
+          "type": "integer",
+          "default": 0,
+          "minimum": 0,
+          "description": "Zero-based cluster offset; continue with metadata.next_offset while metadata.has_more is true."
         }
       },
       "required": []
@@ -15,11 +28,17 @@
     "fields": {
       "endpoint": "https://mibig.secondarymetabolites.org/api/v1/repository"
     },
-    "type": "BaseRESTTool",
+    "type": "MIBiGRepositoryTool",
     "test_examples": [
-      {},
       {
-        "search_term": "vancomycin"
+        "search_term": "erythromycin"
+      },
+      {
+        "search_term": "Streptomyces",
+        "limit": 5
+      },
+      {
+        "limit": 3
       }
     ],
     "return_schema": {
