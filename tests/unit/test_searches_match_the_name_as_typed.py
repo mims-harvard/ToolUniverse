@@ -39,7 +39,9 @@ def _allen(monkeypatch, payload=None):
     def fake_get(url, params=None, timeout=None):
         seen["criteria"] = (params or {}).get("criteria")
         return _Response(
-            payload if payload is not None else {"success": True, "msg": [], "total_rows": 0}
+            payload
+            if payload is not None
+            else {"success": True, "msg": [], "total_rows": 0}
         )
 
     monkeypatch.setattr(allen_brain_tool.requests, "get", fake_get)
@@ -144,14 +146,16 @@ def test_an_unresolvable_species_is_an_error_not_an_empty_result(monkeypatch):
 # --- CoV-Spectrum / LAPIS location filters --------------------------------
 
 
-@pytest.fixture(autouse=True)
+@pytest.fixture
 def _clear_lapis_cache():
-    cov_spectrum_tool.CoVSpectrumTool._FIELD_VALUES.clear()
+    cache = getattr(cov_spectrum_tool.CoVSpectrumTool, "_FIELD_VALUES", {})
+    cache.clear()
     yield
-    cov_spectrum_tool.CoVSpectrumTool._FIELD_VALUES.clear()
+    cache.clear()
 
 
 def _lapis(monkeypatch, values=("Switzerland", "Zürich")):
+    getattr(cov_spectrum_tool.CoVSpectrumTool, "_FIELD_VALUES", {}).clear()
     seen = {}
 
     def fake_get(url, params=None, headers=None, timeout=None):
