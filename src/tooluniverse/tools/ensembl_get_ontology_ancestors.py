@@ -1,7 +1,7 @@
 """
 ensembl_get_ontology_ancestors
 
-Get all ancestors (broader terms, through is_a) of an ontology term from Ensembl: GO, SO, HPO and...
+Get ancestors (broader terms, through is_a) of an ontology term from Ensembl's copy of GO, SO, HP...
 """
 
 from typing import Any, Optional, Callable
@@ -16,7 +16,7 @@ def ensembl_get_ontology_ancestors(
     validate: bool = True,
 ) -> list[Any] | dict[str, Any]:
     """
-    Get all ancestors (broader terms, through is_a) of an ontology term from Ensembl: GO, SO, HPO and...
+    Get ancestors (broader terms, through is_a) of an ontology term from Ensembl's copy of GO, SO, HP...
 
     Parameters
     ----------

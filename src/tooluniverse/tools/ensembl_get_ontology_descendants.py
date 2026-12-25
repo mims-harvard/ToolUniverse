@@ -1,7 +1,7 @@
 """
 ensembl_get_ontology_descendants
 
-Get all descendants (more specific terms) of an ontology term from Ensembl: GO, SO, HPO and the o...
+Get descendants (more specific terms) of an ontology term from Ensembl's copy of GO, SO, HPO and ...
 """
 
 from typing import Any, Optional, Callable
@@ -17,7 +17,7 @@ def ensembl_get_ontology_descendants(
     validate: bool = True,
 ) -> list[Any] | dict[str, Any]:
     """
-    Get all descendants (more specific terms) of an ontology term from Ensembl: GO, SO, HPO and the o...
+    Get descendants (more specific terms) of an ontology term from Ensembl's copy of GO, SO, HPO and ...
 
     Parameters
     ----------
