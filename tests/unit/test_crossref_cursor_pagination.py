@@ -97,3 +97,27 @@ def test_offset_and_cursor_together_are_rejected(mock_request):
 
     assert result["status"] == "error"
     mock_request.assert_not_called()
+
+
+@pytest.mark.parametrize("extra", [{}, {"cursor": "opaque"}, {"offset": 4}])
+@patch("tooluniverse.base_rest_tool.request_with_retry")
+def test_work_search_asks_for_the_best_match_first(mock_request, extra):
+    """A cursor without a sort makes Crossref answer in index order."""
+    mock_request.return_value = _response([{"DOI": "a"}], 10)
+    CrossrefRESTTool(_config("Crossref_search_works")).run(
+        {"query": "semaglutide obesity", "limit": 1, **extra}
+    )
+
+    params = mock_request.call_args.kwargs["params"]
+    assert (params.get("sort"), params.get("order")) == ("relevance", "desc")
+
+
+@patch("tooluniverse.base_rest_tool.request_with_retry")
+def test_a_sort_the_caller_chose_is_kept(mock_request):
+    mock_request.return_value = _response([{"DOI": "a"}], 10)
+    CrossrefRESTTool(_config("Crossref_search_works")).run(
+        {"query": "semaglutide", "sort": "published", "order": "asc"}
+    )
+
+    params = mock_request.call_args.kwargs["params"]
+    assert (params["sort"], params["order"]) == ("published", "asc")

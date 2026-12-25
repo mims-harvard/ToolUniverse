@@ -119,6 +119,14 @@ class CrossrefRESTTool(BaseRESTTool):
             }
         arguments["limit"] = limit
         arguments["cursor"] = None if offset is not None else cursor
+        # With a cursor and no sort, /works answers in index order: the first hit
+        # for a paper's exact title was an unrelated 1999 article, scored 5.5
+        # against 55.6 for the real match.
+        if self.tool_config["name"] == "Crossref_search_works" and arguments.get(
+            "query"
+        ):
+            arguments.setdefault("sort", "relevance")
+            arguments.setdefault("order", "desc")
         result = super().run(arguments)
         if result.get("status") != "success":
             return result
