@@ -9,7 +9,7 @@ from ._shared_client import get_shared_client
 
 
 def EMA_get_medicine_details(
-    operation: str,
+    operation: Optional[str] = "get_details",
     ema_product_number: Optional[str] = None,
     medicine_name: Optional[str] = None,
     *,
