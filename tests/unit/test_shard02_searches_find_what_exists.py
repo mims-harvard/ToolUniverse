@@ -39,8 +39,9 @@ def biothings():
     """An API without a default search field, like DDInter."""
     asked = []
     matching = {
-        '*:"warfarin"': 864,
-        '*:"MONDO:0010329"': 15,
+        '_id:"warfarin"^100 OR *:"warfarin"': 864,
+        # "*" alone gives the 15 records that mention the id, not the record.
+        '_id:"MONDO:0010329"^100 OR *:"MONDO:0010329"': 16,
         '*:"SCN1A" AND *:"autism"': 10,
         "drug_a.name:warfarin": 523,
     }
@@ -62,7 +63,7 @@ def biothings():
 
 @pytest.mark.parametrize(
     "q,total",
-    [("warfarin", 864), ("MONDO:0010329", 15), ("SCN1A autism", 10)],
+    [("warfarin", 864), ("MONDO:0010329", 16), ("SCN1A autism", 10)],
 )
 def test_a_plain_term_is_searched_in_every_field(biothings, q, total):
     query, _ = biothings

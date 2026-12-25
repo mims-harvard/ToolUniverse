@@ -53,6 +53,7 @@ def all_field_queries(q: str) -> List[str]:
 
     Most hosted APIs define no default search field, so a bare "warfarin"
     matches nothing there while "*:warfarin" matches 864 DDInter records.
+    A single word is also tried as a record id, whose record then comes first.
     """
     text = q.strip()
     if text.startswith('"') and text.endswith('"') and len(text) > 2:
@@ -61,6 +62,9 @@ def all_field_queries(q: str) -> List[str]:
         return [f"*:({text})"]
     words = text.split()
     queries = [f"*:{_phrase(text)}"]
+    if len(words) == 1:
+        # "*" leaves out _id, so a record's own id found only others naming it.
+        queries = [f"_id:{_phrase(text)}^100 OR {queries[0]}"]
     if len(words) > 1:
         # The words may sit in different fields of one record.
         queries.append(" AND ".join(f"*:{_phrase(w)}" for w in words))
