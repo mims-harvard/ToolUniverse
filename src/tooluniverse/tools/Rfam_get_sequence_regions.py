@@ -1,7 +1,7 @@
 """
 Rfam_get_sequence_regions
 
-Get list of all genomic regions containing RNA family members. Returns tab-delimited data with se...
+Get the genomic regions that contain members of an RNA family: sequence accession, start, end, bi...
 """
 
 from typing import Any, Optional, Callable
@@ -12,13 +12,15 @@ def Rfam_get_sequence_regions(
     family_id: str,
     operation: Optional[str] = "get_sequence_regions",
     format: Optional[str] = "text",
+    page: Optional[int] = None,
+    page_size: Optional[int] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Get list of all genomic regions containing RNA family members. Returns tab-delimited data with se...
+    Get the genomic regions that contain members of an RNA family: sequence accession, start, end, bi...
 
     Parameters
     ----------
@@ -28,6 +30,10 @@ def Rfam_get_sequence_regions(
         Required: Rfam accession or family name
     format : str
         Output format
+    page : int
+        Page number, from 1. When page or page_size is given, records are returned pa...
+    page_size : int
+        Regions per page (default 100, at most 200).
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -48,6 +54,8 @@ def Rfam_get_sequence_regions(
             "operation": operation,
             "family_id": family_id,
             "format": format,
+            "page": page,
+            "page_size": page_size,
         }.items()
         if v is not None
     }

@@ -5,6 +5,7 @@ This module provides a base class for NCBI E-utilities API tools with
 built-in rate limiting and retry logic to handle 429 errors.
 """
 
+import re
 import time
 import requests
 from typing import Dict, Any, Optional
@@ -19,6 +20,28 @@ def _as_list(value: Any) -> list:
     if isinstance(value, (list, tuple)):
         return [v for v in value if v]
     return []
+
+
+def pmid_argument(value: Any) -> str:
+    """Return ``value`` as comma-separated PMIDs, or raise ValueError saying what to do.
+
+    The services do not refuse other identifiers. NCBI strips letters and
+    punctuation, so 'PMC5648049' and '10.1056/NEJMoa1607141' fetched PMIDs
+    5648049, 10 and 1607141; iCite answers with PMIDs 1, 2, 3...
+    """
+    text = re.sub(r"https?://pubmed\.ncbi\.nlm\.nih\.gov/", " ", str(value), flags=re.I)
+    text = re.sub(r"\bPMIDs?\s*:?", " ", text, flags=re.I)
+    pmids = [part.rstrip("/") for part in re.split(r"[\s,;]+", text) if part]
+    if not pmids:
+        raise ValueError("Give at least one PMID, for example 27633186.")
+    for pmid in pmids:
+        if not re.fullmatch(r"\d{1,8}", pmid):
+            raise ValueError(
+                f"'{pmid}' is not a PMID, which is a number such as 27633186. "
+                f"PubMed_search_articles with query '{pmid}' finds the PMID for a "
+                "DOI, a PMC ID or a title."
+            )
+    return ",".join(pmids)
 
 
 def esearch_query_disclosure(
@@ -140,6 +163,15 @@ def esearch_query_disclosure(
     # Top-level, unmissable statement of the mismatch for any caller that reads
     # metadata but not the individual warning keys.
     notes = []
+    if str(esearch_result.get("count")) == "0":
+        # Nothing came back, so there is no broader answer to warn about.
+        missing = [*not_found, *terms_dropped]
+        if missing and not fields_dropped:
+            metadata["query_not_executed_as_submitted"] = True
+            metadata["warning"] = (
+                f"{source} has no match for {missing}, and the search found nothing."
+            )
+            return metadata
     if not_found:
         notes.append(
             f"{source} could not match the quoted phrase(s) {not_found}; they "
