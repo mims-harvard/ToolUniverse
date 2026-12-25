@@ -15,6 +15,7 @@ Reference: van Iersel et al., BMC Bioinformatics 2010, 11:5
 import requests
 from typing import Dict, Any, Optional, List
 from .base_tool import BaseTool
+from .identifier_spelling import without_ensembl_version
 from .tool_registry import register_tool
 
 
@@ -186,7 +187,7 @@ class BridgeDbTool(BaseTool):
 
     def _get_xrefs(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Get cross-references for an identifier."""
-        identifier = arguments.get("identifier")
+        identifier = without_ensembl_version(arguments.get("identifier"))
         source = arguments.get("source")
         organism = arguments.get("organism", "Human")
         target_source = arguments.get("target_source")
@@ -289,7 +290,7 @@ class BridgeDbTool(BaseTool):
 
     def _get_attributes(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Get attributes/properties for an identifier."""
-        identifier = arguments.get("identifier")
+        identifier = without_ensembl_version(arguments.get("identifier"))
         source = arguments.get("source")
         organism = arguments.get("organism", "Human")
 

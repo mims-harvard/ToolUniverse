@@ -2,7 +2,7 @@
   {
     "type": "gnomADGetGeneConstraints",
     "name": "gnomad_get_gene_constraints",
-    "description": "Get gene constraint metrics from gnomAD for a gene symbol (GRCh38). Returns constraint fields under `exac_constraint` and `gnomad_constraint` (e.g., pLI, oe_lof/oe_mis/oe_syn, exp/obs counts). Mitochondrially-encoded genes (MT-*) are scored under `mitochondrial_constraint` instead -- their `gnomad_constraint` and `exac_constraint` are always null, which does not mean unconstrained. Note: does NOT include LOEUF, missense Z-score, or synonymous Z-score -- for the full constraint panel (pLI + LOEUF + mis_z + syn_z), use gnomad_get_constraint instead.",
+    "description": "Get gene constraint metrics from gnomAD for a gene symbol (GRCh38). Returns constraint fields under `exac_constraint` and `gnomad_constraint` (pLI; oe_lof/oe_mis/oe_syn with the lower and upper bound of their 90% confidence interval, where oe_lof_upper is LOEUF; the Z-scores lof_z, mis_z and syn_z; exp/obs counts; flags). Mitochondrially-encoded genes (MT-*) are scored under `mitochondrial_constraint` instead -- their `gnomad_constraint` and `exac_constraint` are always null, which does not mean unconstrained. gnomad_get_constraint gives the same main metrics as a flat summary and also takes an Ensembl gene ID or an older dataset.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -27,7 +27,7 @@
     "fields": {
       "endpoint": "https://gnomad.broadinstitute.org/api",
       "return_format": "JSON",
-      "query_schema": "query GeneConstraints($geneSymbol: String!, $referenceGenome: ReferenceGenomeId!) { gene(gene_symbol: $geneSymbol, reference_genome: $referenceGenome) { symbol gene_id exac_constraint { exp_lof obs_lof pLI exp_mis obs_mis exp_syn obs_syn } gnomad_constraint { exp_lof obs_lof oe_lof pLI exp_mis obs_mis oe_mis exp_syn obs_syn oe_syn } mitochondrial_constraint { __typename ... on ProteinMitochondrialGeneConstraint { exp_lof obs_lof oe_lof oe_lof_upper } ... on RNAMitochondrialGeneConstraint { observed expected oe oe_upper } } } }"
+      "query_schema": "query GeneConstraints($geneSymbol: String!, $referenceGenome: ReferenceGenomeId!) { gene(gene_symbol: $geneSymbol, reference_genome: $referenceGenome) { symbol gene_id exac_constraint { exp_lof obs_lof pLI exp_mis obs_mis exp_syn obs_syn } gnomad_constraint { exp_lof obs_lof oe_lof oe_lof_lower oe_lof_upper lof_z pLI exp_mis obs_mis oe_mis oe_mis_lower oe_mis_upper mis_z exp_syn obs_syn oe_syn oe_syn_lower oe_syn_upper syn_z flags } mitochondrial_constraint { __typename ... on ProteinMitochondrialGeneConstraint { exp_lof obs_lof oe_lof oe_lof_upper } ... on RNAMitochondrialGeneConstraint { observed expected oe oe_upper } } } }"
     },
     "return_schema": {
       "oneOf": [
@@ -93,6 +93,79 @@
                     },
                     "oe_syn": {
                       "type": "number"
+                    },
+                    "oe_lof_lower": {
+                      "type": [
+                        "number",
+                        "null"
+                      ],
+                      "description": "Lower bound of the 90% confidence interval of oe_lof."
+                    },
+                    "oe_lof_upper": {
+                      "type": [
+                        "number",
+                        "null"
+                      ],
+                      "description": "Upper bound of the 90% confidence interval of oe_lof: this is LOEUF; lower = more constrained."
+                    },
+                    "lof_z": {
+                      "type": [
+                        "number",
+                        "null"
+                      ],
+                      "description": "Loss-of-function Z-score."
+                    },
+                    "oe_mis_lower": {
+                      "type": [
+                        "number",
+                        "null"
+                      ],
+                      "description": "Lower bound of the 90% confidence interval of oe_mis."
+                    },
+                    "oe_mis_upper": {
+                      "type": [
+                        "number",
+                        "null"
+                      ],
+                      "description": "Upper bound of the 90% confidence interval of oe_mis."
+                    },
+                    "mis_z": {
+                      "type": [
+                        "number",
+                        "null"
+                      ],
+                      "description": "Missense Z-score; higher = more constrained."
+                    },
+                    "oe_syn_lower": {
+                      "type": [
+                        "number",
+                        "null"
+                      ],
+                      "description": "Lower bound of the 90% confidence interval of oe_syn."
+                    },
+                    "oe_syn_upper": {
+                      "type": [
+                        "number",
+                        "null"
+                      ],
+                      "description": "Upper bound of the 90% confidence interval of oe_syn."
+                    },
+                    "syn_z": {
+                      "type": [
+                        "number",
+                        "null"
+                      ],
+                      "description": "Synonymous Z-score; should be near 0."
+                    },
+                    "flags": {
+                      "type": [
+                        "array",
+                        "null"
+                      ],
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Reasons gnomAD gives to distrust the constraint of this gene; empty when there are none."
                     }
                   }
                 },
@@ -561,7 +634,7 @@
       "properties": {
         "variant_id": {
           "type": "string",
-          "description": "Variant ID (e.g., '19-44908822-C-T')."
+          "description": "Variant ID (e.g., '19-44908822-C-T'), genomic HGVS ('chr19:g.44908822C>T') or rsID ('rs7412')."
         },
         "dataset": {
           "type": "string",
@@ -821,7 +894,7 @@
       "properties": {
         "variant_id": {
           "type": "string",
-          "description": "Variant ID (format 'chrom-pos-ref-alt', e.g., '1-55051215-G-GA')."
+          "description": "Variant ID (format 'chrom-pos-ref-alt', e.g., '1-55051215-G-GA'), genomic HGVS or rsID."
         },
         "dataset": {
           "type": "string",
