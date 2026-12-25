@@ -15,9 +15,16 @@ from urllib.parse import parse_qs, urlparse
 import requests
 
 from .base_tool import BaseTool
-from .mcp_client_tool import BaseMCPClient
 from .extras import install_hint
 from .tool_registry import register_tool
+
+
+def BaseMCPClient(*args, **kwargs):
+    """The MCP client, imported when used: only the Parallel backend needs the SDK."""
+    from .mcp_client_tool import BaseMCPClient as client_class
+
+    return client_class(*args, **kwargs)
+
 
 PARALLEL_SEARCH_MCP_URL = "https://search.parallel.ai/mcp"
 PARALLEL_PROVIDER_NOTICE = (
