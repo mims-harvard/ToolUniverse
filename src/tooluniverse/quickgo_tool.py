@@ -237,6 +237,8 @@ class QuickGOTool(BaseTool):
         limit = min(max(1, int(arguments.get("limit") or 25)), 100)
         params = {
             "goId": go_id,
+            # Without this QuickGO leaves goName null in every row.
+            "includeFields": "goName",
             "limit": limit,
             "page": page,
         }
