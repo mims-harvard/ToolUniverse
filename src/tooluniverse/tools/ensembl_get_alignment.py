@@ -1,7 +1,7 @@
 """
 ensembl_get_alignment
 
-Get genomic alignments between species for a genomic region. Returns multiple alignments showing ...
+Get the multiple genome alignment of a genomic region: the aligned sequence of each species in th...
 """
 
 from typing import Any, Optional, Callable
@@ -21,22 +21,22 @@ def ensembl_get_alignment(
     validate: bool = True,
 ) -> list[Any] | dict[str, Any]:
     """
-    Get genomic alignments between species for a genomic region. Returns multiple alignments showing ...
+    Get the multiple genome alignment of a genomic region: the aligned sequence of each species in th...
 
     Parameters
     ----------
     species : str
         Source species (e.g., 'human', 'homo_sapiens')
     region : str
-        Genomic region in format 'chromosome:start-end' (e.g., '2:106000000-106100000')
+        Genomic region in format 'chromosome:start-end' (e.g., '2:106040000-106041000...
     species_set_group : str
-        Predefined species group for multiple alignment. Options: 'mammals', 'primate...
+        Species group of the alignment: 'mammals', 'primates', 'fish', 'sauropsids' f...
     method : str
-        Alignment method: EPO (high quality multiple), EPO_EXTENDED (extended coverag...
+        Alignment method: EPO (whole-genome multiple alignment with inferred ancestor...
     compact : bool
         Compact output format
     display_species_set : str
-        Comma-separated list to filter which species to display in results (optional,...
+        Species to show (optional, comma-separated, e.g., 'homo_sapiens,mus_musculus')
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False

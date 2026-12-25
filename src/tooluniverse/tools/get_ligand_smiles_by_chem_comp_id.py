@@ -1,7 +1,7 @@
 """
 get_ligand_smiles_by_chem_comp_id
 
-Retrieve the SMILES chemical structure string for a given chemical component (ligand) ID.
+Retrieve the structure of a chemical component (ligand) by its ID: SMILES (without stereochemistr...
 """
 
 from typing import Any, Optional, Callable
@@ -16,7 +16,7 @@ def get_ligand_smiles_by_chem_comp_id(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Retrieve the SMILES chemical structure string for a given chemical component (ligand) ID.
+    Retrieve the structure of a chemical component (ligand) by its ID: SMILES (without stereochemistr...
 
     Parameters
     ----------

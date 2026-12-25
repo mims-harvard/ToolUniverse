@@ -27,6 +27,7 @@ p-values." Genet Epidemiol 33, 79-86 (2009).
 """
 
 import math
+from collections import Counter
 from typing import Any, Dict, Optional
 
 import numpy as np
@@ -51,13 +52,21 @@ class FinemapABFTool(BaseTool):
             return parsed
         beta, se = parsed
 
-        sd_prior = float(args.get("sd_prior") or 0.15)
-        coverage = float(args.get("coverage") or 0.95)
+        try:
+            sd_prior, coverage = (
+                default if args.get(k) is None else float(args[k])
+                for k, default in (("sd_prior", 0.15), ("coverage", 0.95))
+            )
+        except (TypeError, ValueError):
+            return self._err("sd_prior and coverage must be numbers.")
+        if not (sd_prior > 0 and math.isfinite(sd_prior)):
+            return self._err("sd_prior must be positive.")
         if not 0 < coverage <= 1:
             return self._err("coverage must be in (0, 1].")
 
         labf = self._log_abf(beta, se, sd_prior)
-        pip = np.exp(labf - self._logsumexp(labf))  # normalize -> posterior incl. prob.
+        pip = np.exp(labf - np.max(labf))
+        pip /= pip.sum()  # normalize -> posterior inclusion probability
 
         n = len(beta)
         snps = args.get("snp")
@@ -66,6 +75,13 @@ class FinemapABFTool(BaseTool):
             if isinstance(snps, (list, tuple)) and len(snps) == n
             else [str(i) for i in range(n)]
         )
+
+        repeated = sorted(s for s, c in Counter(labels).items() if c > 1)
+        if repeated:
+            return self._err(
+                f"snp contains repeated identifiers ({', '.join(repeated[:5])}); each "
+                "PIP is reported under its identifier, so they must be unique."
+            )
 
         order = np.argsort(pip)[::-1]  # highest PIP first
         cset, cum = [], 0.0
@@ -107,12 +123,8 @@ class FinemapABFTool(BaseTool):
         w = sd_prior**2
         r = w / (w + v)
         z2 = (beta / se) ** 2
-        return 0.5 * np.log(1.0 - r) + 0.5 * r * z2
-
-    @staticmethod
-    def _logsumexp(a: np.ndarray) -> float:
-        m = float(np.max(a))
-        return m + math.log(float(np.sum(np.exp(a - m))))
+        # log(1 - r), written so that it survives se much smaller than sd_prior.
+        return 0.5 * np.log(v / (w + v)) + 0.5 * r * z2
 
     def _validate(self, args: Dict[str, Any]):
         beta_in, se_in = args.get("beta"), args.get("se")
@@ -129,6 +141,10 @@ class FinemapABFTool(BaseTool):
             return self._err("beta and se must have the same length.")
         if len(beta) < 2:
             return self._err("At least 2 SNPs are required to fine-map.")
+        if not (np.all(np.isfinite(beta)) and np.all(np.isfinite(se))):
+            return self._err(
+                "beta or se contains a missing or infinite value; drop that SNP."
+            )
         if np.any(se <= 0):
             return self._err("Standard errors (se) must be positive.")
         return beta, se

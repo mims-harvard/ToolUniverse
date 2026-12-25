@@ -221,7 +221,11 @@ class TCDBTool(BaseTool):
             }
             pdb_ids = pdb_mapping.get(tc, [])
             if pdb_ids:
-                entry["pdb_structures"] = pdb_ids[:20]
+                # TCDB lists every solved structure of the family; the whole
+                # list is short enough to return, and the count said nothing
+                # when it was cut to 20.
+                entry["pdb_structures"] = pdb_ids
+                entry["pdb_structure_count"] = len(pdb_ids)
             results.append(entry)
 
         data = {

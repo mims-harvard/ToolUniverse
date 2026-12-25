@@ -28,55 +28,92 @@ class EFOTool(BaseTool):
             return {"status": "error", "error": "`disease` parameter is required."}
         return self._search(disease, rows)
 
+    # Where a name is shared, the disease comes before a sign or a protein.
+    _PREFIXES = ("MONDO", "EFO", "Orphanet", "DOID", "HP")
+    _MATCHES = ("term name", "exact synonym", "looser synonym")
+
+    def _query(self, disease, **params):
+        response = request_with_retry(
+            requests,
+            "GET",
+            self.base_url,
+            params={
+                "ontology": "efo",
+                "q": disease,
+                "queryFields": "label,synonym",
+                "fieldList": "short_form,label,exact_synonyms",
+                "rows": 25,
+                **params,
+            },
+            timeout=20,
+        )
+        response.raise_for_status()
+        return (response.json().get("response") or {}).get("docs") or []
+
+    def _level(self, disease, doc):
+        """0 the term's own name, 1 an exact synonym, 2 a looser synonym."""
+        target = disease.strip().lower()
+        if (doc.get("label") or "").strip().lower() == target:
+            return 0
+        synonyms = [str(s).strip().lower() for s in doc.get("exact_synonyms") or []]
+        return 1 if target in synonyms else 2
+
+    def _rank(self, disease, doc):
+        level = self._level(disease, doc)
+        prefix = (doc.get("short_form") or "").split("_")[0]
+        known = prefix in self._PREFIXES
+        order = self._PREFIXES.index(prefix) if known else len(self._PREFIXES)
+        # A disease with an exact synonym goes before a sign with that label.
+        return (level == 2, order, level)
+
     def _search(self, disease, rows):
-        # Fix-20B-2: OLS4's default relevance ranking scores hits on the full
-        # indexed text (including free-text descriptions), not just the
-        # term's own name. For an abbreviation like "PCOS" this put a term
-        # whose *description* merely mentions "PCOS" in passing (EFO_0005187
-        # "C-peptide measurement") ahead of the actual term for the disease
-        # (MONDO_0008487 "polycystic ovary syndrome", which lists "PCOS" as
-        # an exact_synonym) -- confirmed live against the OLS4 API. Silently
-        # returning the wrong disease's EFO ID is worse than a fetch failure,
-        # since callers treat it as authoritative and chain further lookups
-        # on it. Always fetch enough candidates to see past a mis-ranked top
-        # hit, then prefer any candidate whose own label/exact_synonym is a
-        # case-insensitive exact match to the query over the raw OLS order.
-        fetch_rows = max(rows, 10)
-        params = {"ontology": "efo", "q": disease, "rows": fetch_rows}
+        # OLS ranks by the whole indexed text: "ALS" gave the cell line DT40 and
+        # "type 2 diabetes" a rare syndrome, both ahead of the disease. So the
+        # terms that carry the name itself are asked for first, and the text
+        # ranking is used only when there are none.
         try:
-            response = requests.get(self.base_url, params=params, timeout=20)
-            response.raise_for_status()
-        except requests.RequestException as e:
+            docs = self._query(disease, exact="true")
+            by_name = bool(docs)
+            if by_name:
+                docs.sort(key=lambda doc: self._rank(disease, doc))
+            else:
+                docs = self._query(disease)
+        except (requests.RequestException, ValueError) as e:
             return {
                 "status": "error",
                 "error": "OLS API request failed.",
                 "details": str(e),
             }
-
-        data = response.json().get("response", {})
-        docs = data.get("docs", [])
         if not docs:
             return None
 
-        def _is_exact_match(doc):
-            target = disease.strip().lower()
-            label = (doc.get("label") or "").strip().lower()
-            if label == target:
-                return True
-            synonyms = doc.get("exact_synonyms") or []
-            return any(target == str(s).strip().lower() for s in synonyms)
-
-        exact = [d for d in docs if _is_exact_match(d)]
-        rest = [d for d in docs if d not in exact]
-        docs = (exact + rest)[:rows]
-
-        if rows == 1:
-            doc = docs[0]
-            return {"efo_id": doc.get("short_form"), "name": doc.get("label")}
-
-        return [
-            {"efo_id": doc.get("short_form"), "name": doc.get("label")} for doc in docs
+        found = [
+            {
+                "efo_id": doc.get("short_form"),
+                "name": doc.get("label"),
+                "matched_on": self._MATCHES[self._level(disease, doc)]
+                if by_name
+                else "similar text",
+            }
+            for doc in docs
         ]
+        if rows != 1:
+            return found[:rows]
+        best = dict(found[0])
+        if len(found) > 1:
+            best["other_candidates"] = found[1:6]
+        if best["matched_on"] in ("looser synonym", "similar text"):
+            best["note"] = (
+                f"No EFO term is called '{disease}'. This is the closest one and "
+                "may be another disease: check its name."
+            )
+        elif len(docs) > 1 and self._rank(disease, docs[0]) == self._rank(
+            disease, docs[1]
+        ):
+            best["note"] = (
+                f"'{disease}' names more than one disease: check other_candidates."
+            )
+        return best
 
 
 @register_tool("OLSRESTTool")
@@ -127,7 +164,9 @@ class OLSRESTTool(BaseTool):
         return None
 
     @staticmethod
-    def _pagination(total: Optional[int], returned: int, start: int = 0) -> Dict[str, Any]:
+    def _pagination(
+        total: Optional[int], returned: int, start: int = 0
+    ) -> Dict[str, Any]:
         # OLS reports an exact match total (`response.numFound` for search,
         # `page.totalElements` for the hierarchy/listing endpoints), but these
         # tools expose no offset/page argument and return only the first page.
@@ -257,8 +296,7 @@ class OLSRESTTool(BaseTool):
                         # not read.
                         "term_replaced_by": annotation.get("term_replaced_by")
                         or t.get("term_replaced_by"),
-                        "alternative_ids": annotation.get("has_alternative_id")
-                        or [],
+                        "alternative_ids": annotation.get("has_alternative_id") or [],
                         "obsolescence_reason": annotation.get(
                             "has_obsolescence_reason"
                         ),
@@ -279,9 +317,7 @@ class OLSRESTTool(BaseTool):
                         # The term's cross-references to other vocabularies,
                         # which is how an EFO id is carried into a resource
                         # that does not speak EFO.
-                        "cross_references": annotation.get(
-                            "database_cross_reference"
-                        )
+                        "cross_references": annotation.get("database_cross_reference")
                         or [],
                         "obo_xrefs": [
                             {
@@ -293,9 +329,7 @@ class OLSRESTTool(BaseTool):
                             for item in (t.get("obo_xref") or [])
                             if isinstance(item, dict)
                         ],
-                        "obo_definition_citations": t.get(
-                            "obo_definition_citation"
-                        )
+                        "obo_definition_citations": t.get("obo_definition_citation")
                         or [],
                         "in_subset": t.get("in_subset") or [],
                         "lang": t.get("lang"),
@@ -324,6 +358,29 @@ class OLSRESTTool(BaseTool):
                     }
                 j = resp.json()
                 rows = ((j.get("_embedded") or {}).get("terms")) or []
+                retired, term = arguments.get("_retired"), {}
+                if not rows and not retired:
+                    # OLS answers an unknown and a retired term with an empty list.
+                    resp = request_with_retry(
+                        requests, "GET", term_url, timeout=timeout_s
+                    )
+                    if resp.status_code == 404:
+                        return {
+                            "status": "error",
+                            "url": resp.url,
+                            "status_code": 404,
+                            "error": f"EFO has no term {iri}.",
+                        }
+                    term = resp.json() if resp.status_code == 200 else {}
+                    successor = term.get("term_replaced_by")
+                    if term.get("is_obsolete") and successor:
+                        if not str(successor).startswith("http"):
+                            successor = self._obo_id_to_efo_iri(
+                                str(successor).replace("_", ":", 1)
+                            )
+                        return self.run(
+                            {"size": size, "iri": successor, "_retired": iri}
+                        )
                 out = [
                     {
                         "iri": c.get("iri"),
@@ -381,11 +438,17 @@ class OLSRESTTool(BaseTool):
                     # read "no subtypes" into what is really "no descendants exposed".
                     if not total:
                         result["note"] = (
-                            "No descendants returned. The term may be a leaf or "
-                            "obsolete, or its subclasses live in another ontology "
-                            "(e.g. EFO disease terms whose children are MONDO/Orphanet "
-                            "nodes). Verify the term is current and try its native "
-                            "ontology if this is a disease class."
+                            "No descendants returned: the term exists and has no "
+                            "narrower terms in EFO."
+                            if term.get("is_obsolete") is False
+                            else "No descendants returned. The term may be obsolete "
+                            "without a named successor: ols_get_efo_term tells."
+                        )
+                    if retired:
+                        result["retired_term"] = retired
+                        result["note"] = (
+                            f"{retired} is retired and has no narrower terms; this "
+                            f"lists those of its successor {iri}."
                         )
                     return {"status": "success", "data": result}
                 children_total = (j.get("page") or {}).get("totalElements")
@@ -399,6 +462,12 @@ class OLSRESTTool(BaseTool):
                         len(out),
                     ),
                 }
+                if retired:
+                    result["retired_term"] = retired
+                    result["note"] = (
+                        f"{retired} is retired and has no narrower terms; this "
+                        f"lists those of its successor {iri}."
+                    )
                 return {"status": "success", "data": result}
 
             if kind == "ontology":
@@ -488,9 +557,7 @@ class OLSRESTTool(BaseTool):
                     "count": len(out),
                     "ontologies": out,
                     **self._pagination(
-                        ontologies_total
-                        if isinstance(ontologies_total, int)
-                        else None,
+                        ontologies_total if isinstance(ontologies_total, int) else None,
                         len(out),
                     ),
                 }

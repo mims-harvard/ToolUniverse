@@ -19,7 +19,8 @@ No authentication required. Free public access.
 import re
 
 import requests
-from typing import Dict, Any
+from typing import Any, Dict
+from urllib.parse import quote
 from .base_tool import BaseTool
 from .provider_rate_limit import enforce_provider_rate_limit
 
@@ -52,6 +53,13 @@ SPECIES_TAXID = {
     "xenopus tropicalis": "8364",
 }
 
+# ENA's keyless taxonomy service, used only for a species name the local map
+# does not hold. `any-name` resolves a scientific name or a common one.
+ENA_TAXONOMY_ANY_NAME = "https://www.ebi.ac.uk/ena/taxonomy/rest/any-name/{name}"
+
+# Resolved species names, cached for the life of the process.
+_RESOLVED_TAXIDS: Dict[str, Any] = {}
+
 _RNACENTRAL_ID_RE = re.compile(r"^(URS[0-9A-F]{10})(?:_([1-9][0-9]*))?$")
 
 
@@ -71,6 +79,152 @@ _HOST_RATE_LIMITS = (
     ("rnacentral.org", "rnacentral", 3.0),
     ("ebi.ac.uk", "ebi", 3.0),
 )
+
+
+def _resolve_species_taxid(species: str, timeout: int = 30):
+    """Resolve a species name to an NCBI taxon id, or say it cannot be.
+
+    EBI Search's TAXONOMY field only matches taxon ids. A name that is not in
+    the local map used to be passed through as `TAXONOMY:Xenopus_laevis`,
+    which matches nothing, so a correctly spelt species came back as
+    `total_hits: 0` -- indistinguishable from a species RNAcentral really has
+    no entries for. Returns (taxid, error).
+    """
+    key = species.strip().lower()
+    if not key:
+        return None, None
+    local = SPECIES_TAXID.get(key)
+    if local:
+        return local, None
+    if key in _RESOLVED_TAXIDS:
+        cached = _RESOLVED_TAXIDS[key]
+        if cached:
+            return cached[0], None
+        return None, _unknown_species_error(species)
+    try:
+        resp = _rate_limited_get(
+            ENA_TAXONOMY_ANY_NAME.format(name=quote(species.strip())),
+            timeout=timeout,
+        )
+        resp.raise_for_status()
+        rows = resp.json()
+    except (requests.exceptions.RequestException, ValueError):
+        return None, {
+            "status": "error",
+            "error": (
+                f"'{species}' is not one of the species names this tool knows "
+                "and the ENA taxonomy service could not be reached to resolve "
+                "it. Pass an NCBI taxon id instead, e.g. species='9606'."
+            ),
+            "parameter": "species",
+        }
+    candidates = [r for r in rows if isinstance(r, dict) and r.get("taxId")]
+    # ENA answers a common name with every taxon that carries it: "monkey"
+    # returns Platyrrhini (parvorder) and Cercopithecidae (family), neither of
+    # which is a species. Taking the first would silently filter on one branch
+    # of the tree, so prefer an exact scientific-name match, then a sole
+    # species-rank hit, and otherwise refuse and name the candidates.
+    exact = [
+        r for r in candidates if str(r.get("scientificName", "")).strip().lower() == key
+    ]
+    species_rank = [r for r in candidates if str(r.get("rank", "")) == "species"]
+    if exact:
+        chosen = exact[0]
+    elif len(species_rank) == 1:
+        chosen = species_rank[0]
+    elif len(candidates) == 1:
+        chosen = candidates[0]
+    else:
+        chosen = None
+    if chosen is None:
+        if candidates:
+            named = ", ".join(
+                f"{r.get('scientificName')} (taxon {r.get('taxId')}, "
+                f"{r.get('rank') or 'no rank'})"
+                for r in candidates[:6]
+            )
+            return None, {
+                "status": "error",
+                "error": (
+                    f"'{species}' names more than one taxon, and filtering on "
+                    "one of them would quietly narrow the search to that branch "
+                    f"of the tree: {named}. Re-query with the scientific name "
+                    "or the NCBI taxon id you mean."
+                ),
+                "parameter": "species",
+            }
+        _RESOLVED_TAXIDS[key] = None
+        return None, _unknown_species_error(species)
+    rank = str(chosen.get("rank") or "")
+    if rank in _ABOVE_SPECIES_RANKS:
+        return None, {
+            "status": "error",
+            "error": (
+                f"'{species}' resolves to {chosen.get('scientificName')} "
+                f"(taxon {chosen['taxId']}), which is a {rank}, not a species. "
+                "The RNAcentral index this tool searches files every sequence "
+                "under its own species or strain and does not roll taxa up, so "
+                "filtering on a taxon above species returns no hits at all "
+                "rather than everything below it. Name a species "
+                "(Drosophila melanogaster, taxon 7227) or a strain."
+            ),
+            "parameter": "species",
+        }
+    taxid = str(chosen["taxId"])
+    _RESOLVED_TAXIDS[key] = (taxid, chosen.get("scientificName"))
+    return taxid, None
+
+
+# RNAcentral files a sequence under its own species or strain; a taxon above
+# species matches nothing (TAXONOMY:7227 has 43,675 lncRNAs, its genus 7215 has
+# none), so such a filter must be refused rather than answered with "0 hits".
+_ABOVE_SPECIES_RANKS = {
+    "genus",
+    "subgenus",
+    "species group",
+    "species subgroup",
+    "series",
+    "section",
+    "subsection",
+    "tribe",
+    "subtribe",
+    "family",
+    "subfamily",
+    "superfamily",
+    "parvorder",
+    "infraorder",
+    "suborder",
+    "order",
+    "superorder",
+    "cohort",
+    "subcohort",
+    "infraclass",
+    "subclass",
+    "class",
+    "superclass",
+    "subphylum",
+    "phylum",
+    "superphylum",
+    "subkingdom",
+    "kingdom",
+    "superkingdom",
+    "domain",
+    "realm",
+    "clade",
+}
+
+
+def _unknown_species_error(species: str) -> Dict[str, Any]:
+    return {
+        "status": "error",
+        "error": (
+            f"No NCBI taxon matches the species '{species}', so the search was "
+            "not run (filtering on an unmatched name returns an empty result "
+            "that looks like a real absence). Use the scientific name, e.g. "
+            "'Homo sapiens', or an NCBI taxon id, e.g. '9606'."
+        ),
+        "parameter": "species",
+    }
 
 
 def _rate_limited_get(url, **kwargs):
@@ -110,7 +264,11 @@ class miRNASearchTool(BaseTool):
             species = arguments.get("species", "")
             size = arguments.get("size", 10)
             start = arguments.get("start", 0)
-            if isinstance(size, bool) or not isinstance(size, int) or not 1 <= size <= 100:
+            if (
+                isinstance(size, bool)
+                or not isinstance(size, int)
+                or not 1 <= size <= 100
+            ):
                 return {
                     "status": "error",
                     "error": "size must be an integer between 1 and 100",
@@ -127,14 +285,19 @@ class miRNASearchTool(BaseTool):
             search_parts = [query]
             if rna_type_filter:
                 search_parts.append(f"rna_type:{rna_type_filter}")
+            taxid = None
+            resolved_species = None
             if species:
-                # Map species name to taxonomy ID for reliable filtering
-                taxid = SPECIES_TAXID.get(species.lower(), "")
-                if taxid:
-                    search_parts.append(f"TAXONOMY:{taxid}")
+                species = str(species).strip()
+                if species.isdigit():
+                    taxid = species
                 else:
-                    # Try using the species name directly (works for exact matches)
-                    search_parts.append(f"TAXONOMY:{species.replace(' ', '_')}")
+                    taxid, species_error = _resolve_species_taxid(species, self.timeout)
+                    if species_error:
+                        return species_error
+                    cached = _RESOLVED_TAXIDS.get(species.lower())
+                    resolved_species = cached[1] if cached else None
+                search_parts.append(f"TAXONOMY:{taxid}")
             search_query = " AND ".join(search_parts)
 
             params = {
@@ -145,7 +308,9 @@ class miRNASearchTool(BaseTool):
                 "fields": EBI_FIELDS,
             }
 
-            resp = _rate_limited_get(EBI_SEARCH_BASE, params=params, timeout=self.timeout)
+            resp = _rate_limited_get(
+                EBI_SEARCH_BASE, params=params, timeout=self.timeout
+            )
             resp.raise_for_status()
             result = resp.json()
 
@@ -203,6 +368,8 @@ class miRNASearchTool(BaseTool):
                 "metadata": {
                     "source": "EBI Search / RNAcentral",
                     "query": search_query,
+                    "species_taxid": taxid,
+                    "species_scientific_name": resolved_species,
                 },
             }
 
@@ -298,8 +465,7 @@ class miRNAGetTool(BaseTool):
             return {
                 "status": "error",
                 "error": (
-                    "rnacentral_id must use URSXXXXXXXXXX or "
-                    "URSXXXXXXXXXX_TAXID format"
+                    "rnacentral_id must use URSXXXXXXXXXX or URSXXXXXXXXXX_TAXID format"
                 ),
                 "parameter": "rnacentral_id",
             }
@@ -347,9 +513,7 @@ class miRNAGetTool(BaseTool):
             qualifier = "species-specific " if resolved_taxid is not None else ""
             return {
                 "status": "error",
-                "error": (
-                    f"RNAcentral {qualifier}record not found: {canonical_id}"
-                ),
+                "error": (f"RNAcentral {qualifier}record not found: {canonical_id}"),
                 "requested_rnacentral_id": canonical_id,
             }
         resp.raise_for_status()
@@ -518,8 +682,7 @@ class miRNAGetTool(BaseTool):
                     "diseases": _malacards(acc),
                     "disease_count": len(acc.get("malacards_diseases") or []),
                     "diseases_truncated": (
-                        len(acc.get("malacards_diseases") or [])
-                        > DISEASES_PER_XREF
+                        len(acc.get("malacards_diseases") or []) > DISEASES_PER_XREF
                     ),
                     # RNAcentral's own resolvable link for the accession;
                     # expert_db_url points out to the source database and

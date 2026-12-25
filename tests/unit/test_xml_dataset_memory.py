@@ -46,7 +46,8 @@ RECORDS_XML = """<?xml version="1.0"?>
 
 
 @pytest.fixture
-def dataset(tmp_path):
+def dataset(tmp_path, monkeypatch):
+    monkeypatch.setenv("TOOLUNIVERSE_TMPDIR", str(tmp_path / "cache"))
     xml_tool.clear_dataset_cache()
     path = tmp_path / "records.xml"
     path.write_text(RECORDS_XML, encoding="utf-8")
@@ -70,7 +71,8 @@ def _config(path):
     }
 
 
-def test_two_tools_on_one_file_parse_it_once(dataset, monkeypatch):
+def test_two_tools_on_one_file_never_parse_it(dataset, monkeypatch):
+    """The tree is not built at all now: both tools read one built index."""
     parses = []
     real_parse = xml_tool.ET.parse
 
@@ -83,12 +85,13 @@ def test_two_tools_on_one_file_parse_it_once(dataset, monkeypatch):
     first = xml_tool.XMLDatasetTool(_config(dataset))
     second = xml_tool.XMLDatasetTool(_config(dataset))
 
-    assert len(parses) == 1, (
+    assert parses == [], (
         "each instance parsed its own tree; 15 DrugBank tools did that to a "
         "1.5 GB file"
     )
-    assert first.xml_root is second.xml_root
-    assert len(first.records) == len(second.records) == 2
+    assert first.index is not None and second.index is not None
+    assert first.index.path == second.index.path
+    assert first.index.count() == second.index.count() == 2
 
 
 def test_the_shared_tree_still_answers_correctly(dataset):
@@ -110,7 +113,7 @@ def test_a_second_tool_reading_the_shared_tree_answers_the_same(dataset):
 
 
 def test_searching_does_not_retain_every_extracted_record(dataset):
-    """_search ranks every record and keeps only the matches."""
+    """Only the records that are returned are ever extracted."""
     tool = xml_tool.XMLDatasetTool(_config(dataset))
 
     tool.run({"query": "Analgesics", "limit": 5})
@@ -119,16 +122,7 @@ def test_searching_does_not_retain_every_extracted_record(dataset):
         "the full extraction was cached for the object's lifetime, which cost "
         "about as much as the shared tree again"
     )
-
-
-def test_iterating_records_yields_one_at_a_time(dataset):
-    tool = xml_tool.XMLDatasetTool(_config(dataset))
-
-    records = tool._iter_records_data()
-
-    assert next(records)["id"] == "D001"
-    assert tool._record_cache == []
-    assert next(records)["id"] == "D002"
+    assert tool.records == []
 
 
 def test_no_xml_tool_writes_its_dataset_into_the_package():

@@ -24,7 +24,7 @@ def ChEMBL_get_molecule_image(
     chembl_id : str
         ChEMBL molecule ID (e.g., 'CHEMBL25'). To find a molecule ID, use ChEMBL_sear...
     format : str
-        Image format
+        Image format. SVG only: ChEMBL answers HTTP 400 'PNG format has been deprecat...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False

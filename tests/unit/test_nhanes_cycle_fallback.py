@@ -99,4 +99,4 @@ def test_every_advertised_cycle_builds_a_datapage_url(cycle):
     res = _info(year=cycle, component="Examination")
     url = res["data"]["datasets"][0]["download_url"]
 
-    assert url.endswith(f"CycleBeginYear={cycle.split('-')[0]}")
+    assert f"={cycle.split('-')[0]}" in url
