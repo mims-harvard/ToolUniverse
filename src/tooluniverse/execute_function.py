@@ -72,6 +72,7 @@ from .logging_config import (
 )
 from .cache.result_cache_manager import ResultCacheManager
 from .output_hook import HookManager
+from .catalog_file import CatalogFile
 from .default_config import default_tool_files, get_default_hook_config
 from .tool_record import copy_fields, pack_records, peek, snapshot
 from .credentials import (

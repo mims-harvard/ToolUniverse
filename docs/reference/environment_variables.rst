@@ -144,6 +144,9 @@ Optimize startup time and memory usage by controlling how tools are loaded.
    * - ``TOOLUNIVERSE_STRICT_VALIDATION``
      - ``false``
      - Raise errors on unknown or extra parameters instead of silently ignoring them.
+   * - ``TOOLUNIVERSE_DISABLE_CATALOG_FILE``
+     - ``false``
+     - The first start writes the parsed configs of the packaged tools (about 10 MB) to the ``discovery`` folder of the user cache directory (``~/.cache/tooluniverse`` on Linux), and later starts read that file instead of the JSON files. Set to ``1`` to neither read nor write it.
 
 **Examples**::
 

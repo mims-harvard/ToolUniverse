@@ -17,6 +17,8 @@ from tooluniverse.smcp import SMCP
 from tooluniverse.tool_finder_embedding import ToolFinderEmbedding
 from tooluniverse.tool_finder_jev import ToolFinderJev
 from tooluniverse.tool_record import (
+    ToolRecord,
+    _Mapped,
     _Packed,
     copy_fields,
     is_filled,
@@ -53,6 +55,20 @@ def record():
     made = pack_records([plain()])[0]
     assert packed_keys(made) == NESTED
     return made
+
+
+def mapped_record():
+    """The same one as it comes out of the prepared catalogue file."""
+    made = ToolRecord(plain())
+    for key in NESTED:
+        # What follows a value in the file is not its concern.
+        block = b"before" + marshal.dumps(made[key]) + marshal.dumps(["next"])
+        dict.__setitem__(made, key, _Mapped(memoryview(block), len(b"before")))
+    assert packed_keys(made) == NESTED
+    return made
+
+
+KINDS = pytest.mark.parametrize("record", [record, mapped_record])
 
 
 def packed_keys(config):
@@ -119,15 +135,17 @@ READS = {
 }
 
 
+@KINDS
 @pytest.mark.parametrize("read", READS.values(), ids=READS.keys())
-def test_every_way_of_reading_gives_what_a_dict_gives(read):
+def test_every_way_of_reading_gives_what_a_dict_gives(read, record):
     expected, seen = read(plain()), read(record())
     assert seen == expected
     assert repr(seen) == repr(expected)
     assert not holds_packed(seen)
 
 
-def test_equality_holds_in_both_directions():
+@KINDS
+def test_equality_holds_in_both_directions(record):
     assert record() == plain() and plain() == record() and record() == record()
     for key in NESTED:
         other = {**plain(), key: ["other"]}
@@ -135,7 +153,8 @@ def test_equality_holds_in_both_directions():
         assert record() != pack_records([other])[0]
 
 
-def test_pydantic_writes_the_schema_and_not_its_storage():
+@KINDS
+def test_pydantic_writes_the_schema_and_not_its_storage(record):
     from pydantic import BaseModel
 
     class Reply(BaseModel):
@@ -147,7 +166,8 @@ def test_pydantic_writes_the_schema_and_not_its_storage():
     assert reply.model_dump() == {"result": [plain()]}
 
 
-def test_a_model_that_holds_a_record_gives_the_schema_to_its_readers():
+@KINDS
+def test_a_model_that_holds_a_record_gives_the_schema_to_its_readers(record):
     from pydantic import BaseModel
 
     class Holder(BaseModel):
@@ -162,7 +182,8 @@ def test_a_model_that_holds_a_record_gives_the_schema_to_its_readers():
     assert not holds_packed([held.tool, parts.return_schema])
 
 
-def test_a_change_to_a_nested_value_stays_in_the_record():
+@KINDS
+def test_a_change_to_a_nested_value_stays_in_the_record(record):
     config = record()
     config["return_schema"]["title"] = "changed"
     config.get("test_examples").append({"q": "new"})
@@ -178,7 +199,8 @@ def test_reading_one_value_leaves_the_others_packed():
     assert packed_keys(config) == [k for k in NESTED if k != "parameter"]
 
 
-def test_a_snapshot_is_the_same_before_and_after_reading():
+@KINDS
+def test_a_snapshot_is_the_same_before_and_after_reading(record):
     """The cache of tool instances takes a digest of it to notice changes."""
     config = record()
     before = marshal.dumps(config.snapshot(), 2)
@@ -196,7 +218,8 @@ def test_records_with_equal_values_do_not_share_them_once_read():
     assert other["parameter"] == plain()["parameter"]
 
 
-def test_copies_are_independent_and_leave_the_record_packed():
+@KINDS
+def test_copies_are_independent_and_leave_the_record_packed(record):
     config = record()
     for made in (
         snapshot(config),
@@ -209,7 +232,8 @@ def test_copies_are_independent_and_leave_the_record_packed():
     assert config["return_schema"] == SCHEMA
 
 
-def test_printing_and_comparing_leave_the_record_packed():
+@KINDS
+def test_printing_and_comparing_leave_the_record_packed(record):
     config = record()
     assert repr(config) and str(config) and config == plain() and config != {}
     assert packed_keys(config) == NESTED
@@ -328,8 +352,9 @@ def test_the_embedding_finder_does_not_ask_for_text_it_drops(catalogue, monkeypa
     monkeypatch.setattr(
         catalogue,
         "refresh_tool_name_desc",
-        lambda **how: asked.append(how)
-        or ToolUniverse.refresh_tool_name_desc(catalogue, **how),
+        lambda **how: (
+            asked.append(how) or ToolUniverse.refresh_tool_name_desc(catalogue, **how)
+        ),
     )
     # What follows needs a model or its saved output.
     monkeypatch.setattr(tool_finder_embedding, "get_md5", stop)

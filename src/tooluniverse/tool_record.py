@@ -61,7 +61,7 @@ class _Packed:
             _pydantic_serializer = SchemaSerializer(
                 core_schema.any_schema(
                     serialization=core_schema.plain_serializer_function_ser_schema(
-                        _Packed.load
+                        lambda packed: packed.load()
                     )
                 )
             )

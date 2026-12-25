@@ -89,9 +89,7 @@ def _contents(path: str) -> memoryview:
         # server would keep an outdated one in place.
         if os.name != "nt":
             try:
-                return memoryview(
-                    mmap.mmap(file.fileno(), 0, access=mmap.ACCESS_READ)
-                )
+                return memoryview(mmap.mmap(file.fileno(), 0, access=mmap.ACCESS_READ))
             except OSError:
                 pass  # a file system that cannot map files
         return memoryview(file.read())
