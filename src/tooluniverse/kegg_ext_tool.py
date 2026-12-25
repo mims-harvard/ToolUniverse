@@ -113,6 +113,41 @@ def _fetch_pathway_names(organism: str, timeout: int) -> Dict[str, str]:
     return pw_names
 
 
+# A record above this many characters has its long sections cut.
+_RECORD_CHARACTERS = 60_000
+_SECTION_LINES = 100
+
+
+def _compact_record(reply: Dict[str, Any], include_raw: bool) -> Dict[str, Any]:
+    """Send a KEGG record once, and say which long sections were cut.
+
+    raw_fields and raw_data are the same record, by section and as text. An
+    enzyme lists its genes in thousands of organisms: 2 x 400,000 characters,
+    of which a caller received only the start.
+    """
+    data = reply.get("data")
+    if include_raw or not isinstance(data, dict) or "raw_data" not in data:
+        return reply
+    del data["raw_data"]
+    note = "The original text of the record is in raw_data with include_raw=true."
+    fields = data["raw_fields"]
+    if sum(len(line) for lines in fields.values() for line in lines) > (
+        _RECORD_CHARACTERS
+    ):
+        cut = {k: len(v) for k, v in fields.items() if len(v) > _SECTION_LINES}
+        data["raw_fields"] = {k: v[:_SECTION_LINES] for k, v in fields.items()}
+        data["raw_fields_cut"] = {
+            k: {"lines": n, "shown": _SECTION_LINES} for k, n in cut.items()
+        }
+        if cut:
+            note = (
+                f"Long sections of raw_fields ({', '.join(cut)}) show their first "
+                f"{_SECTION_LINES} lines; include_raw=true gives the whole record."
+            )
+    reply.setdefault("metadata", {})["note"] = note
+    return reply
+
+
 class KEGGExtTool(BaseTool):
     """
     Tool for KEGG REST API extended endpoints providing gene-pathway links,
@@ -130,7 +165,9 @@ class KEGGExtTool(BaseTool):
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the KEGG API call."""
         try:
-            return self._query(arguments)
+            return _compact_record(
+                self._query(arguments), bool(arguments.get("include_raw"))
+            )
         except requests.exceptions.Timeout:
             return {
                 "status": "error",

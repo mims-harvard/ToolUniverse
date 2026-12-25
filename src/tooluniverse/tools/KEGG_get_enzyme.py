@@ -12,6 +12,7 @@ def KEGG_get_enzyme(
     ec_number: Optional[str] = None,
     enzyme_id: Optional[str] = None,
     id: Optional[str] = None,
+    include_raw: Optional[bool] = False,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -28,6 +29,8 @@ def KEGG_get_enzyme(
         Alias for ec_number.
     id : str
         Alias for ec_number.
+    include_raw : bool
+        Also give the record as KEGG's original text (raw_data), and every line of ra...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -44,7 +47,12 @@ def KEGG_get_enzyme(
     # Strip None values so optional parameters don't trigger schema validation errors
     _args = {
         k: v
-        for k, v in {"ec_number": ec_number, "enzyme_id": enzyme_id, "id": id}.items()
+        for k, v in {
+            "ec_number": ec_number,
+            "enzyme_id": enzyme_id,
+            "id": id,
+            "include_raw": include_raw,
+        }.items()
         if v is not None
     }
     return get_shared_client().run_one_function(

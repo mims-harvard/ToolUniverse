@@ -11,6 +11,7 @@ from ._shared_client import get_shared_client
 def KEGG_get_reaction(
     reaction_id: Optional[str] = None,
     id: Optional[str] = None,
+    include_raw: Optional[bool] = False,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -25,6 +26,8 @@ def KEGG_get_reaction(
         KEGG reaction identifier (R-number), e.g. 'R00200' (pyruvate kinase), 'R01786...
     id : str
         Alias for reaction_id.
+    include_raw : bool
+        Also give the record as KEGG's original text (raw_data), and every line of ra...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -40,7 +43,13 @@ def KEGG_get_reaction(
 
     # Strip None values so optional parameters don't trigger schema validation errors
     _args = {
-        k: v for k, v in {"reaction_id": reaction_id, "id": id}.items() if v is not None
+        k: v
+        for k, v in {
+            "reaction_id": reaction_id,
+            "id": id,
+            "include_raw": include_raw,
+        }.items()
+        if v is not None
     }
     return get_shared_client().run_one_function(
         {
