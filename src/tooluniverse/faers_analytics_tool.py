@@ -939,6 +939,7 @@ class FAERSAnalyticsTool(BaseTool):
             f"Of the {cohort_total:,} reports {cohort_label}, only "
             f"{named_total:,} named '{drug_name}' as the product. "
             f"The other {matched_only:,} ({share:.1f}%) matched through "
+            "the active ingredient: FDA's active-substance field, or "
             "openFDA's SPL annotation, which tags a report with every brand and "
             "generic name registered for the active ingredient of a product the "
             f"report did name. {metrics_phrase} that "

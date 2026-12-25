@@ -62,7 +62,7 @@ Phase 3: Gene Panel → MARRVEL_get_gene (aggregated IDs) + MARRVEL_get_omim_phe
 Phase 3.5: Expression Context → CELLxGENE, ChIPAtlas for tissue/cell-type confirmation
 Phase 3.6: Pathway Analysis → KEGG, IntAct for convergent pathways
 Phase 4: Variant Interpretation → FAVOR_annotate_variant (one-call: freq + CADD/SIFT/PolyPhen/AlphaMissense + ClinVar + conservation), then ClinVar, gnomAD frequency, EVE/SpliceAI, ACMG criteria
-Phase 5: Structure Analysis → AlphaFold2, InterPro domains (for VUS)
+Phase 5: Structure Analysis → OpenFold2, InterPro domains (for VUS)
 Phase 6: Literature → PubMed, BioRxiv/MedRxiv, OpenAlex
 Phase 7: Report Synthesis → Prioritized differential with next steps
 ```

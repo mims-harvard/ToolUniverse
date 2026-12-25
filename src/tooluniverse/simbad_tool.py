@@ -3,14 +3,117 @@ SIMBAD Tool for ToolUniverse
 
 This tool provides access to the SIMBAD astronomical database,
 allowing queries for astronomical objects by name, coordinates, or identifiers.
+
+Mirrors
+-------
+SIMBAD's home at ``simbad.cds.unistra.fr`` is served from Strasbourg, and CDS
+reports a cybersecurity incident there that has taken systems offline; every
+path under ``/simbad/`` answers its "Page unavailable - CDS" page with status
+404 while the site root still answers 200. CDS's own status page points users
+at mirrors instead.
+
+So each service is tried against an ordered list of hosts rather than one
+hardcoded address: the Strasbourg original first, so it is used again the
+moment it comes back with no further change here, then the mirrors. A host that
+cannot answer -- a connection failure, a timeout, a 5xx, or Strasbourg's
+unavailable page -- moves on to the next one, and every success reports which
+host answered, because a mirror can carry older data than the original.
 """
 
 import re
 import requests
-from typing import Dict, Any, List, Optional
+from typing import Dict, Any, List, Optional, Sequence, Tuple
 from .base_tool import BaseTool
 from .tool_registry import register_tool
 from .utils import error_payload
+
+# Ordered most-preferred first. CDS stays first: it is the authoritative host
+# and the one that is current, so the day the incident ends it is used again
+# without a code change. The mirrors are the ones CDS's own status page names.
+SIMBAD_SCRIPT_MIRRORS: Tuple[str, ...] = (
+    "https://simbad.cds.unistra.fr/simbad/sim-script",
+    "https://simbad.idia.ac.za/simbad/sim-script",
+    "https://simbad.cfa.harvard.edu/simbad/sim-script",
+)
+
+SIMBAD_TAP_MIRRORS: Tuple[str, ...] = (
+    "https://simbad.cds.unistra.fr/simbad/sim-tap/sync",
+    "https://simbad.idia.ac.za/simbad/sim-tap/sync",
+    "https://simbad.cfa.harvard.edu/simbad/sim-tap/sync",
+)
+
+# What CDS documents about how far behind each mirror is. Reported with every
+# answer that does not come from the authoritative host, because a caller
+# comparing against a published catalogue needs to know.
+MIRROR_NOTES = {
+    "simbad.cds.unistra.fr": None,
+    "simbad.idia.ac.za": (
+        "Answered by the IDIA mirror (South Africa) because the authoritative "
+        "CDS host in Strasbourg is unavailable. A mirror can carry data older "
+        "than CDS."
+    ),
+    "simbad.cfa.harvard.edu": (
+        "Answered by the CfA Harvard mirror because the authoritative CDS host "
+        "in Strasbourg is unavailable. CDS documents this mirror as holding "
+        "data ingested up to 2026-10-14."
+    ),
+}
+
+CDS_STATUS_URL = "https://cds.unistra.fr/"
+
+
+def _host_of(url: str) -> str:
+    return url.split("/")[2] if "//" in url else url
+
+
+def _is_strasbourg_unavailable_page(response: requests.Response) -> bool:
+    """Strasbourg answers 404 with a branded page, not a real "no such path".
+
+    Treating it as a 404 would make a down host look like a bad request and
+    stop the failover, so it is recognised and the next mirror is tried.
+    """
+    if response.status_code != 404:
+        return False
+    body = (response.text or "")[:2000]
+    return "Page unavailable" in body and "CDS" in body
+
+
+def post_to_first_available_mirror(
+    mirrors: Sequence[str],
+    data: Dict[str, Any],
+    timeout: int,
+) -> Tuple[Optional[requests.Response], Optional[str], List[str]]:
+    """POST to each mirror in turn until one answers.
+
+    Returns ``(response, url_that_answered, attempts)``. ``attempts`` records
+    what every host said, so an all-mirrors-down error can name each one
+    instead of only the last.
+    """
+    attempts: List[str] = []
+    for url in mirrors:
+        host = _host_of(url)
+        try:
+            response = requests.post(url, data=data, timeout=timeout)
+        except requests.Timeout:
+            attempts.append(f"{host}: timed out after {timeout}s")
+            continue
+        except requests.RequestException as err:
+            attempts.append(f"{host}: {err.__class__.__name__}: {err}")
+            continue
+        if _is_strasbourg_unavailable_page(response):
+            attempts.append(f"{host}: service unavailable (CDS incident page)")
+            continue
+        if response.status_code >= 500:
+            attempts.append(f"{host}: HTTP {response.status_code}")
+            continue
+        if response.status_code >= 400:
+            # A real client error is the same on every mirror, so report it
+            # rather than spending the other hosts on it.
+            attempts.append(f"{host}: HTTP {response.status_code}")
+            return response, url, attempts
+        attempts.append(f"{host}: HTTP {response.status_code}")
+        return response, url, attempts
+    return None, None, attempts
 
 
 @register_tool("SIMBADTool")
@@ -25,10 +128,13 @@ class SIMBADTool(BaseTool):
     def __init__(
         self,
         tool_config,
-        base_url="https://simbad.cds.unistra.fr/simbad/sim-script",
+        base_url=None,
     ):
         super().__init__(tool_config)
+        # One explicit address overrides the list, so a caller or a test can
+        # pin a single host; otherwise every mirror is available in order.
         self.base_url = base_url
+        self.mirrors = (base_url,) if base_url else SIMBAD_SCRIPT_MIRRORS
 
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """
@@ -235,14 +341,24 @@ class SIMBADTool(BaseTool):
         Returns:
             Dictionary containing query results or error information
         """
-        try:
-            response = requests.post(self.base_url, data={"script": script}, timeout=30)
-            response.raise_for_status()
-        except requests.Timeout:
-            return error_payload("Request to SIMBAD timed out", query=query_description)
-        except requests.RequestException as e:
+        response, answered_by, attempts = post_to_first_available_mirror(
+            self.mirrors, {"script": script}, timeout=30
+        )
+        if response is None:
             return error_payload(
-                f"Network error querying SIMBAD: {str(e)}", query=query_description
+                "No SIMBAD host could be reached",
+                query=query_description,
+                mirrors_tried=attempts,
+                upstream_error=(
+                    "Every SIMBAD host failed. CDS reports a cybersecurity "
+                    f"incident affecting its Strasbourg services; see {CDS_STATUS_URL}"
+                ),
+            )
+        if response.status_code >= 400:
+            return error_payload(
+                f"SIMBAD returned HTTP {response.status_code}",
+                query=query_description,
+                mirrors_tried=attempts,
             )
 
         # Parse the response
@@ -301,10 +417,14 @@ class SIMBADTool(BaseTool):
             "count": len(page),
             "results": page,
         }
+        answered_host = _host_of(answered_by or "")
+        mirror_note = MIRROR_NOTES.get(answered_host)
         return {
             "status": "success",
             "data": result_data,
             "metadata": {
+                "answered_by": answered_host,
+                "mirror_note": mirror_note,
                 "total_matches_in_response": total_in_response,
                 "total_matches_in_response_is_exact": True,
                 "returned": len(page),
@@ -335,10 +455,11 @@ class SIMBADAdvancedTool(BaseTool):
     def __init__(
         self,
         tool_config,
-        tap_url="https://simbad.cds.unistra.fr/simbad/sim-tap/sync",
+        tap_url=None,
     ):
         super().__init__(tool_config)
         self.tap_url = tap_url
+        self.mirrors = (tap_url,) if tap_url else SIMBAD_TAP_MIRRORS
 
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """
@@ -375,8 +496,29 @@ class SIMBADAdvancedTool(BaseTool):
                 "MAXREC": max_results + 1 if output_format == "json" else max_results,
             }
 
-            response = requests.post(self.tap_url, data=params, timeout=60)
-            response.raise_for_status()
+            response, answered_by, attempts = post_to_first_available_mirror(
+                self.mirrors, params, timeout=60
+            )
+            if response is None:
+                return error_payload(
+                    "No SIMBAD TAP host could be reached",
+                    query=adql_query,
+                    mirrors_tried=attempts,
+                    upstream_error=(
+                        "Every SIMBAD TAP host failed. CDS reports a "
+                        "cybersecurity incident affecting its Strasbourg "
+                        f"services; see {CDS_STATUS_URL}"
+                    ),
+                )
+            if response.status_code >= 400:
+                return error_payload(
+                    f"SIMBAD TAP returned HTTP {response.status_code}",
+                    query=adql_query,
+                    mirrors_tried=attempts,
+                    upstream_error=(response.text or "").strip()[:1000],
+                )
+            answered_host = _host_of(answered_by or "")
+            mirror_note = MIRROR_NOTES.get(answered_host)
 
             if output_format == "json":
                 try:
@@ -401,6 +543,8 @@ class SIMBADAdvancedTool(BaseTool):
                         "status": "success",
                         "data": result_data,
                         "metadata": {
+                            "answered_by": answered_host,
+                            "mirror_note": mirror_note,
                             "returned": len(payload["data"]),
                             "limit": max_results,
                             "has_more": has_more,
@@ -429,6 +573,8 @@ class SIMBADAdvancedTool(BaseTool):
                     "status": "success",
                     "data": result_data,
                     "metadata": {
+                        "answered_by": answered_host,
+                        "mirror_note": mirror_note,
                         "limit": max_results,
                         "has_more": has_more,
                         "result_set_complete": not has_more,

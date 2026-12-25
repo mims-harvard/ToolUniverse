@@ -86,7 +86,7 @@ Pre-delivery verification checklist for rare disease diagnostic reports.
 *Source: HPO via `HPO_search_terms` (HP:0001166)*
 *Source: ClinVar via `ClinVar_get_variant_details` (VCV000012345)*
 *Source: gnomAD via `gnomad_get_variant` (AF: 0.00001)*
-*Source: NVIDIA NIM via `NvidiaNIM_alphafold2` (pLDDT: 85.3)*
+*Source: NVIDIA NIM via `NvidiaNIM_openfold2` (pLDDT: 85.3)*
 ```
 
 ---

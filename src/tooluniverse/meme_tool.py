@@ -315,7 +315,7 @@ class MEMETool(BaseTool):
             "sequences_source": (None, "text"),
             "sequences_text": (None, sequences),
             "output_pv": (None, str(pvalue_threshold)),
-            "email": (None, "tooluniverse@example.com"),
+            "email": (None, ""),  # optional, but the field must be there
             "description": (None, "FIMO scan via ToolUniverse"),
             "background_source": (None, "uniform"),
             "search": (None, "Start Search"),
@@ -428,7 +428,7 @@ class MEMETool(BaseTool):
             "sequences_text": (None, sequences),
             "dist": (None, distribution),
             "nmotifs": (None, str(nmotifs)),
-            "email": (None, "tooluniverse@example.com"),
+            "email": (None, ""),  # optional, but the field must be there
             "description": (None, "MEME discovery via ToolUniverse"),
             "background_source": (None, "0"),
             "minw": (None, str(minw)),
@@ -557,7 +557,7 @@ class MEMETool(BaseTool):
             "thresh_type": (None, "evalue"),
             "thresh": (None, str(evalue_threshold)),
             "complete_scoring": (None, "1"),
-            "email": (None, "tooluniverse@example.com"),
+            "email": (None, ""),  # optional, but the field must be there
             "description": (None, "TOMTOM comparison via ToolUniverse"),
             "search": (None, "Start Search"),
         }

@@ -1,7 +1,7 @@
 """
 ESMFold_predict_structure
 
-Predict protein 3D structure from amino acid sequence using ESMFold (Meta's ESM-2 language model)...
+Get an ESMFold predicted 3D structure for an amino acid sequence. Returns the PDB coordinate text...
 """
 
 from typing import Any, Optional, Callable
@@ -16,7 +16,7 @@ def ESMFold_predict_structure(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Predict protein 3D structure from amino acid sequence using ESMFold (Meta's ESM-2 language model)...
+    Get an ESMFold predicted 3D structure for an amino acid sequence. Returns the PDB coordinate text...
 
     Parameters
     ----------

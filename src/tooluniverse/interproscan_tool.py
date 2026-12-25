@@ -15,7 +15,7 @@ import requests
 import time
 from typing import Dict, Any, Optional
 from .base_tool import BaseTool
-from .ebi_alignment_tool import _contact_email
+from .ebi_alignment_tool import MISSING_EMAIL, _contact_email
 from .tool_registry import register_tool
 
 # Base URL for InterProScan REST API
@@ -87,6 +87,8 @@ class InterProScanTool(BaseTool):
                 "status": "error",
                 "error": "Invalid protein sequence. Use single-letter amino acid codes.",
             }
+        if not email:
+            return {"status": "error", "error": MISSING_EMAIL}
 
         try:
             # Submit job

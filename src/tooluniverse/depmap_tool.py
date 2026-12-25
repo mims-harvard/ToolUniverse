@@ -15,6 +15,7 @@ API Documentation: https://depmap.sanger.ac.uk/documentation/api/
 Base URL: https://api.cellmodelpassports.sanger.ac.uk
 """
 
+import json
 import re
 
 import requests
@@ -31,14 +32,20 @@ _CRISPR_PAGE_SIZE = 2000
 _CRISPR_MAX_PAGES = 10
 
 
+# The gene attributes the tool returns. A whole /genes record also lists every
+# screen the gene appears in, which made one page of 1000 genes tens of MB.
+_GENE_FIELDS = (
+    "symbol,hgnc_id,ensembl_gene_id,hgnc_status,location,"
+    "method_of_action,hgnc_merge_comment"
+)
+
+_ATTEMPTS = 4
+_ATTEMPT_TIMEOUT = 8
+
+
 def _model_key(name: Any) -> str:
     """A model name without case and punctuation ('HCT-116' -> 'hct116')."""
     return re.sub(r"[^0-9a-z]", "", str(name).lower())
-
-
-def _gene_symbol(item: Dict[str, Any]) -> str:
-    """Uppercased gene symbol used as the sort key of the /genes catalog."""
-    return item.get("attributes", {}).get("symbol", "").upper()
 
 
 @register_tool("DepMapTool")
@@ -80,6 +87,30 @@ class DepMapTool(BaseTool):
             return self._search_genes(arguments)
         else:
             return {"status": "error", "error": f"Unknown operation: {operation}"}
+
+    def _get(self, url: str, params: Dict[str, Any]) -> requests.Response:
+        """GET, asked again when the API stalls.
+
+        About one request in seven, of any kind, hangs for 30 s and then
+        answers HTTP 500, while the same request sent again answers in about a
+        second (measured 2026-12-24). So an attempt is given up early.
+        """
+        attempt_timeout = min(self.timeout, _ATTEMPT_TIMEOUT)
+        for attempt in range(1, _ATTEMPTS + 1):
+            last = attempt == _ATTEMPTS
+            try:
+                response = requests.get(
+                    url,
+                    params=params,
+                    timeout=self.timeout if last else attempt_timeout,
+                )
+            except (requests.exceptions.Timeout, requests.exceptions.ConnectionError):
+                if last:
+                    raise
+                continue
+            if last or response.status_code < 500:
+                return response
+        raise AssertionError("unreachable")
 
     @staticmethod
     def _parse_model_list(data: Dict[str, Any]) -> List[Dict[str, Any]]:
@@ -171,7 +202,7 @@ class DepMapTool(BaseTool):
             # fixed since it's cheap (no extra request needed).
             url = f"{DEPMAP_BASE_URL}/models"
             params = {"page[size]": min(page_size, 100)}
-            response = requests.get(url, params=params, timeout=self.timeout)
+            response = self._get(url, params)
             response.raise_for_status()
             data = response.json()
 
@@ -261,7 +292,7 @@ class DepMapTool(BaseTool):
             params = {
                 "include": "sample,sample.tissue,sample.cancer_type,sample.patient,model_msi_status"
             }
-            response = requests.get(url, params=params, timeout=self.timeout)
+            response = self._get(url, params)
 
             if response.status_code == 404:
                 return {
@@ -331,58 +362,6 @@ class DepMapTool(BaseTool):
         except Exception as e:
             return {"status": "error", "error": f"Unexpected error: {str(e)}"}
 
-    def _find_catalog_page(
-        self,
-        url: str,
-        params: Dict[str, Any],
-        query_upper: str,
-        symbol_of,
-        request_timeout: int,
-    ) -> tuple[List[Dict[str, Any]], int | None, int]:
-        """Binary-search a symbol-sorted, paginated JSON:API catalog for the
-        single page that could contain ``query_upper``.
-
-        ``params`` must already request page 1 (``page[number]=1``) with the
-        desired ``sort`` and ``page[size]``; it is mutated in place as pages
-        are visited. ``symbol_of(item)`` returns an item's uppercased sort
-        symbol. Returns that page's list of resource items, or ``[]`` if the
-        query sorts outside the whole catalog.
-
-        Comparing the query against each page's first/last symbol (rather
-        than scanning linearly from page 1) keeps the cost to
-        ~log2(total_pages) round-trips over the full catalog. ``fetched_page``
-        is tracked so re-examining the current page reuses the data already in
-        hand instead of refetching (which would also risk stale data).
-        """
-        page_size = params["page[size]"]
-        response = requests.get(url, params=params, timeout=request_timeout)
-        response.raise_for_status()
-        first_data = response.json()
-        total_count = first_data.get("meta", {}).get("count", 0)
-        total_pages = max(1, -(-total_count // page_size))  # ceil division
-
-        page_items = first_data.get("data", [])
-        fetched_page = 1
-        lo, hi = 1, total_pages
-        while lo <= hi:
-            mid = (lo + hi) // 2
-            if mid != fetched_page:
-                params["page[number]"] = mid
-                response = requests.get(url, params=params, timeout=request_timeout)
-                response.raise_for_status()
-                page_items = response.json().get("data", [])
-                fetched_page = mid
-            if not page_items:
-                hi = mid - 1
-                continue
-            if query_upper < symbol_of(page_items[0]):
-                hi = mid - 1
-            elif query_upper > symbol_of(page_items[-1]):
-                lo = mid + 1
-            else:
-                return page_items, fetched_page, total_pages
-        return [], None, total_pages
-
     def _search_cell_lines(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """
         Search cell lines by name or identifier.
@@ -405,7 +384,7 @@ class DepMapTool(BaseTool):
             url = f"{DEPMAP_BASE_URL}/search/models"
             params = {"q": query, "page[size]": 20}
 
-            response = requests.get(url, params=params, timeout=self.timeout)
+            response = self._get(url, params)
             response.raise_for_status()
             data = response.json()
 
@@ -467,7 +446,7 @@ class DepMapTool(BaseTool):
         included: Dict[tuple, Dict[str, Any]] = {}
         reported: Optional[int] = None
         while True:
-            response = requests.get(url, params=params, timeout=self.timeout)
+            response = self._get(url, params)
             response.raise_for_status()
             payload = response.json()
             page = payload.get("data") or []
@@ -623,9 +602,9 @@ class DepMapTool(BaseTool):
                         "gene_symbol": gene_symbol,
                         "exact_match": None,
                         "message": (
-                            f"Gene '{gene_symbol}' not found in DepMap. "
-                            "The Sanger Cell Model Passports API has "
-                            "limited gene search capabilities."
+                            f"No gene symbol in the DepMap catalogue starts "
+                            f"with '{gene_symbol}'. Check that it is the "
+                            "current HGNC symbol."
                         ),
                     },
                 }
@@ -742,10 +721,9 @@ class DepMapTool(BaseTool):
         screens = len(rows)
         if re.fullmatch(r"SIDM\d+", model_filter, flags=re.IGNORECASE):
             model_id = model_filter.upper()
-            response = requests.get(
+            response = self._get(
                 f"{DEPMAP_BASE_URL}/models/{model_id}",
-                params={"fields[model]": "names,crispr_ko_available"},
-                timeout=self.timeout,
+                {"fields[model]": "names,crispr_ko_available"},
             )
             # An unknown model id answers HTTP 200 with {"data": null}.
             model = None
@@ -812,8 +790,7 @@ class DepMapTool(BaseTool):
         """
         Search for genes in DepMap by symbol.
 
-        The Sanger Cell Model Passports API gene filter is limited,
-        so this method fetches sorted gene batches and filters client-side.
+        Returns the genes whose symbol is, or starts with, the query.
         """
         query = arguments.get("query")
 
@@ -821,53 +798,34 @@ class DepMapTool(BaseTool):
             return {"status": "error", "error": "query parameter is required"}
 
         try:
-            # Fix-R19C-1: the Sanger API's filter[gene] param doesn't work
-            # for exact symbol matching (confirmed live: it silently
-            # returns an unrelated, seemingly-arbitrary page of genes
-            # regardless of the filter value). The catalog has ~45,751
-            # genes; the previous "scan up to 5 pages of 100" approach only
-            # ever covered the first ~1% alphabetically, so any gene not
-            # starting with A/B (e.g. KRAS, TP53, EGFR) was always
-            # reported "not found" -- confirmed live for all three.
-            # Results are sorted by symbol, so binary-search the pages by
-            # comparing the query against each page's first/last symbol
-            # instead of scanning linearly from page 1.
-            url = f"{DEPMAP_BASE_URL}/genes"
-            params = {"sort": "symbol", "page[size]": 1000, "page[number]": 1}
-            query_upper = query.upper()
-            # Binary search makes several sequential round-trips (~6 for the
-            # full 45k-gene catalog); this API is occasionally slow on an
-            # individual request (confirmed live, one page took 22s), so
-            # give each request more headroom than the tool's default.
-            page_items, catalog_page, total_pages = self._find_catalog_page(
-                url, params, query_upper, _gene_symbol, max(self.timeout, 45)
-            )
-
-            # An exact symbol lookup is complete on the located page. For a
-            # prefix-only query (for example "C"), matching symbols can span
-            # multiple subsequent 1000-record pages; continue until the
-            # sorted catalog has moved beyond the prefix.
-            exact_on_page = any(
-                _gene_symbol(item) == query_upper for item in page_items
-            )
-            if page_items and not exact_on_page and catalog_page is not None:
-                next_page = catalog_page + 1
-                while next_page <= total_pages:
-                    params["page[number]"] = next_page
-                    response = requests.get(
-                        url, params=params, timeout=max(self.timeout, 45)
-                    )
-                    response.raise_for_status()
-                    next_items = response.json().get("data", [])
-                    matching = [
-                        item
-                        for item in next_items
-                        if _gene_symbol(item).startswith(query_upper)
-                    ]
-                    page_items.extend(matching)
-                    if not matching or len(matching) < len(next_items):
-                        break
-                    next_page += 1
+            # One request with the API's own case-insensitive prefix filter on
+            # `symbol`. The catalogue used to be binary-searched, page by page,
+            # because filter[gene] does not work ("GeneSchema has no attribute
+            # gene"); the attribute is called symbol. That took ~7 requests of
+            # up to 1000 full records, and with the API's random stalls (see
+            # _get) most searches failed.
+            escaped = re.sub(r"([\\%_])", r"\\\1", str(query).strip())
+            params = {
+                "filter": json.dumps(
+                    [{"name": "symbol", "op": "ilike", "val": f"{escaped}%"}]
+                ),
+                "fields[gene]": _GENE_FIELDS,
+                "sort": "symbol",
+                "page[size]": 1000,
+                "page[number]": 1,
+            }
+            query_upper = str(query).strip().upper()
+            page_items = []
+            while True:
+                response = self._get(f"{DEPMAP_BASE_URL}/genes", params)
+                response.raise_for_status()
+                payload = response.json()
+                items = payload.get("data") or []
+                page_items.extend(items)
+                total = (payload.get("meta") or {}).get("count") or 0
+                if not items or len(page_items) >= total:
+                    break
+                params["page[number]"] += 1
 
             genes = []
             for item in page_items:
@@ -917,11 +875,9 @@ class DepMapTool(BaseTool):
                         "genes": [],
                         "count": 0,
                         "note": (
-                            f"Gene '{query}' not found in DepMap "
-                            "gene catalog. The Sanger Cell Model "
-                            "Passports API has limited gene search. "
-                            "Try using an Ensembl ID or check "
-                            "depmap.org directly."
+                            f"No gene symbol in the DepMap catalogue "
+                            f"starts with '{query}'. Check that it is the "
+                            "current HGNC symbol; ids are not searched."
                         ),
                     },
                 }
@@ -985,7 +941,7 @@ class DepMapTool(BaseTool):
             if drug_name:
                 params["filter[drug]"] = f"drug_name:{drug_name}"
 
-            response = requests.get(url, params=params, timeout=self.timeout)
+            response = self._get(url, params)
             response.raise_for_status()
             data = response.json()
 

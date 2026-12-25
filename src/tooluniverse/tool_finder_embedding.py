@@ -496,7 +496,6 @@ class ToolFinderEmbedding(BaseTool):
 
         Raises:
             ImportError: If dependencies are not available.
-            SystemExit: If tool_desc_embedding is not loaded
         """
         if not self._dependencies_available:
             raise ImportError(

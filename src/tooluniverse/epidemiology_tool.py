@@ -798,6 +798,14 @@ class EpidemiologyTool(BaseTool):
                     "age_used": round(age_used, 2),
                     "years_lost_per_death": round(years_lost, 4),
                     "pyll": round(pyll, 4),
+                    # age_used is the mean age of the deaths that count, so
+                    # reference_age - age_used is what each of *those* loses.
+                    # years_lost_per_death is averaged over the whole group, so
+                    # the two only agree when the whole group counts. Report the
+                    # denominator rather than leave the reader to infer it.
+                    "deaths_before_reference_age": round(count * share_before, 4)
+                    if years_lost > 0
+                    else 0.0,
                     "method": basis,
                 }
             )
@@ -816,7 +824,9 @@ class EpidemiologyTool(BaseTool):
                 "Ages within a group are taken at the midpoint (open groups: start plus "
                 "2.5 years), matching the YLL operation. A closed group that spans the "
                 "reference age is split assuming its deaths are spread evenly across "
-                "it, so its years_lost_per_death is averaged over all of its deaths.",
+                "it, so its years_lost_per_death is averaged over all of its deaths "
+                "while its age_used is the mean age of only the deaths that count; "
+                "deaths_before_reference_age in the row gives that count.",
             ],
         }
         if population:

@@ -1,0 +1,19 @@
+{
+  "api_name": "LOVD shared-database REST API",
+  "base_url": "https://databases.lovd.nl/shared/api/rest.php",
+  "failure_mode": "Every path answers HTTP 302 to https://www.lovd.nl/403_abuse.php, which then answers 403. No request reaches the API.",
+  "root_cause": "LOVD is blocking the client address, not the request. The redirect target is named 403_abuse.php, and it fires identically for /genes, /variants/DMD and paths that never existed, so it is not a path, parameter or credential problem. It is also not a User-Agent problem: a descriptive agent string and a current Chrome agent string both get the same 302. The service itself is up -- https://www.lovd.nl/ serves the normal LOVD homepage. Verified 2026-12-23.",
+  "confirmed_broken_date": "2026-12-23",
+  "last_retry_date": "2026-12-23",
+  "retry_count": 1,
+  "retry_after": "2027-02-01",
+  "retry_notes": "GET https://databases.lovd.nl/shared/api/rest.php/genes with no special headers and redirects NOT followed. A 200 with JSON means the block is lifted. A 302 whose Location is https://www.lovd.nl/403_abuse.php means it is still in force. This diagnosis is specific to the address the check runs from: an address LOVD has not blocked will see this API work, so a failure here does not mean the API is down for everyone, and a success elsewhere does not clear the record for this environment. Re-check from the CI runner separately from a developer machine.",
+  "workaround": "For clinically interpreted germline variants, this repo's ClinVar tools cover the same question from a source that does not block automated clients, and gnomAD covers population frequency. What they do not cover is LOVD's gene-specific submitter curation, which is the reason to use LOVD in the first place. Contact LOVD (https://www.lovd.nl/) to have an address unblocked rather than working around the block, since it is a deliberate abuse control and evading it would be the wrong fix.",
+  "investigation_notes": "Handed over on 2026-12-23 as one of five failing services. Worth recording precisely because the symptom is misleading twice over: a 302 looks like a moved endpoint, and the page it lands on is the ordinary LOVD homepage with a 403 status, so a reader who follows the redirect sees a working site and concludes the tool is at fault. Four paths were tried, including one that has never existed, and all four behaved the same, which is what rules out a path change. Two User-Agent strings were tried, which is what rules out agent filtering.",
+  "tool_file": "src/tooluniverse/lovd_tool.py",
+  "affected_tools": [
+    "LOVD_get_gene",
+    "LOVD_get_variants",
+    "LOVD_search_variants"
+  ]
+}

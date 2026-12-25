@@ -50,7 +50,7 @@
 | CIViC variant | OncoKB (literature) | Variant not in CIViC |
 | OpenTargets drugs | ChEMBL activities | No approved drugs found |
 | ClinicalTrials.gov | WHO ICTRP | US trials insufficient |
-| NvidiaNIM_alphafold2 | AlphaFold DB | API unavailable |
+| NvidiaNIM_openfold2 | AlphaFold DB | API unavailable |
 
 ---
 

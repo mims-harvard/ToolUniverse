@@ -9,6 +9,7 @@ AI-powered search methods are unavailable.
 
 import json
 import re
+import threading
 import math
 from collections import Counter, defaultdict
 from typing import Dict, List
@@ -172,6 +173,9 @@ class ToolFinderKeyword(BaseTool):
         self.include_categories = tool_config.get("include_categories", None)
         self.exclude_categories = tool_config.get("exclude_categories", None)
 
+        # One finder serves every thread, and a search may replace the index below
+        # field by field, so a second search must not read it meanwhile.
+        self._search_lock = threading.RLock()
         # Initialize tool index for TF-IDF scoring
         self._tool_index = None
         # Identity of the tool set the current index was built from.
@@ -241,6 +245,29 @@ class ToolFinderKeyword(BaseTool):
         """
         if len(word) <= 3:
             return word
+
+        # Drop the plural before the suffix rules, which apply only one rule per
+        # word: "interactions" lost its "s" and stopped at "interaction", while
+        # "interaction" became "interact", so neither form found the other.
+        if word.endswith("viruses"):
+            word = word[:-2]
+        elif word.endswith(("alyses", "theses", "gnoses", "stases")):
+            word = word[:-2] + "is"
+        # Words that only look plural. "apis" and "dois" are plurals, so a short word
+        # or another "-is" ending is not enough.
+        if word.endswith(("ss", "us")) or (
+            len(word) > 4 and word.endswith(("sis", "tis", "xis"))
+        ):
+            return word
+        if word.endswith("ies") and len(word) > 5:
+            word = word[:-3] + "y"
+        elif word.endswith(("sses", "xes", "ches", "shes")):
+            word = word[:-2]
+        elif word.endswith("s"):
+            word = word[:-1]
+        # "caches" is "cache" but "searches" is "search"; without the "e" both agree.
+        if word.endswith("che"):
+            word = word[:-1]
 
         for suffix, replacement in self.STEMMING_RULES:
             if word.endswith(suffix) and len(word) > len(suffix) + 2:
@@ -842,6 +869,11 @@ class ToolFinderKeyword(BaseTool):
         Returns
             str: JSON string containing search results with relevance scores
         """
+        with self._search_lock:
+            return self._search(arguments)
+
+    def _search(self, arguments):
+        """The search itself; the caller holds ``_search_lock``."""
         try:
             # Extract arguments with unified parameter names
             query = arguments.get(

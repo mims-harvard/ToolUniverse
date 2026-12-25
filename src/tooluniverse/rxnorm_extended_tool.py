@@ -378,7 +378,12 @@ class RxNormExtendedTool(BaseTool):
             return {"status": "error", "error": f"Failed to parse response: {e}"}
 
         status_block = data.get("ndcStatus") or {}
-        if not status_block or not status_block.get("ndc11"):
+        # A well-formed NDC that RxNorm does not know still gets a block: its
+        # ndc11 echoed back, status UNKNOWN and every other field empty.
+        if (
+            not status_block.get("ndc11")
+            or str(status_block.get("status")).upper() == "UNKNOWN"
+        ):
             return {
                 "status": "success",
                 "data": {
@@ -389,7 +394,11 @@ class RxNormExtendedTool(BaseTool):
                 },
                 "metadata": {
                     "source": "NLM RxNorm API",
-                    "note": "No NDC status found. Verify the NDC (try 11-digit form).",
+                    "note": (
+                        "RxNorm does not know this NDC. Verify it (try the "
+                        "11-digit form); this does not show that no such "
+                        "product exists."
+                    ),
                 },
             }
 

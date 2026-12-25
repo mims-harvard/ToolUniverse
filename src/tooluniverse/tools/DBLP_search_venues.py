@@ -1,7 +1,7 @@
 """
 DBLP_search_venues
 
-Search DBLP venues by acronym or full name with offset pagination. Each response includes metadat...
+NOTE (checked 2026-12-22): dblp.org answered programs with a browser check instead of data, so th...
 """
 
 from typing import Any, Optional, Callable
@@ -18,7 +18,7 @@ def DBLP_search_venues(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Search DBLP venues by acronym or full name with offset pagination. Each response includes metadat...
+    NOTE (checked 2026-12-22): dblp.org answered programs with a browser check instead of data, so th...
 
     Parameters
     ----------

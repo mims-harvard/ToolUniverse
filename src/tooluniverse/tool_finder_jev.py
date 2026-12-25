@@ -36,6 +36,7 @@ import collections
 import json
 import math
 import re
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -154,6 +155,9 @@ class ToolFinderJev(BaseTool):
         self._index = None
         self._index_names = None
         self._index_key = None
+        # One finder serves every thread, so a search must not read the index above
+        # while another replaces it.
+        self._index_lock = threading.Lock()
 
     # ------------------------------------------------------------------ index
     def _catalogue(self):
@@ -254,10 +258,11 @@ class ToolFinderJev(BaseTool):
             tools = [t for t in tools if t.get("category") in wanted]
         if not tools:
             return [], None
-        self._ensure_index(tools)
+        with self._index_lock:
+            self._ensure_index(tools)
+            candidates = self._retrieve(query, self.candidate_depth)
         by_name = {t.get("name", ""): t for t in tools}
 
-        candidates = self._retrieve(query, self.candidate_depth)
         if not candidates:
             return [], None
         descriptions = {

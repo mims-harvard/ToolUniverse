@@ -71,17 +71,15 @@ drugs = tu.tools.ChEMBL_search_drugs(
 
 | Tool | Purpose | Key Parameters | Async |
 |------|---------|----------------|-------|
-| `NvidiaNIM_alphafold2` | High-accuracy prediction | `sequence`, `algorithm` | Yes |
+| `NvidiaNIM_openfold2` | High-accuracy prediction | `sequence`, `alignments` | Yes |
 | `NvidiaNIM_esmfold` | Fast prediction | `sequence` | No |
 | `NvidiaNIM_openfold2` | Alternative predictor | `sequence` | Yes |
 
 **Example - Predict target structure**:
 ```python
 # High-accuracy prediction
-structure = tu.tools.NvidiaNIM_alphafold2(
-    sequence=protease_sequence,
-    algorithm="mmseqs2",
-    relax_prediction=False
+structure = tu.tools.NvidiaNIM_openfold2(
+    sequence=protease_sequence
 )
 # Returns: {"structure": "<PDB content>", "plddt": [...]}
 ```
@@ -304,7 +302,7 @@ def analyze_outbreak(tu, pathogen_name):
         seq = tu.tools.UniProt_get_sequence_by_accession(
             accession=protein['accession']
         )
-        struct = tu.tools.NvidiaNIM_alphafold2(sequence=seq)
+        struct = tu.tools.NvidiaNIM_openfold2(sequence=seq)
         structures[protein['protein_name']] = struct
     
     # Phase 4: Find repurposing candidates
@@ -431,7 +429,7 @@ def transfer_knowledge(tu, novel_pathogen, reference_pathogen):
 ### Structure Prediction
 | Primary | Fallback 1 | Fallback 2 |
 |---------|------------|------------|
-| `NvidiaNIM_alphafold2` | `NvidiaNIM_esmfold` | `alphafold_get_prediction` |
+| `NvidiaNIM_openfold2` | `NvidiaNIM_esmfold` | `alphafold_get_prediction` |
 | `alphafold_get_prediction` | `NvidiaNIM_openfold2` | PDB homolog |
 
 ### Docking
@@ -467,7 +465,7 @@ def transfer_knowledge(tu, novel_pathogen, reference_pathogen):
 | `UniProt_search` | `name="protease"` | `query="protease"` |
 | `ChEMBL_search_targets` | `query="Mpro"` (no `query` parameter) | `pref_name__contains="3C-like proteinase"` (matches target names, not gene symbols) |
 | `NvidiaNIM_diffdock` | `protein_file=path` | `protein=content` |
-| `NvidiaNIM_alphafold2` | `seq="MVLS..."` | `sequence="MVLS..."` |
+| `NvidiaNIM_openfold2` | `seq="MVLS..."` | `sequence="MVLS..."` |
 
 ---
 
@@ -478,7 +476,7 @@ def transfer_knowledge(tu, novel_pathogen, reference_pathogen):
 **Rate limits**: 40 RPM (1.5 second minimum between calls)
 
 **Async operations**: 
-- AlphaFold2 may return 202, requiring polling
+- OpenFold2 may return 202, requiring polling
 - ESMFold is synchronous (faster for rapid screening)
 
 ### Check Availability

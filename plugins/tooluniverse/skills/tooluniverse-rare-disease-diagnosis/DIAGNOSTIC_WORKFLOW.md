@@ -608,10 +608,8 @@ Perform when:
 def analyze_variant_structure(tu, protein_sequence, variant_position):
     """Predict structure and analyze variant impact."""
 
-    structure = tu.tools.NvidiaNIM_alphafold2(
-        sequence=protein_sequence,
-        algorithm="mmseqs2",
-        relax_prediction=False
+    structure = tu.tools.NvidiaNIM_openfold2(
+        sequence=protein_sequence
     )
 
     variant_plddt = get_residue_plddt(structure, variant_position)
