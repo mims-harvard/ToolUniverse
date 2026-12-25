@@ -10,6 +10,7 @@ import requests
 import urllib.parse
 from .base_tool import BaseTool
 from .extras import install_hint
+from .ncbi_eutils_tool import wait_for_ncbi
 from .tool_registry import register_tool
 
 
@@ -289,6 +290,7 @@ class HumanBaseTool(BaseTool):
                 "retmax": "1",
             }
 
+            wait_for_ncbi()
             response = requests.get(url, params=params, timeout=15)
 
             if response.status_code == 200:

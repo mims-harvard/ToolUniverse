@@ -8,8 +8,15 @@ import math
 import secrets
 import threading
 import time
-from collections import OrderedDict
+from collections import OrderedDict, deque
 from typing import Callable, Optional
+
+
+# NCBI counts requests in windows and accepts them all at once within one, but its window is a
+# little longer than a second. Measured 2026-12-23 without a key: three requests every 1.0 s were
+# answered 429 on the fourth, with a Retry-After of 2 s; every 1.1 s or more, none was. Even spacing
+# at 3 a second met that refusal on every fourth request.
+WINDOW_SECONDS = {"ncbi": 1.2}
 
 
 class ProviderRateLimiter:
@@ -35,7 +42,7 @@ class ProviderRateLimiter:
         self._sleep = sleep
         self._digest_secret = digest_secret or secrets.token_bytes(32)
         self._lock = threading.Lock()
-        self._next_slots: OrderedDict[tuple[str, bytes], float] = OrderedDict()
+        self._reserved: OrderedDict[tuple[str, bytes], deque[float]] = OrderedDict()
 
     def _credential_digest(self, credential: str) -> bytes:
         if not credential:
@@ -70,15 +77,21 @@ class ProviderRateLimiter:
         if not isinstance(provider, str) or not provider:
             raise ValueError("provider must be a non-empty string")
 
-        interval = 1.0 / float(requests_per_second)
+        if provider in WINDOW_SECONDS:
+            burst, period = max(1, int(requests_per_second)), WINDOW_SECONDS[provider]
+        else:
+            burst, period = 1, 1.0 / float(requests_per_second)
         bucket = (provider, self._credential_digest(credential))
         with self._lock:
             now = self._clock()
-            next_slot = self._next_slots.pop(bucket, now)
-            reserved_slot = max(now, next_slot)
-            self._next_slots[bucket] = reserved_slot + interval
-            while len(self._next_slots) > self.max_buckets:
-                self._next_slots.popitem(last=False)
+            reserved = self._reserved.pop(bucket, None) or deque(maxlen=burst)
+            reserved_slot = max(
+                now, reserved[0] + period if len(reserved) == burst else now
+            )
+            reserved.append(reserved_slot)
+            self._reserved[bucket] = reserved
+            while len(self._reserved) > self.max_buckets:
+                self._reserved.popitem(last=False)
             delay = reserved_slot - now
 
         if delay > 0:
