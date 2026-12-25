@@ -10,6 +10,7 @@ import requests
 import time
 from typing import Dict, Any, Optional
 from .base_tool import BaseTool
+from .ncbi_eutils_tool import wait_for_ncbi
 from .tool_registry import register_tool
 
 # Human-readable clinical-significance classes whose NCBI clinsig [prop] token is
@@ -250,6 +251,7 @@ class ClinVarRESTTool(BaseTool):
 
         for attempt in range(max_retries + 1):
             try:
+                wait_for_ncbi((params or {}).get("api_key"))
                 response = self.session.get(url, params=params, timeout=self.timeout)
 
                 # Handle rate limiting (429 error)
@@ -1425,6 +1427,27 @@ def _truncation_disclosure(total, inspected, how_to_get_more):
     }
 
 
+def _eutils_json(session, endpoint, params, timeout):
+    """One E-utilities answer as JSON, raising when NCBI refused the request.
+
+    A refusal is JSON too ({"error": "API rate limit exceeded"}), so unchecked
+    it read as a region without variants.
+    """
+    for attempt in range(3):
+        wait_for_ncbi(params.get("api_key"))
+        response = session.get(
+            f"https://eutils.ncbi.nlm.nih.gov/entrez/eutils/{endpoint}",
+            params=params,
+            timeout=timeout,
+        )
+        if response.status_code != 429 or attempt == 2:
+            break
+        retry_after = str(response.headers.get("Retry-After") or "")
+        time.sleep(min(int(retry_after), 30) if retry_after.isdigit() else 2)
+    response.raise_for_status()
+    return response.json()
+
+
 def clinvar_variants_overlapping(
     session,
     chrom,
@@ -1479,18 +1502,21 @@ def clinvar_variants_overlapping(
     candidate_offset = max(0, int(candidate_offset))
     result_offset = max(0, int(result_offset))
     max_results = max(1, min(int(max_results), 500))
-    es = session.get(
-        "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi",
-        params={
+    es = _eutils_json(
+        session,
+        "esearch.fcgi",
+        {
             "db": "clinvar",
             "term": term,
             "retmax": candidate_limit,
             "retstart": candidate_offset,
             "retmode": "json",
         },
-        timeout=timeout,
-    ).json()
-    esearchresult = es.get("esearchresult") or {}
+        timeout,
+    )
+    esearchresult = es.get("esearchresult")
+    if not isinstance(esearchresult, dict) or "ERROR" in esearchresult:
+        raise ValueError(f"NCBI answered without a search result: {str(es)[:120]}")
     ids = esearchresult.get("idlist") or []
     # esearch reports the size of the whole match set in `count` whatever retmax
     # is, so the honest denominator costs no extra request.
@@ -1502,15 +1528,12 @@ def clinvar_variants_overlapping(
     out = []
     for chunk_start in range(0, len(ids), 200):
         chunk = ids[chunk_start : chunk_start + 200]
-        summ = (
-            session.get(
-                "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi",
-                params={"db": "clinvar", "id": ",".join(chunk), "retmode": "json"},
-                timeout=timeout,
-            )
-            .json()
-            .get("result", {})
-        )
+        summ = _eutils_json(
+            session,
+            "esummary.fcgi",
+            {"db": "clinvar", "id": ",".join(chunk), "retmode": "json"},
+            timeout,
+        ).get("result", {})
         for vid in chunk:
             rec = summ.get(vid) or {}
             for vset in rec.get("variation_set") or []:
