@@ -19,6 +19,8 @@ def MassBank_search_records_advanced(
     substructure: Optional[str] = None,
     contributor: Optional[str] = None,
     compound_class: Optional[str] = None,
+    limit: Optional[int] = 100,
+    offset: Optional[int] = 0,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -49,6 +51,10 @@ def MassBank_search_records_advanced(
         Contributing institution/library filter.
     compound_class : str
         Chemical compound class filter.
+    limit : int
+        Records to return in this page (default 100).
+    offset : int
+        First record to return. Continue with metadata.next_offset while metadata.has...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -76,6 +82,8 @@ def MassBank_search_records_advanced(
             "substructure": substructure,
             "contributor": contributor,
             "compound_class": compound_class,
+            "limit": limit,
+            "offset": offset,
         }.items()
         if v is not None
     }

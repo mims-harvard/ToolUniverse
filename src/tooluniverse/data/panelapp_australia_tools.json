@@ -5,85 +5,186 @@
     "parameter": {
       "type": "object",
       "properties": {
-        "operation": {"type": "string", "const": "search_panels", "description": "Operation (fixed; injected by the framework)."},
-        "search": {"type": "string", "description": "Substring to match against panel name/disease group/relevant disorders, e.g. 'mitochondrial', 'epilepsy', 'intellectual disability'."}
+        "operation": {
+          "type": "string",
+          "const": "search_panels",
+          "description": "Operation (fixed; injected by the framework)."
+        },
+        "search": {
+          "type": "string",
+          "description": "Substring to match against panel name/disease group/relevant disorders, e.g. 'mitochondrial', 'epilepsy', 'intellectual disability'."
+        }
       },
-      "required": ["search"]
+      "required": [
+        "search"
+      ]
     },
-    "fields": {"operation": "search_panels", "timeout": 30},
+    "fields": {
+      "operation": "search_panels",
+      "timeout": 30
+    },
     "type": "PanelAppAustraliaTool",
     "test_examples": [
-      {"search": "mitochondrial"},
-      {"search": "epilepsy"},
-      {"search": "intellectual disability"}
+      {
+        "search": "mitochondrial"
+      },
+      {
+        "search": "epilepsy"
+      },
+      {
+        "search": "intellectual disability"
+      }
     ],
     "return_schema": {
       "oneOf": [
         {
           "type": "object",
-          "not": {"required": ["error"]},
+          "not": {
+            "required": [
+              "error"
+            ]
+          },
           "description": "PanelApp Australia panel search results",
           "properties": {
-            "status": {"const": "success"},
+            "status": {
+              "const": "success"
+            },
             "data": {
               "type": "object",
               "properties": {
-                "count": {"type": "integer", "description": "Number of matching panels"},
-                "results": {"type": "array", "description": "Matching panels (verbatim panel-list records)"}
+                "count": {
+                  "type": "integer",
+                  "description": "Number of matching panels"
+                },
+                "results": {
+                  "type": "array",
+                  "description": "Matching panels (verbatim panel-list records)"
+                }
               }
             },
-            "metadata": {"type": "object"}
+            "metadata": {
+              "type": "object"
+            }
           },
-          "required": ["status", "data"]
+          "required": [
+            "status",
+            "data"
+          ]
         },
         {
           "type": "object",
           "properties": {
-            "status": {"const": "error"},
-            "error": {"type": "string", "description": "Error message"}
+            "status": {
+              "const": "error"
+            },
+            "error": {
+              "type": "string",
+              "description": "Error message"
+            }
           },
-          "required": ["error"]
+          "required": [
+            "error"
+          ]
         }
       ]
     }
   },
   {
     "name": "PanelAppAustralia_get_panel",
-    "description": "Get the full gene list and details for a specific PanelApp Australia (panelapp-aus.org) gene panel by panel ID. Returns every gene with its confidence_level (3=green/diagnostic-grade, 2=amber/borderline, 1=red/limited evidence), mode_of_inheritance, mode_of_pathogenicity, penetrance, phenotypes, evidence and publications, plus panel-level STRs and regions. This is the Australian Genomics instance (separate panel IDs from Genomics England; use PanelApp_get_panel for the UK instance). Find panel IDs with PanelAppAustralia_search_panels.",
+    "description": "Get the full gene list and details for a specific PanelApp Australia (panelapp-aus.org) gene panel by panel ID. Returns the genes, 300 per page, each with its confidence_level (3=green/diagnostic-grade, 2=amber/borderline, 1=red/limited evidence), mode_of_inheritance, mode_of_pathogenicity, penetrance, phenotypes, evidence and publications, plus panel-level STRs and regions. This is the Australian Genomics instance (separate panel IDs from Genomics England; use PanelApp_get_panel for the UK instance). metadata.all_gene_symbols_by_confidence lists every gene symbol of the panel in one go; the Mendeliome (137) has over 6,000. Find panel IDs with PanelAppAustralia_search_panels.",
     "parameter": {
       "type": "object",
       "properties": {
-        "operation": {"type": "string", "const": "get_panel", "description": "Operation (fixed; injected by the framework)."},
-        "panel_id": {"type": "integer", "description": "PanelApp Australia panel ID (e.g. 3149 for 'Achromatopsia'). Find IDs with PanelAppAustralia_search_panels."}
+        "operation": {
+          "type": "string",
+          "const": "get_panel",
+          "description": "Operation (fixed; injected by the framework)."
+        },
+        "panel_id": {
+          "type": "integer",
+          "description": "PanelApp Australia panel ID (e.g. 3149 for 'Achromatopsia'). Find IDs with PanelAppAustralia_search_panels."
+        },
+        "gene_symbol": {
+          "type": "string",
+          "description": "Return only this gene's entry on the panel, e.g. 'SCN1A'."
+        },
+        "min_confidence": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3,
+          "description": "3 for green genes only, 2 for green and amber. Default: all."
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 300,
+          "description": "Genes per page."
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0,
+          "description": "First gene to return; continue with metadata.next_offset."
+        }
       },
-      "required": ["panel_id"]
+      "required": [
+        "panel_id"
+      ]
     },
-    "fields": {"operation": "get_panel", "timeout": 30},
+    "fields": {
+      "operation": "get_panel",
+      "timeout": 30
+    },
     "type": "PanelAppAustraliaTool",
     "test_examples": [
-      {"panel_id": 3149},
-      {"panel_id": 137}
+      {
+        "panel_id": 3149
+      },
+      {
+        "panel_id": 137
+      }
     ],
     "return_schema": {
       "oneOf": [
         {
           "type": "object",
-          "not": {"required": ["error"]},
+          "not": {
+            "required": [
+              "error"
+            ]
+          },
           "description": "Full PanelApp Australia panel record",
           "properties": {
-            "status": {"const": "success"},
-            "data": {"type": "object", "description": "Verbatim panel record including genes[], strs[], regions[], stats"},
-            "metadata": {"type": "object"}
+            "status": {
+              "const": "success"
+            },
+            "data": {
+              "type": "object",
+              "description": "Verbatim panel record including genes[], strs[], regions[], stats"
+            },
+            "metadata": {
+              "type": "object"
+            }
           },
-          "required": ["status", "data"]
+          "required": [
+            "status",
+            "data"
+          ]
         },
         {
           "type": "object",
           "properties": {
-            "status": {"const": "error"},
-            "error": {"type": "string", "description": "Error message"}
+            "status": {
+              "const": "error"
+            },
+            "error": {
+              "type": "string",
+              "description": "Error message"
+            }
           },
-          "required": ["error"]
+          "required": [
+            "error"
+          ]
         }
       ]
     }
@@ -94,44 +195,86 @@
     "parameter": {
       "type": "object",
       "properties": {
-        "operation": {"type": "string", "const": "get_gene_panels", "description": "Operation (fixed; injected by the framework)."},
-        "gene_symbol": {"type": "string", "description": "Current approved HGNC gene symbol, e.g. 'PINK1', 'SCN1A', 'BRCA1'."}
+        "operation": {
+          "type": "string",
+          "const": "get_gene_panels",
+          "description": "Operation (fixed; injected by the framework)."
+        },
+        "gene_symbol": {
+          "type": "string",
+          "description": "Current approved HGNC gene symbol, e.g. 'PINK1', 'SCN1A', 'BRCA1'."
+        }
       },
-      "required": ["gene_symbol"]
+      "required": [
+        "gene_symbol"
+      ]
     },
-    "fields": {"operation": "get_gene_panels", "timeout": 30},
+    "fields": {
+      "operation": "get_gene_panels",
+      "timeout": 30
+    },
     "type": "PanelAppAustraliaTool",
     "test_examples": [
-      {"gene_symbol": "PINK1"},
-      {"gene_symbol": "SCN1A"},
-      {"gene_symbol": "BRCA1"}
+      {
+        "gene_symbol": "PINK1"
+      },
+      {
+        "gene_symbol": "SCN1A"
+      },
+      {
+        "gene_symbol": "BRCA1"
+      }
     ],
     "return_schema": {
       "oneOf": [
         {
           "type": "object",
-          "not": {"required": ["error"]},
+          "not": {
+            "required": [
+              "error"
+            ]
+          },
           "description": "Panels that curate the gene",
           "properties": {
-            "status": {"const": "success"},
+            "status": {
+              "const": "success"
+            },
             "data": {
               "type": "object",
               "properties": {
-                "count": {"type": "integer", "description": "Number of panel memberships"},
-                "results": {"type": "array", "description": "Per-panel gene membership records (verbatim), each with 'panel'"}
+                "count": {
+                  "type": "integer",
+                  "description": "Number of panel memberships"
+                },
+                "results": {
+                  "type": "array",
+                  "description": "Per-panel gene membership records (verbatim), each with 'panel'"
+                }
               }
             },
-            "metadata": {"type": "object"}
+            "metadata": {
+              "type": "object"
+            }
           },
-          "required": ["status", "data"]
+          "required": [
+            "status",
+            "data"
+          ]
         },
         {
           "type": "object",
           "properties": {
-            "status": {"const": "error"},
-            "error": {"type": "string", "description": "Error message"}
+            "status": {
+              "const": "error"
+            },
+            "error": {
+              "type": "string",
+              "description": "Error message"
+            }
           },
-          "required": ["error"]
+          "required": [
+            "error"
+          ]
         }
       ]
     }
