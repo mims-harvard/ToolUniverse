@@ -886,6 +886,13 @@ class TRIPDatabaseTool(BaseTool):
         try:
             with self.session.get(url, timeout=limit, stream=True) as response:
                 response.raise_for_status()
+                if "pdf" in str(response.headers.get("Content-Type")).lower():
+                    # A 70-page guideline took 20 to 50 s to convert, for eight
+                    # lines that were its table of contents.
+                    raise _ContentUnavailable(
+                        "this guideline is a PDF, which a search does not read; "
+                        "open the url for its text"
+                    )
                 if (
                     int(response.headers.get("Content-Length") or 0)
                     > self.PAGE_MAX_BYTES
@@ -903,6 +910,8 @@ class TRIPDatabaseTool(BaseTool):
             # Hand MarkItDown the body already read, as requests would have.
             response._content, response._content_consumed = bytes(body), True
             result = _markitdown().convert_response(response, url=url)
+        except _ContentUnavailable:
+            raise
         except Exception as e:
             raise _ContentUnavailable(
                 f"full text of {url}: {type(e).__name__}: {e}"
