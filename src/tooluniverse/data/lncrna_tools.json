@@ -12,7 +12,7 @@
         },
         "species": {
           "type": "string",
-          "description": "Species name filter (e.g., 'Homo sapiens', 'Mus musculus'). Leave empty for all species."
+          "description": "Species to filter by: a scientific name ('Homo sapiens'), a common name ('cow'), or an NCBI taxon id ('9606'). A name is resolved to its taxon id, since the search filters on taxon id only; a name no taxon matches is reported as an error rather than an empty result."
         },
         "size": {
           "type": "integer",
@@ -734,7 +734,7 @@
         },
         "species": {
           "type": "string",
-          "description": "Species name filter (e.g., 'Homo sapiens'). Leave empty for all species."
+          "description": "Species to filter by: a scientific name ('Homo sapiens'), a common name ('cow'), or an NCBI taxon id ('9606'). A name is resolved to its taxon id, since the search filters on taxon id only; a name no taxon matches is reported as an error rather than an empty result."
         },
         "size": {
           "type": "integer",

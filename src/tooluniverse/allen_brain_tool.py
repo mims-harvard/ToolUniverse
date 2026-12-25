@@ -17,6 +17,43 @@ from .tool_registry import register_tool
 ALLEN_BRAIN_BASE_URL = "https://api.brain-map.org/api/v2"
 
 
+def _query_failure(result):
+    """Turn an RMA ``success: false`` body into an error that says why.
+
+    The API puts the parse or validation message in ``msg``; it used to be
+    discarded in favour of a fixed "query failed" string.
+    """
+    if result.get("success"):
+        return None
+    message = result.get("msg")
+    detail = str(message).splitlines()[0][:300] if message else ""
+    return {
+        "status": "error",
+        "error": "Allen Brain Atlas query failed" + (f": {detail}" if detail else ""),
+    }
+
+
+def _rma_value_error(field: str, value: str):
+    """RMA string literals are single-quoted and have no escape for a quote.
+
+    A gene name like "5'-nucleotidase" makes the criteria unparseable; the API
+    then answers success=false and the caller used to see only
+    "Allen Brain Atlas query failed". Refuse it with a reason instead.
+    """
+    if value and "'" in str(value):
+        return {
+            "status": "error",
+            "error": (
+                f"{field} may not contain an apostrophe: the Allen Brain Atlas "
+                "query language has no escape for one inside a quoted value. "
+                f"Search for a part of the name without it, e.g. "
+                f"'{value.split(chr(39))[0] or value.split(chr(39))[-1]}'."
+            ),
+            "parameter": field,
+        }
+    return None
+
+
 @register_tool("AllenBrainTool")
 class AllenBrainTool(BaseTool):
     """Tool for querying the Allen Brain Atlas REST API."""
@@ -137,10 +174,16 @@ class AllenBrainTool(BaseTool):
             return controls
         num_rows, start_row = controls
 
+        bad = _rma_value_error("gene_acronym", gene_acronym) or _rma_value_error(
+            "gene_name", gene_name
+        )
+        if bad:
+            return bad
+
         if gene_acronym:
-            criteria = f"model::Gene,rma::criteria,[acronym$eq'{gene_acronym}']"
+            criteria = f"model::Gene,rma::criteria,[acronym$il'{gene_acronym}']"
         elif gene_name:
-            criteria = f"model::Gene,rma::criteria,[name$li'*{gene_name}*']"
+            criteria = f"model::Gene,rma::criteria,[name$il'*{gene_name}*']"
         else:
             return {
                 "status": "error",
@@ -148,8 +191,9 @@ class AllenBrainTool(BaseTool):
             }
 
         result = self._make_rma_query(criteria, num_rows=num_rows, start_row=start_row)
-        if not result.get("success"):
-            return {"status": "error", "error": "Allen Brain Atlas query failed"}
+        failure = _query_failure(result)
+        if failure:
+            return failure
 
         records = result.get("msg", [])
         return {
@@ -167,16 +211,21 @@ class AllenBrainTool(BaseTool):
             return controls
         num_rows, start_row = controls
 
+        bad = _rma_value_error("acronym", acronym) or _rma_value_error("name", name)
+        if bad:
+            return bad
+
         if acronym:
-            criteria = f"model::Structure,rma::criteria,[acronym$eq'{acronym}']"
+            criteria = f"model::Structure,rma::criteria,[acronym$il'{acronym}']"
         elif name:
-            criteria = f"model::Structure,rma::criteria,[name$li'*{name}*']"
+            criteria = f"model::Structure,rma::criteria,[name$il'*{name}*']"
         else:
             return {"status": "error", "error": "Either acronym or name is required"}
 
         result = self._make_rma_query(criteria, num_rows=num_rows, start_row=start_row)
-        if not result.get("success"):
-            return {"status": "error", "error": "Allen Brain Atlas query failed"}
+        failure = _query_failure(result)
+        if failure:
+            return failure
 
         records = result.get("msg", [])
         return {
@@ -196,11 +245,14 @@ class AllenBrainTool(BaseTool):
 
         if not gene_acronym:
             return {"status": "error", "error": "gene_acronym is required"}
+        bad = _rma_value_error("gene_acronym", gene_acronym)
+        if bad:
+            return bad
 
         criteria = (
             f"model::SectionDataSet,"
             f"rma::criteria,"
-            f"genes[acronym$eq'{gene_acronym}'],"
+            f"genes[acronym$il'{gene_acronym}'],"
             f"products[id$eq{product_id}]"
         )
 
@@ -210,8 +262,9 @@ class AllenBrainTool(BaseTool):
             start_row=start_row,
             include="genes",
         )
-        if not result.get("success"):
-            return {"status": "error", "error": "Allen Brain Atlas query failed"}
+        failure = _query_failure(result)
+        if failure:
+            return failure
 
         all_records = result.get("msg", [])
         # Filter out QC-failed experiments so callers only see usable datasets
@@ -267,8 +320,9 @@ class AllenBrainTool(BaseTool):
             start_row=start_row,
             include=include,
         )
-        if not result.get("success"):
-            return {"status": "error", "error": "Allen Brain Atlas query failed"}
+        failure = _query_failure(result)
+        if failure:
+            return failure
 
         records = result.get("msg", [])
         return {
@@ -288,8 +342,9 @@ class AllenBrainTool(BaseTool):
 
         criteria = f"model::Structure,rma::criteria,[id$eq{structure_id}]"
         result = self._make_rma_query(criteria, num_rows=1)
-        if not result.get("success"):
-            return {"status": "error", "error": "Allen Brain Atlas query failed"}
+        failure = _query_failure(result)
+        if failure:
+            return failure
 
         records = result.get("msg", [])
         if not records:
