@@ -86,7 +86,5 @@ def test_no_such_note_when_the_caller_asked_for_the_block():
     with patch(
         "tooluniverse.base_rest_tool.request_with_retry", return_value=_fake_response()
     ):
-        result = tool.run(
-            {"gene": "BRCA2", "limit": 1, "include_sample_data": True}
-        )
+        result = tool.run({"gene": "BRCA2", "limit": 1, "include_sample_data": True})
     assert "omitted_fields_note" not in result
