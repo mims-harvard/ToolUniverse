@@ -1,4 +1,9 @@
+import contextvars
+import threading
 import time
+from concurrent.futures import Future
+from concurrent.futures import TimeoutError as FutureTimeout
+
 import requests
 from .base_tool import BaseTool
 from .tool_registry import register_tool
@@ -190,6 +195,36 @@ def _detect_ncbi_oai_error(xml_text: str) -> dict | None:
     return None
 
 
+_EUROPE_PMC_PATIENCE_S = 5
+
+
+def _plain_jats(oai_xml: str) -> str:
+    """The article of an OAI record, in the form Europe PMC sends it.
+
+    OAI puts its elements in a namespace, so parsers looking for ``article-title``
+    found nothing and answered with an empty article.
+    """
+    article = re.search(r"<article[\s>].*</article>", oai_xml, re.S)
+    if not article:
+        return oai_xml
+    return re.sub(r'(<article\b[^>]*?)\sxmlns="[^"]*"', r"\1", article[0], count=1)
+
+
+def _in_background(call) -> Future:
+    """Run ``call`` in a thread that does not keep the process alive."""
+    future: Future = Future()
+    context = contextvars.copy_context()
+
+    def work():
+        try:
+            future.set_result(context.run(call))
+        except Exception as error:  # noqa: BLE001 - handed to the caller
+            future.set_exception(error)
+
+    threading.Thread(target=work, daemon=True).start()
+    return future
+
+
 def _fetch_fulltext_with_trace(
     session: requests.Session,
     *,
@@ -228,23 +263,55 @@ def _fetch_fulltext_with_trace(
         }
         trace.append(entry)
 
-    # 1) Europe PMC fullTextXML
+    # 1) Europe PMC fullTextXML. It often sends the start of an article and then
+    # stalls: the same 170 kB took 1 s and 103 s, and `timeout` only bounds each
+    # read. NCBI has the same articles, so it is asked after a few seconds, and
+    # Europe PMC's answer is still used when NCBI has none.
+    europe = None
     if isinstance(europe_fulltext_xml_url, str) and europe_fulltext_xml_url.strip():
-        url = europe_fulltext_xml_url.strip()
-        resp = request_with_retry(session, "GET", url, timeout=timeout, max_attempts=2)
-        _record("europe_pmc_fulltextxml", getattr(resp, "url", url), resp)
-        if resp.status_code == 200 and (resp.text or "").strip():
-            headers = getattr(resp, "headers", {}) or {}
-            return {
-                "ok": True,
-                "url": getattr(resp, "url", url),
-                "source": "Europe PMC fullTextXML",
-                "format": "xml",
-                "content_type": headers.get("content-type"),
-                "status_code": resp.status_code,
-                "content": resp.text,
-                "trace": trace,
-            }
+        europe_url = europe_fulltext_xml_url.strip()
+        europe = _in_background(
+            lambda: request_with_retry(
+                session, "GET", europe_url, timeout=timeout, max_attempts=2
+            )
+        )
+
+    def _from_europe_pmc(wait: float) -> dict | None:
+        try:
+            resp = europe.result(timeout=wait)
+        except (requests.RequestException, FutureTimeout) as error:
+            if not pmcid_digits and isinstance(error, requests.RequestException):
+                raise  # There is nowhere else to ask.
+            _record(
+                "europe_pmc_fulltextxml",
+                europe_url,
+                None,
+                note=f"no answer within {wait:g} s"
+                if isinstance(error, FutureTimeout)
+                else type(error).__name__,
+            )
+            return None
+        _record("europe_pmc_fulltextxml", getattr(resp, "url", europe_url), resp)
+        if resp.status_code != 200 or not (resp.text or "").strip():
+            return None
+        headers = getattr(resp, "headers", {}) or {}
+        return {
+            "ok": True,
+            "url": getattr(resp, "url", europe_url),
+            "source": "Europe PMC fullTextXML",
+            "format": "xml",
+            "content_type": headers.get("content-type"),
+            "status_code": resp.status_code,
+            "content": resp.text,
+            "trace": trace,
+        }
+
+    if europe:
+        found = _from_europe_pmc(
+            _EUROPE_PMC_PATIENCE_S if pmcid_digits else max(timeout, 60)
+        )
+        if found:
+            return found
 
     # 2) NCBI PMC OAI-PMH (JATS XML)
     oai_url = _build_ncbi_pmc_oai_url(pmcid_digits)
@@ -271,7 +338,7 @@ def _fetch_fulltext_with_trace(
                 "format": "xml",
                 "content_type": headers.get("content-type"),
                 "status_code": resp.status_code,
-                "content": resp.text,
+                "content": _plain_jats(resp.text),
                 "trace": trace,
             }
 
@@ -321,6 +388,11 @@ def _fetch_fulltext_with_trace(
                 "content": resp.text,
                 "trace": trace,
             }
+
+    if europe and str(trace[0]["note"]).startswith("no answer"):
+        found = _from_europe_pmc(timeout)
+        if found:
+            return found
 
     last = trace[-1] if trace else {}
     return {
