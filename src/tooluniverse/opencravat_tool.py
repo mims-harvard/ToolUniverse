@@ -12,11 +12,45 @@ API: https://run.opencravat.org/submit/annotators (list available annotators)
 
 import json
 import requests
-from typing import Dict, Any
+from typing import Dict, Any, Optional
 from .base_tool import BaseTool
 from .tool_registry import register_tool
 
 OPENCRAVAT_BASE_URL = "https://run.opencravat.org/submit"
+
+
+def service_unavailable_error(response: Any) -> Optional[Dict[str, Any]]:
+    """Report a maintenance page as a service outage, not as a parse error.
+
+    run.opencravat.org answers every request with HTTP 302 to the Karchin lab's
+    "OpenCRAVAT is down for server maintenance" page. `requests` follows the
+    redirect, the HTML comes back with HTTP 200, and `resp.json()` raised, so
+    the four tools in this family reported "OpenCRAVAT API error: Expecting
+    value: line 1 column 1 (char 0)" -- a JSON complaint for a service that is
+    simply down. Returns an error dict when the answer is not from the API, else
+    None.
+    """
+    content_type = (response.headers or {}).get("content-type", "")
+    final_url = str(getattr(response, "url", "") or "")
+    left_the_api = "run.opencravat.org" not in final_url if final_url else False
+    if "json" in content_type.lower() and not left_the_api:
+        return None
+    body = (getattr(response, "text", "") or "")[:400]
+    down = "maintenance" in body.lower() or "down" in body.lower()
+    where = f" (the request ended at {final_url})" if left_the_api else ""
+    return {
+        "status": "error",
+        "error": (
+            "OpenCRAVAT (run.opencravat.org) did not answer with annotation "
+            + (
+                "data: the service reports that it is down for maintenance"
+                if down
+                else f"data but with {content_type or 'a non-JSON body'}"
+            )
+            + f"{where}. No variant was annotated."
+        ),
+        "url": final_url or OPENCRAVAT_BASE_URL,
+    }
 
 
 def _parse_all_mappings(raw):
@@ -125,6 +159,9 @@ class OpenCRAVATTool(BaseTool):
                 timeout=self.timeout,
             )
             resp.raise_for_status()
+            unavailable = service_unavailable_error(resp)
+            if unavailable:
+                return unavailable
             data = resp.json()
         except requests.exceptions.Timeout:
             return {"status": "error", "error": "OpenCRAVAT API request timed out"}
@@ -175,6 +212,9 @@ class OpenCRAVATTool(BaseTool):
                 timeout=self.timeout,
             )
             resp.raise_for_status()
+            unavailable = service_unavailable_error(resp)
+            if unavailable:
+                return unavailable
             data = resp.json()
         except requests.exceptions.RequestException as e:
             return {"status": "error", "error": f"OpenCRAVAT API error: {e}"}
