@@ -94,7 +94,7 @@
       "properties": {
         "pathway_id": {
           "type": "string",
-          "description": "KEGG pathway identifier (e.g., 'hsa04115' for p53 signaling pathway, 'hsa04110' for cell cycle, 'hsa04210' for apoptosis). Use organism prefix: hsa=human, mmu=mouse. A reference ID as returned by kegg_search_pathway ('map04910') is answered for `organism`."
+          "description": "KEGG pathway identifier (e.g., 'hsa04115' for p53 signaling pathway, 'hsa04110' for cell cycle, 'hsa04210' for apoptosis). Use organism prefix: hsa=human, mmu=mouse. A reference ID as returned by kegg_search_pathway ('map04910') is answered for `organism`; an ortholog ID ('ko04910') gives KO numbers."
         },
         "organism": {
           "type": [
@@ -151,7 +151,7 @@
             },
             "gene_symbols": {
               "type": "array",
-              "description": "Gene symbols, in the order of genes; null where KEGG gives none",
+              "description": "Gene symbols, in the order of genes; null where KEGG gives none, which is all of them for overview maps (hsa01100) and ortholog pathways",
               "items": {
                 "type": [
                   "string",

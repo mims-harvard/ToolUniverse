@@ -22,8 +22,9 @@ from .base_tool import BaseTool
 KEGG_BASE_URL = "https://rest.kegg.jp"
 
 _PATHWAY_ID = re.compile(r"(?:path:)?([a-z]{2,4})?(\d{5})", re.IGNORECASE)
-# Pathways drawn over all organisms: the map, and its orthologs, enzymes, reactions.
-_REFERENCE_PREFIXES = {"map", "ko", "ec", "rn"}
+# Pathways drawn over all organisms: the map, and its enzymes and reactions. The
+# ortholog form (ko00010) is not here: KEGG lists its members, as KO numbers.
+_REFERENCE_PREFIXES = {"map", "ec", "rn"}
 
 # Cross-reference line prefixes recognized inside a KEGG variant's VARIATION
 # block, mapped to the result field they populate. COSF (COSMIC Fusion) and
@@ -382,6 +383,21 @@ class KEGGExtTool(BaseTool):
             "pathway_id": pathway_id,
             "organism": org,
         }
+        if not genes:
+            # Overview maps (hsa01100) and ortholog pathways (ko00010) have
+            # members, but their entry has no GENE section.
+            response = requests.get(
+                f"{KEGG_BASE_URL}/link/{org}/{pathway_id}", timeout=self.timeout
+            )
+            response.raise_for_status()
+            rows = [line.split("\t") for line in response.text.splitlines()]
+            genes = [row[1].strip() for row in rows if len(row) >= 2]
+            symbols = [None] * len(genes)
+            if genes:
+                metadata["symbols_note"] = (
+                    f"KEGG's entry for {pathway_id} does not list its members, so "
+                    "their IDs come from KEGG's link table, which has no symbols."
+                )
         if reference:
             metadata["note"] = (
                 f"{given} is KEGG's reference pathway, which lists no genes. These "

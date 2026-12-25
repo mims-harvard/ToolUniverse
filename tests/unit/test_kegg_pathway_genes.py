@@ -65,3 +65,22 @@ def test_a_name_is_not_sent_to_kegg():
     result, get = _run({"pathway_id": "insulin"})
     assert "kegg_search_pathway" in result["error"]
     get.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "pathway_id,member", [("hsa01100", "hsa:10"), ("ko00010", "ko:K00001")]
+)
+def test_an_entry_without_a_gene_section_is_not_an_empty_pathway(pathway_id, member):
+    """hsa01100 has 1,589 genes and ko00010 109 orthologs, in the link table only."""
+    entry = MagicMock(status_code=200, text=f"ENTRY       {pathway_id}\n///\n")
+    link = MagicMock(status_code=200, text=f"path:{pathway_id}\t{member}\n")
+    tool = KEGGExtTool({"name": "t", "fields": {"endpoint": "get_pathway_genes"}})
+    with patch(
+        "tooluniverse.kegg_ext_tool.requests.get", side_effect=[entry, link]
+    ) as get:
+        result = tool.run({"pathway_id": pathway_id})
+    assert get.call_args.args[0].endswith(f"/link/{member.split(':')[0]}/{pathway_id}")
+    assert result["data"]["pathway_id"] == pathway_id
+    assert result["data"]["genes"] == [member]
+    assert result["data"]["gene_symbols"] == [None]
+    assert "no symbols" in result["metadata"]["symbols_note"]

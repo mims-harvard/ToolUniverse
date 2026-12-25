@@ -1169,7 +1169,7 @@
   "KEGG_get_gene_pathways": "299a4c1f26253ae069870a0643150a59",
   "KEGG_get_module": "6cf42b0bbd79afdca667bd8f017699a6",
   "KEGG_get_network": "ed7652002246af7d2a32a6a130f6f608",
-  "KEGG_get_pathway_genes": "fe65611195431b125a2fba9b1c8b1d03",
+  "KEGG_get_pathway_genes": "f0fe202a245e0246efe4b7d0d8c37e30",
   "KEGG_get_reaction": "d8f26c24e8e03ae65250efeccc230d9d",
   "KEGG_get_variant": "a3435708ebeece98c951b4632c6c0016",
   "KEGG_link_entries": "c5642df17f5d4ba231b2b07d86d90f1e",
