@@ -95,15 +95,23 @@ def test_multiallelic_rsid_picks_allele_present_in_biobank():
             "rsids": "rs7903146",
             "nearest_genes": "TCF7L2",
             "phenos": [
-                {"phenocode": "250.2", "phenostring": "Type 2 diabetes",
-                 "category": "endocrine", "pval": 1e-134, "beta": 0.3,
-                 "num_cases": 18000, "num_controls": 387000},
+                {
+                    "phenocode": "250.2",
+                    "phenostring": "Type 2 diabetes",
+                    "category": "endocrine",
+                    "pval": 1e-134,
+                    "beta": 0.3,
+                    "num_cases": 18000,
+                    "num_controls": 387000,
+                },
             ],
         },
     )
 
-    with patch("tooluniverse.pheweb_phewas_tool.requests.get", return_value=ensembl), \
-         patch.object(tool, "_get", side_effect=[cg_null, ct_hit]):
+    with (
+        patch("tooluniverse.pheweb_phewas_tool.requests.get", return_value=ensembl),
+        patch.object(tool, "_get", side_effect=[cg_null, ct_hit]),
+    ):
         out = tool.run({"rsid": "rs7903146"})
 
     assert out["status"] == "success"
@@ -141,8 +149,9 @@ def test_all_candidates_failing_returns_error():
     """If every candidate fetch raises a transient error, surface an error
     envelope rather than the misleading 'variant not present' success."""
     tool = PheWebPheWASTool(_pheweb_cfg("ukb_topmed"))
-    with patch.object(tool, "_get",
-                      side_effect=requests.exceptions.RequestException("503 boom")):
+    with patch.object(
+        tool, "_get", side_effect=requests.exceptions.RequestException("503 boom")
+    ):
         out = tool.run({"variant": "10:112998590:C:T"})
     assert out["status"] == "error"
     assert "failed for 1 of 1 candidate" in out["error"]
@@ -172,15 +181,24 @@ def test_transient_failure_on_one_allele_still_resolves():
             "rsids": "rs7903146",
             "nearest_genes": "TCF7L2",
             "phenos": [
-                {"phenocode": "250.2", "phenostring": "Type 2 diabetes",
-                 "pval": 1e-134, "beta": 0.3},
+                {
+                    "phenocode": "250.2",
+                    "phenostring": "Type 2 diabetes",
+                    "pval": 1e-134,
+                    "beta": 0.3,
+                },
             ],
         },
     )
     # First candidate raises transiently, second resolves.
-    with patch("tooluniverse.pheweb_phewas_tool.requests.get", return_value=ensembl), \
-         patch.object(tool, "_get",
-                      side_effect=[requests.exceptions.RequestException("502"), ct_hit]):
+    with (
+        patch("tooluniverse.pheweb_phewas_tool.requests.get", return_value=ensembl),
+        patch.object(
+            tool,
+            "_get",
+            side_effect=[requests.exceptions.RequestException("502"), ct_hit],
+        ),
+    ):
         out = tool.run({"rsid": "rs7903146"})
     assert out["status"] == "success"
     assert out["data"]["nearest_genes"] == "TCF7L2"
@@ -204,7 +222,9 @@ def test_genebass_requires_gene():
 
 
 def test_genebass_invalid_burden_set():
-    out = GenebassTool(_genebass_cfg()).run({"gene": "ENSG00000148737", "burden_set": "weird"})
+    out = GenebassTool(_genebass_cfg()).run(
+        {"gene": "ENSG00000148737", "burden_set": "weird"}
+    )
     assert out["status"] == "error"
     assert "burden_set" in out["error"]
 
@@ -214,15 +234,29 @@ def test_genebass_joins_phenotype_descriptions():
     phewas_body = {
         "gene": {"gene_id": "ENSG00000084674", "symbol": "APOB"},
         "phewas": [
-            {"phenocode": "LDL", "trait_type": "continuous", "pheno_sex": "both_sexes",
-             "coding": "", "modifier": "", "Pvalue_Burden": 1e-299,
-             "BETA_Burden": -0.5, "total_variants": 30},
+            {
+                "phenocode": "LDL",
+                "trait_type": "continuous",
+                "pheno_sex": "both_sexes",
+                "coding": "",
+                "modifier": "",
+                "Pvalue_Burden": 1e-299,
+                "BETA_Burden": -0.5,
+                "total_variants": 30,
+            },
         ],
     }
-    with patch.object(tool, "_phenotype_descriptions",
-                      return_value={"continuous-LDL-both_sexes--": "LDL direct"}), \
-         patch("tooluniverse.pheweb_phewas_tool.requests.get",
-               return_value=_resp(200, phewas_body)):
+    with (
+        patch.object(
+            tool,
+            "_phenotype_descriptions",
+            return_value={"continuous-LDL-both_sexes--": "LDL direct"},
+        ),
+        patch(
+            "tooluniverse.pheweb_phewas_tool.requests.get",
+            return_value=_resp(200, phewas_body),
+        ),
+    ):
         out = tool.run({"gene": "ENSG00000084674", "burden_set": "pLoF"})
     assert out["status"] == "success"
     assoc = out["data"]["associations"][0]
@@ -245,9 +279,17 @@ def test_genebass_joins_the_cohort_a_burden_test_ran_on():
     phewas_body = {
         "gene": {"gene_id": "ENSG00000084674", "symbol": "APOB"},
         "phewas": [
-            {"phenocode": "LDL", "trait_type": "continuous", "pheno_sex": "both_sexes",
-             "coding": "", "modifier": "", "Pvalue_Burden": 1e-299, "Pvalue": 2e-299,
-             "BETA_Burden": -0.5, "total_variants": 30},
+            {
+                "phenocode": "LDL",
+                "trait_type": "continuous",
+                "pheno_sex": "both_sexes",
+                "coding": "",
+                "modifier": "",
+                "Pvalue_Burden": 1e-299,
+                "Pvalue": 2e-299,
+                "BETA_Burden": -0.5,
+                "total_variants": 30,
+            },
         ],
     }
     catalogue = {
@@ -260,9 +302,13 @@ def test_genebass_joins_the_cohort_a_burden_test_ran_on():
             "category": "Biological samples > Assay results",
         }
     }
-    with patch.object(tool, "_phenotype_descriptions", return_value=catalogue), \
-         patch("tooluniverse.pheweb_phewas_tool.requests.get",
-               return_value=_resp(200, phewas_body)):
+    with (
+        patch.object(tool, "_phenotype_descriptions", return_value=catalogue),
+        patch(
+            "tooluniverse.pheweb_phewas_tool.requests.get",
+            return_value=_resp(200, phewas_body),
+        ),
+    ):
         out = tool.run({"gene": "ENSG00000084674", "burden_set": "pLoF"})
 
     assoc = out["data"]["associations"][0]
@@ -282,8 +328,10 @@ def test_genebass_burden_aliases_normalize():
         captured["url"] = url
         return _resp(200, {"gene": {}, "phewas": []})
 
-    with patch.object(tool, "_phenotype_descriptions", return_value={}), \
-         patch("tooluniverse.pheweb_phewas_tool.requests.get", side_effect=fake_get):
+    with (
+        patch.object(tool, "_phenotype_descriptions", return_value={}),
+        patch("tooluniverse.pheweb_phewas_tool.requests.get", side_effect=fake_get),
+    ):
         out = tool.run({"gene": "ENSG00000148737", "burden_set": "lof"})
     assert out["status"] == "success"
     assert "pLoF" in captured["url"]  # 'lof' alias -> canonical pLoF
