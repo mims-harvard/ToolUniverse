@@ -8,14 +8,16 @@ and flux balance analysis.
 Rate limit: 10 requests per second
 """
 
+import re
+
 import requests
 from typing import Dict, Any
 from .base_tool import BaseTool
 from .tool_registry import register_tool
 from .utils import error_payload
 
-BIGG_BASE_URL = "http://bigg.ucsd.edu/api/v2"
-BIGG_STATIC_URL = "http://bigg.ucsd.edu/static/models"
+BIGG_BASE_URL = "https://bigg.ucsd.edu/api/v2"
+BIGG_STATIC_URL = "https://bigg.ucsd.edu/static/models"
 
 
 @register_tool("BiGGModelsTool")
@@ -227,6 +229,14 @@ class BiGGModelsTool(BaseTool):
 
         if not metabolite_id:
             return error_payload("metabolite_id is required")
+
+        if model_id != "universal" and not re.search(r"_[a-z]\d?$", metabolite_id):
+            # BiGG answers this with an HTTP 500 page.
+            return error_payload(
+                f"In a model a metabolite id ends in its compartment: "
+                f"'{metabolite_id}_c' for the cytosol, '_e' outside the cell. "
+                f"For the compound itself leave out model_id."
+            )
 
         url = f"{BIGG_BASE_URL}/models/{model_id}/metabolites/{metabolite_id}"
         response = requests.get(url, timeout=30)

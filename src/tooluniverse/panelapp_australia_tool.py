@@ -169,14 +169,42 @@ class PanelAppAustraliaTool(BaseTool):
                 "status": "error",
                 "error": f"PanelApp Australia returned no panel for id {panel_id}",
             }
+        genes = data.get("genes") or []
+        wanted = str(arguments.get("gene_symbol") or "").strip().upper()
+        lowest = arguments.get("min_confidence") or 0
+        selected = [
+            g
+            for g in genes
+            if (not wanted or str(g.get("entity_name")).upper() == wanted)
+            and int(g.get("confidence_level") or 0) >= int(lowest)
+        ]
+        limit = max(int(arguments.get("limit") or 300), 1)
+        offset = max(int(arguments.get("offset") or 0), 0)
+        page = selected[offset : offset + limit]
+        has_more = offset + len(page) < len(selected)
+        by_level: Dict[str, List[str]] = {}
+        for gene in genes:
+            by_level.setdefault(str(gene.get("confidence_level")), []).append(
+                gene.get("entity_name")
+            )
         return {
             "status": "success",
-            "data": data,
+            "data": {**data, "genes": page},
             "metadata": {
                 "panel_id": panel_id,
+                "total_genes": len(genes),
+                "matching_genes": len(selected),
+                "returned_genes": len(page),
+                "offset": offset,
+                "has_more": has_more,
+                "truncated": has_more,
+                "next_offset": offset + len(page) if has_more else None,
+                # Every gene of the panel, also those not on this page.
+                "all_gene_symbols_by_confidence": by_level,
                 "source": "PanelApp Australia (panelapp-aus.org)",
                 "note": (
-                    "Full panel record passed through verbatim. Genes carry a "
+                    "Panel record as PanelApp gives it, with one page of its genes "
+                    "(limit, offset). Genes carry a "
                     "confidence_level (3=green/diagnostic-grade, 2=amber, "
                     "1=red/limited), mode_of_inheritance, mode_of_pathogenicity, "
                     "penetrance, phenotypes, evidence and publications."

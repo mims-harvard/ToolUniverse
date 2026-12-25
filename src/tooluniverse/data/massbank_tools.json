@@ -445,7 +445,7 @@
   },
   {
     "name": "MassBank_spectral_similarity_search",
-    "description": "Identify an unknown metabolite by spectral library similarity search against MassBank Europe. Submit a query MS/MS peak list (m/z and intensity pairs) and receive cosine-scored, ranked library matches (highest similarity first). This is the core unknown-metabolite identification workflow: acquire an MS/MS spectrum of an unknown, then match it against MassBank's open reference library to find candidate compound identities. Returns a list of records each with a MassBank accession (resolve full compound info with MassBank_get_record_by_accession) and a cosine similarity score in [0,1] (1.0 = identical). Example: peak_list '138.0661;100,110.0712;40,195.0877;60' returns 422 ranked hits, top MSBNK-BAFG-CSL2311094669 at score 0.978714.",
+    "description": "Identify an unknown metabolite by spectral library similarity search against MassBank Europe. Submit a query MS/MS peak list (m/z and intensity pairs) and receive cosine-scored, ranked library matches (highest similarity first). This is the core unknown-metabolite identification workflow: acquire an MS/MS spectrum of an unknown, then match it against MassBank's open reference library to find candidate compound identities. Returns a list of records each with a MassBank accession (resolve full compound info with MassBank_get_record_by_accession) and a cosine similarity score in [0,1] (1.0 = identical). Example: peak_list '138.0661;100,110.0712;40,195.0877;60' returns 422 ranked hits, top MSBNK-BAFG-CSL2311094669 at score 0.978714. Returns 100 records per page by default; metadata.total_results is how many matched.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -459,6 +459,21 @@
             "null"
           ],
           "description": "Minimum cosine similarity score (0-1) for a record to be returned. Higher = stricter. Default 0.5. Lower it (e.g. 0.3) to widen the candidate set, raise it (e.g. 0.8) for high-confidence matches only."
+        },
+        "limit": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "default": 100,
+          "description": "Records to return in this page (default 100)."
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0,
+          "description": "First record to return. Continue with metadata.next_offset while metadata.has_more is true."
         }
       },
       "required": [
@@ -467,7 +482,9 @@
     },
     "fields": {
       "endpoint": "https://massbank.eu/MassBank-api/records/search",
-      "extract_path": "data"
+      "extract_path": "data",
+      "client_side_limit": true,
+      "pagination": "client_side_offset"
     },
     "type": "BaseRESTTool",
     "test_examples": [
@@ -653,7 +670,7 @@
   },
   {
     "name": "MassBank_search_records_advanced",
-    "description": "Filtered search of the MassBank Europe spectral library using one or more criteria combined as AND filters. Filters: exact_mass (+ mass_tolerance in Da), peaks (m/z fragment peak), neutral_loss (m/z difference), ion_mode (POSITIVE/NEGATIVE), ms_type (MS, MS2, MS3), instrument_type, substructure (SMILES/SMARTS substructure match), contributor, and compound_class. Returns matching MassBank accessions; resolve each to a full annotated spectrum with MassBank_get_record_by_accession. Useful for narrowing candidate spectra when you know a compound's mass, a diagnostic fragment, a neutral-loss, or a structural motif. Examples (vs ~139006 total records, proving each filters): exact_mass=194.0804 & mass_tolerance=0.005 -> 182; peaks=138.0661 -> 4141; ion_mode=POSITIVE -> 97745; ms_type=MS2 & ion_mode=NEGATIVE -> 38390; substructure=c1ccccc1 -> 81644; neutral_loss=18.0106 -> 9911.",
+    "description": "Filtered search of the MassBank Europe spectral library using one or more criteria combined as AND filters. Filters: exact_mass (+ mass_tolerance in Da), peaks (m/z fragment peak), neutral_loss (m/z difference), ion_mode (POSITIVE/NEGATIVE), ms_type (MS, MS2, MS3), instrument_type, substructure (SMILES/SMARTS substructure match), contributor, and compound_class. Returns matching MassBank accessions; resolve each to a full annotated spectrum with MassBank_get_record_by_accession. Useful for narrowing candidate spectra when you know a compound's mass, a diagnostic fragment, a neutral-loss, or a structural motif. Examples (vs ~139006 total records, proving each filters): exact_mass=194.0804 & mass_tolerance=0.005 -> 182; peaks=138.0661 -> 4141; ion_mode=POSITIVE -> 97745; ms_type=MS2 & ion_mode=NEGATIVE -> 38390; substructure=c1ccccc1 -> 81644; neutral_loss=18.0106 -> 9911. Returns 100 records per page by default; metadata.total_results is how many matched.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -726,13 +743,30 @@
             "null"
           ],
           "description": "Chemical compound class filter."
+        },
+        "limit": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "default": 100,
+          "description": "Records to return in this page (default 100)."
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0,
+          "description": "First record to return. Continue with metadata.next_offset while metadata.has_more is true."
         }
       },
       "required": []
     },
     "fields": {
       "endpoint": "https://massbank.eu/MassBank-api/records/search",
-      "extract_path": "data"
+      "extract_path": "data",
+      "client_side_limit": true,
+      "pagination": "client_side_offset"
     },
     "type": "BaseRESTTool",
     "test_examples": [

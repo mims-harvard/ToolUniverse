@@ -1,7 +1,7 @@
 [
   {
     "name": "QuickGO_annotations_by_gene",
-    "description": "Search Gene Ontology (GO) annotations for a specific gene product using the EBI QuickGO browser. Returns GO terms annotated to the protein/gene with both GO evidence abbreviations and ECO accessions, qualifiers, and annotation sources. Results are pageable and can be filtered by an exact ECO evidence code. Accepts UniProtKB accessions (e.g., 'UniProtKB:P04637' for TP53).",
+    "description": "Search Gene Ontology (GO) annotations for a specific gene product using the EBI QuickGO browser. Returns GO terms annotated to the protein/gene with both GO evidence abbreviations and ECO accessions, qualifiers, and annotation sources. Results are pageable and can be filtered by evidence code. Accepts UniProtKB accessions (e.g., 'UniProtKB:P04637' for TP53).",
     "parameter": {
       "type": "object",
       "properties": {
@@ -14,7 +14,7 @@
             "string",
             "null"
           ],
-          "description": "Filter by GO aspect: 'biological_process', 'molecular_function', or 'cellular_component'. Default: all aspects."
+          "description": "Filter by GO aspect: 'biological_process', 'molecular_function', or 'cellular_component' (BP, MF and CC are understood). Default: all aspects."
         },
         "taxon_id": {
           "type": [
@@ -39,7 +39,7 @@
             "string",
             "null"
           ],
-          "description": "Exact Evidence and Conclusion Ontology (ECO) accession filter, such as 'ECO:0000314' for direct assay evidence. This is distinct from the returned GO evidence abbreviation such as IDA."
+          "description": "GO evidence code such as 'IDA', 'IMP' or 'IEA', or the ECO accession, such as 'ECO:0000314'. Several can be given separated by commas. More specific ECO codes are included."
         }
       },
       "required": [
@@ -228,7 +228,7 @@
   },
   {
     "name": "QuickGO_annotations_by_goterm",
-    "description": "Search for all gene products annotated with a specific Gene Ontology (GO) term using the EBI QuickGO browser. Returns the proteins/genes, GO evidence abbreviations, ECO accessions, and annotation sources. Results are pageable and can be filtered by species or an exact ECO evidence code. Example: GO:0006915 (apoptotic process) returns thousands of human annotations.",
+    "description": "Search for all gene products annotated with a specific Gene Ontology (GO) term using the EBI QuickGO browser. Returns the proteins/genes, GO evidence abbreviations, ECO accessions, and annotation sources. Results are pageable and can be filtered by species or evidence code. Proteins annotated to a more specific term are included; each row says which term. Example: GO:0006915 (apoptotic process) returns thousands of human annotations.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -259,7 +259,7 @@
             "string",
             "null"
           ],
-          "description": "Exact Evidence and Conclusion Ontology (ECO) accession filter, such as 'ECO:0000314' for direct assay evidence."
+          "description": "GO evidence code such as 'IDA', 'IMP' or 'IEA', or the ECO accession, such as 'ECO:0000314'. Several can be given separated by commas. More specific ECO codes are included."
         }
       },
       "required": [
