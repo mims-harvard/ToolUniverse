@@ -699,7 +699,30 @@ class SMCP(FastMCP):
                 "ToolUniverse exposes scientific and biomedical tools through "
                 "this server."
             )
-        if entry_points:
+        if {"find_tools", "execute_tool"} <= registered:
+            # Codex shows only about the first 250 characters of this text, so
+            # when to call and what to do next come before everything else.
+            lines.append(
+                "For any factual question whose answer lives in a scientific or "
+                "biomedical resource, not in your own knowledge, call find_tools "
+                "FIRST, then execute_tool directly."
+            )
+            text = "The find_tools reply already holds each tool's inputs."
+            listers = [n for n in ("list_tools", "grep_tools") if n in registered]
+            if "get_tool_info" in registered:
+                source = (
+                    f"for a name from {' or '.join(listers)}, or " if listers else ""
+                )
+                text += (
+                    f" Use get_tool_info only {source}to see the shape of the answer."
+                )
+            lines.append(text)
+            lines.append(
+                "Such questions: identifiers, nomenclature, reference sequences, "
+                "catalogue codes, measured values, annotations, approvals, trials "
+                "and literature."
+            )
+        elif entry_points:
             lines.append("Entry points: " + ", ".join(entry_points) + ".")
             first = "find_tools" if "find_tools" in entry_points else entry_points[0]
             lines.append(
@@ -1567,9 +1590,8 @@ class SMCP(FastMCP):
             search_method: str = "auto",
         ) -> str:
             """
-            Find and search available ToolUniverse tools using AI-powered search.
-
-            This tool provides the same functionality as the tools/find MCP method.
+            Find ToolUniverse tools for a task. Returns each tool's name, description and
+            full inputs: enough to run it without get_tool_info.
 
             Args:
                 query: Search query describing the desired functionality
