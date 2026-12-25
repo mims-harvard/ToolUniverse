@@ -47,6 +47,10 @@ _CHEMBL_HANDLED_ARGS = _CHEMBL_QUERY_CONTROLS | frozenset(
         "drug_chembl_id",  # mapped to molecule_chembl_id__exact / parent_...
         "molecule_chembl_id",  # alias for drug_chembl_id
         "drug_name",  # not a ChEMBL API param; handled per-tool in run()
+        # ChEMBL_get_molecule_targets' own continuation cursor over the activity
+        # table: read in run(), never sent, so it must not be mistaken for a
+        # filter ChEMBL ignores.
+        "activity_offset",
     }
 )
 
@@ -614,10 +618,17 @@ class ChEMBLRESTTool(BaseTool):
                     # to 40 s, so a row cap alone cannot bound the call. Stop
                     # asking for more pages once this much time has gone and say
                     # what was covered.
-                    deadline = time.monotonic() + 60.0
+                    budget_seconds = 60.0
+                    deadline = time.monotonic() + budget_seconds
                     seen = set()
                     targets = []
-                    offset = 0
+                    try:
+                        start_offset = max(
+                            0, int(arguments.get("activity_offset") or 0)
+                        )
+                    except (TypeError, ValueError):
+                        start_offset = 0
+                    offset = start_offset
                     total_activities = None
                     scanned = 0
                     pages = 0
@@ -664,7 +675,7 @@ class ChEMBLRESTTool(BaseTool):
                         offset += page_size
 
                     activities_complete = total_activities is None or (
-                        scanned >= total_activities
+                        start_offset + scanned >= total_activities
                     )
                     targets_found = len(targets)
                     returned = targets[:target_limit]
@@ -675,6 +686,7 @@ class ChEMBLRESTTool(BaseTool):
                         "count": len(returned),
                         "targets_found": targets_found,
                         "activities_scanned": scanned,
+                        "activity_offset": start_offset,
                         "total_activities": total_activities,
                         "complete": activities_complete
                         and targets_found == len(returned),
@@ -682,13 +694,15 @@ class ChEMBLRESTTool(BaseTool):
                     }
                     notes = []
                     if not activities_complete:
+                        result["next_activity_offset"] = start_offset + scanned
                         notes.append(
-                            f"Scanned the first {scanned} of {total_activities} activity "
-                            f"records for {mol_id} (the cap is {max_pages} pages of "
-                            f"{page_size} or 60 s of paging, whichever comes first); "
-                            "further targets may exist. Query "
-                            "ChEMBL_search_activities with molecule_chembl_id and an "
-                            "offset past this point to continue."
+                            f"Scanned activity records {start_offset}-"
+                            f"{start_offset + scanned} of {total_activities} for "
+                            f"{mol_id} (the cap is {max_pages} pages of {page_size} or "
+                            f"{int(budget_seconds)} s of paging, whichever comes first); "
+                            "further targets may exist. Call again with "
+                            f"activity_offset={start_offset + scanned} to continue from "
+                            "where this stopped, and merge the target lists."
                         )
                     if targets_found > len(returned):
                         notes.append(

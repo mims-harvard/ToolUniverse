@@ -131,6 +131,31 @@ def test_limit_cuts_the_target_list_and_says_so():
     assert "1500" in result["note"] and "limit" in result["note"]
 
 
+def test_a_cut_scan_can_be_continued_where_it_stopped():
+    """next_activity_offset must let a second call read the next rows."""
+    request, calls = _fake_activity_api(50000, lambda i: f"CHEMBL{3000 + i}")
+    with patch("tooluniverse.chem_tool.request_with_retry", side_effect=request):
+        first = _tool().run({"molecule_chembl_id__exact": "CHEMBL25", "limit": 100000})
+    assert first["next_activity_offset"] == 10000
+    assert f"activity_offset={first['next_activity_offset']}" in first["note"]
+    calls.clear()
+    with patch("tooluniverse.chem_tool.request_with_retry", side_effect=request):
+        second = _tool().run(
+            {
+                "molecule_chembl_id__exact": "CHEMBL25",
+                "limit": 100000,
+                "activity_offset": first["next_activity_offset"],
+            }
+        )
+    assert [int(c["offset"]) for c in calls][0] == 10000
+    assert second["activity_offset"] == 10000
+    assert second["next_activity_offset"] == 20000
+    # The second call reads rows the first one never saw.
+    first_ids = {t["target_chembl_id"] for t in first["data"]["targets"]}
+    second_ids = {t["target_chembl_id"] for t in second["data"]["targets"]}
+    assert not (first_ids & second_ids)
+
+
 def test_the_page_cap_is_disclosed_rather_than_hidden():
     request, calls = _fake_activity_api(50000, lambda i: f"CHEMBL{3000 + i}")
     with patch("tooluniverse.chem_tool.request_with_retry", side_effect=request):
@@ -140,4 +165,4 @@ def test_the_page_cap_is_disclosed_rather_than_hidden():
     assert result["total_activities"] == 50000
     assert result["complete"] is False
     assert "50000" in result["note"]
-    assert "ChEMBL_search_activities" in result["note"]
+    assert "activity_offset=10000" in result["note"]
