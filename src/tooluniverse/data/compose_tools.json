@@ -1065,8 +1065,7 @@
         },
         "output_path": {
           "type": "string",
-          "description": "Path for output graph JSON",
-          "default": "./tool_relationship_graph.json"
+          "description": "Optional path to write the graph JSON to. Leave it out and nothing is written to disk; the whole graph comes back in the answer."
         },
         "save_intermediate_every": {
           "type": "integer",
@@ -1095,7 +1094,6 @@
           }
         ],
         "max_tools": 10,
-        "output_path": "./tool_relationship_graph.json",
         "save_intermediate_every": 5000
       }
     ],

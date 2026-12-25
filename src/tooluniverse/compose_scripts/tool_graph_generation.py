@@ -15,7 +15,12 @@ Performance considerations:
 Arguments:
   tool_configs (list[dict]) REQUIRED
   max_tools (int) optional limit for debugging
-  output_path (str) path to write resulting graph JSON (default './tool_relationship_graph.json')
+  output_path (str) optional path to write the resulting graph JSON to. When it
+    is not given nothing is written to disk and the graph is returned in the
+    answer; it used to default to './tool_relationship_graph.json', which wrote
+    a file into whatever directory the caller happened to be in and, worse, was
+    read back on the next run, so a stale graph from another run seeded the
+    results
   save_intermediate_every (int) checkpoint frequency (default 5000 pairs processed)
 
 Return:
@@ -42,7 +47,11 @@ def compose(arguments, tooluniverse, call_tool):  # noqa: D401
     if isinstance(max_tools, int) and max_tools > 0:
         tool_configs = tool_configs[:max_tools]
 
-    output_path = arguments.get("output_path", "./tool_relationship_graph.json")
+    # No default path: writing './tool_relationship_graph.json' into the
+    # caller's working directory is not this tool's business, and the resume
+    # step below then read that file back, so an unrelated earlier graph was
+    # silently used as a starting point.
+    output_path = arguments.get("output_path") or None
     checkpoint_every = int(arguments.get("save_intermediate_every", 5000))
 
     # Prepare nodes list (unique tool names)
@@ -74,13 +83,13 @@ def compose(arguments, tooluniverse, call_tool):  # noqa: D401
     batch_size = 100
 
     # --- Resume from checkpoint ---
-    checkpoint_path = output_path + ".checkpoint.json"
+    checkpoint_path = (output_path + ".checkpoint.json") if output_path else None
     load_path = None
 
     # Prefer checkpoint file, otherwise use the main output file
-    if os.path.exists(checkpoint_path):
+    if checkpoint_path and os.path.exists(checkpoint_path):
         load_path = checkpoint_path
-    elif os.path.exists(output_path):
+    elif output_path and os.path.exists(output_path):
         load_path = output_path
 
     if load_path:
@@ -222,7 +231,8 @@ def compose(arguments, tooluniverse, call_tool):  # noqa: D401
                 processed_pairs // checkpoint_every
                 > (processed_pairs - len(other_tools_list)) // checkpoint_every
             ):
-                _maybe_checkpoint(output_path, nodes, edges)
+                if output_path:
+                    _maybe_checkpoint(output_path, nodes, edges)
 
     graph = {
         "nodes": nodes,
@@ -236,7 +246,13 @@ def compose(arguments, tooluniverse, call_tool):  # noqa: D401
         },
     }
 
-    # Final save
+    # Final save, only when the caller asked for a file
+    if not output_path:
+        graph["note"] = (
+            "No output_path was given, so nothing was written to disk; the "
+            "whole graph is in this answer."
+        )
+        return {"status": "success", "output_file": None, "graph": graph}
     try:
         with open(output_path, "w", encoding="utf-8") as f:
             json.dump(graph, f, indent=2)
