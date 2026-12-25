@@ -73,7 +73,7 @@ from .logging_config import (
 from .cache.result_cache_manager import ResultCacheManager
 from .output_hook import HookManager
 from .default_config import default_tool_files, get_default_hook_config
-from .tool_record import pack_records, snapshot
+from .tool_record import copy_fields, pack_records, peek, snapshot
 from .credentials import (
     ContextThreadPoolExecutor,
     credential_context,
@@ -2814,7 +2814,7 @@ class ToolUniverse:
         # deleting the rest: the discarded keys (return_schema, test_examples,
         # settings and so on) are the larger part of a tool config, and this runs on
         # every tool the finders return.
-        return {key: copy.deepcopy(tool[key]) for key in valid_keys if key in tool}
+        return copy_fields(tool, valid_keys)
 
     def prepare_tool_prompts(self, tool_list, mode="prompt", valid_keys=None):
         """
@@ -2856,10 +2856,7 @@ class ToolUniverse:
         # Copy only the keys that survive the filter. Deep-copying each tool and
         # then deleting most of its keys spends the bulk of the work on data that is
         # thrown away.
-        return [
-            {key: copy.deepcopy(tool[key]) for key in valid_keys if key in tool}
-            for tool in tool_list
-        ]
+        return [copy_fields(tool, valid_keys) for tool in tool_list]
 
     def get_tool_specification_by_names(self, tool_names, format="default"):
         """
@@ -3032,12 +3029,15 @@ class ToolUniverse:
         # the whole configuration also copied the return schema, the test examples
         # and everything else, on every call, to change one key per property. The
         # remaining fields are shared with the loaded configuration, as they already
-        # were on the path below that returns ``tool_config`` unchanged. A return
-        # schema that is still packed is unpacked for the caller only, so that a
-        # search does not leave one unpacked schema behind per result.
-        if "parameter" in tool_config and isinstance(tool_config["parameter"], dict):
-            parameter_schema = tool_config["parameter"]
-
+        # were on the path below that returns ``tool_config`` unchanged. Values that are
+        # still packed are unpacked for the caller only, so that a search does not
+        # leave the unpacked ones of every result behind.
+        if format == "openai":
+            parameter_schema = peek(tool_config, "parameter")
+        else:
+            answer = snapshot(tool_config)
+            parameter_schema = answer.get("parameter")
+        if isinstance(parameter_schema, dict):
             if format == "openai":
                 # Recursively sanitize for OpenAI: removes legacy required:bool flags
                 # from nested property schemas, rebuilds required arrays, and strips
@@ -3062,13 +3062,11 @@ class ToolUniverse:
                     )
                     for prop_name, prop_config in properties.items()
                 }
-                return {
-                    **snapshot(tool_config),
-                    "parameter": {
-                        **parameter_schema,
-                        "properties": processed_properties,
-                    },
+                answer["parameter"] = {
+                    **parameter_schema,
+                    "properties": processed_properties,
                 }
+                return answer
 
         if format == "openai":
             # Tool has no structured parameter schema — return a valid empty spec
