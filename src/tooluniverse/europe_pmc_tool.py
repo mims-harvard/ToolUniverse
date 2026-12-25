@@ -196,6 +196,10 @@ def _detect_ncbi_oai_error(xml_text: str) -> dict | None:
 
 
 _EUROPE_PMC_PATIENCE_S = 5
+_UNANSWERED = (
+    ": a source did not answer, so the article may exist; try again. "
+    "`retrieval_trace` says which."
+)
 
 
 def _plain_jats(oai_xml: str) -> str:
@@ -313,12 +317,27 @@ def _fetch_fulltext_with_trace(
         if found:
             return found
 
+    ncbi_down = False
+
+    def _from_ncbi(attempt: str, url: str):
+        """NCBI's response, or None once NCBI has failed to answer."""
+        nonlocal ncbi_down
+        if ncbi_down:
+            return None
+        try:
+            return request_with_retry(
+                session, "GET", url, timeout=timeout, max_attempts=2
+            )
+        except requests.RequestException as error:
+            # Europe PMC may still be sending the article.
+            ncbi_down = True
+            _record(attempt, url, None, note=type(error).__name__)
+            return None
+
     # 2) NCBI PMC OAI-PMH (JATS XML)
     oai_url = _build_ncbi_pmc_oai_url(pmcid_digits)
-    if oai_url:
-        resp = request_with_retry(
-            session, "GET", oai_url, timeout=timeout, max_attempts=2
-        )
+    resp = _from_ncbi("ncbi_pmc_oai", oai_url) if oai_url else None
+    if resp is not None:
         oai_err = None
         if resp.status_code == 200 and (resp.text or "").strip():
             oai_err = _detect_ncbi_oai_error(resp.text)
@@ -344,10 +363,8 @@ def _fetch_fulltext_with_trace(
 
     # 3) NCBI PMC efetch (XML) - may return a restricted stub.
     efetch_url = _build_ncbi_pmc_efetch_url(pmcid_digits)
-    if efetch_url:
-        resp = request_with_retry(
-            session, "GET", efetch_url, timeout=timeout, max_attempts=2
-        )
+    resp = _from_ncbi("ncbi_pmc_efetch", efetch_url) if efetch_url else None
+    if resp is not None:
         note = None
         if resp.status_code == 200 and (resp.text or "").strip():
             # Some publishers return a stub like: "does not allow download".
@@ -370,10 +387,8 @@ def _fetch_fulltext_with_trace(
 
     # 4) NCBI PMC HTML (last resort)
     html_url = _build_ncbi_pmc_html_url(pmcid_norm)
-    if html_url:
-        resp = request_with_retry(
-            session, "GET", html_url, timeout=timeout, max_attempts=2
-        )
+    resp = _from_ncbi("ncbi_pmc_html", html_url) if html_url else None
+    if resp is not None:
         note = "forbidden" if resp.status_code == 403 else None
         _record("ncbi_pmc_html", getattr(resp, "url", html_url), resp, note=note)
         if resp.status_code == 200 and (resp.text or "").strip():
@@ -389,7 +404,8 @@ def _fetch_fulltext_with_trace(
                 "trace": trace,
             }
 
-    if europe and str(trace[0]["note"]).startswith("no answer"):
+    late = bool(europe) and str(trace[0]["note"]).startswith("no answer")
+    if late:
         found = _from_europe_pmc(timeout)
         if found:
             return found
@@ -397,6 +413,11 @@ def _fetch_fulltext_with_trace(
     last = trace[-1] if trace else {}
     return {
         "ok": False,
+        # A source that failed to answer may have the article.
+        "unanswered": any(
+            step["status_code"] in (None, 408, 429, 500, 502, 503, 504)
+            for step in trace[1 if late else 0 :]
+        ),
         "url": last.get("url"),
         "source": None,
         "format": None,
@@ -1259,10 +1280,12 @@ class EuropePMCFullTextSnippetsTool(BaseTool):
         if not isinstance(content, str) or not content.strip():
             return {
                 "status": "error",
-                "error": "Full text fetch failed",
+                "error": "Full text fetch failed"
+                + (_UNANSWERED if fetch.get("unanswered") else ""),
                 "url": fetch.get("url") or fulltext_url,
                 "status_code": fetch.get("status_code"),
-                "retryable": fetch.get("status_code") in (408, 429, 500, 502, 503, 504),
+                "retryable": bool(fetch.get("unanswered"))
+                or fetch.get("status_code") in (408, 429, 500, 502, 503, 504),
                 "retrieval_trace": fetch.get("trace") or [],
             }
 
@@ -1414,10 +1437,12 @@ class EuropePMCFullTextFetchTool(BaseTool):
         if not isinstance(content, str) or not content.strip():
             return {
                 "status": "error",
-                "error": "Full text fetch failed",
+                "error": "Full text fetch failed"
+                + (_UNANSWERED if fetch.get("unanswered") else ""),
                 "url": fetch.get("url") or fulltext_url,
                 "status_code": fetch.get("status_code"),
-                "retryable": fetch.get("status_code") in (408, 429, 500, 502, 503, 504),
+                "retryable": bool(fetch.get("unanswered"))
+                or fetch.get("status_code") in (408, 429, 500, 502, 503, 504),
                 "retrieval_trace": fetch.get("trace") or [],
             }
 
@@ -1877,7 +1902,9 @@ class EuropePMCStructuredFullTextTool(BaseTool):
         if not isinstance(content, str) or not content.strip():
             return {
                 "status": "error",
-                "error": (
+                "error": f"Full text fetch failed for {pmcid_norm}{_UNANSWERED}"
+                if fetch.get("unanswered")
+                else (
                     f"Full text not available for {pmcid_norm}. "
                     "The article may not be open access."
                 ),

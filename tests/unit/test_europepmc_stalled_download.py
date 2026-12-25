@@ -112,3 +112,42 @@ def test_an_article_from_ncbi_is_read_like_one_from_europe_pmc():
             answers.append(tool.run({"pmcid": "PMC1"})["data"])
     assert answers[0]["title"] == "A trial"
     assert answers[1] == answers[0]
+
+
+def test_a_late_europe_pmc_answer_is_used_if_ncbi_is_down():
+    """NCBI's connection error ended the call with Europe PMC still sending."""
+    release = threading.Event()
+
+    def slow():
+        release.wait(10)
+        return _page("<article>late</article>")
+
+    def down():
+        release.set()
+        raise requests.ConnectionError("down")
+
+    assert _fetch(slow, down)["content"] == "<article>late</article>"
+
+
+@pytest.mark.parametrize(
+    "europe,ncbi",
+    [
+        (_refused, _page("", 404)),
+        (_page("", 404), _refused),
+        (_page("", 503), _page("", 404)),
+    ],
+)
+def test_a_source_that_did_not_answer_is_not_a_missing_article(europe, ncbi):
+    """'The article may not be open access' would be a guess."""
+    tool = epmc.EuropePMCStructuredFullTextTool({"name": "EuropePMC_get_full_text"})
+    with patch.object(
+        epmc, "_fetch_fulltext_with_trace", return_value=_fetch(europe, ncbi)
+    ):
+        error = tool.run({"pmcid": "PMC1"})["error"]
+    assert "did not answer" in error
+    assert "open access" not in error
+
+
+def test_an_article_no_source_has_is_still_reported_as_unavailable():
+    """Both sources answered."""
+    assert _fetch(_page("", 404), _page("", 404))["unanswered"] is False
