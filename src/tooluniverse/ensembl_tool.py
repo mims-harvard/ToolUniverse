@@ -8,7 +8,6 @@ lookup, sequence retrieval, variant information, homology data, and more.
 import re
 import requests
 from .base_tool import BaseTool
-from .identifier_spelling import without_ensembl_version
 from .tool_registry import register_tool
 from .http_utils import request_with_retry, upstream_reason_suffix
 
@@ -73,11 +72,6 @@ class EnsemblRESTTool(BaseTool):
         # Accept 'variant_id' as alias for 'id' (variation endpoints)
         if "id" not in arguments and arguments.get("variant_id"):
             arguments["id"] = arguments["variant_id"]
-        # Ensembl finds a versioned id only while that version is the current one,
-        # so ids from an older GENCODE or TCGA file match nothing. The archive
-        # answers what became of a given version, so it keeps it.
-        if "/archive/" not in self.endpoint_template:
-            arguments = {k: without_ensembl_version(v) for k, v in arguments.items()}
 
         # 1. Validate required parameters
         for required_param in self.required_params:

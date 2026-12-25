@@ -81,16 +81,6 @@ def test_a_lower_case_accession_reaches_the_database_in_upper_case():
             "tooluniverse.mygene_tool.requests.get",
         ),
         (
-            "ensembl_lookup_gene",
-            {"gene_id": "ENSG00000141510.18"},
-            "tooluniverse.ensembl_tool.request_with_retry",
-        ),
-        (
-            "ensembl_get_xrefs",
-            {"id": "ENSG00000141510.18"},
-            "tooluniverse.ensembl_tool.request_with_retry",
-        ),
-        (
             "HPA_get_gene_basic_info_by_ensembl_id",
             {"ensembl_id": "ENSG00000141510.18"},
             "tooluniverse.hpa_tool.requests.get",
