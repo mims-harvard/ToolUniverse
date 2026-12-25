@@ -12,7 +12,6 @@ import re
 import time
 import xml.etree.ElementTree as ET
 
-import pdfplumber
 import requests
 from bs4 import BeautifulSoup
 
@@ -698,6 +697,9 @@ class NCCNGuidelineTool(BaseTool):
         # Download the primary PDF and extract text from first 8 pages
         primary_pdf = pdf_links[0]["url"] if pdf_links else None
         if primary_pdf:
+            # Outside the try: a missing library must not read as "no content".
+            import pdfplumber
+
             try:
                 time.sleep(0.5)
                 pdf_resp = self.session.get(primary_pdf, timeout=30)
