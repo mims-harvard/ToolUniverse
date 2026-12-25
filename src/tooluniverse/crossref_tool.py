@@ -1,8 +1,9 @@
 import requests
 import urllib.parse
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 from .base_tool import BaseTool
 from .base_rest_tool import BaseRESTTool
+from .http_utils import request_with_retry
 from .tool_registry import register_tool
 
 
@@ -119,6 +120,15 @@ class CrossrefRESTTool(BaseRESTTool):
             }
         arguments["limit"] = limit
         arguments["cursor"] = None if offset is not None else cursor
+        # With a cursor Crossref drops the relevance order it uses otherwise:
+        # "crispr base editing" began with a 2001 paper on denture bases.
+        if (
+            offset is None
+            and arguments.get("query")
+            and not arguments.get("sort")
+            and self.tool_config.get("name") == "Crossref_search_works"
+        ):
+            arguments["sort"] = "relevance"
         result = super().run(arguments)
         if result.get("status") != "success":
             return result
@@ -150,7 +160,45 @@ class CrossrefRESTTool(BaseRESTTool):
             metadata["offset"] = offset
             metadata["next_offset"] = offset + returned if has_more else None
         metadata.pop("upstream_next_cursor", None)
+        if (
+            first_page
+            and has_more
+            and self.tool_config.get("name") == "Crossref_list_funders"
+        ):
+            exact = self._funders_named(arguments.get("query"))
+            if exact:
+                metadata["exact_name_matches"] = exact
         return result
+
+    def _funders_named(self, query: Any) -> List[Dict[str, Any]]:
+        """Funders whose name or alternative name is the query itself.
+
+        Crossref does not rank these first: for "NIH" the National Institutes
+        of Health is number 95 of 127, far beyond the first page.
+        """
+        wanted = str(query or "").strip().casefold()
+        if not wanted:
+            return []
+        try:
+            response = request_with_retry(
+                self.session,
+                "GET",
+                "https://api.crossref.org/funders",
+                params={"query": query, "rows": 1000},
+                timeout=self.timeout,
+            )
+            items = response.json()["message"]["items"]
+        except (requests.RequestException, ValueError, KeyError, TypeError):
+            return []
+        return [
+            {key: item.get(key) for key in ("id", "name", "location", "uri")}
+            for item in items
+            if wanted
+            in {
+                str(name).strip().casefold()
+                for name in [item.get("name"), *(item.get("alt-names") or [])]
+            }
+        ]
 
     def _process_response(
         self, response: requests.Response, url: str
