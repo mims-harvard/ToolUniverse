@@ -80,6 +80,10 @@ MCP_ENDPOINTS = {
         "AIMOSTI_MCP_URL",
         "https://www.aimosti.com/mcp",
     ),
+    "mcp_auto_loader_mymol": (
+        "MYMOL_MCP_URL",
+        "https://chemillusion.com/mcp/marketplace/mcp",
+    ),
 }
 
 
