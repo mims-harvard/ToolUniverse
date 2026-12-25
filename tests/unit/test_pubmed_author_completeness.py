@@ -69,8 +69,29 @@ def test_efetch_keeps_all_authors_collective_names_and_affiliations():
 
     assert result["data"]["author_count"] == 12
     assert result["data"]["authors"][10]["name"] == "Author10 Person"
-    assert result["data"]["authors"][10]["affiliations"] == [
-        "Institute 10A",
-        "Institute 10B",
-    ]
+    names = {a["number"]: a["name"] for a in result["data"]["affiliations"]}
+    assert [
+        names[number] for number in result["data"]["authors"][10]["affiliation_numbers"]
+    ] == ["Institute 10A", "Institute 10B"]
     assert result["data"]["authors"][-1]["name"] == "Example Consortium"
+
+
+def test_an_affiliation_shared_by_every_author_is_given_once():
+    """Three trial reports came to 82,000 characters, 74,000 of them repeats."""
+    block = "From the Research Medical Center (A.A.), and Example University (B.B.)"
+    author_xml = "".join(
+        f"""<Author><LastName>{name}</LastName>
+        <AffiliationInfo><Affiliation>{block}</Affiliation></AffiliationInfo></Author>"""
+        for name in ("Aa", "Bb", "Cc")
+    )
+    response = Mock(
+        text=f"""<PubmedArticleSet><PubmedArticle><MedlineCitation><PMID>1</PMID>
+        <Article><AuthorList>{author_xml}</AuthorList></Article>
+        </MedlineCitation></PubmedArticle></PubmedArticleSet>""",
+        url="https://example.test",
+    )
+
+    data = _tool()._parse_efetch_xml(response)["data"]
+
+    assert data["affiliations"] == [{"number": 1, "name": block}]
+    assert [a["affiliation_numbers"] for a in data["authors"]] == [[1], [1], [1]]
