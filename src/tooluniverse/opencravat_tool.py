@@ -30,22 +30,36 @@ def service_unavailable_error(response: Any) -> Optional[Dict[str, Any]]:
     simply down. Returns an error dict when the answer is not from the API, else
     None.
     """
-    content_type = (response.headers or {}).get("content-type", "")
-    final_url = str(getattr(response, "url", "") or "")
-    left_the_api = "run.opencravat.org" not in final_url if final_url else False
-    if "json" in content_type.lower() and not left_the_api:
+    headers = getattr(response, "headers", None) or {}
+    content_type = ""
+    if isinstance(headers, dict):
+        content_type = str(headers.get("content-type", "") or "")
+    final_url = getattr(response, "url", "") or ""
+    final_url = final_url if isinstance(final_url, str) else ""
+    body = getattr(response, "text", "") or ""
+    body = body[:400] if isinstance(body, str) else ""
+    head = body.strip().lower()
+    # Only positive evidence counts: an HTML answer, or a redirect that left the
+    # API's host. An unknown content type is left to the JSON parser.
+    left_the_api = bool(final_url) and "run.opencravat.org" not in final_url
+    looks_like_html = (
+        "text/html" in content_type.lower()
+        or head.startswith("<!doctype html")
+        or head.startswith("<html")
+        or "<html" in head
+    )
+    if not (left_the_api or looks_like_html):
         return None
-    body = (getattr(response, "text", "") or "")[:400]
-    down = "maintenance" in body.lower() or "down" in body.lower()
+    down = "maintenance" in head or "down" in head
     where = f" (the request ended at {final_url})" if left_the_api else ""
     return {
         "status": "error",
         "error": (
-            "OpenCRAVAT (run.opencravat.org) did not answer with annotation "
+            "OpenCRAVAT (run.opencravat.org) did not answer with annotation data: "
             + (
-                "data: the service reports that it is down for maintenance"
+                "the service reports that it is down for maintenance"
                 if down
-                else f"data but with {content_type or 'a non-JSON body'}"
+                else f"the answer came back as {content_type or 'a web page'}"
             )
             + f"{where}. No variant was annotated."
         ),
