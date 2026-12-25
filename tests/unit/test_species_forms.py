@@ -62,7 +62,9 @@ def test_every_form_sends_the_same_request(name, param, others, sent):
     assert sent in seen.pop()
 
 
-@pytest.mark.parametrize("name,param,others,sent", SENT)
+@pytest.mark.parametrize(
+    "name,param,others,sent", [s for s in SENT if s[0] != "Dfam_search_families"]
+)
 def test_an_unknown_species_is_an_error_that_names_the_forms(name, param, others, sent):
     with patch("requests.sessions.Session.request") as request:
         result = _tool(name).run({**others, param: "blorptail"})
@@ -183,3 +185,30 @@ def test_a_species_goes_out_under_the_strain_the_service_files_it_under(
     form = get_tool_class_lazy(CONFIGS[name]["type"]).run.species_forms[param]
     for species, taxid in zip(("yeast", 4896, "Escherichia coli"), sent):
         assert str(form.convert(species)[0]).split(":")[-1] == taxid
+
+
+def test_dfam_takes_a_clade_of_any_rank_and_refuses_an_unknown_one():
+    """Dfam ignores a clade it does not know and returns every family."""
+    asked = []
+
+    def get(url, params=None, **_kwargs):
+        asked.append((url.rsplit("/", 1)[1], params))
+        taxa = [{"id": 9443, "name": "Primates"}, {"id": 1, "name": "Primates sp."}]
+        body = {"taxa": taxa} if url.endswith("/taxa") else {"results": []}
+        return _response(body)
+
+    with patch("tooluniverse.dfam_tool.requests.get", side_effect=get):
+        _tool("Dfam_search_families").run({"clade": "primates"})
+        assert asked[-1][0] == "families" and asked[-1][1]["clade"] == "9443"
+        refused = _tool("Dfam_search_families").run({"clade": "blorptail"})
+    assert refused["status"] == "error" and "blorptail" in refused["error"]
+    assert asked[-1][0] == "taxa"
+
+
+def test_a_genus_and_a_list_of_ids_still_reach_the_service():
+    from tooluniverse import species_forms as sf
+
+    assert sf.SCIENTIFIC.convert("Drosophila") == ("Drosophila", None)
+    assert sf.SCIENTIFIC.convert("drosofila")[1]
+    form = get_tool_class_lazy(CONFIGS["jaspar_search_matrices"]["type"]).run
+    assert form.species_forms["species"].convert("9606,10090")[0] == "9606,10090"

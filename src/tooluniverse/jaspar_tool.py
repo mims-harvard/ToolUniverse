@@ -1,7 +1,7 @@
 import requests
 from typing import Any, Dict
 from .base_tool import BaseTool
-from .species_forms import TAXID, species_params
+from .species_forms import TAXID, EachOf, species_params
 from .tool_registry import register_tool
 
 
@@ -20,7 +20,7 @@ class JASPARRESTTool(BaseTool):
             url = url.replace(f"{{{k}}}", str(v))
         return url
 
-    @species_params(species=TAXID)
+    @species_params(species=EachOf(TAXID))
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         try:
             fields_cfg = self.tool_config.get("fields", {}) or {}

@@ -14,7 +14,7 @@
             "string",
             "integer"
           ],
-          "description": "Taxonomic clade: NCBI taxon id (9606 human, 40674 Mammalia), or the common or scientific name of a usual species ('human', 'Homo sapiens')."
+          "description": "Taxonomic clade: NCBI taxon id (9606 human, 40674 Mammalia), a scientific name of any rank ('Primates', 'Homo sapiens') or the common name of a usual species ('human')."
         },
         "repeat_type": {
           "type": "string",

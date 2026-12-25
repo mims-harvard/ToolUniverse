@@ -81,7 +81,7 @@ SPECIES = (
         "rhesus macaque",
         "mcc",
         "MACMU",
-        ("rhesus", "rhesus monkey", "macaque"),
+        ("rhesus", "rhesus monkey"),
     ),
     Species("9598", "Pan troglodytes", "chimpanzee", "ptr", "PANTR", ("chimp",)),
     Species("10141", "Cavia porcellus", "guinea pig", "cpoc", "CAVPO"),
@@ -228,7 +228,8 @@ def _name(text: str) -> Optional[str]:
     """A name of several words or with a digit ('SARS-CoV-2'). A lone word is a typo
     or a common name that the table lacks, and a bare number is a taxon id."""
     good = re.search(r"[A-Za-z]", text) and re.search(r"[\s\d_]", text)
-    return text if good else None
+    # A capital marks a genus or a higher taxon ('Drosophila', 'Primates').
+    return text if good or re.fullmatch(r"[A-Z][a-z]{3,}", text) else None
 
 
 def _slug(text: str) -> Optional[str]:

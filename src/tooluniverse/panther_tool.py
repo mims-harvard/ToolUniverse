@@ -19,8 +19,8 @@ from .species_forms import TAXID_INT, species_params
 from .tool_registry import register_tool
 
 PANTHER_BASE_URL = "https://pantherdb.org/services/oai/pantherdb"
-# PANTHER files these three under the strain of the reference genome.
-PANTHER_TAXID = TAXID_INT(yeast=559292, pombe=284812, ecoli=83333)
+# PANTHER files these four under the strain of the reference genome.
+PANTHER_TAXID = TAXID_INT(yeast=559292, pombe=284812, ecoli=83333, rice=39947)
 
 
 @register_tool("PANTHERTool")

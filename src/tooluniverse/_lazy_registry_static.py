@@ -239,6 +239,7 @@ STATIC_LAZY_REGISTRY = {
     "ESMAtlasTool": "esm_atlas_tool",
     "ESMFoldTool": "esmfold_tool",
     "ESMTool": "esm_tool",
+    "EVAVariantsTool": "eva_tool",
     "EVETool": "eve_tool",
     "EWASAtlasTool": "ewas_atlas_tool",
     "EWASCatalogTool": "ewas_catalog_tool",
