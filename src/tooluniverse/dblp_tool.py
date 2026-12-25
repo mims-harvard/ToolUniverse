@@ -93,6 +93,11 @@ def _publication_pattern(query):
             add([lambda n, w=words: _literal("publishedIn", w, n)])
         elif re.fullmatch(r"\d{4}", value):
             add([in_year(value)])
+        else:
+            raise _DBLPError(
+                f"'year:{value}' is not one four-digit year",
+                "Use 'year:2017', or the plain words '2016|2017' for either year.",
+            )
     for token in _FIELD_WORD.sub(" ", query).split():
         # DBLP's "a|b" means either word.
         choices = [w for w in map(_text_words, token.split("|")) if w]

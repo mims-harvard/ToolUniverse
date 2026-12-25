@@ -23,7 +23,7 @@ def DBLP_search_publications(
     Parameters
     ----------
     query : str
-        Words separated by spaces, e.g. 'attention is all you need' or 'jumper alphaf...
+        Words separated by spaces, e.g. 'attention is all you need' or 'vaswani atten...
     limit : int
         Page size (1-1000).
     offset : int

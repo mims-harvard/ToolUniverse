@@ -8,7 +8,7 @@
       "properties": {
         "query": {
           "type": "string",
-          "description": "Words separated by spaces, e.g. 'attention is all you need' or 'jumper alphafold 2021'. 'graph|network' takes either word, 'net$' the whole word only. 'author:Jure_Leskovec', 'venue:NeurIPS' and 'year:2017' search one field."
+          "description": "Words separated by spaces, e.g. 'attention is all you need' or 'vaswani attention 2017'. 'graph|network' takes either word, 'net$' the whole word only. 'author:Jure_Leskovec', 'venue:NeurIPS' and 'year:2017' search one field."
         },
         "limit": {
           "type": "integer",

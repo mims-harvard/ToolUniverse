@@ -140,6 +140,16 @@ def test_every_word_must_match_and_fields_can_be_named():
     assert "\\" not in phrase
 
 
+@pytest.mark.parametrize("year", ["17", "2015-2017"])
+def test_a_year_that_cannot_be_applied_is_refused(year):
+    tool = DBLPTool({"name": "DBLP_search_publications"})
+    with patch.object(dblp_tool.requests, "post") as post:
+        result = tool.run({"query": f"leskovec year:{year}"})
+    assert result["status"] == "error"
+    assert f"year:{year}" in result["error"]
+    post.assert_not_called()
+
+
 def test_no_match_is_an_empty_list():
     assert _run([_rows()], {"query": "zzzqqq"})[0] == []
 
