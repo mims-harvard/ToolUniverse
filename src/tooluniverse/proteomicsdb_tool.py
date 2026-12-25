@@ -12,6 +12,7 @@ Authentication: None required (free public API).
 import requests
 from typing import Dict, Any, Optional, List
 from .base_tool import BaseTool
+from .species_forms import TAXID_INT, species_params
 from .tool_registry import register_tool
 
 BASE_URL = "https://www.proteomicsdb.org/proteomicsdb/logic"
@@ -122,6 +123,7 @@ class ProteomicsDBTool(BaseTool):
         self.parameter = tool_config.get("parameter", {})
         self.required = self.parameter.get("required", [])
 
+    @species_params(organism_id=TAXID_INT)
     def run(self, arguments):
         """Execute a ProteomicsDB query."""
         operation = arguments.get("operation")

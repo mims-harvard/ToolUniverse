@@ -10,7 +10,7 @@ from ._shared_client import get_shared_client
 
 def gProfiler_enrichment(
     gene_list: str,
-    organism: Optional[str] = None,
+    organism: Optional[str | int] = None,
     sources: Optional[str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
@@ -24,7 +24,7 @@ def gProfiler_enrichment(
     ----------
     gene_list : str
         Comma-separated list of gene symbols. Examples: 'TP53,BRCA1,EGFR,KRAS,PTEN' o...
-    organism : str
+    organism : str | int
         Organism identifier. Default: 'hsapiens'. Examples: 'hsapiens' (human), 'mmus...
     sources : str
         Comma-separated data sources to query. Default: 'GO:BP,GO:MF,GO:CC,KEGG,REAC,...

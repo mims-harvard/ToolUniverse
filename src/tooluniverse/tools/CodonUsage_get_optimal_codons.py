@@ -22,7 +22,7 @@ def CodonUsage_get_optimal_codons(
     Parameters
     ----------
     taxid : int | str
-        NCBI taxonomy identifier, e.g. 9606 (human) or 83333 (E. coli K-12).
+        NCBI taxonomy identifier, e.g. 9606 (human) or 83333 (E. coli K-12). Common n...
     include_stop_codons : bool
         Include the stop codon group (reported as 'End'). Default false.
     stream_callback : Callable, optional

@@ -18,6 +18,7 @@ import requests
 from typing import Dict, Any
 
 from .base_tool import BaseTool
+from .species_forms import OneOf, species_params
 from .tool_registry import register_tool
 
 
@@ -46,6 +47,7 @@ class ARCHS4Tool(BaseTool):
         self.session = requests.Session()
         self.timeout = 30
 
+    @species_params(species=OneOf({"human": "human", "mouse": "mouse"}))
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         operation = (
             arguments.get("operation")

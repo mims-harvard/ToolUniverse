@@ -38,9 +38,10 @@
         "organism": {
           "type": [
             "string",
+            "integer",
             "null"
           ],
-          "description": "Organism filter: taxonomy ID (9606 for human, 10090 for mouse) or organism name"
+          "description": "Organism filter: taxonomy ID (9606 for human, 10090 for mouse) or organism name. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "page": {
           "type": [
@@ -264,9 +265,10 @@
         "organism": {
           "type": [
             "string",
+            "integer",
             "null"
           ],
-          "description": "Optional organism filter, preferably an NCBI taxonomy ID such as 9606."
+          "description": "Optional organism filter, preferably an NCBI taxonomy ID such as 9606. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "direction": {
           "type": [
@@ -458,9 +460,10 @@
         "organism": {
           "type": [
             "string",
+            "integer",
             "null"
           ],
-          "description": "Optional organism filter, preferably an NCBI taxonomy ID such as 9606."
+          "description": "Optional organism filter, preferably an NCBI taxonomy ID such as 9606. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "pattern": {
           "type": [

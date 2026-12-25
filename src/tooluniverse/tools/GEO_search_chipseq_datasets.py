@@ -10,7 +10,7 @@ from ._shared_client import get_shared_client
 
 def GEO_search_chipseq_datasets(
     query: str,
-    organism: Optional[str] = "Homo sapiens",
+    organism: Optional[str | int] = "Homo sapiens",
     limit: Optional[int] = 20,
     offset: Optional[int] = 0,
     *,
@@ -25,8 +25,8 @@ def GEO_search_chipseq_datasets(
     ----------
     query : str
         Search terms for ChIP-seq datasets (e.g., 'H3K27ac liver', 'CTCF cancer', 'p5...
-    organism : str
-        Organism filter.
+    organism : str | int
+        Organism filter. Common name ('human'), scientific name ('Homo sapiens') or N...
     limit : int
         Page size (1-100).
     offset : int

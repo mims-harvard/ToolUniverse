@@ -12,7 +12,7 @@ def UniProtIDMap_convert_ids(
     ids: str,
     from_db: str,
     to_db: Optional[str] = "UniProtKB",
-    tax_id: Optional[int] = None,
+    tax_id: Optional[int | str] = None,
     limit: Optional[int] = 500,
     offset: Optional[int] = 0,
     *,
@@ -31,7 +31,7 @@ def UniProtIDMap_convert_ids(
         Source database. Common values: 'Gene_Name', 'UniProtKB_AC-ID', 'Ensembl', 'E...
     to_db : str
         Target database. Common values: 'UniProtKB', 'UniProtKB-Swiss-Prot', 'Gene_Na...
-    tax_id : int
+    tax_id : int | str
         NCBI Taxonomy ID to restrict results. Examples: 9606 (human), 10090 (mouse), ...
     limit : int
         Maximum mappings to return in this local page.

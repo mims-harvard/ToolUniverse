@@ -12,7 +12,7 @@ def MSigDB_check_gene_in_set(
     gene_set_name: str,
     gene: str,
     operation: Optional[str] = None,
-    species: Optional[str] = "auto",
+    species: Optional[str | int] = "auto",
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -29,7 +29,7 @@ def MSigDB_check_gene_in_set(
         Exact gene set name (e.g., 'ZNF549_TARGET_GENES', 'ESC_V6.5_UP_EARLY.V1_DN', ...
     gene : str
         Gene symbol to check (e.g., 'SELENOP', 'TP53', 'CD37')
-    species : str
+    species : str | int
         MSigDB collection to query. 'auto' (default) tries human then mouse. Use 'mou...
     stream_callback : Callable, optional
         Callback for streaming output

@@ -13,7 +13,7 @@ def ENCODE_search_histone_experiments(
     target: Optional[str] = None,
     biosample_term_name: Optional[str] = None,
     biosample: Optional[str] = None,
-    organism: Optional[str] = "Homo sapiens",
+    organism: Optional[str | int] = "Homo sapiens",
     limit: Optional[int] = 25,
     biosample_term: Optional[str] = None,
     cell_type: Optional[str] = None,
@@ -37,8 +37,8 @@ def ENCODE_search_histone_experiments(
         Biosample name from ENCODE ontology (cell lines or tissues, NOT disease names...
     biosample : str
         Alias for biosample_term_name. Biosample (tissue or cell line, e.g., 'liver',...
-    organism : str
-        Organism scientific name (e.g., 'Homo sapiens', 'Mus musculus').
+    organism : str | int
+        Organism scientific name (e.g., 'Homo sapiens', 'Mus musculus'). Common name ...
     limit : int
         Maximum number of results to return (1-100).
     biosample_term : str

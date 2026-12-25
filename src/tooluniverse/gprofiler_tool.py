@@ -14,6 +14,7 @@ No authentication required.
 import requests
 from typing import Dict, Any, Optional
 from .base_tool import BaseTool
+from .species_forms import SHORT, species_params
 from .tool_registry import register_tool
 
 GPROFILER_BASE_URL = "https://biit.cs.ut.ee/gprofiler/api"
@@ -38,6 +39,7 @@ class GProfilerTool(BaseTool):
         fields = tool_config.get("fields", {})
         self.endpoint = fields.get("endpoint", "enrichment")
 
+    @species_params(organism=SHORT, source_organism=SHORT, target_organism=SHORT)
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the g:Profiler API call."""
         try:

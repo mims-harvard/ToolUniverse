@@ -10,7 +10,7 @@ from ._shared_client import get_shared_client
 
 def PANTHER_enrichment(
     gene_list: str,
-    organism: Optional[int] = None,
+    organism: Optional[int | str] = None,
     annotation_dataset: Optional[str] = None,
     limit: Optional[int] = 50,
     offset: Optional[int] = 0,
@@ -26,7 +26,7 @@ def PANTHER_enrichment(
     ----------
     gene_list : str
         Comma-separated list of gene symbols, UniProt IDs, or Ensembl IDs. Example: '...
-    organism : int
+    organism : int | str
         NCBI taxonomy ID. Default: 9606 (human). Others: 10090 (mouse), 7227 (fly), 5...
     annotation_dataset : str
         Annotation dataset for enrichment. Options: 'GO:0008150' (biological_process,...

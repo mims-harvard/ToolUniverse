@@ -10,7 +10,7 @@ from ._shared_client import get_shared_client
 
 def ENCODE_search_microrna_experiments(
     biosample_term_name: Optional[str] = None,
-    organism: Optional[str] = "Homo sapiens",
+    organism: Optional[str | int] = "Homo sapiens",
     limit: Optional[int] = 25,
     organ: Optional[str] = None,
     *,
@@ -25,8 +25,8 @@ def ENCODE_search_microrna_experiments(
     ----------
     biosample_term_name : str
         Biosample name filter (e.g., 'K562', 'GM12878', 'liver', 'heart'). Leave empt...
-    organism : str
-        Organism scientific name (e.g., 'Homo sapiens', 'Mus musculus').
+    organism : str | int
+        Organism scientific name (e.g., 'Homo sapiens', 'Mus musculus'). Common name ...
     limit : int
         Maximum number of results to return.
     organ : str

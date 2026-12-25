@@ -10,7 +10,7 @@ from ._shared_client import get_shared_client
 
 def NCBI_search_nucleotide(
     operation: Optional[str] = "search",
-    organism: Optional[str] = None,
+    organism: Optional[str | int] = None,
     gene: Optional[str] = None,
     strain: Optional[str] = None,
     keywords: Optional[str] = None,
@@ -31,7 +31,7 @@ def NCBI_search_nucleotide(
     ----------
     operation : str
         Operation type (fixed: search)
-    organism : str
+    organism : str | int
         Organism name to search (e.g., 'Escherichia coli', 'Homo sapiens'). Searches ...
     gene : str
         Gene name to search (e.g., 'BRCA1', 'TP53'). Searches in [Gene] field.

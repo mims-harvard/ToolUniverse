@@ -129,9 +129,9 @@ class TestErrorPaths(unittest.TestCase):
     def test_http_error_message_surfaced(self):
         """The upstream HTTP error message is surfaced in the envelope."""
         tool = _make_tool("list_organs")
-        body = {"message": "Organism not found: notreal.", "error": {}}
+        body = {"message": "Organism not found: n_otreal.", "error": {}}
         with patch.object(tool.session, "get", return_value=_resp(400, body)):
-            result = tool.run({"organism": "notreal"})
+            result = tool.run({"organism": "n_otreal"})
         self.assertEqual(result["status"], "error")
         self.assertIn("Organism not found", result["error"])
 

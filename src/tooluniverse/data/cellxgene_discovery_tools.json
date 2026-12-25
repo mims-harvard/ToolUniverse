@@ -699,8 +699,11 @@
           "description": "Filter by disease (e.g., 'cancer', 'COVID', 'Alzheimer', 'normal'). Case-insensitive partial match."
         },
         "organism": {
-          "type": "string",
-          "description": "Filter by organism (e.g., 'Homo sapiens', 'Mus musculus'). Case-insensitive partial match."
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "Filter by organism (e.g., 'Homo sapiens', 'Mus musculus'). Case-insensitive partial match. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "cell_type": {
           "type": "string",

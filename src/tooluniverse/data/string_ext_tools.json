@@ -10,8 +10,11 @@
           "description": "Protein identifier (gene name or STRING ID). Examples: 'TP53', 'BRCA1', 'EGFR', '9606.ENSP00000269305'."
         },
         "species": {
-          "type": "integer",
-          "description": "NCBI taxonomy ID (default 9606 for human). Examples: 9606 (human), 10090 (mouse), 7227 (fly), 6239 (worm).",
+          "type": [
+            "integer",
+            "string"
+          ],
+          "description": "NCBI taxonomy ID (default 9606 for human). Examples: 9606 (human), 10090 (mouse), 7227 (fly), 6239 (worm). Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606).",
           "default": 9606
         },
         "category": {
@@ -107,8 +110,11 @@
           "description": "Newline-separated list of protein identifiers (gene names or STRING IDs). Example: 'BRCA1\\nBRCA2\\nTP53\\nATM'. Minimum 2 proteins, recommended 5-100 for meaningful enrichment."
         },
         "species": {
-          "type": "integer",
-          "description": "NCBI taxonomy ID (default 9606 for human). Examples: 9606 (human), 10090 (mouse), 7227 (fly), 6239 (worm).",
+          "type": [
+            "integer",
+            "string"
+          ],
+          "description": "NCBI taxonomy ID (default 9606 for human). Examples: 9606 (human), 10090 (mouse), 7227 (fly), 6239 (worm). Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606).",
           "default": 9606
         },
         "background_string_identifiers": {

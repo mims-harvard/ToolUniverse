@@ -11,7 +11,7 @@ from ._shared_client import get_shared_client
 def ExpressionAtlas_search_differential(
     gene: Optional[str] = None,
     condition: Optional[str] = None,
-    species: Optional[str] = "homo sapiens",
+    species: Optional[str | int] = "homo sapiens",
     limit: Optional[int] = 50,
     offset: Optional[int] = 0,
     *,
@@ -28,8 +28,8 @@ def ExpressionAtlas_search_differential(
         Gene symbol or Ensembl ID (e.g., 'TP53', 'ENSG00000141510')
     condition : str
         Condition/disease to filter by (e.g., 'cancer', 'inflammation', 'breast')
-    species : str
-        Species name (default: 'homo sapiens')
+    species : str | int
+        Species name (default: 'homo sapiens'). Common name ('human'), scientific nam...
     limit : int
         Maximum number of experiments to return (default 50, max 500). Compare with t...
     offset : int

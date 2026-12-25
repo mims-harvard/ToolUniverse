@@ -9,7 +9,7 @@ from ._shared_client import get_shared_client
 
 
 def GlyGen_search_glycoproteins(
-    organism_id: Optional[int] = None,
+    organism_id: Optional[int | str] = None,
     glycosylation_evidence: Optional[str] = None,
     glycosylation_type: Optional[str] = None,
     protein_name: Optional[str] = None,
@@ -26,7 +26,7 @@ def GlyGen_search_glycoproteins(
 
     Parameters
     ----------
-    organism_id : int
+    organism_id : int | str
         NCBI taxonomy ID. Examples: 9606 (human), 10090 (mouse), 10029 (Chinese hamst...
     glycosylation_evidence : str
         Evidence level filter. Options: 'reported' (experimentally confirmed).

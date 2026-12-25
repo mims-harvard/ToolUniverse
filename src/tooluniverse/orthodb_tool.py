@@ -14,6 +14,7 @@ import json
 import requests
 from typing import Dict, Any
 from .base_tool import BaseTool
+from .species_forms import EachOf, TAXID, species_params
 from .tool_registry import register_tool
 
 ORTHODB_BASE_URL = "https://data.orthodb.org/v12"
@@ -44,6 +45,7 @@ class OrthoDBTool(BaseTool):
         fields = tool_config.get("fields", {})
         self.endpoint = fields.get("endpoint", "search")
 
+    @species_params(species=EachOf(TAXID))
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the OrthoDB API call."""
         try:

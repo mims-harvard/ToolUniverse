@@ -214,14 +214,12 @@
           "description": "Gene symbol to check (e.g., 'SELENOP', 'TP53', 'CD37')"
         },
         "species": {
-          "type": "string",
-          "enum": [
-            "auto",
-            "human",
-            "mouse"
+          "type": [
+            "string",
+            "integer"
           ],
           "default": "auto",
-          "description": "MSigDB collection to query. 'auto' (default) tries human then mouse. Use 'mouse' for mouse-only sets such as the MP_* mammalian-phenotype sets and other MH/M1-M8 collections."
+          "description": "MSigDB collection to query. 'auto' (default) tries human then mouse. Use 'mouse' for mouse-only sets such as the MP_* mammalian-phenotype sets and other MH/M1-M8 collections. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         }
       },
       "required": [
@@ -309,14 +307,12 @@
           "description": "Exact MSigDB gene set name (e.g., 'ZNF549_TARGET_GENES', 'MIR675_3P_TARGET_GENES', 'ESC_V6.5_UP_EARLY.V1_DN')"
         },
         "species": {
-          "type": "string",
-          "enum": [
-            "auto",
-            "human",
-            "mouse"
+          "type": [
+            "string",
+            "integer"
           ],
           "default": "auto",
-          "description": "MSigDB collection to query. 'auto' (default) tries human then mouse. Use 'mouse' for mouse-only sets such as the MP_* mammalian-phenotype sets and other MH/M1-M8 collections."
+          "description": "MSigDB collection to query. 'auto' (default) tries human then mouse. Use 'mouse' for mouse-only sets such as the MP_* mammalian-phenotype sets and other MH/M1-M8 collections. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         }
       },
       "required": [

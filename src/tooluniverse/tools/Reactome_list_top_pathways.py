@@ -9,7 +9,7 @@ from ._shared_client import get_shared_client
 
 
 def Reactome_list_top_pathways(
-    species: str,
+    species: str | int,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -20,8 +20,8 @@ def Reactome_list_top_pathways(
 
     Parameters
     ----------
-    species : str
-        Species name or taxonomy ID (e.g., 'Homo sapiens' or '9606'). IMPORTANT: Comm...
+    species : str | int
+        Species. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxo...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False

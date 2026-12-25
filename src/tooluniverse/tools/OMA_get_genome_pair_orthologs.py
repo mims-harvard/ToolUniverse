@@ -9,8 +9,8 @@ from ._shared_client import get_shared_client
 
 
 def OMA_get_genome_pair_orthologs(
-    genome1: str,
-    genome2: str,
+    genome1: str | int,
+    genome2: str | int,
     per_page: Optional[int] = None,
     page: Optional[int] = None,
     *,
@@ -23,9 +23,9 @@ def OMA_get_genome_pair_orthologs(
 
     Parameters
     ----------
-    genome1 : str
+    genome1 : str | int
         First genome: UniProt species code (e.g. 'HUMAN', 'PANTR') or NCBI taxon ID (...
-    genome2 : str
+    genome2 : str | int
         Second genome: UniProt species code (e.g. 'MOUSE', 'PANTR') or NCBI taxon ID ...
     per_page : int
         Ortholog pairs per official server page (default 20, verified through 10000)....

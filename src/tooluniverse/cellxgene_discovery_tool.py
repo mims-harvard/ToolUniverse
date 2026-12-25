@@ -13,6 +13,7 @@ No authentication required. Free public access.
 import requests
 from typing import Dict, Any, List
 from .base_tool import BaseTool
+from .species_forms import SCIENTIFIC_OR_TEXT, species_params
 
 
 CXG_BASE_URL = "https://api.cellxgene.cziscience.com"
@@ -102,6 +103,7 @@ class CellxGeneDiscoveryTool(BaseTool):
         fields = tool_config.get("fields", {})
         self.endpoint = fields.get("endpoint", "list_collections")
 
+    @species_params(organism=SCIENTIFIC_OR_TEXT)
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the CellxGene Discovery API call."""
         try:

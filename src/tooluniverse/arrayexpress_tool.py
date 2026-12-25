@@ -13,6 +13,7 @@ interface and data structure.
 import requests
 from typing import Any, Dict, Optional
 from .base_tool import BaseTool
+from .species_forms import SCIENTIFIC, species_params
 from .tool_registry import register_tool
 
 
@@ -108,6 +109,7 @@ class ArrayExpressRESTTool(BaseTool):
 
         return params
 
+    @species_params(species=SCIENTIFIC)
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the BioStudies API call for ArrayExpress data"""
         try:

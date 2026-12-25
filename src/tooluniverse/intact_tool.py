@@ -8,6 +8,7 @@ molecular interactions, and interaction evidence.
 import requests
 from typing import Any, Dict
 from .base_tool import BaseTool
+from .species_forms import TAXID, species_params
 from .tool_registry import register_tool
 
 
@@ -101,6 +102,7 @@ class IntActRESTTool(BaseTool):
 
         return params
 
+    @species_params(taxid=TAXID)
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the IntAct API call"""
         # Normalize protein_id / gene_symbol / uniprot_id / protein_name → identifier

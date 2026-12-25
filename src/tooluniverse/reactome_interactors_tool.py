@@ -13,6 +13,7 @@ No authentication required.
 import requests
 from typing import Dict, Any
 from .base_tool import BaseTool
+from .species_forms import SCIENTIFIC, TAXID_INT, species_params
 from .tool_registry import register_tool
 
 REACTOME_BASE_URL = "https://reactome.org/ContentService"
@@ -217,6 +218,7 @@ class ReactomeInteractorsTool(BaseTool):
             },
         }
 
+    @species_params(species=TAXID_INT)
     def _get_entity_pathways(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Get Reactome pathways associated with a specific entity."""
         entity_id = arguments.get("entity_id", "")
@@ -259,6 +261,7 @@ class ReactomeInteractorsTool(BaseTool):
             },
         }
 
+    @species_params(species=SCIENTIFIC)
     def _search_entity(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Search Reactome for entities (proteins, complexes, reactions)."""
         query = arguments.get("query", "")

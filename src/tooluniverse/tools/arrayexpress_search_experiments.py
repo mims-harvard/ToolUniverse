@@ -10,7 +10,7 @@ from ._shared_client import get_shared_client
 
 def arrayexpress_search_experiments(
     keywords: Optional[str] = None,
-    species: Optional[str] = None,
+    species: Optional[str | int] = None,
     array: Optional[str] = None,
     limit: Optional[int] = 10,
     offset: Optional[int] = 0,
@@ -26,8 +26,8 @@ def arrayexpress_search_experiments(
     ----------
     keywords : str
         Search keywords (e.g., disease name, tissue type, experimental condition)
-    species : str
-        Species name (e.g., 'Homo sapiens', 'Mus musculus')
+    species : str | int
+        Species name (e.g., 'Homo sapiens', 'Mus musculus'). Common name ('human'), s...
     array : str
         Array platform name
     limit : int

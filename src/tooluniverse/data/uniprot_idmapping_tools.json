@@ -21,9 +21,10 @@
         "tax_id": {
           "type": [
             "integer",
+            "string",
             "null"
           ],
-          "description": "NCBI Taxonomy ID to restrict results. Examples: 9606 (human), 10090 (mouse), 10116 (rat). Optional but recommended for gene names."
+          "description": "NCBI Taxonomy ID to restrict results. Examples: 9606 (human), 10090 (mouse), 10116 (rat). Optional but recommended for gene names. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "limit": {
           "type": "integer",
@@ -258,8 +259,11 @@
           "description": "Comma-separated gene symbols. Examples: 'TP53', 'BRCA1,TP53,EGFR,KRAS', 'INS,GCG'."
         },
         "tax_id": {
-          "type": "integer",
-          "description": "NCBI Taxonomy ID restricting the species searched. Optional; when omitted it defaults to 9606 (human), so a non-human query MUST pass this explicitly or it will silently return human proteins. Examples: 9606 = human, 10090 = mouse, 10116 = rat, 7227 = fruit fly, 6239 = C. elegans. There is no species-name parameter -- give the numeric taxonomy ID.",
+          "type": [
+            "integer",
+            "string"
+          ],
+          "description": "NCBI Taxonomy ID restricting the species searched. Optional; when omitted it defaults to 9606 (human), so a non-human query MUST pass this explicitly or it will silently return human proteins. Examples: 9606 = human, 10090 = mouse, 10116 = rat, 7227 = fruit fly, 6239 = C. elegans. There is no species-name parameter -- give the numeric taxonomy ID. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606).",
           "default": 9606
         },
         "reviewed_only": {

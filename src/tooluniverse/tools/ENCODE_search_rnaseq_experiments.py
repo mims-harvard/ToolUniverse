@@ -13,7 +13,7 @@ def ENCODE_search_rnaseq_experiments(
     biosample: Optional[str] = None,
     cell_type: Optional[str] = None,
     tissue: Optional[str] = None,
-    organism: Optional[str] = "Homo sapiens",
+    organism: Optional[str | int] = "Homo sapiens",
     assay_type: Optional[str] = "total RNA-seq",
     limit: Optional[int] = 25,
     organ: Optional[str] = None,
@@ -35,8 +35,8 @@ def ENCODE_search_rnaseq_experiments(
         Alias for biosample_term_name. Cell type (e.g., 'K562', 'HepG2', 'GM12878').
     tissue : str
         Alias for biosample_term_name. Tissue type (e.g., 'liver', 'heart').
-    organism : str
-        Organism scientific name (e.g., 'Homo sapiens', 'Mus musculus').
+    organism : str | int
+        Organism scientific name (e.g., 'Homo sapiens', 'Mus musculus'). Common name ...
     assay_type : str
         RNA-seq assay type: 'total RNA-seq' (default, all RNA), 'polyA plus RNA-seq' ...
     limit : int

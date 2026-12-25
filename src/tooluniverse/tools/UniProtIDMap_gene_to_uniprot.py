@@ -10,7 +10,7 @@ from ._shared_client import get_shared_client
 
 def UniProtIDMap_gene_to_uniprot(
     gene_names: str,
-    tax_id: Optional[int] = 9606,
+    tax_id: Optional[int | str] = 9606,
     reviewed_only: Optional[bool] = None,
     limit: Optional[int] = 500,
     offset: Optional[int] = 0,
@@ -26,7 +26,7 @@ def UniProtIDMap_gene_to_uniprot(
     ----------
     gene_names : str
         Comma-separated gene symbols. Examples: 'TP53', 'BRCA1,TP53,EGFR,KRAS', 'INS,...
-    tax_id : int
+    tax_id : int | str
         NCBI Taxonomy ID restricting the species searched. Optional; when omitted it ...
     reviewed_only : bool
         If true, return only Swiss-Prot (reviewed) entries. Default: false (all UniPr...

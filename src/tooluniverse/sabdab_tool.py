@@ -12,6 +12,7 @@ import io
 import requests
 from typing import Dict, Any
 from .base_tool import BaseTool
+from .species_forms import SCIENTIFIC_OR_TEXT, species_params
 from .tool_registry import register_tool
 
 # SAbDab base URL
@@ -196,6 +197,7 @@ class SAbDabTool(BaseTool):
             )
         return rows
 
+    @species_params(species=SCIENTIFIC_OR_TEXT)
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute SAbDab query based on operation type."""
         operation = arguments.get("operation", "")

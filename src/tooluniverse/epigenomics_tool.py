@@ -24,6 +24,7 @@ from .base_tool import BaseTool
 from .credentials import get_credential
 from .http_utils import upstream_reason
 from .ncbi_eutils_tool import esearch_query_disclosure, wait_for_ncbi
+from .species_forms import SCIENTIFIC, SLUG, species_params
 from .tool_registry import register_tool
 
 ENCODE_BASE_URL = "https://www.encodeproject.org"
@@ -303,24 +304,9 @@ class EpigenomicsTool(BaseTool):
         fields = tool_config.get("fields", {})
         self.endpoint = fields.get("endpoint", "histone_chipseq")
 
-    _ORGANISM_ALIASES = {
-        "human": "Homo sapiens",
-        "homo sapiens": "Homo sapiens",
-        "mouse": "Mus musculus",
-        "mus musculus": "Mus musculus",
-        "rat": "Rattus norvegicus",
-        "zebrafish": "Danio rerio",
-        "fly": "Drosophila melanogaster",
-        "worm": "Caenorhabditis elegans",
-    }
-
+    @species_params(organism=SCIENTIFIC, species=SLUG)
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the epigenomics API call."""
-        # Normalize organism aliases to scientific names required by ENCODE API
-        if "organism" in arguments:
-            org = arguments["organism"].lower()
-            if org in self._ORGANISM_ALIASES:
-                arguments = dict(arguments, organism=self._ORGANISM_ALIASES[org])
         if self.endpoint in _GEO_SEARCH_ENDPOINTS:
             limit = arguments.get("limit")
             if limit is None:

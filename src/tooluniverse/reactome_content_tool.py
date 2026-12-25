@@ -13,6 +13,7 @@ import requests
 import re
 from typing import Dict, Any, Optional
 from .base_tool import BaseTool
+from .species_forms import SCIENTIFIC, species_params
 
 
 REACTOME_CS_BASE_URL = "https://reactome.org/ContentService"
@@ -50,6 +51,7 @@ class ReactomeContentTool(BaseTool):
         fields = tool_config.get("fields", {})
         self.endpoint = fields.get("endpoint", "search")
 
+    @species_params(species=SCIENTIFIC)
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the Reactome Content Service API call."""
         try:

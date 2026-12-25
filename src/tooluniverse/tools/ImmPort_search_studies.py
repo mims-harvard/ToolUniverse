@@ -13,7 +13,7 @@ def ImmPort_search_studies(
     condition_or_disease: Optional[str] = None,
     assay_method: Optional[str] = None,
     research_focus: Optional[str] = None,
-    species: Optional[str] = None,
+    species: Optional[str | int] = None,
     limit: Optional[int] = 10,
     from_record: Optional[int] = 0,
     *,
@@ -34,8 +34,8 @@ def ImmPort_search_studies(
         Filter by assay method (e.g., 'Flow Cytometry', 'ELISPOT', 'RNA sequencing', ...
     research_focus : str
         Filter by research focus (e.g., 'Vaccine Response', 'Infection Response', 'Im...
-    species : str
-        Filter by species (e.g., 'Homo sapiens', 'Mus musculus'). Applied server-side.
+    species : str | int
+        Filter by species (e.g., 'Homo sapiens', 'Mus musculus'). Applied server-side...
     limit : int
         Maximum number of studies to return (1-100, default 10)
     from_record : int

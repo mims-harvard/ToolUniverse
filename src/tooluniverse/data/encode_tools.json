@@ -15,8 +15,11 @@
           "description": "Target protein/factor filter (e.g., 'CTCF', 'H3K4me3', 'POLR2A'). Use for TF ChIP-seq experiments."
         },
         "organism": {
-          "type": "string",
-          "description": "Organism filter — maps to ENCODE's organism scientific name field (e.g., 'Homo sapiens', 'Mus musculus', 'Drosophila melanogaster')."
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "Organism filter — maps to ENCODE's organism scientific name field (e.g., 'Homo sapiens', 'Mus musculus', 'Drosophila melanogaster'). Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "status": {
           "type": "string",
@@ -1102,8 +1105,11 @@
       "type": "object",
       "properties": {
         "organism": {
-          "type": "string",
-          "description": "Organism filter (e.g., 'Homo sapiens', 'Mus musculus')."
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "Organism filter. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "biosample_type": {
           "type": "string",

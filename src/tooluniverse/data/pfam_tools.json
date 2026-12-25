@@ -312,10 +312,11 @@
                 },
                 "tax_id": {
                     "type": [
-                        "string",
-                        "null"
+                      "string",
+                      "integer",
+                      "null"
                     ],
-                    "description": "NCBI taxonomy ID to filter by species. Examples: '9606' (human), '10090' (mouse), '7227' (Drosophila), '559292' (S. cerevisiae)."
+                    "description": "NCBI taxonomy ID to filter by species. Examples: '9606' (human), '10090' (mouse), '7227' (Drosophila), '559292' (S. cerevisiae). Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
                 }
             },
             "required": [

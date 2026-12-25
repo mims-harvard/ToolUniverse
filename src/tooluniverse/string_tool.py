@@ -3,6 +3,7 @@
 import requests
 from typing import Any, Dict, List
 from .base_tool import BaseTool
+from .species_forms import TAXID_INT, species_params
 from .tool_registry import register_tool
 
 STRING_BASE_URL = "https://string-db.org/api"
@@ -107,6 +108,7 @@ class STRINGRESTTool(BaseTool):
 
         return {"data": data, "header": header}
 
+    @species_params(species=TAXID_INT)
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the tool with given arguments."""
         for param in self.required:

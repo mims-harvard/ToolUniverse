@@ -13,7 +13,7 @@ def Pfam_get_family_proteins(
     max_results: Optional[int] = 20,
     cursor: Optional[str] = None,
     reviewed_only: Optional[bool] = True,
-    tax_id: Optional[str] = None,
+    tax_id: Optional[str | int] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -32,7 +32,7 @@ def Pfam_get_family_proteins(
         Opaque InterPro cursor returned as next_cursor by a previous call. Omit for t...
     reviewed_only : bool
         If true (default), return only SwissProt-reviewed proteins. Set false for all...
-    tax_id : str
+    tax_id : str | int
         NCBI taxonomy ID to filter by species. Examples: '9606' (human), '10090' (mou...
     stream_callback : Callable, optional
         Callback for streaming output

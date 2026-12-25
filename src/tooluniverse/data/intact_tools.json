@@ -791,8 +791,11 @@
       "type": "object",
       "properties": {
         "taxid": {
-          "type": "string",
-          "description": "NCBI taxonomy ID (e.g., '9606' for human, '10090' for mouse). Find taxonomy IDs at https://www.ncbi.nlm.nih.gov/taxonomy"
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "NCBI taxonomy ID (e.g., '9606' for human, '10090' for mouse). Find taxonomy IDs at https://www.ncbi.nlm.nih.gov/taxonomy. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "size": {
           "type": "integer",

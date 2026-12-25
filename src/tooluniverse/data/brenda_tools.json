@@ -37,8 +37,11 @@
           "description": "EC number (e.g., 1.1.1.1 for alcohol dehydrogenase, 2.7.1.1 for hexokinase)"
         },
         "organism": {
-          "type": "string",
-          "description": "Optional organism filter (e.g., 'Homo sapiens', 'Escherichia coli')"
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "Optional organism filter (e.g., 'Homo sapiens', 'Escherichia coli'). Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "enzyme_id": {
           "type": "string",
@@ -147,8 +150,11 @@
           "description": "EC number"
         },
         "organism": {
-          "type": "string",
-          "description": "Optional organism filter"
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "Optional organism filter. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "enzyme_id": {
           "type": "string",
@@ -257,8 +263,11 @@
           "description": "EC number"
         },
         "organism": {
-          "type": "string",
-          "description": "Optional organism filter"
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "Optional organism filter. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "enzyme_id": {
           "type": "string",
@@ -471,8 +480,11 @@
           "description": "Enzyme common name. Will be resolved to EC number via UniProt. Examples: alcohol dehydrogenase, hexokinase, lactate dehydrogenase, thrombin"
         },
         "organism": {
-          "type": "string",
-          "description": "Optional organism filter (e.g., Homo sapiens, Escherichia coli, Saccharomyces cerevisiae)"
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "Optional organism filter (e.g., Homo sapiens, Escherichia coli, Saccharomyces cerevisiae). Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "enzyme_id": {
           "type": "string",

@@ -35,9 +35,12 @@
           "description": "Alias for biosample_term_name. Biosample (tissue or cell line, e.g., 'liver', 'K562')."
         },
         "organism": {
-          "type": "string",
+          "type": [
+            "string",
+            "integer"
+          ],
           "default": "Homo sapiens",
-          "description": "Organism scientific name (e.g., 'Homo sapiens', 'Mus musculus')."
+          "description": "Organism scientific name (e.g., 'Homo sapiens', 'Mus musculus'). Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "limit": {
           "type": "integer",
@@ -204,9 +207,12 @@
           "description": "Biosample name filter (e.g., 'K562', 'liver', 'motor neuron'). Leave empty for all."
         },
         "organism": {
-          "type": "string",
+          "type": [
+            "string",
+            "integer"
+          ],
           "default": "Homo sapiens",
-          "description": "Organism scientific name."
+          "description": "Organism scientific name. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "limit": {
           "type": "integer",
@@ -354,9 +360,12 @@
           "description": "Biosample name filter (e.g., 'K562', 'GM12878', 'liver'). Leave empty for all."
         },
         "organism": {
-          "type": "string",
+          "type": [
+            "string",
+            "integer"
+          ],
           "default": "Homo sapiens",
-          "description": "Organism scientific name."
+          "description": "Organism scientific name. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "limit": {
           "type": "integer",
@@ -502,9 +511,12 @@
           "description": "Biosample filter (e.g., 'K562', 'HepG2'). Leave empty for all."
         },
         "organism": {
-          "type": "string",
+          "type": [
+            "string",
+            "integer"
+          ],
           "default": "Homo sapiens",
-          "description": "Organism scientific name."
+          "description": "Organism scientific name. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "assembly": {
           "type": "string",
@@ -1080,9 +1092,12 @@
           "description": "Search terms for methylation datasets (e.g., 'breast cancer methylation', 'brain methylation aging', 'CpG island methylation'). Combined with methylation platform filter."
         },
         "organism": {
-          "type": "string",
+          "type": [
+            "string",
+            "integer"
+          ],
           "default": "Homo sapiens",
-          "description": "Organism filter (e.g., 'Homo sapiens', 'Mus musculus')."
+          "description": "Organism filter (e.g., 'Homo sapiens', 'Mus musculus'). Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "limit": {
           "type": "integer",
@@ -1279,9 +1294,12 @@
           "description": "Search terms for ChIP-seq datasets (e.g., 'H3K27ac liver', 'CTCF cancer', 'p53 ChIP-seq')."
         },
         "organism": {
-          "type": "string",
+          "type": [
+            "string",
+            "integer"
+          ],
           "default": "Homo sapiens",
-          "description": "Organism filter."
+          "description": "Organism filter. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "limit": {
           "type": "integer",
@@ -1623,9 +1641,12 @@
       "type": "object",
       "properties": {
         "species": {
-          "type": "string",
+          "type": [
+            "string",
+            "integer"
+          ],
           "default": "homo_sapiens",
-          "description": "Species name (e.g., 'homo_sapiens', 'mus_musculus')."
+          "description": "Species name (e.g., 'homo_sapiens', 'mus_musculus'). Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "chrom": {
           "type": "string",
@@ -1783,9 +1804,12 @@
           "description": "Biosample name (e.g., 'K562', 'HepG2', 'GM12878', 'liver'). Leave empty for all."
         },
         "organism": {
-          "type": "string",
+          "type": [
+            "string",
+            "integer"
+          ],
           "default": "Homo sapiens",
-          "description": "Organism scientific name."
+          "description": "Organism scientific name. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "limit": {
           "type": "integer",
@@ -1934,9 +1958,12 @@
           "description": "Search query (e.g., 'BRCA1 breast cancer', 'T cell activation', 'Alzheimer disease'). Leave empty to search broadly."
         },
         "organism": {
-          "type": "string",
+          "type": [
+            "string",
+            "integer"
+          ],
           "default": "Homo sapiens",
-          "description": "Organism scientific name (e.g., 'Homo sapiens', 'Mus musculus')."
+          "description": "Organism scientific name (e.g., 'Homo sapiens', 'Mus musculus'). Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "limit": {
           "type": "integer",
@@ -2125,9 +2152,12 @@
           "description": "Search query (e.g., 'T cell differentiation', 'liver hepatocyte', 'hematopoiesis'). Leave empty to search broadly."
         },
         "organism": {
-          "type": "string",
+          "type": [
+            "string",
+            "integer"
+          ],
           "default": "Homo sapiens",
-          "description": "Organism scientific name (e.g., 'Homo sapiens', 'Mus musculus')."
+          "description": "Organism scientific name (e.g., 'Homo sapiens', 'Mus musculus'). Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "limit": {
           "type": "integer",
@@ -2338,9 +2368,12 @@
           "description": "Alias for biosample_term_name. Tissue type (e.g., 'liver', 'heart')."
         },
         "organism": {
-          "type": "string",
+          "type": [
+            "string",
+            "integer"
+          ],
           "default": "Homo sapiens",
-          "description": "Organism scientific name (e.g., 'Homo sapiens', 'Mus musculus')."
+          "description": "Organism scientific name (e.g., 'Homo sapiens', 'Mus musculus'). Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "assay_type": {
           "type": "string",
@@ -2489,9 +2522,12 @@
           "description": "Biosample name filter (e.g., 'K562', 'GM12878', 'H1'). Leave empty for all."
         },
         "organism": {
-          "type": "string",
+          "type": [
+            "string",
+            "integer"
+          ],
           "default": "Homo sapiens",
-          "description": "Organism scientific name (e.g., 'Homo sapiens', 'Mus musculus')."
+          "description": "Organism scientific name (e.g., 'Homo sapiens', 'Mus musculus'). Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "limit": {
           "type": "integer",
@@ -2615,9 +2651,12 @@
           "description": "Biosample name filter (e.g., 'K562', 'GM12878', 'liver', 'heart'). Leave empty for all."
         },
         "organism": {
-          "type": "string",
+          "type": [
+            "string",
+            "integer"
+          ],
           "default": "Homo sapiens",
-          "description": "Organism scientific name (e.g., 'Homo sapiens', 'Mus musculus')."
+          "description": "Organism scientific name (e.g., 'Homo sapiens', 'Mus musculus'). Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "limit": {
           "type": "integer",

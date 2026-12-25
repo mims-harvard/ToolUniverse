@@ -14,6 +14,7 @@ No authentication required. Free for all use.
 import requests
 from typing import Dict, Any
 from .base_tool import BaseTool
+from .species_forms import SCIENTIFIC, species_params
 from .tool_registry import register_tool
 
 PDBE_SEARCH_URL = "https://www.ebi.ac.uk/pdbe/search/pdb/select"
@@ -55,6 +56,7 @@ class PDBeSearchTool(BaseTool):
             "endpoint_type", "search_structures"
         )
 
+    @species_params(organism=SCIENTIFIC)
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the PDBe Search API call."""
         try:

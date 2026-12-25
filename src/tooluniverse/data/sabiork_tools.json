@@ -29,9 +29,12 @@
           "description": "Substrate name (e.g., ethanol, glucose, ATP)"
         },
         "organism": {
-          "type": "string",
+          "type": [
+            "string",
+            "integer"
+          ],
           "minLength": 1,
-          "description": "Organism name (e.g., Homo sapiens, Escherichia coli, Saccharomyces cerevisiae)"
+          "description": "Organism name (e.g., Homo sapiens, Escherichia coli, Saccharomyces cerevisiae). Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "product": {
           "type": "string",

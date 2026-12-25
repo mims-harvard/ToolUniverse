@@ -13,7 +13,7 @@ def SABIO_RK_search_reactions(
     ec_number: Optional[str] = None,
     enzyme_name: Optional[str] = None,
     substrate: Optional[str] = None,
-    organism: Optional[str] = None,
+    organism: Optional[str | int] = None,
     product: Optional[str] = None,
     parameter_type: Optional[str] = None,
     limit: Optional[int] = None,
@@ -36,8 +36,8 @@ def SABIO_RK_search_reactions(
         Enzyme common name (e.g., alcohol dehydrogenase, hexokinase, lactate dehydrog...
     substrate : str
         Substrate name (e.g., ethanol, glucose, ATP)
-    organism : str
-        Organism name (e.g., Homo sapiens, Escherichia coli, Saccharomyces cerevisiae)
+    organism : str | int
+        Organism name (e.g., Homo sapiens, Escherichia coli, Saccharomyces cerevisiae...
     product : str
         Product name (e.g., acetaldehyde, pyruvate)
     parameter_type : str

@@ -11,7 +11,7 @@ from ._shared_client import get_shared_client
 def gProfiler_convert_ids(
     gene_list: str,
     target_namespace: Optional[str] = None,
-    organism: Optional[str] = None,
+    organism: Optional[str | int] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -26,8 +26,8 @@ def gProfiler_convert_ids(
         Comma-separated list of gene identifiers to convert. Examples: 'TP53,BRCA1,EG...
     target_namespace : str
         Target namespace for conversion. Default: 'ENSG'. Options: ENSG (Ensembl Gene...
-    organism : str
-        Organism identifier. Default: 'hsapiens'. Examples: 'hsapiens', 'mmusculus'.
+    organism : str | int
+        Organism identifier. Default: 'hsapiens'. Examples: 'hsapiens', 'mmusculus'. ...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False

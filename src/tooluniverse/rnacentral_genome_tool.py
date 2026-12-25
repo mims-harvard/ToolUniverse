@@ -25,6 +25,7 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 from .base_tool import BaseTool
+from .species_forms import TAXID_INT, species_params
 from .tool_registry import register_tool
 
 _BASE_URL = "https://rnacentral.org/api/v1"
@@ -83,6 +84,7 @@ class RNAcentralGenomeTool(BaseTool):
         return urs
 
     # ------------------------------------------------------------------- run
+    @species_params(taxid=TAXID_INT)
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         arguments = arguments or {}
         operation = (arguments.get("operation") or self.default_operation).strip()

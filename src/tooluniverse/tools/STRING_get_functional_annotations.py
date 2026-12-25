@@ -10,7 +10,7 @@ from ._shared_client import get_shared_client
 
 def STRING_get_functional_annotations(
     identifiers: str,
-    species: Optional[int] = 9606,
+    species: Optional[int | str] = 9606,
     category: Optional[str] = None,
     limit: Optional[int] = 15,
     offset: Optional[int] = 0,
@@ -26,7 +26,7 @@ def STRING_get_functional_annotations(
     ----------
     identifiers : str
         Protein identifier (gene name or STRING ID). Examples: 'TP53', 'BRCA1', 'EGFR...
-    species : int
+    species : int | str
         NCBI taxonomy ID (default 9606 for human). Examples: 9606 (human), 10090 (mou...
     category : str
         Filter by annotation category. Options: 'Process' (GO BP), 'Function' (GO MF)...

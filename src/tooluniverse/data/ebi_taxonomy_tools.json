@@ -6,8 +6,11 @@
       "type": "object",
       "properties": {
         "tax_id": {
-          "type": "string",
-          "description": "NCBI Taxonomy ID (numeric). Examples: '9606' (human), '10090' (mouse), '562' (E. coli), '3702' (Arabidopsis thaliana)."
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "NCBI Taxonomy ID (numeric). Examples: '9606' (human), '10090' (mouse), '562' (E. coli), '3702' (Arabidopsis thaliana). Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         }
       },
       "required": [

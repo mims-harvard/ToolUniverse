@@ -11,7 +11,7 @@ from ._shared_client import get_shared_client
 def MSigDB_get_gene_set_members(
     gene_set_name: str,
     operation: Optional[str] = None,
-    species: Optional[str] = "auto",
+    species: Optional[str | int] = "auto",
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -26,7 +26,7 @@ def MSigDB_get_gene_set_members(
 
     gene_set_name : str
         Exact MSigDB gene set name (e.g., 'ZNF549_TARGET_GENES', 'MIR675_3P_TARGET_GE...
-    species : str
+    species : str | int
         MSigDB collection to query. 'auto' (default) tries human then mouse. Use 'mou...
     stream_callback : Callable, optional
         Callback for streaming output

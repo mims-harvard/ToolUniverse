@@ -9,7 +9,7 @@ from ._shared_client import get_shared_client
 
 
 def MetaboAnalyst_get_pathway_library(
-    organism: str,
+    organism: str | int,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -20,7 +20,7 @@ def MetaboAnalyst_get_pathway_library(
 
     Parameters
     ----------
-    organism : str
+    organism : str | int
         KEGG organism code. Default 'hsa' (human). Common codes: hsa=human, mmu=mouse...
     stream_callback : Callable, optional
         Callback for streaming output

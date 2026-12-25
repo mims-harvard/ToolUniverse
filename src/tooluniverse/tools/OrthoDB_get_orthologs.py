@@ -10,7 +10,7 @@ from ._shared_client import get_shared_client
 
 def OrthoDB_get_orthologs(
     group_id: str,
-    species: Optional[str] = None,
+    species: Optional[str | int] = None,
     limit: Optional[int] = 100,
     offset: Optional[int] = 0,
     *,
@@ -25,7 +25,7 @@ def OrthoDB_get_orthologs(
     ----------
     group_id : str
         OrthoDB group ID. Format: 'numberATtaxid'. Get IDs from OrthoDB_search_groups.
-    species : str
+    species : str | int
         Comma-separated NCBI taxonomy IDs to filter. Examples: '9606' (human only), '...
     limit : int
         Maximum ortholog records per page (default 100, max 1000).

@@ -12,7 +12,7 @@ def IMGT_search_genes(
     operation: Optional[str] = "search_genes",
     query: Optional[str] = None,
     gene_type: Optional[str] = None,
-    species: Optional[str] = "Homo sapiens",
+    species: Optional[str | int] = "Homo sapiens",
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -29,8 +29,8 @@ def IMGT_search_genes(
         Search query (gene name)
     gene_type : str
         Gene type: IGHV, IGHD, IGHJ, IGKV, IGLV, TRAV, TRBV, etc.
-    species : str
-        Species name (default: Homo sapiens)
+    species : str | int
+        Species (default: Homo sapiens). Common name ('human'), scientific name ('Hom...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False

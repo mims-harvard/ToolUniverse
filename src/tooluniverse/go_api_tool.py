@@ -13,6 +13,7 @@ No authentication required. Free public access.
 import requests
 from typing import Dict, Any
 from .base_tool import BaseTool
+from .species_forms import TAXON_CURIE, species_params
 from .tool_registry import register_tool
 
 GO_BASE_URL = "https://api.geneontology.org/api"
@@ -171,6 +172,7 @@ class GOAPITool(BaseTool):
         fields = tool_config.get("fields", {})
         self.endpoint = fields.get("endpoint", "term")
 
+    @species_params(taxon=TAXON_CURIE)
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the GO API call."""
         try:

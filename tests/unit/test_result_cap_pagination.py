@@ -89,7 +89,7 @@ def test_rcsb_metadata_points_at_the_next_page():
 
 
 def test_rcsb_no_next_page_note_when_everything_was_returned():
-    result, _ = _run_rcsb({"organism": "rare"}, n_hits=3, total=3)
+    result, _ = _run_rcsb({"organism": "Rarus rarus"}, n_hits=3, total=3)
     assert "note" not in result["metadata"]
 
 

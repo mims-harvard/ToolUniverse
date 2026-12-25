@@ -25,6 +25,7 @@ No authentication required for public metadata.
 import requests
 from typing import Dict, Any, List
 from .base_tool import BaseTool
+from .species_forms import TAXID, species_params
 from .tool_registry import register_tool
 
 DDBJ_BASE_URL = "https://ddbj.nig.ac.jp/search/entry"
@@ -191,6 +192,7 @@ class DDBJTool(BaseTool):
         self.timeout = tool_config.get("timeout", 60)
         self.operation = tool_config.get("fields", {}).get("operation", "get_entry")
 
+    @species_params(organism_taxid=TAXID)
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the DDBJ API call."""
         try:

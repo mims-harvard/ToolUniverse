@@ -9,7 +9,7 @@ from ._shared_client import get_shared_client
 
 
 def CellAtlasApprox_highest_measurement(
-    organism: str,
+    organism: str | int,
     feature: str,
     number: Optional[int] = None,
     measurement_type: Optional[str] = None,
@@ -23,8 +23,8 @@ def CellAtlasApprox_highest_measurement(
 
     Parameters
     ----------
-    organism : str
-        Organism short code, e.g. 'h_sapiens'.
+    organism : str | int
+        Organism short code, e.g. 'h_sapiens'. Also a common name ('human'), scientif...
     feature : str
         Single gene symbol, e.g. 'INS'.
     number : int

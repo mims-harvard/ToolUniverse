@@ -13,6 +13,7 @@ from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 from .base_tool import BaseTool
+from .species_forms import SCIENTIFIC, species_params
 
 
 SPARQL_ENDPOINT = "https://sparql.wikipathways.org/sparql"
@@ -109,6 +110,7 @@ class WikiPathwaysExtTool(BaseTool):
         fields = tool_config.get("fields", {})
         self.endpoint = fields.get("endpoint", "get_pathway_genes")
 
+    @species_params(species=SCIENTIFIC)
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         try:
             if self.endpoint == "get_pathway_genes":
