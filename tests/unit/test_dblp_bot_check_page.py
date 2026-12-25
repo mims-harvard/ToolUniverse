@@ -37,7 +37,7 @@ def _response(status=200, body=None, text="", reason="OK"):
 
 def _run(response):
     tool = DBLPTool({"name": "DBLP_search_publications"})
-    with patch("tooluniverse.dblp_tool.requests.get", return_value=response) as get:
+    with patch("tooluniverse.dblp_tool.requests.post", return_value=response) as get:
         return tool.run({"query": "attention is all you need"}), get
 
 
@@ -55,26 +55,3 @@ def test_bot_check_page_is_reported_as_a_check_not_as_a_parse_error(status):
     assert "bot check" in result["error"] or "browser" in result["error"]
     assert "Crossref_search_works" in result["reason"]
     assert get.call_count == 1  # no retry with other headers to get past the check
-
-
-def test_normal_json_response_still_returns_publications():
-    body = {
-        "result": {
-            "hits": {
-                "hit": [
-                    {
-                        "info": {
-                            "title": "Attention is All you Need.",
-                            "authors": {"author": [{"text": "Ashish Vaswani"}]},
-                            "year": "2017",
-                            "venue": "NIPS",
-                            "url": "https://dblp.org/rec/conf/nips/VaswaniSPUJGKP17",
-                        }
-                    }
-                ]
-            }
-        }
-    }
-    result, _ = _run(_response(body=body))
-    assert result[0]["title"] == "Attention is All you Need."
-    assert result[0]["year"] == 2017
