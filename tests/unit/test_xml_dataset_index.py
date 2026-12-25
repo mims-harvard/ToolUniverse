@@ -270,3 +270,63 @@ def test_every_shipped_xml_tool_can_be_streamed(tmp_path):
         )
     ]
     assert not cannot, cannot
+
+
+def _ids(answer):
+    return [record["drugbank_id"] for record in answer["data"]["results"]]
+
+
+def test_a_new_release_under_the_same_name_is_indexed_again(tmp_path):
+    path = _write_drugbank(tmp_path)
+    assert _ids(_tool(path).run({"query": "Paracetamol"})) == ["DB00316"]
+    with open(path, encoding="utf-8") as handle:
+        text = handle.read()
+    with open(path, "w", encoding="utf-8") as handle:
+        handle.write(text.replace("Paracetamol", "Panadol"))
+    tool = _tool(path)
+    assert _ids(tool.run({"query": "Panadol"})) == ["DB00316"]
+    assert _ids(tool.run({"query": "Paracetamol"})) == []
+    assert len(os.listdir(tmp_path / "cache" / "xml_index")) == 1
+
+
+def test_two_files_of_one_name_do_not_share_an_index(tmp_path):
+    first, second = tmp_path / "a", tmp_path / "b"
+    first.mkdir()
+    second.mkdir()
+    path = _write_drugbank(first)
+    with open(path, encoding="utf-8") as handle:
+        text = handle.read()
+    other = second / "drugbank.xml"
+    other.write_text(text.replace("DB00316", "DB99999"), encoding="utf-8")
+    os.utime(other, ns=(os.stat(path).st_atime_ns, os.stat(path).st_mtime_ns))
+    assert _ids(_tool(path).run({"query": "Tylenol"})) == ["DB00316"]
+    assert _ids(_tool(str(other)).run({"query": "Tylenol"})) == ["DB99999"]
+
+
+def test_an_element_named_like_the_record_inside_it_is_kept(tmp_path):
+    """DrugBank lists the drugs of a pathway in <drug> elements."""
+    path = tmp_path / "nested.xml"
+    path.write_text(
+        f"<drugbank xmlns='{NS}'><drug><drugbank-id primary='true'>DB1</drugbank-id>"
+        "<name>Outer</name><pathways><pathway><drugs><drug><name>Inner</name></drug>"
+        "</drugs></pathway></pathways></drug></drugbank>",
+        encoding="utf-8",
+    )
+    config = _config(str(path))
+    config["settings"]["field_mappings"]["pathway_drugs"] = (
+        "db:pathways/db:pathway/db:drugs/db:drug/db:name"
+    )
+    answer = xml_tool.XMLDatasetTool(config).run({"query": "Outer"})
+    assert [r["pathway_drugs"] for r in answer["data"]["results"]] == ["Inner"]
+
+
+def test_a_filter_value_with_a_non_ascii_capital_is_found(tmp_path):
+    path = tmp_path / "accents.xml"
+    path.write_text(
+        f"<drugbank xmlns='{NS}'><drug><drugbank-id primary='true'>DB1</drugbank-id>"
+        "<name>ÉPOÉTINE</name></drug></drugbank>",
+        encoding="utf-8",
+    )
+    tool = _tool(str(path), filter_field="drug_name")
+    answer = tool.run({"condition": "contains", "value": "époé"})
+    assert answer["data"]["total_matches"] == 1

@@ -16,8 +16,8 @@ ones the tree produced.
 
 The index is built under a temporary name and renamed into place, so two
 processes building at once cannot serve each other a half-written file, and the
-file name carries a hash of the fields and the format version: change either
-and the old file is simply not used.
+file name carries the dataset file's size and time, a hash of the fields and the
+format version: change one and the old index is simply not used.
 """
 
 import hashlib
@@ -27,6 +27,7 @@ import re
 import sqlite3
 import threading
 import zlib
+from contextlib import suppress
 from typing import Any, Dict, List, Optional, Tuple
 
 from lxml import etree as ET
@@ -110,15 +111,38 @@ def field_recipes(
     return recipes
 
 
-def index_path(xml_path: str, spec: Dict[str, Any]) -> str:
-    """Where this dataset's index lives, keyed by the fields it holds."""
+def _index_prefix(xml_path: str, spec: Dict[str, Any]) -> str:
+    """The start of the index's file name: this dataset file and these fields."""
+    key = [os.path.realpath(xml_path), spec]
     digest = hashlib.sha256(
-        json.dumps(spec, sort_keys=True, default=str).encode("utf-8")
+        json.dumps(key, sort_keys=True, default=str).encode("utf-8")
     ).hexdigest()[:16]
     name = os.path.basename(xml_path).rsplit(".", 1)[0]
+    return f"{name}-{digest}-"
+
+
+def index_path(xml_path: str, spec: Dict[str, Any]) -> str:
+    """Where this dataset's index lives.
+
+    The name carries the file's size and time, so a new release saved under the
+    same name is indexed again and not answered from the old one.
+    """
     folder = os.path.join(get_user_cache_dir(), "xml_index")
     os.makedirs(folder, exist_ok=True)
-    return os.path.join(folder, f"{name}-{digest}-v{INDEX_FORMAT}.sqlite")
+    stat = os.stat(xml_path)
+    stamp = f"{stat.st_size:x}-{stat.st_mtime_ns:x}"
+    return os.path.join(
+        folder, f"{_index_prefix(xml_path, spec)}{stamp}-v{INDEX_FORMAT}.sqlite"
+    )
+
+
+def _remove_superseded(path: str, prefix: str) -> None:
+    """Delete the indexes of earlier versions of the same dataset file."""
+    folder, current = os.path.split(path)
+    for name in os.listdir(folder):
+        if name.startswith(prefix) and name.endswith(".sqlite") and name != current:
+            with suppress(OSError):  # still open in another process on Windows
+                os.remove(os.path.join(folder, name))
 
 
 class XMLDatasetIndex:
@@ -131,6 +155,7 @@ class XMLDatasetIndex:
             field: f"c{n}" for n, field in enumerate(sorted(spec["fields"]))
         }
         self._db = sqlite3.connect(path, check_same_thread=False)
+        self._db.create_function("lower_all", 1, lambda s: (s or "").lower())
         self._lock = threading.Lock()
 
     def close(self) -> None:
@@ -254,8 +279,10 @@ class XMLDatasetIndex:
 
         The conditions are case-insensitive, as they have always been.
         """
-        column = f"lower({self.columns[field]})"
         value = str(value).lower()
+        # SQLite's own lower() leaves non-ASCII letters as they are.
+        lower = "lower" if value.isascii() else "lower_all"
+        column = f"{lower}({self.columns[field]})"
         if condition == "contains":
             sql, args = f"instr({column}, ?) > 0", (value,)
         elif condition == "starts_with":
@@ -318,8 +345,8 @@ def build_index(
             for _event, element in context:
                 parent = element.getparent()
                 if parent is None or parent.getparent() is not None:
-                    # Not a record directly under the root.
-                    element.clear()
+                    # Part of a record (a DrugBank pathway lists its drugs in
+                    # <drug> too): it is stored, and freed, with that record.
                     continue
                 values = []
                 for field in order:
@@ -364,9 +391,12 @@ def build_index(
                 flush()
         flush()
         db.commit()
+        db.close()
+        os.replace(part, out_path)
     finally:
         db.close()
-    os.replace(part, out_path)
+        with suppress(OSError):  # only there when the build failed
+            os.remove(part)
 
 
 def open_index(
@@ -381,6 +411,7 @@ def open_index(
         if not os.path.exists(path):
             logger.info("Indexing XML dataset %s -> %s", xml_path, path)
             build_index(xml_path, spec, path, extract_flat, extract_nested)
+            _remove_superseded(path, _index_prefix(xml_path, spec))
     return XMLDatasetIndex(path, spec)
 
 
