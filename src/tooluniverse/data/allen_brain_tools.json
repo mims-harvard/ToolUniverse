@@ -10,14 +10,14 @@
             "string",
             "null"
           ],
-          "description": "Gene symbol/acronym for exact match. Examples: 'Gad1', 'Pvalb', 'Sst', 'Bdnf', 'Th'."
+          "description": "Gene symbol/acronym, matched exactly. Examples: 'Gad1', 'Pvalb', 'Sst', 'Bdnf', 'Th'. If no gene matches exactly, the search is repeated ignoring case and metadata.acronym_match says so."
         },
         "gene_name": {
           "type": [
             "string",
             "null"
           ],
-          "description": "Gene name for partial match search (alternative to gene_acronym). Example: 'glutamate decarboxylase'."
+          "description": "Gene name for partial match search (alternative to gene_acronym). Example: 'glutamate decarboxylase'. Matching is case-insensitive; a value containing an apostrophe is refused (the atlas query language cannot quote one)."
         },
         "num_rows": {
           "type": "integer",
@@ -153,14 +153,14 @@
             "string",
             "null"
           ],
-          "description": "Structure acronym for exact match. Examples: 'CA1', 'VISp', 'TH', 'HIP', 'CTX'."
+          "description": "Structure acronym, matched exactly: case carries meaning here ('IC' is the inferior colliculus, 'ic' the internal capsule). If no structure matches exactly, the search is repeated ignoring case and metadata.acronym_match says so."
         },
         "name": {
           "type": [
             "string",
             "null"
           ],
-          "description": "Structure name for partial match (alternative to acronym). Example: 'hippocampus', 'cerebellum'."
+          "description": "Structure name for partial match (alternative to acronym). Example: 'hippocampus', 'cerebellum'. Matching is case-insensitive; a value containing an apostrophe is refused (the atlas query language cannot quote one)."
         },
         "num_rows": {
           "type": "integer",
@@ -316,7 +316,7 @@
       "properties": {
         "gene_acronym": {
           "type": "string",
-          "description": "Gene symbol/acronym. Examples: 'Gad1', 'Pvalb', 'Sst', 'Bdnf', 'Th', 'Slc17a7'."
+          "description": "Gene symbol/acronym, matched exactly; if nothing matches exactly the search is repeated ignoring case and metadata.acronym_match says so. Examples: 'Gad1', 'Pvalb', 'Sst', 'Bdnf', 'Th', 'Slc17a7'."
         },
         "product_id": {
           "type": "integer",
