@@ -448,7 +448,7 @@
   {
     "type": "ChEMBLRESTTool",
     "name": "ChEMBL_get_molecule_targets",
-    "description": "Get all unique targets associated with a molecule by ChEMBL ID. Returns targets that have activity data for the specified molecule (deduplicated from activity records).",
+    "description": "Get the unique targets associated with a molecule by ChEMBL ID, deduplicated from its activity records. The activity table is paged through (up to 10,000 records) rather than sampled, because one page of activities is not one page of targets: aspirin has 4,087 activity rows against 356 distinct targets. The reply reports activities_scanned, total_activities and `complete`, and carries a `note` when either the activity scan or the target list was cut.",
     "fields": {
       "endpoint": "/activity.json"
     },
@@ -470,8 +470,8 @@
         "limit": {
           "type": "integer",
           "default": 500,
-          "maximum": 1000,
-          "description": "Maximum number of activity records to fetch for target deduplication (default 500)."
+          "maximum": 5000,
+          "description": "Maximum number of distinct TARGETS to return (default 500). The activity records behind them are paged through automatically; `targets_found` reports how many were seen before this limit applied."
         }
       },
       "required": []
@@ -646,6 +646,32 @@
             "null"
           ],
           "description": "ChEMBL id of the drug the row is about, e.g. 'CHEMBL1201581'."
+        },
+        "targets_found": {
+          "type": "integer",
+          "description": "How many distinct targets were found in the activity records that were scanned, before `limit` was applied."
+        },
+        "activities_scanned": {
+          "type": "integer",
+          "description": "How many activity records were read to build this target list."
+        },
+        "total_activities": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "How many activity records ChEMBL holds for this molecule. Equal to activities_scanned when the scan was complete."
+        },
+        "complete": {
+          "type": "boolean",
+          "description": "True when every activity record was scanned and every distinct target found is returned; false means the reply is a fragment and `note` says why."
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Present only when the activity scan hit its page cap or the target list was cut by `limit`; says how to get the rest."
         }
       }
     },
