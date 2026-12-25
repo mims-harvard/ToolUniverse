@@ -155,6 +155,78 @@ class IMPCTool(BaseTool):
             "result_set_complete": not truncated,
         }
 
+    def _mouse_gene(self, symbol: str) -> tuple:
+        """The one mouse gene a symbol means, however the caller wrote it.
+
+        IMPC compares symbols letter by letter and knows mouse ones only, so
+        PCSK9, pcsk9 and TP53 (Trp53 in mouse) match nothing by themselves. Its
+        gene records carry the human ortholog's symbol and synonyms. Returns
+        ``(gene, None)``, ``(None, None)`` when no single gene fits, or
+        ``(None, error)`` when the lookup failed, which says nothing about it.
+        """
+        symbol = symbol.strip().replace('"', "")
+        for clause in (
+            f'marker_symbol:"{symbol}" OR marker_symbol:"{symbol.capitalize()}"',
+            f'human_gene_symbol:"{symbol.upper()}"',
+            f'human_symbol_synonym:"{symbol.upper()}" OR marker_synonym:"{symbol}"',
+        ):
+            result = self._solr_query(
+                core="gene",
+                query=clause,
+                rows=2,
+                fields="marker_symbol,mgi_accession_id,phenotype_status",
+            )
+            if result["status"] != "success":
+                return None, {
+                    "status": "error",
+                    "error": (
+                        f"No IMPC record is filed under '{symbol}' as written, and "
+                        "looking up which mouse gene it means failed: "
+                        f"{result['error']}"
+                    ),
+                }
+            docs = result["response"].get("docs", [])
+            if docs:
+                return (docs[0] if len(docs) == 1 else None), None
+        return None, None
+
+    def _explain_no_results(self, arguments, operation, empty):
+        """Ask again for the mouse gene the symbol means, or say why it is empty.
+
+        "0 phenotypes" used to be the answer for a gene IMPC has never
+        phenotyped, for one without a significant finding and for a symbol that
+        is not a mouse gene.
+        """
+        symbol = arguments["gene_symbol"]
+        gene, error = self._mouse_gene(symbol)
+        if error:
+            return error
+        mgi_id = (gene or {}).get("mgi_accession_id")
+        if not mgi_id:
+            empty["message"] = (
+                f"IMPC has no single mouse gene called '{symbol}', so this is not "
+                "a finding about a gene. Look the mouse symbol or MGI ID up with "
+                "IMPC_search_genes."
+            )
+            return empty
+        found = gene.get("marker_symbol")
+        if found == symbol:
+            result = empty
+        else:
+            result = operation({**arguments, "gene_symbol": "", "mgi_id": mgi_id})
+            if result["status"] != "success":
+                return result
+            result["matched_gene"] = f"{symbol} -> mouse {found} ({mgi_id})"
+            result["data"]["gene_symbol"] = found
+        data = result["data"]
+        if not (data.get("total_phenotype_calls") or data.get("total_results")):
+            status = gene.get("phenotype_status") or "not phenotyped"
+            result["message"] = (
+                f"IMPC has no matching result for mouse {found}. Its phenotyping "
+                f"status is: {status}."
+            )
+        return result
+
     def _get_gene_summary(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """
         Get gene summary from IMPC including phenotyping status, viability, and basic info.
@@ -203,6 +275,17 @@ class IMPCTool(BaseTool):
 
         docs = result["response"].get("docs", [])
         num_found = result["response"].get("numFound", 0)
+
+        if num_found == 0 and not mgi_id:
+            gene, error = self._mouse_gene(gene_symbol)
+            if error:
+                return error
+            gene = gene or {}
+            if gene.get("marker_symbol") not in (None, gene_symbol):
+                found, found_id = gene["marker_symbol"], gene["mgi_accession_id"]
+                summary = self._get_gene_summary({"mgi_id": found_id})
+                summary["matched_gene"] = f"{gene_symbol} -> mouse {found} ({found_id})"
+                return summary
 
         if num_found == 0:
             return {
@@ -395,7 +478,7 @@ class IMPCTool(BaseTool):
                 top_level_groups[tname].append(p["mp_term_name"])
 
         page_fields = self._page_fields(num_found, len(docs), rows, offset)
-        return {
+        answer = {
             "status": "success",
             "data": {
                 "gene_symbol": gene_symbol
@@ -414,6 +497,11 @@ class IMPCTool(BaseTool):
             },
             "source": "IMPC genotype-phenotype associations",
         }
+        if num_found == 0 and not mgi_id:
+            return self._explain_no_results(
+                arguments, self._get_phenotypes_by_gene, answer
+            )
+        return answer
 
     def _search_genes(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """
@@ -585,7 +673,7 @@ class IMPCTool(BaseTool):
             )
 
         page_fields = self._page_fields(num_found, len(docs), rows, offset)
-        return {
+        answer = {
             "status": "success",
             "data": {
                 "gene_symbol": gene_symbol
@@ -598,3 +686,8 @@ class IMPCTool(BaseTool):
             },
             "source": "IMPC statistical results",
         }
+        if num_found == 0 and not mgi_id:
+            return self._explain_no_results(
+                arguments, self._get_gene_phenotype_hits, answer
+            )
+        return answer
