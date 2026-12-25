@@ -211,9 +211,10 @@ class ExpressionAtlasTool(BaseTool):
     # ------------------------------------------------------------------
     def _gene_get(self, path: str, category: str, args: Dict[str, str]) -> Any:
         """One request to a gene search of the Expression Atlas website."""
-        params = {
-            "geneQuery": json.dumps([{"value": args["gene"], "category": category}])
-        }
+        query = {"value": args["gene"]}
+        if category:
+            query["category"] = category
+        params = {"geneQuery": json.dumps([query])}
         if args.get("condition"):
             params["conditionQuery"] = json.dumps([{"value": args["condition"]}])
         if args.get("species"):
@@ -253,7 +254,11 @@ class ExpressionAtlasTool(BaseTool):
     def _baseline_rows(self, **args: str) -> List[Dict[str, Any]]:
         """Experiments with baseline values of the gene, one row per experiment
         or, for a developmental series, per stage."""
-        for category in _gene_categories(args["gene"], synonyms=False):
+        categories = _gene_categories(args["gene"], synonyms=False)
+        if re.fullmatch(r"AT[1-5CM]G\d{5}", args["gene"], re.I):
+            # This search knows Arabidopsis loci only without a category.
+            categories = [""]
+        for category in categories:
             response = self._gene_get("baseline_experiments", category, args)
             if response.status_code == 400:
                 # What a gene without baseline data gets:

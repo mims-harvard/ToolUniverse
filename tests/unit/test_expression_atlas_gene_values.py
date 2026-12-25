@@ -108,6 +108,7 @@ def atlas(monkeypatch):
         known = gene in (
             {"value": "TP53", "category": "symbol"},
             {"value": "p53", "category": "synonym"},
+            {"value": "AT3G18780"},
         )
         if path == "baseline_experiments":
             return Answer(BASELINE) if known else Answer({"error": "Missing"}, 400)
@@ -137,6 +138,14 @@ def test_baseline_gives_the_level_of_the_gene_per_tissue(atlas):
     assert second["experiment_accession"] == "E-MTAB-4840"
     assert second["expression"] == {"brain": 3.0}
     assert data["total_baseline"] == 2
+
+
+def test_an_arabidopsis_locus_is_asked_without_a_category(atlas):
+    """With any category the baseline search refuses it."""
+    result = atlas(
+        "get_baseline_expression", gene="AT3G18780", species="arabidopsis thaliana"
+    )
+    assert result["data"]["total_baseline"] == 2
 
 
 def test_baseline_values_do_not_need_the_experiment_list(atlas):
