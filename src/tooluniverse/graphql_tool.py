@@ -104,8 +104,7 @@ def _fields_without_data(data):
     ]
 
 
-def execute_query(endpoint_url, query, variables=None, without_data=None):
-    """Run a query; ``without_data``, if given, collects the empty fields' paths."""
+def execute_query(endpoint_url, query, variables=None):
     response = requests.post(
         endpoint_url, json={"query": query, "variables": variables}, timeout=30
     )
@@ -114,8 +113,9 @@ def execute_query(endpoint_url, query, variables=None, without_data=None):
             print(f"HTTP {response.status_code} from API: {response.text[:200]}")
             return None
         result = response.json()
-        if without_data is not None and isinstance(result, dict):
-            without_data.extend(_fields_without_data(result.get("data")))
+        without_data = (
+            _fields_without_data(result.get("data")) if isinstance(result, dict) else []
+        )
         result = remove_none_and_empty_values(result)
         # Check if the response contains errors
         if "errors" in result:
@@ -139,6 +139,8 @@ def execute_query(endpoint_url, query, variables=None, without_data=None):
             logger.debug("GraphQL response had no 'data' key")
             return None
         else:
+            if without_data:
+                result["fields_without_data"] = without_data
             return result
     except requests.exceptions.JSONDecodeError:
         logger.debug("Could not decode GraphQL response as JSON")
@@ -175,16 +177,13 @@ class GraphQLTool(BaseTool):
             # larger default, capping results far below what the query allows.
             size_default = self.parameters["size"].get("default", self.default_size)
             arguments["size"] = size_default
-        without_data = []
         result = execute_query(
-            endpoint_url=self.endpoint_url,
-            query=self.query_schema,
-            variables=arguments,
-            without_data=without_data,
+            endpoint_url=self.endpoint_url, query=self.query_schema, variables=arguments
         )
         if result is None:
             return {"status": "error", "error": "No data returned from API"}
         data = result.get("data", result)
+        without_data = result.get("fields_without_data")
         # remove_none_and_empty_values() strips a null/empty top-level entity, so
         # data == {} means the requested record was not found. Report that
         # explicitly rather than as a misleading empty success. A genuine empty
