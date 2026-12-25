@@ -2272,6 +2272,11 @@ class SMCP(FastMCP):
             from typing import Annotated
             from pydantic import Field
 
+            from .mcp_schema_adapter import (
+                register_schema_passthrough_tool,
+                register_signature_tool,
+            )
+
             def _sanitize_param_name(name: str) -> str:
                 """Convert an API param name to a valid Python identifier."""
                 safe = name.replace("-", "_")
@@ -2282,6 +2287,8 @@ class SMCP(FastMCP):
             # Create parameter signature for the function
             func_params = []
             param_annotations = {}
+            # Maps every original API param name → safe Python name
+            listed_names: dict[str, str] = {}
             # Maps safe Python name → original API param name (only populated when different)
             _param_name_map: dict[str, str] = {}
             preserve_none = set(required_params)
@@ -2345,6 +2352,7 @@ class SMCP(FastMCP):
                                 annotation=annotated_type,
                             )
                         )
+                    listed_names[param_name] = safe_name
 
             # Add _tooluniverse_stream as an optional parameter for streaming support
             # This parameter is NOT exposed in the MCP schema (it's in kwargs but not in param_annotations)
@@ -2608,13 +2616,22 @@ Returns:
             )
 
             if tool_config.get("mcp_schema_mode") == "passthrough":
-                from .mcp_schema_adapter import register_schema_passthrough_tool
-
                 register_schema_passthrough_tool(
                     self,
                     name=exposed_name,
                     description=description,
                     parameters=parameters,
+                    annotations=tool_annotations,
+                    fn=dynamic_tool_function,
+                )
+            elif not self.strict_input_schemas:
+                register_signature_tool(
+                    self,
+                    name=exposed_name,
+                    description=description,
+                    schema=parameters,
+                    required=required_params,
+                    names=listed_names,
                     annotations=tool_annotations,
                     fn=dynamic_tool_function,
                 )
@@ -2624,33 +2641,32 @@ Returns:
                 registered_tool = self.tool(
                     description=description, annotations=tool_annotations
                 )(dynamic_tool_function)
-                if self.strict_input_schemas:
-                    # FastMCP derives discovery metadata from the Python signature.
-                    # Preserve the reviewed provider contract verbatim so omitted
-                    # optional fields are not incorrectly advertised as nullable
-                    # and bounds/enums remain visible to TOU clients.
-                    # FunctionTool is a Pydantic model whose normal assignment path
-                    # re-normalizes the schema and reintroduces nullable/default
-                    # metadata. Bypass that normalization after construction; the
-                    # callable's strict signature remains the runtime validator.
-                    strict_parameters = copy.deepcopy(parameters)
-                    object.__setattr__(registered_tool, "parameters", strict_parameters)
-                    # FastMCP 3 stores a validated copy in its local provider.
-                    # Update that copy as well; get_tool()/tools/list read it.
-                    local_provider = getattr(self, "_local_provider", None)
-                    components = getattr(local_provider, "_components", {})
-                    stored_tools = [
-                        component
-                        for component in components.values()
-                        if getattr(component, "name", None) == exposed_name
-                        and hasattr(component, "parameters")
-                    ]
-                    for stored_tool in stored_tools:
-                        object.__setattr__(
-                            stored_tool,
-                            "parameters",
-                            copy.deepcopy(strict_parameters),
-                        )
+                # FastMCP derives discovery metadata from the Python signature.
+                # Preserve the reviewed provider contract verbatim so omitted
+                # optional fields are not incorrectly advertised as nullable
+                # and bounds/enums remain visible to TOU clients.
+                # FunctionTool is a Pydantic model whose normal assignment path
+                # re-normalizes the schema and reintroduces nullable/default
+                # metadata. Bypass that normalization after construction; the
+                # callable's strict signature remains the runtime validator.
+                strict_parameters = copy.deepcopy(parameters)
+                object.__setattr__(registered_tool, "parameters", strict_parameters)
+                # FastMCP 3 stores a validated copy in its local provider.
+                # Update that copy as well; get_tool()/tools/list read it.
+                local_provider = getattr(self, "_local_provider", None)
+                components = getattr(local_provider, "_components", {})
+                stored_tools = [
+                    component
+                    for component in components.values()
+                    if getattr(component, "name", None) == exposed_name
+                    and hasattr(component, "parameters")
+                ]
+                for stored_tool in stored_tools:
+                    object.__setattr__(
+                        stored_tool,
+                        "parameters",
+                        copy.deepcopy(strict_parameters),
+                    )
 
         except Exception as e:
             self.logger.error(f"Error creating MCP tool from config: {e}")
