@@ -61,6 +61,11 @@ def _normalize_path(path: str):
     path = (path or "").strip().strip("/")
     if ".." in path.split("/"):
         return None, "path must not contain '..' path traversal segments."
+    if not re.fullmatch(r"[A-Za-z0-9._/+-]*", path):
+        return None, (
+            "path must be a path below the GIAB release folder, for example "
+            "'AshkenazimTrio/HG002_NA24385_son', not a full address."
+        )
     return path, None
 
 
@@ -80,7 +85,8 @@ class GIABTool(BaseTool):
         if err is not None:
             return {"status": "error", "error": err}
 
-        listing_url = urljoin(GIAB_HOST + GIAB_RELEASE_ROOT, path + "/" if path else "")
+        # Joined as text: urljoin() lets a path such as "http://other.host/" replace the host.
+        listing_url = GIAB_HOST + GIAB_RELEASE_ROOT + (path + "/" if path else "")
 
         try:
             resp = requests.get(listing_url, timeout=self.timeout)
