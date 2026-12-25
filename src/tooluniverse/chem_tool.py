@@ -556,6 +556,7 @@ class ChEMBLRESTTool(BaseTool):
             url = self._build_url(arguments)
             params = self._build_params(arguments)
             tool_name = self.tool_config.get("name", "")
+            looked_up = None
 
             # Feature-39A-01: ChEMBL_get_drug_mechanisms — validate at least one molecule
             # filter is present; without it the ChEMBL API returns all mechanisms
@@ -608,6 +609,7 @@ class ChEMBLRESTTool(BaseTool):
                                 "not a 'not found'; retry later.",
                             }
                         if mol_id:
+                            looked_up = {"drug_name": drug_name, "used": mol_id}
                             arguments = dict(arguments)
                             arguments["drug_chembl_id"] = mol_id
                             params = self._build_params(arguments)
@@ -797,6 +799,11 @@ class ChEMBLRESTTool(BaseTool):
             }
             if by_synonym:
                 response_data["metadata"] = {"note": by_synonym}
+            if looked_up:
+                # A brand or partial name leads to a molecule of another name.
+                response_data.setdefault("metadata", {})["resolved_molecule"] = (
+                    looked_up
+                )
 
             # Extract count if available (ChEMBL pagination)
             if isinstance(data, dict):

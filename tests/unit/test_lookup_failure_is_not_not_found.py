@@ -90,7 +90,18 @@ def test_chembl_lookup_records_failures_and_not_misses():
         side_effect=requests.ReadTimeout("read timed out"),
     ):
         assert tool._lookup_chembl_id_by_name("sotorasib", failures) is None
-    assert len(failures) == 3
+    # Preferred name (part, whole) and synonym: each one that failed is recorded.
+    assert failures == ["read timed out"] * 3
+
+    # One failed lookup among answered ones is still not a miss.
+    empty = _resp(200, {"molecules": []})
+    for position in range(3):
+        effects = [empty, empty, empty]
+        effects[position] = requests.ReadTimeout("read timed out")
+        failures = []
+        with patch("tooluniverse.chem_tool.request_with_retry", side_effect=effects):
+            assert tool._lookup_chembl_id_by_name("Gleevec", failures) is None
+        assert failures == ["read timed out"]
 
     failures = []
     with patch(

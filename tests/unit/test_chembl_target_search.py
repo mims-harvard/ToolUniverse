@@ -167,3 +167,21 @@ def test_a_failed_synonym_lookup_is_not_a_missing_drug():
     result = tool.run({"drug_name": "Gleevec"})
     assert result["status"] == "error"
     assert "did not answer" in result["error"]
+
+
+def test_mechanisms_say_which_molecule_the_name_led_to():
+    """The rows carry ChEMBL ids only, not the name that was asked for."""
+
+    def answer(params):
+        if "molecule_synonyms__molecule_synonym__iexact" in params:
+            return {"molecules": [{"molecule_chembl_id": "CHEMBL941"}]}
+        if "pref_name__icontains" in params or "pref_name__iexact" in params:
+            return {"molecules": []}
+        return {"mechanisms": [{"mec_id": 304}], "page_meta": {"total_count": 1}}
+
+    tool, _ = _tool("ChEMBL_get_drug_mechanisms", "/mechanism.json", answer)
+    result = tool.run({"drug_name": "Gleevec"})
+    assert result["metadata"]["resolved_molecule"] == {
+        "drug_name": "Gleevec",
+        "used": "CHEMBL941",
+    }
