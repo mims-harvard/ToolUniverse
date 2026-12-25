@@ -53,8 +53,22 @@ class _SharedPoolAdapter(HTTPAdapter):
 
         super().close()
 
+    def start_empty(self) -> None:
+        """Forget every pool, and the lock, which another thread may have held during a fork."""
+
+        self._proxy_lock = threading.Lock()
+        self.proxy_manager = {}
+        self.init_poolmanager(
+            self._pool_connections, self._pool_maxsize, block=self._pool_block
+        )
+
 
 _SHARED_POOL_ADAPTER = _SharedPoolAdapter()
+if hasattr(os, "register_at_fork"):  # not on Windows, which cannot fork
+    # A forked child inherits the open connections. Were it to use one, it and its parent (or
+    # two children) would write on the same connection, and each could read the answer to the
+    # other's question. Forgetting them closes only the child's copies.
+    os.register_at_fork(after_in_child=_SHARED_POOL_ADAPTER.start_empty)
 atexit.register(_SHARED_POOL_ADAPTER.shutdown)
 
 
