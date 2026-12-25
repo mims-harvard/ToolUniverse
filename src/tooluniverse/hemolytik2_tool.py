@@ -34,6 +34,12 @@ _HEADERS = {"Accept": "application/json"}
 # Supported filter fields for the dataType parameter.
 _VALID_DATA_TYPES = ("nature", "source", "seq")
 
+# The API has no paging: dataType=source&dataValue=Human returns all 9,255
+# records in one 3.7 MB body, which no agent can read and most contexts cannot
+# hold. The page is applied here, with the total beside it.
+_DEFAULT_LIMIT = 100
+_MAX_LIMIT = 10000
+
 
 def _err(message: str, **extra: Any) -> Dict[str, Any]:
     out: Dict[str, Any] = {"status": "error", "error": message}
@@ -69,6 +75,26 @@ def _err(message: str, **extra: Any) -> Dict[str, Any]:
                         "Default: 'nature'."
                     ),
                     "enum": ["nature", "source", "seq"],
+                },
+                "limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": _MAX_LIMIT,
+                    "default": _DEFAULT_LIMIT,
+                    "description": (
+                        "Records to return (default 100). The API itself does "
+                        "not page -- it returns every match in one body, and "
+                        "source=Human is 9,255 records / 3.7 MB -- so the page "
+                        "is applied by this tool. metadata.total_count is "
+                        "always the full number of matches; raise limit or "
+                        "walk metadata.next_offset to see the rest."
+                    ),
+                },
+                "offset": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "default": 0,
+                    "description": "Zero-based offset into the matches.",
                 },
                 "dataValue": {
                     "type": "string",
@@ -113,8 +139,8 @@ def _err(message: str, **extra: Any) -> Dict[str, Any]:
             ]
         },
         "test_examples": [
-            {"dataType": "nature", "dataValue": "Anticancer"},
-            {"dataType": "source", "dataValue": "Human"},
+            {"dataType": "nature", "dataValue": "Anticancer", "limit": 5},
+            {"dataType": "source", "dataValue": "Human", "limit": 3},
         ],
     },
 )
@@ -134,6 +160,14 @@ class Hemolytik2SearchPeptidesTool(BaseTool):
                 f"Invalid dataType {data_type!r}. "
                 f"Choose one of: {', '.join(_VALID_DATA_TYPES)}."
             )
+
+        limit = arguments.get("limit", _DEFAULT_LIMIT)
+        if isinstance(limit, bool) or not isinstance(limit, int) or limit < 1:
+            return _err(f"limit must be an integer between 1 and {_MAX_LIMIT}")
+        limit = min(limit, _MAX_LIMIT)
+        offset = arguments.get("offset", 0)
+        if isinstance(offset, bool) or not isinstance(offset, int) or offset < 0:
+            return _err("offset must be a non-negative integer")
 
         params = {"dataType": data_type, "dataValue": str(data_value)}
         try:
@@ -174,15 +208,31 @@ class Hemolytik2SearchPeptidesTool(BaseTool):
         if not isinstance(records, list):
             return _err("Unexpected Hemolytik 2.0 data shape", url=resp.url)
 
+        matched = payload.get("count")
+        if not isinstance(matched, int):
+            matched = len(records)
+        page = records[offset : offset + limit]
+        has_more = offset + len(page) < len(records)
         return {
             "status": "success",
-            "data": records,
+            "data": page,
             "metadata": {
                 "source": "Hemolytik 2.0 (Raghava lab, IIITD)",
                 "url": resp.url,
                 "data_type": data_type,
                 "data_value": str(data_value),
-                "total_count": payload.get("count", len(records)),
-                "returned_count": len(records),
+                "total_count": matched,
+                "returned_count": len(page),
+                "records_matched": len(records),
+                "limit": limit,
+                "offset": offset,
+                "has_more": has_more,
+                "next_offset": offset + len(page) if has_more else None,
+                "result_set_complete": not has_more and offset == 0,
+                "paging_note": (
+                    "Hemolytik 2.0 returns every match in one response; this "
+                    "page was cut by the tool, not by the API, so "
+                    "total_count/records_matched are exact."
+                ),
             },
         }

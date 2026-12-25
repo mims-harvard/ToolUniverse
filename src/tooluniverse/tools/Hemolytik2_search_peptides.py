@@ -11,6 +11,8 @@ from ._shared_client import get_shared_client
 def Hemolytik2_search_peptides(
     dataValue: str,
     dataType: Optional[str] = None,
+    limit: Optional[int] = 100,
+    offset: Optional[int] = 0,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -23,6 +25,10 @@ def Hemolytik2_search_peptides(
     ----------
     dataType : str
         Field to filter on. One of: 'nature' (peptide nature, e.g. Anticancer, Antimi...
+    limit : int
+        Records to return (default 100). The API itself does not page -- it returns e...
+    offset : int
+        Zero-based offset into the matches.
     dataValue : str
         Value to match for the chosen dataType. Examples: 'Anticancer' (with dataType...
     stream_callback : Callable, optional
@@ -41,7 +47,12 @@ def Hemolytik2_search_peptides(
     # Strip None values so optional parameters don't trigger schema validation errors
     _args = {
         k: v
-        for k, v in {"dataType": dataType, "dataValue": dataValue}.items()
+        for k, v in {
+            "dataType": dataType,
+            "limit": limit,
+            "offset": offset,
+            "dataValue": dataValue,
+        }.items()
         if v is not None
     }
     return get_shared_client().run_one_function(

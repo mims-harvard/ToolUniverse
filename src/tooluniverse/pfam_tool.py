@@ -23,6 +23,10 @@ from .base_tool import BaseTool
 
 INTERPRO_BASE_URL = "https://www.ebi.ac.uk/interpro/api"
 
+# Caps on two fields of the family-detail record. Both were applied silently.
+_MAX_GO_TERMS = 20
+_MAX_DESCRIPTION_CHARS = 2000
+
 
 def _json_or_none(response):
     """Parse a JSON response body, returning None when there is no body.
@@ -258,7 +262,9 @@ class PfamTool(BaseTool):
                 "type": meta.get("type", ""),
                 "source_database": meta.get("source_database", ""),
                 "integrated_interpro": meta.get("integrated"),
-                "description": description[:2000] if description else None,
+                "description": description[:_MAX_DESCRIPTION_CHARS]
+                if description
+                else None,
                 "clan_accession": clan_accession,
                 "clan_name": clan_name,
                 "counters": {
@@ -277,11 +283,21 @@ class PfamTool(BaseTool):
                 else None,
                 "wikipedia_title": wikipedia_title,
                 "literature_count": literature_count,
-                "go_terms": go_terms[:20] if go_terms else [],
+                "go_terms": go_terms[:_MAX_GO_TERMS] if go_terms else [],
+                "go_terms_total": len(go_terms) if go_terms else 0,
             },
             "metadata": {
                 "source": "InterPro API (Pfam family detail)",
                 "pfam_accession": pfam_acc,
+                # Two fields of this record are cut and neither cut was
+                # visible: a family with more than 20 GO terms looked like a
+                # family with exactly 20, and a long description ended
+                # mid-sentence.
+                "go_terms_returned": min(len(go_terms or []), _MAX_GO_TERMS),
+                "go_terms_truncated": bool(go_terms) and len(go_terms) > _MAX_GO_TERMS,
+                "description_truncated": bool(description)
+                and len(description) > _MAX_DESCRIPTION_CHARS,
+                "description_full_length": len(description) if description else 0,
             },
         }
 
@@ -372,16 +388,14 @@ class PfamTool(BaseTool):
                         {
                             entry.get("source_database")
                             for entry in entries
-                            if isinstance(entry, dict)
-                            and entry.get("source_database")
+                            if isinstance(entry, dict) and entry.get("source_database")
                         }
                     ),
                     "entries_integrated": sorted(
                         {
                             entry.get("entry_integrated")
                             for entry in entries
-                            if isinstance(entry, dict)
-                            and entry.get("entry_integrated")
+                            if isinstance(entry, dict) and entry.get("entry_integrated")
                         }
                     ),
                     # The taxonomy rows the same response carries for the
