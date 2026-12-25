@@ -1,7 +1,7 @@
 """
 ChEMBL_get_molecule_targets
 
-Get all unique targets associated with a molecule by ChEMBL ID. Returns targets that have activit...
+Get the unique targets associated with a molecule by ChEMBL ID, deduplicated from its activity re...
 """
 
 from typing import Any, Optional, Callable
@@ -19,7 +19,7 @@ def ChEMBL_get_molecule_targets(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Get all unique targets associated with a molecule by ChEMBL ID. Returns targets that have activit...
+    Get the unique targets associated with a molecule by ChEMBL ID, deduplicated from its activity re...
 
     Parameters
     ----------
@@ -30,7 +30,7 @@ def ChEMBL_get_molecule_targets(
     chembl_id : str
         Alias for molecule_chembl_id__exact. Accepts the same name ChEMBL_get_molecul...
     limit : int
-        Maximum number of activity records to fetch for target deduplication (default...
+        Maximum number of distinct TARGETS to return (default 500). The activity reco...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
