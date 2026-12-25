@@ -64,7 +64,7 @@ def test_nominal_p_uses_only_the_matching_sign_null(
 
 
 def test_seeded_p_does_not_cross_significance_threshold_with_opposite_sign_null():
-    """A simulated fixture has 661 extreme draws among 9,999 nonnegative draws."""
+    """Counted with exact fractions: 662 of the 9,986 nonnegative draws are as extreme."""
     out = GSEAPrerankTool().run(
         {
             "genes": [f"G{i}" for i in range(1, 21)],
@@ -74,5 +74,5 @@ def test_seeded_p_does_not_cross_significance_threshold_with_opposite_sign_null(
         }
     )
     result = out["data"]["results"][0]
-    assert result["p_value"] == pytest.approx(662 / 10_000)
+    assert result["p_value"] == pytest.approx(663 / 9_987)
     assert result["p_value"] > 0.05
