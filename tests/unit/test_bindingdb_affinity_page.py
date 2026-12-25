@@ -73,3 +73,13 @@ def test_a_large_limit_returns_everything():
     )
     assert data["returned"] == 700
     assert data["has_more"] is False
+
+
+def test_an_offset_past_the_end_says_so_rather_than_nothing_found():
+    data = _run(
+        "get_ligands_by_uniprot", {"uniprot_id": "P00533", "offset": 900}, ["1"] * 700
+    )
+    assert data["affinities"] == []
+    assert data["total_affinities"] == 700
+    assert "past the end" in data["note"]
+    assert "no matching records" not in data["note"]

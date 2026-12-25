@@ -226,9 +226,15 @@ def _affinity_page(
             "'>' bound come last). Continue with next_offset, raise limit, or "
             "lower affinity_cutoff.",
         )
-    if rows:
-        return data
-    return _with_empty_note(data)
+    if not rows:
+        return _with_empty_note(data)
+    if not page:
+        _add_note(
+            data,
+            f"offset {offset} is past the end: this target has "
+            f"{len(rows)} measurements. Ask again with a smaller offset.",
+        )
+    return data
 
 
 def _with_empty_note(data: Dict[str, Any]) -> Dict[str, Any]:
