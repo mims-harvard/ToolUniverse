@@ -25,7 +25,7 @@ def ChEMBL_get_molecule(
     chembl_id : str
         ChEMBL molecule ID, e.g., 'CHEMBL25'
     format : str
-        Response format
+        Response format. 'json' is parsed into `data`; 'xml' and 'yaml' are returned ...
     molecule_chembl_id : str
         Alias for chembl_id. ChEMBL molecule ID, e.g., CHEMBL1229517.
     stream_callback : Callable, optional

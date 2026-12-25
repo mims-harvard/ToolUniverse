@@ -403,8 +403,9 @@ class CBioPortalRESTTool(BaseTool):
         """Get the mutation molecular profile ID for a study."""
         return self._resolve_molecular_profile_id(
             study_id,
-            lambda profile: profile.get("molecularAlterationType")
-            == "MUTATION_EXTENDED",
+            lambda profile: (
+                profile.get("molecularAlterationType") == "MUTATION_EXTENDED"
+            ),
             "mutations",
             found=found,
         )
@@ -438,6 +439,167 @@ class CBioPortalRESTTool(BaseTool):
             found=found,
         )
 
+    def _profiled_by_gene(
+        self, profile_id: str, sample_list_id: str, entrez_ids: list
+    ) -> Optional[Dict[int, Dict[str, set]]]:
+        """Samples and patients of a list in which each gene was assayed.
+
+        A gene that is not on a sample's panel was never looked at there, so it
+        belongs in no frequency denominator. Returns None when cBioPortal does
+        not answer; an unknown sample list gives empty sets.
+        """
+        try:
+            response = self.session.post(
+                f"{self.base_url}/molecular-profiles/{profile_id}/gene-panel-data/fetch",
+                json={"sampleListId": sample_list_id},
+                timeout=self.timeout,
+            )
+            if response.status_code != 200:
+                return None
+            rows = [r for r in response.json() if r.get("profiled")]
+            panels = sorted({r["genePanelId"] for r in rows if r.get("genePanelId")})
+            on_panel: Dict[str, set] = {}
+            if panels:
+                response = self.session.post(
+                    f"{self.base_url}/gene-panels/fetch?projection=DETAILED",
+                    json=panels,
+                    timeout=self.timeout,
+                )
+                if response.status_code != 200:
+                    return None
+                on_panel = {
+                    p.get("genePanelId"): {
+                        g.get("entrezGeneId") for g in p.get("genes") or []
+                    }
+                    for p in response.json()
+                }
+        except (requests.RequestException, ValueError, AttributeError, TypeError):
+            return None
+        profiled: Dict[int, Dict[str, set]] = {}
+        for gene in entrez_ids:
+            covered = [
+                r
+                for r in rows
+                if not on_panel.get(r.get("genePanelId"))
+                or gene in on_panel[r["genePanelId"]]
+            ]
+            profiled[gene] = {
+                "samples": {r.get("sampleId") for r in covered},
+                "patients": {r.get("patientId") for r in covered},
+            }
+        return profiled
+
+    def _unknown_sample_list_error(
+        self, study_id: str, sample_list_id: str
+    ) -> Optional[Dict[str, Any]]:
+        """An error value when cBioPortal has no such sample list, else None."""
+        response = self.session.get(
+            f"{self.base_url}/sample-lists/{quote(sample_list_id, safe='')}",
+            timeout=self.timeout,
+        )
+        if response.status_code != 404:
+            return None
+        return {
+            "status": "error",
+            "error": (
+                f"Unknown sample_list_id '{sample_list_id}'. Use "
+                f"cBioPortal_get_sample_lists with study_id '{study_id}' for "
+                "the lists this study has."
+            ),
+        }
+
+    @staticmethod
+    def _gene_summaries(
+        gene_resolutions: list,
+        altered_rows: list,
+        profiled: Optional[Dict[int, Dict[str, set]]],
+        verb: str,
+    ) -> tuple[list, Optional[str]]:
+        """Per gene: altered samples/patients over the samples it was assayed in."""
+        summaries, unassayed, seen = [], [], set()
+        for resolved in gene_resolutions:
+            gene = resolved.get("entrez_gene_id")
+            if gene is None or gene in seen:
+                continue
+            seen.add(gene)
+            rows = [r for r in altered_rows if r.get("entrezGeneId") == gene]
+            samples = {r.get("sampleId") for r in rows}
+            patients = {r.get("patientId") for r in rows}
+            entry = {
+                "gene": resolved.get("resolved_symbol"),
+                "entrez_gene_id": gene,
+                f"{verb}_samples": len(samples),
+                f"{verb}_patients": len(patients),
+                "profiled_samples": None,
+                "profiled_patients": None,
+                "sample_frequency": None,
+                "patient_frequency": None,
+            }
+            if profiled is not None:
+                n_samples = len(profiled[gene]["samples"])
+                n_patients = len(profiled[gene]["patients"])
+                entry["profiled_samples"] = n_samples
+                entry["profiled_patients"] = n_patients
+                if n_samples:
+                    entry["sample_frequency"] = round(len(samples) / n_samples, 4)
+                    entry["patient_frequency"] = round(len(patients) / n_patients, 4)
+                else:
+                    unassayed.append(str(entry["gene"]))
+            summaries.append(entry)
+        note = None
+        if unassayed:
+            note = (
+                f"{', '.join(unassayed)}: not assayed in any sample of this list "
+                "(not on the study's gene panel, or no such data), so the absence "
+                "of calls says nothing about how often it is altered."
+            )
+        return summaries, note
+
+    def _clinical_data_request(self, arguments: Dict[str, Any], url: str) -> Any:
+        """Choose SAMPLE or PATIENT records, which cBioPortal keeps apart.
+
+        Asking the wrong side answers an empty list, so an attribute such as
+        OS_STATUS (patient level) looked like it had no data at all. Returns
+        (url, level) or an error value.
+        """
+        level = str(arguments.get("clinical_data_type") or "").upper()
+        if level not in ("", "SAMPLE", "PATIENT"):
+            return {
+                "status": "error",
+                "error": "clinical_data_type must be SAMPLE or PATIENT",
+            }
+        attribute_id = arguments.get("clinical_attribute_id")
+        if attribute_id:
+            study_id = arguments.get("study_id")
+            attribute_id = str(attribute_id).strip()
+            for candidate in dict.fromkeys([attribute_id, attribute_id.upper()]):
+                response = self.session.get(
+                    f"{self.base_url}/studies/{study_id}/clinical-attributes/"
+                    f"{quote(candidate, safe='')}",
+                    timeout=self.timeout,
+                )
+                if response.status_code != 404:
+                    break
+            if response.status_code == 404:
+                return {
+                    "status": "error",
+                    "error": (
+                        f"Study '{study_id}' has no clinical attribute "
+                        f"'{attribute_id}' (or there is no such study). Use "
+                        "cBioPortal_get_clinical_attributes for the ones it has."
+                    ),
+                }
+            attribute_id = candidate
+            if response.status_code == 200:
+                record = response.json()
+                if isinstance(record, dict) and "patientAttribute" in record:
+                    level = "PATIENT" if record["patientAttribute"] else "SAMPLE"
+            url = f"{url}&attributeId={quote(attribute_id, safe='')}"
+        level = level or "SAMPLE"
+        return url.replace(
+            "clinicalDataType=SAMPLE", f"clinicalDataType={level}"
+        ), level
+
     def _fetch_discrete_cna(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Fetch discrete copy-number alteration (CNA) calls for a gene in a study.
 
@@ -456,7 +618,13 @@ class CBioPortalRESTTool(BaseTool):
         event_type = (arguments.get("alteration_type") or "ALL").upper()
         valid_events = {"AMP", "GAIN", "DIPLOID", "HETLOSS", "HOMDEL", "ALL"}
         if event_type not in valid_events:
-            event_type = "ALL"
+            return {
+                "status": "error",
+                "error": (
+                    f"Unknown alteration_type '{event_type}'. "
+                    f"Use one of {', '.join(sorted(valid_events))}."
+                ),
+            }
 
         # Resolve molecular profile (allow explicit override).
         profile_found: Dict[str, Any] = {}
@@ -488,10 +656,11 @@ class CBioPortalRESTTool(BaseTool):
 
         url = (
             f"{self.base_url}/molecular-profiles/{profile_id}"
+            # Without the event type cBioPortal answers deep deletions and
+            # amplifications only.
             f"/discrete-copy-number/fetch?projection=SUMMARY"
+            f"&discreteCopyNumberEventType={event_type}"
         )
-        if event_type != "ALL":
-            url += f"&discreteCopyNumberEventType={event_type}"
 
         payload = {"entrezGeneIds": entrez_ids, "sampleListId": sample_list_id}
         response = self.session.post(url, json=payload, timeout=self.timeout)
@@ -506,6 +675,20 @@ class CBioPortalRESTTool(BaseTool):
         for rec in data:
             label = self._ALTERATION_LABELS.get(rec.get("alteration"), "unknown")
             counts[label] = counts.get(label, 0) + 1
+
+        if not data:
+            unknown_list = self._unknown_sample_list_error(study_id, sample_list_id)
+            if unknown_list:
+                return unknown_list
+        # "ALL" lists every altered sample; the neutral calls are in the counts.
+        if event_type == "ALL":
+            data = [rec for rec in data if rec.get("alteration") != 0]
+        gene_summary, unassayed_note = self._gene_summaries(
+            gene_resolutions,
+            data,
+            self._profiled_by_gene(profile_id, sample_list_id, entrez_ids),
+            "matching",
+        )
 
         result = {
             "status": "success",
@@ -526,7 +709,10 @@ class CBioPortalRESTTool(BaseTool):
             "gene_resolutions": gene_resolutions,
             "alteration_type": event_type,
             "alteration_counts": counts,
+            "gene_summary": gene_summary,
         }
+        if unassayed_note:
+            result["not_assayed_note"] = unassayed_note
         note = self._gene_resolution_note(gene_resolutions)
         if note:
             result["gene_resolution_note"] = note
@@ -630,16 +816,36 @@ class CBioPortalRESTTool(BaseTool):
                     payload["sampleListId"] = sample_list_id
                 else:
                     payload["sampleListId"] = f"{study_id}_all"
+                sample_list_id = payload["sampleListId"]
 
                 response = self.session.post(url, json=payload, timeout=self.timeout)
                 response.raise_for_status()
                 data = response.json()
+                rows = data if isinstance(data, list) else []
+                if not rows:
+                    unknown_list = self._unknown_sample_list_error(
+                        study_id, sample_list_id
+                    )
+                    if unknown_list:
+                        return unknown_list
+                # A sample can carry several mutations of one gene, and not every
+                # sample was sequenced for it: `count` over all samples of the
+                # study is not a mutation frequency.
+                gene_summary, unassayed_note = self._gene_summaries(
+                    gene_resolutions,
+                    rows,
+                    self._profiled_by_gene(profile_id, sample_list_id, entrez_ids),
+                    "mutated",
+                )
+                if arguments.get("summary_only"):
+                    data = []
 
                 mut_result = {
                     "status": "success",
                     "data": data,
                     "url": url,
-                    "count": len(data) if isinstance(data, list) else 1,
+                    "count": len(rows),
+                    "gene_summary": gene_summary,
                     "molecular_profile_id": profile_id,
                     # Which profile the mutations came from. "Mutations" and
                     # "Mutations (uncalled)" are different profiles, and an
@@ -657,6 +863,8 @@ class CBioPortalRESTTool(BaseTool):
                 note = self._gene_resolution_note(gene_resolutions)
                 if note:
                     mut_result["gene_resolution_note"] = note
+                if unassayed_note:
+                    mut_result["not_assayed_note"] = unassayed_note
                 return mut_result
 
             # cBioPortal_get_clinical_data declares an optional
@@ -666,11 +874,12 @@ class CBioPortalRESTTool(BaseTool):
             # and every call returned all clinical attributes regardless of the
             # requested one (confirmed live: brca_tcga returns 17 attributes
             # unfiltered vs 1 with attributeId=CANCER_TYPE).
+            clinical_data_type = None
             if "cBioPortal_get_clinical_data" in self.tool_config.get("name", ""):
-                attribute_id = arguments.get("clinical_attribute_id")
-                if attribute_id:
-                    sep = "&" if "?" in url else "?"
-                    url = f"{url}{sep}attributeId={quote(str(attribute_id))}"
+                chosen = self._clinical_data_request(arguments, url)
+                if isinstance(chosen, dict):
+                    return chosen
+                url, clinical_data_type = chosen
 
             # Handle regular GET or POST requests
             if method == "POST":
@@ -695,6 +904,8 @@ class CBioPortalRESTTool(BaseTool):
                 "url": url,
                 "count": len(data) if isinstance(data, list) else 1,
             }
+            if clinical_data_type:
+                result["clinical_data_type"] = clinical_data_type
             # Paginated endpoints (gene panels, clinical data, samples,
             # patients) previously returned only `count` -- the size of the
             # page -- which is indistinguishable from the size of the set.

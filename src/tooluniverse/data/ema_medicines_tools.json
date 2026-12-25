@@ -5,11 +5,12 @@
     "description": "Search European Medicines Agency (EMA) centrally authorised medicines by drug name, active substance (INN), therapeutic indication, or ATC code. Returns EU regulatory status, approved indications, pharmacotherapeutic group, safety flags, and EPAR URLs. Example: query='apixaban', category='Human'.",
     "parameter": {
       "type": "object",
-      "required": ["operation"],
+      "required": [],
       "properties": {
         "operation": {
           "type": "string",
           "const": "search",
+          "default": "search",
           "description": "Operation name (fixed: 'search')."
         },
         "query": {
@@ -80,11 +81,12 @@
     "description": "Get the complete European Medicines Agency (EMA) EPAR regulatory record for a centrally authorised medicine by EMA product number (e.g., 'EMEA/H/C/002148') or medicine/substance name (e.g., 'Eliquis', 'Tryngolza'). Returns full approved therapeutic indication, ATC code, and safety metadata.",
     "parameter": {
       "type": "object",
-      "required": ["operation"],
+      "required": [],
       "properties": {
         "operation": {
           "type": "string",
           "const": "get_details",
+          "default": "get_details",
           "description": "Operation name (fixed: 'get_details')."
         },
         "ema_product_number": {

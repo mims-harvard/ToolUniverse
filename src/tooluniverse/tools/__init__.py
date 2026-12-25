@@ -1,7 +1,7 @@
 """
 ToolUniverse Tools
 
-Type-safe Python interface to 3086 scientific tools.
+Type-safe Python interface to 3088 scientific tools.
 Each tool is in its own module for minimal import overhead.
 
 Usage:
@@ -388,6 +388,7 @@ from .ClinicalCalc_FIB4 import ClinicalCalc_FIB4
 from .ClinicalCalc_GCS import ClinicalCalc_GCS
 from .ClinicalCalc_HAS_BLED import ClinicalCalc_HAS_BLED
 from .ClinicalCalc_MAP import ClinicalCalc_MAP
+from .ClinicalCalc_MELD_3 import ClinicalCalc_MELD_3
 from .ClinicalCalc_MELD_Na import ClinicalCalc_MELD_Na
 from .ClinicalCalc_PERC import ClinicalCalc_PERC
 from .ClinicalCalc_QTc import ClinicalCalc_QTc
@@ -2461,6 +2462,7 @@ from .PubChem_get_compound_properties_by_CID import (
 )
 from .PubChem_get_compound_synonyms_by_CID import PubChem_get_compound_synonyms_by_CID
 from .PubChem_get_compound_xrefs_by_CID import PubChem_get_compound_xrefs_by_CID
+from .PubChem_get_experimental_properties import PubChem_get_experimental_properties
 from .PubChem_get_substance_by_SID import PubChem_get_substance_by_SID
 from .PubChem_get_substances_by_source import PubChem_get_substances_by_source
 from .PubChem_list_substance_sources import PubChem_list_substance_sources
@@ -4012,6 +4014,7 @@ __all__ = [
     "ClinicalCalc_GCS",
     "ClinicalCalc_HAS_BLED",
     "ClinicalCalc_MAP",
+    "ClinicalCalc_MELD_3",
     "ClinicalCalc_MELD_Na",
     "ClinicalCalc_PERC",
     "ClinicalCalc_QTc",
@@ -5671,6 +5674,7 @@ __all__ = [
     "PubChem_get_compound_properties_by_CID",
     "PubChem_get_compound_synonyms_by_CID",
     "PubChem_get_compound_xrefs_by_CID",
+    "PubChem_get_experimental_properties",
     "PubChem_get_substance_by_SID",
     "PubChem_get_substances_by_source",
     "PubChem_list_substance_sources",

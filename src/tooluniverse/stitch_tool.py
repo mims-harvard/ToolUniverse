@@ -84,6 +84,19 @@ def _parse_psi_mi_tab(text: str) -> List[Dict[str, Any]]:
     return rows
 
 
+def _html_page_error(text: str) -> "Dict[str, Any] | None":
+    """An error for a web page served where tab-separated rows belong."""
+    if not text.lstrip()[:1] == "<":
+        return None
+    return {
+        "status": "error",
+        "error": "STITCH answered with a web page instead of data (maintenance "
+        "or bot check). Nothing can be concluded about the identifiers; retry "
+        "later.",
+        "retryable": True,
+    }
+
+
 def _endpoint_unavailable_error(endpoint_path: str, identifiers: Any) -> Dict[str, Any]:
     """Fix-R19E-3: STITCH's /json interaction sub-endpoints 404 on the
     migrated stitch-db.org site even for a correctly-resolved identifier
@@ -186,6 +199,9 @@ class STITCHTool(BaseTool):
         except requests.RequestException as e:
             return {"status": "error", "error": f"STITCH API request failed: {str(e)}"}
 
+        page_error = _html_page_error(response.text)
+        if page_error:
+            return page_error
         rows = _parse_psi_mi_tab(response.text)
         result: Dict[str, Any] = {"status": "success", "data": rows}
         if not rows:
@@ -238,6 +254,9 @@ class STITCHTool(BaseTool):
                         f"{species}. Check it with STITCH_resolve_identifier.",
                     }
                 response.raise_for_status()
+                page_error = _html_page_error(response.text)
+                if page_error:
+                    return page_error
                 ids = response.text.split()
                 partners += [
                     {"stringId": pid, "query": query, "rank": rank}

@@ -1,12 +1,39 @@
 """PyPI Package Inspector - Comprehensive package information extraction"""
 
+import re
+
 import requests
-import time
 from datetime import datetime, timedelta
-from typing import Dict, Any
+from typing import Any, Dict, Optional, Sequence
 from .tool_registry import register_tool
 from .base_tool import BaseTool
 from .utils import error_payload
+
+# github.com paths whose first segment is not a repository owner.
+_NOT_OWNERS = {"sponsors", "orgs", "users", "apps", "features", "marketplace"}
+_REPO_LABELS = ("source", "repo", "code", "github", "home")
+
+
+def _repository_url(project_urls: Dict[str, Any], home_page: Any) -> Optional[str]:
+    """https://github.com/owner/repo of a package, or None.
+
+    PyPI labels are free text and in no useful order: the first GitHub link is
+    the issue tracker for pandas, the changelog for black and a sponsor page
+    for pydantic. Links labelled as the source are read first, and what follows
+    owner/repo is dropped.
+    """
+    links = [(str(label).lower(), url) for label, url in project_urls.items()]
+    links.sort(key=lambda link: not any(word in link[0] for word in _REPO_LABELS))
+    for _label, url in [*links, ("home_page", home_page)]:
+        match = re.match(
+            r"(?:git\+)?https?://(?:www\.)?github\.com/([\w.-]+)/([\w.-]+)",
+            str(url or "").strip(),
+            re.IGNORECASE,
+        )
+        if match and match.group(1).lower() not in _NOT_OWNERS:
+            owner, repo = match.groups()
+            return f"https://github.com/{owner}/{repo.removesuffix('.git')}"
+    return None
 
 
 # @register_tool(
@@ -84,17 +111,8 @@ class PyPIPackageInspector(BaseTool):
             urls = data.get("urls", [])
 
             # Parse project URLs to find GitHub repo
-            project_urls = info.get("project_urls", {})
-            github_url = None
-            for _key, url in project_urls.items():
-                if url and "github.com" in url.lower():
-                    github_url = url
-                    break
-
-            # If no project URLs, check home_page
-            if not github_url and info.get("home_page"):
-                if "github.com" in info.get("home_page", "").lower():
-                    github_url = info["home_page"]
+            project_urls = info.get("project_urls") or {}
+            github_url = _repository_url(project_urls, info.get("home_page"))
 
             # Get release history
             release_dates = []
@@ -129,11 +147,12 @@ class PyPIPackageInspector(BaseTool):
                 "name": info.get("name"),
                 "version": info.get("version"),
                 "summary": info.get("summary", ""),
-                "description_length": len(info.get("description", "")),
+                "description_length": len(info.get("description") or ""),
                 "author": info.get("author", ""),
                 "author_email": info.get("author_email", ""),
                 "maintainer": info.get("maintainer", ""),
-                "license": info.get("license", ""),
+                # Newer packages declare an SPDX expression and leave `license` empty.
+                "license": info.get("license") or info.get("license_expression"),
                 "requires_python": info.get("requires_python", ""),
                 "requires_dist": info.get("requires_dist", []),
                 "classifiers": info.get("classifiers", []),
@@ -179,35 +198,29 @@ class PyPIPackageInspector(BaseTool):
                 }
             else:
                 return {
-                    "downloads_last_day": 0,
-                    "downloads_last_week": 0,
-                    "downloads_last_month": 0,
-                    "note": "Download stats unavailable",
+                    "downloads_last_day": None,
+                    "downloads_last_week": None,
+                    "downloads_last_month": None,
+                    "note": "Download stats unavailable: pypistats.org answered "
+                    f"HTTP {response.status_code}",
                 }
 
         except Exception as e:
             return {
-                "downloads_last_day": 0,
-                "downloads_last_week": 0,
-                "downloads_last_month": 0,
+                "downloads_last_day": None,
+                "downloads_last_week": None,
+                "downloads_last_month": None,
+                "note": "Download stats unavailable",
                 "error": str(e),
             }
 
     def _get_github_stats(self, github_url: str) -> Dict[str, Any]:
         """Fetch repository statistics from GitHub"""
         try:
-            # Parse owner and repo from URL
-            # Expected format: https://github.com/owner/repo
-            parts = github_url.rstrip("/").split("/")
-            if len(parts) < 2:
+            url = _repository_url({}, github_url)
+            if url is None:
                 return {"status": "error", "error": "Invalid GitHub URL format"}
-
-            repo_name = parts[-1]
-            owner = parts[-2]
-
-            # Remove .git suffix if present
-            if repo_name.endswith(".git"):
-                repo_name = repo_name[:-4]
+            owner, repo_name = url.split("/")[-2:]
 
             response = self.session.get(
                 self.github_api_url.format(owner=owner, repo=repo_name), timeout=10
@@ -276,7 +289,7 @@ class PyPIPackageInspector(BaseTool):
         popularity = 0
 
         # Downloads (40 points max)
-        downloads_last_month = downloads.get("downloads_last_month", 0)
+        downloads_last_month = downloads.get("downloads_last_month") or 0
         if downloads_last_month > 1000000:
             popularity += 40
         elif downloads_last_month > 100000:
@@ -480,7 +493,11 @@ class PyPIPackageInspector(BaseTool):
         return scores
 
     def _generate_recommendation(
-        self, scores: Dict, pypi_data: Dict, github_data: Dict
+        self,
+        scores: Dict,
+        pypi_data: Dict,
+        github_data: Dict,
+        missing: Sequence[str] = (),
     ) -> str:
         """Generate a human-readable recommendation based on scores"""
         overall = scores["overall_score"]
@@ -510,6 +527,11 @@ class PyPIPackageInspector(BaseTool):
 
         if concerns:
             recommendation += f" ({', '.join(concerns)})"
+        if missing:
+            recommendation += (
+                f". Scores count {' and '.join(missing)} as zero because they "
+                "could not be read; the package may score higher"
+            )
 
         return recommendation
 
@@ -533,10 +555,7 @@ class PyPIPackageInspector(BaseTool):
             include_github = arguments.get("include_github", True)
             include_downloads = arguments.get("include_downloads", True)
 
-            print(f"🔍 Inspecting package: {package_name}")
-
             # Step 1: Get PyPI metadata
-            print("  📦 Fetching PyPI metadata...")
             pypi_data = self._get_pypi_metadata(package_name)
 
             if "error" in pypi_data:
@@ -545,22 +564,21 @@ class PyPIPackageInspector(BaseTool):
             # Step 2: Get download statistics
             downloads = {}
             if include_downloads:
-                print("  📊 Fetching download statistics...")
                 downloads = self._get_download_stats(package_name)
-                time.sleep(0.5)  # Rate limiting
 
             # Step 3: Get GitHub statistics
             github_data = {}
             if include_github and pypi_data.get("github_url"):
-                print(
-                    f"  🐙 Fetching GitHub statistics from {pypi_data['github_url']}..."
-                )
                 github_data = self._get_github_stats(pypi_data["github_url"])
-                time.sleep(0.5)  # Rate limiting
 
             # Step 4: Calculate quality scores
-            print("  🎯 Calculating quality scores...")
             scores = self._calculate_quality_scores(pypi_data, downloads, github_data)
+
+            missing = []
+            if include_downloads and downloads.get("downloads_last_month") is None:
+                missing.append("downloads")
+            if include_github and "stars" not in github_data:
+                missing.append("GitHub activity")
 
             # Compile comprehensive report
             result = {
@@ -570,13 +588,9 @@ class PyPIPackageInspector(BaseTool):
                 "github_stats": github_data,
                 "quality_scores": scores,
                 "recommendation": self._generate_recommendation(
-                    scores, pypi_data, github_data
+                    scores, pypi_data, github_data, missing
                 ),
             }
-
-            print(
-                f"✅ Inspection complete - Overall score: {scores['overall_score']}/100"
-            )
 
             return {"status": "success", "data": result}
 
