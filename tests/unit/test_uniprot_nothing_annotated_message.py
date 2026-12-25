@@ -16,7 +16,7 @@ ENTRY = {
 }
 
 
-def _run(path):
+def _run(path, entry=ENTRY):
     tool = UniProtRESTTool(
         {
             "name": "x",
@@ -32,7 +32,7 @@ def _run(path):
         }
     )
     response = MagicMock(status_code=200, ok=True)
-    response.json.return_value = ENTRY
+    response.json.return_value = entry
     with patch("tooluniverse.uniprot_tool.requests.get", return_value=response):
         return tool.run({"accession": "P22303"})
 
@@ -54,13 +54,18 @@ def test_the_message_names_the_entry_and_what_it_lacks(path, words):
     assert "path" not in answer["error"].lower()
 
 
-def test_every_path_a_shipped_tool_reads_has_words_for_it():
-    """A path with no wording falls back to the JSONPath this message replaces.
+@pytest.mark.unit
+def test_an_unreviewed_entry_is_named_by_its_submitted_name():
+    names = [{"fullName": {"value": "RBP-MS/FLI-1 fusion protein"}}]
+    entry = {**ENTRY, "proteinDescription": {"submissionNames": names}}
+    error = _run("proteinDescription.recommendedName.fullName.value", entry)["error"]
+    assert "no recommended protein name" in error
+    assert "RBP-MS/FLI-1 fusion protein" in error
 
-    The wording map started with seven of the eleven paths the configs use, so
-    UniProt_get_features_by_accession still answered an entry with no features
-    with the raw "features" path.
-    """
+
+@pytest.mark.unit
+def test_every_path_a_shipped_tool_reads_has_words_for_it():
+    """A path without wording falls back to the raw path this message replaces."""
     configs = json.loads(
         (
             Path(__file__).resolve().parents[2]

@@ -1180,10 +1180,12 @@ class UniProtRESTTool(BaseTool):
         """The entry was read and says nothing about this; the lookup did not fail."""
         accession = entry.get("primaryAccession") or arguments.get("accession", "")
         what = self._WHAT_A_PATH_READS.get(self.extract_path, self.extract_path)
-        return (
-            f"UniProt entry {accession} was found, but it lists no {what}. That is "
-            "missing from UniProt; it does not mean that none is known."
-        )
+        message = f"UniProt entry {accession} was found, but it lists no {what}."
+        name = _protein_name(entry.get("proteinDescription") or {})
+        if "recommendedName" in self.extract_path and name:
+            # Unreviewed entries (over 99% of UniProt) have a submitted name instead.
+            return f"{message} The name its submitters gave is '{name}'."
+        return f"{message} This does not mean that none is known."
 
     def run(self, arguments: Dict[str, Any]) -> Any:
         # Check if this is a search request
