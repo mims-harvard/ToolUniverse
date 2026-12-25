@@ -2,7 +2,7 @@
   {
     "name": "DNA_find_restriction_sites",
     "type": "DNATool",
-    "description": "Find restriction enzyme recognition sites in a DNA sequence using the NEB enzyme library (25 curated common enzymes plus Biopython's ~600-enzyme library, including the Type IIS enzymes used for Golden Gate/MoClo: BsaI, BbsI, Esp3I/BsmBI, SapI). Returns positions, recognition sequences, and cut counts for each enzyme that has sites. Use for: cloning strategy design, vector linearization planning, molecular biology workflows.",
+    "description": "Find restriction enzyme recognition sites in a DNA sequence using the NEB enzyme library (25 curated common enzymes plus Biopython's ~600-enzyme library, including the Type IIS enzymes used for Golden Gate/MoClo: BsaI, BbsI, Esp3I/BsmBI, SapI). Returns positions, recognition sequences, and cut counts for each enzyme that has sites. Set circular=true for plasmids so sites that span the origin are reported. Use for: cloning strategy design, vector linearization planning, molecular biology workflows.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -27,6 +27,14 @@
             "type": "string"
           },
           "description": "Optional list of specific enzyme names to check (e.g., ['EcoRI', 'BamHI']). If null, checks all 24 NEB enzymes."
+        },
+        "circular": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "default": false,
+          "description": "Treat the sequence as circular DNA (e.g. a plasmid), so sites spanning the origin are found. Default: false (linear)."
         }
       },
       "required": [
@@ -60,6 +68,15 @@
       {
         "operation": "find_restriction_sites",
         "sequence": "ATGGAGGAGCCGCAGTCAGATCCTAGCGTTGAATTCGGATCCAAGCTT"
+      },
+      {
+        "operation": "find_restriction_sites",
+        "sequence": "TTCGGATCCAAGCTTACGTACGTACGTGGAATTCGGCCGGCCAAACGGA",
+        "enzymes": [
+          "EcoRI",
+          "BamHI"
+        ],
+        "circular": true
       }
     ],
     "fields": {
@@ -615,7 +632,7 @@
   {
     "name": "DNA_primer_design",
     "type": "DNATool",
-    "description": "Design forward and reverse PCR primers for a target DNA region using the SantaLucia 1998 nearest-neighbor thermodynamic model. Selects primers with Tm closest to the target (default 60°C), GC content 40-60%, length 18-25 bp, and no 3'-end repeats. Use for: PCR amplification, genotyping, diagnostic assay design, amplicon sequencing.",
+    "description": "Design forward and reverse PCR primers for a target DNA region using the SantaLucia 1998 nearest-neighbor thermodynamic model with the Owczarzy 2004 monovalent-salt correction. Melting temperatures are reported for the stated reaction conditions (default 50 mM monovalent cation, 250 nM oligo), not for the 1 M Na+ of the published parameters. Selects primers with Tm closest to the target (default 60°C), GC content 40-60%, length 18-25 bp, and no 3'-end repeats. Use for: PCR amplification, genotyping, diagnostic assay design, amplicon sequencing.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -668,6 +685,38 @@
           ],
           "default": 1000,
           "description": "Maximum acceptable PCR product size in bp (default: 1000)."
+        },
+        "gc_min": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "default": 40.0,
+          "description": "Minimum acceptable primer GC%, 0-100 (default 40)."
+        },
+        "gc_max": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "default": 60.0,
+          "description": "Maximum acceptable primer GC%, 0-100 (default 60)."
+        },
+        "salt_mm": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "default": 50.0,
+          "description": "Monovalent cation (Na+/K+) concentration in mM used for the salt correction of the melting temperature (default 50, ordinary PCR buffer). 0 returns the uncorrected 1 M Na+ value."
+        },
+        "primer_conc_nm": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "default": 250.0,
+          "description": "Total oligonucleotide concentration in nM used in the melting-temperature equation (default 250)."
         }
       },
       "required": [
@@ -721,6 +770,10 @@
             },
             "product_size": {
               "type": "integer"
+            },
+            "tm_conditions": {
+              "type": "object",
+              "description": "Salt and oligo concentration the reported Tm values assume."
             }
           },
           "required": [
