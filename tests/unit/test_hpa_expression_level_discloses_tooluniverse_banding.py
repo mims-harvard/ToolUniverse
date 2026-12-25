@@ -103,19 +103,13 @@ def _run_contextual(ntpm=147.9):
             "Ensembl": "ENSG00000186868",
             "Gene synonym": ["tau"],
             "Biological process": "Neurogenesis, Transport",
+            "Tissue RNA - liver [nTPM]": str(ntpm),
         }
     ]
-    json_record = {"RNA tissue specific nTPM": {"liver": ntpm}}
     # `_validate_context` is left real -- 'liver' is one of its valid tissues.
-    with (
-        patch(
-            "tooluniverse.hpa_tool.HPASearchApiTool._make_api_request",
-            return_value=gene_row,
-        ),
-        patch(
-            "tooluniverse.hpa_tool.HPAJsonApiTool._make_api_request",
-            return_value=json_record,
-        ),
+    with patch(
+        "tooluniverse.hpa_tool.HPASearchApiTool._make_api_request",
+        return_value=gene_row,
     ):
         result = tool.run({"gene_name": "MAPT", "context_name": "liver"})
     assert result["status"] == "success"
