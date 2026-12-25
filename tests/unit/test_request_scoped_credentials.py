@@ -217,10 +217,10 @@ def test_provider_rate_limiter_isolates_credentials_without_retaining_secrets():
     limiter.wait("semantic_scholar", "tenant-c-secret", 1.0)
 
     assert sleeps == [1.0]
-    assert len(limiter._next_slots) == 2
+    assert len(limiter._reserved) == 2
     assert all(
         b"tenant" not in credential_digest
-        for _, credential_digest in limiter._next_slots
+        for _, credential_digest in limiter._reserved
     )
 
 
