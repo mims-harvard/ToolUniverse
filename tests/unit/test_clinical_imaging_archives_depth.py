@@ -368,7 +368,7 @@ class TestOpenNeuroAdvancedSearch:
 
         sent = mocked.call_args.kwargs["json"]
         # facet args go into the query object; non-facet args stay top-level.
-        assert sent["variables"]["query"] == {"species": "human"}
+        assert sent["variables"]["query"] == {"species": "human", "publicOnly": True}
         assert sent["variables"]["first"] == 3
 
         assert result["status"] == "success"
@@ -392,7 +392,7 @@ class TestOpenNeuroAdvancedSearch:
             result = tool.run({})
 
         sent = mocked.call_args.kwargs["json"]
-        assert sent["variables"]["query"] == {}
+        assert sent["variables"]["query"] == {"publicOnly": True}
         assert result["status"] == "success"
         assert result["data"]["advancedSearch"]["pageInfo"]["count"] == 3130
 
