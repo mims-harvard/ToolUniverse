@@ -187,8 +187,9 @@ class TestQuerySpecificResults:
         with patch.object(tool.session, "get", side_effect=fake_get):
             results = _rows(tool.run({"query": "methadone", "limit": 5}))
 
-        assert results[0]["is_guideline"] is False
-        assert results[1]["is_guideline"] is True
+        # The guideline is listed first.
+        assert results[0]["is_guideline"] is True
+        assert results[1]["is_guideline"] is False
         assert results[0]["document_type"] == "Journal articles"
 
     def test_is_guideline_means_the_same_thing_on_both_backends(self):
