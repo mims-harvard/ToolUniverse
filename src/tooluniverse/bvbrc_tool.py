@@ -23,8 +23,8 @@ BVBRC_BASE_URL = "https://www.bv-brc.org/api"
 
 
 # A value of these characters only is read as written; anything else -- a
-# space, a slash, a comma -- has to be quoted.
-_PLAIN_VALUE = re.compile(r"^[A-Za-z0-9._:*-]+$")
+# space, a slash, a comma, a colon (O157:H7 is refused bare) -- has to be quoted.
+_PLAIN_VALUE = re.compile(r"^[A-Za-z0-9._*-]+$")
 
 
 def _eq(field: str, value: Any) -> str:
@@ -32,32 +32,32 @@ def _eq(field: str, value: Any) -> str:
 
     BV-BRC's RQL parses the characters a drug or category name contains:
     eq(antibiotic,trimethoprim/sulfamethoxazole) matched 0 of its 505,818
-    records, eq(superclass,STRESS*RESPONSE,*DEFENSE,*VIRULENCE) -- the tool's
-    own documented option -- 0 of 126 million, and inside and(...) a value with
-    a space fails too: taxon_id 11320 with epitope_type "Linear peptide"
-    matched 0 of 7,988. In quotes the same values match. The quotes must reach
-    the service percent-encoded.
+    records, and inside and(...) a value with a space fails too: taxon_id 11320
+    with epitope_type "Linear peptide" matched 0 of 7,988. In quotes the same
+    values match. The quotes and the characters between them must reach the
+    service percent-encoded: a bare comma inside quotes is refused (HTTP 400),
+    "Intracellular growth locus%2C subunit C" matches its 5 epitopes.
     """
     text = str(value)
-    if text.startswith('"') and text.endswith('"'):
-        return f"eq({field},{text})"
-    if "," in text:
-        # A comma ends the argument, and quoting a comma value is refused
-        # ("Query rejected by the search backend"), so the only form BV-BRC
-        # accepts for "STRESS RESPONSE, DEFENSE, VIRULENCE" is its first word
-        # with a wildcard. Callers are told, in filter_note.
-        head = text.replace(",", " ").split()[0]
-        if head.isupper():
-            # A wildcard match is case-sensitive, and BV-BRC writes these
-            # categories in title case ("Stress Response, Defense,
-            # Virulence"), while the tool's own option list shouted them.
-            head = head.capitalize()
-        return f"eq({field},{quote(head, safe='')}*)"
+    if len(text) > 1 and text.startswith('"') and text.endswith('"'):
+        text = text[1:-1]
     if _PLAIN_VALUE.match(text):
         # Quoting is not free: eq(taxon_id,"1773") matches nothing, so a value
         # RQL reads as written is sent as written.
         return f"eq({field},{text})"
     return f"eq({field},%22{quote(text, safe='')}%22)"
+
+
+def _superclass_condition(superclass: Any) -> str:
+    """Match a subsystem superclass in both spellings BV-BRC stores.
+
+    Records carry either "METABOLISM" or "Metabolism" (30,320,992 and 6,883,808
+    for taxon 1773) and the match is case-sensitive, so one spelling alone
+    leaves out part of the records without any sign of it.
+    """
+    text = str(superclass)
+    spellings = dict.fromkeys([text, text.upper(), text.title()])
+    return "or(" + ",".join(_eq("superclass", s) for s in spellings) + ")"
 
 
 @register_tool("BVBRCTool")
@@ -1008,7 +1008,7 @@ class BVBRCTool(BaseTool):
         if taxon_id:
             conditions.append(_eq("taxon_id", taxon_id))
         if superclass:
-            conditions.append(_eq("superclass", superclass))
+            conditions.append(_superclass_condition(superclass))
         if subsystem_name:
             conditions.append(f"keyword({subsystem_name})")
         if role_name:
@@ -1053,18 +1053,5 @@ class BVBRCTool(BaseTool):
                 offset=offset,
                 query_taxon_id=taxon_id,
                 query_subsystem_name=subsystem_name,
-                **(
-                    {
-                        "filter_note": (
-                            f"BV-BRC cannot match the superclass "
-                            f"'{superclass}' exactly, because a comma ends an "
-                            f"argument of its query language; these rows are "
-                            f"the ones whose superclass starts with "
-                            f"'{str(superclass).replace(',', ' ').split()[0]}'."
-                        )
-                    }
-                    if superclass and "," in str(superclass)
-                    else {}
-                ),
             ),
         }

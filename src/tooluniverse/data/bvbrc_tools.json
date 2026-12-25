@@ -2487,7 +2487,7 @@
             "string",
             "null"
           ],
-          "description": "Top-level functional category, as BV-BRC records it: 'Metabolism', 'Protein Processing', 'Energy', 'Stress Response, Defense, Virulence', 'Cellular Processes', 'Membrane Transport', 'DNA Processing', 'Cell Envelope', 'Miscellaneous', 'RNA Processing', 'Regulation And Cell Signaling'. A value with a comma cannot be matched exactly by BV-BRC's query language; its first word is used and metadata.filter_note says so."
+          "description": "Top-level functional category: 'Metabolism', 'Protein Processing', 'Energy', 'Stress Response, Defense, Virulence', 'Cellular Processes', 'Membrane Transport', 'DNA Processing', 'Cell Envelope', 'Miscellaneous', 'RNA Processing', 'Regulation And Cell Signaling'. BV-BRC stores each of them in capitals on some records and in title case on others; both are matched, whichever you write."
         },
         "subsystem_name": {
           "type": [

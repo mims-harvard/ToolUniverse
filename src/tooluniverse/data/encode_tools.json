@@ -8,7 +8,7 @@
       "properties": {
         "assay_title": {
           "type": "string",
-          "description": "Assay name. ENCODE's own assay_title values are narrow ('TF ChIP-seq', 'Histone ChIP-seq', 'total RNA-seq', 'polyA plus RNA-seq', 'ATAC-seq', 'DNase-seq', 'intact Hi-C'). A family name such as 'ChIP-seq' or 'RNA-seq' is read as ENCODE's assay_term_name instead, and the answer's `note` says so. Leave empty to search all assays."
+          "description": "Assay name. ENCODE's own assay_title values are narrow ('TF ChIP-seq', 'Histone ChIP-seq', 'total RNA-seq', 'polyA plus RNA-seq', 'ATAC-seq', 'DNase-seq', 'intact Hi-C'). A family name such as 'ChIP-seq' or 'RNA-seq' is read as ENCODE's assay_term_name instead, and the answer's `note` says so. ENCODE's 'RNA-seq' family is total RNA-seq only: ask for 'polyA plus RNA-seq' separately. 'Hi-C' names a few experiments; most are 'intact Hi-C' or 'in situ Hi-C'. Leave empty to search all assays."
         },
         "target": {
           "type": "string",
@@ -324,7 +324,7 @@
         },
         "assay_title": {
           "type": "string",
-          "description": "Assay name. ENCODE's own assay_title values are narrow ('TF ChIP-seq', 'Histone ChIP-seq', 'total RNA-seq', 'polyA plus RNA-seq', 'ATAC-seq', 'DNase-seq', 'intact Hi-C'). A family name such as 'ChIP-seq' or 'RNA-seq' is read as ENCODE's assay_term_name instead, and the answer's `note` says so. Leave empty to search all assays."
+          "description": "Assay name. ENCODE's own assay_title values are narrow ('TF ChIP-seq', 'Histone ChIP-seq', 'total RNA-seq', 'polyA plus RNA-seq', 'ATAC-seq', 'DNase-seq', 'intact Hi-C'). A family name such as 'ChIP-seq' or 'RNA-seq' is read as ENCODE's assay_term_name instead, and the answer's `note` says so. ENCODE's 'RNA-seq' family is total RNA-seq only: ask for 'polyA plus RNA-seq' separately. 'Hi-C' names a few experiments; most are 'intact Hi-C' or 'in situ Hi-C'. Leave empty to search all assays."
         },
         "limit": {
           "type": "integer",

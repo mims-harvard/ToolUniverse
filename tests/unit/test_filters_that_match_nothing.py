@@ -56,6 +56,8 @@ def _bvbrc(data_type, action="search", **arguments):
          "eq(method,%22X-ray%20diffraction%22)"),
         ("epitope", {"taxon_id": "11320", "epitope_type": "Linear peptide"},
          "eq(epitope_type,%22Linear%20peptide%22)"),
+        # Bare, the colon is refused: HTTP 400 "Unknown converter".
+        ("epitope", {"protein_name": "O157:H7"}, "eq(protein_name,%22O157%3AH7%22)"),
     ],
 )
 def test_a_value_rql_would_parse_is_quoted(data_type, arguments, expected):
@@ -77,12 +79,27 @@ def test_a_value_rql_reads_as_written_is_not_quoted(data_type, arguments, plain)
     assert plain in url
 
 
-def test_a_superclass_with_a_comma_says_what_was_matched():
-    url, result = _bvbrc(
-        "subsystem", taxon_id="83332", superclass="STRESS RESPONSE, DEFENSE, VIRULENCE"
+def test_a_value_with_a_comma_is_matched_whole():
+    """Cut to its first word it answered 43,455 epitopes of other proteins."""
+    url, _ = _bvbrc("epitope", protein_name="Intracellular growth locus, subunit C")
+    assert (
+        "eq(protein_name,%22Intracellular%20growth%20locus%2C%20subunit%20C%22)" in url
     )
-    assert "eq(superclass,Stress*)" in url
-    assert "cannot match" in result["metadata"]["filter_note"]
+
+
+@pytest.mark.parametrize("written", ["Metabolism", "METABOLISM", "metabolism"])
+def test_a_superclass_is_matched_in_both_stored_spellings(written):
+    url, _ = _bvbrc("subsystem", taxon_id="83332", superclass=written)
+    assert "eq(superclass,METABOLISM)" in url
+    assert "eq(superclass,Metabolism)" in url
+
+
+def test_a_superclass_with_commas_is_matched_whole():
+    url, _ = _bvbrc(
+        "subsystem", taxon_id="83332", superclass="Stress Response, Defense, Virulence"
+    )
+    assert "%22Stress%20Response%2C%20Defense%2C%20Virulence%22" in url
+    assert "%22STRESS%20RESPONSE%2C%20DEFENSE%2C%20VIRULENCE%22" in url
 
 
 def _encode(fields, monkeypatch, answers, **arguments):
