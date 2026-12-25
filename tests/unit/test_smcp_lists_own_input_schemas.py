@@ -1,0 +1,257 @@
+"""What tools/list says about an input is what the tool's config says about it.
+
+The listed schemas used to be derived from the generated Python signature, which
+knows neither defaults nor allowed values nor limits. Calls are still checked
+against that signature, so the listed schema also has to take whatever a call may
+send: some clients check arguments themselves before they send them.
+"""
+
+import asyncio
+import json
+
+import pytest
+from fastmcp import Client
+from jsonschema import Draft202012Validator
+
+from tooluniverse import ToolUniverse
+from tooluniverse.smcp import SMCP
+
+pytestmark = pytest.mark.unit
+
+
+def _config(properties, required=(), name="t", **root):
+    return {
+        "name": name,
+        "type": "Any",
+        "description": "Does it.",
+        "parameter": {
+            "type": "object",
+            "properties": properties,
+            "required": list(required),
+            **root,
+        },
+    }
+
+
+def _server(*configs):
+    server = SMCP(
+        name="own",
+        tooluniverse_config={},
+        auto_expose_tools=False,
+        search_enabled=False,
+    )
+    for config in configs:
+        server._create_mcp_tool_from_tooluniverse(config)
+    return server
+
+
+def _listed(server):
+    async def ask():
+        async with Client(server) as client:
+            return await client.list_tools()
+
+    return {
+        tool.name: tool.model_dump(mode="json", by_alias=True)["inputSchema"]
+        for tool in asyncio.run(ask())
+    }
+
+
+def _list_one(properties, required=(), **root):
+    return _listed(_server(_config(properties, required, **root)))["t"]
+
+
+def test_defaults_allowed_values_and_limits_are_listed():
+    listed = _list_one(
+        {
+            "limit": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 50,
+                "default": 10,
+                "description": "Rows.",
+            },
+            "species": {"type": "string", "enum": ["human", "mouse"]},
+            "id": {"type": "string", "pattern": "^P", "minLength": 2},
+        },
+        ["id"],
+    )
+    assert listed == {
+        "additionalProperties": False,
+        "properties": {
+            "id": {"type": "string", "pattern": "^P", "minLength": 2},
+            "limit": {
+                "type": ["integer", "string", "null"],
+                "minimum": 1,
+                "maximum": 50,
+                "default": 10,
+                "description": "Rows.",
+            },
+            "species": {"type": ["string", "null"], "enum": ["human", "mouse", None]},
+        },
+        "required": ["id"],
+        "type": "object",
+    }
+
+
+@pytest.mark.parametrize(
+    ("own", "optional"),
+    [
+        ({"type": ["integer", "null"]}, {"type": ["integer", "null"]}),
+        ({"type": ["null", "string"]}, {"type": ["null", "string"]}),
+        ({"const": "search"}, {"type": ["string", "null"], "enum": ["search", None]}),
+        ({"type": "array"}, {"type": ["array", "null"], "items": {}}),
+        (
+            {"type": "object", "properties": {"a": {"type": "string", "default": "x"}}},
+            {
+                "type": ["object", "null"],
+                "properties": {"a": {"type": "string", "default": "x"}},
+            },
+        ),
+        (
+            {"oneOf": [{"type": "string", "minLength": 3}, {"type": "array"}]},
+            {
+                "oneOf": [
+                    {"type": "string", "minLength": 3},
+                    {"type": "array", "items": {}},
+                    {"type": "null"},
+                ]
+            },
+        ),
+        # The signature takes only text here, so a list must not be offered.
+        (
+            {"anyOf": [{"type": "string"}, {"type": "array", "items": {}}]},
+            {
+                "anyOf": [{"type": "string"}, {"type": "null"}],
+                "default": None,
+                "description": "a parameter",
+            },
+        ),
+    ],
+)
+def test_null_is_listed_for_optional_inputs(own, optional):
+    assert _list_one({"a": own})["properties"]["a"] == optional
+
+
+def test_a_required_input_does_not_take_null():
+    listed = _list_one({"a": {"type": "string", "enum": ["x"]}}, ["a"])
+    assert listed["properties"]["a"] == {"type": "string", "enum": ["x"]}
+
+
+def test_inputs_are_listed_under_the_name_calls_use():
+    listed = _list_one({"from": {"type": "string"}, "a-b": {"type": "string"}}, ["a-b"])
+    assert list(listed["properties"]) == ["a_b", "from_"]
+    assert listed["required"] == ["a_b"]
+
+
+@pytest.mark.parametrize("combiner", ["oneOf", "anyOf", "allOf"])
+def test_no_combiner_is_listed_at_the_top(combiner):
+    """The Claude API refuses a tool that has one."""
+    listed = _list_one({"a": {"type": "string"}}, **{combiner: [{"required": ["a"]}]})
+    assert set(listed) <= {"type", "properties", "required", "additionalProperties"}
+
+
+@pytest.mark.parametrize(
+    "broken",
+    [
+        {"type": "string", "required": True, "enum": []},
+        {"type": "object", "properties": {"b": {"type": "string", "required": True}}},
+        {"type": "integer", "minimum": "1"},
+        {"type": "integer", "minimum": 1, "exclusiveMinimum": True},
+        {
+            "type": "object",
+            "properties": {"b": {"type": "array", "items": [{"type": "string"}]}},
+            "minimum": 1,
+        },
+    ],
+)
+def test_a_schema_that_is_not_valid_is_not_passed_on(broken):
+    listed = _list_one({"a": broken, "b": {"type": "string", "default": "kept"}})
+    assert "minimum" not in listed["properties"]["a"]
+    assert "enum" not in listed["properties"]["a"]
+    assert listed["properties"]["b"]["default"] == "kept"
+
+
+def test_required_written_on_the_input_itself():
+    listed = _list_one({"a": {"type": "string", "required": True, "default": "x"}})
+    assert listed["properties"]["a"] == {"type": "string", "default": "x"}
+    assert listed["required"] == ["a"]
+
+
+def _values(schema):
+    """Arguments worth trying for an input, whatever its schema says."""
+    values = [None, "text", 5, "5", 2.0, 2.5, True, "true", ["a"], [1], [], {"a": 1}]
+    limits = [schema[k] for k in ("minimum", "maximum", "default") if k in schema]
+    return values + limits + schema.get("enum", [])
+
+
+def test_shipped_tools_list_their_own_schemas():
+    tu = ToolUniverse()
+    tu.load_tools()
+    combined = [
+        config
+        for config in tu.all_tools
+        if {"oneOf", "anyOf", "allOf"} & set(config["parameter"])
+    ]
+    configs = tu.all_tools[::20] + combined
+    listed = _listed(_server(*{c["name"]: c for c in configs}.values()))
+    shown = 0
+    for config in configs:
+        schema = listed[config["name"]]
+        Draft202012Validator.check_schema(schema)
+        assert not {"oneOf", "anyOf", "allOf"} & set(schema)
+        if config in combined:
+            continue
+        own = config["parameter"]["properties"]
+        for name, prop in schema["properties"].items():
+            for key in ("default", "minimum", "maximum", "pattern", "description"):
+                if name in own and key in own[name] and "anyOf" not in own[name]:
+                    assert prop[key] == own[name][key], (config["name"], name)
+                    shown += key != "description"
+            for value in (own.get(name) or {}).get("enum", []):
+                assert value in prop["enum"], (config["name"], name)
+    assert shown > 100
+
+
+def test_calls_are_treated_as_before(monkeypatch):
+    """The same arguments are taken, refused and passed on as FastMCP would do."""
+    properties = {
+        "n": {"type": "integer", "minimum": 1, "default": 3},
+        "f": {"type": "number"},
+        "b": {"type": "boolean", "default": True},
+        "e": {"type": "string", "enum": ["x", "y"]},
+        "l": {"type": "array", "items": {"type": "string"}},
+        "o": {"oneOf": [{"type": "string"}, {"type": "array"}]},
+        "u": {"type": ["string", "null"], "default": "d"},
+        "c-d": {"const": "only"},
+    }
+    config = _config(properties, ["e"])
+    own, derived = _server(config), _server(config)
+    (tool,) = asyncio.run(derived.get_tools()).values()
+    derived.local_provider.remove_tool("t")
+    derived.tool(description=tool.description, annotations=tool.annotations)(tool.fn)
+
+    calls = [{}, {"e": "x", "unknown": 1}, {"e": None}]
+    for name, prop in properties.items():
+        name = name.replace("-", "_")
+        calls += [{"e": "x", name: value} for value in _values(prop)]
+
+    async def answers(server):
+        monkeypatch.setattr(
+            server.tooluniverse, "run_one_function", lambda call, **_: call["arguments"]
+        )
+        async with Client(server) as client:
+            results = [
+                await client.call_tool("t", call, raise_on_error=False)
+                for call in calls
+            ]
+        return [(r.is_error, r.content[0].text) for r in results]
+
+    before, after = asyncio.run(answers(derived)), asyncio.run(answers(own))
+    assert after == before
+    assert json.loads(after[3][1]) == {"e": "x"}
+    assert {refused for refused, _ in after} == {True, False}
+    # What the tool then gets within its limits, a client may send.
+    validator = Draft202012Validator(_listed(own)["t"])
+    for call in ({"e": "x", "n": "5"}, {"e": "x", "b": "true"}, {"e": "x", "n": None}):
+        assert not after[calls.index(call)][0]
+        assert validator.is_valid(call)
