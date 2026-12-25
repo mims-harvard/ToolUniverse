@@ -1,7 +1,7 @@
 """
 get_sequence_positional_features_by_instance_id
 
-Retrieve sequence positional features (e.g., binding sites, motifs) for a polymer entity instance.
+Retrieve sequence positional features (domains, secondary structure, binding sites, unobserved re...
 """
 
 from typing import Any, Optional, Callable
@@ -16,12 +16,12 @@ def get_sequence_positional_features_by_instance_id(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Retrieve sequence positional features (e.g., binding sites, motifs) for a polymer entity instance.
+    Retrieve sequence positional features (domains, secondary structure, binding sites, unobserved re...
 
     Parameters
     ----------
     instance_id : str
-        Polymer entity instance ID like '1NDO.A'
+        Polymer entity instance ID like '1NDO.A': entry ID, a dot, and the PDB-assign...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False

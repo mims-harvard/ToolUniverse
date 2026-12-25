@@ -11,6 +11,8 @@ from ._shared_client import get_shared_client
 def ClinicalCalc_Corrected_Calcium(
     calcium: float,
     albumin: float,
+    albumin_unit: Optional[str] = None,
+    calcium_unit: Optional[str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -25,6 +27,10 @@ def ClinicalCalc_Corrected_Calcium(
         Measured total serum calcium in mg/dL.
     albumin : float
         Serum albumin in g/dL.
+    albumin_unit : str
+        Unit of 'albumin': 'g/dL' (default) or 'g/L'. The value is converted before u...
+    calcium_unit : str
+        Unit of 'calcium': 'mg/dL' (default) or 'mmol/L'. The value is converted befo...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -41,7 +47,12 @@ def ClinicalCalc_Corrected_Calcium(
     # Strip None values so optional parameters don't trigger schema validation errors
     _args = {
         k: v
-        for k, v in {"calcium": calcium, "albumin": albumin}.items()
+        for k, v in {
+            "calcium": calcium,
+            "albumin": albumin,
+            "albumin_unit": albumin_unit,
+            "calcium_unit": calcium_unit,
+        }.items()
         if v is not None
     }
     return get_shared_client().run_one_function(
