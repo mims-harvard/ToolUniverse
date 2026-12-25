@@ -84,7 +84,8 @@ class CrossrefRESTTool(BaseRESTTool):
             return super().run(arguments)
 
         arguments = dict(arguments or {})
-        limit = arguments.get("limit", 10)
+        declared = self.tool_config["parameter"]["properties"].get("limit") or {}
+        limit = arguments.get("limit", declared.get("default", 10))
         offset = arguments.get("offset")
         cursor = arguments.get("cursor", "*")
         if (
