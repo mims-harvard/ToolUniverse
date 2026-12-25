@@ -66,6 +66,13 @@
             "null"
           ],
           "description": "Alias for biosample_term_name. Tissue or cell line (e.g., 'liver', 'brain', 'breast epithelium', 'MCF-7')."
+        },
+        "organ": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Organ or tissue system as ENCODE groups biosamples (e.g. 'brain', 'liver', 'heart', 'blood', 'lung'). Use it when a tissue has no biosample of that exact name: 'brain' covers 'dorsolateral prefrontal cortex', 'cerebellum' and others."
         }
       },
       "additionalProperties": false
@@ -106,6 +113,25 @@
                       "string",
                       "null"
                     ]
+                  },
+                  "biosample_term_name": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "assembly": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Genome builds the processed files are on"
+                  },
+                  "assay_title": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string"
                   }
                 }
               }
@@ -161,7 +187,7 @@
   {
     "name": "ENCODE_search_methylation_experiments",
     "type": "EpigenomicsTool",
-    "description": "Search ENCODE whole-genome bisulfite sequencing (WGBS) and reduced-representation bisulfite sequencing (RRBS) experiments for DNA methylation profiling. Returns experiment accessions, biosample information, methylation assay type, and metadata. DNA methylation (5mC) at CpG sites is a key epigenetic mark regulating gene silencing, genomic imprinting, and X-inactivation. Use this to find methylation data for specific tissues, cell lines, or developmental stages.",
+    "description": "Search ENCODE whole-genome bisulfite sequencing (WGBS) and reduced-representation bisulfite sequencing (RRBS) experiments for DNA methylation profiling. Returns experiment accessions, biosample information, methylation assay type, and metadata. DNA methylation (5mC) at CpG sites is a key epigenetic mark regulating gene silencing, genomic imprinting, and X-inactivation. Use this to find methylation data for specific tissues, cell lines, or developmental stages. Names are matched exactly; when nothing matches, metadata.values_with_results lists the values that do have results.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -188,6 +214,13 @@
           "minimum": 1,
           "maximum": 100,
           "description": "Maximum number of results to return."
+        },
+        "organ": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Organ or tissue system as ENCODE groups biosamples (e.g. 'brain', 'liver', 'heart', 'blood', 'lung'). Use it when a tissue has no biosample of that exact name: 'brain' covers 'dorsolateral prefrontal cortex', 'cerebellum' and others."
         }
       }
     },
@@ -220,6 +253,28 @@
                     "type": "string"
                   },
                   "lab": {
+                    "type": "string"
+                  },
+                  "biosample_term_name": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "assembly": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Genome builds the processed files are on"
+                  },
+                  "date_released": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "description": {
                     "type": "string"
                   }
                 }
@@ -254,6 +309,10 @@
       {
         "assay_type": "RRBS",
         "limit": 2
+      },
+      {
+        "organ": "brain",
+        "limit": 2
       }
     ],
     "label": [
@@ -278,7 +337,7 @@
   {
     "name": "ENCODE_search_chromatin_accessibility",
     "type": "EpigenomicsTool",
-    "description": "Search ENCODE chromatin accessibility experiments (ATAC-seq and DNase-seq). ATAC-seq and DNase-seq identify open chromatin regions including promoters, enhancers, and other regulatory elements. Returns experiment accessions, biosample details, and accessibility assay metadata. Open chromatin regions are sites of active gene regulation where transcription factors can bind. Use this to find chromatin accessibility data for specific tissues or cell types.",
+    "description": "Search ENCODE chromatin accessibility experiments (ATAC-seq and DNase-seq). ATAC-seq and DNase-seq identify open chromatin regions including promoters, enhancers, and other regulatory elements. Returns experiment accessions, biosample details, and accessibility assay metadata. Open chromatin regions are sites of active gene regulation where transcription factors can bind. Use this to find chromatin accessibility data for specific tissues or cell types. Names are matched exactly; when nothing matches, metadata.values_with_results lists the values that do have results.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -305,6 +364,13 @@
           "minimum": 1,
           "maximum": 100,
           "description": "Maximum number of results to return."
+        },
+        "organ": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Organ or tissue system as ENCODE groups biosamples (e.g. 'brain', 'liver', 'heart', 'blood', 'lung'). Use it when a tissue has no biosample of that exact name: 'brain' covers 'dorsolateral prefrontal cortex', 'cerebellum' and others."
         }
       }
     },
@@ -337,6 +403,28 @@
                     "type": "string"
                   },
                   "lab": {
+                    "type": "string"
+                  },
+                  "biosample_term_name": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "assembly": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Genome builds the processed files are on"
+                  },
+                  "date_released": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "description": {
                     "type": "string"
                   }
                 }
@@ -397,7 +485,7 @@
   {
     "name": "ENCODE_search_annotations",
     "type": "EpigenomicsTool",
-    "description": "Search ENCODE annotations including candidate cis-Regulatory Elements (cCREs), chromatin states, and imputed signals. cCREs are classified as promoter-like (PLS), proximal enhancer-like (pELS), distal enhancer-like (dELS), DNase-H3K4me3 (DNase-H3K4me3), and CTCF-only. Chromatin state annotations use ChromHMM models to segment the genome into functional states. Use this to find regulatory element annotations for specific biosamples or genome assemblies.",
+    "description": "Search ENCODE annotations including candidate cis-Regulatory Elements (cCREs), chromatin states, and imputed signals. cCREs are classified as promoter-like (PLS), proximal enhancer-like (pELS), distal enhancer-like (dELS), DNase-H3K4me3 (DNase-H3K4me3), and CTCF-only. Chromatin state annotations use ChromHMM models to segment the genome into functional states. Use this to find regulatory element annotations for specific biosamples or genome assemblies. Names are matched exactly; when nothing matches, metadata.values_with_results lists the values that do have results.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -420,8 +508,7 @@
         },
         "assembly": {
           "type": "string",
-          "default": "GRCh38",
-          "description": "Genome assembly (e.g., 'GRCh38', 'hg19', 'mm10')."
+          "description": "Genome assembly ('GRCh38', 'hg19', 'mm10'). Default: GRCh38 for Homo sapiens, mm10 for Mus musculus."
         },
         "limit": {
           "type": "integer",
@@ -429,6 +516,13 @@
           "minimum": 1,
           "maximum": 100,
           "description": "Maximum number of results."
+        },
+        "organ": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Organ or tissue system as ENCODE groups biosamples (e.g. 'brain', 'liver', 'heart', 'blood', 'lung'). Use it when a tissue has no biosample of that exact name: 'brain' covers 'dorsolateral prefrontal cortex', 'cerebellum' and others."
         }
       }
     },
@@ -468,6 +562,32 @@
                   },
                   "status": {
                     "type": "string"
+                  },
+                  "biosample_term_name": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "assembly": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Genome builds the processed files are on"
+                  },
+                  "date_released": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "software": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Program that made the annotation, such as ChromHMM or Segway"
                   }
                 }
               }
@@ -500,6 +620,11 @@
       },
       {
         "annotation_type": "chromatin state",
+        "limit": 2
+      },
+      {
+        "organism": "Mus musculus",
+        "biosample_term_name": "liver",
         "limit": 2
       }
     ],
@@ -672,7 +797,7 @@
         "genome": {
           "type": "string",
           "default": "hg38",
-          "description": "Genome assembly (e.g., 'hg38', 'mm10')."
+          "description": "Genome assembly: 'hg38' or 'mm10' (UCSC has this track on no other build)."
         },
         "chrom": {
           "type": "string",
@@ -811,7 +936,7 @@
         "genome": {
           "type": "string",
           "default": "hg38",
-          "description": "Genome assembly (e.g., 'hg38', 'hg19')."
+          "description": "Genome assembly: 'hg38' or 'hg19' (human only; UCSC has no such track for mouse)."
         },
         "chrom": {
           "type": "string",
@@ -1342,7 +1467,7 @@
       "properties": {
         "geo_id": {
           "type": "string",
-          "description": "GEO dataset accession (numeric part only, e.g., '200291249' for GSE291249). Get IDs from GEO search results."
+          "description": "GEO accession as the search tools return it (e.g. 'GSE291249'; GSM, GPL and GDS accessions also work), or GEO's numeric UID ('200291249')."
         }
       },
       "required": [
@@ -1466,7 +1591,7 @@
     },
     "test_examples": [
       {
-        "geo_id": "200291249"
+        "geo_id": "GSE291249"
       },
       {
         "geo_id": "200236530"
@@ -1493,7 +1618,7 @@
   {
     "name": "EnsemblReg_get_regulatory_elements",
     "type": "EpigenomicsTool",
-    "description": "Get Ensembl regulatory features (enhancers, promoters, CTCF binding sites, open chromatin, TF binding sites) for a genomic region from the Ensembl Regulatory Build. The Ensembl Regulatory Build integrates epigenomic data from ENCODE, Roadmap Epigenomics, and BLUEPRINT to annotate regulatory elements across the human genome. Returns feature IDs, types, coordinates, and extended bounds. Use this to identify known regulatory elements in a region of interest for epigenomic analysis or variant interpretation.",
+    "description": "Get Ensembl regulatory features (enhancers, promoters, CTCF binding sites, open chromatin, TF binding sites) for a genomic region from the Ensembl Regulatory Build. The Ensembl Regulatory Build integrates epigenomic data from ENCODE, Roadmap Epigenomics, and BLUEPRINT to annotate regulatory elements across the human genome. Returns feature IDs, types, coordinates, and extended bounds. Use this to identify known regulatory elements in a region of interest for epigenomic analysis or variant interpretation. Coordinates are on Ensembl's current assembly: GRCh38 for human, GRCm39 for mouse (not mm10).",
     "parameter": {
       "type": "object",
       "properties": {
@@ -1646,7 +1771,7 @@
   {
     "name": "ENCODE_get_chromatin_state",
     "type": "EpigenomicsTool",
-    "description": "Search ENCODE chromatin state annotations (ChromHMM segmentations) for specific biosamples or tissues. Chromatin states are genome-wide annotations that classify each genomic position into a functional state (e.g., active TSS, flanking active TSS, strong transcription, weak transcription, genic enhancers, active enhancers, bivalent enhancer, bivalent/poised TSS, flanking bivalent TSS, repressed polycomb, weak repressed polycomb, quiescent, heterochromatin) based on combinatorial patterns of histone marks. Use this to understand the chromatin landscape of specific cell types.",
+    "description": "Search ENCODE chromatin state annotations (ChromHMM segmentations) for specific biosamples or tissues. Chromatin states are genome-wide annotations that classify each genomic position into a functional state (e.g., active TSS, flanking active TSS, strong transcription, weak transcription, genic enhancers, active enhancers, bivalent enhancer, bivalent/poised TSS, flanking bivalent TSS, repressed polycomb, weak repressed polycomb, quiescent, heterochromatin) based on combinatorial patterns of histone marks. Use this to understand the chromatin landscape of specific cell types. Names are matched exactly; when nothing matches, metadata.values_with_results lists the values that do have results.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -1668,6 +1793,13 @@
           "minimum": 1,
           "maximum": 100,
           "description": "Maximum number of results."
+        },
+        "organ": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Organ or tissue system as ENCODE groups biosamples (e.g. 'brain', 'liver', 'heart', 'blood', 'lung'). Use it when a tissue has no biosample of that exact name: 'brain' covers 'dorsolateral prefrontal cortex', 'cerebellum' and others."
         }
       }
     },
@@ -1707,6 +1839,32 @@
                   },
                   "status": {
                     "type": "string"
+                  },
+                  "biosample_term_name": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "assembly": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Genome builds the processed files are on"
+                  },
+                  "date_released": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "software": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Program that made the annotation, such as ChromHMM or Segway"
                   }
                 }
               }
@@ -2147,7 +2305,7 @@
   {
     "name": "ENCODE_search_rnaseq_experiments",
     "type": "EpigenomicsTool",
-    "description": "Search ENCODE RNA-seq experiments by biosample (cell type or tissue), organism, and assay type (total RNA-seq, polyA plus RNA-seq, small RNA-seq, microRNA-seq). Returns experiment accessions, biosample summaries, lab names, and metadata from the ENCODE project. Use this to find ENCODE-curated RNA-seq data for specific cell lines or tissues.",
+    "description": "Search ENCODE RNA-seq experiments by biosample (cell type or tissue), organism, and assay type (total RNA-seq, polyA plus RNA-seq, small RNA-seq, microRNA-seq). Returns experiment accessions, biosample summaries, lab names, and metadata from the ENCODE project. Use this to find ENCODE-curated RNA-seq data for specific cell lines or tissues. Names are matched exactly; when nothing matches, metadata.values_with_results lists the values that do have results.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -2195,6 +2353,13 @@
           "minimum": 1,
           "maximum": 100,
           "description": "Maximum number of results to return (1-100)."
+        },
+        "organ": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Organ or tissue system as ENCODE groups biosamples (e.g. 'brain', 'liver', 'heart', 'blood', 'lung'). Use it when a tissue has no biosample of that exact name: 'brain' covers 'dorsolateral prefrontal cortex', 'cerebellum' and others."
         }
       },
       "additionalProperties": false
@@ -2235,6 +2400,22 @@
                       "string",
                       "null"
                     ]
+                  },
+                  "biosample_term_name": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "assembly": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Genome builds the processed files are on"
+                  },
+                  "description": {
+                    "type": "string"
                   }
                 }
               }
@@ -2291,14 +2472,14 @@
   {
     "name": "ENCODE_search_hic_experiments",
     "type": "EpigenomicsTool",
-    "description": "Search ENCODE Hi-C and intact Hi-C experiments for 3D genome organization data. Hi-C captures chromatin interactions genome-wide, revealing topologically associating domains (TADs), chromatin loops, and A/B compartments. Returns experiment accessions, biosample details, and metadata. Use this to find 3D genome structure data for specific cell types or tissues. Intact Hi-C is the newer protocol with improved resolution.",
+    "description": "Search ENCODE Hi-C experiments (intact, in situ and other protocols, one per call) for 3D genome organization data. Hi-C captures chromatin interactions genome-wide, revealing topologically associating domains (TADs), chromatin loops, and A/B compartments. Returns experiment accessions, biosample details, and metadata. Use this to find 3D genome structure data for specific cell types or tissues. Intact Hi-C is the newer protocol with improved resolution. Names are matched exactly; when nothing matches, metadata.values_with_results lists the values that do have results.",
     "parameter": {
       "type": "object",
       "properties": {
         "assay_type": {
           "type": "string",
           "default": "intact Hi-C",
-          "description": "Hi-C assay type: 'intact Hi-C' (newer protocol, better resolution) or 'Hi-C' (original protocol). Default is 'intact Hi-C'."
+          "description": "Hi-C assay type as ENCODE names it: 'intact Hi-C' (newer protocol, better resolution; default), 'in situ Hi-C' (the usual earlier protocol), 'dilution Hi-C', 'capture Hi-C' or 'Hi-C' (a handful of experiments)."
         },
         "biosample_term_name": {
           "type": [
@@ -2318,6 +2499,13 @@
           "minimum": 1,
           "maximum": 100,
           "description": "Maximum number of results to return."
+        },
+        "organ": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Organ or tissue system as ENCODE groups biosamples (e.g. 'brain', 'liver', 'heart', 'blood', 'lung'). Use it when a tissue has no biosample of that exact name: 'brain' covers 'dorsolateral prefrontal cortex', 'cerebellum' and others."
         }
       }
     },
@@ -2356,7 +2544,23 @@
                     "type": "string"
                   },
                   "date_released": {
-                    "type": "string"
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "biosample_term_name": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "assembly": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Genome builds the processed files are on"
                   }
                 }
               }
@@ -2399,7 +2603,7 @@
   {
     "name": "ENCODE_search_microrna_experiments",
     "type": "EpigenomicsTool",
-    "description": "Search ENCODE microRNA-seq experiments. MicroRNA-seq profiles small regulatory RNAs (miRNAs, ~22nt) that post-transcriptionally regulate gene expression by targeting mRNA 3' UTRs. Returns experiment accessions, biosample details, and metadata. Use this to find miRNA expression profiling data for specific cell types or tissues. ENCODE has 400+ released microRNA-seq experiments across diverse cell types.",
+    "description": "Search ENCODE microRNA-seq experiments. MicroRNA-seq profiles small regulatory RNAs (miRNAs, ~22nt) that post-transcriptionally regulate gene expression by targeting mRNA 3' UTRs. Returns experiment accessions, biosample details, and metadata. Use this to find miRNA expression profiling data for specific cell types or tissues. ENCODE has 400+ released microRNA-seq experiments across diverse cell types. Names are matched exactly; when nothing matches, metadata.values_with_results lists the values that do have results.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -2421,6 +2625,13 @@
           "minimum": 1,
           "maximum": 100,
           "description": "Maximum number of results to return."
+        },
+        "organ": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Organ or tissue system as ENCODE groups biosamples (e.g. 'brain', 'liver', 'heart', 'blood', 'lung'). Use it when a tissue has no biosample of that exact name: 'brain' covers 'dorsolateral prefrontal cortex', 'cerebellum' and others."
         }
       }
     },
@@ -2456,6 +2667,25 @@
                     "type": "string"
                   },
                   "date_released": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "biosample_term_name": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "assembly": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Genome builds the processed files are on"
+                  },
+                  "description": {
                     "type": "string"
                   }
                 }
