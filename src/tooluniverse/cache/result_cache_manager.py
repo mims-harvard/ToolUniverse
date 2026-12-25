@@ -90,6 +90,7 @@ class ResultCacheManager:
         self,
         *,
         memory_size: int = 256,
+        memory_bytes: int = 64 * 1024 * 1024,
         persistent_path: Optional[str] = None,
         enabled: bool = True,
         persistence_enabled: bool = True,
@@ -102,7 +103,7 @@ class ResultCacheManager:
         self.enabled = enabled
         self.default_ttl = default_ttl
 
-        self.memory = LRUCache(max_size=memory_size)
+        self.memory = LRUCache(max_size=memory_size, max_bytes=memory_bytes)
         persistence_path = persistent_path
         if persistence_path is None:
             cache_dir = os.environ.get("TOOLUNIVERSE_CACHE_DIR")
@@ -190,7 +191,7 @@ class ResultCacheManager:
                 namespace=namespace,
                 version=version,
             )
-            self.memory.set(composed, record)
+            self.memory.set(composed, record, size=len(entry.payload))
 
         if record.payload is None:
             return record.value
@@ -235,6 +236,7 @@ class ResultCacheManager:
                 version=version,
                 value=value if payload is None else None,
             ),
+            size=len(payload or b""),
         )
 
         if self.persistent and payload is not None:
@@ -323,8 +325,16 @@ class ResultCacheManager:
         if not self.persistent:
             return iter([])
         self.flush()
-        return (
-            {
+        return self._readable_entries(namespace)
+
+    def _readable_entries(self, namespace: Optional[str]) -> Iterator[Dict[str, Any]]:
+        for entry in self._iter_persistent(namespace=namespace):
+            try:
+                value = entry.value
+            except Exception as exc:
+                logger.warning("Cached answer %s is unreadable: %s", entry.key, exc)
+                continue
+            yield {
                 "cache_key": entry.key,
                 "namespace": entry.namespace,
                 "version": entry.version,
@@ -332,10 +342,8 @@ class ResultCacheManager:
                 "created_at": entry.created_at,
                 "last_accessed": entry.last_accessed,
                 "hit_count": entry.hit_count,
-                "value": entry.value,
+                "value": value,
             }
-            for entry in self._iter_persistent(namespace=namespace)
-        )
 
     def _get_from_persistent(self, composed_key: str) -> Optional[CacheEntry]:
         if not self.persistent:

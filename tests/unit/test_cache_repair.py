@@ -112,8 +112,22 @@ def test_an_answer_that_cannot_be_rebuilt_is_a_miss(manager):
     manager.memory.clear()
     assert manager.get(**KEY) is None
     assert manager.persistent is not None
+    _store(manager, "other")
+    assert [entry["value"] for entry in manager.dump()] == ["other"]
     manager.set(**KEY, value="new")
     assert manager.get(**KEY) == "new"
+
+
+def test_memory_is_limited_by_bytes_too():
+    """The oldest go first, and one huge answer does not push out the others."""
+    manager = ResultCacheManager(persistence_enabled=False, memory_bytes=5000)
+    keys = [str(number) for number in range(8)]
+    for key in keys + ["7", "7"]:  # storing a key again does not count twice
+        manager.set(namespace="tool", version="v1", cache_key=key, value=b"x" * 1000)
+    manager.set(**KEY, value=b"x" * 6000)
+    held = [k for k in [*keys, "key"] if manager.get(**{**KEY, "cache_key": k})]
+    assert held == ["4", "5", "6", "7"]
+    manager.close()
 
 
 def test_a_file_written_by_an_older_version_is_read(cache_path):

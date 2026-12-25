@@ -8,18 +8,23 @@ deduplication for expensive misses.
 from __future__ import annotations
 
 import threading
-import time
 from collections import OrderedDict
 from contextlib import contextmanager
 from typing import Any, Dict, Iterator, Optional, Tuple
 
 
 class LRUCache:
-    """Thread-safe LRU cache with basic telemetry."""
+    """Thread-safe LRU cache with basic telemetry.
 
-    def __init__(self, max_size: int = 128):
+    Bounded by the number of entries and, with ``max_bytes``, by the sum of the
+    sizes given to ``set()``.
+    """
+
+    def __init__(self, max_size: int = 128, max_bytes: Optional[int] = None):
         self.max_size = max(1, int(max_size))
-        self._data: "OrderedDict[str, Tuple[Any, float]]" = OrderedDict()
+        self.max_bytes = max_bytes
+        self._bytes = 0
+        self._data: "OrderedDict[str, Tuple[Any, int]]" = OrderedDict()
         self._lock = threading.RLock()
         self.hits = 0
         self.misses = 0
@@ -30,31 +35,37 @@ class LRUCache:
                 self.misses += 1
                 return None
 
-            value, timestamp = self._data.pop(key)
-            self._data[key] = (value, timestamp)
+            self._data.move_to_end(key)
             self.hits += 1
-            return value
+            return self._data[key][0]
 
-    def set(self, key: str, value: Any):
+    def set(self, key: str, value: Any, size: int = 0):
         with self._lock:
-            if key in self._data:
-                self._data.pop(key)
-            self._data[key] = (value, time.time())
+            self.delete(key)
+            if self.max_bytes is not None and size > self.max_bytes:
+                return  # it would push out everything else
+            self._data[key] = (value, size)
+            self._bytes += size
             self._evict_if_needed()
 
     def delete(self, key: str):
         with self._lock:
-            self._data.pop(key, None)
+            _, size = self._data.pop(key, (None, 0))
+            self._bytes -= size
 
     def clear(self):
         with self._lock:
             self._data.clear()
+            self._bytes = 0
             self.hits = 0
             self.misses = 0
 
     def _evict_if_needed(self):
-        while len(self._data) > self.max_size:
-            self._data.popitem(last=False)
+        while len(self._data) > self.max_size or (
+            self.max_bytes is not None and self._bytes > self.max_bytes
+        ):
+            _, (_, size) = self._data.popitem(last=False)
+            self._bytes -= size
 
     def stats(self) -> Dict[str, Any]:
         with self._lock:
