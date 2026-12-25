@@ -22,7 +22,7 @@ def _page(pages, operation, arguments):
 
     def fake_post(_url, json, **_kwargs):
         sent.append(json)
-        return _response(pages[len(sent) - 1])
+        return _response(pages[min(len(sent), len(pages)) - 1])
 
     with patch("tooluniverse.pharos_tool.requests.post", side_effect=fake_post):
         return _tool(operation).run(arguments), sent
@@ -73,6 +73,7 @@ def test_unmatched_disease_lists_the_names_pharos_uses():
         ("get_target_expression", {"gene": "DRD2"}, {"target": {"gtex": None}}),
         ("search_targets", {"query": "x"}, {"targets": None}),
         ("get_tdl_summary", {}, {"targets": None}),
+        ("get_ligand_targets", {"ligid": "x"}, {"ligand": {"activities": None}}),
         (
             "get_target_ligands",
             {"gene": "DRD2"},
@@ -85,6 +86,62 @@ def test_a_section_pharos_left_out_is_not_an_empty_result(operation, arguments, 
     result, _ = _page([answer], operation, arguments)
     assert result["status"] == "error"
     assert "not an empty result" in result["error"]
+
+
+def test_an_answer_pharos_cached_with_a_hole_is_asked_past_the_cache():
+    """Measured: "target: null" for DRD2 as long as the query text was the same."""
+    rows = {"target": {"sym": "DRD2", "gtex": [{"tissue": "Pituitary", "tpm": 89.7}]}}
+    result, sent = _page(
+        [{"target": None}, {"target": {"sym": "DRD2"}}, rows],
+        "get_target_expression",
+        {"gene": "DRD2"},
+    )
+    assert result["data"]["count"] == 1
+    assert sent[2]["query"] != sent[0]["query"]
+    assert sent[2]["query"].startswith(sent[0]["query"])
+
+
+def test_a_known_target_without_an_answer_is_not_called_unknown():
+    result, _ = _page(
+        [{"target": None}, {"target": {"sym": "DRD2"}}, {"target": None}],
+        "get_target_ligands",
+        {"gene": "DRD2"},
+    )
+    assert result["status"] == "error"
+    assert "not an empty result" in result["error"]
+
+
+def test_an_unknown_target_is_still_not_found():
+    result, sent = _page([{"target": None}], "get_target", {"gene": "NOTAGENE"})
+    assert result["status"] == "success" and result["data"] is None
+    assert len(sent) == 2
+
+
+def test_a_partial_target_survives_a_failed_second_try():
+    partial = {"sym": "DRD2", "diseaseCounts": None, "ligands": [], "diseases": []}
+    result, _ = _page([{"target": partial}], "get_target", {"gene": "DRD2"})
+    assert result["data"]["sym"] == "DRD2"
+    assert result["data"]["disease_count"] is None
+    assert "diseaseCounts" in result["data"]["missing_sections"]
+
+
+@pytest.mark.parametrize(
+    "disease,term",
+    [
+        ("Crohn's disease", "Crohn"),
+        ("Parkinson\u2019s disease", "Parkinson"),
+        ("lung cancer", "lung"),
+        ("cancer", "cancer"),
+    ],
+)
+def test_similar_names_are_searched_by_the_telling_word(disease, term):
+    """Crohn's disease was searched as "disease": every disease matched."""
+    _, sent = _page(
+        [{"targets": {"count": 0, "targets": []}}, {"diseases": {"diseases": []}}],
+        "get_disease_targets",
+        {"disease": disease},
+    )
+    assert sent[1]["variables"] == {"term": term}
 
 
 def test_a_target_with_no_expression_rows_stays_empty():

@@ -14,6 +14,8 @@ API Documentation: https://pharos.nih.gov/api
 GraphQL Endpoint: https://pharos-api.ncats.io/graphql
 """
 
+import time
+
 import requests
 from typing import Dict, Any, List, Optional
 from .base_tool import BaseTool
@@ -29,6 +31,24 @@ _NO_ANSWER = (
     "Pharos accepted the query but left out {what}, which it does when its own "
     "database times out. This is not an empty result; try again in a minute."
 )
+
+# The smallest question that tells whether Pharos has a record.
+_KNOWN = {
+    "target": lambda v: (
+        "query Known($q: ITarget!) { target(q: $q) { sym } }",
+        {"q": v["q"]},
+    ),
+    "ligand": lambda v: (
+        "query Known($ligid: String!) { ligand(ligid: $ligid) { name } }",
+        {"ligid": v["ligid"]},
+    ),
+}
+
+# Words that name no particular disease: a search on them lists everything.
+_GENERIC_DISEASE_WORDS = {
+    *("disease", "diseases", "syndrome", "disorder", "disorders", "cancer"),
+    *("carcinoma", "tumor", "tumour", "familial", "hereditary", "chronic", "acute"),
+}
 
 
 # How many associated diseases / ligands a single-target lookup samples. The
@@ -78,6 +98,50 @@ class PharosTool(BaseTool):
         else:
             return {"status": "error", "error": f"Unknown operation: {operation}"}
 
+    def _ask_again(self, query: str, variables: Optional[Dict] = None):
+        """Ask past Pharos' cache, which keeps an answer under the query text.
+
+        It also keeps the answers its database gave up on: the DRD2 expression
+        query got "target: null" for hours, and with one more comment the data.
+        """
+        return self._execute_graphql(f"{query}\n# {time.time_ns()}", variables)
+
+    def _ask_about(
+        self, field: str, query: str, variables: Dict[str, Any], sections=()
+    ):
+        """Return (record, error) for one target or ligand.
+
+        The record is None without an error only when Pharos does not know it.
+        """
+
+        def read(result):
+            if result["status"] != "success":
+                return None, result
+            return (result["data"] or {}).get(field), None
+
+        def complete(record):
+            return record and all(record.get(name) is not None for name in sections)
+
+        record, error = read(self._execute_graphql(query, variables))
+        if error or complete(record):
+            return record, error
+        if not record:
+            known, error = read(self._ask_again(*_KNOWN[field](variables)))
+            if error or not known:
+                return None, error
+        fresh, error = read(self._ask_again(query, variables))
+        if fresh or record:
+            return fresh or record, None
+        return None, error or self._no_answer(f"the {field}")
+
+    @staticmethod
+    def _no_answer(what: str) -> Dict[str, Any]:
+        return {
+            "status": "error",
+            "error": _NO_ANSWER.format(what=what),
+            "retriable": True,
+        }
+
     def _execute_graphql(
         self, query: str, variables: Optional[Dict] = None
     ) -> Dict[str, Any]:
@@ -110,6 +174,14 @@ class PharosTool(BaseTool):
                 "error": f"Pharos API timeout after {self.timeout}s",
             }
         except requests.exceptions.RequestException as e:
+            if getattr(e.response, "status_code", None) == 504:
+                return {
+                    "status": "error",
+                    "error": "Pharos needed more than a minute for this and its "
+                    "gateway gave up (HTTP 504). It often finishes later and keeps "
+                    "the answer: ask the same again in one or two minutes.",
+                    "retriable": True,
+                }
             return {"status": "error", "error": f"Pharos API request failed: {str(e)}"}
         except Exception as e:
             return {"status": "error", "error": f"Unexpected error: {str(e)}"}
@@ -211,19 +283,17 @@ class PharosTool(BaseTool):
             }}
         }}
         """
-        result = self._execute_graphql(
-            query, {"value": value, "top": top, "skip": skip, "facets": facets}
-        )
-        if result["status"] != "success":
-            return result
-        found = result["data"].get("targets") or {}
-        targets, count = found.get("targets"), found.get("count")
-        if not isinstance(targets, list) or count is None:
-            return {
-                "status": "error",
-                "error": _NO_ANSWER.format(what="the targets"),
-                "retriable": True,
-            }
+        variables = {"value": value, "top": top, "skip": skip, "facets": facets}
+        for ask in (self._execute_graphql, self._ask_again):
+            result = ask(query, variables)
+            if result["status"] != "success":
+                return result
+            found = (result["data"] or {}).get("targets") or {}
+            targets, count = found.get("targets"), found.get("count")
+            if isinstance(targets, list) and count is not None:
+                break
+        else:
+            return self._no_answer("the targets")
         result["data"] = {"count": count, "targets": targets}
         self._add_offset_metadata(result, len(targets), count, skip, top)
         if result["metadata"]["has_more"]:
@@ -267,35 +337,34 @@ class PharosTool(BaseTool):
             }
         }
         """
-        result = self._execute_graphql(query, {"q": q, "top": _TARGET_DETAIL_TOP})
-
-        if result["status"] == "success":
-            target = result["data"].get("target")
-            if not target:
-                return {
-                    "status": "success",
-                    "data": None,
-                    "message": f"No target found for {label}",
-                }
-            # diseaseCounts/ligandCounts are whole-target totals; the diseases and
-            # ligands lists are only the top _TARGET_DETAIL_TOP entries, so say so
-            # rather than letting a caller read the sample as the full set.
-            target["disease_count"] = len(target.get("diseaseCounts") or [])
-            missing = [
-                name
-                for name in ("diseaseCounts", "diseases", "ligandCounts", "ligands")
-                if target.get(name) is None
-            ]
-            if missing:
-                target["missing_sections"] = _NO_ANSWER.format(what=", ".join(missing))
-            target["ligands_note"] = (
-                f"'diseases' and 'ligands' list at most {_TARGET_DETAIL_TOP} "
-                "entries; 'diseaseCounts'/'ligandCounts' give the full totals. "
-                "Use Pharos_get_target_ligands for ligand bioactivity values."
-            )
-            result["data"] = target
-
-        return result
+        sections = ("diseaseCounts", "diseases", "ligandCounts", "ligands")
+        target, error = self._ask_about(
+            "target", query, {"q": q, "top": _TARGET_DETAIL_TOP}, sections
+        )
+        if error:
+            return error
+        if not target:
+            return {
+                "status": "success",
+                "data": None,
+                "message": f"No target found for {label}",
+            }
+        # diseaseCounts/ligandCounts are whole-target totals; the diseases and
+        # ligands lists are only the top _TARGET_DETAIL_TOP entries, so say so
+        # rather than letting a caller read the sample as the full set.
+        disease_counts = target.get("diseaseCounts")
+        target["disease_count"] = (
+            None if disease_counts is None else len(disease_counts)
+        )
+        missing = [name for name in sections if target.get(name) is None]
+        if missing:
+            target["missing_sections"] = _NO_ANSWER.format(what=", ".join(missing))
+        target["ligands_note"] = (
+            f"'diseases' and 'ligands' list at most {_TARGET_DETAIL_TOP} "
+            "entries; 'diseaseCounts'/'ligandCounts' give the full totals. "
+            "Use Pharos_get_target_ligands for ligand bioactivity values."
+        )
+        return {"status": "success", "data": target}
 
     def _search_targets(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """
@@ -333,9 +402,10 @@ class PharosTool(BaseTool):
         }
         """
 
-        result = self._execute_graphql(query)
-
-        if result["status"] == "success":
+        for ask in (self._execute_graphql, self._ask_again):
+            result = ask(query)
+            if result["status"] != "success":
+                return result
             counts = dict.fromkeys(TDL_LEVELS, 0)
             facets = (result["data"].get("targets") or {}).get("facets") or []
             for facet in facets:
@@ -344,13 +414,12 @@ class PharosTool(BaseTool):
                         if v.get("name") in counts:
                             counts[v["name"]] = v.get("value", 0)
                     break
-            if not any(counts.values()):
-                return {
-                    "status": "error",
-                    "error": _NO_ANSWER.format(what="the level counts"),
-                    "retriable": True,
-                }
+            if any(counts.values()):
+                break
+        else:
+            return self._no_answer("the level counts")
 
+        if result["status"] == "success":
             result["data"] = {
                 "tdl_levels": ["Tclin", "Tchem", "Tbio", "Tdark"],
                 "description": {
@@ -393,22 +462,28 @@ class PharosTool(BaseTool):
 
     def _disease_names(self, disease: str) -> List[Dict[str, Any]]:
         """Pharos' own disease names for a term it did not match whole."""
-        term = max(disease.replace("'s", "").split(), key=len, default="")
-        # "alzheimers" -> "alzheimer": the search matches on parts of the name.
-        term = term[:-1] if term.lower().endswith("s") and len(term) > 5 else term
-        found = self._execute_graphql(
-            """
-            query DiseaseNames($term: String!) {
-                diseases(filter: {term: $term}) {
-                    diseases(top: 10) { name mondoID associationCount }
+        words = disease.replace("\u2019", "'").replace("'s", "").split()
+        telling = [w for w in words if w.lower() not in _GENERIC_DISEASE_WORDS]
+        for term in sorted(telling or words, key=len, reverse=True)[:3]:
+            # "alzheimers" -> "alzheimer": the search matches on parts of the name.
+            if term.lower().endswith("s") and len(term) > 5:
+                term = term[:-1]
+            found = self._execute_graphql(
+                """
+                query DiseaseNames($term: String!) {
+                    diseases(filter: {term: $term}) {
+                        diseases(top: 10) { name mondoID associationCount }
+                    }
                 }
-            }
-            """,
-            {"term": term},
-        )
-        if found["status"] != "success":
-            return []
-        return (found["data"].get("diseases") or {}).get("diseases") or []
+                """,
+                {"term": term},
+            )
+            if found["status"] != "success":
+                return []
+            names = ((found["data"] or {}).get("diseases") or {}).get("diseases")
+            if names:
+                return names
+        return []
 
     def _resolve_target_q(self, arguments: Dict[str, Any]):
         """Build the ITarget input filter ({sym} or {uniprot}) from arguments.
@@ -463,39 +538,34 @@ class PharosTool(BaseTool):
             }
         }
         """
-        result = self._execute_graphql(query, {"q": q, "top": top, "skip": skip})
-
-        if result["status"] == "success":
-            target = result["data"].get("target")
-            if not target:
-                return {
-                    "status": "success",
-                    "data": None,
-                    "message": f"No target found for {label}",
-                }
-            if target.get("ligands") is None or target.get("ligandCounts") is None:
-                return {
-                    "status": "error",
-                    "error": _NO_ANSWER.format(what="the ligands"),
-                    "retriable": True,
-                }
-            result["data"] = target
-            ligand_total = next(
-                (
-                    item.get("value")
-                    for item in target.get("ligandCounts", [])
-                    if isinstance(item, dict) and item.get("name") == "ligand"
-                ),
-                None,
-            )
-            self._add_offset_metadata(
-                result,
-                len(target.get("ligands") or []),
-                ligand_total,
-                skip,
-                top,
-            )
-
+        target, error = self._ask_about(
+            "target",
+            query,
+            {"q": q, "top": top, "skip": skip},
+            ("ligands", "ligandCounts"),
+        )
+        if error:
+            return error
+        if not target:
+            return {
+                "status": "success",
+                "data": None,
+                "message": f"No target found for {label}",
+            }
+        if target.get("ligands") is None or target.get("ligandCounts") is None:
+            return self._no_answer("the ligands")
+        ligand_total = next(
+            (
+                item.get("value")
+                for item in target["ligandCounts"]
+                if isinstance(item, dict) and item.get("name") == "ligand"
+            ),
+            None,
+        )
+        result = {"status": "success", "data": target}
+        self._add_offset_metadata(
+            result, len(target["ligands"]), ligand_total, skip, top
+        )
         return result
 
     def _get_ligand_targets(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
@@ -535,19 +605,20 @@ class PharosTool(BaseTool):
             }
         }
         """
-        result = self._execute_graphql(query, {"ligid": ligid})
-
-        if result["status"] == "success":
-            ligand = result["data"].get("ligand")
-            if not ligand:
-                return {
-                    "status": "success",
-                    "data": None,
-                    "message": f"No ligand found for '{ligid}'",
-                }
-            result["data"] = ligand
-
-        return result
+        ligand, error = self._ask_about(
+            "ligand", query, {"ligid": ligid}, ("activities",)
+        )
+        if error:
+            return error
+        if not ligand:
+            return {
+                "status": "success",
+                "data": None,
+                "message": f"No ligand found for '{ligid}'",
+            }
+        if ligand.get("activities") is None:
+            return self._no_answer("the activities")
+        return {"status": "success", "data": ligand}
 
     def _get_target_expression(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """
@@ -568,27 +639,19 @@ class PharosTool(BaseTool):
             }
         }
         """
-        result = self._execute_graphql(query, {"q": q})
-
-        if result["status"] == "success":
-            target = result["data"].get("target")
-            if not target:
-                return {
-                    "status": "success",
-                    "data": None,
-                    "message": f"No target found for {label}",
-                }
-            gtex = target.get("gtex")
-            if gtex is None:
-                return {
-                    "status": "error",
-                    "error": _NO_ANSWER.format(what="the expression table"),
-                    "retriable": True,
-                }
-            result["data"] = {
-                "sym": target.get("sym"),
-                "count": len(gtex),
-                "gtex": gtex,
+        target, error = self._ask_about("target", query, {"q": q}, ("gtex",))
+        if error:
+            return error
+        if not target:
+            return {
+                "status": "success",
+                "data": None,
+                "message": f"No target found for {label}",
             }
-
-        return result
+        gtex = target.get("gtex")
+        if gtex is None:
+            return self._no_answer("the expression table")
+        return {
+            "status": "success",
+            "data": {"sym": target.get("sym"), "count": len(gtex), "gtex": gtex},
+        }
