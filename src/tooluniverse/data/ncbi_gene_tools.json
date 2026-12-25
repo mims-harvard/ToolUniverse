@@ -35,7 +35,7 @@
       },
       "pagination": "ncbi_esearch"
     },
-    "type": "BaseRESTTool",
+    "type": "NCBIGeneRESTTool",
     "test_examples": [
       {
         "term": "TP53[Symbol] AND Homo sapiens[Organism]"
@@ -161,7 +161,7 @@
         "retmode": "json"
       }
     },
-    "type": "BaseRESTTool",
+    "type": "NCBIGeneRESTTool",
     "test_examples": [
       {
         "id": "7157"
@@ -329,7 +329,7 @@
         "retmode": "json"
       }
     },
-    "type": "BaseRESTTool",
+    "type": "NCBIGeneRESTTool",
     "test_examples": [
       {
         "id": "119395750"

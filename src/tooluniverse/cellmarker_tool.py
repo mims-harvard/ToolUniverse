@@ -11,8 +11,10 @@ of tissue types for human and mouse.
 The CellMarker web site is a JavaScript single-page app with no public search
 API; the only machine-readable interface is the bulk marker download. This tool
 therefore downloads the full marker set once (CellMarker 3.0's
-`all_cell_marker.zip`, a zipped tab-separated table), caches it on disk, and
-answers all queries locally from the cached table.
+`all_cell_marker.zip`, a zipped tab-separated table), turns it into an SQLite
+file on disk once, and answers all queries from that file. The table has about
+2.5 million rows: held in memory it took half a minute and 1.8 GB in every
+process that asked one question.
 
 Website: http://bio-bigdata.hrbmu.edu.cn/CellMarker/
 No authentication required.
@@ -20,12 +22,22 @@ No authentication required.
 Reference: Hu et al., Nucleic Acids Research, 2023 (PMID: 36300619)
 """
 
+import csv
+import io
 import os
 import re
+import sqlite3
+import stat
 import tempfile
 import threading
+import time
+import uuid
 import zipfile
-from typing import Dict, Any, List, Optional
+from contextlib import closing, suppress
+from itertools import chain
+from operator import itemgetter
+from pathlib import Path
+from typing import Any, Callable, Dict, Iterable, Iterator, List, Optional
 
 import requests
 from requests.adapters import HTTPAdapter
@@ -33,6 +45,7 @@ from urllib3.util.retry import Retry
 
 from .base_tool import BaseTool
 from .tool_registry import register_tool
+from .utils import get_user_cache_dir
 
 
 # CellMarker 3.0 publishes the full marker set as a zipped tab-separated table
@@ -42,14 +55,45 @@ _DOWNLOAD_URLS = [
     "http://bio-bigdata.hrbmu.edu.cn/CellMarker/file/all_cell_marker.zip",
 ]
 _ZIP_MEMBER = "all_cell_marker.txt"
-_CACHE_PATH = os.path.join(tempfile.gettempdir(), "tooluniverse_cellmarker_all.zip")
 _BROWSER_UA = (
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
     "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 )
 
-_DF = None  # cached pandas DataFrame (loaded once per process)
+# The number changes when the layout of the file does.
+_INDEX_NAME = "markers_v1.sqlite"
+# After this long the file is made anew, so that it follows the site's updates.
+_INDEX_MAX_AGE = 90 * 24 * 3600
+# A part file older than this belongs to a process that was killed.
+_PART_MAX_AGE = 6 * 3600
 _LOAD_LOCK = threading.Lock()
+
+
+def _data_folder() -> str:
+    """The folder of the marker file: the user's cache folder, if usable.
+
+    Where that cannot be written (a read-only home folder), a folder of this
+    user in the temporary folder. Anybody can create names there, so one that
+    another user made or can write to is refused.
+    """
+    folder = os.path.join(get_user_cache_dir(), "cellmarker")
+    with suppress(OSError):
+        os.makedirs(folder, exist_ok=True)
+    if os.access(folder, os.W_OK) or os.path.exists(os.path.join(folder, _INDEX_NAME)):
+        return folder
+    uid = os.getuid() if hasattr(os, "getuid") else None
+    folder = os.path.join(tempfile.gettempdir(), f"tooluniverse-cellmarker-{uid}")
+    with suppress(FileExistsError):
+        os.mkdir(folder, 0o700)
+    found = os.lstat(folder)
+    if not stat.S_ISDIR(found.st_mode) or (
+        uid is not None and (found.st_uid != uid or found.st_mode & 0o022)
+    ):
+        raise RuntimeError(
+            f"{folder} belongs to another user; set TOOLUNIVERSE_TMPDIR to a "
+            "folder you can write to"
+        )
+    return folder
 
 
 def _session() -> requests.Session:
@@ -68,8 +112,8 @@ def _session() -> requests.Session:
     return session
 
 
-def _download_marker_table(timeout: int) -> None:
-    """Download the bulk marker zip to the on-disk cache."""
+def _download_marker_table(path: str, timeout: int) -> None:
+    """Download the bulk marker zip to ``path``."""
     last_err: Optional[Exception] = None
     session = _session()
     for url in _DOWNLOAD_URLS:
@@ -81,15 +125,13 @@ def _download_marker_table(timeout: int) -> None:
                 stream=True,
             )
             resp.raise_for_status()
-            with open(_CACHE_PATH, "wb") as fh:
+            with open(path, "wb") as fh:
                 for chunk in resp.iter_content(chunk_size=1 << 20):
                     if chunk:
                         fh.write(chunk)
             # A challenge or error body would not be a valid zip; fail here
-            # rather than later at parse time, and drop the bad cache so the
-            # next call retries instead of reading a corrupt file.
-            if not zipfile.is_zipfile(_CACHE_PATH):
-                os.remove(_CACHE_PATH)
+            # with a message that says so.
+            if not zipfile.is_zipfile(path):
                 raise RuntimeError("downloaded file is not a valid zip archive")
             return
         except (requests.RequestException, OSError, RuntimeError) as err:
@@ -97,137 +139,255 @@ def _download_marker_table(timeout: int) -> None:
     raise RuntimeError(f"Could not download the CellMarker marker table: {last_err}")
 
 
-def _load_dataframe(timeout: int = 180):
-    """Load (and cache) the CellMarker marker table as a normalized DataFrame."""
-    global _DF
-    if _DF is not None:
-        return _DF
-    with _LOAD_LOCK:
-        if _DF is not None:
-            return _DF
-        import pandas as pd
+# What the source writes for "no value".
+_NO_VALUE = frozenset(
+    "|#N/A|#N/A N/A|#NA|-1.#IND|-1.#QNAN|-NaN|-nan|1.#IND|1.#QNAN|<NA>|N/A|NA|NULL"
+    "|NaN|None|n/a|nan|null".split("|")
+)
+# 2.0's cell_type was "Normal cell" / "Cancer cell"; 3.0 splits this out into
+# disease_category (Normal / Cancer / Disease). Rebuild the 2.0 values so the
+# cancer filters keep working, giving non-cancer disease its own label rather
+# than mislabelling it normal.
+_CELL_TYPE = {
+    "Normal": "Normal cell",
+    "Cancer": "Cancer cell",
+    "Disease": "Disease cell",
+}
+# Records repeat a few thousand cells, genes and studies, so each is stored once
+# and a record is three numbers. The columns carry the 3.0 table's provenance
+# (pmid/title/journal/year), ontology ids (cellontology_id/uberon_id), marker
+# gene identifiers and assay besides the 2.0 ones. seen_at is the first record
+# of a cell, which keeps the order of the source table.
+_CELL = (
+    "species",
+    "tissue_class",
+    "tissue_type",
+    "cell_type",
+    "cell_name",
+    "cancer_type",
+    "cell_ontology_id",
+    "uberon_id",
+)
+_GENE = (
+    "cell_marker",
+    "symbol",
+    "gene_id",
+    "gene_name",
+    "gene_type",
+    "uniprot_id",
+    "marker_key",
+)
+_STUDY = ("source", "technology", "pmid", "title", "journal", "year")
+_RECORD_FIELDS = (
+    "species, tissue_class, tissue_type, cell_type, cell_name, cell_marker, source, "
+    "cell_ontology_id, uberon_id, gene_id, gene_name, gene_type, uniprot_id, "
+    "technology, pmid, title, journal, year"
+)
 
-        if not os.path.exists(_CACHE_PATH) or os.path.getsize(_CACHE_PATH) == 0:
-            _download_marker_table(timeout)
 
-        # CellMarker 3.0 renamed/added columns vs the 2.0 xlsx this tool first
-        # read. Map the 3.0 names onto the internal names the handlers use so
-        # behaviour is unchanged: the gene symbol column was lowercased
-        # (symbol -> Symbol), and the specific disease moves into cancer_type.
-        rename = {
-            "species": "species",
-            "tissue_class": "tissue_class",
-            "tissue_type": "tissue_type",
-            "cell_name": "cell_name",
-            "marker": "marker",
-            "symbol": "Symbol",
-            "marker_source": "marker_source",
-            "disease": "cancer_type",
-        }
-        # Provenance, ontology cross-references and marker-gene identifiers that
-        # CellMarker 3.0 curates per record. The 2.0-era handler loaded none of
-        # them, so a caller could not cite the publication behind a marker-cell
-        # assignment (pmid/title/journal/year), cross-reference the cell type or
-        # tissue to an ontology (cellontology_id/uberon_id), or resolve the
-        # marker gene to NCBI/UniProt (gene_id/uniprot_id/gene_name/gene_type),
-        # nor tell which assay reported it (technology_seq). Read them through.
-        passthrough = [
-            "cellontology_id",
-            "uberon_id",
-            "gene_id",
-            "gene_type",
-            "gene_name",
-            "uniprot_id",
-            "technology_seq",
-            "pmid",
-            "title",
-            "journal",
-            "year",
-        ]
-        usecols = list(rename) + ["disease_category"] + passthrough
-        with zipfile.ZipFile(_CACHE_PATH) as zf:
-            with zf.open(_ZIP_MEMBER) as member:
-                df = pd.read_csv(
-                    member,
-                    sep="\t",
-                    usecols=usecols,
-                    dtype=str,
-                    low_memory=False,
-                )
-        df = df.rename(columns=rename)
+def _rows(lines: Iterator[str]) -> Iterator[List[str]]:
+    """The rows of a tab-separated table.
 
-        # 2.0's cell_type was "Normal cell" / "Cancer cell"; 3.0 splits this out
-        # into disease_category (Normal / Cancer / Disease). Rebuild the 2.0
-        # values so the cancer filters keep working, giving non-cancer disease
-        # its own label rather than mislabelling it normal.
-        status_label = {
-            "Normal": "Normal cell",
-            "Cancer": "Cancer cell",
-            "Disease": "Disease cell",
-        }
-        df["cell_type"] = df["disease_category"].map(status_label).fillna("")
-        df = df.drop(columns=["disease_category"])
+    Of 2.5 million lines 232 hold a quote. Splitting the others takes a third
+    of the time of the csv module.
+    """
+    for line in lines:
+        if '"' in line:  # may continue on the next line
+            yield next(csv.reader(chain([line], lines), delimiter="\t"))
+        elif line := line.rstrip("\r\n"):
+            yield line.split("\t")
 
-        # Marker gene symbol: prefer the curated Symbol, fall back to marker.
-        df["cell_marker"] = (
-            df["Symbol"].fillna(df["marker"]).fillna("").astype(str).str.strip()
-        )
-        df["source"] = df["marker_source"].fillna("").astype(str).str.strip()
-        for col in (
+
+def _build_index(lines: Iterable[str], path: str) -> None:
+    """Write CellMarker's tab-separated table to an SQLite file."""
+    reader = _rows(iter(lines))
+    header = next(reader)
+    seen_at: List[int] = []  # for each cell
+
+    def text(value: str) -> str:
+        return "" if value in _NO_VALUE else value.strip()
+
+    def number(value: str) -> str:
+        """A whole number, which the source writes as "40670619.0"."""
+        return re.sub(r"\.0$", "", text(value))
+
+    def numbering(columns: List[str], clean: Callable[..., tuple]):
+        """A numbered list of the different values of some columns.
+
+        The columns are cleaned only when their text is new: there are 2.5
+        million rows and far fewer cells, genes and studies.
+        """
+        pick = itemgetter(*(header.index(column) for column in columns))
+        by_text: Dict[tuple, int] = {}
+        numbered: Dict[tuple, int] = {}
+
+        last_raw, last = None, 0
+
+        def number_of(row: List[str]) -> int:
+            nonlocal last_raw, last
+            raw = pick(row)
+            if raw != last_raw:  # mostly equal, and cheaper than the lookup
+                last = by_text.get(raw)
+                if last is None:
+                    last = numbered.setdefault(clean(*raw), len(numbered))
+                    by_text[raw] = last
+                last_raw = raw
+            return last
+
+        return numbered, number_of
+
+    cells, cell_of = numbering(
+        [
+            "disease_category",
             "species",
             "tissue_class",
             "tissue_type",
-            "cell_type",
             "cell_name",
-            "cancer_type",
-        ):
-            df[col] = df[col].fillna("").astype(str).str.strip()
-        # Normalize the passthrough columns to clean strings. gene_id/pmid/year
-        # are integer-valued but the source stores them float-formatted
-        # ("353156.0", "40670619.0", "2025.0"), so drop the spurious ".0".
-        for col in ("gene_id", "pmid", "year"):
-            df[col] = (
-                df[col]
-                .fillna("")
-                .astype(str)
-                .str.strip()
-                .str.replace(r"\.0$", "", regex=True)
-            )
-        for col in (
+            "disease",
             "cellontology_id",
             "uberon_id",
-            "gene_type",
-            "gene_name",
-            "uniprot_id",
-            "technology_seq",
-            "title",
-            "journal",
-        ):
-            df[col] = df[col].fillna("").astype(str).str.strip()
-        # "supports" = number of curated records for the same marker/cell/tissue,
-        # i.e. how many studies back the marker–cell assignment.
-        df["supports"] = df.groupby(
-            ["species", "tissue_type", "cell_name", "cell_marker"]
-        )["cell_marker"].transform("size")
-        # The 3.0 marker set is ~2.5M rows; categorising the low-cardinality
-        # columns holds the cached frame near 0.5 GB instead of ~1.4 GB.
-        for col in (
-            "species",
-            "tissue_class",
-            "tissue_type",
-            "cell_type",
-            "cancer_type",
-            "source",
-            "gene_type",
-            "technology_seq",
-            "year",
-            "journal",
-            "cellontology_id",
-            "uberon_id",
-        ):
-            df[col] = df[col].astype("category")
-        _DF = df
-        return _DF
+        ],
+        lambda category, species, tissue_class, tissue_type, *rest: (
+            text(species),
+            text(tissue_class),
+            text(tissue_type),
+            _CELL_TYPE.get(category, ""),
+            *map(text, rest),
+        ),
+    )
+    genes, gene_of = numbering(
+        ["marker", "symbol", "gene_id", "gene_name", "gene_type", "uniprot_id"],
+        lambda marker, symbol, gene_id, *rest: (
+            # Marker gene symbol: prefer the curated one, else the marker.
+            text(marker if symbol in _NO_VALUE else symbol),
+            text(symbol),
+            number(gene_id),
+            *map(text, rest),
+        ),
+    )
+    studies, study_of = numbering(
+        ["marker_source", "technology_seq", "pmid", "title", "journal", "year"],
+        lambda source, technology, pmid, title, journal, year: (
+            text(source),
+            text(technology),
+            number(pmid),
+            text(title),
+            text(journal),
+            number(year),
+        ),
+    )
+
+    def records():
+        for n, row in enumerate(reader):
+            cell = cell_of(row)
+            if cell == len(seen_at):
+                seen_at.append(n)
+            yield n, cell, gene_of(row), study_of(row)
+
+    with closing(sqlite3.connect(path)) as db:
+        db.executescript(
+            f"""
+            PRAGMA journal_mode = OFF;
+            PRAGMA synchronous = OFF;
+            CREATE TABLE cell (id INTEGER PRIMARY KEY, {", ".join(_CELL)}, seen_at);
+            CREATE TABLE gene (id INTEGER PRIMARY KEY, {", ".join(_GENE)});
+            CREATE TABLE study (id INTEGER PRIMARY KEY, {", ".join(_STUDY)});
+            CREATE TABLE record (
+                id INTEGER PRIMARY KEY, cell INTEGER, gene INTEGER, study INTEGER
+            );
+            """
+        )
+        db.executemany("INSERT INTO record VALUES (?, ?, ?, ?)", records())
+        db.executemany(
+            f"INSERT INTO cell VALUES (?{', ?' * (len(_CELL) + 1)})",
+            ((i, *cell, seen_at[i]) for cell, i in cells.items()),
+        )
+        db.executemany(
+            f"INSERT INTO gene VALUES (?{', ?' * len(_GENE)})",
+            ((i, *gene, gene[0].lower()) for gene, i in genes.items()),
+        )
+        db.executemany(
+            f"INSERT INTO study VALUES (?{', ?' * len(_STUDY)})",
+            ((i, *study) for study, i in studies.items()),
+        )
+        db.executescript(
+            """
+            CREATE INDEX record_cell ON record (cell, gene);
+            CREATE INDEX record_gene ON record (gene, cell);
+            CREATE INDEX gene_key ON gene (marker_key);
+            CREATE INDEX gene_marker ON gene (cell_marker);
+            CREATE INDEX cell_place ON cell (cell_name, tissue_type, species);
+            """
+        )
+        db.commit()
+
+
+def _earlier_download() -> Optional[str]:
+    """This user's download by an earlier ToolUniverse version, if still there."""
+    path = os.path.join(tempfile.gettempdir(), "tooluniverse_cellmarker_all.zip")
+    try:
+        found = os.lstat(path)
+    except OSError:
+        return None
+    mine = not hasattr(os, "getuid") or found.st_uid == os.getuid()
+    usable = mine and stat.S_ISREG(found.st_mode) and zipfile.is_zipfile(path)
+    return path if usable else None
+
+
+def _make_index(folder: str, timeout: int, source: Optional[str] = None) -> None:
+    """Put the SQLite file made from a new download (or ``source``) in ``folder``.
+
+    Both are written under names of their own and the result is renamed, so
+    another process sees no file or a complete one. Two processes that start
+    together both do the work, and the later file replaces the equal earlier one.
+    """
+    for name in os.listdir(folder):
+        path = os.path.join(folder, name)
+        if name.endswith(".part"):
+            with suppress(OSError):  # another process may have removed it
+                if time.time() - os.path.getmtime(path) > _PART_MAX_AGE:
+                    os.remove(path)
+    parts = [os.path.join(folder, f"{uuid.uuid4().hex}.part") for _ in range(2)]
+    download, built = parts
+    try:
+        if source is None:
+            _download_marker_table(download, timeout)
+        with zipfile.ZipFile(source or download) as zf:
+            with zf.open(_ZIP_MEMBER) as member:
+                _build_index(
+                    io.TextIOWrapper(member, encoding="utf-8", newline=""), built
+                )
+        with open(built, "rb+") as fh:
+            os.fsync(fh.fileno())
+        os.replace(built, os.path.join(folder, _INDEX_NAME))
+    finally:
+        for path in parts:
+            if os.path.exists(path):
+                os.remove(path)
+
+
+def _open_index(timeout: int = 180) -> sqlite3.Connection:
+    """The marker records as an SQLite database, made on first use."""
+    with _LOAD_LOCK:
+        folder = _data_folder()
+        path = os.path.join(folder, _INDEX_NAME)
+        if not os.path.exists(path):
+            earlier = _earlier_download()
+            if earlier:
+                with suppress(Exception):  # unreadable: download it anew below
+                    _make_index(folder, timeout, earlier)
+            if not os.path.exists(path):
+                _make_index(folder, timeout)
+        elif time.time() - os.path.getmtime(path) > _INDEX_MAX_AGE:
+            try:
+                _make_index(folder, timeout=10)
+            except Exception:  # noqa: BLE001 - the file at hand still answers
+                with suppress(OSError):
+                    os.utime(path)  # do not try again on every question
+    db = sqlite3.connect(Path(path).as_uri() + "?mode=ro", uri=True)
+    db.execute("PRAGMA temp_store = MEMORY")
+    db.row_factory = sqlite3.Row
+    return db
 
 
 DEFAULT_RECORD_LIMIT = 200
@@ -253,50 +413,95 @@ def _page(arguments):
     return limit, max(offset, 0)
 
 
-def _records(
-    df, limit: int = DEFAULT_RECORD_LIMIT, offset: int = 0
-) -> List[Dict[str, Any]]:
-    """Convert a filtered DataFrame to the tool's record dict list."""
-    out = []
-    for _, row in df.iloc[offset : offset + limit].iterrows():
-        out.append(
-            {
-                "species": row["species"],
-                "tissue_class": row["tissue_class"],
-                "tissue_type": row["tissue_type"],
-                "cell_type": row["cell_type"],
-                "cell_name": row["cell_name"],
-                "cell_marker": row["cell_marker"],
-                "source": row["source"],
-                "supports": int(row["supports"]),
-                # Ontology cross-references, marker-gene identifiers, assay and
-                # the literature provenance CellMarker curates per record.
-                "cell_ontology_id": row["cellontology_id"],
-                "uberon_id": row["uberon_id"],
-                "gene_id": row["gene_id"],
-                "gene_name": row["gene_name"],
-                "gene_type": row["gene_type"],
-                "uniprot_id": row["uniprot_id"],
-                "technology": row["technology_seq"],
-                "pmid": row["pmid"],
-                "title": row["title"],
-                "journal": row["journal"],
-                "year": row["year"],
-            }
-        )
-    return out
-
-
-def _contains_phrase(series, query: str):
+def _phrase(query: str) -> Callable[[str], Any]:
     """Match a cell-type phrase without matching inside another word.
 
     Plain substring matching made ``T cell`` match ``Fat cell`` and
     ``Mast cell``.  Alphanumeric boundaries preserve intended qualified cell
     names such as ``CD8+ T cell`` while excluding those false positives.
     """
-    phrase = query.strip()
-    pattern = rf"(?<![A-Za-z0-9]){re.escape(phrase)}(?![A-Za-z0-9])"
-    return series.str.contains(pattern, case=False, regex=True)
+    phrase = re.escape(query.strip())
+    return re.compile(rf"(?<![A-Za-z0-9]){phrase}(?![A-Za-z0-9])", re.IGNORECASE).search
+
+
+def _cells(
+    db: sqlite3.Connection,
+    species: Optional[str] = None,
+    tissue_type: Optional[str] = None,
+) -> List[sqlite3.Row]:
+    """The cells of a species and tissue, in the order of the source table."""
+    cells = db.execute("SELECT * FROM cell ORDER BY seen_at").fetchall()
+    if species:
+        wanted = species.strip().lower()
+        cells = [c for c in cells if c["species"].lower() == wanted]
+    if tissue_type:
+        wanted = tissue_type.strip().lower()
+        cells = [
+            c
+            for c in cells
+            if wanted in c["tissue_type"].lower() or wanted in c["tissue_class"].lower()
+        ]
+    return cells
+
+
+class _Selection:
+    """The records of some cells, optionally of one marker gene."""
+
+    def __init__(self, db, cells, gene_symbol: Optional[str] = None):
+        self.db = db
+        db.execute("CREATE TEMP TABLE wanted (cell INTEGER PRIMARY KEY)")
+        db.executemany("INSERT INTO wanted VALUES (?)", ((c["id"],) for c in cells))
+        self.where, self.values = "cell IN (SELECT cell FROM wanted)", ()
+        if gene_symbol:
+            self.where += " AND gene IN (SELECT id FROM gene WHERE marker_key = ?)"
+            self.values = (gene_symbol.strip().lower(),)
+        self.total = db.execute(
+            f"SELECT count(*) FROM record WHERE {self.where}", self.values
+        ).fetchone()[0]
+
+    def symbols(self) -> List[str]:
+        """The curated gene symbols, each once."""
+        rows = self.db.execute(
+            "SELECT DISTINCT symbol FROM gene WHERE symbol != '' AND id IN "
+            f"(SELECT gene FROM record WHERE {self.where})",
+            self.values,
+        )
+        return sorted(row[0] for row in rows)
+
+    def records(
+        self, limit: int = DEFAULT_RECORD_LIMIT, offset: int = 0
+    ) -> List[Dict[str, Any]]:
+        """One page of records, in the order of the source table."""
+        ids = self.db.execute(
+            f"SELECT id FROM record WHERE {self.where} ORDER BY id LIMIT ? OFFSET ?",
+            (*self.values, limit, offset),
+        ).fetchall()
+        out = []
+        supports: Dict[tuple, int] = {}
+        for (record_id,) in ids:
+            row = dict(
+                self.db.execute(
+                    f"SELECT {_RECORD_FIELDS} FROM record "
+                    "JOIN cell ON cell.id = record.cell "
+                    "JOIN gene ON gene.id = record.gene "
+                    "JOIN study ON study.id = record.study WHERE record.id = ?",
+                    (record_id,),
+                ).fetchone()
+            )
+            # How many curated records back this marker for this cell and tissue.
+            key = tuple(
+                row[k] for k in ("cell_name", "tissue_type", "species", "cell_marker")
+            )
+            if key not in supports:
+                supports[key] = self.db.execute(
+                    "SELECT count(*) FROM record WHERE cell IN (SELECT id FROM cell "
+                    "WHERE cell_name = ? AND tissue_type = ? AND species = ?) "
+                    "AND gene IN (SELECT id FROM gene WHERE cell_marker = ?)",
+                    key,
+                ).fetchone()[0]
+            row["supports"] = supports[key]
+            out.append(row)
+        return out
 
 
 def _paging(total: int, returned: int, limit: int, offset: int) -> Dict[str, Any]:
@@ -310,22 +515,6 @@ def _paging(total: int, returned: int, limit: int, offset: int) -> Dict[str, Any
         "truncated": has_more,
         "next_offset": next_offset if has_more else None,
     }
-
-
-def _apply_species(df, species: Optional[str]):
-    if species:
-        return df[df["species"].str.lower() == species.strip().lower()]
-    return df
-
-
-def _apply_tissue(df, tissue_type: Optional[str]):
-    if tissue_type:
-        t = tissue_type.strip().lower()
-        return df[
-            df["tissue_type"].str.lower().str.contains(t, regex=False)
-            | df["tissue_class"].str.lower().str.contains(t, regex=False)
-        ]
-    return df
 
 
 @register_tool("CellMarkerTool")
@@ -394,12 +583,24 @@ class CellMarkerTool(BaseTool):
             arguments = {**arguments, "gene_symbol": gene_symbol}
 
         try:
-            df = _load_dataframe(self.timeout)
-            return handler(arguments, df)
+            try:
+                with closing(_open_index(self.timeout)) as db:
+                    return handler(arguments, db)
+            except sqlite3.DatabaseError as err:
+                # A damaged file would fail every question from now on. Other
+                # failures to read it (no permission, disk error) are reported.
+                if isinstance(err, sqlite3.OperationalError) and not str(
+                    err
+                ).startswith("no such "):
+                    raise
+                with _LOAD_LOCK, suppress(FileNotFoundError):
+                    os.remove(os.path.join(_data_folder(), _INDEX_NAME))
+                with closing(_open_index(self.timeout)) as db:
+                    return handler(arguments, db)
         except Exception as e:  # noqa: BLE001 - report any failure via the envelope
             return {"status": "error", "error": "CellMarker error: {}".format(str(e))}
 
-    def _search_by_gene(self, arguments, df) -> Dict[str, Any]:
+    def _search_by_gene(self, arguments, db) -> Dict[str, Any]:
         gene_symbol = arguments.get("gene_symbol")
         if isinstance(gene_symbol, str):
             gene_symbol = gene_symbol.strip()
@@ -415,10 +616,8 @@ class CellMarkerTool(BaseTool):
         tissue_type = arguments.get("tissue_type")
         limit, offset = _page(arguments)
 
-        sub = df[df["cell_marker"].str.lower() == gene_symbol.lower()]
-        sub = _apply_species(sub, species)
-        sub = _apply_tissue(sub, tissue_type)
-        records = _records(sub, limit, offset)
+        sub = _Selection(db, _cells(db, species, tissue_type), gene_symbol)
+        records = sub.records(limit, offset)
 
         return {
             "status": "success",
@@ -428,23 +627,25 @@ class CellMarkerTool(BaseTool):
                 # Echo every filter, so a caller can tell a filter was applied
                 # rather than silently dropped.
                 "tissue_type": tissue_type if tissue_type else "all",
-                "total_records": int(len(sub)),
+                "total_records": sub.total,
                 "returned_records": len(records),
                 "records": records,
-                **_paging(len(sub), len(records), limit, offset),
+                **_paging(sub.total, len(records), limit, offset),
             },
         }
 
-    def _search_by_cell_type(self, arguments, df) -> Dict[str, Any]:
+    def _search_by_cell_type(self, arguments, db) -> Dict[str, Any]:
         cell_name = arguments.get("cell_name")
         if not cell_name:
             return {"status": "error", "error": "Missing required parameter: cell_name"}
         species = arguments.get("species")
         tissue_type = arguments.get("tissue_type")
 
-        sub = df[_contains_phrase(df["cell_name"], cell_name)]
-        sub = _apply_species(sub, species)
-        sub = _apply_tissue(sub, tissue_type)
+        named = _phrase(cell_name)
+        sub = _Selection(
+            db,
+            [c for c in _cells(db, species, tissue_type) if named(c["cell_name"])],
+        )
 
         # Curated, HGNC-style gene symbols only. `cell_marker` (Symbol, falling
         # back to the raw literature-curated `marker` text) is used for exact
@@ -454,13 +655,11 @@ class CellMarkerTool(BaseTool):
         # 'AK057596'), antibody clone/CD-panel names (e.g. '33D1', 'HLA-DR'),
         # and case-variant duplicates for records where a curated `Symbol`
         # wasn't assigned.
-        marker_genes = sorted(
-            s for s in sub["Symbol"].dropna().astype(str).str.strip().unique() if s
-        )
+        marker_genes = sub.symbols()
         limit, offset = _page(arguments)
         marker_page = marker_genes[offset : offset + limit]
-        records = _records(sub, limit, offset)
-        records_more = offset + len(records) < len(sub)
+        records = sub.records(limit, offset)
+        records_more = offset + len(records) < sub.total
         markers_more = offset + len(marker_page) < len(marker_genes)
         has_more = records_more or markers_more
         next_offset = offset + max(len(records), len(marker_page))
@@ -468,7 +667,7 @@ class CellMarkerTool(BaseTool):
             "cell_name": cell_name,
             "species": species if species else "all",
             "tissue_type": tissue_type if tissue_type else "all",
-            "total_records": int(len(sub)),
+            "total_records": sub.total,
             "unique_markers": len(marker_genes),
             "marker_genes": marker_page,
             "records": records,
@@ -482,31 +681,30 @@ class CellMarkerTool(BaseTool):
             "truncated": has_more,
             "next_offset": next_offset if has_more else None,
         }
-        if len(sub) == 0:
+        if sub.total == 0:
             # Distinguish "no data for this cell type" from "likely a typo":
             # suggest close matches from the full cell-name vocabulary so a
             # misspelled query doesn't silently look identical to a cell type
             # that genuinely has zero curated markers.
             import difflib
 
-            all_names = sorted(set(df["cell_name"]) - {""})
+            all_names = sorted({c["cell_name"] for c in _cells(db)} - {""})
             data["suggested_cell_names"] = difflib.get_close_matches(
                 cell_name.strip(), all_names, n=5, cutoff=0.6
             )
         return {"status": "success", "data": data}
 
-    def _list_cell_types(self, arguments, df) -> Dict[str, Any]:
+    def _list_cell_types(self, arguments, db) -> Dict[str, Any]:
         tissue_type = arguments.get("tissue_type")
         species = arguments.get("species", "Human")
         cell_class = arguments.get("cell_class")
 
-        sub = _apply_species(df, species)
-        sub = _apply_tissue(sub, tissue_type)
+        cells = _cells(db, species, tissue_type)
         if cell_class and cell_class.strip().lower() == "cancer":
-            sub = sub[sub["cell_type"] == "Cancer cell"]
+            cells = [c for c in cells if c["cell_type"] == "Cancer cell"]
 
         seen = {}
-        for _, row in sub.iterrows():
+        for row in cells:
             name = row["cell_name"]
             if name and name not in seen:
                 seen[name] = {"cell_name": name, "tissue_class": row["tissue_class"]}
@@ -522,7 +720,7 @@ class CellMarkerTool(BaseTool):
             },
         }
 
-    def _search_cancer_markers(self, arguments, df) -> Dict[str, Any]:
+    def _search_cancer_markers(self, arguments, db) -> Dict[str, Any]:
         cancer_type = arguments.get("cancer_type")
         gene_symbol = arguments.get("gene_symbol")
         cell_type = arguments.get("cell_type")
@@ -533,21 +731,24 @@ class CellMarkerTool(BaseTool):
                 "error": "At least one parameter required: cancer_type, gene_symbol, or cell_type",
             }
 
-        sub = df[df["cell_type"] == "Cancer cell"]
-        if gene_symbol:
-            sub = sub[sub["cell_marker"].str.lower() == gene_symbol.strip().lower()]
+        cells = [c for c in _cells(db) if c["cell_type"] == "Cancer cell"]
         if cancer_type:
             # Match the specific cancer against the curated disease name
             # (e.g. "Colorectal" -> "Colorectal cancer"), falling back to the
             # tissue so a tissue-style term (e.g. "Lung") still narrows.
             ct = cancer_type.strip().lower()
-            sub = sub[
-                sub["cancer_type"].str.lower().str.contains(ct, regex=False)
-                | sub["tissue_type"].str.lower().str.contains(ct, regex=False)
-                | sub["tissue_class"].str.lower().str.contains(ct, regex=False)
+            cells = [
+                c
+                for c in cells
+                if any(
+                    ct in c[column].lower()
+                    for column in ("cancer_type", "tissue_type", "tissue_class")
+                )
             ]
         if cell_type:
-            sub = sub[_contains_phrase(sub["cell_name"], cell_type)]
+            named = _phrase(cell_type)
+            cells = [c for c in cells if named(c["cell_name"])]
+        sub = _Selection(db, cells, gene_symbol)
 
         query = {}
         if cancer_type:
@@ -558,14 +759,14 @@ class CellMarkerTool(BaseTool):
             query["cell_type"] = cell_type
 
         limit, offset = _page(arguments)
-        records = _records(sub, limit, offset)
+        records = sub.records(limit, offset)
         return {
             "status": "success",
             "data": {
                 "query": query,
-                "total_records": int(len(sub)),
+                "total_records": sub.total,
                 "returned_records": len(records),
                 "records": records,
-                **_paging(len(sub), len(records), limit, offset),
+                **_paging(sub.total, len(records), limit, offset),
             },
         }
