@@ -30,11 +30,11 @@ def ebi_search_with_facets(
     query : str
         Search query string
     facets : str
-        Optional filter for results using facet values in format 'FACET_NAME:value' (...
+        Filter by facet values, 'FACET_NAME:value' (e.g. 'TAXONOMY:9606' for human, '...
     facetcount : int
         Number of facet values to return per facet category (default: 10). Set to 0 t...
     size : int
-        Number of results to return (default: 10)
+        Entries per page (default 10, max 1000).
     format : str
         Response format. Only 'json' is produced by this endpoint.
     stream_callback : Callable, optional
