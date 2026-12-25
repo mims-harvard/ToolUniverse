@@ -1653,5 +1653,161 @@
         }
       ]
     }
+  },
+  {
+    "name": "PubChem_get_experimental_properties",
+    "description": "Get measured (experimental) physical and chemical properties of a compound from PubChem: melting point, boiling point, flash point, solubility, logP, dissociation constants (pKa), density, vapor pressure, stability, collision cross section and others. One row per published statement, with its unit and the source that stated it (HSDB, DrugBank, ILO, EPA and others), so differing measurements stay visible; a few sources state an estimate and say so in the value. Look up by PubChem CID or compound name; set property to get one kind only. For values computed from the structure (XLogP, TPSA, molecular weight) use PubChem_get_compound_properties_by_CID instead. Example: terfenadine (CID 5405) has melting point 147 °C and, depending on the source, logP 7.1 or 5.42.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "cid": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "PubChem Compound ID. Examples: 2244 (aspirin), 702 (ethanol), 5405 (terfenadine)."
+        },
+        "compound_name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Compound name (used if cid is not provided). Examples: 'aspirin', 'ethanol', 'caffeine'."
+        },
+        "property": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Return only properties whose name contains this text. Examples: 'melting point', 'boiling point', 'solubility', 'logp', 'pka', 'density'. Omit for all."
+        },
+        "limit": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "description": "Page size. Default 50. Continue with metadata.next_offset when metadata.has_more is true."
+        },
+        "offset": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "description": "Zero-based offset. Default 0."
+        }
+      },
+      "required": []
+    },
+    "fields": {
+      "endpoint": "experimental_properties"
+    },
+    "type": "PubChemToxTool",
+    "test_examples": [
+      {
+        "cid": 5405
+      },
+      {
+        "compound_name": "ethanol",
+        "property": "boiling point"
+      }
+    ],
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "cid": {
+              "type": "integer",
+              "description": "PubChem Compound ID"
+            },
+            "compound_name": {
+              "type": "string",
+              "description": "PubChem's title for the compound"
+            },
+            "experimental_properties": {
+              "type": "array",
+              "description": "One row per statement",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "property": {
+                    "type": "string",
+                    "description": "Which property, e.g. Melting Point"
+                  },
+                  "name": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "What kind of value within the property, e.g. Acidic pKa or Basic pKa under Dissociation Constants"
+                  },
+                  "value": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "The value as its source states it"
+                  },
+                  "unit": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Unit and conditions, where PubChem gives them apart from the value"
+                  },
+                  "source_name": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Who stated it, e.g. HSDB, DrugBank"
+                  },
+                  "source_url": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "external_table": {
+                    "type": "string",
+                    "description": "Name of a PubChem table that holds the data instead (value is null); not fetched"
+                  }
+                }
+              }
+            },
+            "statements_per_property": {
+              "type": "object",
+              "description": "Every property PubChem has for the compound and how many statements, also those left out by property",
+              "additionalProperties": {
+                "type": "integer"
+              }
+            }
+          },
+          "required": [
+            "cid",
+            "experimental_properties"
+          ],
+          "not": {
+            "required": [
+              "error"
+            ]
+          }
+        },
+        {
+          "type": "object",
+          "properties": {
+            "error": {
+              "type": "string",
+              "description": "What went wrong"
+            }
+          },
+          "required": [
+            "error"
+          ]
+        }
+      ]
+    }
   }
 ]
