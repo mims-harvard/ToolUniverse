@@ -131,7 +131,7 @@ def test_metabolomics_workbench_retries_a_closed_connection():
         _response(200, [{"Input m/z": "180.0634"}]),
     ]
     with patch.object(
-        metabolomics_workbench_tool._SESSION, "request", side_effect=answers
+        metabolomics_workbench_tool.requests, "get", side_effect=answers
     ) as request, patch("time.sleep"):
         tool = metabolomics_workbench_tool.MetabolomicsWorkbenchTool(
             {"name": "MetabolomicsWorkbench_search_by_exact_mass", "parameter": {}}
