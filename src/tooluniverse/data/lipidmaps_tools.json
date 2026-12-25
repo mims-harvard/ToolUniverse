@@ -194,14 +194,14 @@
   },
   {
     "name": "LipidMaps_search_by_name",
-    "description": "Search exact lipidomics abbreviations in LIPID MAPS. Sum compositions use abbrev (e.g. PC 34:1); an acyl-chain slash form such as PC 16:0/18:1 is normalized before the first request to abbrev_chains=PC 16:0_18:1, avoiding the upstream router's 404. Sphingolipid sums require the ;O2-style suffix. Returns the complete unpaginated match set with explicit field-scope metadata; class names are not abbreviation searches.",
+    "description": "Search LIPID MAPS by lipidomics abbreviation, or by lipid name when the text is no abbreviation (e.g. 'cholesterol' gives cholesterol and its derivatives). Sum compositions use abbrev (e.g. PC 34:1); an acyl-chain slash form such as PC 16:0/18:1 is normalized before the first request to abbrev_chains=PC 16:0_18:1, avoiding the upstream router's 404. Sphingolipid sums require the ;O2-style suffix. Returns the complete unpaginated match set with explicit field-scope metadata; a name search returns at most 100 lipids and reports the total.",
     "parameter": {
       "type": "object",
       "properties": {
         "input_value": {
           "type": "string",
           "minLength": 1,
-          "description": "Exact lipid abbreviation used in lipidomics (e.g., 'DHA', 'EPA', 'PC 34:1', 'PC 16:0/18:1', 'SM 34:1;O2'). Class names like 'ceramide' will not match — use exact abbreviations only. Sphingolipid sum-composition abbreviations must include the ';O2'-style hydroxyl-count suffix."
+          "description": "Lipid abbreviation used in lipidomics (e.g., 'DHA', 'EPA', 'PC 34:1', 'PC 16:0/18:1', 'SM 34:1;O2'). Any other text is searched inside lipid names ('cholesterol'). Sphingolipid sum-composition abbreviations must include the ';O2'-style hydroxyl-count suffix."
         },
         "output_item": {
           "type": "string",

@@ -11,7 +11,7 @@ No authentication required. Free for all use.
 """
 
 import requests
-from typing import Dict, Any
+from typing import Any, Dict, List
 from .base_tool import BaseTool
 from .tool_registry import register_tool
 
@@ -74,6 +74,22 @@ def _search_page_metadata(
         "next_page": page + 1 if has_more else None,
         "warning": warning,
     }
+
+
+def _section_values(section: Any, names: set, deep: bool) -> List[str]:
+    """Values of the attributes with these names, in document order."""
+    if isinstance(section, list):
+        return [v for part in section for v in _section_values(part, names, deep)]
+    if not isinstance(section, dict):
+        return []
+    found = [
+        str(attr["value"])
+        for attr in section.get("attributes") or []
+        if (attr.get("name") or "").lower() in names and attr.get("value")
+    ]
+    if deep:
+        found += _section_values(section.get("subsections") or [], names, deep)
+    return found
 
 
 @register_tool("BioImageArchiveTool")
@@ -156,7 +172,11 @@ class BioImageArchiveTool(BaseTool):
             "page": page,
         }
 
-        url = f"{BIOSTUDIES_BASE_URL}/search"
+        # /search covers all of BioStudies, most of it supplementary files of
+        # papers (S-EPMC...); the BioImage Archive is its BioImages collection.
+        all_biostudies = bool(arguments.get("all_biostudies"))
+        collection = "" if all_biostudies else "/BioImages"
+        url = f"{BIOSTUDIES_BASE_URL}{collection}/search"
         response = requests.get(url, params=params, timeout=self.timeout)
         response.raise_for_status()
 
@@ -182,7 +202,9 @@ class BioImageArchiveTool(BaseTool):
         )
         metadata.update(
             {
-                "source": "BioImage Archive (EBI BioStudies)",
+                "source": "all of EBI BioStudies"
+                if all_biostudies
+                else "BioImage Archive (EBI BioStudies)",
                 "query": query,
             }
         )
@@ -216,25 +238,17 @@ class BioImageArchiveTool(BaseTool):
         # Extract section info
         section = data.get("section", {})
         section_type = section.get("type")
-        section_attrs = section.get("attributes", [])
 
-        # Extract key metadata from section attributes
-        title = None
-        description = None
-        organism = None
-        imaging_method = None
+        # Organism and imaging method usually sit in subsections (Biosample,
+        # Image acquisition), and a study can have several of each.
+        def values(*names: str, deep: bool = True) -> str | None:
+            found = _section_values(section, set(names), deep)
+            return "; ".join(dict.fromkeys(found)) or None
 
-        for attr in section_attrs:
-            name = attr.get("name", "").lower()
-            value = attr.get("value", "")
-            if name == "title":
-                title = value
-            elif name in ("description", "abstract"):
-                description = value
-            elif name == "organism":
-                organism = value
-            elif name in ("imaging method", "imaging_method"):
-                imaging_method = value
+        title = values("title", deep=False)
+        description = values("description", "abstract", deep=False)
+        organism = values("organism")
+        imaging_method = values("imaging method", "imaging_method")
 
         return {
             "status": "success",

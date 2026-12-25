@@ -7,7 +7,7 @@
       "properties": {
         "organ": {
           "type": "string",
-          "description": "2-letter RUI organ code to filter by (e.g. 'LK' left kidney, 'HT' heart, 'SK' skin, 'BR' brain). Case-insensitive."
+          "description": "Organ name ('kidney', 'left kidney', 'heart') or 2-letter HuBMAP organ code ('LK' left kidney, 'HT' heart, 'LY' lymph node). A paired organ named without its side searches both sides. Case-insensitive."
         },
         "sample_category": {
           "type": "string",
@@ -325,7 +325,7 @@
         },
         "query": {
           "type": "string",
-          "description": "Free-text search across donor description and demographic values (e.g. 'female', 'White', 'diabetes')."
+          "description": "Free-text search across donor description and demographic values (e.g. 'female', 'White', 'diabetes'). With several words, a donor must match all of them."
         },
         "limit": {
           "type": "integer",

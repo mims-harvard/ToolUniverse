@@ -10,6 +10,9 @@ No authentication required.
 Reference: Wishart et al., Nucleic Acids Res. 2015
 """
 
+import html
+import re
+
 import requests
 import xmltodict
 from typing import Dict, Any
@@ -18,6 +21,26 @@ from .tool_registry import register_tool
 
 
 T3DB_BASE = "https://www.t3db.ca"
+
+
+def _toxins_in(page_html: str) -> list:
+    """Toxins of a search page, each name read from the row of its own id."""
+    toxins: Dict[str, Any] = {}
+    # Every row starts where a new id is linked, up to the next new id.
+    links = list(re.finditer(r'href="/toxins/(T3D\d+)"[^>]*>([^<]*)', page_html))
+    first = {}
+    for link in links:
+        first.setdefault(link[1], link)
+    starts = sorted(first.values(), key=lambda link: link.start())
+    for link, following in zip(starts, starts[1:] + [None]):
+        row = page_html[link.start() : following.start() if following else None]
+        cell = re.search(r'<td class="name"[^>]*>(.*?)</td>', row, re.S)
+        name = re.sub(r"<[^>]+>", "", cell[1]) if cell else None
+        if not (name or "").strip():
+            texts = [x[2].strip() for x in links if x[1] == link[1]]
+            name = next((t for t in texts if t and t != link[1]), None)
+        toxins[link[1]] = html.unescape(name).strip() if name else None
+    return [{"id": tid, "name": name} for tid, name in toxins.items()]
 
 
 @register_tool("T3DBTool")
@@ -80,14 +103,13 @@ class T3DBTool(BaseTool):
         compound = data.get("compound", {})
 
         # Extract targets — T3DB stores targets as text with embedded UniProt IDs
-        import re
-
         targets = []
         target_text = compound.get("target", "")
         if isinstance(target_text, str) and target_text.strip():
             # Parse "Protein Name (UniProt_ID)" patterns
             entries = re.findall(
-                r"([^()\n]+?)\s*\(([A-Z][A-Z0-9]{4}[0-9])\)", target_text
+                r"([^()\n]+?)\s*\(((?:[A-Z][A-Z0-9]{4}|A0A[A-Z0-9]{6})[0-9])\)",
+                target_text,
             )
             for name, uniprot in entries:
                 targets.append({"name": name.strip(), "uniprot_id": uniprot})
@@ -104,16 +126,14 @@ class T3DBTool(BaseTool):
             "data": {
                 "id": toxin_id,
                 "name": compound.get("common-name"),
-                "description": (compound.get("description") or "")[:500],
+                "description": compound.get("description") or "",
                 "cas": compound.get("cas"),
                 "pubchem_id": compound.get("pubchem-id"),
                 "formula": compound.get("chemical-formula"),
                 "weight": compound.get("weight"),
                 "route_of_exposure": compound.get("route-of-exposure"),
-                "mechanism_of_toxicity": (compound.get("mechanism-of-toxicity") or "")[
-                    :500
-                ],
-                "health_effects": (compound.get("health-effects") or "")[:500],
+                "mechanism_of_toxicity": compound.get("mechanism-of-toxicity") or "",
+                "health_effects": compound.get("health-effects") or "",
                 "targets": targets,
             },
             "metadata": {"source": "T3DB", "toxin_id": toxin_id},
@@ -123,11 +143,14 @@ class T3DBTool(BaseTool):
         query = arguments.get("query") or arguments.get("name", "")
         if not query:
             return {"status": "error", "error": "query is required"}
+        page = arguments.get("page") or 1
+        if isinstance(page, bool) or not isinstance(page, int) or page < 1:
+            return {"status": "error", "error": "page must be a positive integer"}
 
         # T3DB doesn't have a search API — use the unison search page
         resp = self.session.get(
             f"{T3DB_BASE}/unearth/q",
-            params={"query": query, "searcher": "toxins", "button": ""},
+            params={"query": query, "searcher": "toxins", "button": "", "page": page},
             timeout=self.timeout,
         )
 
@@ -138,26 +161,8 @@ class T3DBTool(BaseTool):
                 "Try searching by T3DB ID directly (e.g., T3D0001).",
             }
 
-        # Parse HTML to extract toxin IDs and names
-        import re
-
-        ids = re.findall(r'href="/toxins/(T3D\d+)"', resp.text)
-        names = re.findall(r'<td class="name"[^>]*>([^<]+)</td>', resp.text)
-
-        results = []
-        for i, tid in enumerate(ids[:10]):
-            results.append(
-                {
-                    "id": tid,
-                    "name": names[i] if i < len(names) else None,
-                }
-            )
-
-        if not results:
-            # Fallback: try extracting from result links
-            links = re.findall(r'href="/toxins/(T3D\d+)"[^>]*>([^<]+)<', resp.text)
-            for tid, name in links[:10]:
-                results.append({"id": tid, "name": name.strip()})
+        results = _toxins_in(resp.text)
+        next_page = re.search(rf'href="[^"]*[?&;]page={page + 1}\b', resp.text)
 
         return {
             "status": "success",
@@ -165,6 +170,8 @@ class T3DBTool(BaseTool):
             "metadata": {
                 "query": query,
                 "returned": len(results),
+                "page": page,
+                "next_page": page + 1 if next_page else None,
                 "source": "T3DB",
                 "note": "Use T3DB_get_toxin with the ID for detailed info",
             },
