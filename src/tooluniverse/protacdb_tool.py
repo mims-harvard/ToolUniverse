@@ -47,6 +47,7 @@ _PROPERTY_FILTERS = [
 _UNITS = {
     "dc50": "nM (half-maximal degradation concentration)",
     "dmax": "percent (maximum degradation)",
+    "percent_degradation": "percent (measured as percent_degradation_assay says)",
     "ic50": "nM",
     "ec50": "nM",
     "gi50": "nM",
@@ -58,9 +59,9 @@ _UNITS = {
     "ic50_pe": "nM (PROTAC to E3 ligase binding affinity)",
     "ec50_pe": "nM (PROTAC to E3 ligase binding affinity)",
     "kd_pe": "nM (PROTAC to E3 ligase binding affinity)",
-    "ic50_ce": "nM (ternary complex to E3 ligase binding affinity)",
-    "ec50_ce": "nM (ternary complex to E3 ligase binding affinity)",
-    "kd_ce": "nM (ternary complex to E3 ligase binding affinity)",
+    "ic50_ce": "nM (affinity of one protein for the complex of PROTAC and the other)",
+    "ec50_ce": "nM (affinity of one protein for the complex of PROTAC and the other)",
+    "kd_ce": "nM (affinity of one protein for the complex of PROTAC and the other)",
     "molwt": "g/mol",
     "exactmolwt": "g/mol",
     "tpsa": "angstrom^2",
@@ -242,9 +243,16 @@ class ProtacDBTool(BaseTool):
 
         if resp.status_code == 200:
             try:
+                record = resp.json()
+                # An id the database does not have is answered 200 {"content": "no"}.
+                if record == {"content": "no"}:
+                    return {
+                        "status": "error",
+                        "error": f"PROTAC compound ID {protac_id} not found",
+                    }
                 return {
                     "status": "success",
-                    "data": resp.json(),
+                    "data": record,
                     "units": _UNITS,
                 }
             except Exception:

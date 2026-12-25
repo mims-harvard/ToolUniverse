@@ -63,6 +63,15 @@ def test_one_protac_record_labels_its_affinities(monkeypatch):
     assert result["units"]["ic50_pt"].startswith("nM")
 
 
+def test_an_unknown_protac_id_is_an_error(monkeypatch):
+    """PROTAC-DB answers an id it does not have with 200 {"content": "no"}."""
+    result = _tool(monkeypatch, {"content": "no"}).run(
+        {"operation": "get_protac", "protac_id": "99999999"}
+    )
+    assert result["status"] == "error"
+    assert "99999999" in result["error"]
+
+
 def test_protparam_says_which_residues_each_charge_count_covers():
     """ProtParam says which residues each charge count covers."""
     tool = protparam_tool.ProtParamTool({})
@@ -73,6 +82,7 @@ def test_protparam_says_which_residues_each_charge_count_covers():
         data["charged_residue_definitions"]["positively_charged_residues"]
         == "Arg + Lys + His"
     )
-    assert "ExPASy" in (
-        data["charged_residue_definitions"]["positively_charged_residues_arg_lys"]
+    assert (
+        "ExPASy"
+        in (data["charged_residue_definitions"]["positively_charged_residues_arg_lys"])
     )

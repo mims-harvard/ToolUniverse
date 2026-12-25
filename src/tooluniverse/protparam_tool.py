@@ -457,7 +457,7 @@ class ProtParamTool:
         # Charged residues
         # ExPASy ProtParam, which this tool is described as being similar to,
         # counts only Arg + Lys as positively charged. This field has always
-        # included His as well (TP53: 58 here against ExPASy's 51), so it is
+        # included His as well (TP53: 58 here against ExPASy's 46), so it is
         # kept as it is -- callers read it -- and the Arg+Lys count is reported
         # beside it, each saying which residues it covers.
         pos_charged = counts.get("R", 0) + counts.get("K", 0) + counts.get("H", 0)
