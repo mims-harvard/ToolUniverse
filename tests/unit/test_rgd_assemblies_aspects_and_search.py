@@ -139,3 +139,28 @@ def test_unknown_gene_is_said_to_be_unknown():
         tool, _ = _tool(name, answer)
         out = tool.run(args)
         assert out["status"] == "error" and "RGD has no gene" in out["error"], name
+
+
+@pytest.mark.parametrize(
+    "aspect,prefix",
+    [("L", "CMO"), ("M", "MMO"), ("X", "XCO"), ("V", "VT"), ("S", "RS")],
+)
+def test_qtl_and_strain_aspects_are_not_refused(aspect, prefix):
+    """RGD:61434, a blood-pressure QTL, carries L/M/X/V/S annotations.
+
+    The first version of the aspect check knew only the gene aspects, so asking
+    a QTL record for its clinical measurements was refused as an unknown
+    aspect although RGD answers it.
+    """
+    annotations = [
+        {"aspect": "L", "termAcc": "CMO:0000003", "term": "blood pressure"},
+        {"aspect": "M", "termAcc": "MMO:0000046", "term": "telemetry"},
+        {"aspect": "X", "termAcc": "XCO:0000148", "term": "salt diet"},
+        {"aspect": "V", "termAcc": "VT:0000183", "term": "blood pressure trait"},
+        {"aspect": "S", "termAcc": "RS:0000345", "term": "SHR"},
+        {"aspect": "D", "termAcc": "DOID:10763", "term": "hypertension"},
+    ]
+    tool, _ = _tool("RGD_get_annotations", lambda u, p: _Response(annotations))
+    result = tool.run({"rgd_id": "61434", "aspect": aspect})
+    assert result["status"] == "success"
+    assert [a["term_acc"].split(":")[0] for a in result["data"]] == [prefix]

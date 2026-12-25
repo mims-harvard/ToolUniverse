@@ -49,6 +49,11 @@ ASPECT_LABELS = {
     "E": "Chemical-Gene Interaction",
     "V": "Vertebrate Trait",
     "S": "Rat Strain",
+    # QTL and strain records carry these three as well: RGD:61434 (a blood
+    # pressure QTL) has L=CMO:..., M=MMO:... and X=XCO:... annotations.
+    "L": "Clinical Measurement",
+    "M": "Measurement Method",
+    "X": "Experimental Condition",
 }
 
 _ASPECT_NAMES = {
@@ -59,6 +64,11 @@ _ASPECT_NAMES = {
     "component": ("C",),
     "process": ("P",),
     "chemical": ("E",),
+    "measurement": ("L",),
+    "method": ("M",),
+    "condition": ("X",),
+    "trait": ("V",),
+    "strain": ("S",),
 }
 _ASPECT_NAMES.update({v.lower(): (k,) for k, v in ASPECT_LABELS.items()})
 
@@ -326,6 +336,15 @@ class RGDTool(BaseTool):
             return {"status": "error", "error": "rgd_id is required"}
         rgd_id = str(rgd_id).replace("RGD:", "")
 
+        if not rgd_id.strip().isdigit():
+            return {
+                "status": "error",
+                "error": (
+                    f"'{rgd_id}' is not an RGD ID (a number, e.g. 2218). Use "
+                    "RGD_resolve_symbol_or_region to turn a gene symbol into one."
+                ),
+            }
+
         aspect = str(arguments.get("aspect") or "").strip()
         wanted = _ASPECT_NAMES.get(aspect.lower()) or (aspect.upper(),)
         if aspect and not set(wanted) <= set(ASPECT_LABELS):
@@ -416,6 +435,15 @@ class RGDTool(BaseTool):
         if not rgd_id:
             return {"status": "error", "error": "rgd_id is required"}
         rgd_id = str(rgd_id).replace("RGD:", "")
+
+        if not rgd_id.strip().isdigit():
+            return {
+                "status": "error",
+                "error": (
+                    f"'{rgd_id}' is not an RGD ID (a number, e.g. 2218). Use "
+                    "RGD_resolve_symbol_or_region to turn a gene symbol into one."
+                ),
+            }
 
         resp = self.session.get(
             f"{RGD_BASE}/genes/orthologs/{rgd_id}",

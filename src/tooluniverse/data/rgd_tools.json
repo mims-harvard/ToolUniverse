@@ -349,7 +349,7 @@
   },
   {
     "name": "RGD_get_annotations",
-    "description": "Get disease, phenotype, pathway, GO, and chemical-interaction annotations for an RGD gene with limit/offset pagination and explicit total/has_more metadata. Returns ontology terms, evidence codes, qualifiers, data sources, and complete annotation notes; notes are not shortened. Filter by aspect, using RGD's letters: D=Disease, W=Pathway, N=Mammalian Phenotype, H=Human Phenotype, P=GO Biological Process, F=GO Molecular Function, C=GO Cellular Component, E=Chemical-gene interaction. metadata.aspect_counts always counts every aspect.",
+    "description": "Get disease, phenotype, pathway, GO, and chemical-interaction annotations for an RGD gene with limit/offset pagination and explicit total/has_more metadata. Returns ontology terms, evidence codes, qualifiers, data sources, and complete annotation notes; notes are not shortened. Filter by aspect, using RGD's letters: D=Disease, W=Pathway, N=Mammalian Phenotype, H=Human Phenotype, P=GO Biological Process, F=GO Molecular Function, C=GO Cellular Component, E=Chemical-gene interaction; QTL and strain records also use V=Vertebrate Trait, S=Rat Strain, L=Clinical Measurement, M=Measurement Method and X=Experimental Condition. metadata.aspect_counts always counts every aspect.",
     "parameter": {
       "type": "object",
       "properties": {
