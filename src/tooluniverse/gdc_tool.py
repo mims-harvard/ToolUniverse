@@ -36,6 +36,21 @@ def _maintenance_error(error: HTTPError) -> "GDCMaintenance | None":
     )
 
 
+def _parse(body: bytes) -> Dict[str, Any]:
+    """JSON, or {"raw": text} for the tables of /gene_expression."""
+    text = body.decode("utf-8", errors="ignore")
+    try:
+        return json.loads(text)
+    except ValueError:
+        pass
+    if text.lstrip()[:1] == "<":
+        raise RuntimeError(
+            "GDC sent a web page instead of data (often maintenance or a proxy "
+            "login), so this says nothing about the query. Try again later."
+        )
+    return {"raw": text}
+
+
 def _http_get(
     url: str,
     headers: Dict[str, str] | None = None,
@@ -50,10 +65,7 @@ def _http_get(
         if maintenance is not None:
             raise maintenance from error
         raise
-    try:
-        return json.loads(data.decode("utf-8", errors="ignore"))
-    except Exception:
-        return {"raw": data.decode("utf-8", errors="ignore")}
+    return _parse(data)
 
 
 def _http_post(
@@ -75,10 +87,7 @@ def _http_post(
         if maintenance is not None:
             raise maintenance from error
         raise
-    try:
-        return json.loads(response_data.decode("utf-8", errors="ignore"))
-    except Exception:
-        return {"raw": response_data.decode("utf-8", errors="ignore")}
+    return _parse(response_data)
 
 
 def _in(field: str, *values: Any) -> Dict[str, Any]:

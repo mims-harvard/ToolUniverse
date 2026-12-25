@@ -5,6 +5,7 @@ unknown `expand`, answers an unknown name with an empty success, and leaves a
 filter on the counted field out of a facet.
 """
 
+import io
 import json
 from urllib.parse import parse_qs, urlparse
 
@@ -257,3 +258,27 @@ def test_an_unknown_name_is_not_an_empty_answer(service, cls, args):
 
 def test_a_known_gene_without_data_stays_an_empty_success(service):
     assert _run("GDCSSMTool", gene_symbol="TP53")["status"] == "success"
+
+
+@pytest.mark.parametrize(
+    "cls,args",
+    [
+        ("GDCCasesTool", {"project_id": "TCGA-OV"}),
+        ("GDCFilesTool", {"data_type": "Aligned Reads"}),
+        ("GDCProjectsTool", {}),
+        ("GDCSSMTool", {"gene_symbol": "TP53"}),
+        ("GDCGeneExpressionTool", {"project_id": "TCGA-OV"}),
+        ("GDCCNVTool", {"project_id": "TCGA-OV"}),
+        ("GDCMutationFrequencyTool", {"gene_symbol": "TP53"}),
+        ("GDCMutationFreqByProjectTool", {"gene_symbol": "TP53"}),
+        ("GDCClinicalDataTool", {"project_id": "TCGA-OV"}),
+        ("GDCSurvivalTool", {"project_id": "TCGA-OV"}),
+    ],
+)
+def test_a_web_page_is_not_data(monkeypatch, cls, args):
+    monkeypatch.setattr(
+        gdc, "urlopen", lambda *a, **k: io.BytesIO(b"<!DOCTYPE html><html>Down</html>")
+    )
+    out = _run(cls, **args)
+    assert out["status"] == "error", out
+    assert "web page" in str(out)
