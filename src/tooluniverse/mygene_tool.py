@@ -342,6 +342,11 @@ class MyVariantTool(BaseTool):
         if error:
             return error
 
+        # In a query string "chr7:" means a field called chr7, so an HGVS id
+        # matched nothing. Quoted, it is the record's own name.
+        if re.fullmatch(r"chr\w+:g\.[\w>*=+-]+", query.strip(), re.IGNORECASE):
+            query = f'_id:"{query.strip()}"'
+
         params = {"q": query, "fields": fields, "size": limit, "from": offset}
         if sort:
             params["sort"] = sort
