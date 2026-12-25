@@ -116,7 +116,13 @@ class PlantReactomeTool(BaseTool):
             params["species"] = species
 
         url = f"{PLANT_REACTOME_BASE_URL}/search/query"
-        response = requests.get(url, params=params, timeout=self.timeout)
+        try:
+            response = requests.get(url, params=params, timeout=self.timeout)
+            index_down = response.status_code >= 500
+        except requests.exceptions.Timeout:
+            index_down = True
+        if index_down:
+            return self._search_names(query, species)
         response.raise_for_status()
 
         data = response.json()
@@ -166,6 +172,76 @@ class PlantReactomeTool(BaseTool):
                     "Only the upstream rowCount records are retrievable."
                 ),
                 "query": query,
+            },
+        }
+
+    def _search_names(self, query: str, species: Optional[str]) -> Dict[str, Any]:
+        """Match the query against pathway names, without the search index.
+
+        The index answers HTTP 500 ("Solr exception") for every query since
+        2026-12; the database behind it still lists the pathways of a species.
+        """
+        wanted = (species or "Oryza sativa").strip()
+        response = requests.get(
+            f"{PLANT_REACTOME_BASE_URL}/data/species/all", timeout=self.timeout
+        )
+        response.raise_for_status()
+        tax_ids = {
+            str(sp.get("displayName", "")).lower(): sp.get("taxId")
+            for sp in response.json()
+        }
+        tax_id = tax_ids.get(wanted.lower())
+        if not tax_id:
+            return {
+                "status": "error",
+                "error": f"Plant Reactome has no species '{wanted}'. "
+                "PlantReactome_list_species gives the names.",
+            }
+        response = requests.get(
+            f"{PLANT_REACTOME_BASE_URL}/data/schema/Pathway/min",
+            params={"species": tax_id, "page": 1, "offset": 20000},
+            timeout=self.timeout,
+        )
+        response.raise_for_status()
+        pathways = response.json()
+        words = [w for w in re.split(r"[^a-z0-9]+", query.lower()) if w]
+        results = [
+            {
+                "stId": item.get("stId", ""),
+                "name": item.get("displayName", ""),
+                "species": [wanted],
+                "exact_type": item.get("schemaClass"),
+                "compartment_names": None,
+            }
+            for item in pathways
+            if all(w in str(item.get("displayName", "")).lower() for w in words)
+        ]
+        note = (
+            "Plant Reactome's search is out of order, so the words were looked for "
+            f"in the names of the {len(pathways)} pathways of {wanted}. A pathway "
+            "that mentions them only in its description is not found."
+        )
+        if not species:
+            note += (
+                " No species was given: rice is the curated species, and the "
+                "pathways of the others carry the same number (R-OSA-1119312, "
+                "R-ATH-1119312) where they exist. Give `species` to search another."
+            )
+        return {
+            "status": "success",
+            "data": results,
+            "metadata": {
+                "source": "Plant Reactome (Gramene)",
+                "searched": "pathway names",
+                "species_searched": wanted,
+                "total_results": len(results),
+                "total_results_is_exact": True,
+                "returned": len(results),
+                "has_more": False,
+                "next_page": None,
+                "truncated": False,
+                "query": query,
+                "note": note,
             },
         }
 
