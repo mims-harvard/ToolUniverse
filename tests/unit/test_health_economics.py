@@ -224,8 +224,11 @@ def test_markov_half_cycle_correction(configs):
     hc = run(configs, "HealthEcon_markov_trace", "markov_trace", half_cycle_correction=True, **base)[
         "data"
     ]
-    # First (1.0) and last (0.81) cycles weighted 0.5: 0.5*1 + 0.9 + 0.5*0.81.
-    assert hc["total_discounted_qaly"] == pytest.approx(0.5 * 1 + 0.9 + 0.5 * 0.81)
+    # Trapezoid over 3 cycles: start (1.0), 0.9, 0.81 and the end of cycle 3 (0.729),
+    # with the two ends at half weight.
+    assert hc["total_discounted_qaly"] == pytest.approx(
+        0.5 * 1 + 0.9 + 0.81 + 0.5 * 0.729
+    )
 
 
 def test_markov_bad_matrix(configs):

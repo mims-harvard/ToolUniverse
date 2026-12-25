@@ -71,25 +71,40 @@ class HealthEconomicsTool(BaseTool):
     def _num(arguments, name) -> Tuple[Optional[float], Optional[Dict[str, Any]]]:
         v = arguments.get(name)
         if v is None:
-            return None, {"status": "error", "error": f"Missing required parameter: {name}"}
+            return None, {
+                "status": "error",
+                "error": f"Missing required parameter: {name}",
+            }
         try:
             return float(v), None
         except (TypeError, ValueError):
-            return None, {"status": "error", "error": f"{name} must be a number (got {v!r})."}
+            return None, {
+                "status": "error",
+                "error": f"{name} must be a number (got {v!r}).",
+            }
 
     @staticmethod
     def _vec(arguments, name) -> Tuple[Optional[List[float]], Optional[Dict[str, Any]]]:
         raw = arguments.get(name)
         if raw is None:
-            return None, {"status": "error", "error": f"Missing required parameter: {name}"}
+            return None, {
+                "status": "error",
+                "error": f"Missing required parameter: {name}",
+            }
         if not isinstance(raw, (list, tuple)) or len(raw) == 0:
-            return None, {"status": "error", "error": f"{name} must be a non-empty list of numbers."}
+            return None, {
+                "status": "error",
+                "error": f"{name} must be a non-empty list of numbers.",
+            }
         out = []
         for i, v in enumerate(raw):
             try:
                 out.append(float(v))
             except (TypeError, ValueError):
-                return None, {"status": "error", "error": f"{name}[{i}] is not a number (got {v!r})."}
+                return None, {
+                    "status": "error",
+                    "error": f"{name}[{i}] is not a number (got {v!r}).",
+                }
         return out, None
 
     # ------------------------------------------------------------------
@@ -106,7 +121,10 @@ class HealthEconomicsTool(BaseTool):
         strat = []
         for i, s in enumerate(strategies):
             if not isinstance(s, dict):
-                return {"status": "error", "error": f"strategies[{i}] must be an object."}
+                return {
+                    "status": "error",
+                    "error": f"strategies[{i}] must be an object.",
+                }
             try:
                 cost = float(s["cost"])
                 effect = float(s["effect"])
@@ -115,7 +133,13 @@ class HealthEconomicsTool(BaseTool):
                     "status": "error",
                     "error": f"strategies[{i}] needs numeric 'cost' and 'effect'.",
                 }
-            strat.append({"name": s.get("name", f"strategy{i + 1}"), "cost": cost, "effect": effect})
+            strat.append(
+                {
+                    "name": s.get("name", f"strategy{i + 1}"),
+                    "cost": cost,
+                    "effect": effect,
+                }
+            )
 
         # 1) Strong (simple) dominance: another strategy costs no more and is no
         #    less effective, and is strictly better on at least one axis.
@@ -183,7 +207,9 @@ class HealthEconomicsTool(BaseTool):
         data: Dict[str, Any] = {
             "frontier": results,
             "dominated": [n for n, st in status.items() if st == "dominated"],
-            "extended_dominated": [n for n, st in status.items() if st == "extended_dominated"],
+            "extended_dominated": [
+                n for n, st in status.items() if st == "extended_dominated"
+            ],
         }
 
         wtp = arguments.get("wtp")
@@ -191,9 +217,13 @@ class HealthEconomicsTool(BaseTool):
             try:
                 lam = float(wtp)
             except (TypeError, ValueError):
-                return {"status": "error", "error": f"wtp must be a number (got {wtp!r})."}
+                return {
+                    "status": "error",
+                    "error": f"wtp must be a number (got {wtp!r}).",
+                }
             nmb = [
-                {"name": s["name"], "nmb": round(lam * s["effect"] - s["cost"], 4)} for s in strat
+                {"name": s["name"], "nmb": round(lam * s["effect"] - s["cost"], 4)}
+                for s in strat
             ]
             best = max(nmb, key=lambda x: x["nmb"])
             data["wtp"] = lam
@@ -217,7 +247,10 @@ class HealthEconomicsTool(BaseTool):
         if err:
             return err
         if lam <= 0:
-            return {"status": "error", "error": "wtp (willingness-to-pay threshold) must be > 0."}
+            return {
+                "status": "error",
+                "error": "wtp (willingness-to-pay threshold) must be > 0.",
+            }
 
         data: Dict[str, Any] = {
             "nmb": round(lam * effect - cost, 4),
@@ -226,7 +259,10 @@ class HealthEconomicsTool(BaseTool):
         }
 
         # Optional comparator for an incremental decision.
-        if arguments.get("comparator_cost") is not None or arguments.get("comparator_effect") is not None:
+        if (
+            arguments.get("comparator_cost") is not None
+            or arguments.get("comparator_effect") is not None
+        ):
             c0, err = self._num(arguments, "comparator_cost")
             if err:
                 return err
@@ -265,9 +301,15 @@ class HealthEconomicsTool(BaseTool):
         try:
             t0 = int(first_period)
         except (TypeError, ValueError):
-            return {"status": "error", "error": f"first_period must be an integer (got {first_period!r})."}
+            return {
+                "status": "error",
+                "error": f"first_period must be an integer (got {first_period!r}).",
+            }
         if t0 not in (0, 1):
-            return {"status": "error", "error": "first_period must be 0 (flow at present) or 1 (end of first period)."}
+            return {
+                "status": "error",
+                "error": "first_period must be 0 (flow at present) or 1 (end of first period).",
+            }
 
         discounted = []
         pv = 0.0
@@ -293,7 +335,10 @@ class HealthEconomicsTool(BaseTool):
     def _markov_trace(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         tm = arguments.get("transition_matrix")
         if not isinstance(tm, (list, tuple)) or len(tm) == 0:
-            return {"status": "error", "error": "transition_matrix must be a non-empty square matrix."}
+            return {
+                "status": "error",
+                "error": "transition_matrix must be a non-empty square matrix.",
+            }
         n = len(tm)
         matrix = []
         for i, row in enumerate(tm):
@@ -308,9 +353,15 @@ class HealthEconomicsTool(BaseTool):
                 try:
                     r.append(float(v))
                 except (TypeError, ValueError):
-                    return {"status": "error", "error": f"transition_matrix[{i}][{j}] is not a number."}
+                    return {
+                        "status": "error",
+                        "error": f"transition_matrix[{i}][{j}] is not a number.",
+                    }
             if any(x < 0 for x in r):
-                return {"status": "error", "error": f"transition_matrix row {i} has a negative probability."}
+                return {
+                    "status": "error",
+                    "error": f"transition_matrix row {i} has a negative probability.",
+                }
             if abs(sum(r) - 1.0) > 1e-6:
                 return {
                     "status": "error",
@@ -322,10 +373,16 @@ class HealthEconomicsTool(BaseTool):
         if err:
             return err
         if len(initial) != n:
-            return {"status": "error", "error": f"initial has length {len(initial)}, expected {n}."}
+            return {
+                "status": "error",
+                "error": f"initial has length {len(initial)}, expected {n}.",
+            }
         tot = sum(initial)
         if tot <= 0:
-            return {"status": "error", "error": "initial distribution must have a positive total."}
+            return {
+                "status": "error",
+                "error": "initial distribution must have a positive total.",
+            }
         dist = [x / tot for x in initial]  # normalize to a cohort of size 1
 
         state_costs, err = self._vec(arguments, "state_costs")
@@ -348,21 +405,31 @@ class HealthEconomicsTool(BaseTool):
         if cycles <= 0:
             return {"status": "error", "error": "cycles must be a positive integer."}
 
-        r_cost = float(arguments.get("discount_rate_cost", arguments.get("discount_rate", 0.03)))
-        r_eff = float(arguments.get("discount_rate_effect", arguments.get("discount_rate", 0.03)))
+        r_cost = float(
+            arguments.get("discount_rate_cost", arguments.get("discount_rate", 0.03))
+        )
+        r_eff = float(
+            arguments.get("discount_rate_effect", arguments.get("discount_rate", 0.03))
+        )
         cycle_years = float(arguments.get("cycle_length_years", 1.0))
         half_cycle = bool(arguments.get("half_cycle_correction", False))
         if r_cost <= -1 or r_eff <= -1 or cycle_years <= 0:
-            return {"status": "error", "error": "discount rates must be > -1 and cycle_length_years > 0."}
+            return {
+                "status": "error",
+                "error": "discount rates must be > -1 and cycle_length_years > 0.",
+            }
 
         total_cost = 0.0
         total_qaly = 0.0
         trace = []
-        for t in range(cycles):
+        # Trapezoid over n cycles needs n + 1 membership points: the start of every
+        # cycle and the end of the last one. Halving the first and last of only n
+        # points would leave one whole cycle out of the totals.
+        for t in range(cycles + 1 if half_cycle else cycles):
             cost_t = sum(d * c for d, c in zip(dist, state_costs))
             # Utilities are per-cycle QALY weights scaled by the cycle length in years.
             qaly_t = sum(d * u for d, u in zip(dist, state_utils)) * cycle_years
-            w = 0.5 if (half_cycle and (t == 0 or t == cycles - 1)) else 1.0
+            w = 0.5 if (half_cycle and t in (0, cycles)) else 1.0
             time_years = t * cycle_years
             dc = cost_t * w / ((1.0 + r_cost) ** time_years)
             dq = qaly_t * w / ((1.0 + r_eff) ** time_years)
@@ -399,25 +466,28 @@ class HealthEconomicsTool(BaseTool):
     # (required-param-names, sampler-factory) pair. The sampler factory is
     # given the validated float params and returns fn(rng)->float.
     _DISTS = {
-        "fixed": (("value",), lambda p: (lambda rng: p["value"])),
-        "constant": (("value",), lambda p: (lambda rng: p["value"])),
-        "normal": (("mean", "sd"), lambda p: (lambda rng: rng.gauss(p["mean"], p["sd"]))),
+        "fixed": (("value",), lambda p: lambda rng: p["value"]),
+        "constant": (("value",), lambda p: lambda rng: p["value"]),
+        "normal": (("mean", "sd"), lambda p: lambda rng: rng.gauss(p["mean"], p["sd"])),
         "lognormal": (
             ("meanlog", "sdlog"),
-            lambda p: (lambda rng: rng.lognormvariate(p["meanlog"], p["sdlog"])),
+            lambda p: lambda rng: rng.lognormvariate(p["meanlog"], p["sdlog"]),
         ),
         "gamma": (
             ("shape", "scale"),
-            lambda p: (lambda rng: rng.gammavariate(p["shape"], p["scale"])),
+            lambda p: lambda rng: rng.gammavariate(p["shape"], p["scale"]),
         ),
         "beta": (
             ("alpha", "beta"),
-            lambda p: (lambda rng: rng.betavariate(p["alpha"], p["beta"])),
+            lambda p: lambda rng: rng.betavariate(p["alpha"], p["beta"]),
         ),
-        "uniform": (("low", "high"), lambda p: (lambda rng: rng.uniform(p["low"], p["high"]))),
+        "uniform": (
+            ("low", "high"),
+            lambda p: lambda rng: rng.uniform(p["low"], p["high"]),
+        ),
         "triangular": (
             ("low", "high"),
-            lambda p: (lambda rng: rng.triangular(p["low"], p["high"], p["mode"])),
+            lambda p: lambda rng: rng.triangular(p["low"], p["high"], p["mode"]),
         ),
     }
 
@@ -430,7 +500,7 @@ class HealthEconomicsTool(BaseTool):
             if not isinstance(spec, dict):
                 return None, {
                     "status": "error",
-                    "error": f"{label} must be a number or a {{\"dist\": ..., ...}} object.",
+                    "error": f'{label} must be a number or a {{"dist": ..., ...}} object.',
                 }
         if isinstance(spec, (int, float)):
             v = float(spec)
@@ -465,20 +535,38 @@ class HealthEconomicsTool(BaseTool):
                 try:
                     params["mode"] = float(spec["mode"])
                 except (TypeError, ValueError):
-                    return None, {"status": "error", "error": f"{label}: 'mode' must be a number."}
+                    return None, {
+                        "status": "error",
+                        "error": f"{label}: 'mode' must be a number.",
+                    }
             else:
                 params["mode"] = (params["low"] + params["high"]) / 2.0
         # Domain checks that would otherwise only surface as a mid-loop raise.
         if dist == "normal" and params["sd"] < 0:
-            return None, {"status": "error", "error": f"{label}: normal 'sd' must be >= 0."}
+            return None, {
+                "status": "error",
+                "error": f"{label}: normal 'sd' must be >= 0.",
+            }
         if dist == "lognormal" and params["sdlog"] < 0:
-            return None, {"status": "error", "error": f"{label}: lognormal 'sdlog' must be >= 0."}
+            return None, {
+                "status": "error",
+                "error": f"{label}: lognormal 'sdlog' must be >= 0.",
+            }
         if dist == "gamma" and (params["shape"] <= 0 or params["scale"] <= 0):
-            return None, {"status": "error", "error": f"{label}: gamma 'shape' and 'scale' must be > 0."}
+            return None, {
+                "status": "error",
+                "error": f"{label}: gamma 'shape' and 'scale' must be > 0.",
+            }
         if dist == "beta" and (params["alpha"] <= 0 or params["beta"] <= 0):
-            return None, {"status": "error", "error": f"{label}: beta 'alpha' and 'beta' must be > 0."}
+            return None, {
+                "status": "error",
+                "error": f"{label}: beta 'alpha' and 'beta' must be > 0.",
+            }
         if dist in ("uniform", "triangular") and params["low"] > params["high"]:
-            return None, {"status": "error", "error": f"{label}: 'low' must be <= 'high'."}
+            return None, {
+                "status": "error",
+                "error": f"{label}: 'low' must be <= 'high'.",
+            }
         return factory(params), None
 
     @staticmethod
@@ -509,9 +597,15 @@ class HealthEconomicsTool(BaseTool):
         eff_fns: List[Callable[[Any], float]] = []
         for i, s in enumerate(strategies):
             if not isinstance(s, dict):
-                return {"status": "error", "error": f"strategies[{i}] must be an object."}
+                return {
+                    "status": "error",
+                    "error": f"strategies[{i}] must be an object.",
+                }
             if "cost" not in s or "effect" not in s:
-                return {"status": "error", "error": f"strategies[{i}] needs 'cost' and 'effect'."}
+                return {
+                    "status": "error",
+                    "error": f"strategies[{i}] needs 'cost' and 'effect'.",
+                }
             cfn, err = self._build_sampler(s["cost"], f"strategies[{i}].cost")
             if err:
                 return err
@@ -532,7 +626,10 @@ class HealthEconomicsTool(BaseTool):
             try:
                 single_wtp = float(single_wtp)
             except (TypeError, ValueError):
-                return {"status": "error", "error": f"wtp must be a number (got {single_wtp!r})."}
+                return {
+                    "status": "error",
+                    "error": f"wtp must be a number (got {single_wtp!r}).",
+                }
         if not wtp_values and single_wtp is None:
             return {
                 "status": "error",
@@ -543,9 +640,15 @@ class HealthEconomicsTool(BaseTool):
         try:
             n = int(arguments.get("iterations", 1000))
         except (TypeError, ValueError):
-            return {"status": "error", "error": "iterations must be a positive integer."}
+            return {
+                "status": "error",
+                "error": "iterations must be a positive integer.",
+            }
         if n < 1 or n > 100000:
-            return {"status": "error", "error": "iterations must be between 1 and 100000."}
+            return {
+                "status": "error",
+                "error": "iterations must be between 1 and 100000.",
+            }
         seed = arguments.get("seed")
         rng = random.Random(seed)
 
@@ -584,7 +687,10 @@ class HealthEconomicsTool(BaseTool):
         if wtp_values:
             ceac = []
             for lam in wtp_values:
-                nmb = [[lam * effects[s][it] - costs[s][it] for s in range(m)] for it in range(n)]
+                nmb = [
+                    [lam * effects[s][it] - costs[s][it] for s in range(m)]
+                    for it in range(n)
+                ]
                 wins = [0] * m
                 sum_max = 0.0
                 for it in range(n):
@@ -602,11 +708,13 @@ class HealthEconomicsTool(BaseTool):
                     {
                         "wtp": lam,
                         "prob_cost_effective": [
-                            {"name": names[s], "prob": round(wins[s] / n, 6)} for s in range(m)
+                            {"name": names[s], "prob": round(wins[s] / n, 6)}
+                            for s in range(m)
                         ],
                         "optimal": names[best_exp],
                         "expected_nmb": [
-                            {"name": names[s], "nmb": round(exp_nmb[s], 4)} for s in range(m)
+                            {"name": names[s], "nmb": round(exp_nmb[s], 4)}
+                            for s in range(m)
                         ],
                         "evpi": round(max(evpi, 0.0), 4),
                     }
@@ -669,26 +777,44 @@ class HealthEconomicsTool(BaseTool):
         raw = arguments.get("wtp_values")
         if raw is not None:
             if not isinstance(raw, (list, tuple)) or len(raw) == 0:
-                return None, {"status": "error", "error": "wtp_values must be a non-empty list of numbers."}
+                return None, {
+                    "status": "error",
+                    "error": "wtp_values must be a non-empty list of numbers.",
+                }
             for i, v in enumerate(raw):
                 try:
                     values.append(float(v))
                 except (TypeError, ValueError):
-                    return None, {"status": "error", "error": f"wtp_values[{i}] is not a number."}
+                    return None, {
+                        "status": "error",
+                        "error": f"wtp_values[{i}] is not a number.",
+                    }
         rng_spec = arguments.get("wtp_range")
         if rng_spec is not None:
             if not isinstance(rng_spec, dict):
-                return None, {"status": "error", "error": "wtp_range must be an object {min, max, step}."}
+                return None, {
+                    "status": "error",
+                    "error": "wtp_range must be an object {min, max, step}.",
+                }
             try:
                 lo = float(rng_spec["min"])
                 hi = float(rng_spec["max"])
                 step = float(rng_spec["step"])
             except (KeyError, TypeError, ValueError):
-                return None, {"status": "error", "error": "wtp_range needs numeric min, max and step."}
+                return None, {
+                    "status": "error",
+                    "error": "wtp_range needs numeric min, max and step.",
+                }
             if step <= 0 or hi < lo:
-                return None, {"status": "error", "error": "wtp_range needs step > 0 and max >= min."}
+                return None, {
+                    "status": "error",
+                    "error": "wtp_range needs step > 0 and max >= min.",
+                }
             if (hi - lo) / step > 10000:
-                return None, {"status": "error", "error": "wtp_range produces too many points (>10000)."}
+                return None, {
+                    "status": "error",
+                    "error": "wtp_range produces too many points (>10000).",
+                }
             x = lo
             while x <= hi + 1e-9:
                 values.append(round(x, 6))

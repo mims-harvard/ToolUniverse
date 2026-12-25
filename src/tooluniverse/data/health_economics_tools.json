@@ -125,7 +125,7 @@
         "discount_rate_cost": {"type": "number", "description": "Per-year discount rate for costs (overrides discount_rate)."},
         "discount_rate_effect": {"type": "number", "description": "Per-year discount rate for effects (overrides discount_rate)."},
         "cycle_length_years": {"type": "number", "description": "Length of one cycle in years (default 1)."},
-        "half_cycle_correction": {"type": "boolean", "description": "Weight the first and last cycle by 0.5 (trapezoidal). Default false."},
+        "half_cycle_correction": {"type": "boolean", "description": "Trapezoidal correction: membership at the start of the first cycle and at the end of the last cycle each count half, so a cohort that never leaves a state still accrues exactly `cycles` cycles. With return_trace, the trace then has one extra row for the end of the last cycle. Default false."},
         "return_trace": {"type": "boolean", "description": "Include the per-cycle state membership, cost and QALY."}
       },
       "required": ["transition_matrix", "initial", "state_costs", "state_utilities", "cycles"]
