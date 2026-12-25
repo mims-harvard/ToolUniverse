@@ -31,7 +31,8 @@ NS = "http://www.drugbank.ca"
 
 
 @pytest.fixture(autouse=True)
-def _fresh_cache():
+def _fresh_cache(tmp_path, monkeypatch):
+    monkeypatch.setenv("TOOLUNIVERSE_TMPDIR", str(tmp_path / "index-cache"))
     from tooluniverse.xml_tool import clear_dataset_cache
 
     clear_dataset_cache()
@@ -72,21 +73,21 @@ def _tool(path, record_xpath="db:drug", mappings=None, name="t"):
     )
 
 
-def test_same_file_and_settings_share_the_parsed_tree(tmp_path):
+def test_same_file_and_settings_share_one_built_index(tmp_path):
     path = _write(tmp_path)
     a, b = _tool(path, name="a"), _tool(path, name="b")
-    assert a.records and len(a.records) == 2
-    assert a.xml_root is b.xml_root
-    assert a.records is b.records
+    assert a.records == b.records == []  # no tree is held at all
+    assert a.index.path == b.index.path
+    assert a.index.count() == 2
 
 
-def test_different_record_xpath_is_not_shared(tmp_path):
+def test_a_record_path_that_cannot_stream_still_parses(tmp_path):
+    """Only a record element directly under the root can be streamed."""
     path = _write(tmp_path)
     a = _tool(path, record_xpath="db:drug")
     b = _tool(path, record_xpath="db:drug/db:name")
-    assert len(a.records) == 2 and len(b.records) == 2
-    assert a.records is not b.records
-    assert a.records[0].tag != b.records[0].tag
+    assert a.index is not None and a.index.count() == 2
+    assert b.index is None and len(b.records) == 2
 
 
 def test_per_tool_field_mappings_and_caches_stay_independent(tmp_path):
@@ -97,13 +98,13 @@ def test_per_tool_field_mappings_and_caches_stay_independent(tmp_path):
         mappings={"drug_name": "db:name", "blurb": "db:description"},
         name="b",
     )
-    assert a.records is b.records  # tree shared ...
+    assert a.index.path != b.index.path  # each asks for its own fields ...
     ra = a.run({"query": "aspirin"})["data"]["results"][0]
     rb = b.run({"query": "aspirin"})["data"]["results"][0]
     assert ra["drug_name"] == "Aspirin"
     assert "blurb" not in ra  # ... but each tool extracts its own fields
     assert rb["blurb"] == "Aspirin description"
-    assert a._record_cache is not b._record_cache
+    assert a._record_cache == b._record_cache == []
 
 
 def test_missing_file_still_yields_an_empty_tool_without_raising(tmp_path):
