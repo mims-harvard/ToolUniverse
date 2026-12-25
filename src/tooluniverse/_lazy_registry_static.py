@@ -720,6 +720,7 @@ STATIC_LAZY_REGISTRY = {
     "ReplicateTool": "replicate_tool",
     "RetractionCheckTool": "retraction_tool",
     "RfamTool": "rfam_tool",
+    "RfamUnavailable": "rfam_tool",
     "RheaReactionTool": "rhea_reaction_tool",
     "RheaTool": "rhea_tool",
     "RxClassTool": "rxclass_tool",
