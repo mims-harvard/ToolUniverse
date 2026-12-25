@@ -17,7 +17,6 @@ refused: null is not "no".
 from __future__ import annotations
 
 import json
-import os
 import re
 from typing import Any, Dict, List, Optional
 
@@ -304,7 +303,7 @@ class GtoPdbRESTTool(BaseTool):
         return [r for r in answer.get("rows") or [] if r.get("dsn") == SOURCE_NAME]
 
     def _entrez(self, endpoint: str, params: Dict[str, Any]) -> Dict[str, Any]:
-        key = os.environ.get("NCBI_API_KEY", "")
+        key = self.credential("NCBI_API_KEY") or ""
         enforce_provider_rate_limit("ncbi", key, 10.0 if key else 3.0)
         data = {"db": "pcsubstance", "retmode": "json", **params}
         if key:
