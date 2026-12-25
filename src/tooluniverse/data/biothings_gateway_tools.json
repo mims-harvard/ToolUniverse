@@ -83,7 +83,7 @@
   {
     "name": "BioThings_query",
     "type": "BioThingsGatewayTool",
-    "description": "Search any BioThings-hosted API with an Elasticsearch-style query. Use '*' to match everything, a bare term for full-text search, or a fielded query such as 'subject.name:aspirin'. Example: api='ddinter', q='drug_a.name:warfarin' finds drug-drug interactions involving warfarin. Returns matching records with their _id, which BioThings_get_entity accepts. Use BioThings_list_apis to choose an api and BioThings_get_metadata to discover field names.",
+    "description": "Search any BioThings-hosted API with an Elasticsearch-style query. Use '*' to match everything, a bare term such as 'warfarin' to search every field, or a fielded query such as 'drug.name:sildenafil'. A field the API does not have is reported as an error. Example: api='ddinter', q='drug_a.name:warfarin' finds drug-drug interactions involving warfarin. Returns matching records with their _id, which BioThings_get_entity accepts. Use BioThings_list_apis to choose an api and BioThings_get_metadata to discover field names.",
     "fields": {
       "operation": "query"
     },
@@ -100,7 +100,7 @@
         },
         "q": {
           "type": "string",
-          "description": "Query string. '*' for all, a bare term for full-text, or 'field:value' for fielded search."
+          "description": "Query string. '*' for all, a bare term to search every field, or 'field:value' for fielded search."
         },
         "size": {
           "type": [
@@ -114,7 +114,7 @@
             "integer",
             "null"
           ],
-          "description": "Number of records to skip, for paging through large result sets."
+          "description": "Number of records to skip, for paging through large result sets. metadata.next_skip gives the next value."
         },
         "fields": {
           "type": [

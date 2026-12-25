@@ -37,41 +37,96 @@ from .tool_registry import register_tool
 
 HUBMAP_SEARCH_URL = "https://search.api.hubmapconsortium.org/v3/search"
 
-# 2-letter RUI organ codes used by HuBMAP origin_samples.organ
+# 2-letter organ codes used by HuBMAP origin_samples.organ, from
+# https://ontology.api.hubmapconsortium.org/organs?application_context=HUBMAP
 ORGAN_CODE_NAMES = {
+    "AD": "Adipose Tissue",
+    "BL": "Bladder",
+    "BD": "Blood",
+    "BV": "Blood Vasculature",
+    "BM": "Bone Marrow",
+    "BR": "Brain",
+    "LE": "Left Eye",
+    "RE": "Right Eye",
+    "LF": "Left Fallopian Tube",
+    "RF": "Right Fallopian Tube",
+    "HT": "Heart",
+    "ID": "Intervertebral Disc",
     "LK": "Left Kidney",
     "RK": "Right Kidney",
+    "LN": "Left Knee",
+    "RN": "Right Knee",
     "LI": "Large Intestine",
-    "SI": "Small Intestine",
-    "HT": "Heart",
+    "LA": "Larynx",
     "LV": "Liver",
     "LL": "Left Lung",
     "RL": "Right Lung",
-    "LU": "Lung",
-    "SP": "Spleen",
-    "TH": "Thymus",
     "LY": "Lymph Node",
-    "LN": "Lymph Node",
-    "BL": "Bladder",
-    "PA": "Pancreas",
-    "SK": "Skin",
-    "BR": "Brain",
-    "BM": "Bone Marrow",
-    "MU": "Muscle",
-    "UT": "Uterus",
-    "PL": "Placenta",
-    "LE": "Left Eye",
-    "RE": "Right Eye",
-    "RF": "Right Fallopian Tube",
-    "LF": "Left Fallopian Tube",
+    "VL": "Lymphatic Vasculature",
+    "LB": "Left Main Bronchus",
+    "RB": "Right Main Bronchus",
+    "ML": "Left Mammary Gland",
+    "MR": "Right Mammary Gland",
+    "MB": "Manubrium",
+    "MH": "Mouth",
     "LO": "Left Ovary",
     "RO": "Right Ovary",
-    "BD": "Blood",
-    "BV": "Blood Vasculature",
-    "RB": "Right Bronchus",
-    "LB": "Left Bronchus",
-    "RN": "Right Kidney (RN)",
+    "PA": "Pancreas",
+    "PV": "Pelvis",
+    "PL": "Placenta",
+    "PR": "Prostate",
+    "SK": "Skin",
+    "SI": "Small Intestine",
+    "SC": "Spinal Cord",
+    "SP": "Spleen",
+    "ST": "Sternum",
+    "TH": "Thymus",
+    "LT": "Left Tonsil",
+    "RT": "Right Tonsil",
+    "TR": "Trachea",
+    "LU": "Left Ureter",
+    "RU": "Right Ureter",
+    "UT": "Uterus",
+    "MU": "Muscle",
 }
+
+# Everyday words for organs that the list above names differently.
+_ORGAN_ALIASES = {
+    "fat": ["AD"],
+    "adipose": ["AD"],
+    "bronchus": ["LB", "RB"],
+    "breast": ["ML", "MR"],
+    "colon": ["LI"],
+    "large bowel": ["LI"],
+    "small bowel": ["SI"],
+    "vasculature": ["BV", "VL"],
+    "blood vessel": ["BV"],
+}
+
+
+def organ_codes(organ: str) -> list[str]:
+    """Organ codes for a code, an organ name ("left kidney") or a paired organ
+    named without its side ("kidney"). Empty when nothing matches."""
+    text = " ".join(str(organ).lower().replace("(", " ").replace(")", " ").split())
+    if text.upper() in ORGAN_CODE_NAMES:
+        return [text.upper()]
+    for word in (text, text[:-1] if text.endswith("s") else text):
+        if word in _ORGAN_ALIASES:
+            return list(_ORGAN_ALIASES[word])
+        words = set(word.split())
+        exact = [
+            c for c, n in ORGAN_CODE_NAMES.items() if set(n.lower().split()) == words
+        ]
+        if exact:
+            return exact
+        sided = [
+            c
+            for c, n in ORGAN_CODE_NAMES.items()
+            if set(n.lower().split()) - {"left", "right"} == words
+        ]
+        if sided:
+            return sided
+    return []
 
 
 @register_tool("HuBMAPSampleTool")
@@ -277,8 +332,26 @@ class HuBMAPSampleTool(BaseTool):
             return paging_error
 
         must: list[dict[str, Any]] = [{"match": {"entity_type": "Sample"}}]
+        codes: list[str] = []
         if organ:
-            must.append({"match": {"origin_samples.organ": str(organ).upper()}})
+            codes = organ_codes(organ)
+            if not codes:
+                known = ", ".join(f"{c} {n}" for c, n in ORGAN_CODE_NAMES.items())
+                return {
+                    "status": "error",
+                    "error": f"HuBMAP has no organ '{organ}'. Codes: {known}.",
+                    "parameter": "organ",
+                }
+            must.append(
+                {
+                    "bool": {
+                        "should": [
+                            {"match": {"origin_samples.organ": code}} for code in codes
+                        ],
+                        "minimum_should_match": 1,
+                    }
+                }
+            )
         if sample_category:
             must.append({"match": {"sample_category": str(sample_category).lower()}})
         if registered_only:
@@ -330,6 +403,7 @@ class HuBMAPSampleTool(BaseTool):
                 "samples": samples,
             },
             "metadata": {
+                **({"organ_codes_searched": codes} if codes else {}),
                 "offset": offset,
                 "limit": limit,
                 "returned": len(samples),
@@ -463,7 +537,12 @@ class HuBMAPSampleTool(BaseTool):
                             "group_name",
                             "metadata.organ_donor_data.data_value",
                             "metadata.organ_donor_data.preferred_term",
+                            "metadata.living_donor_data.data_value",
+                            "metadata.living_donor_data.preferred_term",
                         ],
+                        # Every word must occur, in whichever field.
+                        "type": "cross_fields",
+                        "operator": "and",
                     }
                 }
             )

@@ -24,6 +24,7 @@ No authentication required.
 """
 
 import difflib
+import re
 
 import requests
 from typing import Dict, Any, List
@@ -36,6 +37,34 @@ BIOTHINGS_BASE_URL = "https://biothings.transltr.io"
 def quote(value: str) -> str:
     """Percent-encode an identifier for use in a URL path segment."""
     return requests.utils.quote(value, safe="")
+
+
+# A field prefix in a query string, e.g. the "drug.name" of "drug.name:aspirin".
+_FIELD_PREFIX = re.compile(r"(?:^|[\s(+!-])([A-Za-z_][\w.]*):(?=\S)")
+
+
+def _phrase(text: str) -> str:
+    """Quote text for a Lucene query string."""
+    return '"' + text.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def all_field_queries(q: str) -> List[str]:
+    """Spell a plain search term so that it is matched against every field.
+
+    Most hosted APIs define no default search field, so a bare "warfarin"
+    matches nothing there while "*:warfarin" matches 864 DDInter records.
+    """
+    text = q.strip()
+    if text.startswith('"') and text.endswith('"') and len(text) > 2:
+        return [f"*:{text}"]
+    if re.search(r"[()\"*?~]|\b(?:AND|OR|NOT)\b", text):
+        return [f"*:({text})"]
+    words = text.split()
+    queries = [f"*:{_phrase(text)}"]
+    if len(words) > 1:
+        # The words may sit in different fields of one record.
+        queries.append(" AND ".join(f"*:{_phrase(w)}" for w in words))
+    return queries
 
 
 # api slug -> (short description, name of a preferred dedicated TU tool or "")
@@ -107,6 +136,7 @@ class BioThingsGatewayTool(BaseTool):
     """
 
     _biothing_types: Dict[str, str] = {}
+    _field_names: Dict[str, List[str]] = {}
 
     def __init__(self, tool_config: Dict[str, Any]):
         super().__init__(tool_config)
@@ -216,8 +246,8 @@ class BioThingsGatewayTool(BaseTool):
         if not q:
             return {
                 "status": "error",
-                "error": "q is required. Use '*' for everything, a bare term for "
-                "full-text search, or a fielded query such as "
+                "error": "q is required. Use '*' for everything, a bare term to "
+                "search every field, or a fielded query such as "
                 "'subject.name:aspirin'. Use BioThings_get_metadata to see "
                 "the available fields for an API.",
             }
@@ -235,29 +265,105 @@ class BioThingsGatewayTool(BaseTool):
             params["from"] = skip
 
         url = f"{BIOTHINGS_BASE_URL}/{api}/query"
-        response = requests.get(url, params=params, timeout=self.timeout)
-        if response.status_code == 400:
+        raw, rejected = self._search(url, params)
+        if rejected:
             return {
                 "status": "error",
                 "error": f"BioThings rejected the query '{q}' for API '{api}'. "
                 "Check the field names with BioThings_get_metadata.",
             }
+
+        note = None
+        if not raw.get("total") and q.strip() != "*":
+            prefixes = set(_FIELD_PREFIX.findall(re.sub(r'"[^"]*"', '""', q)))
+            unknown = self._unknown_fields(api, prefixes) if prefixes else []
+            is_identifier = unknown and re.fullmatch(r"[^\s:]+:[^\s:*]+", q.strip())
+            retries: List[str] = []
+            if not prefixes or is_identifier:
+                retries = all_field_queries(q)
+            for retry in retries:
+                found, rejected = self._search(url, {**params, "q": retry})
+                if not rejected and found.get("total"):
+                    raw = found
+                    note = (
+                        f"'{q}' alone matched nothing because this API has no "
+                        f"default search field, so every field was searched with "
+                        f"'{retry}'. A fielded query is more precise."
+                    )
+                    params["q"] = retry
+                    break
+            if retries and note is None:
+                note = f"Nothing matched '{q}', also when every field was searched."
+            if unknown and not raw.get("total"):
+                close = {
+                    match
+                    for name in unknown
+                    for match in self._similar_fields(api, name)
+                }
+                hint = f" Similar fields: {', '.join(sorted(close))}." if close else ""
+                return {
+                    "status": "error",
+                    "error": f"API '{api}' has no field "
+                    f"{', '.join(repr(u) for u in unknown)}, so '{q}' cannot match "
+                    f"anything.{hint} BioThings_get_metadata with "
+                    "include_fields=true lists the fields; '*:term' searches all "
+                    "of them.",
+                }
+
+        hits = raw.get("hits")
+        hits = hits if isinstance(hits, list) else []
+        total = raw.get("total")
+        offset = params.get("from", 0)
+        more = isinstance(total, int) and offset + len(hits) < total and bool(hits)
+        metadata = {
+            "api": api,
+            "query": q,
+            "query_sent": params["q"],
+            "total_matching": total,
+            "returned": len(hits),
+            "next_skip": offset + len(hits) if more else None,
+            "took_ms": raw.get("took"),
+            "source": f"BioThings {api}",
+        }
+        if note:
+            metadata["note"] = note
+        return {"status": "success", "data": hits, "metadata": metadata}
+
+    def _search(self, url: str, params: Dict[str, Any]) -> Any:
+        """Send one query. Returns (answer, whether the syntax was refused)."""
+        response = requests.get(url, params=params, timeout=self.timeout)
+        if response.status_code == 400:
+            return {}, True
         response.raise_for_status()
         raw = response.json()
+        return (raw if isinstance(raw, dict) else {}), False
 
-        hits = raw.get("hits") if isinstance(raw, dict) else None
-        return {
-            "status": "success",
-            "data": hits if isinstance(hits, list) else [],
-            "metadata": {
-                "api": api,
-                "query": q,
-                "total_matching": raw.get("total") if isinstance(raw, dict) else None,
-                "returned": len(hits) if isinstance(hits, list) else 0,
-                "took_ms": raw.get("took") if isinstance(raw, dict) else None,
-                "source": f"BioThings {api}",
-            },
-        }
+    def _fields_of(self, api: str) -> List[str]:
+        """Field names of an API, or [] when they cannot be read."""
+        if api not in self._field_names:
+            response = requests.get(
+                f"{BIOTHINGS_BASE_URL}/{api}/metadata/fields", timeout=self.timeout
+            )
+            payload = response.json() if response.status_code == 200 else None
+            if not isinstance(payload, dict) or not payload:
+                return []
+            self._field_names[api] = sorted(payload)
+        return self._field_names[api]
+
+    def _unknown_fields(self, api: str, prefixes: Any) -> List[str]:
+        """Prefixes the API has no field for. Empty when that is not known."""
+        known = {name.lower() for name in self._fields_of(api)}
+        if not known:
+            return []
+        known |= {"_id", "_exists_", "_all"}
+        return sorted(p for p in prefixes if p.lower() not in known)
+
+    def _similar_fields(self, api: str, name: str) -> List[str]:
+        """Up to five fields of the API that resemble a wrong name."""
+        fields = self._fields_of(api)
+        last = name.rsplit(".", 1)[-1].lower()
+        same_leaf = [f for f in fields if f.rsplit(".", 1)[-1].lower() == last]
+        return (same_leaf + difflib.get_close_matches(name, fields, n=3))[:5]
 
     def _resolve_biothing_type(self, api: str) -> str:
         """Look up (and cache) the annotation route segment for an API."""
