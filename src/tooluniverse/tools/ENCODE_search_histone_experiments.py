@@ -13,11 +13,12 @@ def ENCODE_search_histone_experiments(
     target: Optional[str] = None,
     biosample_term_name: Optional[str] = None,
     biosample: Optional[str] = None,
-    organism: Optional[str] = "Homo sapiens",
+    organism: Optional[str | int] = "Homo sapiens",
     limit: Optional[int] = 25,
     biosample_term: Optional[str] = None,
     cell_type: Optional[str] = None,
     tissue: Optional[str] = None,
+    organ: Optional[str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -36,8 +37,8 @@ def ENCODE_search_histone_experiments(
         Biosample name from ENCODE ontology (cell lines or tissues, NOT disease names...
     biosample : str
         Alias for biosample_term_name. Biosample (tissue or cell line, e.g., 'liver',...
-    organism : str
-        Organism scientific name (e.g., 'Homo sapiens', 'Mus musculus').
+    organism : str | int
+        Organism scientific name (e.g., 'Homo sapiens', 'Mus musculus'). Common name ...
     limit : int
         Maximum number of results to return (1-100).
     biosample_term : str
@@ -45,7 +46,9 @@ def ENCODE_search_histone_experiments(
     cell_type : str
         Alias for biosample_term_name. Cell type or tissue (e.g., 'GM12878', 'K562', ...
     tissue : str
-        Alias for biosample_term_name. Tissue or cell line (e.g., 'liver', 'brain', '...
+        Alias for biosample_term_name. Tissue or cell line (e.g., 'liver', 'breast ep...
+    organ : str
+        Organ or tissue system as ENCODE groups biosamples (e.g. 'brain', 'liver', 'h...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -72,6 +75,7 @@ def ENCODE_search_histone_experiments(
             "biosample_term": biosample_term,
             "cell_type": cell_type,
             "tissue": tissue,
+            "organ": organ,
         }.items()
         if v is not None
     }

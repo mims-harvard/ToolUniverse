@@ -13,9 +13,10 @@ def ENCODE_search_rnaseq_experiments(
     biosample: Optional[str] = None,
     cell_type: Optional[str] = None,
     tissue: Optional[str] = None,
-    organism: Optional[str] = "Homo sapiens",
+    organism: Optional[str | int] = "Homo sapiens",
     assay_type: Optional[str] = "total RNA-seq",
     limit: Optional[int] = 25,
+    organ: Optional[str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -33,13 +34,15 @@ def ENCODE_search_rnaseq_experiments(
     cell_type : str
         Alias for biosample_term_name. Cell type (e.g., 'K562', 'HepG2', 'GM12878').
     tissue : str
-        Alias for biosample_term_name. Tissue type (e.g., 'liver', 'brain', 'heart').
-    organism : str
-        Organism scientific name (e.g., 'Homo sapiens', 'Mus musculus').
+        Alias for biosample_term_name. Tissue type (e.g., 'liver', 'heart').
+    organism : str | int
+        Organism scientific name (e.g., 'Homo sapiens', 'Mus musculus'). Common name ...
     assay_type : str
         RNA-seq assay type: 'total RNA-seq' (default, all RNA), 'polyA plus RNA-seq' ...
     limit : int
         Maximum number of results to return (1-100).
+    organ : str
+        Organ or tissue system as ENCODE groups biosamples (e.g. 'brain', 'liver', 'h...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -64,6 +67,7 @@ def ENCODE_search_rnaseq_experiments(
             "organism": organism,
             "assay_type": assay_type,
             "limit": limit,
+            "organ": organ,
         }.items()
         if v is not None
     }

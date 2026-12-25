@@ -10,8 +10,9 @@ from ._shared_client import get_shared_client
 
 def ENCODE_get_chromatin_state(
     biosample_term_name: Optional[str] = None,
-    organism: Optional[str] = "Homo sapiens",
+    organism: Optional[str | int] = "Homo sapiens",
     limit: Optional[int] = 25,
+    organ: Optional[str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -24,10 +25,12 @@ def ENCODE_get_chromatin_state(
     ----------
     biosample_term_name : str
         Biosample name (e.g., 'K562', 'HepG2', 'GM12878', 'liver'). Leave empty for all.
-    organism : str
-        Organism scientific name.
+    organism : str | int
+        Organism scientific name. Common name ('human'), scientific name ('Homo sapie...
     limit : int
         Maximum number of results.
+    organ : str
+        Organ or tissue system as ENCODE groups biosamples (e.g. 'brain', 'liver', 'h...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -48,6 +51,7 @@ def ENCODE_get_chromatin_state(
             "biosample_term_name": biosample_term_name,
             "organism": organism,
             "limit": limit,
+            "organ": organ,
         }.items()
         if v is not None
     }

@@ -87,7 +87,7 @@
   {
     "type": "CBioPortalRESTTool",
     "name": "cBioPortal_get_mutations",
-    "description": "Get mutation data for specific genes in a cancer study. This uses the updated cBioPortal API that requires molecular profiles.",
+    "description": "Get the mutations of specific genes in a cancer study, one record per mutation, with the mutation frequency of each gene. `gene_summary` counts distinct mutated samples and patients and divides them by the samples in which the gene was sequenced (unsequenced samples and gene panels without the gene are left out); do not compute a frequency from `count`, which is mutations, or from the study's total sample number. `summary_only` returns the summary without the mutation records, which run to megabytes in large studies.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -101,7 +101,12 @@
         },
         "sample_list_id": {
           "type": "string",
-          "description": "Optional sample list ID. If not provided, uses all samples in the study."
+          "description": "Optional sample list ID (from cBioPortal_get_sample_lists). If not provided, uses all samples in the study."
+        },
+        "summary_only": {
+          "type": "boolean",
+          "default": false,
+          "description": "Return only the per-gene counts and frequencies, with `data` empty."
         }
       },
       "required": [
@@ -267,13 +272,18 @@
       {
         "study_id": "luad_tcga",
         "gene_list": "EGFR,KRAS"
+      },
+      {
+        "study_id": "msk_impact_2017",
+        "gene_list": "KRAS,TTN",
+        "summary_only": true
       }
     ]
   },
   {
     "type": "CBioPortalRESTTool",
     "name": "cBioPortal_get_copy_number_alterations",
-    "description": "Get discrete copy-number alteration (CNA) calls per sample from GISTIC profiles for a gene in a cancer study. Returns per-sample alteration values: -2 (deep deletion), -1 (shallow loss), 0 (neutral), 1 (gain), 2 (amplification), plus a count breakdown by category. Use alteration_type to filter to a single category (AMP, GAIN, DIPLOID, HETLOSS, HOMDEL) or ALL for every altered sample. Example: ERBB2 (entrez 2064) AMP in brca_tcga_pan_can_atlas_2018 returns 123 amplified samples.",
+    "description": "Get discrete copy-number alteration (CNA) calls per sample from GISTIC profiles for a gene in a cancer study. Returns per-sample alteration values: -2 (deep deletion), -1 (shallow loss), 0 (neutral), 1 (gain), 2 (amplification), plus a count breakdown by category. Use alteration_type to filter to a single category (AMP, GAIN, DIPLOID, HETLOSS, HOMDEL) or ALL for every altered sample (neutral samples are then in `alteration_counts` only). `gene_summary` gives, per gene, the distinct matching samples over the samples assayed for that gene. Example: ERBB2 (entrez 2064) AMP in brca_tcga_pan_can_atlas_2018 returns 123 amplified samples.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -483,6 +493,61 @@
               "additionalProperties": {
                 "type": "integer"
               }
+            },
+            "gene_summary": {
+              "type": "array",
+              "description": "One entry per gene. The frequencies divide distinct samples matching alteration_type by the samples (or patients) in which the gene was assayed; null when that could not be established.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "gene": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "entrez_gene_id": {
+                    "type": "integer"
+                  },
+                  "matching_samples": {
+                    "type": "integer"
+                  },
+                  "matching_patients": {
+                    "type": "integer"
+                  },
+                  "profiled_samples": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "profiled_patients": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "sample_frequency": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "patient_frequency": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  }
+                }
+              }
+            },
+            "not_assayed_note": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Genes that were not assayed in any sample of the list"
             }
           },
           "not": {
@@ -606,7 +671,7 @@
   {
     "type": "CBioPortalRESTTool",
     "name": "cBioPortal_get_samples",
-    "description": "Get all samples in a cancer study. Returns the full cohort by default; the response is a bare array with no truncation marker, so lower `page_size` only when you deliberately want a sample. Use this count as the denominator for mutation-frequency calculations.",
+    "description": "Get all samples in a cancer study. Returns the full cohort by default; the response is a bare array with no truncation marker, so lower `page_size` only when you deliberately want a sample. Do not use this count as a mutation-frequency denominator: not every sample was sequenced. cBioPortal_get_mutations returns the frequency with the right one.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -681,7 +746,7 @@
   {
     "type": "CBioPortalRESTTool",
     "name": "cBioPortal_get_patients",
-    "description": "Get all patients in a cancer study. Returns the full cohort by default; the response is a bare array with no truncation marker, so lower `page_size` only when you deliberately want a sample. Use this count as the denominator for mutation-frequency calculations.",
+    "description": "Get all patients in a cancer study. Returns the full cohort by default; the response is a bare array with no truncation marker, so lower `page_size` only when you deliberately want a sample. Do not use this count as a mutation-frequency denominator: not every sample was sequenced. cBioPortal_get_mutations returns the frequency with the right one.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -982,7 +1047,7 @@
   {
     "type": "CBioPortalRESTTool",
     "name": "cBioPortal_get_clinical_data",
-    "description": "Get clinical data for samples in a study. Returns patient-level data like tumor stage, histology, survival status. Filter by clinical attribute ID for specific data types. Returns one page: `page_size` defaults to 100 while a single TCGA study can hold tens of thousands of clinical records, so the response reports `total_available` (all records matching) next to `count` (records returned), plus `truncated`/`truncation_note` when records were left behind.",
+    "description": "Get clinical data of a study. Name a clinical attribute (e.g. OS_STATUS, OS_MONTHS, AGE, CANCER_TYPE) to get its value per patient or per sample; whether the attribute belongs to patients or samples is looked up. Without an attribute, returns the sample-level attributes, or the patient-level ones (survival, age, stage) with clinical_data_type=PATIENT. Returns one page: `page_size` defaults to 100 while a single TCGA study can hold tens of thousands of clinical records, so the response reports `total_available` (all records matching) next to `count` (records returned), plus `truncated`/`truncation_note` when records were left behind.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -992,12 +1057,25 @@
         },
         "clinical_attribute_id": {
           "type": "string",
-          "description": "Optional clinical attribute ID to filter by"
+          "description": "Clinical attribute ID to return, e.g. 'OS_STATUS' (from cBioPortal_get_clinical_attributes)"
         },
         "page_size": {
           "type": "integer",
           "default": 100,
           "description": "Number of records to return"
+        },
+        "clinical_data_type": {
+          "type": "string",
+          "enum": [
+            "SAMPLE",
+            "PATIENT"
+          ],
+          "description": "Which attributes to list when no clinical_attribute_id is given. Default SAMPLE."
+        },
+        "page_number": {
+          "type": "integer",
+          "default": 0,
+          "description": "0-based page index, used with page_size"
         }
       },
       "required": [
@@ -1005,7 +1083,7 @@
       ]
     },
     "fields": {
-      "endpoint": "https://www.cbioportal.org/api/studies/{study_id}/clinical-data?pageSize={page_size}&clinicalDataType=SAMPLE",
+      "endpoint": "https://www.cbioportal.org/api/studies/{study_id}/clinical-data?pageSize={page_size}&pageNumber={page_number}&clinicalDataType=SAMPLE",
       "return_format": "JSON"
     },
     "return_schema": {
@@ -1052,6 +1130,11 @@
       },
       {
         "study_id": "luad_tcga",
+        "page_size": 50
+      },
+      {
+        "study_id": "brca_tcga",
+        "clinical_attribute_id": "OS_STATUS",
         "page_size": 50
       }
     ]
