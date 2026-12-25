@@ -78,7 +78,7 @@ def test_a_working_index_is_used():
 def test_cancervar_without_a_record_says_so(body):
     with patch("tooluniverse.cancervar_tool.requests.get", return_value=_reply(body)):
         result = CancerVarTool({"name": "c"}).run(
-            {"chr": "7", "pos": 140453137, "ref": "C", "alt": "T"}
+            {"chrom": "7", "pos": 140453137, "ref": "C", "alt": "T"}
         )
     assert result["status"] == "error"
     assert "holds no interpretation" in result["error"]

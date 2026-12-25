@@ -204,7 +204,13 @@ class PlantReactomeTool(BaseTool):
         )
         response.raise_for_status()
         pathways = response.json()
-        words = [w for w in re.split(r"[^a-z0-9]+", query.lower()) if w]
+        # Long words without their ending: "photosynthesis" is "photosynthetic" in
+        # most names.
+        words = [
+            w[:-3] if len(w) > 8 else w
+            for w in re.split(r"[^a-z0-9]+", query.lower())
+            if w
+        ]
         results = [
             {
                 "stId": item.get("stId", ""),
