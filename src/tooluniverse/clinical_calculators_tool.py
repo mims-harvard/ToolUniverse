@@ -158,11 +158,11 @@ _UNIT_HINTS: Dict[str, str] = {
 
 # Laboratory values that are reported in another unit in much of the world.
 # unit parameter -> (value parameters, own unit, {other unit: factor}, decimals).
-# The converted value is rounded as a laboratory reports it, so that the
-# published cut-offs of both units agree (bilirubin 34 umol/L is 2.0 mg/dL).
+# The published bilirubin cut-offs use 17 umol/L for 1 mg/dL (34 and 51 are
+# 2 and 3 mg/dL). With 17.1, or one decimal, 52 would not count as above 3.
 _UNITS: Dict[str, tuple] = {
     "albumin_unit": (("albumin",), "g/dL", {"g/L": 0.1}, 2),
-    "bilirubin_unit": (("bilirubin",), "mg/dL", {"umol/L": 1 / 17.1}, 1),
+    "bilirubin_unit": (("bilirubin",), "mg/dL", {"umol/L": 1 / 17}, 2),
     "calcium_unit": (("calcium",), "mg/dL", {"mmol/L": 4.008}, 2),
     "cholesterol_unit": (
         ("total_cholesterol", "hdl_cholesterol"),
@@ -1696,8 +1696,9 @@ def _disclose_missing(calculator, handler, args, result) -> Dict[str, Any]:
     data["score_if_all_present"] = worst["score"]
     if data["interpretation"].startswith("PERC incomplete"):
         return result  # already says so
-    data["interpretation"] += (
-        f". Not supplied and counted as absent: {', '.join(missing)}"
+    data["interpretation"] = (
+        f"{data['interpretation'].rstrip('.')}. "
+        f"Not supplied and counted as absent: {', '.join(missing)}"
     )
     if worst["score"] != data["score"]:
         data["interpretation"] += f"; with them the score could reach {worst['score']}"

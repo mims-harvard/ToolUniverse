@@ -342,3 +342,16 @@ def test_the_daily_cap_with_divisors_of_24_is_unchanged():
 def test_no_negative_creatinine_clearance():
     out = _calc("Cockcroft_Gault", age=150, weight_kg=70, creatinine=1, sex="male")
     assert out["status"] == "error" and "age" in out["error"]
+
+
+@pytest.mark.parametrize("umol,score", [(33, 5), (34, 6), (51, 6), (52, 7)])
+def test_bilirubin_in_umol_scores_as_the_si_table_does(umol, score):
+    """Child-Pugh in SI units: below 34, 34 to 51, above 51 umol/L."""
+    out = _calc(
+        "Child_Pugh", bilirubin=umol, bilirubin_unit="umol/L", albumin=4, inr=1.1
+    )
+    assert out["data"]["score"] == score
+
+
+def test_the_missing_findings_start_one_new_sentence():
+    assert ".." not in _text("PERC", age=60, heart_rate=80, oxygen_saturation=98)
