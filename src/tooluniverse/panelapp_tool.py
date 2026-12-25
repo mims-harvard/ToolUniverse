@@ -13,12 +13,15 @@ against name/disease_group/disease_sub_group.
 
 import os
 import re
-from typing import Any, Dict
+import time
+from typing import Any, Dict, Tuple
 
 from .base_rest_tool import BaseRESTTool
 from .tool_registry import register_tool
 
+_CONFIDENCE = {"3": "green", "2": "amber", "1": "red"}
 PANELS_URL = "https://panelapp.genomicsengland.co.uk/api/v1/panels/"
+_LISTING_SECONDS = 3600
 _MAX_PAGES = 10  # safety cap; ~434 panels / 100 per page = 5 pages today
 
 # Thresholds for the inflection heuristic in _word_matches(). Two words are
@@ -126,26 +129,38 @@ def _word_matches(query_word: str, haystack_word: str) -> bool:
 
 @register_tool("PanelAppSearchTool")
 class PanelAppSearchTool(BaseRESTTool):
-    def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
-        search = (arguments.get("search") or "").strip().lower()
-        if not search:
-            return {"status": "error", "error": "'search' is required"}
+    # (read at, panels): the list takes five requests and 4-5 s, and changes a
+    # few times a week.
+    _listing: Tuple[float, list] = (0.0, [])
 
+    def _all_panels(self) -> list:
+        read_at, panels = PanelAppSearchTool._listing
+        if panels and time.monotonic() - read_at < _LISTING_SECONDS:
+            return panels
         panels = []
         url = PANELS_URL
         params = {"format": "json"}
         for _ in range(_MAX_PAGES):
-            try:
-                resp = self.session.get(url, params=params, timeout=self.timeout)
-                resp.raise_for_status()
-                page = resp.json()
-            except Exception as e:
-                return {"status": "error", "error": f"PanelApp API error: {e}"}
+            resp = self.session.get(url, params=params, timeout=self.timeout)
+            resp.raise_for_status()
+            page = resp.json()
             panels.extend(page.get("results", []))
             url = page.get("next")
             params = None  # `next` already includes all query params
             if not url:
                 break
+        PanelAppSearchTool._listing = (time.monotonic(), panels)
+        return panels
+
+    def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
+        search = (arguments.get("search") or "").strip().lower()
+        if not search:
+            return {"status": "error", "error": "'search' is required"}
+
+        try:
+            panels = self._all_panels()
+        except Exception as e:
+            return {"status": "error", "error": f"PanelApp API error: {e}"}
 
         # Query-derived, so computed once outside the per-panel loop below.
         query_words = _words(search)
@@ -211,3 +226,64 @@ class PanelAppSearchTool(BaseRESTTool):
                 "note": note,
             },
         }
+
+
+@register_tool("PanelAppGetPanelTool")
+class PanelAppGetPanelTool(BaseRESTTool):
+    """One panel, its genes filtered and paged."""
+
+    def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
+        own = ("confidence_level", "gene_symbol", "limit", "offset")
+        try:
+            limit = max(1, int(arguments.get("limit") or 200))
+            offset = max(0, int(arguments.get("offset") or 0))
+        except (TypeError, ValueError):
+            return {"status": "error", "error": "limit and offset must be integers"}
+        result = super().run({k: v for k, v in arguments.items() if k not in own})
+        panel = result.get("data")
+        if result.get("status") != "success" or not isinstance(panel, dict):
+            return result
+
+        genes = panel.get("genes") or []
+        by_confidence: Dict[str, list] = {}
+        for gene in genes:
+            name = _CONFIDENCE.get(str(gene.get("confidence_level")), "other")
+            by_confidence.setdefault(name, []).append(gene.get("entity_name"))
+
+        level = str(arguments.get("confidence_level") or "")
+        if level:
+            for kind in ("genes", "regions", "strs"):
+                panel[kind] = [
+                    e
+                    for e in panel.get(kind) or []
+                    if str(e.get("confidence_level")) == level
+                ]
+        symbol = str(arguments.get("gene_symbol") or "").strip().upper()
+        matching = [
+            g
+            for g in panel.get("genes") or []
+            if not symbol or str(g.get("entity_name")).upper() == symbol
+        ]
+        if symbol:
+            panel["regions"] = []
+            panel["strs"] = [
+                e
+                for e in panel.get("strs") or []
+                if str((e.get("gene_data") or {}).get("gene_symbol")).upper() == symbol
+            ]
+        panel["genes"] = matching[offset : offset + limit]
+        end = offset + len(panel["genes"])
+        more = bool(panel["genes"]) and end < len(matching)
+        result["metadata"] = {
+            **(result.get("metadata") or {}),
+            "genes_in_panel": len(genes),
+            "total_results": len(matching),
+            "returned": len(panel["genes"]),
+            "offset": offset,
+            "limit": limit,
+            "has_more": more,
+            "next_offset": end if more else None,
+            # Of the whole panel, whatever the filter and page.
+            "genes_by_confidence": by_confidence,
+        }
+        return result
