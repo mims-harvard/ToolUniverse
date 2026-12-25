@@ -16,6 +16,7 @@ from urllib.parse import urljoin
 from typing import Dict, List, Any, Optional
 from .base_tool import BaseTool
 from .extras import install_hint
+from .public_url import public_only
 from .tool_registry import register_tool
 from .http_utils import request_with_retry
 
@@ -302,7 +303,7 @@ class CorePDFSnippetsTool(BaseTool):
 
     def __init__(self, tool_config):
         super().__init__(tool_config)
-        self.session = requests.Session()
+        self.session = public_only(requests.Session())
         self.session.headers.update(
             {
                 "Accept": "application/pdf, */*;q=0.8",

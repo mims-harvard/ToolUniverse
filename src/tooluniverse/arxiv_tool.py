@@ -7,6 +7,7 @@ import xml.etree.ElementTree as ET
 from datetime import date
 from .base_tool import BaseTool
 from .extras import install_hint
+from .public_url import public_only
 from .tool_registry import register_tool
 from .http_utils import request_with_retry
 
@@ -362,7 +363,7 @@ class ArXivPDFSnippetsTool(BaseTool):
 
     def __init__(self, tool_config):
         super().__init__(tool_config)
-        self.session = requests.Session()
+        self.session = public_only(requests.Session())
         self.session.headers.update(
             {
                 "User-Agent": "ToolUniverse/1.0 (arxiv pdf client; contact: support@tooluniverse.ai)"

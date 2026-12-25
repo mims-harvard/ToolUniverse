@@ -4,6 +4,8 @@ Unified Guideline Tools
 Consolidated clinical guidelines search tools from multiple sources.
 """
 
+from urllib.parse import urlsplit
+
 import requests
 import time
 import re
@@ -20,6 +22,7 @@ from .base_tool import BaseTool
 from .europe_pmc_tool import _extract_text_from_html
 from .extras import install_hint
 from .ncbi_eutils_tool import wait_for_ncbi
+from .public_url import public_only
 from .tool_registry import register_tool
 
 
@@ -172,6 +175,15 @@ def _abstract_text_from_sections(element: ET.Element) -> str:
         "".join(section.itertext()).strip()
         for section in sections
         if "".join(section.itertext()).strip()
+    )
+
+
+def _is_on(url, domain):
+    """True for a web address on *domain* or below it."""
+    parts = urlsplit(str(url))
+    host = (parts.hostname or "").lower()
+    return parts.scheme in ("http", "https") and (
+        host == domain or host.endswith("." + domain)
     )
 
 
@@ -1612,7 +1624,7 @@ class NICEGuidelineFullTextTool(BaseTool):
     def __init__(self, tool_config):
         super().__init__(tool_config)
         self.base_url = "https://www.nice.org.uk"
-        self.session = requests.Session()
+        self.session = public_only(requests.Session())
         self.session.headers.update(
             {
                 "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
@@ -1626,7 +1638,7 @@ class NICEGuidelineFullTextTool(BaseTool):
             return {"status": "error", "error": "URL parameter is required"}
 
         # Ensure it's a NICE URL
-        if "nice.org.uk" not in url:
+        if not _is_on(url, "nice.org.uk"):
             return {
                 "status": "error",
                 "error": "URL must be a NICE guideline URL (nice.org.uk)",
@@ -1790,7 +1802,7 @@ class WHOGuidelineFullTextTool(BaseTool):
     def __init__(self, tool_config):
         super().__init__(tool_config)
         self.base_url = "https://www.who.int"
-        self.session = requests.Session()
+        self.session = public_only(requests.Session())
         self.session.headers.update(
             {
                 "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
@@ -1804,7 +1816,7 @@ class WHOGuidelineFullTextTool(BaseTool):
             return {"status": "error", "error": "URL parameter is required"}
 
         # Ensure it's a WHO URL
-        if "who.int" not in url:
+        if not _is_on(url, "who.int"):
             return {
                 "status": "error",
                 "error": "URL must be a WHO publication URL (who.int)",
