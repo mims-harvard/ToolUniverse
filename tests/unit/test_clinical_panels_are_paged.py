@@ -70,7 +70,7 @@ def test_records_are_filtered_by_confidence_and_gene():
 def test_an_unknown_panel_lists_the_panels():
     result = _g2p(panel="Heart")
     assert result["status"] == "error"
-    assert "Panels: DD." in result["error"]
+    assert "Panels: DD, all." in result["error"]
 
 
 def _panel(session, *_args, **_kwargs):

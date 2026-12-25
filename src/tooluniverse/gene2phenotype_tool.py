@@ -9,6 +9,7 @@ import csv
 import gzip
 import io
 import re
+import time
 from typing import Any, Dict, List, Tuple
 
 import requests
@@ -26,6 +27,7 @@ class G2PPanelTool(BaseTool):
     """All curated records of one G2P panel, filtered and paged."""
 
     timeout = 60
+    _listing: Tuple[float, Any] = (0.0, None)
 
     def _get(self, url: str) -> requests.Response:
         response = request_with_retry(
@@ -40,8 +42,11 @@ class G2PPanelTool(BaseTool):
         response.raise_for_status()
         return response
 
-    def _release(self, panel: str) -> Tuple[str, str, str]:
-        """(csv text, url, release date) of the newest monthly file."""
+    def _newest_files(self) -> Tuple[str, Dict[str, str]]:
+        """(folder, {lower-case panel name: file name}) of the newest release."""
+        read_at, listing = self._listing
+        if listing and time.monotonic() - read_at < 3600:
+            return listing
         folders = re.findall(r'href="(\d{4}_\d\d_\d\d)/"', self._get(RELEASES_URL).text)
         # The newest folder may still be empty while it is being filled.
         for folder in sorted(folders, reverse=True)[:2]:
@@ -49,16 +54,21 @@ class G2PPanelTool(BaseTool):
                 r'href="(([A-Za-z ]+)G2P_[\d-]+\.csv\.gz)"',
                 self._get(f"{RELEASES_URL}{folder}/").text,
             )
-            if not files:
-                continue
-            by_panel = {name.lower(): file for file, name in files}
-            if panel.lower() not in by_panel:
-                names = sorted(name for _, name in files if name.lower() != "all")
-                raise ValueError(f"No G2P panel '{panel}'. Panels: {', '.join(names)}.")
-            url = f"{RELEASES_URL}{folder}/{by_panel[panel.lower()]}"
-            text = gzip.decompress(self._get(url).content).decode("utf-8")
-            return text, url, folder.replace("_", "-")
+            if files:
+                listing = folder, {name.lower(): file for file, name in files}
+                self._listing = (time.monotonic(), listing)
+                return listing
         raise ValueError("The G2P release folder lists no panel files.")
+
+    def _release(self, panel: str) -> Tuple[str, str, str]:
+        """(csv text, url, release date) of the newest monthly file."""
+        folder, by_panel = self._newest_files()
+        if panel.lower() not in by_panel:
+            names = sorted(f.split("G2P_")[0] for f in by_panel.values())
+            raise ValueError(f"No G2P panel '{panel}'. Panels: {', '.join(names)}.")
+        url = f"{RELEASES_URL}{folder}/{by_panel[panel.lower()]}"
+        text = gzip.decompress(self._get(url).content).decode("utf-8")
+        return text, url, folder.replace("_", "-")
 
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         panel = str(arguments.get("panel") or "").strip()
@@ -80,7 +90,13 @@ class G2PPanelTool(BaseTool):
         except ValueError as e:
             return {"status": "error", "error": str(e)}
         except requests.RequestException as e:
-            return {"status": "error", "error": f"G2P download failed: {e}"}
+            return {
+                "status": "error",
+                "error": (
+                    f"G2P download failed: {e}. source='live' reads the G2P "
+                    "database instead (slow for large panels)."
+                ),
+            }
         if text.lstrip()[:1] == "<":
             return {"status": "error", "error": "G2P returned a web page, not CSV."}
 
