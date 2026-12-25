@@ -1251,7 +1251,7 @@
         },
         "therapy": {
           "type": "string",
-          "description": "Filter by therapy/drug name (e.g., 'imatinib', 'pembrolizumab'). Alias: therapy_name. Note: matches any evidence item where the therapy appears, including combination regimens — results may include multi-drug combinations."
+          "description": "Filter by therapy/drug name (e.g., 'imatinib', 'pembrolizumab'). Alias: therapy_name. Note: matches any evidence item where the therapy appears, including combination regimens; results may include multi-drug combinations. A brand or code name (e.g. 'Tagrisso') that matches no therapy name is looked up among CIViC's aliases."
         },
         "therapy_name": {
           "type": "string",
@@ -1259,11 +1259,11 @@
         },
         "disease": {
           "type": "string",
-          "description": "Filter by disease NAME (e.g. 'leukemia', 'melanoma', 'lung cancer'). Alias: disease_name. This is a case-insensitive SUBSTRING MATCH that UNIONS every CIViC disease whose name contains it -- 'Melanoma' returns 235 evidence items drawn from seven diseases (Melanoma, Skin Melanoma, Uveal, Acral Lentiginous, Mucosal, Spitzoid, Malignant Anus Melanoma), which is neither Melanoma's own 304 nor any ontology subtree. It does not expand subtypes either: a related disease whose name does not contain the string is absent. metadata.disease_filter lists the diseases actually present in the page returned; call civic_search_diseases with the same string for the full match list with each disease's evidenceItemCount. CIViC uses specific names ('Lung Non-small Cell Carcinoma', not 'NSCLC')."
+          "description": "Filter by disease NAME (e.g. 'leukemia', 'melanoma', 'lung cancer'). Alias: disease_name. This is a case-insensitive SUBSTRING MATCH that UNIONS every CIViC disease whose name contains it -- 'Melanoma' returns 235 evidence items drawn from seven diseases (Melanoma, Skin Melanoma, Uveal, Acral Lentiginous, Mucosal, Spitzoid, Malignant Anus Melanoma), which is neither Melanoma's own 304 nor any ontology subtree. It does not expand subtypes either: a related disease whose name does not contain the string is absent. metadata.disease_filter lists the diseases actually present in the page returned; call civic_search_diseases with the same string for the full match list with each disease's evidenceItemCount. Common abbreviations (NSCLC, CML, CRC, ...) and names CIViC registers as aliases ('gastric cancer' for 'Stomach Cancer') are translated to CIViC's name, and normalization_note says so."
         },
         "disease_name": {
           "type": "string",
-          "description": "Filter by disease NAME (e.g. 'leukemia', 'melanoma', 'lung cancer'). Alias: disease_name. This is a case-insensitive SUBSTRING MATCH that UNIONS every CIViC disease whose name contains it -- 'Melanoma' returns 235 evidence items drawn from seven diseases (Melanoma, Skin Melanoma, Uveal, Acral Lentiginous, Mucosal, Spitzoid, Malignant Anus Melanoma), which is neither Melanoma's own 304 nor any ontology subtree. It does not expand subtypes either: a related disease whose name does not contain the string is absent. metadata.disease_filter lists the diseases actually present in the page returned; call civic_search_diseases with the same string for the full match list with each disease's evidenceItemCount. CIViC uses specific names ('Lung Non-small Cell Carcinoma', not 'NSCLC')."
+          "description": "Filter by disease NAME (e.g. 'leukemia', 'melanoma', 'lung cancer'). Alias: disease_name. This is a case-insensitive SUBSTRING MATCH that UNIONS every CIViC disease whose name contains it -- 'Melanoma' returns 235 evidence items drawn from seven diseases (Melanoma, Skin Melanoma, Uveal, Acral Lentiginous, Mucosal, Spitzoid, Malignant Anus Melanoma), which is neither Melanoma's own 304 nor any ontology subtree. It does not expand subtypes either: a related disease whose name does not contain the string is absent. metadata.disease_filter lists the diseases actually present in the page returned; call civic_search_diseases with the same string for the full match list with each disease's evidenceItemCount. Common abbreviations (NSCLC, CML, CRC, ...) and names CIViC registers as aliases ('gastric cancer' for 'Stomach Cancer') are translated to CIViC's name, and normalization_note says so."
         },
         "molecular_profile": {
           "type": "string",
@@ -2622,7 +2622,7 @@
   },
   {
     "name": "civic_search_therapies",
-    "description": "Search CIViC therapies with cursor pagination. CIViC publishes no filter-aware total for this browse table, so metadata.has_more is the completeness signal; continue with metadata.next_cursor as after while has_more is true.",
+    "description": "Search CIViC therapies with cursor pagination. A brand or code name that matches no therapy name (e.g. 'Keytruda', 'BGJ398') is looked up among CIViC's registered aliases. metadata.total_results counts the matches; continue with metadata.next_cursor as after while has_more is true.",
     "type": "CIViCTool",
     "parameter": {
       "type": "object",

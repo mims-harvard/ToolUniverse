@@ -1,7 +1,7 @@
 """
 get_source_organism_by_pdb_id
 
-Retrieve the scientific name of the source organism for a given PDB structure.
+Retrieve the scientific name of the source organism for a given PDB structure. Each row names its...
 """
 
 from typing import Any, Optional, Callable
@@ -16,7 +16,7 @@ def get_source_organism_by_pdb_id(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Retrieve the scientific name of the source organism for a given PDB structure.
+    Retrieve the scientific name of the source organism for a given PDB structure. Each row names its...
 
     Parameters
     ----------
