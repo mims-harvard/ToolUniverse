@@ -95,6 +95,32 @@ def test_a_refused_name_lookup_is_an_error_not_an_unknown_name(monkeypatch, endp
     assert "403" in result["error"]
 
 
+def test_the_form_of_a_metabolite_that_pathways_use_is_taken(monkeypatch):
+    """Alanine is a KEGG entry in no pathway; pathways hold L-alanine."""
+    answers = {
+        "find/compound/alanine": "C00041\tL-Alanine; L-Ala\nC00133\tD-Alanine\n"
+        "C01401\tAlanine; 2-Aminopropionic acid\n",
+        "list/pathway/hsa": "hsa00010\tGlycolysis\n",
+        "link/compound/pathway": "path:map00010\tcpd:C00041\npath:map00010\tcpd:C9\n",
+        "get/C01401": "ENTRY       C01401      Compound\nFORMULA     C3H7NO2\n///\n",
+    }
+    monkeypatch.setattr(
+        metaboanalyst_tool.requests,
+        "get",
+        lambda url, timeout=None: SimpleNamespace(
+            status_code=200, text=answers[url.split("rest.kegg.jp/")[1]]
+        ),
+    )
+
+    result = run("pathway_enrichment", metabolites=["alanine"])
+    assert [r["hit_metabolites"] for r in result["data"]] == [["C00041"]]
+    assert result["metadata"]["resolved_as"] == {"alanine": "C00041 L-Alanine"}
+
+    # The name lookup still answers with the compound called exactly that.
+    row = run("name_to_id", metabolites=["alanine"])["data"][0]
+    assert (row["kegg_id"], row["match"]) == ("C01401", "Alanine")
+
+
 def test_global_maps_and_drug_resistance_are_not_in_the_background(asked, monkeypatch):
     names = {
         "00010": "Glycolysis",

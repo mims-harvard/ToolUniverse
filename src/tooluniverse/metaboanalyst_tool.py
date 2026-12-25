@@ -355,23 +355,30 @@ class MetaboAnalystTool(BaseTool):
             )
         return resp.text
 
-    def _kegg_find_compound(self, name: str) -> Optional[Tuple[str, str]]:
-        """Resolve a metabolite name to (KEGG compound ID, matched name).
-        Returns the first exact-ish hit or None."""
+    def _kegg_find_forms(self, name: str) -> Dict[str, Tuple[str, str]]:
+        """KEGG compounds called exactly this (""), and its L- and D-form.
+
+        Each as (compound ID, name). KEGG keeps "Alanine" and "Lactate" as
+        entries of their own, apart from the L-alanine and L-lactate its pathways
+        use.
+        """
         text = self._kegg_text(f"find/compound/{requests.utils.quote(name)}")
-        norm = _normalize(name)
-        # Try exact match first
+        names = {}
         for line in text.strip().split("\n"):
-            parts = line.split("\t", 1)
-            if len(parts) < 2:
-                continue
-            cid = parts[0].replace("cpd:", "")
-            synonyms = [_normalize(s) for s in parts[1].split(";")]
-            for syn in synonyms:
-                if syn == norm:
-                    return (cid, parts[1].split(";")[0].strip())
-        # Feature-71A-003: No blind fallback to first result — only return exact match or None
-        return None
+            cid, _, synonyms = line.partition("\t")
+            for synonym in synonyms.split(";"):
+                entry = (cid.replace("cpd:", ""), synonyms.split(";")[0].strip())
+                names.setdefault(_normalize(synonym), entry)
+        norm = _normalize(name)
+        return {
+            prefix: names[prefix + norm]
+            for prefix in ("", "l-", "d-")
+            if prefix + norm in names
+        }
+
+    def _kegg_find_compound(self, name: str) -> Optional[Tuple[str, str]]:
+        """(KEGG compound ID, name) of the compound called exactly this, or None."""
+        return self._kegg_find_forms(name).get("")
 
     def _kegg_get_compound_infos(self, compound_ids) -> Dict[str, Dict[str, Any]]:
         """Get compound details from KEGG, ten compounds (its maximum) a request."""
@@ -480,22 +487,14 @@ class MetaboAnalystTool(BaseTool):
         organism = arguments.get("organism", "hsa")
 
         # Step 1: resolve metabolite names to KEGG compound IDs
-        resolved = {}
-        unresolved = []
-        for name in metabolites:
-            result = self._kegg_find_compound(name)
-            if result:
-                resolved[name] = result[0]  # compound ID
-            else:
-                unresolved.append(name)
+        forms = {name: self._kegg_find_forms(name) for name in metabolites}
+        unresolved = [name for name in metabolites if not forms[name]]
 
-        if not resolved:
+        if len(unresolved) == len(metabolites):
             return {
                 "status": "error",
                 "error": f"Could not resolve any metabolite names to KEGG IDs. Tried: {metabolites}",
             }
-
-        query_cids = set(resolved.values())
 
         # Step 2: get metabolic pathway list (filter to metabolic pathways)
         all_pathways = self._kegg_list_pathways(organism)
@@ -537,6 +536,15 @@ class MetaboAnalystTool(BaseTool):
 
         # The test models a draw from the background, so only the query compounds
         # that are in it count as drawn (KEGG lists many that are in no pathway).
+        # Of a metabolite's forms, the one the pathways use: "alanine" is C01401,
+        # which is in no pathway, and L-alanine (C00041) is in many.
+        resolved = {}
+        for name, found in forms.items():
+            if found:
+                candidates = list(found.values())
+                used = [form for form in candidates if form[0] in all_compounds]
+                resolved[name] = (used or candidates)[0]
+        query_cids = {cid for cid, _ in resolved.values()}
         in_background = query_cids & all_compounds
         outside_background = sorted(query_cids - all_compounds)
         k = len(in_background)  # query size, as drawn from the background
@@ -578,6 +586,9 @@ class MetaboAnalystTool(BaseTool):
                 "organism": organism,
                 "query_count": len(metabolites),
                 "resolved_count": len(resolved),
+                "resolved_as": {
+                    n: f"{cid} {kegg}" for n, (cid, kegg) in resolved.items()
+                },
                 "unresolved": unresolved if unresolved else None,
                 "background_size": N,
                 "query_in_background": k,
