@@ -1,7 +1,7 @@
 """
 PubChem_search_assays_by_target_gene
 
-Search bioassays by target gene symbol. Returns the AIDs of assays against that gene, newest firs...
+Search bioassays by target gene symbol. Returns the AIDs of assays against that gene, oldest firs...
 """
 
 from typing import Any, Optional, Callable
@@ -18,7 +18,7 @@ def PubChem_search_assays_by_target_gene(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Search bioassays by target gene symbol. Returns the AIDs of assays against that gene, newest firs...
+    Search bioassays by target gene symbol. Returns the AIDs of assays against that gene, oldest firs...
 
     Parameters
     ----------
