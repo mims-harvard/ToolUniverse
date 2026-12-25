@@ -1,8 +1,8 @@
-"""Two answers were cut to a constant and neither said so.
+"""Two answers that hid what they lacked.
 
-* `Pfam_get_family_detail` returned `go_terms[:20]` and `description[:2000]`.
-  A family with 40 GO annotations looked like a family with exactly 20, and a
-  long description ended mid-sentence.
+* `Pfam_get_family_detail` promised GO terms and always gave none: InterPro keeps
+  them on the InterPro entry, not on the Pfam entry the tool read. Its description
+  was cut at 2000 characters without saying so.
 * `Hemolytik2_search_peptides` returned every match in one answer because the
   API does: `dataType=source&dataValue=Human` is 9,255 records and 3.7 MB
   (measured live 2026-12-24), which no agent context holds.
@@ -11,6 +11,7 @@
 from unittest.mock import MagicMock, patch
 
 import pytest
+import requests
 
 from tooluniverse.hemolytik2_tool import Hemolytik2SearchPeptidesTool
 from tooluniverse.pfam_tool import PfamTool
@@ -18,34 +19,60 @@ from tooluniverse.pfam_tool import PfamTool
 pytestmark = pytest.mark.unit
 
 
-def test_pfam_family_detail_says_how_many_go_terms_were_cut():
-    """20 of 40 GO terms must not look like all 40."""
-    payload = {
+GO = [{"identifier": "GO:0004930", "name": "G protein-coupled receptor activity"}]
+
+
+def _pfam_detail(interpro, integrated="IPR000276"):
+    """Run against the two entries; `interpro` is that entry's response."""
+    pfam = MagicMock(status_code=200)
+    pfam.json.return_value = {
         "metadata": {
             "accession": "PF00001",
             "name": {"name": "7 transmembrane receptor", "short": "7tm_1"},
-            "type": "family",
             "description": [{"text": "x" * 2500}],
-            "counters": {},
-            "go_terms": [{"identifier": "GO:%07d" % i} for i in range(40)],
+            "integrated": integrated,
+            "go_terms": None,
         }
     }
-    response = MagicMock(status_code=200)
-    response.json.return_value = payload
-    response.raise_for_status.return_value = None
+    asked = []
+
+    def get(url, **_kwargs):
+        asked.append(url)
+        return pfam if "/entry/pfam/" in url else interpro
 
     tool = PfamTool(
         {"name": "Pfam_get_family_detail", "fields": {"endpoint": "get_family_detail"}}
     )
-    with patch("tooluniverse.pfam_tool.requests.get", return_value=response):
-        result = tool.run({"pfam_accession": "PF00001"})
+    with patch("tooluniverse.pfam_tool.requests.get", side_effect=get):
+        return tool.run({"pfam_accession": "PF00001"}), asked
 
+
+def test_pfam_go_terms_come_from_the_interpro_entry():
+    """InterPro answers go_terms null on every Pfam entry (PF00001 read as none)."""
+    interpro = MagicMock(status_code=200)
+    interpro.json.return_value = {"metadata": {"go_terms": GO}}
+    result, asked = _pfam_detail(interpro)
+    assert asked[1].endswith("/entry/interpro/IPR000276")
+    assert result["data"]["go_terms"] == GO
+    assert result["data"]["go_terms_total"] == 1
+    assert "IPR000276" in result["metadata"]["go_terms_source"]
+    assert len(result["data"]["description"]) == 2500
+
+
+def test_pfam_go_terms_that_could_not_be_read_are_not_zero():
+    down = MagicMock(status_code=500)
+    down.raise_for_status.side_effect = requests.HTTPError("500")
+    result, _ = _pfam_detail(down)
     assert result["status"] == "success"
-    assert len(result["data"]["go_terms"]) == 20
-    assert result["data"]["go_terms_total"] == 40
-    assert result["metadata"]["go_terms_truncated"] is True
-    assert result["metadata"]["description_truncated"] is True
-    assert result["metadata"]["description_full_length"] == 2500
+    assert result["data"]["go_terms_total"] is None
+    assert "not read" in result["metadata"]["go_terms_source"]
+
+
+def test_a_pfam_family_outside_interpro_says_why_it_has_no_go_terms():
+    result, asked = _pfam_detail(None, integrated=None)
+    assert len(asked) == 1
+    assert result["data"]["go_terms"] == []
+    assert "not part of one" in result["metadata"]["go_terms_source"]
 
 
 def _hemolytik_response(count):
