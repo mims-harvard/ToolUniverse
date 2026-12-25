@@ -1,7 +1,7 @@
 """
 get_sequence_lengths_by_pdb_id
 
-Retrieve the sequence lengths of polymer entities for a given PDB structure.
+Retrieve the sequence lengths of polymer entities for a given PDB structure. Each row names its p...
 """
 
 from typing import Any, Optional, Callable
@@ -16,7 +16,7 @@ def get_sequence_lengths_by_pdb_id(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Retrieve the sequence lengths of polymer entities for a given PDB structure.
+    Retrieve the sequence lengths of polymer entities for a given PDB structure. Each row names its p...
 
     Parameters
     ----------
