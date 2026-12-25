@@ -334,3 +334,23 @@ def test_the_source_of_a_class_is_read_once(monkeypatch):
 
     monkeypatch.setattr(Tool, "STATIC_CACHE_VERSION", "8")
     assert Tool({"name": "tool0", "parameter": {}}).get_cache_version() != versions[1]
+
+
+# --- cache settings of a profile --------------------------------------------
+
+
+def test_new_cache_settings_close_the_old_manager(cache_env):
+    """The old one gives back its thread and file; what it stored is kept."""
+    from tooluniverse import ToolUniverse
+
+    tu = ToolUniverse(tool_files={}, keep_default_tools=False)
+    old = tu.cache_manager
+    _store(old, "key")
+    writer = old._worker_thread
+    tu._apply_cache_config({"memory_size": 9})
+    assert tu.cache_manager is not old
+    assert tu.cache_manager.memory.max_size == 9
+    assert not writer.is_alive()
+    assert old.stats()["persistent"] == {"enabled": False}
+    assert tu.cache_manager.get(**KEY) == "key"
+    tu.close()

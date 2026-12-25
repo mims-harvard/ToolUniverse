@@ -5743,6 +5743,7 @@ class ToolUniverse:
                 singleflight=current.singleflight is not None,
                 default_ttl=ttl if ttl != 0 else None,
             )
+            current.close()
             self.logger.debug(
                 f"Cache reconfigured: enabled={enabled}, memory_size={memory_size}, "
                 f"ttl={ttl}, persist={persist}"
