@@ -25,7 +25,7 @@ def ClinicalCalc_APRI(
     ast : float
         Aspartate aminotransferase (AST) in U/L.
     platelets : float
-        Platelet count in 10^9/L.
+        Platelet count in 10^9/L (x1000/uL): 150000 per uL is 150.
     ast_upper_limit_normal : float
         Your lab's AST upper limit of normal in U/L (default 40 if omitted).
     stream_callback : Callable, optional
