@@ -4,6 +4,12 @@
     "name": "get_xesmf_info",
     "description": "Get information about the xesmf package. Universal regridder for geospatial data",
     "package_name": "xesmf",
+    "local_info": {
+      "installation": {
+        "pip": "pip install xesmf",
+        "conda": "conda install -c conda-forge xesmf"
+      }
+    },
     "parameter": {
       "type": "object",
       "properties": {},
@@ -100,6 +106,12 @@
     "name": "get_rasterio_info",
     "description": "Get information about the rasterio package. Access to geospatial raster data",
     "package_name": "rasterio",
+    "local_info": {
+      "installation": {
+        "pip": "pip install rasterio",
+        "conda": "conda install -c conda-forge rasterio"
+      }
+    },
     "parameter": {
       "type": "object",
       "properties": {},
@@ -196,6 +208,12 @@
     "name": "get_geopandas_info",
     "description": "Get information about the geopandas package. Geospatial data manipulation and analysis",
     "package_name": "geopandas",
+    "local_info": {
+      "installation": {
+        "pip": "pip install geopandas",
+        "conda": "conda install -c conda-forge geopandas"
+      }
+    },
     "parameter": {
       "type": "object",
       "properties": {},
@@ -292,6 +310,12 @@
     "name": "get_cartopy_info",
     "description": "Get information about the cartopy package. Cartographic projections and geospatial data processing",
     "package_name": "cartopy",
+    "local_info": {
+      "installation": {
+        "pip": "pip install cartopy",
+        "conda": "conda install -c conda-forge cartopy"
+      }
+    },
     "parameter": {
       "type": "object",
       "properties": {},
@@ -388,6 +412,12 @@
     "name": "get_netcdf4_info",
     "description": "Get information about the netcdf4 package. Python interface to netCDF C library",
     "package_name": "netcdf4",
+    "local_info": {
+      "installation": {
+        "pip": "pip install netcdf4",
+        "conda": "conda install -c conda-forge netcdf4"
+      }
+    },
     "parameter": {
       "type": "object",
       "properties": {},
@@ -484,6 +514,12 @@
     "name": "get_cftime_info",
     "description": "Get information about the cftime package. Time-handling functionality from netcdf4-python",
     "package_name": "cftime",
+    "local_info": {
+      "installation": {
+        "pip": "pip install cftime",
+        "conda": "conda install -c conda-forge cftime"
+      }
+    },
     "parameter": {
       "type": "object",
       "properties": {},

@@ -32,7 +32,7 @@
       "repository": "https://github.com/matplotlib/matplotlib",
       "installation": {
         "pip": "pip install matplotlib",
-        "conda": "conda install matplotlib"
+        "conda": "conda install -c conda-forge matplotlib"
       },
       "usage_example": "import matplotlib.pyplot as plt\nimport numpy as np\n\n# Create data\nx = np.linspace(0, 10, 100)\ny = np.sin(x)\n\n# Create plot\nplt.figure(figsize=(10, 6))\nplt.plot(x, y, label='sin(x)')\nplt.xlabel('x')\nplt.ylabel('y')\nplt.title('Sine Wave')\nplt.legend()\nplt.grid(True)\nplt.show()",
       "quick_start": [
@@ -172,7 +172,7 @@
       "repository": "https://github.com/mwaskom/seaborn",
       "installation": {
         "pip": "pip install seaborn",
-        "conda": "conda install seaborn"
+        "conda": "conda install -c conda-forge seaborn"
       },
       "usage_example": "import seaborn as sns\nimport matplotlib.pyplot as plt\nfrom sklearn.datasets import load_iris\nimport pandas as pd\n\n# Load and prepare data\niris = load_iris()\ndf = pd.DataFrame(iris.data, columns=iris.feature_names)\ndf['species'] = iris.target_names[iris.target]\n\n# Create plots\nsns.pairplot(df, hue='species')\nplt.show()\n\n# Correlation heatmap\nsns.heatmap(df.corr(), annot=True, cmap='viridis')\nplt.show()",
       "quick_start": [
@@ -883,7 +883,7 @@
         "pip": "pip install igraph",
         "conda": "conda install -c conda-forge igraph"
       },
-      "usage_example": "import igraph as ig\nimport matplotlib.pyplot as plt\n\n# Create random graph\ng = ig.Graph.Erdos_Renyi(n=100, p=0.05)\n\n# Calculate basic properties\nprint(f'Vertices: {g.vcount()}')\nprint(f'Edges: {g.ecount()}')\nprint(f'Density: {g.density():.3f}')\nprint(f'Average degree: {sum(g.degree())/g.vcount():.2f}')\n\n# Find communities\ncommunities = g.community_louvain()\nprint(f'Number of communities: {len(communities)}')\n\n# Calculate centrality measures\nbetweenness = g.betweenness()\ncloseness = g.closeness()\n\n# Visualize (requires cairo)\n# ig.plot(g, target='network.png')",
+      "usage_example": "import igraph as ig\nimport matplotlib.pyplot as plt\n\n# Create random graph\ng = ig.Graph.Erdos_Renyi(n=100, p=0.05)\n\n# Calculate basic properties\nprint(f'Vertices: {g.vcount()}')\nprint(f'Edges: {g.ecount()}')\nprint(f'Density: {g.density():.3f}')\nprint(f'Average degree: {sum(g.degree())/g.vcount():.2f}')\n\n# Find communities\ncommunities = g.community_multilevel()\nprint(f'Number of communities: {len(communities)}')\n\n# Calculate centrality measures\nbetweenness = g.betweenness()\ncloseness = g.closeness()\n\n# Visualize (requires cairo)\n# ig.plot(g, target='network.png')",
       "quick_start": [
         "1. Install igraph: pip install igraph",
         "2. Import: import igraph as ig",
@@ -1140,6 +1140,12 @@
     "name": "get_plotly_info",
     "description": "Get information about the plotly package. Interactive plotting library for Python",
     "package_name": "plotly",
+    "local_info": {
+      "installation": {
+        "pip": "pip install plotly",
+        "conda": "conda install -c conda-forge plotly"
+      }
+    },
     "parameter": {
       "type": "object",
       "properties": {},
@@ -1245,6 +1251,12 @@
     "name": "get_bokeh_info",
     "description": "Get information about the bokeh package. Interactive visualization library for modern web browsers",
     "package_name": "bokeh",
+    "local_info": {
+      "installation": {
+        "pip": "pip install bokeh",
+        "conda": "conda install -c conda-forge bokeh"
+      }
+    },
     "parameter": {
       "type": "object",
       "properties": {},
@@ -1350,6 +1362,12 @@
     "name": "get_altair_info",
     "description": "Get information about the altair package. Declarative statistical visualization library",
     "package_name": "altair",
+    "local_info": {
+      "installation": {
+        "pip": "pip install altair",
+        "conda": "conda install -c conda-forge altair"
+      }
+    },
     "parameter": {
       "type": "object",
       "properties": {},
@@ -1455,6 +1473,12 @@
     "name": "get_holoviews_info",
     "description": "Get information about the holoviews package. Declarative data visualization in Python",
     "package_name": "holoviews",
+    "local_info": {
+      "installation": {
+        "pip": "pip install holoviews",
+        "conda": "conda install -c conda-forge holoviews"
+      }
+    },
     "parameter": {
       "type": "object",
       "properties": {},
@@ -1560,6 +1584,12 @@
     "name": "get_datashader_info",
     "description": "Get information about the datashader package. Graphics pipeline system for creating meaningful visualizations of large datasets",
     "package_name": "datashader",
+    "local_info": {
+      "installation": {
+        "pip": "pip install datashader",
+        "conda": "conda install -c conda-forge datashader"
+      }
+    },
     "parameter": {
       "type": "object",
       "properties": {},
@@ -1665,6 +1695,12 @@
     "name": "get_pyvis_info",
     "description": "Get information about the pyvis package. Python library for visualizing networks",
     "package_name": "pyvis",
+    "local_info": {
+      "installation": {
+        "pip": "pip install pyvis",
+        "conda": "conda install -c conda-forge pyvis"
+      }
+    },
     "parameter": {
       "type": "object",
       "properties": {},
