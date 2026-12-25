@@ -45,7 +45,7 @@
   {
     "name": "HealthEcon_net_benefit",
     "type": "HealthEconomicsTool",
-    "description": "Net monetary benefit (NMB = wtp*effect - cost) and net health benefit (NHB = effect - cost/wtp) for one strategy at a willingness-to-pay threshold. Supply comparator_cost and comparator_effect to also get the incremental cost, incremental effect, ICER, incremental NMB and whether the strategy is cost-effective at that threshold. Pure arithmetic on your inputs.",
+    "description": "Net monetary benefit (NMB = wtp*effect - cost) and net health benefit (NHB = effect - cost/wtp) for one strategy at a willingness-to-pay threshold. Supply comparator_cost and comparator_effect to also get the incremental cost, incremental effect, ICER (with what its sign means), incremental NMB and whether the strategy is cost-effective at that threshold. Pure arithmetic on your inputs.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -68,7 +68,8 @@
           "incremental_effect": {"type": "number"},
           "icer": {"type": ["number", "null"]},
           "incremental_nmb": {"type": "number"},
-          "cost_effective_at_wtp": {"type": "boolean"}
+          "cost_effective_at_wtp": {"type": "boolean"},
+          "icer_interpretation": {"type": "string", "description": "Whether the ICER is a cost per unit gained, a saving per unit lost, or no price at all (dominance)."}
         }}}, "not": {"required": ["error"]}},
         {"type": "object", "properties": {"error": {"type": "string"}}, "required": ["error"]}
       ]
@@ -111,21 +112,21 @@
   {
     "name": "HealthEcon_markov_trace",
     "type": "HealthEconomicsTool",
-    "description": "Run a cohort Markov model and return total discounted cost and QALYs. Supply transition_matrix (square, each row summing to 1), initial state distribution, per-cycle state_costs and state_utilities (QALY weight per cycle), and the number of cycles. Optional: discount_rate_cost / discount_rate_effect (or a single discount_rate, default 0.03), cycle_length_years (default 1), half_cycle_correction (default false), and return_trace to include the per-cycle membership. The model is entirely yours; this computes the trace and discounted totals from it.",
+    "description": "Run a cohort Markov model and return total discounted cost and QALYs. Supply transition_matrix (square, each row summing to 1), initial state distribution, per-cycle state_costs and state_utilities (annual utility weights, multiplied by cycle_length_years), and the number of cycles. Optional: discount_rate_cost / discount_rate_effect (or a single discount_rate, default 0.03), cycle_length_years (default 1), half_cycle_correction (default false), and return_trace to include the per-cycle membership. The model is entirely yours; this computes the trace and discounted totals from it.",
     "parameter": {
       "type": "object",
       "properties": {
         "operation": {"type": "string", "enum": ["markov_trace"], "description": "Operation type", "default": "markov_trace"},
         "transition_matrix": {"type": "array", "items": {"type": "array", "items": {"type": "number"}}, "description": "Square matrix of per-cycle transition probabilities; each row must sum to 1."},
         "initial": {"type": "array", "items": {"type": "number"}, "description": "Initial state distribution (normalized to a cohort of size 1)."},
-        "state_costs": {"type": "array", "items": {"type": "number"}, "description": "Cost incurred per cycle in each state."},
-        "state_utilities": {"type": "array", "items": {"type": "number"}, "description": "QALY weight per cycle in each state."},
+        "state_costs": {"type": "array", "items": {"type": "number"}, "description": "Cost incurred per cycle in each state (not scaled by cycle_length_years)."},
+        "state_utilities": {"type": "array", "items": {"type": "number"}, "description": "Utility of each state as an annual weight (0-1). It is multiplied by cycle_length_years, so do not scale it to the cycle yourself."},
         "cycles": {"type": "integer", "description": "Number of cycles (time horizon)."},
         "discount_rate": {"type": "number", "description": "Per-year discount rate applied to both cost and effect unless overridden (default 0.03)."},
         "discount_rate_cost": {"type": "number", "description": "Per-year discount rate for costs (overrides discount_rate)."},
         "discount_rate_effect": {"type": "number", "description": "Per-year discount rate for effects (overrides discount_rate)."},
         "cycle_length_years": {"type": "number", "description": "Length of one cycle in years (default 1)."},
-        "half_cycle_correction": {"type": "boolean", "description": "Trapezoidal correction: membership at the start of the first cycle and at the end of the last cycle each count half, so a cohort that never leaves a state still accrues exactly `cycles` cycles. With return_trace, the trace then has one extra row for the end of the last cycle. Default false."},
+        "half_cycle_correction": {"type": "boolean", "description": "Trapezoidal half-cycle correction: averages the membership at the start and the end of every cycle, so the horizon stays the given number of cycles. The trace then has one more row, the end of the last cycle. Default false."},
         "return_trace": {"type": "boolean", "description": "Include the per-cycle state membership, cost and QALY."}
       },
       "required": ["transition_matrix", "initial", "state_costs", "state_utilities", "cycles"]

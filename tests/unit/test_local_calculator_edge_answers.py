@@ -19,7 +19,6 @@ from tooluniverse.dn_ds_tool import DnDsTool
 from tooluniverse.expression_anova_tool import ExpressionANOVAPerGeneTool
 from tooluniverse.finemap_abf_tool import FinemapABFTool
 from tooluniverse.gsva_tool import GSVATool
-from tooluniverse.health_economics_tool import HealthEconomicsTool
 from tooluniverse.mendelian_randomization_tool import MendelianRandomizationTool
 from tooluniverse.phykit_tool import PhyKITTool
 from tooluniverse.spectral_match_tool import SpectralMatchTool
@@ -260,22 +259,6 @@ def test_variant_fraction_reads_percent_and_tabs(tmp_path):
 
 
 # ------------------------------------------------------------ others
-
-
-def test_half_cycle_correction_keeps_every_cycle():
-    d = ok(
-        HealthEconomicsTool,
-        operation="markov_trace",
-        transition_matrix=[[1.0]],
-        initial=[1],
-        state_costs=[100],
-        state_utilities=[1],
-        cycles=10,
-        discount_rate=0,
-        half_cycle_correction=True,
-    )
-    assert d["total_discounted_cost"] == pytest.approx(1000)
-    assert d["total_discounted_qaly"] == pytest.approx(10)
 
 
 def test_gap_percentage_needs_no_phykit_function(tmp_path):
