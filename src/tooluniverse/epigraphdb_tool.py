@@ -352,8 +352,7 @@ class EpiGraphDBTool(BaseRESTTool):
                 "error": "trait parameter is required (e.g., 'Body mass index')",
             }
 
-        # NOTE: the /genetic-cor endpoint ignores pval_threshold (it returns a
-        # fixed |rg| > 0.8 set), so it is intentionally not forwarded.
+        # /genetic-cor filters by |rg| only; pval_threshold is applied below.
         min_abs_rg = arguments.get("min_abs_rg")
         min_abs_rg = 0.8 if min_abs_rg is None else abs(float(min_abs_rg))
         pval_threshold = arguments.get("pval_threshold")
@@ -384,9 +383,11 @@ class EpiGraphDBTool(BaseRESTTool):
             cor = row.get("gc") or row.get("cor") or {}
             return cor["p"] if cor.get("p") is not None else cor.get("rg_pval")
 
+        above_cutoff = len(results)
         results = [
             r for r in results if pval_of(r) is None or pval_of(r) <= pval_threshold
         ]
+        removed_by_pval = above_cutoff - len(results)
 
         limit = max(1, min(int(arguments.get("limit", 50)), 500))
         offset = max(0, int(arguments.get("offset", 0)))
@@ -438,6 +439,7 @@ class EpiGraphDBTool(BaseRESTTool):
             "source": "EpiGraphDB",
             "min_abs_rg": min_abs_rg,
             "pval_threshold": pval_threshold,
+            "removed_by_pval_threshold": removed_by_pval,
             "description": (
                 "rg = genetic correlation coefficient (-1 to 1). Only pairs with "
                 f"|rg| > {min_abs_rg:g} and p <= {pval_threshold:g} are listed; lower "
@@ -448,6 +450,12 @@ class EpiGraphDBTool(BaseRESTTool):
             metadata["note"] = (
                 f"No correlation with |rg| > {min_abs_rg:g} for '{used_trait}', but "
                 f"{weaker} weaker ones are stored: ask again with a lower min_abs_rg."
+            )
+        elif not results and removed_by_pval:
+            metadata["note"] = (
+                f"'{used_trait}' has {removed_by_pval} correlations with |rg| > "
+                f"{min_abs_rg:g}, but none with p <= {pval_threshold:g}: ask again "
+                "with a higher pval_threshold."
             )
         elif not results:
             # Many common labels (e.g. 'Body mass index') have no node in the

@@ -484,23 +484,23 @@ class OmniPathTool(BaseTool):
 
         # /complexes knows accessions only and answers a symbol with nothing.
         symbols = [p for p in proteins.split(",") if not _UNIPROT_RE.match(p)]
-        resolved: Dict[str, str] = {}
+        resolved: Dict[str, list] = {}
         unknown: list = []
         if symbols:
             named = self._make_request(
                 "annotations/",
                 {"proteins": ",".join(symbols), "databases": "HGNC,UniProt_location"},
             )
-            resolved = {
-                row["genesymbol"]: row["uniprot"]
-                for row in named
-                if row.get("entity_type") == "protein" and row.get("genesymbol")
-            }
-            unknown = [
-                p for p in symbols if p not in resolved and p.upper() not in resolved
-            ]
+            # One gene can have several proteins: CDKN2A is P42771 and Q8N726.
+            for row in named:
+                if row.get("entity_type") == "protein" and row.get("genesymbol"):
+                    found = resolved.setdefault(row["genesymbol"], [])
+                    if row["uniprot"] not in found:
+                        found.append(row["uniprot"])
+            known = {symbol.upper() for symbol in resolved}
+            unknown = [p for p in symbols if p.upper() not in known]
             accessions = [p for p in proteins.split(",") if p not in symbols]
-            accessions += list(resolved.values())
+            accessions += [acc for found in resolved.values() for acc in found]
             if unknown and not accessions:
                 return {
                     "status": "error",

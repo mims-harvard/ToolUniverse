@@ -568,7 +568,7 @@
             "string",
             "array"
           ],
-          "description": "UniProt accession(s) or human gene symbol(s), comma-separated or a list. Symbols are looked up as UniProt accessions first. Examples: 'P01137' (TGFB1), 'TGFB1', 'P01137,P37173'."
+          "description": "UniProt accession(s) or human gene symbol(s), comma-separated or a list. Symbols are looked up as UniProt accessions first; a gene with several proteins (CDKN2A) is searched for all of them. Examples: 'P01137' (TGFB1), 'TGFB1', 'P01137,P37173'."
         },
         "databases": {
           "type": [

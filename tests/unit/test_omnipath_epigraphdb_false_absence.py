@@ -61,7 +61,9 @@ def test_intercell_limit_says_when_more_rows_exist():
     def rows(path, params):
         return [{"uniprot": str(i)} for i in range(int(params["limit"]))]
 
-    out, _ = omnipath("OmniPath_get_intercell_roles", rows, categories="ligand", limit=5)
+    out, _ = omnipath(
+        "OmniPath_get_intercell_roles", rows, categories="ligand", limit=5
+    )
     assert len(out["data"]) == 5
     assert out["metadata"]["truncated"] is True
     assert out["metadata"]["total_annotations"] is None
@@ -132,6 +134,26 @@ def test_complexes_take_gene_symbols():
     assert out["status"] == "error" and "NOPE" in out["error"]
 
 
+def test_every_protein_of_a_gene_symbol_is_searched():
+    """CDKN2A encodes two proteins; mixed-case symbols are not called unknown."""
+
+    def rows(path, params):
+        if path == "annotations/":
+            pairs = [("CDKN2A", "P42771"), ("CDKN2A", "Q8N726"), ("C1orf112", "Q9NSG2")]
+            return [
+                {"genesymbol": s, "uniprot": u, "entity_type": "protein"}
+                for s, u in pairs
+                for _ in range(2)
+            ]
+        return [{"name": accession} for accession in params["proteins"].split(",")]
+
+    out, _ = omnipath("OmniPath_get_complexes", rows, proteins="CDKN2A,C1orf112")
+    assert [c["name"] for c in out["data"]] == ["P42771", "Q8N726", "Q9NSG2"]
+    symbols = out["metadata"]["resolved_gene_symbols"]
+    assert symbols["CDKN2A"] == ["P42771", "Q8N726"]
+    assert "unresolved_gene_symbols" not in out["metadata"]
+
+
 class Reply:
     def __init__(self, results):
         self.results = results
@@ -177,6 +199,20 @@ def test_weaker_and_negative_genetic_correlations_can_be_asked_for():
     assert [c["rg"] for c in out["data"]["correlations"]] == [0.95, 0.4, -0.6]
     out = epigraphdb(name, _correlations, trait=trait, min_abs_rg=0.99)
     assert out["data"]["total_count"] == 0 and "4 weaker" in out["metadata"]["note"]
+
+
+def test_correlations_removed_by_the_p_value_are_not_called_absent():
+    """|rg| 0.95 with p 0.0 is above any cut-off but p <= -1 removes it."""
+    out = epigraphdb(
+        "EpiGraphDB_get_genetic_correlations",
+        _correlations,
+        trait="Waist circumference",
+        min_abs_rg=0.3,
+        pval_threshold=-1,
+    )
+    assert out["data"]["total_count"] == 0
+    assert out["metadata"]["removed_by_pval_threshold"] == 3
+    assert "higher pval_threshold" in out["metadata"]["note"]
 
 
 def test_drugs_for_a_trait_do_not_depend_on_its_casing():
