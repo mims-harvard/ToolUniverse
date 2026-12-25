@@ -1,3 +1,5 @@
+import re
+
 import requests
 from typing import Any, Dict, Optional
 from urllib.parse import quote
@@ -24,6 +26,37 @@ def _drop_unfilled_query_segments(url: str) -> str:
         if not ("{" in segment and "}" in segment)
     ]
     return f"{base}?{'&'.join(kept)}" if kept else base
+
+
+# UniProt accession, as UniProt documents it, optionally with an isoform number.
+_UNIPROT_ACCESSION = re.compile(
+    r"^(?:[OPQ][0-9][A-Z0-9]{3}[0-9]|[A-NR-Z][0-9](?:[A-Z][A-Z0-9]{2}[0-9]){1,2})$"
+)
+
+
+def _gene_query(gene_id: str) -> tuple:
+    """(GOlr field, value) for a gene symbol or a database ID.
+
+    GOlr keeps the symbol in ``bioentity_label`` and the prefixed ID in
+    ``bioentity``; an ID searched as a symbol matches nothing. Many symbols have
+    the form of a UniProt accession (P2RY12, B3GNT2, H2AC11), so such a name is
+    looked up as both: the field is then the first half of an OR.
+    """
+    gene_id = gene_id.strip()
+    if ":" in gene_id:
+        # An MGI number carries the prefix twice in GOlr: MGI:MGI:98834.
+        if re.fullmatch(r"MGI:\d+", gene_id, re.IGNORECASE):
+            gene_id = f"MGI:{gene_id.upper()}"
+        return "bioentity", gene_id
+    if _UNIPROT_ACCESSION.match(gene_id.upper()):
+        accession = f"UniProtKB:{gene_id.upper()}"
+        return f'bioentity:"{accession}" OR bioentity_label', gene_id
+    return "bioentity_label", gene_id
+
+
+def _is_index_copy(field: str) -> bool:
+    """Fields GOlr adds for its own search: ancestors and searchable duplicates."""
+    return "closure" in field or field.endswith("_searchable")
 
 
 @register_tool("GeneOntologyTool")
@@ -176,6 +209,15 @@ class GeneOntologyTool(BaseTool):
             arguments["rows"] = rows
             arguments["start"] = start
 
+        gene_field = None
+        if "{gene_field}" in self.endpoint and arguments.get("gene_id"):
+            gene_field, gene_value = _gene_query(str(arguments["gene_id"]))
+            arguments = {
+                **arguments,
+                "gene_field": gene_field,
+                "gene_id": gene_value,
+            }
+
         # Handle different endpoint formats
         if "?" in self.endpoint:
             # This is a complete URL with query parameters (GOlr format)
@@ -287,6 +329,31 @@ class GeneOntologyTool(BaseTool):
                             ),
                         }
                     )
+                if gene_field is not None:
+                    if " OR " in gene_field:
+                        by_symbol = isinstance(result, list) and any(
+                            row.get("bioentity_label") == gene_value for row in result
+                        )
+                        gene_field = "bioentity_label" if by_symbol else "bioentity"
+                    metadata["matched_field"] = gene_field
+                    if not arguments.get("include_closures") and isinstance(
+                        result, list
+                    ):
+                        omitted = sorted(
+                            {k for row in result for k in row if _is_index_copy(k)}
+                        )
+                        result = [
+                            {k: v for k, v in row.items() if not _is_index_copy(k)}
+                            for row in result
+                        ]
+                        metadata["omitted_fields"] = omitted
+                        if omitted:
+                            metadata["omitted_note"] = (
+                                "Ancestor terms of the GO term, evidence and taxon, "
+                                "and search duplicates, are left out; they are about "
+                                "95% of the answer. Pass include_closures=true to get "
+                                "them."
+                            )
                 return {"status": "success", "data": result, "metadata": metadata}
 
             # Handle empty results
@@ -300,7 +367,39 @@ class GeneOntologyTool(BaseTool):
 
             return result
 
+        term_endpoint = self.tool_config.get("fields", {}).get("term_endpoint")
+        if term_endpoint:
+            return self._with_term(term_endpoint, arguments, data)
+
         return data
+
+    def _with_term(self, endpoint: str, arguments: Dict, annotations: Any) -> Dict:
+        """The term's own record, which the annotation endpoint does not send."""
+        term_id = str(arguments.get("id", "")).strip()
+        try:
+            resp = requests.get(
+                endpoint.replace("{id}", quote(term_id)),
+                timeout=self.timeout,
+                headers={"Accept": "application/json"},
+            )
+            if resp.status_code == 404:
+                return {"status": "error", "error": f"GO has no term {term_id}."}
+            resp.raise_for_status()
+            term = resp.json()
+        except (requests.exceptions.RequestException, ValueError) as e:
+            return {
+                "status": "error",
+                "error": f"The GO term record could not be read: {e}",
+            }
+        return {
+            **term,
+            "annotations": annotations,
+            "annotations_note": (
+                f"{len(annotations)} annotated genes in the order GO sends them "
+                "(at most 100, often one species). Use GO_get_genes_for_term for a "
+                "count, a species filter and further pages."
+            ),
+        }
 
     # Method bindings for backward compatibility and convenience
     def search_terms(self, query: str) -> Any:

@@ -15,7 +15,7 @@ the text into structured JSON responses.
 import re
 
 import requests
-from typing import Dict, Any
+from typing import Any, Dict, List
 from .base_tool import BaseTool
 
 
@@ -111,6 +111,44 @@ def _fetch_pathway_names(organism: str, timeout: int) -> Dict[str, str]:
         if len(parts) >= 2:
             pw_names[parts[0]] = parts[1]
     return pw_names
+
+
+def _require_data(response: Any) -> None:
+    """Raise unless KEGG sent data; its records and tables never start with "<"."""
+    response.raise_for_status()
+    text = response.text
+    if isinstance(text, str) and text.lstrip()[:1] == "<":
+        raise ValueError(
+            "KEGG sent a web page instead of data, so this says nothing about the "
+            "query. Try again later."
+        )
+
+
+def _brite_branches(node: Dict[str, Any], prefix: str) -> List[Dict[str, Any]]:
+    """The highest nodes below ``node`` whose name starts with ``prefix``."""
+    found = []
+    for child in node.get("children") or []:
+        if str(child.get("name", "")).lower().startswith(prefix):
+            found.append(child)
+        else:
+            found.extend(_brite_branches(child, prefix))
+    return found
+
+
+def _brite_to_depth(node: Dict[str, Any], depth: int) -> tuple:
+    """(copy of ``node`` with ``depth`` levels below it, nodes cut short)."""
+    children = node.get("children")
+    if not children:
+        return node, 0
+    rest = {k: v for k, v in node.items() if k != "children"}
+    if depth == 0:
+        return {**rest, "hidden_children": len(children)}, 1
+    kept, cut = [], 0
+    for child in children:
+        short, n = _brite_to_depth(child, depth - 1)
+        kept.append(short)
+        cut += n
+    return {**rest, "children": kept}, cut
 
 
 class KEGGExtTool(BaseTool):
@@ -294,7 +332,7 @@ class KEGGExtTool(BaseTool):
         # Get pathway links for this gene
         url = f"{KEGG_BASE_URL}/link/pathway/{gene_id}"
         response = requests.get(url, timeout=self.timeout)
-        response.raise_for_status()
+        _require_data(response)
 
         pathway_ids = _parse_tsv_column(response.text, column=1)
 
@@ -364,7 +402,7 @@ class KEGGExtTool(BaseTool):
                     "hsa=human, mmu=mouse, rno=rat, dre=zebrafish, eco=E. coli."
                 ),
             }
-        response.raise_for_status()
+        _require_data(response)
 
         genes, symbols, name, section = [], [], "", ""
         for line in response.text.split("\n"):
@@ -389,7 +427,7 @@ class KEGGExtTool(BaseTool):
             response = requests.get(
                 f"{KEGG_BASE_URL}/link/{org}/{pathway_id}", timeout=self.timeout
             )
-            response.raise_for_status()
+            _require_data(response)
             rows = [line.split("\t") for line in response.text.splitlines()]
             genes = [row[1].strip() for row in rows if len(row) >= 2]
             symbols = [None] * len(genes)
@@ -430,7 +468,7 @@ class KEGGExtTool(BaseTool):
 
         url = f"{KEGG_BASE_URL}/get/{compound_id}"
         response = requests.get(url, timeout=self.timeout)
-        response.raise_for_status()
+        _require_data(response)
 
         text = response.text
         if not text.strip():
@@ -591,7 +629,7 @@ class KEGGExtTool(BaseTool):
             url = f"{KEGG_BASE_URL}/find/compound/{value}"
 
         response = requests.get(url, timeout=self.timeout)
-        response.raise_for_status()
+        _require_data(response)
 
         compounds = []
         for line in response.text.strip().split("\n"):
@@ -641,7 +679,7 @@ class KEGGExtTool(BaseTool):
         """List all available KEGG BRITE hierarchy classifications."""
         url = f"{KEGG_BASE_URL}/list/brite"
         response = requests.get(url, timeout=self.timeout)
-        response.raise_for_status()
+        _require_data(response)
 
         hierarchies = []
         for line in response.text.strip().split("\n"):
@@ -685,7 +723,7 @@ class KEGGExtTool(BaseTool):
         # KEGG BRITE JSON endpoint requires br: prefix
         url = f"{KEGG_BASE_URL}/get/br:{hierarchy_id}/json"
         response = requests.get(url, timeout=self.timeout)
-        response.raise_for_status()
+        _require_data(response)
 
         if not response.text.strip():
             return {
@@ -694,15 +732,42 @@ class KEGGExtTool(BaseTool):
             }
 
         tree = response.json()
-
-        return {
-            "status": "success",
-            "data": tree,
-            "metadata": {
-                "source": "KEGG BRITE",
-                "hierarchy_id": hierarchy_id,
-            },
+        metadata: Dict[str, Any] = {
+            "source": "KEGG BRITE",
+            "hierarchy_id": hierarchy_id,
         }
+
+        branch = str(arguments.get("branch") or "").strip()
+        if branch:
+            tree_name = tree.get("name")
+            matches = _brite_branches(tree, branch.lower())
+            if not matches:
+                return {
+                    "status": "error",
+                    "error": (
+                        f"No node of {hierarchy_id} has a name that starts with "
+                        f"'{branch}'. Call again with max_depth=1 or 2 to see the names."
+                    ),
+                }
+            tree = {"name": tree_name, "children": matches}
+            metadata["branch"] = branch
+
+        max_depth = arguments.get("max_depth")
+        if max_depth is not None:
+            if (
+                isinstance(max_depth, bool)
+                or not isinstance(max_depth, int)
+                or max_depth < 1
+            ):
+                return {
+                    "status": "error",
+                    "error": "max_depth must be a positive integer",
+                }
+            tree, cut = _brite_to_depth(tree, max_depth)
+            metadata["max_depth"] = max_depth
+            metadata["nodes_with_hidden_children"] = cut
+
+        return {"status": "success", "data": tree, "metadata": metadata}
 
     # --- KEGG Disease endpoints ---
 
@@ -717,7 +782,7 @@ class KEGGExtTool(BaseTool):
 
         url = f"{KEGG_BASE_URL}/find/disease/{keyword}"
         response = requests.get(url, timeout=self.timeout)
-        response.raise_for_status()
+        _require_data(response)
 
         diseases = []
         for line in response.text.strip().split("\n"):
@@ -773,7 +838,7 @@ class KEGGExtTool(BaseTool):
 
         url = f"{KEGG_BASE_URL}/get/{disease_id}"
         response = requests.get(url, timeout=self.timeout)
-        response.raise_for_status()
+        _require_data(response)
 
         text = response.text
         if not text.strip():
@@ -896,7 +961,7 @@ class KEGGExtTool(BaseTool):
             url = f"{KEGG_BASE_URL}/link/{organism}/{disease_id}"
 
         response = requests.get(url, timeout=self.timeout)
-        response.raise_for_status()
+        _require_data(response)
 
         genes = []
         for line in response.text.strip().split("\n"):
@@ -932,7 +997,7 @@ class KEGGExtTool(BaseTool):
 
         url = f"{KEGG_BASE_URL}/find/drug/{keyword}"
         response = requests.get(url, timeout=self.timeout)
-        response.raise_for_status()
+        _require_data(response)
 
         drugs = []
         for line in response.text.strip().split("\n"):
@@ -966,7 +1031,7 @@ class KEGGExtTool(BaseTool):
 
         url = f"{KEGG_BASE_URL}/get/{drug_id}"
         response = requests.get(url, timeout=self.timeout)
-        response.raise_for_status()
+        _require_data(response)
 
         text = response.text
         if not text.strip():
@@ -1108,7 +1173,7 @@ class KEGGExtTool(BaseTool):
         # KEGG link: drug -> target genes
         url = f"{KEGG_BASE_URL}/link/hsa/{drug_id}"
         response = requests.get(url, timeout=self.timeout)
-        response.raise_for_status()
+        _require_data(response)
 
         targets = []
         for line in response.text.strip().split("\n"):
@@ -1140,7 +1205,7 @@ class KEGGExtTool(BaseTool):
 
         url = f"{KEGG_BASE_URL}/find/network/{keyword}"
         response = requests.get(url, timeout=self.timeout)
-        response.raise_for_status()
+        _require_data(response)
 
         networks = []
         for line in response.text.strip().split("\n"):
@@ -1186,7 +1251,7 @@ class KEGGExtTool(BaseTool):
 
         url = f"{KEGG_BASE_URL}/get/{lookup_id}"
         response = requests.get(url, timeout=self.timeout)
-        response.raise_for_status()
+        _require_data(response)
 
         text = response.text
         if not text.strip():
@@ -1321,7 +1386,7 @@ class KEGGExtTool(BaseTool):
 
         url = f"{KEGG_BASE_URL}/find/variant/{keyword}"
         response = requests.get(url, timeout=self.timeout)
-        response.raise_for_status()
+        _require_data(response)
 
         variants = []
         for line in response.text.strip().split("\n"):
@@ -1361,7 +1426,7 @@ class KEGGExtTool(BaseTool):
 
         url = f"{KEGG_BASE_URL}/get/{variant_id}"
         response = requests.get(url, timeout=self.timeout)
-        response.raise_for_status()
+        _require_data(response)
 
         text = response.text
         if not text.strip():
@@ -1506,7 +1571,7 @@ class KEGGExtTool(BaseTool):
 
         url = f"{KEGG_BASE_URL}/get/{module_id}"
         response = requests.get(url, timeout=self.timeout)
-        response.raise_for_status()
+        _require_data(response)
         text = response.text
         if not text.strip():
             return {"status": "error", "error": f"Module not found: {module_id}"}
@@ -1572,7 +1637,7 @@ class KEGGExtTool(BaseTool):
 
         url = f"{KEGG_BASE_URL}/get/rn:{reaction_id}"
         response = requests.get(url, timeout=self.timeout)
-        response.raise_for_status()
+        _require_data(response)
         text = response.text
         if not text.strip():
             return {"status": "error", "error": f"Reaction not found: {reaction_id}"}
@@ -1628,7 +1693,7 @@ class KEGGExtTool(BaseTool):
 
         url = f"{KEGG_BASE_URL}/get/ec:{ec_number}"
         response = requests.get(url, timeout=self.timeout)
-        response.raise_for_status()
+        _require_data(response)
         text = response.text
         if not text.strip():
             return {"status": "error", "error": f"Enzyme not found: {ec_number}"}
@@ -1705,7 +1770,7 @@ class KEGGExtTool(BaseTool):
 
         url = f"{KEGG_BASE_URL}/conv/{target_db}/{kegg_id}"
         response = requests.get(url, timeout=self.timeout)
-        response.raise_for_status()
+        _require_data(response)
 
         text = response.text.strip()
         if not text:
@@ -1760,7 +1825,7 @@ class KEGGExtTool(BaseTool):
 
         url = f"{KEGG_BASE_URL}/link/{target}/{source}"
         response = requests.get(url, timeout=self.timeout)
-        response.raise_for_status()
+        _require_data(response)
 
         text = response.text.strip()
         if not text:

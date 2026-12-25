@@ -1,7 +1,7 @@
 [
   {
     "name": "BMRB_get_entry",
-    "description": "Get NMR data entry from the Biological Magnetic Resonance Data Bank (BMRB). Returns the full NMR-STAR data for a BMRB entry including chemical shifts, coupling constants, relaxation data, structure restraints, and experimental conditions. BMRB archives NMR spectroscopy data for biological macromolecules (proteins, nucleic acids, carbohydrates) and small molecules. Entry IDs are integers (e.g., 15000 for villin headpiece, 4020 for ubiquitin).",
+    "description": "Get NMR data entry from the Biological Magnetic Resonance Data Bank (BMRB). Returns the full NMR-STAR data for a BMRB entry including chemical shifts, coupling constants, relaxation data, structure restraints, and experimental conditions. BMRB archives NMR spectroscopy data for biological macromolecules (proteins, nucleic acids, carbohydrates) and small molecules. Entry IDs are integers (e.g., 15000 for villin headpiece, 17769 for ubiquitin).",
     "parameter": {
       "type": "object",
       "properties": {
@@ -442,7 +442,7 @@
   },
   {
     "name": "BMRB_search_chemical_shifts",
-    "description": "Query the distribution of assigned NMR chemical-shift values for a given residue/atom across ALL BMRB entries (archive-wide statistics, not a single entry). Given a residue 3-letter code (comp_id, e.g. 'HIS') and an atom name (atom_id, e.g. 'CA'), returns every assigned shift in the archive as a table: each row carries Entry_ID, entity/assembly/comp index IDs, Comp_ID, Atom_ID, Atom_type, the shift value (ppm), value error, ambiguity code, plus sample pH and temperature. Optionally bound the values with shift_low/shift_high. Example: comp_id=HIS atom_id=CA returns ~26,000 rows across 13 columns.",
+    "description": "Distribution of the assigned NMR chemical-shift values of one residue atom over ALL BMRB entries (archive-wide, not a single entry). Given a residue 3-letter code (comp_id, e.g. 'HIS') and an atom name (atom_id, e.g. 'CA'), returns 'summary' over every matching shift (count, median, mean, standard deviation, percentiles, range) and one page of the rows: Entry_ID, entity/assembly/comp index IDs, Comp_ID, Atom_ID, Atom_type, shift value (ppm), value error, ambiguity code, sample pH and temperature. The archive holds deposition errors, so prefer the median and percentiles to the mean and range. Page with limit/offset; bound the values with shift_low/shift_high. Example: HIS CA has about 27,900 rows, median 56.1 ppm.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -467,6 +467,19 @@
             "null"
           ],
           "description": "Optional upper bound (ppm) on the chemical-shift value to filter results."
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50000,
+          "default": 100,
+          "description": "Rows to return (default 100). All rows of a common atom are about 2 MB."
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0,
+          "description": "First row to return; continue with next_offset while has_more is true."
         }
       },
       "required": [
@@ -480,7 +493,7 @@
         "Application": "tooluniverse"
       }
     },
-    "type": "BaseRESTTool",
+    "type": "BMRBChemicalShiftTool",
     "test_examples": [
       {
         "comp_id": "HIS",
@@ -498,6 +511,29 @@
               "items": {
                 "type": "string"
               }
+            },
+            "summary": {
+              "type": "object",
+              "description": "Over every matching shift, not only this page: count, median, mean, standard_deviation, min, max, percentiles (p1, p5, p25, p75, p95, p99), entries."
+            },
+            "total": {
+              "type": "integer",
+              "description": "Matching rows in the archive."
+            },
+            "returned": {
+              "type": "integer"
+            },
+            "offset": {
+              "type": "integer"
+            },
+            "has_more": {
+              "type": "boolean"
+            },
+            "next_offset": {
+              "type": [
+                "integer",
+                "null"
+              ]
             },
             "data": {
               "type": "array",

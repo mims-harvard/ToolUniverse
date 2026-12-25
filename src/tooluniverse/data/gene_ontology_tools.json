@@ -30,7 +30,7 @@
       ]
     },
     "fields": {
-      "endpoint": "https://golr-aux.geneontology.io/solr/select?fq=document_category:\"ontology_class\"&fq=idspace:\"GO\"&fq=is_obsolete:false&q=(annotation_class_label_searchable:\"{query}\" OR synonym_searchable:\"{query}\")&wt=json&rows={rows}&start={start}&sort=score desc,id asc&fl=id,annotation_class_label,description,source,idspace,is_obsolete,synonym_searchable",
+      "endpoint": "https://golr.geneontology.org/solr/select?fq=document_category:\"ontology_class\"&fq=idspace:\"GO\"&fq=is_obsolete:false&q=(annotation_class_label_searchable:\"{query}\" OR synonym_searchable:\"{query}\")&wt=json&rows={rows}&start={start}&sort=score desc,id asc&fl=id,annotation_class_label,description,source,idspace,is_obsolete,synonym_searchable",
       "extract_path": "response.docs",
       "pagination": "golr_start",
       "pagination_result_unit": "ontology_terms",
@@ -82,7 +82,7 @@
   },
   {
     "name": "GO_get_term_details",
-    "description": "Retrieves detailed information for a specific GO ID using the Biolink API, including definition, synonyms, and annotations.",
+    "description": "Retrieves the record of one GO term (label, definition, synonyms, alternative IDs, cross-references) together with up to 100 genes annotated to it. For all annotated genes, or one species, use GO_get_genes_for_term.",
     "type": "GeneOntologyTool",
     "parameter": {
       "type": "object",
@@ -97,7 +97,8 @@
       ]
     },
     "fields": {
-      "endpoint": "http://api.geneontology.org/api/bioentity/function/{id}",
+      "endpoint": "https://api.geneontology.org/api/bioentity/function/{id}",
+      "term_endpoint": "https://api.geneontology.org/api/ontology/term/{id}",
       "input_description": "Input GO term ID, e.g., 'GO:0006915'.",
       "output_description": "Returns complete term details including definition, synonyms, and annotations."
     },
@@ -107,64 +108,139 @@
       }
     ],
     "return_schema": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "properties": {
-          "bioentity_label": {
+      "type": "object",
+      "properties": {
+        "goid": {
+          "type": "string"
+        },
+        "label": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "definition": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "synonyms": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
             "type": "string"
-          },
-          "bioentity_name": {
-            "type": "string"
-          },
-          "date": {
-            "type": "string"
-          },
-          "assigned_by": {
-            "type": "string"
-          },
-          "taxon": {
-            "type": "string"
-          },
-          "taxon_label": {
-            "type": "string"
-          },
-          "panther_family": {
-            "type": "string"
-          },
-          "panther_family_label": {
-            "type": "string"
-          },
-          "evidence_type": {
-            "type": "string"
-          },
-          "evidence": {
-            "type": "string"
-          },
-          "reference": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "synonym": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "annotation_extension_class": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "annotation_extension_class_label": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
           }
+        },
+        "relatedSynonyms": {
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "alternativeIds": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "xrefs": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "subsets": {
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "comment": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "creation_date": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "annotations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "bioentity_label": {
+                "type": "string"
+              },
+              "bioentity_name": {
+                "type": "string"
+              },
+              "date": {
+                "type": "string"
+              },
+              "assigned_by": {
+                "type": "string"
+              },
+              "taxon": {
+                "type": "string"
+              },
+              "taxon_label": {
+                "type": "string"
+              },
+              "panther_family": {
+                "type": "string"
+              },
+              "panther_family_label": {
+                "type": "string"
+              },
+              "evidence_type": {
+                "type": "string"
+              },
+              "evidence": {
+                "type": "string"
+              },
+              "reference": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "synonym": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "annotation_extension_class": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "annotation_extension_class_label": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "description": "Up to 100 genes annotated to the term."
+        },
+        "annotations_note": {
+          "type": "string"
         }
       }
     }
@@ -186,7 +262,7 @@
       ]
     },
     "fields": {
-      "endpoint": "http://golr-aux.geneontology.io/solr/select?fq=document_category:\"ontology_class\"&q=*:*&fq=id:\"{id}\"&wt=json",
+      "endpoint": "https://golr.geneontology.org/solr/select?fq=document_category:\"ontology_class\"&q=*:*&fq=id:\"{id}\"&wt=json",
       "extract_path": "response.docs[0]",
       "input_description": "Input GO term ID, e.g., 'GO:0006915'.",
       "output_description": "Returns the GO term details including label, definition, and namespace."
@@ -365,7 +441,7 @@
       ]
     },
     "fields": {
-      "endpoint": "https://golr-aux.geneontology.io/solr/select?wt=json&q=*:*&fq=document_category:\"annotation\"&fq=isa_partof_closure:\"{id}\"&fq=taxon:\"{taxon}\"&fq=-qualifier:\"not\"&rows={rows}&start={start}&fl=bioentity,bioentity_label,bioentity_name,taxon,taxon_label,evidence_type",
+      "endpoint": "https://golr.geneontology.org/solr/select?wt=json&q=*:*&fq=document_category:\"annotation\"&fq=isa_partof_closure:\"{id}\"&fq=taxon:\"{taxon}\"&fq=-qualifier:\"not\"&rows={rows}&start={start}&fl=bioentity,bioentity_label,bioentity_name,taxon,taxon_label,evidence_type",
       "extract_path": "response.docs.genes",
       "pagination": "golr_start",
       "pagination_result_unit": "distinct_genes",
@@ -450,7 +526,7 @@
       "properties": {
         "gene_id": {
           "type": "string",
-          "description": "A gene identifier such as gene symbol (e.g., 'TP53') or database ID."
+          "description": "Gene symbol as its database writes it (e.g. 'TP53'; case matters), UniProt accession ('P04637') or prefixed database ID ('SGD:S000000364', 'MGI:98834'). An ID names one gene; a symbol matches every species unless taxon is given."
         },
         "rows": {
           "type": "integer",
@@ -462,6 +538,11 @@
         "taxon": {
           "type": "string",
           "description": "Optional NCBI taxon filter, e.g. 'NCBITaxon:9606' for human. Omit to search all organisms."
+        },
+        "include_closures": {
+          "type": "boolean",
+          "default": false,
+          "description": "Also return the ancestor terms (*_closure*) and search duplicates (*_searchable) of every row. They make a page of 100 rows about 1 MB instead of about 60 KB."
         },
         "start": {
           "type": "integer",
@@ -475,7 +556,7 @@
       ]
     },
     "fields": {
-      "endpoint": "https://golr-aux.geneontology.io/solr/select?fq=document_category:\"annotation\"&q=*:*&fq=bioentity_label:\"{gene_id}\"&fq=taxon:\"{taxon}\"&wt=json&rows={rows}&start={start}",
+      "endpoint": "https://golr.geneontology.org/solr/select?fq=document_category:\"annotation\"&q=*:*&fq={gene_field}:\"{gene_id}\"&fq=taxon:\"{taxon}\"&wt=json&rows={rows}&start={start}",
       "extract_path": "response.docs",
       "input_description": "Input gene identifier, e.g., 'TP53'.",
       "output_description": "Returns a list of GO annotations for the gene.",

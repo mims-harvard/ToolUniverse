@@ -21,6 +21,15 @@ from .tool_registry import register_tool
 
 LOVD_BASE_URL = "https://databases.lovd.nl/shared/api/rest.php"
 
+# LOVD asks API clients to name themselves and blocks addresses that do not.
+_HEADERS = {
+    "User-Agent": "ToolUniverse (+https://github.com/mims-harvard/ToolUniverse)"
+}
+
+
+class _LOVDBlocked(requests.exceptions.RequestException):
+    """LOVD forwarded this address to its notice for blocked networks."""
+
 
 @register_tool("LOVDTool")
 class LOVDTool(BaseTool):
@@ -60,7 +69,17 @@ class LOVDTool(BaseTool):
         if params is None:
             params = {}
         params["format"] = "application/json"
-        response = requests.get(url, params=params, timeout=self.timeout)
+        response = requests.get(
+            url, params=params, headers=_HEADERS, timeout=self.timeout
+        )
+        if str(getattr(response, "url", "")).endswith("403_abuse.php"):
+            raise _LOVDBlocked(
+                "LOVD has blocked this computer's network address, so no LOVD query "
+                "works from here; this says nothing about the gene or variant. "
+                "Repeating the call does not help. LOVD lifts a block on request: "
+                "https://www.lovd.nl/403_abuse.php explains how. ClinVar tools "
+                "answer many of the same questions."
+            )
         return response
 
     @staticmethod

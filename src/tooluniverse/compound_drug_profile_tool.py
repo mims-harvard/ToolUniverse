@@ -15,6 +15,7 @@ as a substitution, with the name that was actually profiled.
 
 import re
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 from .base_tool import BaseTool
@@ -186,16 +187,37 @@ class CompoundDrugProfileTool(BaseTool):
         # ChEMBL molecule and the PubChem property lookup, neither of which it
         # uses.
         wants_chembl, wants_pubchem = _records_needed(sections)
-        chembl = (
-            self._chembl_record(call, resolved["chembl_id"])
-            if resolved["chembl_id"] and wants_chembl
-            else {}
-        )
-        pubchem = (
-            self._pubchem_record(call, resolved["pubchem_cid"])
-            if resolved["pubchem_cid"] and wants_pubchem
-            else {}
-        )
+        chembl_id = resolved["chembl_id"]
+        # The lookups wait on the network and not on each other, except that
+        # 'safety' also reads the ChEMBL record.
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            chembl_job = (
+                pool.submit(self._chembl_record, call, chembl_id)
+                if chembl_id and wants_chembl
+                else None
+            )
+            pubchem_job = (
+                pool.submit(self._pubchem_record, call, resolved["pubchem_cid"])
+                if resolved["pubchem_cid"] and wants_pubchem
+                else None
+            )
+            mechanism_job = (
+                pool.submit(self._mechanism, call, note, chembl_id)
+                if "mechanism" in sections
+                else None
+            )
+            indications_job = (
+                pool.submit(self._indications, call, note, chembl_id)
+                if "indications" in sections
+                else None
+            )
+            chembl = chembl_job.result() if chembl_job else {}
+            safety_job = (
+                pool.submit(self._safety, call, note, chembl, chembl_id)
+                if "safety" in sections
+                else None
+            )
+            pubchem = pubchem_job.result() if pubchem_job else {}
 
         if (
             resolved["name_match"] == "identifier"
@@ -218,11 +240,11 @@ class CompoundDrugProfileTool(BaseTool):
         if "structure" in sections:
             data["structure"] = self._structure(chembl, pubchem)
         if "mechanism" in sections:
-            data["mechanism"] = self._mechanism(call, note, resolved["chembl_id"])
+            data["mechanism"] = mechanism_job.result()
         if "indications" in sections:
-            data["indications"] = self._indications(call, note, resolved["chembl_id"])
+            data["indications"] = indications_job.result()
         if "safety" in sections:
-            data["safety"] = self._safety(call, note, chembl, resolved["chembl_id"])
+            data["safety"] = safety_job.result()
 
         data["sources_queried"] = sorted(set(queried))
         data["disclosure_notes"] = self._notes(data, resolved, sections)
@@ -244,11 +266,32 @@ class CompoundDrugProfileTool(BaseTool):
             out["chembl_id"] = drug.upper()
             out["name_match"] = "identifier"
         else:
-            r = call(
-                "opentargets",
-                "OpenTargets_get_drug_chembId_by_generic_name",
-                {"drugName": drug},
-            )
+            # Three services that do not depend on each other: asked together.
+            with ThreadPoolExecutor(max_workers=3) as pool:
+                by_name = pool.submit(
+                    call,
+                    "opentargets",
+                    "OpenTargets_get_drug_chembId_by_generic_name",
+                    {"drugName": drug},
+                )
+                by_cid = pool.submit(
+                    call,
+                    "pubchem",
+                    "PubChem_get_CID_by_compound_name",
+                    {"name": drug},
+                    absence=(
+                        "PubChem holds no compound under this name, which is the "
+                        "normal answer for an antibody or other biologic"
+                    ),
+                )
+                by_rxcui = pool.submit(
+                    call,
+                    "rxnorm",
+                    "RxNorm_find_rxcui",
+                    {"drug_name": drug},
+                    absence="RxNorm holds no clinical drug under this name",
+                )
+            r, cid, rx = by_name.result(), by_cid.result(), by_rxcui.result()
             hits = ((r or {}).get("data", {}).get("search", {}) or {}).get("hits", [])
             hits = [h for h in hits if isinstance(h, dict) and h.get("id")]
             # Relevance order is not identity: take a hit as exact only when its
@@ -264,15 +307,6 @@ class CompoundDrugProfileTool(BaseTool):
                 out["resolved_name"] = chosen.get("name")
                 out["name_match"] = "exact" if exact else "nearest"
 
-            cid = call(
-                "pubchem",
-                "PubChem_get_CID_by_compound_name",
-                {"name": drug},
-                absence=(
-                    "PubChem holds no compound under this name, which is the "
-                    "normal answer for an antibody or other biologic"
-                ),
-            )
             cids = (
                 ((cid or {}).get("data", {}) or {}).get("IdentifierList", {}) or {}
             ).get("CID", [])
@@ -288,12 +322,6 @@ class CompoundDrugProfileTool(BaseTool):
             if out["name_match"] == "nearest" and not out["pubchem_cid"]:
                 out["name_match"] = "unverified"
 
-            rx = call(
-                "rxnorm",
-                "RxNorm_find_rxcui",
-                {"drug_name": drug},
-                absence="RxNorm holds no clinical drug under this name",
-            )
             rxd = (rx or {}).get("data") or {}
             if rxd.get("primary_rxcui"):
                 out["rxcui"] = str(rxd["primary_rxcui"])

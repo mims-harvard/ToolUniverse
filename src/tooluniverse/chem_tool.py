@@ -383,6 +383,11 @@ class ChEMBLRESTTool(BaseTool):
         # ignores them -- harmlessly, since the path already applied them.
         endpoint = self.tool_config.get("fields", {}).get("endpoint", "")
         path_keys = set(re.findall(r"\{(\w+)\}", endpoint))
+        # _build_params sends these two as molecule_chembl_id__exact as well. In
+        # a get-by-ID call the path has already used them, and looking up the
+        # filter list only for that cost ChEMBL_get_molecule 11 to 16 s.
+        if path_keys & {"chembl_id", "drug_chembl_id"}:
+            path_keys.add("molecule_chembl_id")
         candidates = [
             key
             for key in params
