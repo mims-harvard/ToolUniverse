@@ -15,6 +15,7 @@ def gwas_get_associations_for_trait(
     efo_trait: Optional[str] = None,
     size: Optional[int] = None,
     page: Optional[int] = None,
+    show_child_trait: Optional[bool] = True,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -28,15 +29,17 @@ def gwas_get_associations_for_trait(
     disease_trait : str
         Disease or trait name for text-based search (e.g., 'diabetes', 'hypertension')
     efo_uri : str
-        Full EFO ontology URI (e.g., 'http://www.ebi.ac.uk/efo/EFO_0001645')
+        Full EFO ontology URI (e.g., 'http://purl.obolibrary.org/obo/MONDO_0005010')
     efo_id : str
-        EFO/OBA term ID (e.g., 'EFO_0001645', 'OBA_2050062'). Recommended for reliabl...
+        EFO/OBA term ID (e.g., 'MONDO_0005010', 'OBA_2050062'). Recommended for relia...
     efo_trait : str
         Exact EFO trait label. Use when you know the canonical trait string.
     size : int
         Number of results to return per page
     page : int
         Page number for pagination
+    show_child_trait : bool
+        Include results tagged with a more specific term (default true, as on the GWA...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -60,6 +63,7 @@ def gwas_get_associations_for_trait(
             "efo_trait": efo_trait,
             "size": size,
             "page": page,
+            "show_child_trait": show_child_trait,
         }.items()
         if v is not None
     }

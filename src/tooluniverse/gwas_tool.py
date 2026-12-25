@@ -113,6 +113,7 @@ class GWASRESTTool(BaseTool):
         super().__init__(tool_config)
         self.base_url = "https://www.ebi.ac.uk/gwas/rest/api"
         self.endpoint = ""  # Will be set by subclasses
+        self._lookup_failure: Optional[str] = None
 
     def _make_request(
         self, endpoint: str, params: Optional[Dict] = None
@@ -201,12 +202,13 @@ class GWASRESTTool(BaseTool):
         # diabetes mellitus") through to the study fallback below. v2's
         # ?trait= is a substring search ("asthma" -> 13 terms, the bare
         # "asthma" last), so keep only a case-insensitive exact label.
+        self._lookup_failure = None
         wanted = disease_trait.strip().lower()
         try:
             resp = _rate_limited_get(
                 f"{self.base_url}/v2/efo-traits",
                 params={"trait": disease_trait, "size": 200},
-                timeout=15,
+                timeout=45,
             )
             if resp.status_code == 200:
                 traits = resp.json().get("_embedded", {}).get("efo_traits", [])
@@ -218,15 +220,22 @@ class GWASRESTTool(BaseTool):
                             "efo_label": label,
                             "source": "GWAS Catalog efo-traits trait-label lookup",
                         }
-        except Exception:
-            pass
+            else:
+                self._lookup_failure = f"HTTP {resp.status_code}"
+        except Exception as exc:
+            self._lookup_failure = f"{type(exc).__name__}: {exc}"
+
+        # With the label index out of reach, the study fallback could pick another
+        # trait for a name that has a term of its own.
+        if self._lookup_failure:
+            return None
 
         # Fallback: search studies by disease_trait, extract efo_id from first result
         try:
             resp = _rate_limited_get(
                 f"{self.base_url}/v2/studies",
                 params={"disease_trait": disease_trait, "size": 1},
-                timeout=15,
+                timeout=45,
             )
             if resp.status_code == 200:
                 studies = resp.json().get("_embedded", {}).get("studies", [])
@@ -247,10 +256,26 @@ class GWASRESTTool(BaseTool):
                                     f"{studies[0].get('disease_trait')!r})"
                                 ),
                             }
-        except Exception:
-            pass
+            else:
+                self._lookup_failure = f"HTTP {resp.status_code}"
+        except Exception as exc:
+            self._lookup_failure = f"{type(exc).__name__}: {exc}"
 
         return None
+
+    def _lookup_failed(self, disease_trait: str) -> Optional[Dict[str, Any]]:
+        """The error for a trait that could not be looked up, as opposed to found."""
+        if not self._lookup_failure:
+            return None
+        return {
+            "status": "error",
+            "error": (
+                f"GWAS Catalog could not be asked which term '{disease_trait}' is "
+                f"({self._lookup_failure}). This says nothing about whether it has "
+                "associations: try again, or pass efo_id."
+            ),
+            "retryable": True,
+        }
 
     def _resolve_trait_to_efo_id(self, disease_trait: str) -> Optional[str]:
         """Backwards-compatible wrapper returning only the EFO ID."""
@@ -415,6 +440,9 @@ class GWASRESTTool(BaseTool):
             resolved = self._resolve_trait_to_efo(disease_trait)
             if resolved:
                 return dict(resolved)
+            failed = self._lookup_failed(disease_trait)
+            if failed:
+                return {"error": failed}
             return {
                 "error": {
                     "status": "error",
@@ -425,7 +453,7 @@ class GWASRESTTool(BaseTool):
                         "(e.g., 'depression' or 'major depressive disorder' instead of "
                         "'antidepressant response'). Or provide efo_id directly "
                         "(e.g., 'MONDO_0002009' for major depressive disorder, "
-                        "'EFO_0000305' for breast carcinoma)."
+                        "'MONDO_0004989' for breast carcinoma)."
                         + self._unresolved_trait_hint(disease_trait)
                     ),
                 },
@@ -535,6 +563,61 @@ class GWASRESTTool(BaseTool):
         if efo_id:
             result["note"] = self._empty_result_note(efo_id)
 
+    def _request_trait(
+        self, params: Dict[str, Any], arguments: Dict[str, Any], data_type: str
+    ) -> Dict[str, Any]:
+        """List associations or studies, by trait where one is given.
+
+        Subtypes are included unless the caller says no, as on the Catalog's own
+        trait pages: "breast cancer" alone has 719 associations and lacks the
+        FGFR2 locus, whose studies are tagged "breast carcinoma"; with subtypes
+        it has 3,141. An ID the ontology has retired (EFO_0001645, once
+        coronary artery disease) matches nothing, so its replacement is used.
+        ``params["efo_id"]`` is updated to the ID that was finally sent.
+        """
+        by_trait = "efo_id" in params or "efo_trait" in params
+        subtypes = arguments.get("show_child_trait") is not False
+        if by_trait and subtypes:
+            params["show_child_trait"] = "true"
+        data = self._make_request(self.endpoint, params)
+        replaced = None
+        if "efo_id" in params and (data.get("page") or {}).get("totalElements") == 0:
+            current = self._replacement_of(params["efo_id"])
+            if current:
+                replaced, params["efo_id"] = params["efo_id"], current
+                data = self._make_request(self.endpoint, params)
+        result = self._extract_embedded_data(data, data_type)
+        if by_trait and result.get("status") == "success":
+            metadata = result.setdefault("metadata", {})
+            metadata["includes_subtypes"] = subtypes
+            if replaced:
+                metadata["efo_id_replaced"] = {"from": replaced, "to": current}
+                metadata["efo_id_note"] = (
+                    f"{replaced} is retired in the ontology and matches nothing; "
+                    f"its successor {current} was searched instead."
+                )
+        return result
+
+    @staticmethod
+    def _replacement_of(efo_id: str) -> Optional[str]:
+        """The ID an ontology names as successor of a retired term, if any."""
+        try:
+            response = _rate_limited_get(
+                "https://www.ebi.ac.uk/ols4/api/terms",
+                params={"short_form": efo_id, "size": 20},
+                timeout=15,
+            )
+            terms = response.json()["_embedded"]["terms"]
+        except (requests.exceptions.RequestException, ValueError, KeyError, TypeError):
+            return None
+        for term in terms:
+            successor = term.get("term_replaced_by") if term.get("is_obsolete") else ""
+            if successor:
+                successor = re.split(r"[/#]", str(successor))[-1].replace(":", "_")
+                if successor != efo_id:
+                    return successor
+        return None
+
     def _get_one(self, record_id: Any) -> Dict[str, Any]:
         """Fetch one record by ID, with the same row repair the list path applies.
 
@@ -626,7 +709,7 @@ class GWASAssociationSearch(GWASRESTTool):
             if resolution:
                 efo_id = resolution["efo_id"]
             else:
-                return {
+                return self._lookup_failed(disease_trait) or {
                     "status": "error",
                     "error": (
                         f"Could not resolve trait '{disease_trait}' to an EFO ID. "
@@ -635,7 +718,7 @@ class GWASAssociationSearch(GWASRESTTool):
                         "(e.g., 'depression' instead of 'antidepressant response', "
                         "'coronary artery disease' instead of 'statin response'). "
                         "Or provide efo_id directly (e.g., 'MONDO_0002009' for "
-                        "major depressive disorder, 'EFO_0001645' for myocardial infarction)."
+                        "major depressive disorder, 'MONDO_0005010' for coronary artery disease)."
                         + self._unresolved_trait_hint(disease_trait)
                     ),
                 }
@@ -733,8 +816,8 @@ class GWASAssociationSearch(GWASRESTTool):
                 ),
             }
 
-        data = self._make_request(self.endpoint, params)
-        result = self._extract_embedded_data(data, "associations")
+        result = self._request_trait(params, arguments, "associations")
+        efo_id = params.get("efo_id")
 
         removed = 0
         if p_threshold is not None and result.get("status") == "success":
@@ -895,8 +978,7 @@ class GWASStudySearch(GWASRESTTool):
         if page is not None:
             params["page"] = page
 
-        data = self._make_request(self.endpoint, params)
-        return self._extract_embedded_data(data, "studies")
+        return self._request_trait(params, arguments, "studies")
 
 
 @register_tool("GWASSNPSearch")
@@ -1039,8 +1121,8 @@ class GWASVariantsForTrait(GWASRESTTool):
         elif efo_trait:
             params["efo_trait"] = efo_trait
 
-        data = self._make_request(self.endpoint, params)
-        result = self._extract_embedded_data(data, "associations")
+        result = self._request_trait(params, arguments, "associations")
+        efo_id = params.get("efo_id")
         self._add_empty_result_note(result, efo_id)
         if efo_id and disease_trait:
             self._annotate_trait_resolution(result, disease_trait, resolution)
@@ -1092,8 +1174,8 @@ class GWASAssociationsForTrait(GWASRESTTool):
         elif efo_trait:
             params["efo_trait"] = efo_trait
 
-        data = self._make_request(self.endpoint, params)
-        result = self._extract_embedded_data(data, "associations")
+        result = self._request_trait(params, arguments, "associations")
+        efo_id = params.get("efo_id")
         self._add_empty_result_note(result, efo_id)
         if efo_id and disease_trait:
             self._annotate_trait_resolution(result, disease_trait, resolution)
@@ -1172,8 +1254,7 @@ class GWASStudiesForTrait(GWASRESTTool):
         if arguments.get("full_pvalue_set") is not None:
             params["full_pvalue_set"] = bool(arguments.get("full_pvalue_set"))
 
-        data = self._make_request(self.endpoint, params)
-        return self._extract_embedded_data(data, "studies")
+        return self._request_trait(params, arguments, "studies")
 
 
 @register_tool("GWASSNPsForGene")
