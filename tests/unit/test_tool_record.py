@@ -3,6 +3,7 @@
 import copy
 import json
 import pickle
+from typing import Any, Dict
 
 import pytest
 import yaml
@@ -99,6 +100,20 @@ def test_pydantic_writes_the_schema_and_not_its_storage():
     assert is_packed(reply.result[0])
     assert json.loads(reply.model_dump_json()) == {"result": [plain()]}
     assert reply.model_dump() == {"result": [plain()]}
+
+
+def test_a_model_that_holds_a_record_gives_the_schema_to_its_readers():
+    from pydantic import BaseModel
+
+    class Holder(BaseModel):
+        tool: Dict[str, Any]
+
+    class Parts(BaseModel):
+        return_schema: Dict[str, Any]
+
+    expected = plain()["return_schema"]
+    assert Holder(tool=record()).tool["return_schema"] == expected
+    assert Parts.model_validate(record()).return_schema == expected
 
 
 def test_a_change_to_the_schema_stays_in_the_record():
