@@ -28,9 +28,9 @@ def ClinicalCalc_FENa(
     plasma_sodium : float
         Plasma sodium in mmol/L.
     urine_creatinine : float
-        Urine creatinine in mg/dL.
+        Urine creatinine in mg/dL (or any unit, if plasma_creatinine has the same one).
     plasma_creatinine : float
-        Plasma creatinine in mg/dL.
+        Plasma creatinine, in the same unit as urine_creatinine.
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
