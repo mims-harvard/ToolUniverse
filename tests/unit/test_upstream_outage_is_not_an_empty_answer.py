@@ -157,3 +157,42 @@ def test_a_failed_leg_is_disclosed_rather_than_counted_as_no_associations():
     assert result["diseases"] == ["disease one"]
     assert "HP:0002524" in result["warning"]
     assert "no known disease association" not in result["warning"]
+
+
+def test_a_leg_whose_second_page_failed_is_truncated_not_excluded():
+    """A partly read leg IS in the intersection, so it must not be called excluded."""
+    first_page = {
+        "total": 600,
+        "items": [
+            {"subject": "MONDO:%04d" % i, "subject_label": "disease %04d" % i}
+            for i in range(500)
+        ],
+    }
+
+    def fake(endpoint_url, variables):
+        if variables.get("object") == "HP:0001250":
+            if variables.get("offset", 0) == 0:
+                return first_page, None
+            return False, "HTTP 502: <html>502 Bad Gateway</html>"
+        return (
+            {
+                "total": 1,
+                "items": [{"subject": "MONDO:0001", "subject_label": "disease 0001"}],
+            },
+            None,
+        )
+
+    with patch(
+        "tooluniverse.restful_tool.execute_RESTful_query_detailed",
+        side_effect=fake,
+    ):
+        result = _multi_pheno().run(
+            {"HPO_ID_list": ["HP:0001250", "HP:0002524"], "limit": 5}
+        )
+
+    assert result["diseases"] == ["disease 0001"]
+    warning = result["warning"]
+    assert "truncated" in warning.lower()
+    assert "500 of 600" in warning
+    assert "left out of the intersection" not in warning
+    assert "no disease associations found" not in warning.lower()

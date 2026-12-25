@@ -430,13 +430,23 @@ class MonarchDiseasesForMultiplePhenoTool(MonarchTool):
                     isinstance(total, int) and offset >= total
                 ):
                     break
-            if leg_failure is not None:
+            if leg_failure is not None and not each_output_keys:
+                # Unknown, not empty: leave it out of both the intersection
+                # and the "no associations" list.
                 failed_ids.append(f"{HPOID} ({leg_failure})")
-                if not each_output_keys:
-                    # Unknown, not empty: leave it out of both the
-                    # intersection and the "no associations" list.
-                    continue
-            if isinstance(total, int) and len(each_output_names) < total:
+                continue
+            if leg_failure is not None:
+                # A leg whose LATER page failed is partly read, so it is in
+                # the intersection: the diseases listed do carry this
+                # phenotype, and the ones on the unread pages are missing.
+                # That is truncation, not exclusion, and saying both at once
+                # contradicted itself in a tool used for differentials.
+                seen_so_far = len(each_output_names)
+                of_total = f" of {total}" if isinstance(total, int) else ""
+                truncated_ids.append(
+                    f"{HPOID} ({seen_so_far}{of_total}; stopped at {leg_failure})"
+                )
+            elif isinstance(total, int) and len(each_output_names) < total:
                 truncated_ids.append(f"{HPOID} ({len(each_output_names)} of {total})")
             # Fix-R8B-9: A single unrecognized/obsolete HPO ID (typo, stale ID)
             # returns zero diseases from Monarch. Previously that empty set
