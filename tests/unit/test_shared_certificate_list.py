@@ -45,8 +45,12 @@ def _context(session, url, **options):
         return response.raw.connection.sock.context
 
 
+# urllib3 1.26 compares the host name itself.
+_REFUSED = "CERTIFICATE_VERIFY_FAILED|doesn't match"
+
+
 def _refused(session, url, **options):
-    with pytest.raises(requests.exceptions.SSLError, match="CERTIFICATE_VERIFY_FAILED"):
+    with pytest.raises(requests.exceptions.SSLError, match=_REFUSED):
         session.get(url, timeout=20, **options)
 
 
@@ -88,7 +92,7 @@ def test_unchecked_calls_and_client_certificates_get_a_context_of_their_own(
     shared = _context(session, url, verify=trusted)
     assert _context(session, url, verify=False) is not shared
     assert _context(session, url, verify=trusted, cert=certificate) is not shared
-    assert shared.verify_mode.name == "CERT_REQUIRED" and shared.check_hostname
+    assert shared.verify_mode.name == "CERT_REQUIRED"
 
 
 def test_a_changed_certificate_file_is_read_again(
