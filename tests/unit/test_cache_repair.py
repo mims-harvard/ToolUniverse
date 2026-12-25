@@ -2,7 +2,11 @@
 
 import pickle
 import sqlite3
+import subprocess
+import sys
+import textwrap
 import threading
+import time
 from contextlib import closing
 
 import pytest
@@ -30,6 +34,31 @@ def _keys_on_disk(path):
     with closing(sqlite3.connect(path)) as conn:
         rows = conn.execute("SELECT cache_key FROM cache_entries").fetchall()
     return {row[0].split("::")[-1] for row in rows}
+
+
+def _store(manager, *keys):
+    for key in keys:
+        manager.set(namespace="tool", version="v1", cache_key=key, value=key)
+
+
+def _finishes(function):
+    """Run function in a thread; False if it is still waiting after a minute."""
+    thread = threading.Thread(target=function, daemon=True)
+    thread.start()
+    thread.join(60)
+    return not thread.is_alive()
+
+
+def _run_script(source, *args):
+    """Run source in a Python of its own and return what it printed."""
+    done = subprocess.run(
+        [sys.executable, "-W", "ignore", "-c", textwrap.dedent(source), *args],
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+    assert done.returncode == 0, done.stderr
+    return done.stdout.split()
 
 
 class _Unreadable:
@@ -99,3 +128,122 @@ def test_a_file_written_by_an_older_version_is_read(cache_path):
     assert manager.get(**KEY) == {"data": 1}
     assert [entry["value"] for entry in manager.dump()] == [{"data": 1}]
     manager.close()
+
+
+# --- the writer thread ------------------------------------------------------
+
+
+def test_the_writer_starts_with_the_first_store(manager):
+    """A manager that stores nothing has no thread."""
+    assert manager.get(**KEY) is None
+    manager.flush()
+    assert manager._worker_thread is None
+    _store(manager, "a")
+    assert manager._worker_thread.is_alive()
+
+
+def test_closing_does_not_wait_for_a_poll(cache_path):
+    """Every close took half a second when the writer looked twice a second.
+
+    The quickest of 20 counts, so a busy machine does not matter.
+    """
+    waits = []
+    for number in range(20):
+        manager = ResultCacheManager(persistent_path=cache_path)
+        _store(manager, str(number))
+        start = time.monotonic()
+        manager.close()
+        waits.append(time.monotonic() - start)
+    assert min(waits) < 0.25
+    assert len(_keys_on_disk(cache_path)) == 20
+
+
+def test_nothing_waits_for_ever_after_close(manager, cache_path):
+    """The writer is gone; stores, flush, clear, dump and close still return."""
+    _store(manager, "early")
+    manager.close()
+
+    def use_after_close():
+        _store(manager, "late")
+        manager.flush()
+        list(manager.dump())
+        manager.clear()
+        manager.close()
+
+    assert _finishes(use_after_close)
+    assert _keys_on_disk(cache_path) == {"early"}
+
+
+def test_flush_returns_when_the_writer_stops_first(manager):
+    """A flush that lost the race against close() has its marker behind the stop sign."""
+    _store(manager, "a")
+    manager._queue.put(None)
+    manager._worker_thread.join(60)
+    assert _finishes(manager.flush)
+
+
+def test_a_full_queue_loses_nothing_and_can_be_closed(cache_path):
+    """Stores beyond the limit are written by the caller; the stop sign still fits."""
+    manager = ResultCacheManager(persistent_path=cache_path, async_queue_size=1)
+    keys = {str(number) for number in range(10)}
+    with manager.persistent._lock:  # blocks the writer, not this thread
+        _store(manager, *keys)
+    assert _finishes(manager.close)
+    assert _keys_on_disk(cache_path) == keys
+
+
+@pytest.mark.parametrize("async_persist", [True, False])
+def test_a_failing_disk_costs_no_answer(cache_path, monkeypatch, async_persist):
+    """After a write error the manager goes on in memory and closes."""
+    manager = ResultCacheManager(
+        persistent_path=cache_path, async_persist=async_persist
+    )
+
+    def fail(*args, **kwargs):
+        raise sqlite3.OperationalError("disk is full")
+
+    monkeypatch.setattr(manager.persistent, "set", fail)
+    _store(manager, "a", "b", "key")
+    assert _finishes(manager.flush)
+    assert manager.persistent is None
+    _store(manager, "c")
+    assert manager.get(**KEY) == "key"
+    assert _finishes(manager.close)
+
+
+def test_close_in_the_writer_itself(manager, cache_path, monkeypatch):
+    """The garbage collector may run ToolUniverse.__del__ in the writer thread."""
+    write = manager.persistent.set
+
+    def close_then_write(**job):
+        manager.close()
+        write(**job)
+
+    monkeypatch.setattr(manager.persistent, "set", close_then_write)
+    with manager.persistent._lock:
+        _store(manager, "a", "b", "c")
+    manager._worker_thread.join(60)
+    assert not manager._worker_thread.is_alive()
+    assert _keys_on_disk(cache_path) == {"a", "b", "c"}
+
+
+def test_stores_survive_the_end_of_the_interpreter(cache_path):
+    """Nobody calls close(); some stores come while the interpreter exits."""
+    _run_script(
+        """
+        import atexit, sys
+        managers = {}
+        def store(manager, *keys):
+            for key in keys:
+                managers[manager].set(namespace="tool", version="v1", cache_key=key, value=key)
+        atexit.register(lambda: store("a", "after the clean-up"))  # runs last
+        from tooluniverse.cache.result_cache_manager import ResultCacheManager
+        managers.update({name: ResultCacheManager(persistent_path=sys.argv[1]) for name in "ab"})
+        atexit.register(lambda: store("a", "late"))
+        atexit.register(lambda: store("b", "first of its manager"))
+        store("a", *map(str, range(50)))
+        """,
+        cache_path,
+    )
+    stored = {str(number) for number in range(50)} | {"late", "first of its manager"}
+    assert _keys_on_disk(cache_path) == stored
