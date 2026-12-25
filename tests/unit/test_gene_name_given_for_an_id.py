@@ -1,7 +1,8 @@
-"""A gene name where an accession belongs is named as the reason for no result.
+"""A gene's name is given as the reason when it is why nothing was found.
 
 InterPro answered "0 domains" for EGFR, PDBe "HTTP error: 422", OMA "HTTP error:
-404": nothing told the caller that the accession, P00533, was needed.
+404": nothing told the caller that the accession, P00533, was needed. "HER2" had
+"0 mutations", because the database files the gene under ERBB2.
 """
 
 import asyncio
@@ -10,7 +11,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from tooluniverse import ToolUniverse
-from tooluniverse.identifier_advice import with_identifier_advice
+from tooluniverse.identifier_advice import _human_gene, with_identifier_advice
 
 pytestmark = pytest.mark.unit
 
@@ -29,6 +30,11 @@ GENE = {
     "uniprot": {"Swiss-Prot": "P00533"},
     "ensembl": [{"gene": "ENSG00000146648"}],
 }
+
+
+@pytest.fixture(autouse=True)
+def forget_genes():
+    _human_gene.cache_clear()
 
 
 @pytest.fixture
@@ -103,3 +109,30 @@ def test_both_ways_of_running_a_tool_give_it(mygene, run):
         if run.endswith("async"):
             result = asyncio.run(result)
     assert "P00533" in result["metadata"]["note"]
+
+
+SYMBOL = {"parameter": {"properties": {"gene_symbol": {"description": "Gene symbol"}}}}
+NO_MUTATIONS = {
+    "status": "success",
+    "data": {"gene_info": {}, "genes": {"nodes": []}, "total": 0},
+}
+
+
+@pytest.mark.parametrize("given", [{"gene_symbol": "HER1"}, {"genes": ["HER1"]}])
+def test_the_official_symbol_is_named_for_another_name(mygene, given):
+    result = with_identifier_advice(SYMBOL, given, NO_MUTATIONS)
+    assert "try EGFR" in result["metadata"]["note"]
+
+
+@pytest.mark.parametrize(
+    "arguments",
+    [
+        {"gene_symbol": "EGFR"},
+        {"gene_symbol": "egfr"},
+        {"gene_symbol": "HER1", "species": "mouse"},
+        {"genes": ["HER1", "KRAS"]},
+        {"keyword": "HER1"},
+    ],
+)
+def test_no_advice_for_an_official_symbol_or_another_species(mygene, arguments):
+    assert with_identifier_advice(SYMBOL, arguments, NO_MUTATIONS) is NO_MUTATIONS

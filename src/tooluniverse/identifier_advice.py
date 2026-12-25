@@ -1,10 +1,12 @@
-"""Say what to do when a tool that needs an identifier was given a gene name.
+"""Say what to do when a tool found nothing because of how a gene was named.
 
 "EGFR" where a UniProt accession belongs came back as "0 domains", "HTTP error:
-422" or "HTTP error: 404", none of which tells the reader what went wrong.
+422" or "HTTP error: 404", and "HER2", which most databases file under ERBB2, as
+"0 mutations". None of these tells the reader what went wrong.
 """
 
 import re
+from functools import lru_cache
 from typing import Any, Dict, Optional
 
 import requests
@@ -35,6 +37,11 @@ _ID_PARAMETER = re.compile(
     r"uniprot|accession|protein_id|gene_id|ensembl|qualifier|identifier",
     re.IGNORECASE,
 )
+_GENE_PARAMETER = re.compile(r"gene|gencode", re.IGNORECASE)
+_SPECIES_PARAMETER = re.compile(r"species|organism|taxon|taxid|tax_id", re.IGNORECASE)
+_HUMAN = re.compile(
+    r"human|homo[ _]sapiens|hsa|hg\d\d|(NCBITaxon:)?9606", re.IGNORECASE
+)
 _ALSO_TAKES_NAMES = re.compile(r"symbol|gene name", re.IGNORECASE)
 
 
@@ -44,14 +51,20 @@ def _found_nothing(result: Any, arguments: Dict[str, Any]) -> bool:
         return False
     if result.get("status") == "error" or result.get("error"):
         return True
+    asked = [v if isinstance(v, list) else [v] for v in arguments.values()]
     data = result.get("data", result)
     if isinstance(data, dict):
-        asked = [[v] for v in arguments.values()]
         parts = [
             v for v in data.values() if isinstance(v, (list, dict)) and v not in asked
         ]
-        return bool(parts) and not any(parts)
+        return bool(parts) and not any(_holds_something(v) for v in parts)
     return data in (None, [])
+
+
+def _holds_something(value: Any) -> bool:
+    if isinstance(value, dict):
+        return any(_holds_something(v) for v in value.values())
+    return value not in (None, "", 0, [])
 
 
 def _name_given_for_id(tool_config: Dict[str, Any], arguments: Dict[str, Any]):
@@ -72,36 +85,76 @@ def _name_given_for_id(tool_config: Dict[str, Any], arguments: Dict[str, Any]):
     return None
 
 
-def _human_identifier(name: str, path: tuple) -> Optional[tuple]:
-    """``(official symbol, identifier)`` of the human gene called ``name``."""
-    try:
-        reply = requests.get(
-            _MYGENE,
-            params={
-                "q": f"symbol:{name} OR alias:{name}",
-                "species": "human",
-                "fields": f"symbol,{'.'.join(path)}",
-                "size": 1,
-            },
-            timeout=5,
-        )
-        reply.raise_for_status()
-        gene = reply.json()["hits"][0]
-        found = gene[path[0]]
-        found = found[0] if isinstance(found, list) else found
-        found = found[path[1]]
-        return gene["symbol"], found[0] if isinstance(found, list) else found
-    except (requests.RequestException, ValueError, KeyError, IndexError, TypeError):
+def _gene_named(arguments: Dict[str, Any]) -> Optional[str]:
+    """The one human gene name the call asks about, if it is one."""
+    for parameter, value in arguments.items():
+        if _SPECIES_PARAMETER.search(parameter) and value:
+            if not _HUMAN.fullmatch(str(value).strip()):
+                return None
+    for parameter, value in arguments.items():
+        if isinstance(value, list) and len(value) == 1:
+            value = value[0]
+        if _GENE_PARAMETER.search(parameter) and isinstance(value, str):
+            name = value.strip()
+            is_id = any(form.fullmatch(name) for _, _, form, _ in _KINDS)
+            if _GENE_NAME.fullmatch(name) and not is_id:
+                return name
+    return None
+
+
+@lru_cache(maxsize=1024)
+def _human_gene(name: str) -> Dict[str, Any]:
+    """MyGene's best human gene called ``name``; ``{}`` when it has none."""
+    reply = requests.get(
+        _MYGENE,
+        params={
+            "q": f"symbol:{name} OR alias:{name}",
+            "species": "human",
+            "fields": "symbol,uniprot.Swiss-Prot,ensembl.gene",
+            "size": 1,
+        },
+        timeout=5,
+    )
+    reply.raise_for_status()
+    hits = reply.json().get("hits") or [{}]
+    return hits[0]
+
+
+def _advice(tool_config: Dict[str, Any], arguments: Dict[str, Any]) -> Optional[str]:
+    given = _name_given_for_id(tool_config, arguments)
+    name = given[1] if given else _gene_named(arguments)
+    if not name:
         return None
+    try:
+        gene = _human_gene(name)
+    except (requests.RequestException, ValueError):
+        gene = {}
+    symbol = gene.get("symbol")
+    if given is None:
+        if not symbol or symbol.upper() == name.upper():
+            return None
+        return (
+            f"'{name}' is another name of human {symbol}. Many databases know only "
+            f"the official symbol; try {symbol}."
+        )
+    parameter, _, (label, _, _, (source, field)) = given
+    advice = f"'{name}' is not {label}, which {parameter} needs."
+    found = gene.get(source)
+    found = found[0] if isinstance(found, list) and found else found
+    identifier = found.get(field) if isinstance(found, dict) else None
+    identifier = identifier[0] if isinstance(identifier, list) else identifier
+    if identifier:
+        advice += f" For human {symbol} it is {identifier}."
+    return advice
 
 
 def with_identifier_advice(
     tool_config: Optional[Dict[str, Any]], arguments: Any, result: Any
 ) -> Any:
-    """Add to a failed or empty ``result`` that a name was given for an id.
+    """Add to a failed or empty ``result`` that the gene's name is the reason.
 
-    The human identifier is named, not used: the caller may mean another
-    species. Results that found something are returned as they are.
+    The identifier or official symbol is named, not used: the caller may mean
+    another species. Results that found something are returned as they are.
     """
     if (
         not tool_config
@@ -109,15 +162,9 @@ def with_identifier_advice(
         or not _found_nothing(result, arguments)
     ):
         return result
-    given = _name_given_for_id(tool_config, arguments)
-    if given is None:
+    advice = _advice(tool_config, arguments)
+    if advice is None:
         return result
-    parameter, name, (label, _, _, path) = given
-    advice = f"'{name}' is not {label}, which {parameter} needs."
-    human = _human_identifier(name, path)
-    if human:
-        symbol, identifier = human
-        advice += f" For human {symbol} it is {identifier}."
     if isinstance(result.get("error"), str):
         return {**result, "error": f"{advice} ({result['error']})"}
     metadata = result.get("metadata")
