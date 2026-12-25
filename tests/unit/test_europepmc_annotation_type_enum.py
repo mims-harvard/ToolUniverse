@@ -47,7 +47,7 @@ def test_annotation_type_is_constrained_to_verified_values():
     found = list(_annotation_type_enums())
     assert found, "expected at least one tool exposing annotation_type"
     for name, schema in found:
-        values = {v for v in schema.get("enum", []) if v is not None}
+        values = {v for v in schema.get("enum", []) if v}
         assert values, f"{name} must constrain annotation_type to an enum"
         assert values == VERIFIED_TYPES, f"{name} exposes unverified values"
 
@@ -57,3 +57,14 @@ def test_the_dead_value_is_gone():
     raw = CONFIG.read_text()
     assert "Genes & Proteins" not in raw
     assert "Gene_Proteins" in raw
+
+
+def test_an_empty_annotation_type_still_means_all_types():
+    """The description told callers to leave it empty, so '' must stay valid."""
+    tool = next(
+        t
+        for t in json.loads(EPMC_CONFIG.read_text())
+        if t["name"] == "EPMC_get_text_mined_annotations"
+    )
+    allowed = tool["parameter"]["properties"]["annotation_type"]["enum"]
+    assert "" in allowed and None in allowed
