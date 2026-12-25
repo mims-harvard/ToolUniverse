@@ -16,6 +16,10 @@ def DNA_primer_design(
     tm_target: Optional[float] = 60.0,
     product_size_min: Optional[int] = 100,
     product_size_max: Optional[int] = 1000,
+    gc_min: Optional[float] = 40.0,
+    gc_max: Optional[float] = 60.0,
+    salt_mm: Optional[float] = 50.0,
+    primer_conc_nm: Optional[float] = 250.0,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -40,6 +44,14 @@ def DNA_primer_design(
         Minimum acceptable PCR product size in bp (default: 100).
     product_size_max : int
         Maximum acceptable PCR product size in bp (default: 1000).
+    gc_min : float
+        Minimum acceptable primer GC%, 0-100 (default 40).
+    gc_max : float
+        Maximum acceptable primer GC%, 0-100 (default 60).
+    salt_mm : float
+        Monovalent cation (Na+/K+) concentration in mM used for the salt correction o...
+    primer_conc_nm : float
+        Total oligonucleotide concentration in nM used in the melting-temperature equ...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -64,6 +76,10 @@ def DNA_primer_design(
             "tm_target": tm_target,
             "product_size_min": product_size_min,
             "product_size_max": product_size_max,
+            "gc_min": gc_min,
+            "gc_max": gc_max,
+            "salt_mm": salt_mm,
+            "primer_conc_nm": primer_conc_nm,
         }.items()
         if v is not None
     }

@@ -12,7 +12,8 @@ import re
 import threading
 import math
 from collections import Counter, defaultdict
-from typing import Dict, List
+from typing import Dict, List, Optional
+from ._term_postings import TermPostings
 from .base_tool import BaseTool
 from .tool_record import peek
 from .tool_registry import register_tool
@@ -181,10 +182,9 @@ class ToolFinderKeyword(BaseTool):
         self._tool_index = None
         # Identity of the tool set the current index was built from.
         self._index_key = None
-        self._document_frequencies = None
         # Built alongside the index: term -> tool names, and the same for the
         # distinct type/category strings. Empty until the first index build.
-        self._postings = {}
+        self._postings = TermPostings()
         self._type_postings = {}
         self._category_postings = {}
         self._name_word_postings = {}
@@ -193,12 +193,16 @@ class ToolFinderKeyword(BaseTool):
             0  # average raw token count, used for BM25 normalization
         )
 
-    def _tokenize_and_normalize(self, text: str) -> List[str]:
+    def _tokenize_and_normalize(
+        self, text: str, stems: Optional[Dict[str, str]] = None
+    ) -> List[str]:
         """
         Tokenize text and apply normalization including stop word removal and stemming.
 
         Args:
             text (str): Input text to tokenize
+            stems (dict, optional): Stems found so far, for a caller with many
+                texts that share most of their words
 
         Returns
             List[str]: List of processed tokens
@@ -226,7 +230,10 @@ class ToolFinderKeyword(BaseTool):
         # Apply basic stemming
         stemmed_tokens = []
         for token in tokens:
-            stemmed = self._apply_stemming(token)
+            if stems is None:
+                stemmed = self._apply_stemming(token)
+            elif (stemmed := stems.get(token)) is None:
+                stemmed = stems[token] = self._apply_stemming(token)
             if (
                 len(stemmed) >= 2
             ):  # Keep tokens of 2+ chars (allows acronyms like IL, CD)
@@ -331,12 +338,11 @@ class ToolFinderKeyword(BaseTool):
         """
         self._tool_index = {}
         self._index_key = self._make_index_key(tools)
-        term_doc_count = defaultdict(int)
         # term -> [(tool name, term frequency)]. Scoring walks these postings, so
         # it touches only the (query term, tool) pairs that exist. Scoring tool by
         # tool instead means looking up every query term in every tool: on this
         # catalogue that is about 84,000 lookups per query to find 2,600 matches.
-        self._postings = defaultdict(list)
+        self._postings = TermPostings()
         # Distinct type/category strings -> tool names, for the exact-match bonus
         # branch that tests the query against those fields.
         self._type_postings = defaultdict(list)
@@ -347,6 +353,7 @@ class ToolFinderKeyword(BaseTool):
         # term index never stored, so those words get their own postings.
         self._name_word_postings = defaultdict(list)
         self._total_documents = 0
+        stems: Dict[str, str] = {}
 
         for tool in tools:
             tool_name = tool.get("name", "")
@@ -366,14 +373,11 @@ class ToolFinderKeyword(BaseTool):
             )
 
             # Tokenize and extract phrases
-            tokens = self._tokenize_and_normalize(searchable_text)
+            tokens = self._tokenize_and_normalize(searchable_text, stems)
             phrases = self._extract_phrases(tokens)
 
-            # Build term frequency map for this tool
-            term_freq = Counter(phrases)
             self._tool_index[tool_name] = {
                 "tool": tool,
-                "terms": term_freq,
                 # Lowercased forms the exact-match bonus compares against. They are
                 # derived from static tool metadata, so computing them per search
                 # meant lowercasing every description in the catalogue on every query.
@@ -385,10 +389,7 @@ class ToolFinderKeyword(BaseTool):
                 "raw_token_count": len(tokens),
             }
 
-            # Count document frequency for each term
-            for term, freq in term_freq.items():
-                term_doc_count[term] += 1
-                self._postings[term].append((tool_name, freq))
+            self._postings.add(tool_name, Counter(phrases))
 
             fields = self._tool_index[tool_name]["match_fields"]
             if fields["type_lower"]:
@@ -401,8 +402,7 @@ class ToolFinderKeyword(BaseTool):
 
             self._total_documents += 1
 
-        # Calculate document frequencies
-        self._document_frequencies = dict(term_doc_count)
+        self._postings.freeze()
 
         # Compute average raw token count across all indexed documents.
         # Used as the normalization baseline in BM25-style scoring.
@@ -448,10 +448,8 @@ class ToolFinderKeyword(BaseTool):
         """BM25 scores for every tool that shares at least one term with the query.
 
         Walks the postings term by term and accumulates into the tools they name,
-        which visits only the (term, tool) pairs that exist. Terms are visited in
-        the same order :meth:`_calculate_tfidf_score` visits them and a tool
-        accumulates only the terms it holds, so each tool's score is summed in the
-        same order and comes out to the same float.
+        which visits only the (term, tool) pairs that exist. The formula is
+        documented on :meth:`_calculate_tfidf_score`.
 
         Args:
             query_phrases (List[str]): Processed query terms and phrases
@@ -460,15 +458,16 @@ class ToolFinderKeyword(BaseTool):
             Dict[str, float]: Tool name -> BM25 score, omitting tools that match
                 no term at all.
         """
-        # BM25 hyperparameters, and the phrase discount, as documented on
-        # _calculate_tfidf_score.
-        k1 = 1.5
-        b = 0.75
+        # BM25 hyperparameters
+        k1 = 1.5  # term-frequency saturation: higher = more weight for repeated terms
+        b = 0.75  # document-length normalization strength: 0 = no normalization, 1 = full
+        # Discount factor for multi-word phrases: bigrams are worth phrase_discount
+        # of a unigram's contribution, trigrams phrase_discount^2, etc. This prevents
+        # rare high-IDF n-grams from dominating single-token matches.
         phrase_discount = 0.3
 
         index = self._tool_index
         postings = self._postings
-        doc_freqs = self._document_frequencies or {}
         total_documents = self._total_documents
         avgdl = max(self._avg_token_count, 1)
 
@@ -478,8 +477,9 @@ class ToolFinderKeyword(BaseTool):
             if not hits:
                 continue
 
-            doc_freq = doc_freqs.get(term, 1)
-            idf = math.log((total_documents + 1) / (doc_freq + 0.5))
+            # log(total docs / docs containing the term), smoothed so that a term
+            # in every document does not come to log(1) = 0.
+            idf = math.log((total_documents + 1) / (len(hits) + 0.5))
             # A unigram carries full weight, a bigram phrase_discount, a trigram
             # phrase_discount squared.
             phrase_weight = phrase_discount ** term.count(" ")
@@ -607,55 +607,7 @@ class ToolFinderKeyword(BaseTool):
         Returns
             float: BM25 relevance score
         """
-        if tool_name not in self._tool_index:
-            return 0.0
-
-        tool_data = self._tool_index[tool_name]
-        tool_terms = tool_data["terms"]
-        total_terms = tool_data["total_terms"]
-
-        # BM25 hyperparameters
-        k1 = 1.5  # term-frequency saturation: higher = more weight for repeated terms
-        b = 0.75  # document-length normalization strength: 0 = no normalization, 1 = full
-        # Discount factor for multi-word phrases: bigrams are worth phrase_discount
-        # of a unigram's contribution, trigrams phrase_discount^2, etc. This prevents
-        # rare high-IDF n-grams from dominating single-token matches.
-        phrase_discount = 0.3
-
-        # Use raw word-only token count as document length (dl).
-        # Falls back to total_terms (phrase count) for backward compatibility if
-        # the field is absent (index built before this change).
-        dl = max(tool_data.get("raw_token_count", total_terms), 1)
-        avgdl = max(self._avg_token_count, 1)
-
-        score = 0.0
-        query_term_freq = Counter(query_terms)
-
-        for term, query_freq in query_term_freq.items():
-            if term in tool_terms:
-                tf = tool_terms[term]
-
-                # IDF: log(total docs / docs containing term).
-                # Add smoothing (+1) to avoid log(1)=0 for terms in all docs.
-                doc_freq = self._document_frequencies.get(term, 1)
-                idf = math.log((self._total_documents + 1) / (doc_freq + 0.5))
-
-                # BM25 TF normalization: saturates at high counts and penalizes
-                # documents that are longer than average (controlled by b).
-                bm25_tf = (tf * (k1 + 1)) / (tf + k1 * (1 - b + b * dl / avgdl))
-
-                # Apply a phrase-length discount so that bigrams and trigrams
-                # (which have artificially high IDF due to rarity) do not
-                # overwhelm single-token matches. A unigram gets full weight,
-                # a bigram gets weight * phrase_discount, a trigram gets
-                # weight * phrase_discount^2, etc.
-                phrase_length = len(term.split())
-                phrase_weight = phrase_discount ** (phrase_length - 1)
-
-                # Optionally weight by query term frequency (log-dampened)
-                score += idf * bm25_tf * math.log(1 + query_freq) * phrase_weight
-
-        return score
+        return self._score_terms(query_terms).get(tool_name, 0.0)
 
     def _calculate_exact_match_bonus(self, query: str, tool: Dict) -> float:
         """

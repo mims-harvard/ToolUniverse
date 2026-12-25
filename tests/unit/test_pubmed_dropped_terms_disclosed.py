@@ -92,4 +92,6 @@ def test_the_zero_hit_container_still_works():
         '"a nonexistent quoted phrase xyzzy"'
     ]
     assert metadata["ncbi_messages"] == ["No items found."]
-    assert "BROADER query" in metadata["warning"]
+    # With no results there is no broader answer to warn about.
+    assert "found nothing" in metadata["warning"]
+    assert "BROADER" not in metadata["warning"]

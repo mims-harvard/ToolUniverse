@@ -30,7 +30,7 @@ def ClinicalCalc_FIB4(
     alt : float
         Alanine aminotransferase (ALT) in U/L.
     platelets : float
-        Platelet count in 10^9/L (i.e. x1000/uL).
+        Platelet count in 10^9/L (x1000/uL): 150000 per uL is 150.
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
