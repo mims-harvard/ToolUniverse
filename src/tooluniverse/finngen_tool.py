@@ -10,10 +10,12 @@ No authentication required. Free for all use.
 Release 12 (current): 486,367 participants.
 """
 
+import json
 import re
 import requests
 from typing import Dict, Any, List, Optional, Tuple
 from .base_tool import BaseTool
+from .response_cache import cached_text
 from .tool_registry import register_tool
 
 FINNGEN_BASE_URL = "https://r12.finngen.fi/api"
@@ -190,9 +192,13 @@ class FinnGenTool(BaseTool):
             }
 
         url = f"{FINNGEN_BASE_URL}/phenos"
-        resp = requests.get(url, timeout=self.timeout)
-        resp.raise_for_status()
-        all_phenos = resp.json()
+
+        def fetch() -> str:
+            resp = requests.get(url, timeout=self.timeout)
+            resp.raise_for_status()
+            return json.dumps(resp.json())
+
+        all_phenos = json.loads(cached_text(url, None, fetch))
 
         results = []
         for p in all_phenos:

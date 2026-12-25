@@ -17,13 +17,9 @@ records PHI:3 (strain "SB111"), PHI:531 (interaction_phenotype) and PHI:526
 (host_response). None reached the caller before this change.
 """
 
-import csv
-import io
-from pathlib import Path
-
 import pytest
 
-from tooluniverse import phibase_tool
+from helpers.bulk_table import as_csv, publish
 from tooluniverse.phibase_tool import PHIbaseTool, _FIELD_MAP
 
 pytestmark = pytest.mark.unit
@@ -59,23 +55,11 @@ _ROW = {
 }
 
 
-def _write_csv(tmp_path: Path) -> str:
-    buf = io.StringIO()
-    writer = csv.DictWriter(buf, fieldnames=_SRC_COLS)
-    writer.writeheader()
-    writer.writerow({c: _ROW.get(c, "") for c in _SRC_COLS})
-    path = tmp_path / "phibase.csv"
-    path.write_text(buf.getvalue(), encoding="utf-8")
-    return str(path)
-
-
 @pytest.fixture
 def fake_dataset(tmp_path, monkeypatch):
-    """Point the loader at a one-row CSV instead of downloading the release."""
-    monkeypatch.setattr(phibase_tool, "_CACHE_PATH", _write_csv(tmp_path))
-    monkeypatch.setattr(phibase_tool, "_ROWS", None)
-    yield
-    monkeypatch.setattr(phibase_tool, "_ROWS", None)
+    """A one-row table in place of the release."""
+    row = {column: _ROW.get(column, "") for column in _SRC_COLS}
+    publish(monkeypatch, tmp_path, as_csv([row]))
 
 
 def test_field_map_carries_each_measured_source_column():

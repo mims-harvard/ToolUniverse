@@ -15,109 +15,71 @@ supporting interaction evidence, not manual curation.
 
 The hu.MAP 3.0 site is a static download page with no query API, so this tool
 downloads the complete complex-membership table once
-(hu.MAP3.0_complexes_wConfidenceScores..._wGenenames CSV, ~1.3 MB), caches it on
-disk, and answers all queries locally from the cached table.
+(hu.MAP3.0_complexes_wConfidenceScores..._wGenenames CSV, ~1.3 MB), keeps it in
+the user's cache folder as an SQLite file, and answers all queries from that.
 
 Website / download: https://humap3.proteincomplexes.org/
 Reference: Drew, Wallingford & Marcotte, hu.MAP 3.0 (bioRxiv 2024).
 """
 
-import csv
-import os
-import tempfile
-import threading
-from typing import Any, Dict, List, Optional
+import sqlite3
+from typing import Any, Dict, List, Union
 
 import requests
 
 from .base_tool import BaseTool
+from .bulk_table import BulkTable
 from .tool_registry import register_tool
 
 _DOWNLOAD_URL = (
     "https://humap3.proteincomplexes.org/static/downloads/humap3/"
     "hu.MAP3.0_complexes_wConfidenceScores_total15326_wGenenames_20240922.csv"
 )
-_CACHE_PATH = os.path.join(tempfile.gettempdir(), "tooluniverse_humap3_complexes.csv")
 _BROWSER_UA = (
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
     "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 )
 
-# Module-level caches, built once per process under a lock.
-_COMPLEXES: Optional[Dict[str, Dict[str, Any]]] = None
-_GENE_INDEX: Optional[Dict[str, List[str]]] = None
-_UNIPROT_INDEX: Optional[Dict[str, List[str]]] = None
-_LOAD_LOCK = threading.Lock()
+
+def _members(column: str):
+    """The members in capitals, each between bars so that it is found whole."""
+    return lambda row: "|" + "|".join(row[column].upper().split()) + "|"
 
 
-def _download(timeout: int) -> None:
-    resp = requests.get(
-        _DOWNLOAD_URL,
-        headers={"User-Agent": _BROWSER_UA},
-        timeout=timeout,
-        stream=True,
-    )
-    resp.raise_for_status()
-    tmp = _CACHE_PATH + ".part"
-    with open(tmp, "wb") as fh:
-        for chunk in resp.iter_content(chunk_size=1 << 16):
-            if chunk:
-                fh.write(chunk)
-    # A challenge/error page would not start with the expected CSV header; drop
-    # it rather than cache a bad file for every later call to read.
-    with open(tmp, "r", encoding="utf-8", errors="replace") as fh:
-        header = fh.readline().strip()
-    if not header.lower().startswith("humap3_id"):
-        os.remove(tmp)
-        raise RuntimeError("downloaded file is not the expected hu.MAP 3.0 CSV")
-    os.replace(tmp, _CACHE_PATH)
+_TABLE = BulkTable(
+    "humap3_complexes",
+    _DOWNLOAD_URL,
+    required=("HuMAP3_ID", "ComplexConfidence", "Uniprot_ACCs", "genenames"),
+    keys={
+        "complex_id": lambda r: r["HuMAP3_ID"].strip(),
+        "genes": _members("genenames"),
+        "uniprots": _members("Uniprot_ACCs"),
+    },
+    max_age=30 * 86400,  # the address names one dated release
+    timeout=30,
+    headers={"User-Agent": _BROWSER_UA},
+    indexed=("complex_id",),
+)
 
 
-def _load(timeout: int) -> None:
-    """Load and index the hu.MAP 3.0 complex table (once per process)."""
-    global _COMPLEXES, _GENE_INDEX, _UNIPROT_INDEX
-    if _COMPLEXES is not None:
-        return
-    with _LOAD_LOCK:
-        if _COMPLEXES is not None:
-            return
-        if not os.path.exists(_CACHE_PATH) or os.path.getsize(_CACHE_PATH) == 0:
-            _download(timeout)
+def _confidence(text: str) -> Union[int, float, str]:
+    for number in (int, float):
+        try:
+            return number(text)
+        except ValueError:
+            pass
+    return text
 
-        complexes: Dict[str, Dict[str, Any]] = {}
-        gene_index: Dict[str, List[str]] = {}
-        uniprot_index: Dict[str, List[str]] = {}
-        with open(_CACHE_PATH, "r", encoding="utf-8", errors="replace") as fh:
-            reader = csv.DictReader(fh)
-            for row in reader:
-                cid = (row.get("HuMAP3_ID") or "").strip()
-                if not cid:
-                    continue
-                uniprots = [u for u in (row.get("Uniprot_ACCs") or "").split() if u]
-                genes = [g for g in (row.get("genenames") or "").split() if g]
-                conf_raw = (row.get("ComplexConfidence") or "").strip()
-                try:
-                    confidence: Any = int(conf_raw)
-                except ValueError:
-                    try:
-                        confidence = float(conf_raw)
-                    except ValueError:
-                        confidence = conf_raw
-                complexes[cid] = {
-                    "complex_id": cid,
-                    "confidence": confidence,
-                    "uniprot_accessions": uniprots,
-                    "genes": genes,
-                    "n_subunits": len(uniprots),
-                }
-                for g in genes:
-                    gene_index.setdefault(g.upper(), []).append(cid)
-                for u in uniprots:
-                    uniprot_index.setdefault(u.upper(), []).append(cid)
 
-        _COMPLEXES = complexes
-        _GENE_INDEX = gene_index
-        _UNIPROT_INDEX = uniprot_index
+def _complex(row: Dict[str, str]) -> Dict[str, Any]:
+    uniprots = row["Uniprot_ACCs"].split()
+    return {
+        "complex_id": row["HuMAP3_ID"].strip(),
+        "confidence": _confidence(row["ComplexConfidence"].strip()),
+        "uniprot_accessions": uniprots,
+        "genes": row["genenames"].split(),
+        "n_subunits": len(uniprots),
+    }
 
 
 @register_tool("HuMAP3Tool")
@@ -132,26 +94,29 @@ class HuMAP3Tool(BaseTool):
 
     def __init__(self, tool_config: Dict[str, Any]):
         super().__init__(tool_config)
-        self.timeout = tool_config.get("timeout", 30)
         self.operation = tool_config.get("fields", {}).get(
             "operation", "get_complexes_by_gene"
         )
 
-    def _ensure_loaded(self) -> Optional[Dict[str, Any]]:
+    @staticmethod
+    def _find(where: str, value: str) -> List[Dict[str, Any]]:
+        with _TABLE.open() as table:
+            return [_complex(row) for row in table.find(where, [value])[1]]
+
+    def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         try:
-            _load(self.timeout)
-            return None
+            return self._answer(arguments)
         except requests.exceptions.Timeout:
-            return {"status": "error", "error": f"Timeout after {self.timeout}s"}
+            return {"status": "error", "error": f"Timeout after {_TABLE.timeout}s"}
         except requests.exceptions.RequestException as err:
             return {"status": "error", "error": f"Download failed: {err}"}
-        except (OSError, RuntimeError) as err:
+        except (OSError, RuntimeError, sqlite3.Error) as err:
             return {
                 "status": "error",
                 "error": f"Could not load hu.MAP 3.0 data: {err}",
             }
 
-    def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
+    def _answer(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         operation = self.operation
         if operation == "get_complexes_by_gene":
             return self._by_gene(arguments)
@@ -165,11 +130,7 @@ class HuMAP3Tool(BaseTool):
         gene = arguments.get("gene")
         if not gene or not str(gene).strip():
             return {"status": "error", "error": "Missing required parameter: gene"}
-        err = self._ensure_loaded()
-        if err:
-            return err
-        ids = _GENE_INDEX.get(str(gene).strip().upper(), [])
-        data = [_COMPLEXES[i] for i in ids]
+        data = self._find("instr(genes, ?)", f"|{str(gene).strip().upper()}|")
         return {
             "status": "success",
             "gene": str(gene).strip(),
@@ -184,11 +145,7 @@ class HuMAP3Tool(BaseTool):
                 "status": "error",
                 "error": "Missing required parameter: uniprot_accession",
             }
-        err = self._ensure_loaded()
-        if err:
-            return err
-        ids = _UNIPROT_INDEX.get(str(accession).strip().upper(), [])
-        data = [_COMPLEXES[i] for i in ids]
+        data = self._find("instr(uniprots, ?)", f"|{str(accession).strip().upper()}|")
         return {
             "status": "success",
             "uniprot_accession": str(accession).strip(),
@@ -203,13 +160,10 @@ class HuMAP3Tool(BaseTool):
                 "status": "error",
                 "error": "Missing required parameter: complex_id",
             }
-        err = self._ensure_loaded()
-        if err:
-            return err
-        row = _COMPLEXES.get(str(complex_id).strip())
-        if row is None:
+        found = self._find("complex_id = ?", str(complex_id).strip())
+        if not found:
             return {
                 "status": "error",
                 "error": f"No hu.MAP 3.0 complex found for id '{complex_id}'",
             }
-        return {"status": "success", "data": row}
+        return {"status": "success", "data": found[-1]}

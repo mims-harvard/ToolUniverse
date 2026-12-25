@@ -8,9 +8,9 @@ from unittest.mock import patch
 import pytest
 import requests
 
+from helpers.bulk_table import publish
 from tooluniverse import corum_tool
 from tooluniverse.corum_tool import CORUMTool
-from tooluniverse import humap3_tool
 from tooluniverse.humap3_tool import HuMAP3Tool
 
 pytestmark = pytest.mark.unit
@@ -127,61 +127,37 @@ _FAKE_CSV = (
 )
 
 
-def _reset_humap_cache():
-    humap3_tool._COMPLEXES = None
-    humap3_tool._GENE_INDEX = None
-    humap3_tool._UNIPROT_INDEX = None
-
-
 def _humap_tool(operation):
     return HuMAP3Tool(
         {"name": "t", "type": "HuMAP3Tool", "fields": {"operation": operation}}
     )
 
 
-def _load_fake(monkeypatch_target_written, tmp_path):
-    """Write the fake CSV to the module cache path and point the module at it."""
-    cache = tmp_path / "humap3.csv"
-    cache.write_text(_FAKE_CSV)
-    return str(cache)
-
-
-def test_humap_by_gene_success(tmp_path):
+def test_humap_by_gene_success(monkeypatch, tmp_path):
     """hu.MAP by-gene lookup is case-insensitive and returns matching complexes."""
-    _reset_humap_cache()
-    cache = _load_fake(None, tmp_path)
-    with patch.object(humap3_tool, "_CACHE_PATH", cache):
-        out = _humap_tool("get_complexes_by_gene").run({"gene": "abl1"})
+    publish(monkeypatch, tmp_path, _FAKE_CSV)
+    out = _humap_tool("get_complexes_by_gene").run({"gene": "abl1"})
     assert out["status"] == "success"
     assert out["count"] == 1
     assert out["data"][0]["complex_id"] == "huMAP3_00011.1"
     assert out["data"][0]["genes"] == ["ABL1", "MAP3K3"]
-    _reset_humap_cache()
 
 
-def test_humap_by_protein_success(tmp_path):
+def test_humap_by_protein_success(monkeypatch, tmp_path):
     """hu.MAP by-protein lookup returns complexes for a UniProt accession."""
-    _reset_humap_cache()
-    cache = _load_fake(None, tmp_path)
-    with patch.object(humap3_tool, "_CACHE_PATH", cache):
-        out = _humap_tool("get_complexes_by_protein").run(
-            {"uniprot_accession": "P20963"}
-        )
+    publish(monkeypatch, tmp_path, _FAKE_CSV)
+    out = _humap_tool("get_complexes_by_protein").run({"uniprot_accession": "P20963"})
     assert out["status"] == "success"
     assert out["count"] == 1
     assert out["data"][0]["complex_id"] == "huMAP3_00000.1"
-    _reset_humap_cache()
 
 
-def test_humap_get_complex_not_found(tmp_path):
+def test_humap_get_complex_not_found(monkeypatch, tmp_path):
     """hu.MAP get_complex returns an error for an unknown id."""
-    _reset_humap_cache()
-    cache = _load_fake(None, tmp_path)
-    with patch.object(humap3_tool, "_CACHE_PATH", cache):
-        out = _humap_tool("get_complex").run({"complex_id": "huMAP3_99999.9"})
+    publish(monkeypatch, tmp_path, _FAKE_CSV)
+    out = _humap_tool("get_complex").run({"complex_id": "huMAP3_99999.9"})
     assert out["status"] == "error"
     assert "No hu.MAP" in out["error"]
-    _reset_humap_cache()
 
 
 def test_humap_missing_param():
@@ -191,15 +167,29 @@ def test_humap_missing_param():
     assert "gene" in out["error"]
 
 
-def test_humap_download_failure_returns_envelope(tmp_path):
+def test_humap_download_failure_returns_envelope(monkeypatch, tmp_path):
     """A hu.MAP download failure becomes an error envelope."""
-    _reset_humap_cache()
-    missing = str(tmp_path / "does_not_exist.csv")
-    with patch.object(humap3_tool, "_CACHE_PATH", missing):
-        with patch.object(
-            humap3_tool.requests, "get", side_effect=requests.exceptions.Timeout()
-        ):
-            out = _humap_tool("get_complexes_by_gene").run({"gene": "ABL1"})
+    provider = publish(monkeypatch, tmp_path, _FAKE_CSV)
+    provider.error = requests.exceptions.Timeout()
+    out = _humap_tool("get_complexes_by_gene").run({"gene": "ABL1"})
     assert out["status"] == "error"
     assert "Timeout" in out["error"]
-    _reset_humap_cache()
+
+
+@pytest.mark.parametrize("gene", ["ABL", "BL1", "ABL1 MAP3K3", "%"])
+def test_humap_finds_whole_gene_names_only(monkeypatch, tmp_path, gene):
+    publish(monkeypatch, tmp_path, _FAKE_CSV)
+    out = _humap_tool("get_complexes_by_gene").run({"gene": gene})
+    assert (out["status"], out["count"]) == ("success", 0)
+
+
+def test_humap_get_complex(monkeypatch, tmp_path):
+    publish(monkeypatch, tmp_path, _FAKE_CSV)
+    out = _humap_tool("get_complex").run({"complex_id": "huMAP3_00011.1"})
+    assert out["data"] == {
+        "complex_id": "huMAP3_00011.1",
+        "confidence": 1,
+        "uniprot_accessions": ["P00519", "Q99759"],
+        "genes": ["ABL1", "MAP3K3"],
+        "n_subunits": 2,
+    }
