@@ -61,6 +61,7 @@ from .tool_registry import (
     get_tool_class_lazy,
     get_tool_errors,
     mark_tool_unavailable,
+    usable_tool_configs,
 )
 from .logging_config import (
     get_logger,
@@ -813,7 +814,7 @@ class ToolUniverse:
                 with open(_ws_profile_yaml, "r", encoding="utf-8") as _f:
                     self._workspace_profile_config = _yaml.safe_load(_f) or {}
             except Exception as _exc:
-                self.logger.debug(f"Could not read workspace profile.yaml: {_exc}")
+                self.logger.warning(f"Could not read {_ws_profile_yaml}: {_exc}")
 
         # Phase 5 – auto-load Profile
         # Priority: profile= param → TOOLUNIVERSE_PROFILE env var → workspace profile.yaml
@@ -1489,6 +1490,12 @@ class ToolUniverse:
                         )
                         continue
 
+                    # Packaged files are checked by the tests, user files here.
+                    if not str(all_tool_files[each]).startswith(current_dir + os.sep):
+                        loaded_tool_list = usable_tool_configs(
+                            loaded_tool_list, all_tool_files[each], self.logger
+                        )
+
                     # Add MCP annotations to each tool config
                     from .tool_defaults import add_annotations_to_tool_config
 
@@ -1521,7 +1528,8 @@ class ToolUniverse:
                     else:
                         # Real errors (parsing, permissions, etc.) should still be logged
                         self.logger.error(
-                            f"Error loading tools from category '{each}': {e}"
+                            f"Error loading tools from category '{each}' "
+                            f"({all_tool_files[each]}): {e}"
                         )
             else:
                 self.logger.warning(
@@ -1576,12 +1584,16 @@ class ToolUniverse:
         """Load tools selected with ``tu connect`` without contacting a registry."""
         if not self.load_workspace:
             return
+        source = "connections.json"
         try:
-            from .remote_connections import connection_configs
+            from .remote_connections import connection_configs, connections_path
 
-            configs = connection_configs()
+            source = connections_path()
+            configs = usable_tool_configs(connection_configs(), source, self.logger)
         except Exception as exc:
-            self.logger.warning(f"Could not read remote tool connections: {exc}")
+            self.logger.warning(
+                f"Could not read remote tool connections from {source}: {exc}"
+            )
             return
 
         existing = {
@@ -1914,7 +1926,11 @@ class ToolUniverse:
             # directories (e.g. flat vs organised layout) get distinct module names.
             path_hash = hashlib.md5(str(py_file.resolve()).encode()).hexdigest()[:6]
             module_name = f"_tooluniverse_user.{py_file.stem}_{path_hash}"
-            current_mtime = py_file.stat().st_mtime
+            try:
+                current_mtime = py_file.stat().st_mtime
+            except OSError as e:
+                self.logger.warning(f"Failed to load user tool file {py_file}: {e}")
+                continue
 
             if module_name in sys.modules:
                 cached_mtime = self._user_tool_mtimes.get(module_name)
@@ -1926,9 +1942,9 @@ class ToolUniverse:
                 try:
                     importlib.reload(sys.modules[module_name])
                     self._user_tool_mtimes[module_name] = current_mtime
-                except Exception as e:
+                except (Exception, SystemExit) as e:
                     self.logger.warning(
-                        f"Failed to reload user tool file {py_file}: {e}"
+                        f"Failed to reload user tool file {py_file}: {type(e).__name__}: {e}"
                     )
                 continue
 
@@ -1941,10 +1957,12 @@ class ToolUniverse:
                 spec.loader.exec_module(module)
                 self._user_tool_mtimes[module_name] = current_mtime
                 self.logger.info(f"Loaded user tool file: {py_file}")
-            except Exception as e:
+            except (Exception, SystemExit) as e:
                 # Remove broken module so a later fix-and-retry can reload it
                 sys.modules.pop(module_name, None)
-                self.logger.warning(f"Failed to load user tool file {py_file}: {e}")
+                self.logger.warning(
+                    f"Failed to load user tool file {py_file}: {type(e).__name__}: {e}"
+                )
 
     def _load_user_json_configs(self, json_files):
         """
@@ -1961,10 +1979,9 @@ class ToolUniverse:
             try:
                 with open(json_file, "r", encoding="utf-8") as f:
                     data = json.load(f)
-                configs = [data] if isinstance(data, dict) else data
-                for config in configs:
-                    if not isinstance(config, dict) or "name" not in config:
-                        continue
+                if json_file.name == "connections.json" and "connections" in data:
+                    continue  # written by ``tu connect``, read on its own below
+                for config in usable_tool_configs(data, json_file, self.logger):
                     if "source_file" not in config:
                         config["source_file"] = str(json_file)
                     add_annotations_to_tool_config(config)
