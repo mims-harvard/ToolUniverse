@@ -11,6 +11,7 @@ from tooluniverse import (
     base_rest_tool,
     bigg_models_tool,
     ebrains_atlas_tool,
+    massbank_tool,
     panelapp_australia_tool,
     quickgo_tool,
 )
@@ -145,13 +146,13 @@ def test_parcellations_count_their_regions_instead_of_listing_ids():
 def test_massbank_matches_are_paged(name):
     configs = json.loads((DATA / "massbank_tools.json").read_text())
     config = next(c for c in configs if c["name"] == name)
-    records = [{"accession": f"R{n}"} for n in range(250)]
+    records = [{"accession": f"R{n:03}"} for n in range(250)]
     answer = Mock(status_code=200, text="", headers={}, json=lambda: {"data": records})
     answer.url = "https://massbank.eu/MassBank-api/records/search"
     arguments = {"peak_list": "1;1"} if "similarity" in name else {"ms_type": "MS2"}
     with patch.object(base_rest_tool, "request_with_retry", return_value=answer) as ask:
-        first = base_rest_tool.BaseRESTTool(config).run(arguments)
-        rest = base_rest_tool.BaseRESTTool(config).run({**arguments, "offset": 200})
+        first = massbank_tool.MassBankTool(config).run(arguments)
+        rest = massbank_tool.MassBankTool(config).run({**arguments, "offset": 200})
     assert len(first["data"]) == 100
     assert first["metadata"]["total_results"] == 250
     assert first["metadata"]["next_offset"] == 100
@@ -159,3 +160,22 @@ def test_massbank_matches_are_paged(name):
     assert len(rest["data"]) == 50
     # MassBank knows neither parameter.
     assert not {"limit", "offset"} & set(ask.call_args.kwargs["params"])
+
+
+def test_massbank_pages_do_not_depend_on_the_order_of_the_answer():
+    """The same query came back in three orders within six live calls."""
+    configs = json.loads((DATA / "massbank_tools.json").read_text())
+    config = next(c for c in configs if c["name"] == "MassBank_search_records_advanced")
+    records = [{"accession": f"R{n:03}"} for n in range(150)]
+    seen = []
+    for offset, order in ((0, records), (100, records[::-1])):
+        answer = Mock(
+            status_code=200, text="", headers={}, json=lambda o=order: {"data": o[:]}
+        )
+        answer.url = "https://massbank.eu/MassBank-api/records/search"
+        with patch.object(base_rest_tool, "request_with_retry", return_value=answer):
+            page = massbank_tool.MassBankTool(config).run(
+                {"ms_type": "MS2", "offset": offset}
+            )
+        seen += [row["accession"] for row in page["data"]]
+    assert sorted(seen) == [row["accession"] for row in records]

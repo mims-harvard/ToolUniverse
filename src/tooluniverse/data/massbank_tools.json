@@ -34,7 +34,7 @@
       "client_side_limit": true,
       "pagination": "client_side_offset"
     },
-    "type": "BaseRESTTool",
+    "type": "MassBankTool",
     "test_examples": [
       {
         "compound_name": "aspirin",
@@ -253,7 +253,7 @@
       "client_side_limit": true,
       "pagination": "client_side_offset"
     },
-    "type": "BaseRESTTool",
+    "type": "MassBankTool",
     "test_examples": [
       {
         "formula": "C9H8O4",
@@ -486,7 +486,7 @@
       "client_side_limit": true,
       "pagination": "client_side_offset"
     },
-    "type": "BaseRESTTool",
+    "type": "MassBankTool",
     "test_examples": [
       {
         "peak_list": "138.0661;100,110.0712;40,195.0877;60",
@@ -768,7 +768,7 @@
       "client_side_limit": true,
       "pagination": "client_side_offset"
     },
-    "type": "BaseRESTTool",
+    "type": "MassBankTool",
     "test_examples": [
       {
         "exact_mass": 194.0804,
