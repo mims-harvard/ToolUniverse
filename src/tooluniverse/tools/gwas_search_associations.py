@@ -22,6 +22,7 @@ def gwas_search_associations(
     direction: Optional[str] = None,
     size: Optional[int] = None,
     page: Optional[int] = None,
+    show_child_trait: Optional[bool] = True,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -37,9 +38,9 @@ def gwas_search_associations(
     query : str
         Alias for disease_trait. Disease or trait name (e.g., 'type 2 diabetes'). NOT...
     efo_uri : str
-        Full EFO ontology URI (e.g., 'http://www.ebi.ac.uk/efo/EFO_0001645')
+        Full EFO ontology URI (e.g., 'http://purl.obolibrary.org/obo/MONDO_0005010')
     efo_id : str
-        EFO/OBA term ID (e.g., 'EFO_0001645', 'OBA_2050062'). Recommended for reliabl...
+        EFO/OBA term ID (e.g., 'MONDO_0005010', 'OBA_2050062'). Recommended for relia...
     efo_trait : str
         Exact EFO trait label (e.g., 'serum alanine aminotransferase amount'). Use wh...
     rs_id : str
@@ -58,6 +59,8 @@ def gwas_search_associations(
         Number of results to return
     page : int
         Page number for pagination
+    show_child_trait : bool
+        Include results tagged with a more specific term (default true, as on the GWA...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -88,6 +91,7 @@ def gwas_search_associations(
             "direction": direction,
             "size": size,
             "page": page,
+            "show_child_trait": show_child_trait,
         }.items()
         if v is not None
     }

@@ -322,11 +322,11 @@ class ToolFinderKeyword(BaseTool):
         Returns
             frozenset: Names of the tools that would be indexed
         """
-        return frozenset(
-            name
-            for tool in tools
-            if (name := tool.get("name", "")) not in self.exclude_tools
-        )
+        return self._names_to_index([tool.get("name", "") for tool in tools])
+
+    def _names_to_index(self, names: List[str]) -> frozenset:
+        """The names, without those of the tools that are never offered."""
+        return frozenset(names).difference(self.exclude_tools)
 
     def _build_tool_index(self, tools: List[Dict]) -> None:
         """
@@ -887,12 +887,14 @@ class ToolFinderKeyword(BaseTool):
             gated_configs = getattr(
                 self.tooluniverse, "_excluded_api_key_tool_configs", {}
             )
-            loaded_names = {tool.get("name", "") for tool in all_tools}
-            all_tools.extend(
-                config
-                for name, config in gated_configs.items()
-                if name not in loaded_names
-            )
+            # Each name is read once per query and carried along: the steps below
+            # all go by name, and the catalogue holds thousands of tools.
+            names = [tool.get("name", "") for tool in all_tools]
+            loaded_names = set(names)
+            for name, config in gated_configs.items():
+                if name not in loaded_names:
+                    all_tools.append(config)
+                    names.append(config.get("name", ""))
 
             # Filter by categories if specified
             if categories:
@@ -900,6 +902,7 @@ class ToolFinderKeyword(BaseTool):
                 filtered_tools = [
                     t for t in all_tools if t.get("category") in categories_set
                 ]
+                names = [tool.get("name", "") for tool in filtered_tools]
             else:
                 filtered_tools = all_tools
 
@@ -907,8 +910,8 @@ class ToolFinderKeyword(BaseTool):
             # The comparison is on the indexed tool set, not its size: two
             # `categories=[...]` filters of equal size used to reuse each
             # other's index, so every tool in the second category scored 0.0.
-            if self._tool_index is None or self._index_key != self._make_index_key(
-                filtered_tools
+            if self._tool_index is None or self._index_key != self._names_to_index(
+                names
             ):
                 self._build_tool_index(filtered_tools)
 
@@ -958,9 +961,7 @@ class ToolFinderKeyword(BaseTool):
             candidates = bonus_names.union(term_scores)
             tool_scores = []
 
-            for tool in filtered_tools:
-                tool_name = tool.get("name", "")
-
+            for tool_name, tool in zip(names, filtered_tools):
                 # Skip excluded tools
                 if tool_name in self.exclude_tools:
                     continue
