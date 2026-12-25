@@ -110,6 +110,13 @@ def test_limits_the_service_enforces_are_stated(arguments, message):
     assert searched == {}
 
 
+def test_the_schema_allows_what_the_service_allows():
+    """The schema refused size 101-1000 before the tool could send it."""
+    properties = _TOOLS["ebi_search_domain"]["parameter"]["properties"]
+    assert properties["size"]["maximum"] == ebi_search_tool._MAX_SIZE
+    assert properties["start"]["maximum"] == ebi_search_tool._MAX_START
+
+
 def test_domain_list_keeps_the_tree_and_drops_the_field_lists():
     answer = {
         "domains": [

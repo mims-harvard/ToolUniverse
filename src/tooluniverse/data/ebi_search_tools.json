@@ -19,13 +19,14 @@
           "description": "Entries per page (default 10, max 1000).",
           "default": 10,
           "minimum": 1,
-          "maximum": 100
+          "maximum": 1000
         },
         "start": {
           "type": "integer",
           "description": "Zero-based offset of the first entry (max 100000). hitCount is the number of matches.",
           "default": 0,
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 100000
         },
         "fields": {
           "type": "string",
