@@ -76,10 +76,6 @@
           "abstract": {
             "type": "string"
           },
-          "reference": {
-            "type": "array",
-            "description": "List of references"
-          },
           "ISSN": {
             "type": [
               "array",
