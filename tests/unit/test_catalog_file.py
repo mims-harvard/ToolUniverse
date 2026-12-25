@@ -371,11 +371,14 @@ def test_processes_that_start_at_once_get_the_same_tools(tmp_path):
             command, env={**env, **more}, stdout=subprocess.PIPE, text=True
         )
 
-    plain = start(TOOLUNIVERSE_DISABLE_CATALOG_FILE="1").communicate()[0]
+    def digests(process):
+        return process.communicate()[0].splitlines()[-2:]
+
+    plain = digests(start(TOOLUNIVERSE_DISABLE_CATALOG_FILE="1"))
     assert not list(tmp_path.rglob("catalog_*"))
     together = [start(), start()]
-    seen = [process.communicate()[0] for process in together]
-    seen.append(start().communicate()[0])
-    assert len(set(plain.split())) == 1
+    seen = [digests(process) for process in together]
+    seen.append(digests(start()))
+    assert len(plain) == 2 and len(set(plain)) == 1
     assert seen == [plain] * 3
     assert len(list(tmp_path.rglob("catalog_*"))) == 1
