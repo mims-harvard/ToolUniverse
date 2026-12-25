@@ -66,13 +66,14 @@ def test_dblp_run_uses_default_limit_when_omitted():
 
     resp = MagicMock()
     resp.status_code = 200
-    resp.json.return_value = {"result": {"hits": {"hit": []}}}
+    resp.text = ""
+    resp.json.return_value = {"results": {"bindings": []}}
 
-    with patch("tooluniverse.dblp_tool.requests.get", return_value=resp) as mock_get:
+    with patch("tooluniverse.dblp_tool.requests.post", return_value=resp) as mock_post:
         tool.run({"query": "transformers"})
-        params = mock_get.call_args.kwargs["params"]
+        sparql = mock_post.call_args_list[0].kwargs["data"]["query"]
 
-    assert params["h"] == 10
+    assert "LIMIT 10 OFFSET 0" in sparql
 
 
 def test_hal_run_uses_default_max_results_when_omitted():

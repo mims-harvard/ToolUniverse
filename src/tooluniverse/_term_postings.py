@@ -9,6 +9,7 @@ from array import array
 from bisect import bisect_left
 from itertools import compress, islice
 from operator import ne
+from sys import byteorder
 from typing import List, Mapping, Tuple
 
 
@@ -32,12 +33,36 @@ class TermPostings:
         self._documents.extend([number] * len(term_counts))
 
     def freeze(self) -> "TermPostings":
-        # A stable sort, so the documents of a term stay in the order added.
-        hashes = self._hashes
-        order = sorted(range(len(hashes)), key=hashes.__getitem__)
-        self._documents = array("I", map(self._documents.__getitem__, order))
-        self._counts = array("I", map(self._counts.__getitem__, order))
-        hashes = array("q", map(hashes.__getitem__, order))
+        # Sorted by hash, then document: one integer holds hash, document and count, so
+        # the sort needs no key function. Sorting everything at once spends most of its
+        # time fetching far-apart integers from main memory, so the entries go into
+        # 1,024 buckets by the top bits of the hash first, each small enough to stay in
+        # the processor's cache.
+        little = byteorder == "little"
+        pairs = array("I", bytes(8 * len(self._hashes)))
+        pairs[little::2] = self._documents
+        pairs[not little :: 2] = self._counts
+        self._documents = documents = array("I")
+        self._counts = counts = array("I")
+        buckets = [[] for _ in range(1024)]
+        # The shift gives -512 to 511, and a negative index counts from the end.
+        for value, pair in zip(self._hashes, memoryview(pairs).cast("B").cast("Q")):
+            buckets[value >> 54].append(value << 64 | pair)
+        del pairs
+        self._hashes = hashes = array("q")
+        # Lowest hashes last, to take each bucket off the end and free it.
+        buckets = buckets[511::-1] + buckets[:511:-1]
+        while buckets:
+            bucket = buckets.pop()
+            bucket.sort()
+            # Each integer as 16 bytes, from which slices take the three columns.
+            columns = b"".join(
+                [entry.to_bytes(16, byteorder, signed=True) for entry in bucket]
+            )
+            hashes.extend(array("q", columns)[little::2])
+            columns = array("I", columns)
+            documents.extend(columns[1 if little else 2 :: 4])
+            counts.extend(columns[0 if little else 3 :: 4])
         starts = array("I", [0])
         # Where the hash differs from the one before it.
         starts.extend(
