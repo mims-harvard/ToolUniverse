@@ -32,10 +32,61 @@ from .base_tool import BaseTool
 from .tool_registry import register_tool
 
 
-def _norm_p(t: np.ndarray) -> np.ndarray:
-    """Two-sided p-values for an array of t-scores (normal approx, no SciPy)."""
+def _incomplete_beta_reg(x: float, a: float, b: float) -> float:
+    """Regularized incomplete beta I_x(a, b) by continued fraction (no SciPy)."""
+    if x <= 0:
+        return 0.0
+    if x >= 1:
+        return 1.0
+    if x > (a + 1.0) / (a + b + 2.0):
+        return 1.0 - _incomplete_beta_reg(1.0 - x, b, a)
+    ln_beta = math.lgamma(a) + math.lgamma(b) - math.lgamma(a + b)
+    front = math.exp(a * math.log(x) + b * math.log(1.0 - x) - ln_beta)
+    tiny = 1e-300
+    c = 1.0
+    d = 1.0 - (a + b) * x / (a + 1.0)
+    if abs(d) < tiny:
+        d = tiny
+    d = 1.0 / d
+    h = d
+    for m in range(1, 300):
+        m2 = 2 * m
+        num = m * (b - m) * x / ((a - 1.0 + m2) * (a + m2))
+        d = 1.0 + num * d
+        if abs(d) < tiny:
+            d = tiny
+        c = 1.0 + num / c
+        if abs(c) < tiny:
+            c = tiny
+        d = 1.0 / d
+        h *= d * c
+        num = -(a + m) * (a + b + m) * x / ((a + m2) * (a + 1.0 + m2))
+        d = 1.0 + num * d
+        if abs(d) < tiny:
+            d = tiny
+        c = 1.0 + num / c
+        if abs(c) < tiny:
+            c = tiny
+        d = 1.0 / d
+        delta = d * c
+        h *= delta
+        if abs(delta - 1.0) < 1e-14:
+            break
+    return front * h / a
+
+
+def _t_p(t: np.ndarray, df: int) -> np.ndarray:
+    """Two-sided p-values from Student's t on df degrees of freedom.
+
+    decoupleR takes these from the t distribution. A normal approximation was
+    used here instead, which for the small gene sets this tool accepts (10
+    genes, df = 8) understates p by orders of magnitude in the tail: t = 4
+    gives 6.3e-5 under the normal and 3.9e-3 under t(8).
+    """
+    if df <= 0:
+        return np.full(len(t), float("nan"))
     return np.array(
-        [2.0 * (1.0 - 0.5 * (1.0 + math.erf(abs(x) / math.sqrt(2.0)))) for x in t]
+        [_incomplete_beta_reg(df / (df + float(x) ** 2), df / 2.0, 0.5) for x in t]
     )
 
 
@@ -99,7 +150,8 @@ class DecouplerULMTool(BaseTool):
                 "note": (
                     "activity = t-value of the slope regressing the gene statistic "
                     "on the source's target weights. Positive = source active "
-                    "(its positive targets are up); p uses a normal approximation."
+                    "(its positive targets are up); p is two-sided from "
+                    "Student's t on (number of genes - 2) degrees of freedom."
                 ),
             },
         }
@@ -130,7 +182,7 @@ class DecouplerULMTool(BaseTool):
                     "source": s,
                     "n_targets": int(len(tw)),
                     "activity": float(t),
-                    "p_value": float(_norm_p(np.array([t]))[0]),
+                    "p_value": float(_t_p(np.array([t]), n - 2)[0]),
                 }
             )
         return out
