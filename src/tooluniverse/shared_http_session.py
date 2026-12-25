@@ -4,19 +4,27 @@ Each tool instance keeps its own ``requests.Session`` so headers, cookies, auth 
 other mutable identity state remain isolated. Sessions mount one process-wide transport adapter,
 which contains only urllib3 connection pools and can therefore reuse TCP/TLS connections without
 carrying request credentials between tenants.
+
+With ``TOOLUNIVERSE_HTTP_REUSE_CONNECTIONS=true`` the ``requests.get``-style calls made by
+ToolUniverse's own modules use the same pool (see :func:`reuse_connections_if_asked`).
 """
 
 from __future__ import annotations
 
 import atexit
+import functools
 import os
 import ssl
+import sys
 import threading
+import time
 
 import requests
-from requests.adapters import HTTPAdapter
+from requests import sessions
+from requests.adapters import BaseAdapter, HTTPAdapter
+from requests.auth import HTTPBasicAuth
 from urllib3 import connection as urllib3_connection
-from urllib3.connectionpool import HTTPConnectionPool
+from urllib3.connectionpool import HTTPConnectionPool as _HTTPConnectionPool
 from urllib3.connectionpool import HTTPSConnectionPool as _HTTPSConnectionPool
 from urllib3.util import ssl_ as urllib3_ssl
 
@@ -93,7 +101,7 @@ def _can_share_context(connection) -> bool:
     )
 
 
-# These two keep the names of the classes they extend, which appear in error messages.
+# These keep the names of the classes they extend, which appear in error messages.
 class HTTPSConnection(urllib3_connection.HTTPSConnection):
     """Reads the certificate list only if no other connection has: a copy takes 0.7 MB."""
 
@@ -112,7 +120,44 @@ class HTTPSConnection(urllib3_connection.HTTPSConnection):
             self.ssl_context, self.ca_certs = None, path
 
 
-class HTTPSConnectionPool(_HTTPSConnectionPool):
+class _Sending(threading.local):
+    """What the send going on in this thread asks of its connection, and which kind it got."""
+
+    max_idle = (
+        None  # seconds a connection may have been unused; 0: a new one; None: any
+    )
+    kept = False  # whether it got one that was open already
+
+
+_SENDING = _Sending()
+
+
+class _NotesIdleTime:
+    """Extends two methods of urllib3's pools: a connection is put back, and taken out."""
+
+    def _put_conn(self, conn) -> None:
+        if conn is not None:
+            # Wall clock: the monotonic one stops while a laptop sleeps.
+            conn.unused_since = time.time()
+        super()._put_conn(conn)
+
+    def _get_conn(self, *args, **kwargs):
+        conn = super()._get_conn(*args, **kwargs)
+        is_open = getattr(conn, "sock", None) is not None
+        if is_open and _SENDING.max_idle is not None:
+            idle = time.time() - getattr(conn, "unused_since", 0)
+            if not 0 <= idle < _SENDING.max_idle:
+                conn.close()  # it connects again when used
+                is_open = False
+        _SENDING.kept = is_open
+        return conn
+
+
+class HTTPConnectionPool(_NotesIdleTime, _HTTPConnectionPool):
+    pass
+
+
+class HTTPSConnectionPool(_NotesIdleTime, _HTTPSConnectionPool):
     @property
     def ConnectionCls(self):
         # Another library may have put its own class in place (HTTP/2, recorders for tests).
@@ -148,8 +193,15 @@ class _SharedPoolAdapter(HTTPAdapter):
         # mounted by sessions used from multiple worker threads.
         with self._proxy_lock:
             manager = super().proxy_manager_for(proxy, **proxy_kwargs)
-            if not proxy.lower().startswith("socks"):  # those have pools of their own
+            if not proxy.lower().startswith("socks"):
                 manager.pool_classes_by_scheme = _POOL_CLASSES
+            elif not getattr(manager, "notes_idle_time", False):
+                # Those have classes of their own, which must note the idle time as well.
+                manager.notes_idle_time = True
+                manager.pool_classes_by_scheme = {
+                    scheme: type(cls.__name__, (_NotesIdleTime, cls), {})
+                    for scheme, cls in manager.pool_classes_by_scheme.items()
+                }
             return manager
 
     def close(self) -> None:
@@ -189,3 +241,120 @@ def create_shared_pool_session() -> requests.Session:
     session.mount("http://", _SHARED_POOL_ADAPTER)
     session.mount("https://", _SHARED_POOL_ADAPTER)
     return session
+
+
+# ---------------------------------------------------------------------------
+# requests.get and its relatives, called by ToolUniverse's own modules
+# ---------------------------------------------------------------------------
+
+# A router, or a laptop that slept, can drop an unused connection without a sign, and the next
+# request on it would wait out its time-out. The longer unused, the likelier.
+_MAX_IDLE_SECONDS = 30.0
+
+
+def _was_dropped(error: BaseException) -> bool:
+    """Whether the server had closed the connection, as opposed to answering badly or late."""
+
+    for _ in range(
+        6
+    ):  # requests, urllib3 and http.client each wrap the error of the next
+        if isinstance(
+            error, (ConnectionError, ssl.SSLEOFError, ssl.SSLZeroReturnError)
+        ):
+            return True
+        inner = getattr(error, "reason", None)
+        if not isinstance(inner, BaseException):
+            inner = error.args[-1] if error.args else None
+        if not isinstance(inner, BaseException):
+            return False
+        error = inner
+    return False
+
+
+class _OneCallAdapter(BaseAdapter):
+    """Sends for the Session of a single call, on connections of the shared pool."""
+
+    def send(self, request, **kwargs):
+        # Only a lookup can be sent again if the server closes the connection at the moment it
+        # goes out. Anything else may start a job, so it gets a new connection, as it always did.
+        lookup = request.method in ("GET", "HEAD") and not request.body
+        try:
+            return self._send(_MAX_IDLE_SECONDS if lookup else 0, request, kwargs)
+        except requests.exceptions.ConnectionError as error:
+            if not (lookup and _SENDING.kept and _was_dropped(error)):
+                raise
+        return self._send(0, request, kwargs)
+
+    @staticmethod
+    def _send(max_idle, request, kwargs):
+        before = _SENDING.max_idle
+        _SENDING.max_idle, _SENDING.kept = max_idle, False
+        try:
+            return _SHARED_POOL_ADAPTER.send(request, **kwargs)
+        finally:
+            _SENDING.max_idle = before
+
+    def close(self) -> None:
+        return None
+
+
+_ONE_CALL_ADAPTER = _OneCallAdapter()
+
+
+def _pool_suits(options: dict) -> bool:
+    """Whether a kept connection carries nothing over from this call to the next.
+
+    Client certificates, and logins such as NTLM, belong to the connection itself. Unchecked
+    connections are left alone as well.
+    """
+
+    verify, auth = options.get("verify"), options.get("auth")
+    return (
+        (verify is None or bool(verify))
+        and not options.get("cert")
+        and (auth is None or isinstance(auth, (tuple, HTTPBasicAuth)))
+    )
+
+
+def _called_by_tooluniverse(frame) -> bool:
+    while frame is not None and frame.f_globals.get("__name__") == "requests.api":
+        frame = frame.f_back  # requests.get and the like
+    name = frame.f_globals.get("__name__") if frame is not None else None
+    return isinstance(name, str) and name.split(".", 1)[0] == "tooluniverse"
+
+
+def _reusing(original):
+    """*original* (``requests.request``), with kept connections for ToolUniverse's modules."""
+
+    @functools.wraps(original)
+    def request(method, url, **kwargs):
+        if not (_called_by_tooluniverse(sys._getframe(1)) and _pool_suits(kwargs)):
+            return original(method, url, **kwargs)
+        # A Session for this call alone, as in requests itself: cookies, logins, headers and the
+        # settings read from the environment end with it.
+        with sessions.Session() as session:
+            session.mount("https://", _ONE_CALL_ADAPTER)
+            session.mount("http://", _ONE_CALL_ADAPTER)
+            return session.request(method=method, url=url, **kwargs)
+
+    request._tooluniverse_original = original
+    return request
+
+
+def reuse_connections_if_asked() -> None:
+    """Let ``requests.get`` etc. keep connections if the environment asks for it.
+
+    ``requests.get`` opens a connection for each call and closes it again, which takes most of
+    the time of a short lookup. This replaces ``requests.request`` in the whole process, but
+    calls from anywhere outside the ``tooluniverse`` package go to the original.
+    """
+
+    asked = os.getenv("TOOLUNIVERSE_HTTP_REUSE_CONNECTIONS", "false").strip().lower()
+    if asked not in ("true", "1", "yes"):
+        return
+    original = requests.api.request
+    if hasattr(original, "_tooluniverse_original"):
+        return
+    requests.api.request = _reusing(original)
+    if requests.request is original:
+        requests.request = requests.api.request

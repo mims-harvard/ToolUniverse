@@ -66,6 +66,9 @@ Control ToolUniverse's two-tier caching system (in-memory LRU + SQLite persisten
    * - ``TOOLUNIVERSE_HTTP_POOL_MAXSIZE``
      - ``64``
      - Reusable TCP/TLS connections retained per host by the shared REST transport.
+   * - ``TOOLUNIVERSE_HTTP_REUSE_CONNECTIONS``
+     - ``false``
+     - Let all other tools that call ``requests.get`` and the like use the shared transport too, so that lookups at the same service follow each other faster. Replaces ``requests.request`` in the process; calls made by your own code or other packages go to the original. Read when ``ToolUniverse`` is created.
 
 **Examples**::
 
