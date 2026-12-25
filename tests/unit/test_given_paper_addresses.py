@@ -5,6 +5,7 @@ import socket
 from unittest.mock import patch
 
 import pytest
+import requests
 
 from tooluniverse.arxiv_tool import ArXivPDFSnippetsTool
 from tooluniverse.core_tool import CorePDFSnippetsTool
@@ -51,7 +52,10 @@ def test_an_address_on_this_machine_is_not_opened(cls, arguments, local_server):
         patch(f"{cls.__module__}.MARKITDOWN_AVAILABLE", True, create=True),
     ):
         tool = cls({"name": "t", "type": cls.__name__, "fields": {}})
-        answer = tool.run(arguments(url))
+        try:
+            answer = tool.run(arguments(url))
+        except requests.RequestException as error:  # the engine turns it into a value
+            answer = {"error": str(error)}
     assert '"error' in json.dumps(answer, default=str)
     with pytest.raises(socket.timeout):
         listener.accept()
