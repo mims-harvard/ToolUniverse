@@ -5,7 +5,7 @@ Extends BaseRESTTool with automatic PostgREST operator normalization so users
 can pass plain gene symbols (e.g., 'CYP2D6') instead of 'eq.CYP2D6'.
 """
 
-from typing import Any, Dict, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 import requests
 
@@ -47,12 +47,13 @@ def _paging_note(
 
 def _resolve_drug_to_guideline_id(
     drug_name: str,
-) -> Optional[Tuple[int, Optional[str], str, bool, list]]:
+) -> Optional[Tuple[Optional[int], Optional[str], str, bool, list]]:
     """Look up CPIC guideline ID and CPIC drug identifier for a drug name.
 
     Returns a ``(guideline_id, drugid, matched_name, exact, other_matches)``
     tuple, or None if genuinely not found (the request succeeded but no
-    matching drug/guideline exists). ``matched_name`` is the CPIC drug name
+    matching drug exists). ``guideline_id`` is None for a drug CPIC lists
+    without a guideline. ``matched_name`` is the CPIC drug name
     actually chosen, ``exact`` is True only when it equals the requested name
     case-insensitively, and ``other_matches`` lists the other drug names the
     fuzzy query also matched. The caller needs these to disclose which drug it
@@ -108,7 +109,8 @@ def _resolve_drug_to_guideline_id(
         (row for row in rows if row.get("name", "").lower() == drug_name.lower()),
         None,
     )
-    row = exact or rows[0]
+    # A partial name may hit a drug without a guideline before one that has it.
+    row = exact or next((row for row in rows if row.get("guidelineid")), rows[0])
     if row.get("guidelineid"):
         matched_name = row.get("name") or ""
         other_matches = [
@@ -123,7 +125,37 @@ def _resolve_drug_to_guideline_id(
             bool(exact),
             other_matches,
         )
-    return None
+    # Known to CPIC, but no guideline has been written for it.
+    return None, row.get("drugid"), row.get("name") or "", bool(exact), []
+
+
+def _genotype_values(row: Dict[str, Any]) -> Dict[str, List[str]]:
+    """What a recommendation row says about each gene, by upper-case gene symbol.
+
+    CPIC keeps metabolizer and function phenotypes in ``phenotypes`` but the HLA
+    results ("HLA-B*57:01 positive") in ``allelestatus``, with ``phenotypes``
+    empty; ``lookupkey`` names every gene of the row and holds the short form
+    ("*57:01 positive") or the activity score.
+    """
+    values: Dict[str, List[str]] = {}
+    for column in ("phenotypes", "allelestatus", "lookupkey"):
+        for gene, value in (row.get(column) or {}).items():
+            known = values.setdefault(gene.upper(), [])
+            if value is not None and str(value) not in known:
+                known.append(str(value))
+    return values
+
+
+def _upper_gene(value: Any) -> Any:
+    """A gene symbol in CPIC's spelling; its columns compare by case."""
+    if not isinstance(value, str) or value.startswith(_POSTGREST_OPS):
+        return value
+    symbol = value.strip().upper()
+    return _MIXED_CASE_GENES.get(symbol, symbol)
+
+
+# The only CPIC gene symbols that are not all upper case.
+_MIXED_CASE_GENES = {"C11ORF65": "C11orf65", "C8ORF34": "C8orf34"}
 
 
 @register_tool("CPICGetRecommendationsTool")
@@ -146,8 +178,10 @@ class CPICGetRecommendationsTool(BaseTool):
         resolved_exact: bool = True
         other_matches: list = []
 
-        if guideline_id is None:
-            drug = arguments.get("drug") or arguments.get("drug_name")
+        # A drug given together with a guideline_id narrows that guideline to the
+        # drug: guideline 100416 alone holds codeine, tramadol and hydrocodone.
+        drug = arguments.get("drug") or arguments.get("drug_name")
+        if guideline_id is None or drug:
             if not drug:
                 return {
                     "status": "error",
@@ -180,12 +214,33 @@ class CPICGetRecommendationsTool(BaseTool):
                     ),
                 }
             (
-                guideline_id,
+                drug_guideline_id,
                 drug_id,
                 resolved_drug,
                 resolved_exact,
                 other_matches,
             ) = result
+            if drug_guideline_id is None:
+                return {
+                    "status": "error",
+                    "error": (
+                        f"CPIC lists '{resolved_drug}' but has published no "
+                        "dosing guideline for it, so there are no "
+                        "recommendations. CPIC_search_gene_drug_pairs shows the "
+                        "genes it is paired with and their evidence level."
+                    ),
+                }
+            if guideline_id is None:
+                guideline_id = drug_guideline_id
+            elif str(guideline_id) != str(drug_guideline_id):
+                return {
+                    "status": "error",
+                    "error": (
+                        f"CPIC's guideline for '{resolved_drug}' is "
+                        f"{drug_guideline_id}, not {guideline_id}. Pass one of "
+                        "drug and guideline_id, or the matching pair."
+                    ),
+                }
 
         limit = arguments.get("limit", 50) or 50
         offset = arguments.get("offset", 0) or 0
@@ -216,7 +271,9 @@ class CPICGetRecommendationsTool(BaseTool):
                 # caller's expectation of "page N of the phenotype-filtered
                 # list"), not to an arbitrary slice of the raw, unfiltered
                 # table that the filter would then be applied to piecemeal.
-                "limit": 1000 if filtering else limit,
+                # The filtered request asks for no limit: guideline 100414 has
+                # 1074 rows.
+                "limit": None if filtering else limit,
                 "offset": 0 if filtering else offset,
             }
             # Filter by specific drug within multi-drug guidelines (e.g., CYP2D6/Opioids
@@ -281,37 +338,30 @@ class CPICGetRecommendationsTool(BaseTool):
             data = r.json()
 
             available_phenotypes = None
+            # Warfarin's guideline is an algorithm: no row was there to filter.
+            had_rows = bool(data)
             if filtering:
-                available_phenotypes = sorted(
-                    {
-                        v
-                        for row in data
-                        for k, v in (row.get("phenotypes") or {}).items()
-                        if not gene_filter or k.lower() == gene_filter.lower()
-                    }
-                )
+                wanted_gene = str(gene_filter).strip().upper() if gene_filter else None
+                wanted = str(phenotype_filter or "").strip().lower()
+                genes_seen: Dict[str, None] = {}
+                values_seen: Dict[str, None] = {}
 
                 def _row_matches(row: Dict[str, Any]) -> bool:
-                    phenotypes = row.get("phenotypes") or {}
-                    if gene_filter:
-                        gene_key = next(
-                            (k for k in phenotypes if k.lower() == gene_filter.lower()),
-                            None,
-                        )
-                        if gene_key is None:
-                            return False
-                        if phenotype_filter:
-                            return (
-                                phenotypes[gene_key].lower() == phenotype_filter.lower()
-                            )
-                        return True
-                    # No gene given: match if ANY gene's phenotype value hits.
-                    return any(
-                        v.lower() == phenotype_filter.lower()
-                        for v in phenotypes.values()
-                    )
+                    by_gene = _genotype_values(row)
+                    genes_seen.update(dict.fromkeys(by_gene))
+                    values = [
+                        value
+                        for gene, gene_values in by_gene.items()
+                        if wanted_gene in (None, gene)
+                        for value in gene_values
+                    ]
+                    values_seen.update(dict.fromkeys(values))
+                    if not wanted:
+                        return bool(values)
+                    return any(value.lower() == wanted for value in values)
 
                 data = [row for row in data if _row_matches(row)]
+                available_phenotypes = sorted(values_seen)
                 # The total that matters to a caller who filtered is the number
                 # of rows matching their filter, not the guideline's row count.
                 unpaged_total = len(data)
@@ -366,7 +416,7 @@ class CPICGetRecommendationsTool(BaseTool):
             )
             if truncation_note:
                 result["note"] = truncation_note
-            if filtering and not data:
+            if filtering and had_rows and not data:
                 result["note"] = (
                     f"No recommendations matched gene={gene_filter!r} "
                     f"phenotype={phenotype_filter!r} for guideline {guideline_id}. "
@@ -374,6 +424,10 @@ class CPICGetRecommendationsTool(BaseTool):
                     + (f" and gene {gene_filter}" if gene_filter else "")
                     + f": {available_phenotypes or '[]'}."
                 )
+                if wanted_gene and wanted_gene not in genes_seen:
+                    result["note"] += (
+                        f" The genes it covers are: {', '.join(sorted(genes_seen))}."
+                    )
             # Fix-R31C-3: this note used to fire whenever `data` was empty and
             # always blame it on "guideline uses a dosing algorithm" -- but
             # confirmed live that's wrong for a multi-drug guideline filtered
@@ -401,7 +455,7 @@ class CPICGetRecommendationsTool(BaseTool):
                     f"cover other drugs. Check each row's 'drug' field before "
                     "applying any of this guidance."
                 )
-            if not data and not filtering:
+            if not data and not (filtering and had_rows):
                 guideline_has_other_rows = False
                 if drug_id:
                     try:
@@ -483,7 +537,7 @@ class CPICListGuidelinesTool(BaseTool):
                 )
             ]
 
-        return {
+        result: Dict[str, Any] = {
             "status": "success",
             "data": data,
             "metadata": {
@@ -492,6 +546,13 @@ class CPICListGuidelinesTool(BaseTool):
                 "drug_filter": original_drug or None,
             },
         }
+        if not data and (gene or drug):
+            result["note"] = (
+                "No CPIC guideline covers this gene and drug. CPIC uses HGNC gene "
+                "symbols and generic drug names; call without filters to see all "
+                "guidelines."
+            )
+        return result
 
 
 # PostgREST filter operator prefixes
@@ -535,7 +596,31 @@ class CPICSearchPairsTool(BaseRESTTool):
         else:
             normalized.pop("gene_symbol", None)
             normalized.pop("gene", None)
+        # CPIC compares both by case: 'cyp2d6' and level 'a' matched nothing.
+        if normalized.get("genesymbol"):
+            normalized["genesymbol"] = _upper_gene(normalized["genesymbol"])
+        level = normalized.get("cpiclevel")
+        if isinstance(level, str) and not level.startswith(_POSTGREST_OPS):
+            level = level.strip().upper()
+            normalized["cpiclevel"] = "Retired" if level == "RETIRED" else level
         return normalized
+
+    def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
+        needs_gene = "{genesymbol}" in self.tool_config["fields"]["endpoint"]
+        gene = self._resolve_aliases(arguments).get("genesymbol")
+        if needs_gene and not gene:
+            return {
+                "status": "error",
+                "error": "Give a gene symbol as 'genesymbol' (e.g. CYP2D6).",
+            }
+        result = super().run(arguments)
+        if result.get("status") == "success" and result.get("data") == [] and gene:
+            result["note"] = (
+                f"CPIC lists no gene-drug pair for gene {gene!r} with these "
+                "filters. Check the HGNC symbol; CPIC_list_pgx_genes lists the "
+                "genes CPIC covers."
+            )
+        return result
 
     def _build_params(self, args: Dict[str, Any]) -> Dict[str, Any]:
         # Resolve aliases then auto-prepend 'eq.' to bare PostgREST filter values.
@@ -636,7 +721,7 @@ class CPICGetAllelesTool(BaseTool):
         gene = arguments.get("genesymbol")
         if not gene:
             return {"status": "error", "error": "genesymbol is required (e.g. CYP2D6)"}
-        gene = str(gene).upper()
+        gene = _upper_gene(str(gene))
 
         raw_limit = arguments.get("limit")
         limit = self._DEFAULT_LIMIT if raw_limit in (None, "") else int(raw_limit)
@@ -694,5 +779,10 @@ class CPICGetAllelesTool(BaseTool):
         elif not data and total:
             result["note"] = (
                 f"No alleles at offset={offset}; {gene} has {total} alleles in CPIC."
+            )
+        elif not data:
+            result["note"] = (
+                f"CPIC curates no alleles for gene {gene!r}. Check the HGNC symbol; "
+                "CPIC_list_pgx_genes lists the genes CPIC covers."
             )
         return result

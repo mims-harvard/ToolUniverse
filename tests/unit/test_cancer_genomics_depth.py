@@ -192,7 +192,7 @@ class TestCBioPortalCNA(unittest.TestCase):
         self.assertEqual(result["alteration_counts"]["amplification"], 2)
         self.assertEqual(result["alteration_counts"]["deep_deletion"], 1)
         # The POST URL carries the event-type filter and projection.
-        post_url = post.call_args[0][0]
+        post_url = post.call_args_list[0][0][0]
         self.assertIn("discreteCopyNumberEventType=AMP", post_url)
         self.assertIn("projection=SUMMARY", post_url)
 

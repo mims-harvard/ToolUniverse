@@ -20,6 +20,22 @@ sys.path.insert(0, str(Path(__file__).parent.parent.parent / "src"))
 
 from tooluniverse.restful_tool import MonarchTool
 
+
+def _detailed(value):
+    """Adapt a single-value fake to the (result, failure_reason) seam.
+
+    MonarchTool calls ``execute_RESTful_query_detailed`` so that an upstream
+    failure reaches the caller instead of only stdout; these fakes were written
+    against the boolean-returning wrapper.
+    """
+    if isinstance(value, (list, tuple)):
+        pages = iter(value)
+        return lambda *a, **k: (next(pages), None)
+    if callable(value):
+        return lambda *a, **k: (value(*a, **k), None)
+    return lambda *a, **k: (value, None)
+
+
 pytestmark = pytest.mark.unit
 
 MIXED_NAMESPACE_RESPONSE = {
@@ -72,8 +88,8 @@ def _generic_tool():
 def test_result_id_prefix_filters_out_other_namespaces():
     tool = _hpo_tool()
     with patch(
-        "tooluniverse.restful_tool.execute_RESTful_query",
-        return_value=dict(MIXED_NAMESPACE_RESPONSE),
+        "tooluniverse.restful_tool.execute_RESTful_query_detailed",
+        side_effect=_detailed(dict(MIXED_NAMESPACE_RESPONSE)),
     ):
         result = tool.run({"query": "seizures", "limit": 10})
 
@@ -86,8 +102,8 @@ def test_result_id_prefix_filters_out_other_namespaces():
 def test_result_id_prefix_preserves_requested_count():
     tool = _hpo_tool()
     with patch(
-        "tooluniverse.restful_tool.execute_RESTful_query",
-        return_value=dict(MIXED_NAMESPACE_RESPONSE),
+        "tooluniverse.restful_tool.execute_RESTful_query_detailed",
+        side_effect=_detailed(dict(MIXED_NAMESPACE_RESPONSE)),
     ):
         result = tool.run({"query": "seizures", "limit": 8})
 
@@ -103,7 +119,8 @@ def test_overfetch_requests_a_larger_limit_from_the_api():
         return dict(MIXED_NAMESPACE_RESPONSE)
 
     with patch(
-        "tooluniverse.restful_tool.execute_RESTful_query", side_effect=fake_query
+        "tooluniverse.restful_tool.execute_RESTful_query_detailed",
+        side_effect=_detailed(fake_query),
     ):
         tool.run({"query": "seizures", "limit": 10})
 
@@ -113,8 +130,8 @@ def test_overfetch_requests_a_larger_limit_from_the_api():
 def test_tools_without_result_id_prefix_are_unaffected():
     tool = _generic_tool()
     with patch(
-        "tooluniverse.restful_tool.execute_RESTful_query",
-        return_value=dict(MIXED_NAMESPACE_RESPONSE),
+        "tooluniverse.restful_tool.execute_RESTful_query_detailed",
+        side_effect=_detailed(dict(MIXED_NAMESPACE_RESPONSE)),
     ):
         result = tool.run({"query": "SCN2A", "limit": 10})
 
