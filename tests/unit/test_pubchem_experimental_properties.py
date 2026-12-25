@@ -1,5 +1,6 @@
 """PubChem_get_experimental_properties: every measured value keeps its property, unit and source."""
 
+import base64
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -96,7 +97,7 @@ def test_one_property_can_be_asked_for():
 def test_a_property_that_is_missing_is_said_to_be_missing():
     answer = _run({"cid": 5405, "property": "boiling point"})
     assert answer["data"]["experimental_properties"] == []
-    assert "no measured 'boiling point'" in answer["metadata"]["note"]
+    assert "matches 'boiling point'" in answer["metadata"]["note"]
 
 
 @pytest.mark.unit
@@ -119,15 +120,9 @@ def test_a_compound_without_any_is_not_called_a_toxicity_failure():
 
 @pytest.mark.unit
 def test_an_identifier_pubchem_has_no_record_of_is_not_an_empty_section():
-    """PUG View says which of the two a 404 is; both were reported as the second.
-
-    Live, CID 999999999 answers "No record found" and CID 160000000, a real
-    record titled Schembl31200544, answers "No data found" for a heading it
-    does not carry. Collapsing them told a caller who mistyped an identifier
-    that the compound holds no such data.
-    """
+    """PUG View says which of the two a 404 is; both were reported as the second."""
     error = _run({"cid": 999999999}, status=404, body=NO_RECORD)["error"]
-    assert "no compound record" in error
+    assert "has no compound" in error
     assert "999999999" in error
     assert "lists no experimental properties" not in error
 
@@ -135,5 +130,65 @@ def test_an_identifier_pubchem_has_no_record_of_is_not_an_empty_section():
 @pytest.mark.unit
 def test_a_record_that_carries_nothing_under_the_heading_says_so():
     error = _run({"cid": 160000000}, status=404, body=NO_DATA)["error"]
-    assert "holds a record" in error
-    assert "The compound exists" in error
+    assert "The compound itself is in PubChem" in error
+
+
+@pytest.mark.unit
+def test_an_unexplained_404_does_not_claim_that_the_compound_exists():
+    error = _run({"cid": 5}, status=404, body={})["error"]
+    assert "itself is in PubChem" not in error
+
+
+PKA_AND_TABLE = {
+    "Record": {
+        "Section": [
+            {
+                "TOCHeading": "Experimental Properties",
+                "Section": [
+                    {
+                        "TOCHeading": "Dissociation Constants",
+                        "Information": [
+                            {
+                                "Name": "Acidic pKa",
+                                "Value": {"StringWithMarkup": [{"String": "3.47"}]},
+                            },
+                            {"Value": {"ExternalTableName": "iupacpka"}},
+                        ],
+                    },
+                    {
+                        "TOCHeading": "Flash Point",
+                        "Information": [
+                            {
+                                "Value": {
+                                    "Binary": [
+                                        base64.b64encode(
+                                            '"96","17 °C"\n'.encode("latin-1")
+                                        ).decode()
+                                    ],
+                                    "MimeType": "text/csv",
+                                }
+                            }
+                        ],
+                    },
+                ],
+            }
+        ]
+    }
+}
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("asked", ["pKa", "acidic pka", "dissociation constants"])
+def test_pka_is_found_under_pubchems_own_heading(asked):
+    """PubChem calls it Dissociation Constants; "pka" got "no measured 'pka'"."""
+    rows = _run({"cid": 2244, "property": asked}, body=PKA_AND_TABLE)["data"][
+        "experimental_properties"
+    ]
+    assert (rows[0]["name"], rows[0]["value"]) == ("Acidic pKa", "3.47")
+
+
+@pytest.mark.unit
+def test_a_table_inside_the_record_is_not_dropped():
+    data = _run({"cid": 702, "property": "flash"}, body=PKA_AND_TABLE)["data"]
+    assert data["experimental_properties"][0]["value"] == '"96","17 °C"'
+    assert data["statements_per_property"]["Flash Point"] == 1

@@ -1656,7 +1656,7 @@
   },
   {
     "name": "PubChem_get_experimental_properties",
-    "description": "Get measured (experimental) physical and chemical properties of a compound from PubChem: melting point, boiling point, flash point, solubility, logP, dissociation constants (pKa), density, vapor pressure, stability, collision cross section and others. One row per published statement, with its unit and the source that stated it (HSDB, DrugBank, ILO, EPA and others), so differing measurements stay visible. Look up by PubChem CID or compound name; set property to get one kind only. For values computed from the structure (XLogP, TPSA, molecular weight) use PubChem_get_compound_properties_by_CID instead. Example: terfenadine (CID 5405) has melting point 147 °C and logP 7.1.",
+    "description": "Get measured (experimental) physical and chemical properties of a compound from PubChem: melting point, boiling point, flash point, solubility, logP, dissociation constants (pKa), density, vapor pressure, stability, collision cross section and others. One row per published statement, with its unit and the source that stated it (HSDB, DrugBank, ILO, EPA and others), so differing measurements stay visible; a few sources state an estimate and say so in the value. Look up by PubChem CID or compound name; set property to get one kind only. For values computed from the structure (XLogP, TPSA, molecular weight) use PubChem_get_compound_properties_by_CID instead. Example: terfenadine (CID 5405) has melting point 147 °C and, depending on the source, logP 7.1 or 5.42.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -1679,7 +1679,7 @@
             "string",
             "null"
           ],
-          "description": "Return only properties whose name contains this text. Examples: 'melting point', 'boiling point', 'solubility', 'logp', 'dissociation constants', 'density'. Omit for all."
+          "description": "Return only properties whose name contains this text. Examples: 'melting point', 'boiling point', 'solubility', 'logp', 'pka', 'density'. Omit for all."
         },
         "limit": {
           "type": [
@@ -1736,6 +1736,13 @@
                     "type": "string",
                     "description": "Which property, e.g. Melting Point"
                   },
+                  "name": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "What kind of value within the property, e.g. Acidic pKa or Basic pKa under Dissociation Constants"
+                  },
                   "value": {
                     "type": [
                       "string",
@@ -1765,7 +1772,7 @@
                   },
                   "external_table": {
                     "type": "string",
-                    "description": "Address of a PubChem table that holds the data instead; not fetched"
+                    "description": "Name of a PubChem table that holds the data instead (value is null); not fetched"
                   }
                 }
               }

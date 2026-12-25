@@ -15,6 +15,7 @@ API: https://pubchem.ncbi.nlm.nih.gov/rest/pug_view/
 No authentication required. Free public access.
 """
 
+import base64
 import re
 import requests
 from typing import Dict, Any, List, Optional
@@ -34,6 +35,25 @@ EFFECT_CHARACTERS = 2000
 PREVIEW_CHARACTERS = 500
 STATEMENTS_PER_TOPIC = 5
 PUG_BASE_URL = "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound"
+
+# Names people use for a property that PubChem lists under another one.
+_PROPERTY_ALIASES = {
+    "pka": "dissociationconstants",
+    "pkb": "dissociationconstants",
+    "logkow": "logp",
+    "logpow": "logp",
+    "partitioncoefficient": "logp",
+    "octanolwaterpartitioncoefficient": "logp",
+    "watersolubility": "solubility",
+    "aqueoussolubility": "solubility",
+    "ccs": "collisioncrosssection",
+    "retentionindex": "kovatsretentionindex",
+}
+
+
+def _letters(text: Any) -> str:
+    """Letters and digits only, so that "log P" and "Log-P" are "logp"."""
+    return re.sub(r"[^a-z0-9]", "", str(text or "").lower())
 
 
 class PubChemToxTool(BaseTool):
@@ -74,44 +94,28 @@ class PubChemToxTool(BaseTool):
             }
 
     def _nothing_came_back(self, arguments: Dict[str, Any], response) -> Dict[str, Any]:
-        """A 404 from PUG View, read for which of two things it means.
+        """Say which of two things a 404 from PUG View means.
 
-        PUG View says which: a compound identifier it has no record of at all
-        answers "No record found", while a compound it holds that carries
-        nothing under the heading asked for answers "No data found". CID
-        999999999 gives the first and CID 160000000, a real record titled
-        Schembl31200544, gives the second. Reporting both as an absent heading
-        told a caller who mistyped an identifier that the compound lacks the
-        data, so the two are kept apart.
+        "No record found": PubChem does not know the compound (CID 999999999).
+        "No data found": it does, but has nothing under this heading (CID 160000000).
         """
         asked = arguments.get("cid") or arguments.get("compound_name", "")
-        message = ""
         try:
             message = str((response.json().get("Fault") or {}).get("Message", ""))
         except Exception:
             message = ""
         if "no record" in message.lower():
-            return {
-                "status": "error",
-                "error": (
-                    f"PubChem has no compound record for: {asked}. Nothing is "
-                    "said here about what such a compound would contain; check "
-                    "the identifier."
-                ),
-            }
-        what = (
-            "experimental properties"
-            if self.endpoint == "experimental_properties"
-            else "toxicity data"
-        )
-        return {
-            "status": "error",
-            "error": (
-                f"PubChem holds a record for {asked} but lists no {what} under "
-                "this heading. The compound exists; this section of its record "
-                "is empty."
-            ),
-        }
+            error = f"PubChem has no compound {asked}. Check the identifier."
+        else:
+            what = (
+                "experimental properties"
+                if self.endpoint == "experimental_properties"
+                else "toxicity data"
+            )
+            error = f"PubChem lists no {what} under this heading for {asked}."
+            if "no data" in message.lower():
+                error += " The compound itself is in PubChem."
+        return {"status": "error", "error": error}
 
     def _query(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Route to appropriate endpoint."""
@@ -146,7 +150,8 @@ class PubChemToxTool(BaseTool):
         if not compound_name:
             raise ValueError("Either 'cid' or 'compound_name' parameter is required")
 
-        url = f"{PUG_BASE_URL}/name/{compound_name}/cids/JSON"
+        quoted = requests.utils.quote(str(compound_name), safe="")
+        url = f"{PUG_BASE_URL}/name/{quoted}/cids/JSON"
         response = requests.get(url, timeout=self.timeout)
         # PubChem's name->CID lookup itself 404s when the name doesn't
         # resolve at all (confirmed live) -- raise that as a distinct
@@ -297,6 +302,19 @@ class PubChemToxTool(BaseTool):
                                 "fetched. An empty value here is not evidence "
                                 "that no data exists."
                             ),
+                        }
+                    )
+                elif val.get("Binary") and val.get("MimeType") == "text/csv":
+                    # A small table, e.g. flash point by ethanol concentration.
+                    tables = [
+                        base64.b64decode(b).decode("latin-1") for b in val["Binary"]
+                    ]
+                    results.append(
+                        {
+                            "name": name,
+                            "value": "\n".join(tables).strip(),
+                            "reference_number": info.get("ReferenceNumber"),
+                            "reference": reference,
                         }
                     )
                 elif val.get("Number") is not None:
@@ -718,7 +736,8 @@ class PubChemToxTool(BaseTool):
         data = self._get_pugview_data(cid, "Experimental Properties")
         record = data.get("Record", {})
         references = self._reference_index(record)
-        wanted = str(arguments.get("property") or "").strip().lower()
+        wanted = _letters(arguments.get("property"))
+        wanted = _PROPERTY_ALIASES.get(wanted, wanted)
 
         available: Dict[str, int] = {}
         rows: List[Dict[str, Any]] = []
@@ -733,11 +752,13 @@ class PubChemToxTool(BaseTool):
                 if not found:
                     continue
                 available[heading] = available.get(heading, 0) + len(found)
-                if wanted and wanted not in heading.lower():
-                    continue
+                in_heading = wanted in _letters(heading)
                 for item in found:
+                    if not in_heading and wanted not in _letters(item.get("name")):
+                        continue
                     row = {
                         "property": heading,
+                        "name": item.get("name"),
                         "value": item["value"],
                         "unit": item.get("unit"),
                         "source_name": item["source_name"],
@@ -764,7 +785,8 @@ class PubChemToxTool(BaseTool):
         }
         if wanted and not rows:
             result["metadata"]["note"] = (
-                f"PubChem has no measured '{arguments['property']}' for this compound. "
-                "statements_per_property lists what it has."
+                f"No property PubChem lists for this compound matches "
+                f"'{arguments['property']}'. statements_per_property has the names "
+                "of those it lists."
             )
         return result
