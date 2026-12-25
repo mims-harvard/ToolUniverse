@@ -10,16 +10,13 @@ from typing import Any, Dict, List, Optional, Tuple
 from .base_tool import BaseTool
 from .tool_registry import register_tool
 
-# EBI Search serves at most 1000 entries in one answer (size=1001 is an HTTP
-# 500) and -- the part that was silently losing records -- it only applies
-# `start` inside the first 100 results: `start=50&size=100` returns 50 entries,
-# `start=100` returns an empty page WITH the real hitCount, and larger offsets
-# are a 500. Following the `next_start` the metadata advertised therefore
-# reported "nothing more" for a query with hundreds of hits left (P04637 has
-# 942). Pages past the first 100 are taken locally out of one `start=0` request
-# instead, which the service does serve in full.
+# EBI Search serves at most 1000 entries in one answer, and in this domain its
+# `start` cannot be relied on. For P04637 (942 hits, 2026-12-25): start=25&size=25
+# and start=100&size=100 are empty pages WITH the real hitCount, start=50&size=25
+# is a 500, and start=50&size=100 returns hits 100-149, not 50-99. One start=0
+# request is served in full and in a stable order, so every later page is cut
+# out of that.
 _EBI_SEARCH_MAX_SIZE = 1000
-_EBI_SEARCH_OFFSET_LIMIT = 100
 
 
 @register_tool("IntActRESTTool")
@@ -213,7 +210,7 @@ class IntActRESTTool(BaseTool):
         start: int,
         size: int,
     ) -> Tuple[Any, Optional[Dict[str, Any]], List[Dict[str, Any]], Optional[str]]:
-        """Fetch one page, working around EBI Search's offset and size limits.
+        """Fetch one page, working around EBI Search's broken offset and its size limit.
 
         Returns (response_or_error, data, entries, note). `data` is None when
         the first element is an error dict to return to the caller.
@@ -229,9 +226,7 @@ class IntActRESTTool(BaseTool):
         params["size"] = size
 
         local_offset = 0
-        if start >= _EBI_SEARCH_OFFSET_LIMIT:
-            # The service does not honour an offset this far in: ask for one
-            # page covering start+size from the beginning and cut it here.
+        if start > 0:
             if start >= _EBI_SEARCH_MAX_SIZE:
                 return (
                     {
@@ -258,9 +253,8 @@ class IntActRESTTool(BaseTool):
                 note,
                 f"Results {start}-{wanted} were taken from one request "
                 "for the first "
-                f"{wanted}: EBI Search applies `start` only inside the first "
-                f"{_EBI_SEARCH_OFFSET_LIMIT} results and answers later offsets "
-                "with an empty page.",
+                f"{wanted}: EBI Search does not serve later pages of this "
+                "index reliably.",
             )
         else:
             params["start"] = start

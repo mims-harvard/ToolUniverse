@@ -1,25 +1,22 @@
-"""IntAct lost every interaction past the first 100 while reporting success.
+"""IntAct lost interactions past the first page while reporting success.
 
-The family answers from EBI Search's `intact` domain, and that service applies
-`start` only inside the first 100 results. Measured live on P04637 (TP53, 942
-hits in the IntAct domain):
+The family answers from EBI Search's `intact` domain, whose `start` is broken.
+Measured live on P04637 (TP53, 942 hits), against the start=0&size=1000 list:
 
-    start=0   size=100  -> 100 entries, hitCount 942
-    start=50  size=100  ->  50 entries, hitCount 942
+    start=0   size=1000 -> all 942 entries
+    start=25  size=25   ->   0 entries, hitCount 942   (HTTP 200)
+    start=50  size=25   ->   HTTP 500
+    start=50  size=100  ->  entries 100-149, not 50-99
     start=100 size=100  ->   0 entries, hitCount 942   (HTTP 200)
-    start=200 size=100  ->   HTTP 500
 
 The tools' own metadata tells the caller to follow `next_start` while
-`has_more` is true, so a caller walking TP53's interactions got two pages and
-then an empty page that read as "nothing more" -- 842 interactions dropped with
-`status: success`. `size` above 1000 is an HTTP 500 as well, although the
-descriptions say to raise `size` to `hitCount`.
+`has_more` is true, so the second page of the default size was already empty.
+`size` above 1000 is refused as well, although the descriptions say to raise
+`size` to `hitCount`.
 
-Pages past the offset limit are now cut locally out of one `start=0` request,
-which the service does serve in full (size=1000 works), an impossible page is
-refused with the reason, an over-large `size` is clamped with a note, and a page
-shorter than the one asked for while hits remain says so instead of looking
-complete.
+Every page but the first is now cut locally out of one `start=0` request, an
+impossible page is refused with the reason, an over-large `size` is clamped with
+a note, and a page shorter than the one asked for while hits remain says so.
 
 Fully offline: `requests.Session.get` is patched.
 """
@@ -48,17 +45,12 @@ def _entry(index):
 
 
 class _EBISearch:
-    """Serves 942 hits the way EBI Search really does.
-
-    `start` is honoured only below 100; at or above it the service answers an
-    empty page with the true hitCount, which is what made the loss silent.
-    """
+    """Serves 942 hits the way EBI Search does: only `start=0` is dependable."""
 
     HITS = 942
 
-    def __init__(self, max_size=1000, offset_limit=100):
+    def __init__(self, max_size=1000):
         self.max_size = max_size
-        self.offset_limit = offset_limit
         self.calls = []
 
     def __call__(self, url, params=None, **kwargs):
@@ -76,17 +68,12 @@ class _EBISearch:
                 "size above the service limit was sent"
             )
             return response
-        if start >= self.offset_limit:
-            response.json.return_value = {"hitCount": self.HITS, "entries": []}
-            return response
-        available = min(size, self.offset_limit - start, self.HITS - start)
-        if start == 0:
-            # With no offset the service serves the whole page it is asked for.
-            available = min(size, self.HITS)
-        response.json.return_value = {
-            "hitCount": self.HITS,
-            "entries": [_entry(start + i) for i in range(available)],
-        }
+        if start >= size:
+            entries = []
+        else:  # an offset inside the first page is applied twice
+            first = 2 * start
+            entries = [_entry(i) for i in range(first, min(start + size, self.HITS))]
+        response.json.return_value = {"hitCount": self.HITS, "entries": entries}
         return response
 
 
@@ -110,6 +97,14 @@ class TestPagingPastTheOffsetLimit:
         assert service.calls[-1]["start"] == 0
         assert service.calls[-1]["size"] == 225
 
+    @pytest.mark.parametrize("start, size", [(25, 25), (50, 100), (99, 1)])
+    def test_early_pages_hold_their_own_rows(self, start, size):
+        """start=25 was empty and start=50&size=100 skipped 50 hits."""
+        result, _ = _run({"query": "P04637", "max": size, "first": start})
+        assert [entry["id"] for entry in result["data"]] == [
+            f"EBI-366083-EBI-{i}" for i in range(start, start + size)
+        ]
+
     def test_the_caller_can_walk_the_whole_hit_list(self):
         """Following next_start reaches records the old code never served."""
         seen = []
@@ -130,7 +125,7 @@ class TestPagingPastTheOffsetLimit:
         assert meta["start"] == 100
         assert meta["has_more"] is True
         assert meta["next_start"] == 200
-        assert "start" in meta["note"]
+        assert "taken from one request" in meta["note"]
 
     def test_the_last_page_is_served_when_it_crosses_the_service_limit(self):
         """900 + 300 is past 1000, but hits 900 to 941 are within reach."""
