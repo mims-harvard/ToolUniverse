@@ -63,3 +63,10 @@ class TestImageEnvelope:
         decoded = base64.b64decode(result["data"]["image_base64"])
         assert decoded == _PNG_MAGIC
         assert result["data"]["format"] == "png"
+
+    def test_a_web_page_is_not_an_image(self):
+        page = _png_response()
+        page.content = b"<html><body>PubChem is down</body></html>"
+        with patch("tooluniverse.pubchem_tool.requests.get", return_value=page):
+            result = _tool().run({"cid": 9554, "image_size": "300x300"})
+        assert result["status"] == "error"

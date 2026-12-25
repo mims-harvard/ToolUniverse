@@ -26,6 +26,7 @@ def _ok(payload):
     resp.status_code = 200
     resp.json.return_value = payload
     resp.text = "<xml/>"
+    resp.content = b"<xml/>"
     return resp
 
 
