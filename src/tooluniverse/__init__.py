@@ -2,7 +2,7 @@ from importlib.metadata import version, PackageNotFoundError
 import importlib
 import importlib.util
 import os
-from typing import Any, Optional, List
+from typing import TYPE_CHECKING, Any, Optional, List
 
 _TRUTHY_VALUES = {"true", "1", "yes"}
 _LIGHT_IMPORT = (
@@ -72,6 +72,10 @@ if not _LIGHT_IMPORT:
         _MCP_PATCH_AVAILABLE = False
         _patch_tooluniverse = None
 
+
+if TYPE_CHECKING:
+    # Loaded on demand below; type checkers read the names from here.
+    from .smcp import SMCP, create_smcp_server
 
 # SMCP is the MCP server. Importing it brings in FastMCP and the MCP SDK, about
 # half the memory and time of ``import tooluniverse``, which only a process that
