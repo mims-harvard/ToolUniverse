@@ -504,7 +504,7 @@
   },
   {
     "name": "OpenTargets_search_gwas_studies_by_disease",
-    "description": "Search for GWAS studies associated with a disease or trait in Open Targets. Takes disease ontology IDs (EFO, MONDO) and returns matching GWAS studies with their metadata including sample sizes, traits, publications, and associated diseases. Use enableIndirect=true to include child disease terms.",
+    "description": "Search for GWAS studies associated with a disease or trait in Open Targets. Takes disease ontology IDs (EFO, MONDO) and returns matching GWAS studies with their metadata including sample sizes, traits, publications, and associated diseases. Use enableIndirect=true to include child disease terms. Common diseases have hundreds of studies: choose the page with size and index.",
     "label": [
       "GWAS",
       "Study",
@@ -527,6 +527,19 @@
           "description": "Include studies for child disease terms (default true)",
           "default": true
         },
+        "size": {
+          "type": "integer",
+          "description": "Number of studies to return (default 25, max 3000). data.studies.count is the total.",
+          "default": 25,
+          "minimum": 1,
+          "maximum": 3000
+        },
+        "index": {
+          "type": "integer",
+          "description": "Page number, starting at 0 (default). Page 1 holds the next `size` studies.",
+          "default": 0,
+          "minimum": 0
+        },
         "disease_name": {
           "type": "string",
           "description": "Disease or trait name for auto-resolution (e.g., 'type 2 diabetes'). Resolved to diseaseIds automatically."
@@ -542,7 +555,7 @@
       },
       "required": []
     },
-    "query_schema": "\nquery searchStudies($diseaseIds: [String!], $enableIndirect: Boolean = true) {\n  studies(diseaseIds: $diseaseIds, enableIndirect: $enableIndirect) {\n    count\n    rows {\n      id\n      traitFromSource\n      studyType\n      publicationFirstAuthor\n      publicationDate\n      nSamples\n      diseases {\n        id\n        name\n      }\n    }\n  }\n}\n",
+    "query_schema": "\nquery searchStudies($diseaseIds: [String!], $enableIndirect: Boolean = true, $size: Int = 25, $index: Int = 0) {\n  studies(diseaseIds: $diseaseIds, enableIndirect: $enableIndirect, page: {size: $size, index: $index}) {\n    count\n    rows {\n      id\n      traitFromSource\n      studyType\n      publicationFirstAuthor\n      publicationDate\n      nSamples\n      diseases {\n        id\n        name\n      }\n    }\n  }\n}\n",
     "type": "OpenTarget",
     "test_examples": [
       {
