@@ -2,7 +2,7 @@
   {
     "name": "PDBePISA_get_interfaces",
     "type": "PDBePISATool",
-    "description": "Analyze protein-protein and protein-ligand interfaces in a crystal structure using PDBePISA. Submits the PDB entry's coordinates to the PISA backend and returns, for each interface, the buried interface area, solvation free energy, p-value, complexation significance score (CSS), counts of hydrogen bonds / salt bridges / disulfide bonds, whether it is a crystal-packing contact, and the two sides with their interface residue and atom counts. A side with `ligand` set (e.g. HEM) is a bound small molecule that carries its chain's letter, not the chain itself. Use after retrieving a PDB structure from RCSB/PDBe tools to assess the biological relevance of crystal contacts: a low p-value (<0.5) with a negative solvation energy suggests a biologically relevant interface. PISA computes an entry on first request: usually under 30 s for a small one, a minute or more for a large one; the result is then stored, so a repeat is fast.",
+    "description": "Analyze protein-protein and protein-ligand interfaces in a crystal structure using PDBePISA. Submits the PDB entry's coordinates to the PISA backend and returns, for each interface, the buried interface area, solvation free energy, p-value, complexation significance score (CSS), counts of hydrogen bonds / salt bridges / disulfide bonds, whether the second side is a crystal-symmetry copy, and the two sides with their interface residue and atom counts. A side with `ligand` set (e.g. HEM) is a bound small molecule that carries its chain's letter, not the chain itself. Use after retrieving a PDB structure from RCSB/PDBe tools to assess the biological relevance of crystal contacts: a low p-value (<0.5) with a negative solvation energy suggests a biologically relevant interface. PISA computes an entry on first request: usually under 30 s for a small one, a minute or more for a large one; the result is then stored, so a repeat is fast.",
     "category": "Structural Biology",
     "fields": {
       "operation": "get_interfaces"
@@ -140,12 +140,12 @@
                   }
                 }
               },
-              "crystallographic_contact": {
+              "symmetry_copy": {
                 "type": [
                   "boolean",
                   "null"
                 ],
-                "description": "True when the two sides touch only through crystal symmetry."
+                "description": "True when the second side is a crystal-symmetry copy, i.e. the contact is between neighbours in the crystal and not within the deposited coordinates. It can still be biological, e.g. a homodimer on a crystal twofold: complex_keys_with_interface names the predicted assemblies that hold it."
               },
               "symmetry_operation": {
                 "type": [
@@ -315,7 +315,7 @@
   {
     "name": "PDBePISA_get_monomer_analysis",
     "type": "PDBePISATool",
-    "description": "Sum the interface area each chain buries, and list the interfaces it takes part in, in a PDB structure using PDBePISA. Returns per-chain total interface area, the part of it from crystal packing, number of interfaces, and the interfaces themselves. Bound ligands are listed apart, under `ligands`. Useful for identifying which chains are most involved in crystal contacts and protein interactions. Use with RCSB/PDBe structure data and STRING network analysis. PISA computes an entry on first request: usually under 30 s for a small one, a minute or more for a large one; the result is then stored, so a repeat is fast.",
+    "description": "Sum the interface area each chain buries, and list the interfaces it takes part in, in a PDB structure using PDBePISA. Returns per-chain total interface area, the part of it shared with crystal-symmetry copies, number of interfaces, and the interfaces themselves. Bound ligands are listed apart, under `ligands`. Useful for identifying which chains are most involved in crystal contacts and protein interactions. Use with RCSB/PDBe structure data and STRING network analysis. PISA computes an entry on first request: usually under 30 s for a small one, a minute or more for a large one; the result is then stored, so a repeat is fast.",
     "category": "Structural Biology",
     "fields": {
       "operation": "get_monomer_analysis"
@@ -387,9 +387,9 @@
                   }
                 }
               },
-              "crystal_contact_area": {
+              "symmetry_copy_area": {
                 "type": "number",
-                "description": "Part of total_interface_area made only by crystal symmetry, in square angstroms."
+                "description": "Part of total_interface_area shared with crystal-symmetry copies, in square angstroms."
               }
             }
           }
@@ -454,9 +454,9 @@
                   }
                 }
               },
-              "crystal_contact_area": {
+              "symmetry_copy_area": {
                 "type": "number",
-                "description": "Part of total_interface_area made only by crystal symmetry, in square angstroms."
+                "description": "Part of total_interface_area shared with crystal-symmetry copies, in square angstroms."
               }
             }
           }

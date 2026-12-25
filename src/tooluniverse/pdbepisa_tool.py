@@ -22,6 +22,7 @@ Returns JSON. No authentication required.
 Reference: Krissinel & Henrick, J Mol Biol 2007 (PMID: 17681537)
 """
 
+import re
 import time
 import requests
 from typing import Any, Dict, Optional
@@ -56,6 +57,18 @@ def _safe_int(value: Any) -> Optional[int]:
         return int(value)
     except (ValueError, TypeError):
         return None
+
+
+def _is_symmetry_copy(row: Dict[str, Any]) -> Optional[bool]:
+    """Whether the second side is a crystal-symmetry copy of the deposited one.
+
+    PISA's own `crystallographic_contact` flag means something else: it stayed
+    false for the A-B contact of 4hhb across X,Y,Z-1.
+    """
+    operation = row.get("symmetry_operation")
+    if not operation:
+        return None
+    return re.sub(r"\s", "", operation).upper() != "X,Y,Z"
 
 
 @register_tool("PDBePISATool")
@@ -211,19 +224,21 @@ class PDBePISATool(BaseTool):
 
         The table names both sides by chain only, so the haem of chain A against
         chain A reads as an "A-A" interface. The ancillary table says which side
-        is a ligand and whether the contact comes from crystal packing.
+        is a ligand and which symmetry operation the second side has.
         """
         rows = self._get_json(f"tabular-results/interfaces/{job_id}") or []
-        try:
-            extra = self._get_json(f"results/ancillary/interfaces/{job_id}")
-        except (requests.exceptions.RequestException, ValueError):
-            extra = None
+        extra = self._get_json(f"results/ancillary/interfaces/{job_id}")
         details = {
             d.get("interface_id"): d
             for d in (extra.get("interfaces") if isinstance(extra, dict) else None)
             or []
         }
-        return [{**details.get(row.get("interface_id"), {}), **row} for row in rows]
+        # Without this a ligand would read as the chain it sits in.
+        if any(row.get("interface_id") not in details for row in rows):
+            raise ValueError(
+                "PISA did not say which sides of the interfaces are ligands; try again."
+            )
+        return [{**details[row.get("interface_id")], **row} for row in rows]
 
     @staticmethod
     def _side(row: Dict[str, Any], n: int) -> Dict[str, Any]:
@@ -263,8 +278,7 @@ class PDBePISATool(BaseTool):
                         "complex_keys_with_interface"
                     )
                     or [],
-                    # True for a contact made only by crystal packing.
-                    "crystallographic_contact": row.get("crystallographic_contact"),
+                    "symmetry_copy": _is_symmetry_copy(row),
                     "symmetry_operation": row.get("symmetry_operation"),
                     "covalent": row.get("contains_covalent_linkage"),
                     "molecules": [
@@ -367,15 +381,15 @@ class PDBePISATool(BaseTool):
                     {
                         **head,
                         "total_interface_area": 0.0,
-                        "crystal_contact_area": 0.0,
+                        "symmetry_copy_area": 0.0,
                         "interface_count": 0,
                         "interface_participations": [],
                     },
                 )
                 if area is not None:
                     cd["total_interface_area"] += area
-                    if row.get("crystallographic_contact"):
-                        cd["crystal_contact_area"] += area
+                    if _is_symmetry_copy(row):
+                        cd["symmetry_copy_area"] += area
                 cd["interface_count"] += 1
                 cd["interface_participations"].append(
                     {

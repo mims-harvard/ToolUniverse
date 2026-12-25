@@ -61,6 +61,9 @@ def _fake_session(results_payload):
             return _Resp(status_code=200, content=b"data_FAKE\n")
         if "/job-status/" in url:
             return _Resp({"status_code": 0, "message": "Job finished successfully"})
+        if "/ancillary/" in url:
+            ids = [{"interface_id": row["interface_id"]} for row in results_payload]
+            return _Resp({"interfaces": ids})
         return _Resp(results_payload)
 
     def fake_post(url, files=None, timeout=None, **kwargs):
@@ -195,9 +198,14 @@ def _haem_rows():
                 "interface_id": 5,
                 "ccd_id_1": "HEM",
                 "auth_seq_id_start_1": 142,
+                "symmetry_operation": "X,Y,Z",
+            },
+            # PISA's own flag is false on contacts with a symmetry copy.
+            {
+                "interface_id": 9,
+                "symmetry_operation": "X,Y,Z-1",
                 "crystallographic_contact": False,
             },
-            {"interface_id": 9, "crystallographic_contact": True},
         ]
     }
     return table, ancillary
@@ -220,7 +228,8 @@ def test_a_haem_is_not_reported_as_the_chain_it_sits_in():
     assert haem["molecules"][0]["ligand"] == "HEM"
     assert haem["molecules"][0]["ligand_residue"] == 142
     assert haem["molecules"][1]["ligand"] is None
-    assert contact["crystallographic_contact"] is True
+    assert contact["symmetry_copy"] is True
+    assert haem["symmetry_copy"] is False
 
 
 def test_ligand_area_is_not_added_to_the_chain_twice():
@@ -230,8 +239,23 @@ def test_ligand_area_is_not_added_to_the_chain_twice():
     (chain,) = data["chains"]
     # Haem contact once, crystal contact on both sides.
     assert chain["total_interface_area"] == pytest.approx(1014.6)
-    assert chain["crystal_contact_area"] == pytest.approx(400.0)
+    assert chain["symmetry_copy_area"] == pytest.approx(400.0)
     assert [lig["component_id"] for lig in data["ligands"]] == ["[HEM]A:142"]
+
+
+@pytest.mark.parametrize("operation", ["get_interfaces", "get_monomer_analysis"])
+@pytest.mark.parametrize(
+    "ancillary", [_Resp(None, status_code=500), _Resp({"interfaces": []})]
+)
+def test_unknown_ligands_are_an_error_not_chains(operation, ancillary):
+    tool = _tool(operation)
+    session = _session_with_ancillary()
+    plain = session.get.side_effect
+    session.get.side_effect = lambda url, **kw: (
+        ancillary if "/ancillary/" in url else plain(url, **kw)
+    )
+    tool.session = session
+    assert tool.run({"pdb_id": "4hhb"})["status"] == "error"
 
 
 def test_slow_first_archive_falls_back_to_the_second():
