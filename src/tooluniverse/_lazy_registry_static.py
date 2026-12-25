@@ -190,6 +190,7 @@ STATIC_LAZY_REGISTRY = {
     "DisGeNETTool": "disgenet_tool",
     "DisProtTool": "disprot_tool",
     "DisbiomeTool": "disbiome_tool",
+    "DiseaseIdMapTool": "disease_id_map_tool",
     "DiseaseOntologyTool": "disease_ontology_tool",
     "DiseaseTargetScoreTool": "graphql_tool",
     "DiversityAnalysisTool": "diversity_analysis_tool",
