@@ -555,14 +555,14 @@ def get_bindingdb_ligands(tu, uniprot_id, affinity_cutoff=10000):
                 'monomer_id': entry.get('monomerid'),
                 'pmid': entry.get('pmid')
             })
-        ligands.sort(key=lambda x: float(x['affinity_nM']) if x['affinity_nM'] else float('inf'))
+        # Rows arrive strongest first, 100 by default; total_affinities counts them all.
         return {
-            'total_ligands': len(ligands),
+            'total_measurements': result['data']['total_affinities'],
             'ligands': ligands[:20],
             'best_affinity': ligands[0]['affinity_nM'] if ligands else None
         }
 
-    return {'total_ligands': 0, 'ligands': [], 'note': 'No ligands found in BindingDB'}
+    return {'total_measurements': 0, 'ligands': [], 'note': 'No ligands found in BindingDB'}
 ```
 
 **Affinity Interpretation**:

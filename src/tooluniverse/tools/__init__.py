@@ -2462,6 +2462,7 @@ from .PubChem_get_compound_properties_by_CID import (
 )
 from .PubChem_get_compound_synonyms_by_CID import PubChem_get_compound_synonyms_by_CID
 from .PubChem_get_compound_xrefs_by_CID import PubChem_get_compound_xrefs_by_CID
+from .PubChem_get_experimental_properties import PubChem_get_experimental_properties
 from .PubChem_get_substance_by_SID import PubChem_get_substance_by_SID
 from .PubChem_get_substances_by_source import PubChem_get_substances_by_source
 from .PubChem_list_substance_sources import PubChem_list_substance_sources
@@ -5673,6 +5674,7 @@ __all__ = [
     "PubChem_get_compound_properties_by_CID",
     "PubChem_get_compound_synonyms_by_CID",
     "PubChem_get_compound_xrefs_by_CID",
+    "PubChem_get_experimental_properties",
     "PubChem_get_substance_by_SID",
     "PubChem_get_substances_by_source",
     "PubChem_list_substance_sources",
