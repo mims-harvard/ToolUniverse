@@ -1,11 +1,11 @@
 """
 Rfam Database API Tool
 
-This tool provides access to the Rfam database (v15.1, January 2026) containing
-4,227 RNA families. Rfam provides multiple sequence alignments, consensus secondary
+This tool provides access to the Rfam database of RNA families. Rfam provides multiple sequence alignments, consensus secondary
 structures, covariance models, and annotations for non-coding RNA families.
 """
 
+import gzip as gzip_module
 import requests
 import time
 from typing import Dict, Any
@@ -15,6 +15,80 @@ from .utils import error_payload
 
 RFAM_BASE_URL = "https://rfam.org"
 RFAM_BATCH_URL = "https://batch.rfam.org"
+FULL_REGIONS_URL = (
+    "https://ftp.ebi.ac.uk/pub/databases/Rfam/CURRENT/Rfam.full_region.gz (122 MB)"
+)
+
+# rfam.org ignores the Accept header since its 2026 rewrite; the format is chosen
+# with this query parameter.
+CONTENT_TYPES = {"json": "application/json", "xml": "text/xml"}
+
+REGION_FIELDS = (
+    "accession",
+    "bit_score",
+    "start",
+    "end",
+    "description",
+    "species",
+    "ncbi_taxid",
+)
+MAX_PAGE_SIZE = 200  # the server returns no more, whatever is asked
+
+
+def _format_request(format_type: str) -> Dict[str, Any]:
+    """The request arguments that select a response format."""
+    content_type = CONTENT_TYPES.get(format_type)
+    if not content_type:
+        return {}
+    return {
+        "headers": {"Accept": content_type},
+        "params": {"content-type": content_type},
+    }
+
+
+class RfamUnavailable(Exception):
+    """rfam.org timed out, failed, or served a web page instead of data."""
+
+
+def _rfam_get(url: str, **kwargs) -> requests.Response:
+    """GET from rfam.org, repeated once after a gateway failure.
+
+    Pages of the largest families take about 30 s and sometimes end in HTTP 504.
+    """
+    for attempt in range(2):
+        response = requests.get(url, **kwargs)
+        if response.status_code not in (502, 503, 504):
+            break
+    else:
+        raise RfamUnavailable(
+            f"Rfam timed out or is unavailable (HTTP {response.status_code}, "
+            "asked twice)"
+        )
+    if response.status_code == 200 and response.content[
+        :200
+    ].lstrip().lower().startswith((b"<!doctype html", b"<html")):
+        raise RfamUnavailable("Rfam answered with a web page instead of data")
+    return response
+
+
+def _parse_regions(text: str) -> list:
+    """Rows of the tab-separated regions file, with typed numbers."""
+    rows = []
+    for line in text.splitlines():
+        if not line.strip() or line.startswith("#"):
+            continue
+        row = dict(zip(REGION_FIELDS, line.split("\t")))
+        rows.append(_typed_region(row))
+    return rows
+
+
+def _typed_region(row: Dict[str, Any]) -> Dict[str, Any]:
+    for key, kind in (("bit_score", float), ("start", int), ("end", int)):
+        try:
+            row[key] = kind(row[key])
+        except (KeyError, TypeError, ValueError):
+            pass
+    return row
 
 
 @register_tool("RfamTool")
@@ -86,6 +160,16 @@ class RfamTool(BaseTool):
 
         try:
             return handler(arguments)
+        except RfamUnavailable as e:
+            error = f"{e}; try again later."
+            if operation == "get_sequence_regions":
+                error += f" All regions of all families: {FULL_REGIONS_URL}"
+            return {
+                "status": "error",
+                "error": error,
+                "operation": operation,
+                "retryable": True,
+            }
         except Exception as e:
             return {
                 "status": "error",
@@ -107,13 +191,7 @@ class RfamTool(BaseTool):
         # Build URL with content type
         url = f"{RFAM_BASE_URL}/family/{family_id}"
 
-        headers = {}
-        if format_type == "json":
-            headers["Accept"] = "application/json"
-        elif format_type == "xml":
-            headers["Accept"] = "text/xml"
-
-        response = requests.get(url, headers=headers, timeout=30)
+        response = _rfam_get(url, timeout=30, **_format_request(format_type))
 
         if response.status_code == 200:
             if format_type == "json":
@@ -175,7 +253,7 @@ class RfamTool(BaseTool):
             return error_payload("family_id is required")
 
         url = f"{RFAM_BASE_URL}/family/{family_id}/acc"
-        response = requests.get(url, timeout=30)
+        response = _rfam_get(url, timeout=30)
 
         if response.status_code == 200:
             result = {
@@ -196,7 +274,7 @@ class RfamTool(BaseTool):
             return error_payload("accession is required (e.g., RF00360)")
 
         url = f"{RFAM_BASE_URL}/family/{accession}/id"
-        response = requests.get(url, timeout=30)
+        response = _rfam_get(url, timeout=30)
 
         if response.status_code == 200:
             result = {
@@ -218,7 +296,7 @@ class RfamTool(BaseTool):
             return error_payload("family_id is required")
 
         url = f"{RFAM_BASE_URL}/family/{family_id}/cm"
-        response = requests.get(url, timeout=30)
+        response = _rfam_get(url, timeout=30)
 
         if response.status_code == 200:
             result = {
@@ -251,17 +329,21 @@ class RfamTool(BaseTool):
         if gzip:
             url += "?gzip=1"
 
-        response = requests.get(url, timeout=30)
+        response = _rfam_get(url, timeout=30)
 
         if response.status_code == 200:
             result = {
-                "alignment": response.text
-                if not gzip
-                else response.content.decode("utf-8", errors="ignore"),
+                "alignment": response.text,
                 "format": format_type,
                 "family_id": family_id,
-                "compressed": gzip,
+                "compressed": False,
             }
+            if gzip:
+                # Compressed bytes cannot be carried in a JSON answer.
+                result["alignment"] = gzip_module.decompress(response.content).decode(
+                    "utf-8"
+                )
+                result["note"] = "Downloaded compressed; returned as plain text."
             return {"status": "success", "data": result}
         else:
             return error_payload(
@@ -276,7 +358,7 @@ class RfamTool(BaseTool):
             return error_payload("family_id is required")
 
         url = f"{RFAM_BASE_URL}/family/{family_id}/tree/"
-        response = requests.get(url, timeout=30)
+        response = _rfam_get(url, timeout=30)
 
         if response.status_code == 200:
             result = {
@@ -297,38 +379,84 @@ class RfamTool(BaseTool):
 
         if not family_id:
             return {"status": "error", "error": "family_id is required"}
+        if arguments.get("page") or arguments.get("page_size"):
+            return self._get_regions_page(arguments)
 
-        url = f"{RFAM_BASE_URL}/family/{family_id}/regions"
-
-        headers = {}
-        if format_type == "json":
-            headers["Accept"] = "application/json"
-        elif format_type == "xml":
-            headers["Accept"] = "text/xml"
-
-        response = requests.get(url, headers=headers, timeout=30)
-
+        response = _rfam_get(
+            f"{RFAM_BASE_URL}/family/{family_id}/regions",
+            timeout=60,
+            # There is no JSON form of this file; the text is parsed instead.
+            **_format_request("xml" if format_type == "xml" else "text"),
+        )
         if response.status_code == 200:
+            result = {"format": format_type, "family_id": family_id}
             if format_type == "json":
-                result = response.json()
-                result["family_id"] = family_id
-                return {"status": "success", "data": result}
+                result["regions"] = _parse_regions(response.text)
+                result["total_regions"] = len(result["regions"])
             else:
-                result = {
-                    "regions": response.text,
-                    "format": format_type,
-                    "family_id": family_id,
+                result["regions"] = response.text
+            return {"status": "success", "data": result}
+        if response.status_code in (403, 413):
+            # tRNA, 5S rRNA and other large families are served in pages only.
+            return self._get_regions_page(arguments)
+        return error_payload(
+            f"Failed to get regions for {family_id} (HTTP {response.status_code})",
+            detail=response.text[:500],
+        )
+
+    def _get_regions_page(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
+        """One page of a family's regions, from the paginated endpoint."""
+        family_id = arguments["family_id"]
+        page = arguments.get("page") or 1
+        page_size = min(arguments.get("page_size") or 100, MAX_PAGE_SIZE)
+        response = _rfam_get(
+            f"{RFAM_BASE_URL}/family/{family_id}/sequences",
+            params={"page": page, "page_size": page_size},
+            timeout=60,
+        )
+        if response.status_code != 200:
+            return error_payload(
+                f"Failed to get regions for {family_id} (HTTP {response.status_code})",
+                detail=response.text[:500],
+            )
+        payload = response.json()
+        rows = [
+            _typed_region(
+                {
+                    "accession": row.get("rfamseq_acc"),
+                    "bit_score": row.get("bit_score"),
+                    "start": row.get("seq_start"),
+                    "end": row.get("seq_end"),
+                    "description": row.get("description"),
+                    "species": row.get("species"),
+                    "ncbi_taxid": row.get("ncbi_id") or None,
+                    "alignment_type": row.get("alignment_type"),
                 }
-                return {"status": "success", "data": result}
-        elif response.status_code == 403:
-            return error_payload(
-                "Too many regions to list for this family",
-                message="This family has a very large number of regions. Use API with pagination or download full data.",
             )
-        else:
-            return error_payload(
-                f"Failed to get regions for {family_id}", detail=response.text[:500]
-            )
+            for row in payload.get("sequences") or []
+        ]
+        total = payload.get("total")
+        has_more = isinstance(total, int) and page * page_size < total
+        return {
+            "status": "success",
+            "data": {
+                "regions": rows,
+                "format": "json",
+                "family_id": family_id,
+                "total_regions": total,
+                "page": page,
+                "page_size": page_size,
+                "has_more": has_more,
+                "next_page": page + 1 if has_more else None,
+                "note": (
+                    f"Page {page} of the {total} regions of this family, as records. "
+                    "This total includes the seed alignment's rows (see "
+                    "alignment_type), which the unpaged list leaves out. Continue "
+                    f"with page; Rfam serves at most {MAX_PAGE_SIZE} per page, and "
+                    f"all regions of all families at {FULL_REGIONS_URL}."
+                ),
+            },
+        }
 
     def _get_structure_mapping(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Get mapping between RNA family and PDB structures."""
@@ -340,36 +468,40 @@ class RfamTool(BaseTool):
 
         url = f"{RFAM_BASE_URL}/family/{family_id}/structures"
 
-        headers = {}
-        params = {}
-        if format_type == "json":
-            headers["Accept"] = "application/json"
-            # This one endpoint ignores the Accept header and answers HTTP 500
-            # without the query parameter. Measured against RF00002: every
-            # other family route -- /family/{id}, /acc, /id, /regions, /tree/ --
-            # returns 200 with the header alone, and only /structures needs
-            # ?content-type=application/json, with which it returns the mapping.
-            params["content-type"] = "application/json"
-        elif format_type == "xml":
-            headers["Accept"] = "text/xml"
-            params["content-type"] = "text/xml"
-
-        response = requests.get(url, headers=headers, params=params, timeout=30)
+        # Without the format parameter this address answers HTTP 500. It has no
+        # text form, so that is written from the JSON rows.
+        response = _rfam_get(
+            url,
+            timeout=30,
+            **_format_request("xml" if format_type == "xml" else "json"),
+        )
 
         if response.status_code == 200:
             if format_type == "json":
+                payload = response.json()
                 return {
                     "status": "success",
-                    "data": response.json(),
+                    "data": payload,
                     "family_id": family_id,
                 }
+            if format_type == "xml":
+                text = response.text
             else:
-                return {
-                    "status": "success",
-                    "structures": response.text,
-                    "format": format_type,
-                    "family_id": family_id,
-                }
+                rows = response.json().get("mapping") or []
+                columns = list(rows[0]) if rows else []
+                text = "\n".join(
+                    "\t".join("" if v is None else str(v) for v in line)
+                    for line in [
+                        columns,
+                        *([row.get(c) for c in columns] for row in rows),
+                    ]
+                )
+            return {
+                "status": "success",
+                "structures": text,
+                "format": format_type,
+                "family_id": family_id,
+            }
         else:
             return {
                 "status": "error",

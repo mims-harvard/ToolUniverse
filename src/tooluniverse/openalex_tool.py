@@ -6,11 +6,15 @@ from .http_utils import redact_url_secrets, request_with_retry
 from .logging_config import get_logger
 from .tool_registry import register_tool
 
-# Connect and read budget for every OpenAlex request. Three of them were sent
-# with no timeout at all, so a stalled connection held the tool for ever.
-_OPENALEX_TIMEOUT = (5, 30)
-
 logger = get_logger("OpenAlexTool")
+
+# One pooled session for the literature-search helpers below. They used bare
+# `requests.get` with no timeout and no retry, so a stalled OpenAlex request
+# could hang a tool call indefinitely and a 429 -- the shared anonymous daily
+# budget, which this machine hit on 2026-12-24 -- was reported as a failure
+# without the one retry that usually clears it.
+_SESSION = requests.Session()
+_TIMEOUT = 30
 
 
 def _with_api_key(params):
@@ -192,8 +196,12 @@ class OpenAlexTool(BaseTool):
             params["filter"] = ",".join(filters)
 
         try:
-            response = requests.get(
-                self.base_url, params=_with_api_key(params), timeout=_OPENALEX_TIMEOUT
+            response = request_with_retry(
+                _SESSION,
+                "GET",
+                self.base_url,
+                params=_with_api_key(params),
+                timeout=_TIMEOUT,
             )
             response.raise_for_status()
             data = response.json()
@@ -346,8 +354,12 @@ class OpenAlexTool(BaseTool):
             url = f"https://api.openalex.org/works/https://doi.org/{doi}"
             params = {"mailto": "support@openalex.org"}
 
-            response = requests.get(
-                url, params=_with_api_key(params), timeout=_OPENALEX_TIMEOUT
+            response = request_with_retry(
+                _SESSION,
+                "GET",
+                url,
+                params=_with_api_key(params),
+                timeout=_TIMEOUT,
             )
             response.raise_for_status()
             work = response.json()
@@ -381,8 +393,12 @@ class OpenAlexTool(BaseTool):
                 "mailto": "support@openalex.org",
             }
 
-            response = requests.get(
-                self.base_url, params=_with_api_key(params), timeout=_OPENALEX_TIMEOUT
+            response = request_with_retry(
+                _SESSION,
+                "GET",
+                self.base_url,
+                params=_with_api_key(params),
+                timeout=_TIMEOUT,
             )
             response.raise_for_status()
             data = response.json()
