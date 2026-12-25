@@ -30,11 +30,11 @@ def ebi_search_domain(
     query : str
         Search query string. Supports field-specific queries like 'name:BRCA1' or 'de...
     size : int
-        Number of results to return per page (default: 10, max: 100)
+        Entries per page (default 10, max 1000).
     start : int
-        Starting position for pagination (default: 0)
+        Zero-based offset of the first entry (max 100000). hitCount is the number of ...
     fields : str
-        Comma-separated list of fields to return (e.g., 'id,name,description'). If no...
+        Comma-separated field names to return, from ebi_get_domain_fields (a name the...
     format : str
         Response format. Only 'json' is produced by this endpoint.
     stream_callback : Callable, optional

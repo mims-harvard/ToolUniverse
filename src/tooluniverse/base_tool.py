@@ -10,6 +10,7 @@ from .exceptions import (
     ToolServerError,
 )
 import json
+import marshal
 from pathlib import Path
 from typing import no_type_check, Optional, Dict, List, Any
 import hashlib
@@ -138,6 +139,47 @@ def null_result_error(tool_name: Any) -> Dict[str, Any]:
             "persists report the tool name and arguments."
         ),
     }
+
+
+# Parameter schemas already found to be valid JSON Schema, by content.
+_CHECKED_SCHEMAS: set = set()
+_CHECKED_SCHEMAS_LIMIT = 4096
+
+
+def _validate_arguments(arguments: Dict[str, Any], schema: Any) -> None:
+    """``jsonschema.validate``, checking each schema itself only once.
+
+    That function first validates the schema against its metaschema, on every
+    call. That was most of the time spent on a small local call, and its answer
+    cannot change while the schema does not. Remembered by content, so a schema
+    edited in place is checked again.
+
+    A program that puts its own ``jsonschema.validate`` in place, for example to
+    bound the work on a hostile argument, still gets every call.
+    """
+    import jsonschema
+    from jsonschema.exceptions import best_match
+    from jsonschema.validators import validate, validator_for
+
+    if jsonschema.validate is not validate:
+        jsonschema.validate(arguments, schema)
+        return
+
+    validator_class = validator_for(schema)
+    try:
+        # Format 2, because later ones also encode which objects are shared.
+        key = hashlib.sha256(marshal.dumps(schema, 2)).digest()
+    except ValueError:  # Not plain JSON values: check it every time.
+        key = None
+    if key is None or key not in _CHECKED_SCHEMAS:
+        validator_class.check_schema(schema)
+        if key is not None:
+            if len(_CHECKED_SCHEMAS) >= _CHECKED_SCHEMAS_LIMIT:
+                _CHECKED_SCHEMAS.clear()
+            _CHECKED_SCHEMAS.add(key)
+    error = best_match(validator_class(schema).iter_errors(arguments))
+    if error is not None:
+        raise error
 
 
 class BaseTool:
@@ -563,7 +605,7 @@ class BaseTool:
                     k: v for k, v in filtered_arguments.items() if k != "operation"
                 }
 
-            jsonschema.validate(filtered_arguments, schema)
+            _validate_arguments(filtered_arguments, schema)
 
             # Feature-14A-01 / Feature-14B-01: jsonschema only rejects an
             # unknown key when it causes a *required* property to end up
