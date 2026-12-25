@@ -204,8 +204,7 @@ class PlantReactomeTool(BaseTool):
         )
         response.raise_for_status()
         pathways = response.json()
-        # Long words without their ending: "photosynthesis" is "photosynthetic" in
-        # most names.
+        # Long words match without their ending: biosynthesis, biosynthetic.
         words = [
             w[:-3] if len(w) > 8 else w
             for w in re.split(r"[^a-z0-9]+", query.lower())
