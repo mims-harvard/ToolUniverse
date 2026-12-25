@@ -465,8 +465,8 @@
         },
         "max_terms_per_library": {
           "type": "integer",
-          "description": "Optional cap on the number of term names returned per library (0 = no cap, return all). Default: 0.",
-          "default": 0
+          "description": "Gene-set names listed per library (default 20). 0 returns all, which is over 1 MB for well-studied genes; truncated_libraries gives the full count of every library that was cut.",
+          "default": 20
         },
         "species": {
           "type": [
@@ -509,6 +509,18 @@
             "libraries": {
               "type": "object",
               "description": "Map of library_name -> list of term/gene-set names in that library containing the gene"
+            },
+            "truncated": {
+              "type": "boolean",
+              "description": "True when max_terms_per_library cut the list of at least one library"
+            },
+            "truncated_libraries": {
+              "type": "object",
+              "description": "Map of library_name -> full number of gene sets, for each library whose list was cut"
+            },
+            "note": {
+              "type": "string",
+              "description": "How to get the gene sets that were cut"
             },
             "descriptions": {
               "type": "array",
