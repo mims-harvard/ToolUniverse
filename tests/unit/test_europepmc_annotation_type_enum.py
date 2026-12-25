@@ -7,10 +7,9 @@ import pytest
 
 pytestmark = pytest.mark.unit
 
-CONFIG = (
-    Path(__file__).resolve().parents[2]
-    / "src/tooluniverse/data/europepmc_annotations_tools.json"
-)
+DATA = Path(__file__).resolve().parents[2] / "src/tooluniverse/data"
+CONFIG = DATA / "europepmc_annotations_tools.json"
+EPMC_CONFIG = DATA / "epmc_annotations_tools.json"
 
 # Verified against annotationsByArticleIds across four articles. The value
 # 'Genes & Proteins' was documented for a long time and always returned zero
@@ -27,11 +26,17 @@ VERIFIED_TYPES = {
     "Resources",
     "Sequence",
     "Cell Line",
+    # Each returned rows for PMID 33332779 or 25780448 on 2026-12-25.
+    "Organ Tissue",
+    "Clinical Drug",
+    "Disease Drug Relationship",
+    "Gene Drug Relationship",
+    "COVoc",
 }
 
 
 def _annotation_type_enums():
-    tools = json.loads(CONFIG.read_text())
+    tools = json.loads(CONFIG.read_text()) + json.loads(EPMC_CONFIG.read_text())
     for tool in tools:
         props = (tool.get("parameter", {}) or {}).get("properties", {}) or {}
         if "annotation_type" in props:
