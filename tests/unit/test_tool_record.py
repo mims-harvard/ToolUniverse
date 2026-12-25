@@ -55,16 +55,16 @@ def record():
 
 
 def packed_keys(config):
-    return [k for k, v in dict.items(config) if type(v) is _Packed]
+    return [k for k, v in dict.items(config) if isinstance(v, _Packed)]
 
 
 def is_packed(config, key="return_schema"):
-    return type(dict.get(config, key)) is _Packed
+    return isinstance(dict.get(config, key), _Packed)
 
 
 def holds_packed(value):
     """A packed value prints and compares as what it holds, so look at the types."""
-    if type(value) is _Packed:
+    if isinstance(value, _Packed):
         return True
     if isinstance(value, dict):
         return any(map(holds_packed, dict.values(value)))
