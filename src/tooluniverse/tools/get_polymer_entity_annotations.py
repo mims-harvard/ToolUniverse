@@ -1,7 +1,7 @@
 """
 get_polymer_entity_annotations
 
-Retrieve functional annotations (Pfam domains, GO terms) and associated UniProt accession IDs for...
+Retrieve functional annotations (Pfam and InterPro domains, GO terms and others), each with its I...
 """
 
 from typing import Any, Optional, Callable
@@ -16,7 +16,7 @@ def get_polymer_entity_annotations(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Retrieve functional annotations (Pfam domains, GO terms) and associated UniProt accession IDs for...
+    Retrieve functional annotations (Pfam and InterPro domains, GO terms and others), each with its I...
 
     Parameters
     ----------

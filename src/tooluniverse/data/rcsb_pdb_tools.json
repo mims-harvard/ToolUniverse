@@ -51,29 +51,47 @@
                     "type": "string"
                   },
                   "struct": {
-                    "type": "object",
+                    "type": [
+                      "object",
+                      "null"
+                    ],
                     "properties": {
                       "title": {
-                        "type": "string"
+                        "type": [
+                          "string",
+                          "null"
+                        ]
                       }
                     }
                   },
                   "exptl": {
-                    "type": "array",
+                    "type": [
+                      "array",
+                      "null"
+                    ],
                     "items": {
                       "type": "object",
                       "properties": {
                         "method": {
-                          "type": "string"
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         }
                       }
                     }
                   },
                   "rcsb_entry_info": {
-                    "type": "object",
+                    "type": [
+                      "object",
+                      "null"
+                    ],
                     "properties": {
                       "resolution_combined": {
-                        "type": "array",
+                        "type": [
+                          "array",
+                          "null"
+                        ],
                         "items": {
                           "type": "number"
                         }
@@ -81,10 +99,16 @@
                     }
                   },
                   "rcsb_accession_info": {
-                    "type": "object",
+                    "type": [
+                      "object",
+                      "null"
+                    ],
                     "properties": {
                       "initial_release_date": {
-                        "type": "string"
+                        "type": [
+                          "string",
+                          "null"
+                        ]
                       }
                     }
                   }
@@ -150,10 +174,16 @@
                     "type": "string"
                   },
                   "rcsb_entry_container_identifiers": {
-                    "type": "object",
+                    "type": [
+                      "object",
+                      "null"
+                    ],
                     "properties": {
                       "polymer_entity_ids": {
-                        "type": "array",
+                        "type": [
+                          "array",
+                          "null"
+                        ],
                         "items": {
                           "type": "string"
                         }
@@ -223,18 +253,30 @@
                     "type": "string"
                   },
                   "rcsb_polymer_entity": {
-                    "type": "object",
+                    "type": [
+                      "object",
+                      "null"
+                    ],
                     "properties": {
                       "pdbx_description": {
-                        "type": "string"
+                        "type": [
+                          "string",
+                          "null"
+                        ]
                       }
                     }
                   },
                   "entity_poly": {
-                    "type": "object",
+                    "type": [
+                      "object",
+                      "null"
+                    ],
                     "properties": {
                       "rcsb_entity_polymer_type": {
-                        "type": "string"
+                        "type": [
+                          "string",
+                          "null"
+                        ]
                       }
                     }
                   }
@@ -253,7 +295,7 @@
   },
   {
     "name": "get_source_organism_by_pdb_id",
-    "description": "Retrieve the scientific name of the source organism for a given PDB structure.",
+    "description": "Retrieve the scientific name of the source organism for a given PDB structure. Each row names its polymer entity (rcsb_id such as '4HHB_1'), the molecule and the author chain IDs it covers.",
     "label": [
       "Organism",
       "Source",
@@ -282,7 +324,10 @@
         ]
       },
       "return_fields": [
-        "polymer_entities.rcsb_entity_source_organism.ncbi_scientific_name"
+        "polymer_entities.rcsb_entity_source_organism.ncbi_scientific_name",
+        "polymer_entities.rcsb_id",
+        "polymer_entities.rcsb_polymer_entity.pdbx_description",
+        "polymer_entities.rcsb_polymer_entity_container_identifiers.auth_asym_ids"
       ]
     },
     "return_schema": {
@@ -300,16 +345,61 @@
                     "type": "string"
                   },
                   "polymer_entities": {
-                    "type": "array",
+                    "type": [
+                      "array",
+                      "null"
+                    ],
                     "items": {
                       "type": "object",
                       "properties": {
                         "rcsb_entity_source_organism": {
-                          "type": "array",
+                          "type": [
+                            "array",
+                            "null"
+                          ],
                           "items": {
                             "type": "object",
                             "properties": {
                               "ncbi_scientific_name": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            }
+                          }
+                        },
+                        "rcsb_id": {
+                          "type": [
+                            "string"
+                          ]
+                        },
+                        "rcsb_polymer_entity": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "pdbx_description": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          }
+                        },
+                        "rcsb_polymer_entity_container_identifiers": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "auth_asym_ids": {
+                              "type": [
+                                "array",
+                                "null"
+                              ],
+                              "items": {
                                 "type": "string"
                               }
                             }
@@ -395,43 +485,71 @@
                     "type": "string"
                   },
                   "rcsb_primary_citation": {
-                    "type": "object",
+                    "type": [
+                      "object",
+                      "null"
+                    ],
                     "properties": {
                       "rcsb_authors": {
-                        "type": "array",
+                        "type": [
+                          "array",
+                          "null"
+                        ],
                         "items": {
                           "type": "string"
                         }
                       },
                       "title": {
-                        "type": "string"
+                        "type": [
+                          "string",
+                          "null"
+                        ]
                       },
                       "rcsb_journal_abbrev": {
-                        "type": "string"
+                        "type": [
+                          "string",
+                          "null"
+                        ]
                       },
                       "year": {
                         "type": [
                           "integer",
-                          "number"
+                          "number",
+                          "null"
                         ]
                       },
                       "pdbx_database_id_DOI": {
-                        "type": "string"
+                        "type": [
+                          "string",
+                          "null"
+                        ]
                       },
                       "rcsb_ORCID_identifiers": {
-                        "type": ["array", "null"],
+                        "type": [
+                          "array",
+                          "null"
+                        ],
                         "description": "ORCID identifiers of the citation's authors, in author order. Measured on 6VXX. Null for entries whose depositors supplied none."
                       }
                     }
                   },
                   "pubmed": {
-                    "type": "object",
+                    "type": [
+                      "object",
+                      "null"
+                    ],
                     "properties": {
                       "rcsb_pubmed_abstract_text": {
-                        "type": "string"
+                        "type": [
+                          "string",
+                          "null"
+                        ]
                       },
                       "rcsb_pubmed_mesh_descriptors_lineage": {
-                        "type": ["array", "null"],
+                        "type": [
+                          "array",
+                          "null"
+                        ],
                         "description": "MeSH descriptor lineage for the primary citation's PubMed record. Measured on 6VXX. Null when the citation is not MeSH-indexed."
                       }
                     }
@@ -446,7 +564,7 @@
   },
   {
     "name": "get_sequence_lengths_by_pdb_id",
-    "description": "Retrieve the sequence lengths of polymer entities for a given PDB structure.",
+    "description": "Retrieve the sequence lengths of polymer entities for a given PDB structure. Each row names its polymer entity (rcsb_id such as '4HHB_1'), the molecule and the author chain IDs it covers.",
     "label": [
       "Sequence",
       "Length",
@@ -475,7 +593,10 @@
         ]
       },
       "return_fields": [
-        "entity_poly.rcsb_sample_sequence_length"
+        "polymer_entities.entity_poly.rcsb_sample_sequence_length",
+        "polymer_entities.rcsb_id",
+        "polymer_entities.rcsb_polymer_entity.pdbx_description",
+        "polymer_entities.rcsb_polymer_entity_container_identifiers.auth_asym_ids"
       ]
     },
     "test_examples": [
@@ -498,18 +619,61 @@
                     "type": "string"
                   },
                   "polymer_entities": {
-                    "type": "array",
+                    "type": [
+                      "array",
+                      "null"
+                    ],
                     "items": {
                       "type": "object",
                       "properties": {
                         "entity_poly": {
-                          "type": "object",
+                          "type": [
+                            "object",
+                            "null"
+                          ],
                           "properties": {
                             "rcsb_sample_sequence_length": {
                               "type": [
                                 "integer",
-                                "number"
+                                "number",
+                                "null"
                               ]
+                            }
+                          }
+                        },
+                        "rcsb_id": {
+                          "type": [
+                            "string"
+                          ]
+                        },
+                        "rcsb_polymer_entity": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "pdbx_description": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          }
+                        },
+                        "rcsb_polymer_entity_container_identifiers": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "auth_asym_ids": {
+                              "type": [
+                                "array",
+                                "null"
+                              ],
+                              "items": {
+                                "type": "string"
+                              }
                             }
                           }
                         }
@@ -526,7 +690,7 @@
   },
   {
     "name": "get_sequence_by_pdb_id",
-    "description": "Retrieve amino acid or nucleotide sequence of polymer entities for a given PDB structure.",
+    "description": "Retrieve amino acid or nucleotide sequence of polymer entities for a given PDB structure. Each row names its polymer entity (rcsb_id such as '4HHB_1'), the molecule and the author chain IDs it covers.",
     "label": [
       "Sequence",
       "Polymer",
@@ -555,7 +719,10 @@
         ]
       },
       "return_fields": [
-        "polymer_entities.entity_poly.pdbx_seq_one_letter_code_can"
+        "polymer_entities.entity_poly.pdbx_seq_one_letter_code_can",
+        "polymer_entities.rcsb_id",
+        "polymer_entities.rcsb_polymer_entity.pdbx_description",
+        "polymer_entities.rcsb_polymer_entity_container_identifiers.auth_asym_ids"
       ]
     },
     "return_schema": {
@@ -573,15 +740,60 @@
                     "type": "string"
                   },
                   "polymer_entities": {
-                    "type": "array",
+                    "type": [
+                      "array",
+                      "null"
+                    ],
                     "items": {
                       "type": "object",
                       "properties": {
                         "entity_poly": {
-                          "type": "object",
+                          "type": [
+                            "object",
+                            "null"
+                          ],
                           "properties": {
                             "pdbx_seq_one_letter_code_can": {
-                              "type": "string"
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          }
+                        },
+                        "rcsb_id": {
+                          "type": [
+                            "string"
+                          ]
+                        },
+                        "rcsb_polymer_entity": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "pdbx_description": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          }
+                        },
+                        "rcsb_polymer_entity_container_identifiers": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "auth_asym_ids": {
+                              "type": [
+                                "array",
+                                "null"
+                              ],
+                              "items": {
+                                "type": "string"
+                              }
                             }
                           }
                         }
@@ -603,7 +815,7 @@
   },
   {
     "name": "get_mutation_annotations_by_pdb_id",
-    "description": "Retrieve mutation annotations for a given PDB structure. Returns mutation count, the pdbx_mutation flag (YES/NO), the details field (contains mutation identity like \"T790M\"), fragment description, and protein description. Note: if all returned fields are null, the structure has no annotated mutations in RCSB.",
+    "description": "Retrieve mutation annotations for a given PDB structure. Returns mutation count, the pdbx_mutation flag (YES/NO), the details field (contains mutation identity like \"T790M\"), fragment description, and protein description. Note: if all returned fields are null, the structure has no annotated mutations in RCSB. Each row names its polymer entity (rcsb_id such as '4HHB_1'), the molecule and the author chain IDs it covers.",
     "label": [
       "Mutation",
       "Annotation",
@@ -634,7 +846,9 @@
         "polymer_entities.rcsb_polymer_entity.pdbx_mutation",
         "polymer_entities.rcsb_polymer_entity.details",
         "polymer_entities.rcsb_polymer_entity.pdbx_fragment",
-        "polymer_entities.rcsb_polymer_entity.pdbx_description"
+        "polymer_entities.rcsb_polymer_entity.pdbx_description",
+        "polymer_entities.rcsb_id",
+        "polymer_entities.rcsb_polymer_entity_container_identifiers.auth_asym_ids"
       ]
     },
     "test_examples": [
@@ -657,35 +871,79 @@
                     "type": "string"
                   },
                   "polymer_entities": {
-                    "type": "array",
+                    "type": [
+                      "array",
+                      "null"
+                    ],
                     "items": {
                       "type": "object",
                       "properties": {
                         "entity_poly": {
-                          "type": "object",
+                          "type": [
+                            "object",
+                            "null"
+                          ],
                           "properties": {
                             "rcsb_mutation_count": {
                               "type": [
                                 "integer",
-                                "number"
+                                "number",
+                                "null"
                               ]
                             }
                           }
                         },
                         "rcsb_polymer_entity": {
-                          "type": "object",
+                          "type": [
+                            "object",
+                            "null"
+                          ],
                           "properties": {
                             "pdbx_mutation": {
-                              "type": "string"
+                              "type": [
+                                "string",
+                                "null"
+                              ]
                             },
                             "details": {
-                              "type": "string"
+                              "type": [
+                                "string",
+                                "null"
+                              ]
                             },
                             "pdbx_fragment": {
-                              "type": "string"
+                              "type": [
+                                "string",
+                                "null"
+                              ]
                             },
                             "pdbx_description": {
-                              "type": "string"
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          }
+                        },
+                        "rcsb_id": {
+                          "type": [
+                            "string"
+                          ]
+                        },
+                        "rcsb_polymer_entity_container_identifiers": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "auth_asym_ids": {
+                              "type": [
+                                "array",
+                                "null"
+                              ],
+                              "items": {
+                                "type": "string"
+                              }
                             }
                           }
                         }
@@ -782,62 +1040,108 @@
                     "type": "string"
                   },
                   "em_3d_fitting_list": {
-                    "type": ["array", "null"],
+                    "type": [
+                      "array",
+                      "null"
+                    ],
                     "description": "Model-fitting records for a cryo-EM entry. Measured on 3J3Q. Null for entries that report no fitting."
                   },
                   "em_3d_reconstruction": {
-                    "type": "array",
+                    "type": [
+                      "array",
+                      "null"
+                    ],
                     "items": {
                       "type": "object",
                       "properties": {
                         "id": {
-                          "type": "string"
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         },
                         "algorithm": {
-                          "type": ["string", "null"],
+                          "type": [
+                            "string",
+                            "null"
+                          ],
                           "description": "Reconstruction algorithm, e.g. 'FOURIER SPACE'. Measured on 7A4M. Null when the entry does not report one."
                         },
                         "method": {
-                          "type": ["string", "null"],
+                          "type": [
+                            "string",
+                            "null"
+                          ],
                           "description": "Reconstruction method, e.g. 'SIRT'. Measured on 3J3Q. Null when the entry does not report one."
                         },
                         "details": {
-                          "type": ["string", "null"],
+                          "type": [
+                            "string",
+                            "null"
+                          ],
                           "description": "Free-text reconstruction details. Measured on 5A1A. Null when the entry does not report any."
                         },
                         "nominal_pixel_size": {
-                          "type": ["number", "null"],
+                          "type": [
+                            "number",
+                            "null"
+                          ],
                           "description": "Nominal pixel size in Angstroms, e.g. 0.637. Measured on 5A1A. Null when the entry does not report it."
                         },
                         "actual_pixel_size": {
-                          "type": ["number", "null"],
+                          "type": [
+                            "number",
+                            "null"
+                          ],
                           "description": "Actual pixel size in Angstroms, e.g. 0.637. Measured on 5A1A. Null when the entry does not report it."
                         },
                         "resolution": {
-                          "type": ["number", "null"],
+                          "type": [
+                            "number",
+                            "null"
+                          ],
                           "description": "Reported resolution in Angstroms. Measured null on 3J3Q, which reports a reconstruction without one."
                         },
                         "resolution_method": {
-                          "type": ["string", "null"],
+                          "type": [
+                            "string",
+                            "null"
+                          ],
                           "description": "How the reported resolution was determined. Measured null on 3J3Q, where the entry gives a resolution without naming a method."
                         },
                         "symmetry_type": {
-                          "type": "string"
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         },
                         "num_particles": {
-                          "type": ["integer", "number", "null"],
+                          "type": [
+                            "integer",
+                            "number",
+                            "null"
+                          ],
                           "description": "Number of particles in the reconstruction. Measured null for entries that do not report it."
                         },
                         "num_class_averages": {
-                          "type": ["integer", "null"],
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
                           "description": "Class averages used. Reported by 3,934 of the 37,607 electron-microscopy entries in the PDB, e.g. 10GD."
                         },
                         "refinement_type": {
-                          "type": ["string", "null"],
+                          "type": [
+                            "string",
+                            "null"
+                          ],
                           "description": "Refinement type, e.g. 'HALF-MAPS REFINED INDEPENDENTLY'. Reported by 45 of the 37,607 electron-microscopy entries, e.g. 3J79."
                         },
                         "magnification_calibration": {
-                          "type": ["string", "null"],
+                          "type": [
+                            "string",
+                            "null"
+                          ],
                           "description": "How the magnification was calibrated, e.g. 'TMV images'. Reported by 197 of the 37,607 electron-microscopy entries, e.g. 1PDL."
                         }
                       }
@@ -912,56 +1216,79 @@
                     "type": "string"
                   },
                   "rcsb_assembly_info": {
-                    "type": "object",
+                    "type": [
+                      "object",
+                      "null"
+                    ],
                     "properties": {
                       "polymer_entity_instance_count_protein": {
                         "type": [
                           "integer",
-                          "number"
+                          "number",
+                          "null"
                         ]
                       },
                       "polymer_entity_instance_count_DNA": {
                         "type": [
                           "integer",
-                          "number"
+                          "number",
+                          "null"
                         ]
                       },
                       "polymer_entity_instance_count_RNA": {
                         "type": [
                           "integer",
-                          "number"
+                          "number",
+                          "null"
                         ]
                       },
                       "num_homomeric_interface_entities": {
                         "type": [
                           "integer",
-                          "number"
+                          "number",
+                          "null"
                         ]
                       },
                       "num_heteromeric_interface_entities": {
                         "type": [
                           "integer",
-                          "number"
+                          "number",
+                          "null"
                         ]
                       },
                       "total_assembly_buried_surface_area": {
-                        "type": "number"
+                        "type": [
+                          "number",
+                          "null"
+                        ]
                       }
                     }
                   },
                   "rcsb_struct_symmetry": {
-                    "type": "array",
+                    "type": [
+                      "array",
+                      "null"
+                    ],
                     "items": {
                       "type": "object",
                       "properties": {
                         "symbol": {
-                          "type": "string"
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         },
                         "type": {
-                          "type": "string"
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         },
                         "oligomeric_state": {
-                          "type": "string"
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         }
                       }
                     }
@@ -1004,9 +1331,12 @@
         ]
       },
       "return_fields": [
-        "rcsb_assembly_info.assembly_id",
-        "pdbx_struct_assembly.method_details",
-        "pdbx_struct_assembly.details"
+        "assemblies.rcsb_assembly_info.assembly_id",
+        "assemblies.pdbx_struct_assembly.method_details",
+        "assemblies.pdbx_struct_assembly.details",
+        "assemblies.rcsb_id",
+        "assemblies.pdbx_struct_assembly.oligomeric_details",
+        "assemblies.pdbx_struct_assembly.oligomeric_count"
       ]
     },
     "test_examples": [
@@ -1032,29 +1362,64 @@
                     "type": "string"
                   },
                   "assemblies": {
-                    "type": "array",
+                    "type": [
+                      "array",
+                      "null"
+                    ],
                     "items": {
                       "type": "object",
                       "properties": {
                         "rcsb_assembly_info": {
-                          "type": "object",
+                          "type": [
+                            "object",
+                            "null"
+                          ],
                           "properties": {
                             "assembly_id": {
-                              "type": "string"
+                              "type": [
+                                "string",
+                                "null"
+                              ]
                             }
                           }
                         },
                         "pdbx_struct_assembly": {
-                          "type": "object",
+                          "type": [
+                            "object",
+                            "null"
+                          ],
                           "properties": {
                             "method_details": {
-                              "type": ["string", "null"],
+                              "type": [
+                                "string",
+                                "null"
+                              ],
                               "description": "How the assembly was determined, e.g. 'PISA'. Measured on 5A1A. Null when the entry does not report it."
                             },
                             "details": {
-                              "type": "string"
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "oligomeric_details": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "oligomeric_count": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
                             }
                           }
+                        },
+                        "rcsb_id": {
+                          "type": [
+                            "string"
+                          ]
                         }
                       }
                     }
@@ -1069,7 +1434,7 @@
   },
   {
     "name": "get_taxonomy_by_pdb_id",
-    "description": "Get the scientific name and taxonomy of the organism(s) associated with a PDB entry.",
+    "description": "Get the scientific name and taxonomy of the organism(s) associated with a PDB entry. Each row names its polymer entity (rcsb_id such as '4HHB_1'), the molecule and the author chain IDs it covers.",
     "label": [
       "Taxonomy",
       "Organism",
@@ -1101,7 +1466,10 @@
         "polymer_entities.rcsb_entity_source_organism.ncbi_scientific_name",
         "polymer_entities.rcsb_entity_source_organism.ncbi_taxonomy_id",
         "polymer_entities.rcsb_entity_source_organism.ncbi_parent_scientific_name",
-        "polymer_entities.rcsb_entity_host_organism.ncbi_scientific_name"
+        "polymer_entities.rcsb_entity_host_organism.ncbi_scientific_name",
+        "polymer_entities.rcsb_id",
+        "polymer_entities.rcsb_polymer_entity.pdbx_description",
+        "polymer_entities.rcsb_polymer_entity_container_identifiers.auth_asym_ids"
       ]
     },
     "test_examples": [
@@ -1124,12 +1492,18 @@
                     "type": "string"
                   },
                   "polymer_entities": {
-                    "type": "array",
+                    "type": [
+                      "array",
+                      "null"
+                    ],
                     "items": {
                       "type": "object",
                       "properties": {
                         "rcsb_entity_host_organism": {
-                          "type": "array",
+                          "type": [
+                            "array",
+                            "null"
+                          ],
                           "items": {
                             "type": "object",
                             "properties": {
@@ -1143,12 +1517,18 @@
                           }
                         },
                         "rcsb_entity_source_organism": {
-                          "type": "array",
+                          "type": [
+                            "array",
+                            "null"
+                          ],
                           "items": {
                             "type": "object",
                             "properties": {
                               "ncbi_scientific_name": {
-                                "type": "string"
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
                               },
                               "ncbi_taxonomy_id": {
                                 "type": [
@@ -1157,6 +1537,45 @@
                                 ]
                               },
                               "ncbi_parent_scientific_name": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            }
+                          }
+                        },
+                        "rcsb_id": {
+                          "type": [
+                            "string"
+                          ]
+                        },
+                        "rcsb_polymer_entity": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "pdbx_description": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          }
+                        },
+                        "rcsb_polymer_entity_container_identifiers": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "auth_asym_ids": {
+                              "type": [
+                                "array",
+                                "null"
+                              ],
+                              "items": {
                                 "type": "string"
                               }
                             }
@@ -1228,13 +1647,22 @@
                     "type": "string"
                   },
                   "rcsb_accession_info": {
-                    "type": "object",
+                    "type": [
+                      "object",
+                      "null"
+                    ],
                     "properties": {
                       "initial_release_date": {
-                        "type": "string"
+                        "type": [
+                          "string",
+                          "null"
+                        ]
                       },
                       "deposit_date": {
-                        "type": "string"
+                        "type": [
+                          "string",
+                          "null"
+                        ]
                       }
                     }
                   }
@@ -1248,7 +1676,7 @@
   },
   {
     "name": "get_host_organism_by_pdb_id",
-    "description": "Get the host organism used for protein expression in a PDB entry.",
+    "description": "Get the host organism used for protein expression in a PDB entry. Each row names its polymer entity (rcsb_id such as '4HHB_1'), the molecule and the author chain IDs it covers.",
     "label": [
       "Host",
       "Organism",
@@ -1278,7 +1706,10 @@
       },
       "return_fields": [
         "polymer_entities.entity_src_gen.host_org_common_name",
-        "polymer_entities.entity_src_gen.pdbx_host_org_scientific_name"
+        "polymer_entities.entity_src_gen.pdbx_host_org_scientific_name",
+        "polymer_entities.rcsb_id",
+        "polymer_entities.rcsb_polymer_entity.pdbx_description",
+        "polymer_entities.rcsb_polymer_entity_container_identifiers.auth_asym_ids"
       ]
     },
     "test_examples": [
@@ -1304,17 +1735,26 @@
                     "type": "string"
                   },
                   "polymer_entities": {
-                    "type": "array",
+                    "type": [
+                      "array",
+                      "null"
+                    ],
                     "items": {
                       "type": "object",
                       "properties": {
                         "entity_src_gen": {
-                          "type": "array",
+                          "type": [
+                            "array",
+                            "null"
+                          ],
                           "items": {
                             "type": "object",
                             "properties": {
                               "host_org_common_name": {
-                                "type": ["string", "null"],
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
                                 "description": "Common name of the expression host, e.g. 'Human'. Measured on 6VXX. Null when only the scientific name was deposited."
                               },
                               "pdbx_host_org_scientific_name": {
@@ -1322,6 +1762,42 @@
                                   "string",
                                   "null"
                                 ]
+                              }
+                            }
+                          }
+                        },
+                        "rcsb_id": {
+                          "type": [
+                            "string"
+                          ]
+                        },
+                        "rcsb_polymer_entity": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "pdbx_description": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          }
+                        },
+                        "rcsb_polymer_entity_container_identifiers": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "auth_asym_ids": {
+                              "type": [
+                                "array",
+                                "null"
+                              ],
+                              "items": {
+                                "type": "string"
                               }
                             }
                           }
@@ -1448,7 +1924,7 @@
   },
   {
     "name": "get_polymer_molecular_weight_by_entity_id",
-    "description": "Retrieve the molecular weight of a polymer entity.",
+    "description": "Retrieve the molecular weight of a polymer entity (one copy), in kilodaltons (kDa).",
     "label": [
       "Polymer",
       "Molecular Weight",
@@ -1500,7 +1976,7 @@
   },
   {
     "name": "get_ligand_bond_count_by_pdb_id",
-    "description": "Get the number of bonds for each ligand in a given PDB structure.",
+    "description": "Get the number of covalent bonds in each ligand of a PDB structure. nonpolymer_entities has one row per distinct ligand (component ID, name, bond_count; 0 for a single ion); assemblies repeats it per copy.",
     "label": [
       "Ligand",
       "Chemical",
@@ -1529,7 +2005,12 @@
       },
       "return_fields": [
         "nonpolymer_entities.nonpolymer_entity_instances.rcsb_nonpolymer_instance_feature_summary.comp_id",
-        "assemblies.nonpolymer_entity_instances.nonpolymer_entity.nonpolymer_comp.rcsb_chem_comp_info.bond_count"
+        "assemblies.nonpolymer_entity_instances.nonpolymer_entity.nonpolymer_comp.rcsb_chem_comp_info.bond_count",
+        "nonpolymer_entities.rcsb_id",
+        "nonpolymer_entities.nonpolymer_comp.chem_comp.id",
+        "nonpolymer_entities.nonpolymer_comp.chem_comp.name",
+        "nonpolymer_entities.nonpolymer_comp.rcsb_chem_comp_info.bond_count",
+        "assemblies.nonpolymer_entity_instances.nonpolymer_entity.nonpolymer_comp.chem_comp.id"
       ]
     },
     "test_examples": [
@@ -1552,12 +2033,18 @@
                     "type": "string"
                   },
                   "nonpolymer_entities": {
-                    "type": "array",
+                    "type": [
+                      "array",
+                      "null"
+                    ],
                     "items": {
                       "type": "object",
                       "properties": {
                         "nonpolymer_entity_instances": {
-                          "type": "array",
+                          "type": [
+                            "array",
+                            "null"
+                          ],
                           "items": {
                             "type": "object",
                             "properties": {
@@ -1567,33 +2054,110 @@
                               }
                             }
                           }
+                        },
+                        "rcsb_id": {
+                          "type": [
+                            "string"
+                          ]
+                        },
+                        "nonpolymer_comp": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "chem_comp": {
+                              "type": [
+                                "object",
+                                "null"
+                              ],
+                              "properties": {
+                                "id": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "name": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                }
+                              }
+                            },
+                            "rcsb_chem_comp_info": {
+                              "type": [
+                                "object",
+                                "null"
+                              ],
+                              "properties": {
+                                "bond_count": {
+                                  "type": [
+                                    "integer",
+                                    "null"
+                                  ]
+                                }
+                              }
+                            }
+                          }
                         }
                       }
                     }
                   },
                   "assemblies": {
-                    "type": "array",
+                    "type": [
+                      "array",
+                      "null"
+                    ],
                     "items": {
                       "type": "object",
                       "properties": {
                         "nonpolymer_entity_instances": {
-                          "type": "array",
+                          "type": [
+                            "array",
+                            "null"
+                          ],
                           "items": {
                             "type": "object",
                             "properties": {
                               "nonpolymer_entity": {
-                                "type": "object",
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
                                 "properties": {
                                   "nonpolymer_comp": {
-                                    "type": "object",
+                                    "type": [
+                                      "object",
+                                      "null"
+                                    ],
                                     "properties": {
                                       "rcsb_chem_comp_info": {
-                                        "type": "object",
+                                        "type": [
+                                          "object",
+                                          "null"
+                                        ],
                                         "properties": {
                                           "bond_count": {
                                             "type": [
                                               "integer",
-                                              "number"
+                                              "number",
+                                              "null"
+                                            ]
+                                          }
+                                        }
+                                      },
+                                      "chem_comp": {
+                                        "type": [
+                                          "object",
+                                          "null"
+                                        ],
+                                        "properties": {
+                                          "id": {
+                                            "type": [
+                                              "string",
+                                              "null"
                                             ]
                                           }
                                         }
@@ -1689,7 +2253,7 @@
   },
   {
     "name": "get_polymer_entity_annotations",
-    "description": "Retrieve functional annotations (Pfam domains, GO terms) and associated UniProt accession IDs for a polymer entity.",
+    "description": "Retrieve functional annotations (Pfam and InterPro domains, GO terms and others), each with its ID, name and source, and the associated UniProt accession IDs for a polymer entity.",
     "label": [
       "Annotation",
       "Pfam",
@@ -1721,7 +2285,9 @@
         "uniprots.rcsb_uniprot_accession",
         "rcsb_polymer_entity_annotation.annotation_id",
         "rcsb_polymer_entity_annotation.type",
-        "rcsb_polymer_entity_annotation.description"
+        "rcsb_polymer_entity_annotation.description",
+        "rcsb_polymer_entity_annotation.name",
+        "rcsb_polymer_entity_annotation.provenance_source"
       ]
     },
     "test_examples": [
@@ -1747,12 +2313,18 @@
                     "type": "string"
                   },
                   "uniprots": {
-                    "type": "array",
+                    "type": [
+                      "array",
+                      "null"
+                    ],
                     "items": {
                       "type": "object",
                       "properties": {
                         "rcsb_uniprot_accession": {
-                          "type": "array",
+                          "type": [
+                            "array",
+                            "null"
+                          ],
                           "items": {
                             "type": "string"
                           }
@@ -1761,19 +2333,43 @@
                     }
                   },
                   "rcsb_polymer_entity_annotation": {
-                    "type": "array",
+                    "type": [
+                      "array",
+                      "null"
+                    ],
                     "items": {
                       "type": "object",
                       "properties": {
                         "annotation_id": {
-                          "type": "string"
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         },
                         "type": {
-                          "type": "string"
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         },
                         "description": {
-                          "type": ["string", "null"],
+                          "type": [
+                            "string",
+                            "null"
+                          ],
                           "description": "Annotation description. Present for 2,435 polymer entities and null for the rest, e.g. 11TS_1 has 7 annotations of which some are described and some are not."
+                        },
+                        "name": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "provenance_source": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         }
                       }
                     }
@@ -1842,7 +2438,7 @@
   },
   {
     "name": "get_sequence_positional_features_by_instance_id",
-    "description": "Retrieve sequence positional features (e.g., binding sites, motifs) for a polymer entity instance.",
+    "description": "Retrieve sequence positional features (domains, secondary structure, binding sites, unobserved residues and others), each with its name, ID and source, for a polymer entity instance. beg_seq_id and end_seq_id count along the sample sequence from 1; they are not the author residue numbers of the coordinate file.",
     "label": [
       "Sequence",
       "Feature",
@@ -1856,7 +2452,7 @@
       "properties": {
         "instance_id": {
           "type": "string",
-          "description": "Polymer entity instance ID like '1NDO.A'"
+          "description": "Polymer entity instance ID like '1NDO.A': entry ID, a dot, and the PDB-assigned chain ID (label_asym_id, which can differ from the author chain ID)"
         }
       },
       "required": [
@@ -1872,7 +2468,11 @@
       "return_fields": [
         "rcsb_polymer_instance_feature.type",
         "rcsb_polymer_instance_feature.feature_positions.beg_seq_id",
-        "rcsb_polymer_instance_feature.feature_positions.end_seq_id"
+        "rcsb_polymer_instance_feature.feature_positions.end_seq_id",
+        "rcsb_polymer_instance_feature.name",
+        "rcsb_polymer_instance_feature.feature_id",
+        "rcsb_polymer_instance_feature.description",
+        "rcsb_polymer_instance_feature.provenance_source"
       ]
     },
     "test_examples": [
@@ -1895,22 +2495,32 @@
                     "type": "string"
                   },
                   "rcsb_polymer_instance_feature": {
-                    "type": "array",
+                    "type": [
+                      "array",
+                      "null"
+                    ],
                     "items": {
                       "type": "object",
                       "properties": {
                         "type": {
-                          "type": "string"
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         },
                         "feature_positions": {
-                          "type": "array",
+                          "type": [
+                            "array",
+                            "null"
+                          ],
                           "items": {
                             "type": "object",
                             "properties": {
                               "beg_seq_id": {
                                 "type": [
                                   "integer",
-                                  "number"
+                                  "number",
+                                  "null"
                                 ]
                               },
                               "end_seq_id": {
@@ -1922,6 +2532,30 @@
                               }
                             }
                           }
+                        },
+                        "name": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "feature_id": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "description": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "provenance_source": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         }
                       }
                     }
@@ -1993,33 +2627,60 @@
                     "type": "string"
                   },
                   "cell": {
-                    "type": "object",
+                    "type": [
+                      "object",
+                      "null"
+                    ],
                     "properties": {
                       "length_a": {
-                        "type": "number"
+                        "type": [
+                          "number",
+                          "null"
+                        ]
                       },
                       "length_b": {
-                        "type": "number"
+                        "type": [
+                          "number",
+                          "null"
+                        ]
                       },
                       "length_c": {
-                        "type": "number"
+                        "type": [
+                          "number",
+                          "null"
+                        ]
                       },
                       "angle_alpha": {
-                        "type": "number"
+                        "type": [
+                          "number",
+                          "null"
+                        ]
                       },
                       "angle_beta": {
-                        "type": "number"
+                        "type": [
+                          "number",
+                          "null"
+                        ]
                       },
                       "angle_gamma": {
-                        "type": "number"
+                        "type": [
+                          "number",
+                          "null"
+                        ]
                       }
                     }
                   },
                   "symmetry": {
-                    "type": "object",
+                    "type": [
+                      "object",
+                      "null"
+                    ],
                     "properties": {
                       "space_group_name_H_M": {
-                        "type": "string"
+                        "type": [
+                          "string",
+                          "null"
+                        ]
                       }
                     }
                   }
@@ -2033,7 +2694,7 @@
   },
   {
     "name": "get_structure_validation_metrics_by_pdb_id",
-    "description": "Retrieve structure validation metrics such as R-free, R-work, and clashscore for a PDB entry.",
+    "description": "Retrieve structure validation metrics for a PDB entry: R-free and R-work (diffraction structures only), clashscore, and the percentage of Ramachandran and side-chain rotamer outliers.",
     "label": [
       "Validation",
       "Metrics",
@@ -2063,7 +2724,9 @@
       "return_fields": [
         "refine.ls_R_factor_R_free",
         "refine.ls_R_factor_R_work",
-        "pdbx_vrpt_summary_geometry.clashscore"
+        "pdbx_vrpt_summary_geometry.clashscore",
+        "pdbx_vrpt_summary_geometry.percent_ramachandran_outliers",
+        "pdbx_vrpt_summary_geometry.percent_rotamer_outliers"
       ]
     },
     "test_examples": [
@@ -2089,7 +2752,10 @@
                     "type": "string"
                   },
                   "refine": {
-                    "type": "array",
+                    "type": [
+                      "array",
+                      "null"
+                    ],
                     "items": {
                       "type": "object",
                       "properties": {
@@ -2109,12 +2775,30 @@
                     }
                   },
                   "pdbx_vrpt_summary_geometry": {
-                    "type": "array",
+                    "type": [
+                      "array",
+                      "null"
+                    ],
                     "items": {
                       "type": "object",
                       "properties": {
                         "clashscore": {
-                          "type": "number"
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "percent_ramachandran_outliers": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "percent_rotamer_outliers": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
                         }
                       }
                     }
@@ -2179,10 +2863,16 @@
                     "type": "string"
                   },
                   "struct": {
-                    "type": "object",
+                    "type": [
+                      "object",
+                      "null"
+                    ],
                     "properties": {
                       "title": {
-                        "type": "string"
+                        "type": [
+                          "string",
+                          "null"
+                        ]
                       }
                     }
                   }
@@ -2196,7 +2886,7 @@
   },
   {
     "name": "get_polymer_entity_count_by_pdb_id",
-    "description": "Get the number of distinct polymer entities (chains) in a structure.",
+    "description": "Get the number of distinct polymer entities (unique molecules) in a structure, and the number of polymer chains deposited: haemoglobin 4HHB has 2 entities and 4 chains.",
     "label": [
       "Polymer",
       "Entities",
@@ -2223,7 +2913,8 @@
         ]
       },
       "return_fields": [
-        "rcsb_entry_info.polymer_entity_count"
+        "rcsb_entry_info.polymer_entity_count",
+        "rcsb_entry_info.deposited_polymer_entity_instance_count"
       ]
     },
     "test_examples": [
@@ -2246,12 +2937,22 @@
                     "type": "string"
                   },
                   "rcsb_entry_info": {
-                    "type": "object",
+                    "type": [
+                      "object",
+                      "null"
+                    ],
                     "properties": {
                       "polymer_entity_count": {
                         "type": [
                           "integer",
-                          "number"
+                          "number",
+                          "null"
+                        ]
+                      },
+                      "deposited_polymer_entity_instance_count": {
+                        "type": [
+                          "integer",
+                          "null"
                         ]
                       }
                     }
@@ -2316,7 +3017,10 @@
                     "type": "string"
                   },
                   "rcsb_entry_container_identifiers": {
-                    "type": "object",
+                    "type": [
+                      "object",
+                      "null"
+                    ],
                     "properties": {
                       "emdb_ids": {
                         "type": [
@@ -2414,7 +3118,8 @@
         ]
       },
       "return_fields": [
-        "exptl_crystal_grow.pH"
+        "exptl_crystal_grow.pH",
+        "exptl_crystal_grow.pdbx_pH_range"
       ]
     },
     "test_examples": [
@@ -2440,7 +3145,15 @@
                     "type": [
                       "array",
                       "null"
-                    ]
+                    ],
+                    "properties": {
+                      "pdbx_pH_range": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    }
                   }
                 }
               }
@@ -2502,10 +3215,16 @@
                     "type": "string"
                   },
                   "symmetry": {
-                    "type": "object",
+                    "type": [
+                      "object",
+                      "null"
+                    ],
                     "properties": {
                       "space_group_name_H_M": {
-                        "type": "string"
+                        "type": [
+                          "string",
+                          "null"
+                        ]
                       }
                     }
                   }
@@ -2569,10 +3288,16 @@
                     "type": "string"
                   },
                   "struct_keywords": {
-                    "type": "object",
+                    "type": [
+                      "object",
+                      "null"
+                    ],
                     "properties": {
                       "pdbx_keywords": {
-                        "type": "string"
+                        "type": [
+                          "string",
+                          "null"
+                        ]
                       }
                     }
                   }
@@ -2641,19 +3366,31 @@
                     "type": "string"
                   },
                   "software": {
-                    "type": "array",
+                    "type": [
+                      "array",
+                      "null"
+                    ],
                     "items": {
                       "type": "object",
                       "properties": {
                         "name": {
-                          "type": "string"
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         },
                         "version": {
-                          "type": ["string", "null"],
+                          "type": [
+                            "string",
+                            "null"
+                          ],
                           "description": "Software version, e.g. '5.8.0352'. Measured on 8SPL. Null for entries that name software without a version."
                         },
                         "type": {
-                          "type": ["string", "null"],
+                          "type": [
+                            "string",
+                            "null"
+                          ],
                           "description": "Software classification, e.g. 'package'. Measured on 2RH1. Null when the entry does not classify it."
                         }
                       }
@@ -2669,7 +3406,7 @@
   },
   {
     "name": "get_refinement_resolution_by_pdb_id",
-    "description": "Retrieve the reported resolution from refinement data for X-ray structures.",
+    "description": "Retrieve the resolution of a structure in angstroms: refine.ls_d_res_high from the refinement of diffraction structures, and rcsb_entry_info.resolution_combined, which also covers electron microscopy. NMR structures have neither.",
     "label": [
       "Resolution",
       "Refinement",
@@ -2696,7 +3433,8 @@
         ]
       },
       "return_fields": [
-        "refine.ls_d_res_high"
+        "refine.ls_d_res_high",
+        "rcsb_entry_info.resolution_combined"
       ]
     },
     "test_examples": [
@@ -2719,11 +3457,34 @@
                     "type": "string"
                   },
                   "refine": {
-                    "type": "array",
+                    "type": [
+                      "array",
+                      "null"
+                    ],
                     "items": {
                       "type": "object",
                       "properties": {
                         "ls_d_res_high": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  "rcsb_entry_info": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "resolution_combined": {
+                        "type": [
+                          "array",
+                          "null"
+                        ],
+                        "items": {
                           "type": "number"
                         }
                       }
@@ -2803,28 +3564,49 @@
                       "type": "object",
                       "properties": {
                         "comp_id": {
-                          "type": "string",
+                          "type": [
+                            "string",
+                            "null"
+                          ],
                           "description": "Chemical component ID of the ligand the affinity was measured for."
                         },
                         "type": {
-                          "type": "string",
+                          "type": [
+                            "string",
+                            "null"
+                          ],
                           "description": "Measurement type, e.g. Kd, Ki, IC50, EC50 or &Delta;G; a value cannot be interpreted without it."
                         },
                         "value": {
-                          "type": "number"
+                          "type": [
+                            "number",
+                            "null"
+                          ]
                         },
                         "unit": {
-                          "type": ["string", "null"]
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         },
                         "symbol": {
-                          "type": ["string", "null"]
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         },
                         "provenance_code": {
-                          "type": ["string", "null"],
+                          "type": [
+                            "string",
+                            "null"
+                          ],
                           "description": "Source database of the measurement, e.g. BindingDB, PDBBind."
                         },
                         "reference_sequence_identity": {
-                          "type": ["number", "null"],
+                          "type": [
+                            "number",
+                            "null"
+                          ],
                           "description": "Percent identity between the assayed construct and this entry's polymer sequence."
                         }
                       }
@@ -2840,7 +3622,7 @@
   },
   {
     "name": "get_ligand_smiles_by_chem_comp_id",
-    "description": "Retrieve the SMILES chemical structure string for a given chemical component (ligand) ID.",
+    "description": "Retrieve the structure of a chemical component (ligand) by its ID: SMILES (without stereochemistry), SMILES_stereo (with stereochemistry; use this one for docking or comparing isomers), InChI, InChIKey and name.",
     "label": [
       "Ligand",
       "Chemical",
@@ -2868,7 +3650,11 @@
         ]
       },
       "return_fields": [
-        "rcsb_chem_comp_descriptor.SMILES"
+        "rcsb_chem_comp_descriptor.SMILES",
+        "rcsb_chem_comp_descriptor.SMILES_stereo",
+        "rcsb_chem_comp_descriptor.InChI",
+        "rcsb_chem_comp_descriptor.InChIKey",
+        "chem_comp.name"
       ]
     },
     "test_examples": [
@@ -2891,10 +3677,48 @@
                     "type": "string"
                   },
                   "rcsb_chem_comp_descriptor": {
-                    "type": "object",
+                    "type": [
+                      "object",
+                      "null"
+                    ],
                     "properties": {
                       "SMILES": {
-                        "type": "string"
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "SMILES_stereo": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "InChI": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "InChIKey": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    }
+                  },
+                  "chem_comp": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "name": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
                       }
                     }
                   }
@@ -2972,7 +3796,10 @@
                     "type": "string"
                   },
                   "refine": {
-                    "type": "array",
+                    "type": [
+                      "array",
+                      "null"
+                    ],
                     "items": {
                       "type": "object",
                       "properties": {
@@ -2989,11 +3816,17 @@
                           ]
                         },
                         "occupancy_max": {
-                          "type": ["number", "null"],
+                          "type": [
+                            "number",
+                            "null"
+                          ],
                           "description": "Highest atom occupancy in the model. Rare: reported by 5 of 6,000 X-ray entries sampled, e.g. 1DN8 (1.0)."
                         },
                         "occupancy_min": {
-                          "type": ["number", "null"],
+                          "type": [
+                            "number",
+                            "null"
+                          ],
                           "description": "Lowest atom occupancy in the model. Rare: reported by 5 of 6,000 X-ray entries sampled, e.g. 1DN8 (0.01)."
                         },
                         "pdbx_overall_phase_error": {
@@ -3003,11 +3836,17 @@
                           ]
                         },
                         "solvent_model_param_bsol": {
-                          "type": ["number", "null"],
+                          "type": [
+                            "number",
+                            "null"
+                          ],
                           "description": "Bulk-solvent B parameter, e.g. 78.49. Measured on 3EML. Null when refinement did not use a bulk-solvent model or did not report it."
                         },
                         "solvent_model_param_ksol": {
-                          "type": ["number", "null"],
+                          "type": [
+                            "number",
+                            "null"
+                          ],
                           "description": "Bulk-solvent K parameter, e.g. 0.33. Measured on 3EML. Null when refinement did not use a bulk-solvent model or did not report it."
                         }
                       }
@@ -3023,7 +3862,7 @@
   },
   {
     "name": "get_target_cofactor_info",
-    "description": "Retrieve essential cofactor information for a given target including cofactor IDs, mechanism of action, literature references, and resource metadata.",
+    "description": "Retrieve the compounds that ChEMBL, DrugBank or Pharos list as binding or acting on each protein of a PDB entry: name, resource ID, component ID, assay value with its type (such as pKd or pIC50), mechanism of action and references. RCSB calls these cofactors; they include drugs and inhibitors and need not be in the structure.",
     "label": [
       "Target",
       "Cofactor",
@@ -3038,7 +3877,7 @@
       "properties": {
         "pdb_id": {
           "type": "string",
-          "description": "Target ID or entity identifier (e.g., UniProt ID or internal target id)"
+          "description": "4-character RCSB PDB ID, such as '1HSG'"
         }
       },
       "required": [
@@ -3059,7 +3898,15 @@
         "polymer_entities.rcsb_target_cofactors.patent_nos",
         "polymer_entities.rcsb_target_cofactors.pubmed_ids",
         "polymer_entities.rcsb_target_cofactors.resource_name",
-        "polymer_entities.rcsb_target_cofactors.resource_version"
+        "polymer_entities.rcsb_target_cofactors.resource_version",
+        "polymer_entities.rcsb_id",
+        "polymer_entities.rcsb_polymer_entity.pdbx_description",
+        "polymer_entities.rcsb_target_cofactors.cofactor_name",
+        "polymer_entities.rcsb_target_cofactors.cofactor_chem_comp_id",
+        "polymer_entities.rcsb_target_cofactors.cofactor_InChIKey",
+        "polymer_entities.rcsb_target_cofactors.target_resource_id",
+        "polymer_entities.rcsb_target_cofactors.binding_assay_value",
+        "polymer_entities.rcsb_target_cofactors.binding_assay_value_type"
       ]
     },
     "test_examples": [
@@ -3082,7 +3929,10 @@
                     "type": "string"
                   },
                   "polymer_entities": {
-                    "type": "array",
+                    "type": [
+                      "array",
+                      "null"
+                    ],
                     "items": {
                       "type": "object",
                       "properties": {
@@ -3090,7 +3940,64 @@
                           "type": [
                             "array",
                             "null"
+                          ],
+                          "properties": {
+                            "cofactor_name": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "cofactor_chem_comp_id": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "cofactor_InChIKey": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "target_resource_id": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "binding_assay_value": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            },
+                            "binding_assay_value_type": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          }
+                        },
+                        "rcsb_id": {
+                          "type": [
+                            "string"
                           ]
+                        },
+                        "rcsb_polymer_entity": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "pdbx_description": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          }
                         }
                       }
                     }
@@ -3105,7 +4012,7 @@
   },
   {
     "name": "get_chem_comp_audit_info",
-    "description": "Fetch audit history for a chemical component: action type, date, details, ordinal, and processing site.",
+    "description": "Fetch the audit history (action type, date, details, ordinal) of a chemical component, or of every ligand in a PDB entry.",
     "label": [
       "Comp ID",
       "Action Type",
@@ -3121,7 +4028,7 @@
       "properties": {
         "pdb_id": {
           "type": "string",
-          "description": "Chemical component ID to retrieve audit info for"
+          "description": "RCSB PDB ID, such as '1HSG', for every ligand in that entry; or a chemical component ID, such as 'ATP', for that one"
         }
       },
       "required": [
@@ -3145,6 +4052,9 @@
     "test_examples": [
       {
         "pdb_id": "1HSG"
+      },
+      {
+        "pdb_id": "ATP"
       }
     ],
     "return_schema": {
@@ -3165,7 +4075,114 @@
                     "type": [
                       "array",
                       "null"
-                    ]
+                    ],
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "nonpolymer_comp": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "pdbx_chem_comp_audit": {
+                              "type": [
+                                "array",
+                                "null"
+                              ],
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "comp_id": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "action_type": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "date": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "details": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "ordinal": {
+                                    "type": [
+                                      "integer",
+                                      "null"
+                                    ]
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "chem_comps": {
+              "type": "array",
+              "description": "Returned instead of entries when the ID given is a chemical component.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "rcsb_id": {
+                    "type": "string"
+                  },
+                  "pdbx_chem_comp_audit": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "comp_id": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "action_type": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "date": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "details": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "ordinal": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        }
+                      }
+                    }
                   }
                 }
               }
@@ -3177,7 +4194,7 @@
   },
   {
     "name": "get_chem_comp_charge_and_ambiguity",
-    "description": "Retrieve the formal charge and ambiguity flag of a chemical component.",
+    "description": "Retrieve the formal charge and ambiguity flag of a chemical component, or of every ligand in a PDB entry.",
     "label": [
       "Comp ID",
       "Formal Charge",
@@ -3190,7 +4207,7 @@
       "properties": {
         "pdb_id": {
           "type": "string",
-          "description": "Chemical component ID to query charge and ambiguity"
+          "description": "RCSB PDB ID, such as '1HSG', for every ligand in that entry; or a chemical component ID, such as 'ATP', for that one"
         }
       },
       "required": [
@@ -3212,6 +4229,9 @@
     "test_examples": [
       {
         "pdb_id": "4HHB"
+      },
+      {
+        "pdb_id": "ATP"
       }
     ],
     "return_schema": {
@@ -3232,7 +4252,84 @@
                     "type": [
                       "array",
                       "null"
-                    ]
+                    ],
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "nonpolymer_comp": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "chem_comp": {
+                              "type": [
+                                "object",
+                                "null"
+                              ],
+                              "properties": {
+                                "id": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "pdbx_formal_charge": {
+                                  "type": [
+                                    "integer",
+                                    "null"
+                                  ]
+                                },
+                                "pdbx_ambiguous_flag": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "chem_comps": {
+              "type": "array",
+              "description": "Returned instead of entries when the ID given is a chemical component.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "rcsb_id": {
+                    "type": "string"
+                  },
+                  "chem_comp": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "pdbx_formal_charge": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ]
+                      },
+                      "pdbx_ambiguous_flag": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    }
                   }
                 }
               }
