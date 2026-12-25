@@ -64,7 +64,10 @@ _MEMBERSHIP = {
 _PARENT = {
     "ORPHAcode": 586,
     "Preferred term": "Cystic fibrosis",
-    "Preferential parent": {"ORPHAcode": 97955, "Preferred term": "Rare respiratory disease"},
+    "Preferential parent": {
+        "ORPHAcode": 97955,
+        "Preferred term": "Rare respiratory disease",
+    },
 }
 
 
@@ -136,4 +139,7 @@ def test_fetch_hierarchy_relation_swallows_network_errors():
         raise requests.exceptions.ConnectionError("boom")
 
     with patch("tooluniverse.orphanet_tool.requests.get", side_effect=fake_get):
-        assert tool._fetch_hierarchy_relation("586", "PreferentialParent") is None
+        assert tool._fetch_hierarchy_relation("586", "PreferentialParent") == (
+            None,
+            True,
+        )
