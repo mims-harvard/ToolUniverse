@@ -11,7 +11,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 import requests
 
-from tooluniverse.base_rest_tool import BaseRESTTool
+from tooluniverse.base_rest_tool import BaseRESTTool, _package_version
 
 pytestmark = pytest.mark.unit
 
@@ -53,7 +53,23 @@ def test_a_configured_user_agent_still_wins():
     assert sent.call_args.kwargs["headers"]["User-Agent"] == "Custom/9"
 
 
-def test_version_lookup_failure_does_not_break_construction():
+@pytest.fixture
+def forget_version():
+    """Let a test see the version lookup, and leave no patched answer behind."""
+    _package_version.cache_clear()
+    yield
+    _package_version.cache_clear()
+
+
+def test_version_lookup_failure_does_not_break_construction(forget_version):
     with patch("importlib.metadata.version", side_effect=Exception("no metadata")):
-        agent = BaseRESTTool._user_agent()
-    assert agent.startswith("ToolUniverse/")
+        agent = BaseRESTTool(CONFIG).session.headers["User-Agent"]
+    assert agent.startswith("ToolUniverse/dev ")
+
+
+def test_the_version_is_looked_up_once_for_all_tools(forget_version):
+    """Each lookup parses the package metadata: 0.5 ms for every tool created."""
+    with patch("importlib.metadata.version", return_value="7.8.9") as lookup:
+        agents = [BaseRESTTool(CONFIG).session.headers["User-Agent"] for _ in range(3)]
+    assert lookup.call_count == 1
+    assert all(agent.startswith("ToolUniverse/7.8.9 ") for agent in agents)
