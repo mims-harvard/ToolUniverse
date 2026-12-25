@@ -29,6 +29,7 @@ import requests
 from typing import Any, Dict, List, Optional
 
 from .base_tool import BaseTool
+from .generic_drug_name import retry_with_generic_name
 from .tool_registry import register_tool
 
 MYDISEASE_BASE = "https://mydisease.info/v1"
@@ -115,6 +116,7 @@ class CTDTool(BaseTool):
         self.timeout = int(fields.get("timeout", 30))
         self._disease_label_cache: Dict[str, tuple[Optional[str], str]] = {}
 
+    @retry_with_generic_name
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         try:
             return self._query(arguments)

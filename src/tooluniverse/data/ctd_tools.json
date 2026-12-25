@@ -15,6 +15,9 @@
       ]
     },
     "fields": {
+      "drug_name_params": [
+        "input_terms"
+      ],
       "input_type": "chem",
       "report_type": "genes_curated"
     },
@@ -143,6 +146,9 @@
       ]
     },
     "fields": {
+      "drug_name_params": [
+        "input_terms"
+      ],
       "input_type": "chem",
       "report_type": "diseases_curated"
     },

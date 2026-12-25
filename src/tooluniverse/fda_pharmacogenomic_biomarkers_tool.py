@@ -2,6 +2,7 @@ from typing import Dict, Any, List, Optional
 import requests
 import re
 from tooluniverse.base_tool import BaseTool
+from tooluniverse.generic_drug_name import retry_with_generic_name
 from tooluniverse.tool_registry import register_tool
 
 
@@ -19,6 +20,7 @@ class FDAPharmacogenomicBiomarkersTool(BaseTool):
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36"
     }
 
+    @retry_with_generic_name
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """
         Executes the tool to retrieve and filter pharmacogenomic biomarkers.

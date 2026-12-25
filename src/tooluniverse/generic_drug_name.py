@@ -1,0 +1,108 @@
+"""Ask again with the generic name when a database does not know a brand name.
+
+Many drug databases file a drug under one name only, so 'Plavix' or 'paracetamol'
+came back empty from sources that cover clopidogrel and acetaminophen, which reads
+as "nothing is known about this drug". RxNorm knows the brand and foreign names.
+"""
+
+import functools
+import re
+from typing import Any, Callable, Dict, List
+
+import requests
+
+from .http_utils import request_with_retry
+
+RXNAV = "https://rxnav.nlm.nih.gov/REST"
+_NOT_FOUND = re.compile(r"\bnot found\b|^No .*\bfound\b", re.I)
+
+
+def ingredient_names(name: str) -> List[str]:
+    """The active ingredient(s) RxNorm lists for a drug name; [] if it has none."""
+    with requests.Session() as session:
+
+        def get(path: str, **params: Any) -> Dict[str, Any]:
+            response = request_with_retry(
+                session,
+                "GET",
+                f"{RXNAV}/{path}",
+                params=params,
+                timeout=10,
+                max_attempts=2,
+            )
+            response.raise_for_status()
+            return response.json()
+
+        # search=2: the exact name, else the same name spelled or spaced differently.
+        found = get("rxcui.json", name=name, search=2).get("idGroup") or {}
+        ids = found.get("rxnormId") or []
+        if not ids:
+            return []
+        related = get(f"rxcui/{ids[0]}/related.json", tty="IN")
+    names = [
+        concept["name"]
+        for group in (related.get("relatedGroup") or {}).get("conceptGroup") or []
+        for concept in group.get("conceptProperties") or []
+    ]
+    return list(dict.fromkeys(names))
+
+
+def _has_rows(value: Any) -> bool:
+    if isinstance(value, list):
+        return bool(value)
+    return isinstance(value, dict) and any(map(_has_rows, value.values()))
+
+
+def _found_nothing(result: Any) -> bool:
+    if not isinstance(result, dict):
+        return False
+    if result.get("status") == "error":
+        return bool(_NOT_FOUND.search(str(result.get("error"))))
+    return "data" in result and not _has_rows(result["data"])
+
+
+def retry_with_generic_name(run: Callable) -> Callable:
+    """Decorate ``run`` of a tool whose config lists ``fields.drug_name_params``.
+
+    Only an answer with nothing in it is asked again, and the second answer says
+    which name it is for. A brand of several ingredients is left alone: the drugs
+    in it, taken one by one, are not that product.
+    """
+
+    @functools.wraps(run)
+    def wrapper(self, arguments: Dict[str, Any]) -> Any:
+        result = run(self, arguments)
+        keys = (self.tool_config.get("fields") or {}).get("drug_name_params") or []
+        key = next((k for k in keys if (arguments or {}).get(k)), None)
+        if key is None or not _found_nothing(result):
+            return result
+        given = arguments[key]
+        asked = given[0] if isinstance(given, list) and len(given) == 1 else given
+        if not isinstance(asked, str):
+            return result
+        try:
+            names = ingredient_names(asked.strip())
+        except (requests.RequestException, ValueError):
+            return result
+        if len(names) != 1 or names[0].lower() == asked.strip().lower():
+            return result
+        generic = names[0]
+        again = run(
+            self,
+            {**arguments, key: [generic] if isinstance(given, list) else generic},
+        )
+        if _found_nothing(again) or again.get("status") == "error":
+            return result
+        return {
+            **again,
+            "name_resolution": {
+                "asked_for": asked,
+                "searched_for": generic,
+                "note": (
+                    f"Nothing is listed under '{asked}'. RxNorm gives its active "
+                    f"ingredient as {generic}, so this answer is for {generic}."
+                ),
+            },
+        }
+
+    return wrapper

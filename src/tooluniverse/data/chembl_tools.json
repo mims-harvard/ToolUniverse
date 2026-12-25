@@ -3467,6 +3467,9 @@
     "name": "ChEMBL_search_drugs",
     "description": "Search drugs by name, approval status, or other criteria. Use the `query` parameter to search by drug name (e.g., {\"query\": \"sotorasib\"}). Use `max_phase` to filter by development phase.",
     "fields": {
+      "drug_name_params": [
+        "query"
+      ],
       "endpoint": "/drug.json"
     },
     "parameter": {

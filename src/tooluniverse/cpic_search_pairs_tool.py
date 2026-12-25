@@ -10,6 +10,7 @@ from typing import Any, Dict, Optional, Tuple
 import requests
 
 from .base_rest_tool import BaseRESTTool
+from .generic_drug_name import retry_with_generic_name
 from .base_tool import BaseTool
 from .tool_registry import register_tool
 
@@ -135,6 +136,7 @@ class CPICGetRecommendationsTool(BaseTool):
     resolved to a guideline_id via the CPIC /drug endpoint.
     """
 
+    @retry_with_generic_name
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         guideline_id = arguments.get("guideline_id")
         # Fix-R81A-1: the CPIC drug identifier used by /recommendation.drugid.
@@ -450,6 +452,7 @@ class CPICListGuidelinesTool(BaseTool):
     since the CPIC /guideline endpoint does not support server-side gene filtering.
     """
 
+    @retry_with_generic_name
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         gene = (arguments.get("gene") or arguments.get("gene_symbol") or "").upper()
         original_drug = arguments.get("drug") or arguments.get("drug_name") or ""

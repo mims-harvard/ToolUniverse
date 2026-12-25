@@ -407,6 +407,9 @@
       "FDA_API_KEY"
     ],
     "fields": {
+      "drug_name_params": [
+        "drug_name"
+      ],
       "operation": "get_approval_history"
     }
   },
