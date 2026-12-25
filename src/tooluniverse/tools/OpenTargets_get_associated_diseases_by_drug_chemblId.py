@@ -1,7 +1,7 @@
 """
 OpenTargets_get_associated_diseases_by_drug_chemblId
 
-Retrieve the list of diseases associated with a specific drug chemblId based on clinical trial da...
+List the diseases linked to a drug by approval or clinical trials, by ChEMBL ID. `maxClinicalStag...
 """
 
 from typing import Any, Optional, Callable
@@ -16,7 +16,7 @@ def OpenTargets_get_associated_diseases_by_drug_chemblId(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Retrieve the list of diseases associated with a specific drug chemblId based on clinical trial da...
+    List the diseases linked to a drug by approval or clinical trials, by ChEMBL ID. `maxClinicalStag...
 
     Parameters
     ----------

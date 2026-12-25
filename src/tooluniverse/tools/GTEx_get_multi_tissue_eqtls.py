@@ -32,7 +32,7 @@ def GTEx_get_multi_tissue_eqtls(
     variant_id : str
         Optional: GTEx variant ID to filter specific variant
     dataset_id : str
-        GTEx dataset version (default gtex_v8)
+        GTEx dataset version. GTEx publishes this analysis for gtex_v8 only; another ...
     page : int
         Page number (0-based)
     items_per_page : int

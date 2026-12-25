@@ -55,6 +55,81 @@ def get_tool_errors() -> dict:
     return _TOOL_ERRORS.copy()
 
 
+# Fields load_tools() reads from every config: accepted types, and whether null is
+# read as "not given". A value outside these used to end the whole load.
+_SCALAR = (str, int, float)
+_STRINGS = (list, tuple, set, str)
+_CONFIG_FIELDS = {
+    "original_name": (str, False),
+    "type": (_SCALAR, True),
+    "category": (_SCALAR, True),
+    "source_file": (str, True),
+    "opt_in_env": (str, True),
+    "mcp_annotations": (dict, False),
+    "aliases": (_STRINGS, True),
+    "required_api_keys": (_STRINGS, False),
+    "optional_api_keys": (_STRINGS, True),
+}
+
+
+def _config_problem(config) -> Optional[str]:
+    """Say why ``config`` cannot be in the catalogue, or None when it can."""
+    if not isinstance(config, dict):
+        return f"is not an object but {type(config).__name__}"
+    for field in ("name", "description"):
+        if field not in config:
+            return f'has no "{field}"'
+        if not isinstance(config[field], str):
+            return f'has a "{field}" that is not a string but {type(config[field]).__name__}'
+    if not config["name"].strip():
+        return 'has an empty "name"'
+    for field, (types, null_ok) in _CONFIG_FIELDS.items():
+        if field not in config or (null_ok and config[field] is None):
+            continue
+        value = config[field]
+        if not isinstance(value, types):
+            return f'has "{field}" of the wrong type ({type(value).__name__})'
+        if types is _STRINGS and not all(isinstance(item, str) for item in value):
+            return f'has "{field}" with entries that are not strings'
+    return None
+
+
+def usable_tool_configs(configs, source, log=logger) -> list:
+    """
+    Return the tool configs of one user file that the catalogue can hold.
+
+    ``configs`` is what the file contains: one config or a list of them. The rest is
+    skipped with one warning that names ``source``, so that a mistake in one user
+    file costs only the tools it describes and not the whole catalogue.
+    """
+    if isinstance(configs, dict):
+        configs = [configs]
+    if not isinstance(configs, (list, tuple)):
+        log.warning(
+            f"Skipped {source}: expected a tool config or a list of them, "
+            f"found {type(configs).__name__}"
+        )
+        return []
+    usable, problems = [], []
+    for number, config in enumerate(configs, 1):
+        if isinstance(config, dict) and "name" not in config and "tool_name" in config:
+            config["name"] = config.pop("tool_name")
+        problem = _config_problem(config)
+        if problem is None:
+            usable.append(config)
+            continue
+        name = config.get("name") if isinstance(config, dict) else None
+        label = f" ('{name}')" if name and isinstance(name, str) else ""
+        problems.append(f"entry {number}{label} {problem}")
+    if problems:
+        more = f"; and {len(problems) - 5} more" if len(problems) > 5 else ""
+        log.warning(
+            f"Skipped {len(problems)} of {len(configs)} tool config(s) in {source}: "
+            f"{'; '.join(problems[:5])}{more}"
+        )
+    return usable
+
+
 def register_tool(tool_type_name=None, config=None):
     """
     Decorator to automatically register tool classes and their configs.
@@ -69,7 +144,10 @@ def register_tool(tool_type_name=None, config=None):
         name = tool_type_name or cls.__name__
         _tool_registry[name] = cls
 
-        if config is not None:
+        if config is not None and usable_tool_configs(
+            config,
+            getattr(sys.modules.get(cls.__module__), "__file__", cls.__module__),
+        ):
             # Add MCP annotations to config if it's a dict
             if isinstance(config, dict):
                 from .tool_defaults import add_annotations_to_tool_config
@@ -97,6 +175,8 @@ def register_external_tool(tool_name, tool_class):
 
 def register_config(tool_type_name, config):
     """Register a config for a tool type."""
+    if not usable_tool_configs(config, f"the config for tool type '{tool_type_name}'"):
+        return
     # Add MCP annotations to config if it's a dict
     if isinstance(config, dict):
         from .tool_defaults import add_annotations_to_tool_config
@@ -133,9 +213,9 @@ def register_tool_configs(configs: list):
     """
     from .tool_defaults import add_annotations_to_tool_config
 
+    source = sys._getframe(1).f_globals.get("__file__", "register_tool_configs()")
+    configs = usable_tool_configs(configs, source)
     for config in configs:
-        if not isinstance(config, dict) or "name" not in config:
-            continue
         add_annotations_to_tool_config(config)
         _list_config_registry.append(config)
     logger.info(f"Registered {len(configs)} sub-package tool configs")
@@ -618,17 +698,23 @@ def _read_profile_yaml(directory, context: str = "") -> dict:
 
         with open(profile_file, "r", encoding="utf-8") as _f:
             config = yaml.safe_load(_f) or {}
+        if not isinstance(config, dict):
+            raise ValueError(f"expected a mapping, found {type(config).__name__}")
     except Exception as exc:
         logger.debug(f"{context}: could not read profile.yaml: {exc}")
         return {}
 
+    # Only read for the log lines below; load_profile() reports what is wrong here.
     name = config.get("name", "")
-    description = config.get("description", "").strip()
+    description = str(config.get("description") or "").strip()
     label = f"{name} — {description}" if description else name
     if label:
         logger.info(f"Tool pack loaded: {label} ({context})")
 
-    missing = [var for var in config.get("required_env", []) if not os.environ.get(var)]
+    required_env = config.get("required_env")
+    if not isinstance(required_env, list):
+        required_env = []
+    missing = [str(var) for var in required_env if not os.environ.get(str(var))]
     if missing:
         # Feature-23B-06: downgrade to DEBUG so the circuit/plugin env-var notice
         # does not spam every `tu` invocation (including `tu --help`).
@@ -739,26 +825,22 @@ def _discover_entry_point_plugins(force: bool = False):
                 try:
                     with open(json_file, "r", encoding="utf-8") as _f:
                         data = _json.load(_f)
-                    if isinstance(data, list):
-                        configs.extend(data)
-                    elif isinstance(data, dict) and "name" in data:
-                        configs.append(data)
+                    # An object without a name is a data file of the plugin's own.
+                    if not isinstance(data, dict) or "name" in data:
+                        configs.extend(usable_tool_configs(data, json_file))
                 except Exception as exc:
-                    logger.debug(
+                    logger.warning(
                         f"  Plugin '{ep.name}': could not load {json_file}: {exc}"
                     )
 
         if configs:
             from .tool_defaults import add_annotations_to_tool_config
 
-            n = 0
             for cfg in configs:
-                if isinstance(cfg, dict) and "name" in cfg:
-                    add_annotations_to_tool_config(cfg)
-                    _list_config_registry.append(cfg)
-                    n += 1
+                add_annotations_to_tool_config(cfg)
+                _list_config_registry.append(cfg)
             logger.info(
-                f"Plugin '{ep.name}': {n} tool configs loaded, "
+                f"Plugin '{ep.name}': {len(configs)} tool configs loaded, "
                 f"{imported} modules imported from {plugin_dir}"
             )
         else:

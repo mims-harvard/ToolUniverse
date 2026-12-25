@@ -15,6 +15,7 @@ import requests
 from typing import Any
 
 from .base_rest_tool import BaseRESTTool
+from .ncbi_eutils_tool import pmid_argument
 from .tool_registry import register_tool
 
 ANNOTATIONS_BASE = "https://www.ebi.ac.uk/europepmc/annotations_api"
@@ -136,8 +137,14 @@ class EPMCAnnotationsTool(BaseRESTTool):
                 "error": "Either pmid (e.g., '33332779') or pmcid (e.g., 'PMC7781101') is required.",
             }
 
+        if pmid.upper().startswith("PMC"):
+            pmid, pmcid = "", pmid
         # Build article ID
         if pmid:
+            try:
+                pmid = pmid_argument(pmid)
+            except ValueError as error:
+                return {"status": "error", "error": str(error), "parameter": "pmid"}
             article_id = f"MED:{pmid}"
         else:
             article_id = f"PMC:{pmcid.replace('PMC', '')}"

@@ -1,7 +1,7 @@
 """
 PDBePISA_get_monomer_analysis
 
-Analyze solvent-accessible surface area and interface participation for each chain in a PDB struc...
+Sum the interface area each chain buries, and list the interfaces it takes part in, in a PDB stru...
 """
 
 from typing import Any, Optional, Callable
@@ -16,7 +16,7 @@ def PDBePISA_get_monomer_analysis(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Analyze solvent-accessible surface area and interface participation for each chain in a PDB struc...
+    Sum the interface area each chain buries, and list the interfaces it takes part in, in a PDB stru...
 
     Parameters
     ----------

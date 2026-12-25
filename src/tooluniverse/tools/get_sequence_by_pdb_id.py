@@ -1,7 +1,7 @@
 """
 get_sequence_by_pdb_id
 
-Retrieve amino acid or nucleotide sequence of polymer entities for a given PDB structure.
+Retrieve amino acid or nucleotide sequence of polymer entities for a given PDB structure. Each ro...
 """
 
 from typing import Any, Optional, Callable
@@ -16,7 +16,7 @@ def get_sequence_by_pdb_id(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Retrieve amino acid or nucleotide sequence of polymer entities for a given PDB structure.
+    Retrieve amino acid or nucleotide sequence of polymer entities for a given PDB structure. Each ro...
 
     Parameters
     ----------
