@@ -2,6 +2,7 @@ from graphql import build_schema
 from graphql.language import parse
 from graphql.validation import validate
 from .base_tool import BaseTool
+from .http_utils import split_timeout
 from .tool_registry import register_tool
 import logging
 import re
@@ -89,7 +90,9 @@ def remove_none_and_empty_values(json_obj):
 
 def execute_query(endpoint_url, query, variables=None):
     response = requests.post(
-        endpoint_url, json={"query": query, "variables": variables}, timeout=30
+        endpoint_url,
+        json={"query": query, "variables": variables},
+        timeout=split_timeout(30),
     )
     try:
         if not response.ok:
