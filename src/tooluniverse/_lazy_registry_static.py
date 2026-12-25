@@ -596,6 +596,7 @@ STATIC_LAZY_REGISTRY = {
     "OpenFDAApprovalTool": "openfda_approval_tool",
     "OpenFDADeviceTool": "openfda_device_tool",
     "OpenFDADrugEventsTool": "openfda_tool",
+    "OpenFDASearchTool": "openfda_tool",
     "OpenGWASTool": "opengwas_tool",
     "OpenGenesGeneTool": "open_genes_tool",
     "OpenGenesSearchTool": "open_genes_tool",
