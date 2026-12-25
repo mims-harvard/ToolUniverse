@@ -67,6 +67,21 @@ def test_impc_tells_an_unknown_symbol_from_a_gene_without_findings():
     assert "no single mouse gene called 'Nosuch1'" in unknown["message"]
 
 
+@pytest.mark.parametrize(
+    "operation",
+    ["get_phenotypes_by_gene", "get_gene_phenotype_hits", "get_gene_summary"],
+)
+def test_a_failed_gene_lookup_is_not_an_unknown_gene(operation):
+    """The search answers "nothing", then the lookup of the mouse gene fails."""
+    tool = IMPCTool({"name": "t", "fields": {"operation": operation}})
+    empty = {"status": "success", "response": {"docs": [], "numFound": 0}}
+    down = {"status": "error", "error": "IMPC API returned HTTP 503"}
+    with patch.object(tool, "_solr_query", side_effect=[empty, down]):
+        result = tool.run({"gene_symbol": "PCSK9"})
+    assert result["status"] == "error"
+    assert "503" in result["error"]
+
+
 def test_impc_summary_of_a_human_symbol():
     tool = IMPCTool({"name": "t", "fields": {"operation": "get_gene_summary"}})
 

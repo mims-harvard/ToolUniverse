@@ -155,13 +155,14 @@ class IMPCTool(BaseTool):
             "result_set_complete": not truncated,
         }
 
-    def _mouse_gene(self, symbol: str) -> Optional[Dict[str, Any]]:
+    def _mouse_gene(self, symbol: str) -> tuple:
         """The one mouse gene a symbol means, however the caller wrote it.
 
         IMPC compares symbols letter by letter and knows mouse ones only, so
         PCSK9, pcsk9 and TP53 (Trp53 in mouse) match nothing by themselves. Its
-        gene records carry the human ortholog's symbol and synonyms. None when
-        the lookup fails or the symbol fits more than one gene.
+        gene records carry the human ortholog's symbol and synonyms. Returns
+        ``(gene, None)``, ``(None, None)`` when no single gene fits, or
+        ``(None, error)`` when the lookup failed, which says nothing about it.
         """
         symbol = symbol.strip().replace('"', "")
         for clause in (
@@ -176,11 +177,18 @@ class IMPCTool(BaseTool):
                 fields="marker_symbol,mgi_accession_id,phenotype_status",
             )
             if result["status"] != "success":
-                return None
+                return None, {
+                    "status": "error",
+                    "error": (
+                        f"No IMPC record is filed under '{symbol}' as written, and "
+                        "looking up which mouse gene it means failed: "
+                        f"{result['error']}"
+                    ),
+                }
             docs = result["response"].get("docs", [])
             if docs:
-                return docs[0] if len(docs) == 1 else None
-        return None
+                return (docs[0] if len(docs) == 1 else None), None
+        return None, None
 
     def _explain_no_results(self, arguments, operation, empty):
         """Ask again for the mouse gene the symbol means, or say why it is empty.
@@ -190,7 +198,9 @@ class IMPCTool(BaseTool):
         is not a mouse gene.
         """
         symbol = arguments["gene_symbol"]
-        gene = self._mouse_gene(symbol)
+        gene, error = self._mouse_gene(symbol)
+        if error:
+            return error
         mgi_id = (gene or {}).get("mgi_accession_id")
         if not mgi_id:
             empty["message"] = (
@@ -267,7 +277,10 @@ class IMPCTool(BaseTool):
         num_found = result["response"].get("numFound", 0)
 
         if num_found == 0 and not mgi_id:
-            gene = self._mouse_gene(gene_symbol) or {}
+            gene, error = self._mouse_gene(gene_symbol)
+            if error:
+                return error
+            gene = gene or {}
             if gene.get("marker_symbol") not in (None, gene_symbol):
                 found, found_id = gene["marker_symbol"], gene["mgi_accession_id"]
                 summary = self._get_gene_summary({"mgi_id": found_id})
