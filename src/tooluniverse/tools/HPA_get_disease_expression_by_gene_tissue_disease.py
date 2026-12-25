@@ -1,7 +1,7 @@
 """
 HPA_get_disease_expression_by_gene_tissue_disease
 
-Compare the expression level of a gene in specific disease state versus healthy state using gene ...
+Compare a gene's median RNA level in the Human Protein Atlas cell lines of one cancer with its le...
 """
 
 from typing import Any, Optional, Callable
@@ -18,14 +18,14 @@ def HPA_get_disease_expression_by_gene_tissue_disease(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Compare the expression level of a gene in specific disease state versus healthy state using gene ...
+    Compare a gene's median RNA level in the Human Protein Atlas cell lines of one cancer with its le...
 
     Parameters
     ----------
     gene_name : str
         Gene name or gene symbol, e.g., 'TP53', 'BRCA1', 'KRAS', etc.
     tissue_type : str
-        Tissue type, e.g., 'brain', 'breast', 'colon', 'lung', etc., optional parameter.
+        Healthy tissue to compare with, e.g. 'liver'. Optional; by default the tissue...
     disease_name : str
         Disease name, supported diseases include: brain_cancer, breast_cancer, colon_...
     stream_callback : Callable, optional

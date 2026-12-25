@@ -1,7 +1,7 @@
 """
 HPA_get_comparative_expression_by_gene_and_cellline
 
-Compare the expression level differences of a gene between a specific cell line and healthy tissu...
+Compare a gene's RNA level in one cell line (any of about 1,200 in the Human Protein Atlas) with ...
 """
 
 from typing import Any, Optional, Callable
@@ -17,14 +17,14 @@ def HPA_get_comparative_expression_by_gene_and_cellline(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Compare the expression level differences of a gene between a specific cell line and healthy tissu...
+    Compare a gene's RNA level in one cell line (any of about 1,200 in the Human Protein Atlas) with ...
 
     Parameters
     ----------
     gene_name : str
-        Gene name or gene symbol, e.g., 'TP53', 'BRCA1', 'EGFR', etc.
+        Gene symbol, synonym or Ensembl gene ID, e.g., 'TP53', 'HER2', 'ENSG000001466...
     cell_line : str
-        Cell line name, supported cell lines include: ishikawa, hela, mcf7, a549, hep...
+        Cell line name, e.g. 'HeLa', 'MCF7', 'A549', 'HepG2', 'Jurkat', 'HEK293'. Cas...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False

@@ -12,18 +12,12 @@ def test_contextual_analysis_returns_every_biological_process():
         "Gene synonym": "BRCC1",
         "Ensembl": "ENSG00000012048",
         "Biological process": processes,
+        "Tissue RNA - breast [nTPM]": "2.5",
     }
-    expression = {"RNA tissue specific nTPM": {"breast": 2.5}}
 
-    with (
-        patch(
-            "tooluniverse.hpa_tool.HPASearchApiTool._make_api_request",
-            return_value=[search_row],
-        ),
-        patch(
-            "tooluniverse.hpa_tool.HPAJsonApiTool._make_api_request",
-            return_value=expression,
-        ),
+    with patch(
+        "tooluniverse.hpa_tool.HPASearchApiTool._make_api_request",
+        return_value=[search_row],
     ):
         result = HPAGetContextualBiologicalProcessTool({}).run(
             {"gene_name": "BRCA1", "context_name": "breast"}
