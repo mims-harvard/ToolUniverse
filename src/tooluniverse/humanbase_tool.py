@@ -35,9 +35,7 @@ def _top_evidence_datasets(datasets, limit):
             {
                 "title": dataset.get("title"),
                 "identifier": dataset.get("identifier"),
-                "evidence_type": etype.get("title")
-                if isinstance(etype, dict)
-                else None,
+                "evidence_type": etype.get("title") if isinstance(etype, dict) else None,
                 "posterior": posterior if isinstance(posterior, (int, float)) else None,
             }
         )
