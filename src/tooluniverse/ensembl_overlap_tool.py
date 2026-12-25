@@ -75,9 +75,7 @@ class EnsemblOverlapTool(BaseTool):
             return {"status": "error", "error": f"Unknown endpoint: {self.endpoint}"}
 
     @staticmethod
-    def _attach_variation_fields(
-        feature: Dict[str, Any], item: Dict[str, Any]
-    ) -> None:
+    def _attach_variation_fields(feature: Dict[str, Any], item: Dict[str, Any]) -> None:
         """Add variation-specific fields when the overlapping feature is a variant.
 
         Ensembl variation features carry the alleles, the consequence type and
