@@ -64,7 +64,9 @@ class NHANESTool(BaseTool):
 
     @staticmethod
     def _cycle_query(cycle: str) -> str:
-        if cycle == NHANESTool._PREPANDEMIC:
+        # CDC lists the two cycles longer than two years only by their name;
+        # CycleBeginYear=2021 is an empty page.
+        if cycle in (NHANESTool._PREPANDEMIC, "2021-2023"):
             return f"Cycle={cycle}"
         return f"CycleBeginYear={cycle.split('-')[0]}"
 

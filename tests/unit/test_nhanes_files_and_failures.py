@@ -60,6 +60,29 @@ def test_a_partly_read_catalog_says_what_is_missing():
     assert len(result["metadata"]["not_searched"]) == 4
 
 
+@pytest.mark.parametrize(
+    "cycle, query",
+    [
+        ("2021-2023", "&Cycle=2021-2023"),
+        ("2017-2020", "&Cycle=2017-2020"),
+        ("2017-2018", "&CycleBeginYear=2017"),
+    ],
+)
+def test_the_catalog_is_asked_in_the_way_it_lists_the_cycle(cycle, query):
+    """CycleBeginYear=2021 gives a page without variables."""
+    asked = []
+
+    def answer(url, **_kwargs):
+        asked.append(url)
+        return _reply(200, ROW)
+
+    _search(answer, search_term="glyco", year=cycle)
+    assert len(asked) == 5
+    assert all(url.endswith(query) for url in asked)
+    info = _tool("dataset_info").run({"year": cycle})
+    assert all(d["download_url"].endswith(query) for d in info["data"]["datasets"])
+
+
 def test_a_download_url_is_where_the_file_is():
     result = _search(lambda *_, **__: _reply(200, ROW), search_term="glyco")
     assert result["data"]["datasets"][0]["download_url"] == (
