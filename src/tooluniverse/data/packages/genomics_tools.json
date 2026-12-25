@@ -2012,6 +2012,7 @@
     "description": "Get information about the pyvcf package. Python library for parsing and manipulating VCF files",
     "package_name": "pyvcf",
     "local_info": {
+      "import_name": "vcf",
       "installation": {
         "pip": "pip install pyvcf",
         "conda": "conda install -c conda-forge pyvcf"

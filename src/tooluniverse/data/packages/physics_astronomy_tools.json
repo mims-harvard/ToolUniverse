@@ -311,6 +311,7 @@
     "description": "Get information about the pyephem package. Astronomical computations for Python",
     "package_name": "pyephem",
     "local_info": {
+      "import_name": "ephem",
       "installation": {
         "pip": "pip install pyephem",
         "conda": "conda install -c conda-forge pyephem"

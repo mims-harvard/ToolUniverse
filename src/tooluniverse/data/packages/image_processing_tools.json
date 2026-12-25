@@ -5,6 +5,7 @@
     "description": "Get information about the pillow package. Python Imaging Library fork",
     "package_name": "pillow",
     "local_info": {
+      "import_name": "PIL",
       "installation": {
         "pip": "pip install pillow",
         "conda": "conda install -c conda-forge pillow"

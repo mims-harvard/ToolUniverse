@@ -182,3 +182,29 @@ def test_a_failed_pypi_call_is_named_in_the_answer():
         result = PackageTool(config).run({"include_examples": False})
     assert result["source"] == "local"
     assert "503" in result["pypi_error"]
+
+
+@pytest.mark.parametrize(
+    "tool_name, import_name",
+    [
+        ("get_imbalanced_learn_info", "imblearn"),
+        ("get_netcdf4_info", "netCDF4"),
+        ("get_pillow_info", "PIL"),
+        ("get_pyephem_info", "ephem"),
+        ("get_chembl_webresource_client_info", "chembl_webresource_client"),
+        ("get_scvi_tools_info", "scvi"),
+        ("get_pyvcf_info", "vcf"),
+        ("get_htmd_info", "htmd"),
+    ],
+)
+def test_the_example_imports_the_module_not_the_distribution(tool_name, import_name):
+    """`import scvi-tools` is not even Python; `import pillow` does not exist."""
+    config = next(c for _, c in _configs() if c["name"] == tool_name)
+    assert f"\nimport {import_name}\n" in PackageTool(config)._get_usage_example()
+
+
+def test_htmd_is_not_the_website_generator_of_that_name_on_pypi():
+    config = next(c for _, c in _configs() if c["name"] == "get_htmd_info")
+    commands = PackageTool(config)._get_installation_instructions()
+    assert commands["pip"] == "pip install acellera-htmd"
+    assert commands["pip_upgrade"] == "pip install --upgrade acellera-htmd"

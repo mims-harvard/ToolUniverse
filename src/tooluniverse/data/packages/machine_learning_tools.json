@@ -2564,6 +2564,7 @@
     "description": "Get information about the imbalanced-learn package. Python toolbox for imbalanced dataset learning",
     "package_name": "imbalanced-learn",
     "local_info": {
+      "import_name": "imblearn",
       "installation": {
         "pip": "pip install imbalanced-learn",
         "conda": "conda install -c conda-forge imbalanced-learn"

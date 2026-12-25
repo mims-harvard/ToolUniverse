@@ -413,6 +413,7 @@
     "description": "Get information about the netcdf4 package. Python interface to netCDF C library",
     "package_name": "netcdf4",
     "local_info": {
+      "import_name": "netCDF4",
       "installation": {
         "pip": "pip install netcdf4",
         "conda": "conda install -c conda-forge netcdf4"

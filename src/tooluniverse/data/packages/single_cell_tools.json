@@ -1074,6 +1074,7 @@
     "description": "Get information about the scvi-tools package. Deep probabilistic analysis of single-cell omics data",
     "package_name": "scvi-tools",
     "local_info": {
+      "import_name": "scvi",
       "installation": {
         "pip": "pip install scvi-tools",
         "conda": "conda install -c conda-forge scvi-tools"

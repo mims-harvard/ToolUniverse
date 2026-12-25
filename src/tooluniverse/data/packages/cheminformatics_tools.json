@@ -900,6 +900,7 @@
     "description": "Get information about the chembl-webresource-client package. Python client for ChEMBL web services",
     "package_name": "chembl-webresource-client",
     "local_info": {
+      "import_name": "chembl_webresource_client",
       "installation": {
         "pip": "pip install chembl-webresource-client",
         "conda": "conda install -c conda-forge chembl_webresource_client"
