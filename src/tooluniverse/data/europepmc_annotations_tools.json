@@ -26,6 +26,11 @@
             "Resources",
             "Sequence",
             "Cell Line",
+            "Organ Tissue",
+            "Clinical Drug",
+            "Disease Drug Relationship",
+            "Gene Drug Relationship",
+            "COVoc",
             null
           ],
           "description": "Filter by annotation type. Note 'Gene_Proteins' is spelled with an underscore. Default: all types."
@@ -235,7 +240,12 @@
             "Gene Disease Relationship",
             "Resources",
             "Sequence",
-            "Cell Line"
+            "Cell Line",
+            "Organ Tissue",
+            "Clinical Drug",
+            "Disease Drug Relationship",
+            "Gene Drug Relationship",
+            "COVoc"
           ],
           "description": "Annotation type to retrieve. Note 'Gene_Proteins' is spelled with an underscore; Europe PMC returns an empty result rather than an error for an unrecognised type."
         },

@@ -229,7 +229,7 @@
   {
     "type": "IntActRESTTool",
     "name": "intact_search_interactions",
-    "description": "Search IntAct interactions through EBI Search. The first parameter is a zero-based offset and is forwarded as EBI start; metadata reports hitCount, start, has_more, and next_start. interaction_ids contains every ID in the returned page.",
+    "description": "Search IntAct interactions through EBI Search. The first parameter is a zero-based offset; the first 1000 results of a query can be reached. metadata reports hitCount, start, has_more, and next_start. interaction_ids contains every ID in the returned page.",
     "parameter": {
       "type": "object",
       "properties": {
