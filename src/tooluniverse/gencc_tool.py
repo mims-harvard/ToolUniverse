@@ -131,6 +131,7 @@ def _gencc_records() -> Iterator[Dict[str, str]]:
         max_age=3600,
         timeout=120,
         headers={"User-Agent": "ToolUniverse/GenCC"},
+        expect="gene_symbol",
     )
     with open(path, encoding="utf-8", newline="") as file:
         yield from csv.DictReader(file, delimiter="\t")
