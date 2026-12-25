@@ -145,7 +145,7 @@ def test_all_candidates_failing_returns_error():
                       side_effect=requests.exceptions.RequestException("503 boom")):
         out = tool.run({"variant": "10:112998590:C:T"})
     assert out["status"] == "error"
-    assert "failed for all candidates" in out["error"]
+    assert "failed for 1 of 1 candidate" in out["error"]
     assert "503 boom" in out["error"]
 
 
