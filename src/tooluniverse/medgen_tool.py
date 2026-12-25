@@ -107,6 +107,8 @@ class MedGenTool(BaseRESTTool):
             "retmode": "json",
             "retmax": max_results,
             "retstart": start,
+            # NCBI's own default is newest first.
+            "sort": "relevance",
         }
         resp = self._ncbi_get(f"{EUTILS_BASE}/esearch.fcgi", params)
         search_data = resp.json()

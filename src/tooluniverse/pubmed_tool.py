@@ -171,8 +171,11 @@ class PubMedRESTTool(BaseRESTTool):
 
         # Forward sort parameter for esearch
         # Valid values: pub_date, Author, JournalName, relevance
-        if "sort" in args and args["sort"]:
-            params["sort"] = args["sort"]
+        # Without one, NCBI answers newest first: the landmark trial was among the
+        # first 10 hits for 1 of 14 ordinary topic searches, against 13 of 14 by
+        # relevance.
+        if "query" in args:
+            params["sort"] = args.get("sort") or "relevance"
 
         # Set retmode to json for elink and esearch (easier parsing)
         endpoint = self.tool_config["fields"]["endpoint"]

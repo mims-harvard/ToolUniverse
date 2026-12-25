@@ -31,7 +31,8 @@
       "endpoint": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi",
       "params": {
         "db": "gene",
-        "retmode": "json"
+        "retmode": "json",
+        "sort": "relevance"
       },
       "pagination": "ncbi_esearch"
     },
