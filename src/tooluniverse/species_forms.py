@@ -349,6 +349,7 @@ def species_params(**forms: Form):
                 lambda given: run(self, given, *args, **kwargs), arguments, forms
             )
 
+        wrapper.species_forms = forms
         return wrapper
 
     return decorate

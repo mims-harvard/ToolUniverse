@@ -1105,8 +1105,11 @@
       "type": "object",
       "properties": {
         "organism": {
-          "type": "string",
-          "description": "Organism filter (e.g., 'Homo sapiens', 'Mus musculus')."
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "Organism filter. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "biosample_type": {
           "type": "string",

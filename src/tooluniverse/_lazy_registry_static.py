@@ -762,6 +762,7 @@ STATIC_LAZY_REGISTRY = {
     "SmartAPITool": "smartapi_tool",
     "SmolAgentTool": "smolagent_tool",
     "SpecialTool": "special_tool",
+    "SpeciesRESTTool": "species_rest_tool",
     "SpectralMatchTool": "spectral_match_tool",
     "SpliceAITool": "spliceai_tool",
     "StatPearlsChapterSectionTool": "ncbi_bookshelf_reference_tool",
