@@ -8,6 +8,7 @@ import requests
 from .base_tool import BaseTool
 from .tool_registry import register_tool
 from .http_utils import request_with_retry
+from .ncbi_eutils_tool import wait_for_ncbi
 from .medical_spelling import us_spelling
 import xml.etree.ElementTree as ET
 import re
@@ -324,6 +325,8 @@ def _fetch_fulltext_with_trace(
         nonlocal ncbi_down
         if ncbi_down:
             return None
+        if attempt == "ncbi_pmc_efetch":
+            wait_for_ncbi()  # The rate limit of eutils, not of the PMC hosts.
         try:
             return request_with_retry(
                 session, "GET", url, timeout=timeout, max_attempts=2
