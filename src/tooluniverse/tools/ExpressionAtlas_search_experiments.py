@@ -11,7 +11,7 @@ from ._shared_client import get_shared_client
 def ExpressionAtlas_search_experiments(
     gene: Optional[str] = None,
     condition: Optional[str] = None,
-    species: Optional[str] = None,
+    species: Optional[str | int] = None,
     limit: Optional[int] = 50,
     offset: Optional[int] = 0,
     *,
@@ -28,8 +28,8 @@ def ExpressionAtlas_search_experiments(
         Gene symbol or Ensembl ID
     condition : str
         Biological condition or tissue (e.g., 'brain', 'cancer', 'kidney')
-    species : str
-        Species name (optional, e.g., 'homo sapiens')
+    species : str | int
+        Species name (optional, e.g., 'homo sapiens'). Common name ('human'), scienti...
     limit : int
         Maximum number of experiments to return (default 50, max 500). Compare with t...
     offset : int

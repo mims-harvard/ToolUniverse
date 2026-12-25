@@ -10,7 +10,7 @@ from ._shared_client import get_shared_client
 
 def STRING_functional_enrichment(
     protein_ids: list[str],
-    species: Optional[int] = 9606,
+    species: Optional[int | str] = 9606,
     category: Optional[str] = "Process",
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
@@ -24,8 +24,8 @@ def STRING_functional_enrichment(
     ----------
     protein_ids : list[str]
         List of protein identifiers (UniProt IDs, gene names, Ensembl IDs). Minimum 3...
-    species : int
-        NCBI taxonomy ID (default: 9606 for human)
+    species : int | str
+        NCBI taxonomy ID (default: 9606 for human). Common name ('human'), scientific...
     category : str
         Enrichment category: 'Process' (GO Biological Process), 'Component' (GO Cellu...
     stream_callback : Callable, optional

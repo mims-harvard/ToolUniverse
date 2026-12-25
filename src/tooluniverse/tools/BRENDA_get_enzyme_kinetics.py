@@ -12,7 +12,7 @@ def BRENDA_get_enzyme_kinetics(
     operation: Optional[str] = "get_enzyme_kinetics",
     ec_number: Optional[str] = None,
     enzyme_name: Optional[str] = None,
-    organism: Optional[str] = None,
+    organism: Optional[str | int] = None,
     enzyme_id: Optional[str] = None,
     limit: Optional[int] = None,
     *,
@@ -31,7 +31,7 @@ def BRENDA_get_enzyme_kinetics(
         EC number (e.g., 1.1.1.1 for alcohol dehydrogenase, 2.7.1.1 for hexokinase, 3...
     enzyme_name : str
         Enzyme common name. Will be resolved to EC number via UniProt. Examples: alco...
-    organism : str
+    organism : str | int
         Optional organism filter (e.g., Homo sapiens, Escherichia coli, Saccharomyces...
     enzyme_id : str
         Alias for ec_number. Enzyme identifier in EC notation.

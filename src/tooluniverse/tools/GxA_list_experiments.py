@@ -9,7 +9,7 @@ from ._shared_client import get_shared_client
 
 
 def GxA_list_experiments(
-    species: Optional[str] = None,
+    species: Optional[str | int] = None,
     experiment_type: Optional[str] = None,
     limit: Optional[int] = None,
     offset: Optional[int] = None,
@@ -23,7 +23,7 @@ def GxA_list_experiments(
 
     Parameters
     ----------
-    species : str
+    species : str | int
         Species name to filter experiments (e.g., 'Homo sapiens', 'Mus musculus', 'Ar...
     experiment_type : str
         Filter by experiment type: 'baseline' (tissue/cell type expression), 'differe...

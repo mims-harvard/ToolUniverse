@@ -10,7 +10,7 @@ from ._shared_client import get_shared_client
 
 def PanglaoDB_cell_types_for_gene(
     gene: str,
-    species: Optional[str] = None,
+    species: Optional[str | int] = None,
     limit: Optional[int] = None,
     offset: Optional[int] = None,
     *,
@@ -25,7 +25,7 @@ def PanglaoDB_cell_types_for_gene(
     ----------
     gene : str
         Official human gene symbol, e.g. 'CD19', 'ALB', 'EPCAM', 'INS'. Case-insensit...
-    species : str
+    species : str | int
         Optional species filter: 'human' (Hs) or 'mouse' (Mm). If omitted, returns al...
     limit : int
         Page size for cell-type records. Default 50. If metadata.has_more is true, co...

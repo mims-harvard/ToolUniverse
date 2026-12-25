@@ -13,7 +13,7 @@ def Enrichr_gene_to_genesets(
     operation: Optional[str] = "gene_to_genesets",
     include_metadata: Optional[bool] = False,
     max_terms_per_library: Optional[int] = 0,
-    species: Optional[str] = None,
+    species: Optional[str | int] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -32,7 +32,7 @@ def Enrichr_gene_to_genesets(
         If true, also return library category/description metadata (Enrichr setup=tru...
     max_terms_per_library : int
         Optional cap on the number of term names returned per library (0 = no cap, re...
-    species : str
+    species : str | int
         Organism instance to query: 'human' (default), 'mouse', 'fly' (FlyEnrichr), '...
     stream_callback : Callable, optional
         Callback for streaming output

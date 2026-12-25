@@ -11,7 +11,7 @@ from ._shared_client import get_shared_client
 def AIRR_count_repertoires(
     facet: str,
     repository: Optional[str] = None,
-    species: Optional[str] = None,
+    species: Optional[str | int] = None,
     disease: Optional[str] = None,
     study_id: Optional[str] = None,
     study_title_contains: Optional[str] = None,
@@ -30,8 +30,8 @@ def AIRR_count_repertoires(
         AIRR field to group counts by, e.g. 'study.study_id', 'subject.species.label'...
     repository : str
         ADC repository: 'ireceptor' (default) or 'vdjserver'.
-    species : str
-        Restrict to this organism label (subject.species.label).
+    species : str | int
+        Restrict to this organism. Common name ('human'), scientific name ('Homo sapi...
     disease : str
         Restrict to this diagnosis label (subject.diagnosis.disease_diagnosis.label).
     study_id : str

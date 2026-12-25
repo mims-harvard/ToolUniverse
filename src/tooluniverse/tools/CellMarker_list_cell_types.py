@@ -10,7 +10,7 @@ from ._shared_client import get_shared_client
 
 def CellMarker_list_cell_types(
     tissue_type: Optional[str] = None,
-    species: Optional[str] = None,
+    species: Optional[str | int] = None,
     cell_class: Optional[str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
@@ -24,8 +24,8 @@ def CellMarker_list_cell_types(
     ----------
     tissue_type : str
         Tissue type to list cell types for (e.g., 'Blood', 'Lung', 'Brain', 'Liver')....
-    species : str
-        Species to query (default: 'Human')
+    species : str | int
+        Species to query (default: 'Human'). Common name ('human'), scientific name (...
     cell_class : str
         Cell class filter: 'all' for normal+cancer (default), 'cancer' for cancer cel...
     stream_callback : Callable, optional

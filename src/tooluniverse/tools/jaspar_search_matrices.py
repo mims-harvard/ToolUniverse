@@ -13,7 +13,7 @@ def jaspar_search_matrices(
     name: Optional[str] = None,
     collection: Optional[str] = None,
     tax_group: Optional[str] = None,
-    species: Optional[str] = None,
+    species: Optional[str | int] = None,
     page: Optional[int] = 1,
     page_size: Optional[int] = 20,
     *,
@@ -34,8 +34,8 @@ def jaspar_search_matrices(
         Filter by collection (e.g., 'CORE').
     tax_group : str
         Filter by taxonomic group (e.g., 'vertebrates').
-    species : str
-        Filter by NCBI taxonomy ID (e.g., '9606' for human). Sent to JASPAR as its `t...
+    species : str | int
+        Filter by species. Common name ('human'), scientific name ('Homo sapiens') or...
     page : int
         Page number (1-based).
     page_size : int

@@ -9,7 +9,7 @@ from ._shared_client import get_shared_client
 
 
 def ENCODE_search_biosamples(
-    organism: Optional[str] = None,
+    organism: Optional[str | int] = None,
     biosample_type: Optional[str] = None,
     treatment: Optional[str] = None,
     limit: Optional[int] = 10,
@@ -23,8 +23,8 @@ def ENCODE_search_biosamples(
 
     Parameters
     ----------
-    organism : str
-        Organism filter (e.g., 'Homo sapiens', 'Mus musculus').
+    organism : str | int
+        Organism filter. Common name ('human'), scientific name ('Homo sapiens') or N...
     biosample_type : str
         Biosample classification filter — maps to ENCODE's biosample_ontology.classif...
     treatment : str

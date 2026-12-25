@@ -11,7 +11,7 @@ from ._shared_client import get_shared_client
 def ENCODE_search_experiments(
     assay_title: Optional[str] = None,
     target: Optional[str] = None,
-    organism: Optional[str] = None,
+    organism: Optional[str | int] = None,
     status: Optional[str] = "released",
     limit: Optional[int] = 10,
     *,
@@ -28,7 +28,7 @@ def ENCODE_search_experiments(
         Assay name filter (e.g., 'TF ChIP-seq', 'Histone ChIP-seq', 'ATAC-seq', 'RNA-...
     target : str
         Target protein/factor filter (e.g., 'CTCF', 'H3K4me3', 'POLR2A'). Use for TF ...
-    organism : str
+    organism : str | int
         Organism filter — maps to ENCODE's organism scientific name field (e.g., 'Hom...
     status : str
         Record status filter. Use 'released' for public data (default), 'archived' fo...

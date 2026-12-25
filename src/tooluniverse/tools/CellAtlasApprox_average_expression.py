@@ -9,7 +9,7 @@ from ._shared_client import get_shared_client
 
 
 def CellAtlasApprox_average_expression(
-    organism: str,
+    organism: str | int,
     features: str,
     organ: Optional[str] = None,
     celltype: Optional[str] = None,
@@ -24,8 +24,8 @@ def CellAtlasApprox_average_expression(
 
     Parameters
     ----------
-    organism : str
-        Organism short code, e.g. 'h_sapiens'.
+    organism : str | int
+        Organism short code, e.g. 'h_sapiens'. Also a common name ('human'), scientif...
     features : str
         Comma-separated gene symbols (max 50), e.g. 'INS,GCG'.
     organ : str

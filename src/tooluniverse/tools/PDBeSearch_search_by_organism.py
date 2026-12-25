@@ -9,7 +9,7 @@ from ._shared_client import get_shared_client
 
 
 def PDBeSearch_search_by_organism(
-    organism: str,
+    organism: str | int,
     query: Optional[str] = None,
     limit: Optional[int] = None,
     start: Optional[int] = 0,
@@ -23,7 +23,7 @@ def PDBeSearch_search_by_organism(
 
     Parameters
     ----------
-    organism : str
+    organism : str | int
         Scientific name of organism. Examples: 'Homo sapiens', 'Escherichia coli', 'M...
     query : str
         Optional keyword query to combine with organism filter. Examples: 'kinase', '...

@@ -10,7 +10,7 @@ from ._shared_client import get_shared_client
 
 def WikiPathways_search(
     query: str,
-    organism: Optional[str] = None,
+    organism: Optional[str | int] = None,
     limit: Optional[int] = 20,
     offset: Optional[int] = 0,
     *,
@@ -25,8 +25,8 @@ def WikiPathways_search(
     ----------
     query : str
         Free-text query (keywords, gene symbols, processes), e.g., 'p53', 'glycolysis'.
-    organism : str
-        Organism filter (scientific name), e.g., 'Homo sapiens'.
+    organism : str | int
+        Organism filter (scientific name), e.g., 'Homo sapiens'. Common name ('human'...
     limit : int
         Number of pathways per page.
     offset : int

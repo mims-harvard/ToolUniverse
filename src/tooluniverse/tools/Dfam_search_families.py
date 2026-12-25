@@ -10,7 +10,7 @@ from ._shared_client import get_shared_client
 
 def Dfam_search_families(
     name_prefix: Optional[str] = None,
-    clade: Optional[str] = None,
+    clade: Optional[str | int] = None,
     repeat_type: Optional[str] = None,
     limit: Optional[int] = None,
     offset: Optional[int] = 0,
@@ -26,8 +26,8 @@ def Dfam_search_families(
     ----------
     name_prefix : str
         TE family name prefix to search (e.g., 'AluS', 'L1M', 'SVA', 'MER'). Case-sen...
-    clade : str
-        Taxonomic clade filter as NCBI taxon ID (e.g., '9606' for human, '40674' for ...
+    clade : str | int
+        Taxonomic clade: NCBI taxon id (9606 human, 40674 Mammalia), or the common or...
     repeat_type : str
         Repeat type filter. Options: 'SINE', 'LINE', 'LTR', 'DNA', 'Satellite', 'RC',...
     limit : int
