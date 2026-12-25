@@ -42,9 +42,7 @@ class TestEnrichrLibsFallback(unittest.TestCase):
         from tooluniverse.enrichr_tool import EnrichrTool
 
         tool = _tool()
-        with patch.object(
-            type(tool), "enrichr_api", return_value=_FAKE_RESULT
-        ) as api:
+        with patch.object(type(tool), "enrichr_api", return_value=_FAKE_RESULT) as api:
             tool.run({"gene_list": ["TP53", "BRCA1"], "libs": []})
         called_libs = api.call_args.args[1]
         self.assertEqual(called_libs, EnrichrTool.DEFAULT_LIBS)
@@ -54,21 +52,15 @@ class TestEnrichrLibsFallback(unittest.TestCase):
         from tooluniverse.enrichr_tool import EnrichrTool
 
         tool = _tool()
-        with patch.object(
-            type(tool), "enrichr_api", return_value=_FAKE_RESULT
-        ) as api:
+        with patch.object(type(tool), "enrichr_api", return_value=_FAKE_RESULT) as api:
             tool.run({"gene_list": ["TP53", "BRCA1"]})
         self.assertEqual(api.call_args.args[1], EnrichrTool.DEFAULT_LIBS)
 
     def test_explicit_libs_used_verbatim(self):
         """A non-empty libs list is passed through unchanged."""
         tool = _tool()
-        with patch.object(
-            type(tool), "enrichr_api", return_value=_FAKE_RESULT
-        ) as api:
-            tool.run(
-                {"gene_list": ["TP53", "BRCA1"], "libs": ["KEGG_2021_Human"]}
-            )
+        with patch.object(type(tool), "enrichr_api", return_value=_FAKE_RESULT) as api:
+            tool.run({"gene_list": ["TP53", "BRCA1"], "libs": ["KEGG_2021_Human"]})
         self.assertEqual(api.call_args.args[1], ["KEGG_2021_Human"])
 
 

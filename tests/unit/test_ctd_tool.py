@@ -1,4 +1,4 @@
-"""Unit tests for the CTD tool (mydisease.info backend).
+"""Unit tests for the CTD tool's mydisease.info fallback.
 
 The tool was originally migrated from CTD's native batchQuery.go
 (CAPTCHA-blocked) to the NIH/NCATS-Translator-funded RENCI Automat mirror,
@@ -32,6 +32,22 @@ def make_ctd_tool(input_type="chem", report_type="diseases_curated"):
             },
         }
     )
+
+
+def make_ctd_unanswered():
+    """CTD serving a page instead of a TSV report, so the tool falls back.
+
+    The chemical-disease direction now asks CTD itself first (one request,
+    under a second, against about a minute through mydisease.info); these
+    tests cover the mydisease.info fallback, so every one of them starts with
+    CTD declining to answer.
+    """
+
+    response = Mock()
+    response.status_code = 200
+    response.raise_for_status.return_value = None
+    response.text = "<!DOCTYPE html><html><body>robot check</body></html>"
+    return response
 
 
 def make_query_response(hits, total=None):
@@ -116,6 +132,7 @@ def test_ctd_chemical_diseases_returns_normalised_edges(mock_get):
 @patch("tooluniverse.ctd_tool.requests.get")
 def test_ctd_resolves_missing_mydisease_label_via_exact_ols_curie(mock_get):
     mock_get.side_effect = [
+        make_ctd_unanswered(),
         make_query_response(
             [
                 {
@@ -144,6 +161,7 @@ def test_ctd_resolves_missing_mydisease_label_via_exact_ols_curie(mock_get):
 @patch("tooluniverse.ctd_tool.requests.get")
 def test_ctd_resolves_mesh_and_umls_mapped_mesh_labels(mock_get):
     mock_get.side_effect = [
+        make_ctd_unanswered(),
         make_query_response(
             [
                 {
@@ -192,6 +210,7 @@ def test_ctd_chemical_search_fetches_all_upstream_pages_then_pages_edges(mock_ge
         }
 
     mock_get.side_effect = [
+        make_ctd_unanswered(),
         make_query_response([hit(1), hit(2)], total=3),
         make_query_response([hit(3)], total=3),
     ]
@@ -214,13 +233,19 @@ def test_ctd_chemical_search_fetches_all_upstream_pages_then_pages_edges(mock_ge
         }
         == result["metadata"]
     )
-    assert [call.kwargs["params"]["from"] for call in mock_get.call_args_list] == [0, 2]
+    mydisease_calls = [
+        call
+        for call in mock_get.call_args_list
+        if "from" in call.kwargs.get("params", {})
+    ]
+    assert [call.kwargs["params"]["from"] for call in mydisease_calls] == [0, 2]
 
 
 @pytest.mark.unit
 @patch("tooluniverse.ctd_tool.requests.get")
 def test_ctd_disease_chemicals_supports_local_offset_paging(mock_get):
     mock_get.side_effect = [
+        make_ctd_unanswered(),
         make_disease_response({"mondo": {"label": "asthma"}}),
         make_disease_response(
             {
@@ -248,6 +273,7 @@ def test_ctd_disease_chemicals_supports_local_offset_paging(mock_get):
 @patch("tooluniverse.ctd_tool.requests.get")
 def test_ctd_handles_biothings_list_merged_mondo_and_umls_fields(mock_get):
     mock_get.side_effect = [
+        make_ctd_unanswered(),
         make_query_response(
             [
                 {
@@ -266,46 +292,14 @@ def test_ctd_handles_biothings_list_merged_mondo_and_umls_fields(mock_get):
 
     assert result["status"] == "success"
     assert result["data"][0]["target_name"] == "merged disease"
-    assert mock_get.call_count == 1
+    # one CTD attempt, then the single mydisease.info request
+    assert mock_get.call_count == 2
 
 
-@pytest.mark.unit
-def test_ctd_gene_disease_returns_redirect_error():
-    """Gene->disease has no live curated CTD source; must redirect callers.
-
-    Fix Round 12 / Feature-12A-3: the redirect previously pointed to
-    "OpenTargets_get_associated_diseases", which doesn't exist as a tool
-    name (confirmed via `tu run`) -- a dead end for anyone following the
-    suggestion. It now points to gather_gene_disease_associations, a real,
-    live aggregator tool (DisGeNET/OMIM/OpenTargets/GenCC/ClinVar).
-    """
-
-    tool = make_ctd_tool(input_type="gene", report_type="diseases_curated")
-    result = tool.run({"input_terms": "BRCA1"})
-
-    assert result["status"] == "error"
-    assert "gather_gene_disease_associations" in result["suggestion"]
-
-
-@pytest.mark.unit
-def test_ctd_chemical_gene_returns_permanently_unavailable_error():
-    """Gene<->chemical has no live free source since RENCI's decommissioning."""
-
-    tool = make_ctd_tool(input_type="chem", report_type="genes_curated")
-    result = tool.run({"input_terms": "bisphenol A"})
-
-    assert result["status"] == "error"
-    assert "decommissioned" in result["error"]
-    assert "DGIdb_get_drug_gene_interactions" in result["suggestion"]
-
-
-@pytest.mark.unit
-def test_ctd_gene_chemicals_returns_permanently_unavailable_error():
-    tool = make_ctd_tool(input_type="gene", report_type="chems_curated")
-    result = tool.run({"input_terms": "TP53"})
-
-    assert result["status"] == "error"
-    assert "decommissioned" in result["error"]
+# The gene->disease and both gene<->chemical directions are no longer dead:
+# CTD's own batchQuery answers them. Their tests live in
+# test_ctd_batch_query_restored.py, including the guard that CTD's anti-robot
+# page is reported as "CTD did not answer" and never as "no associations".
 
 
 @pytest.mark.unit
@@ -328,6 +322,7 @@ def test_ctd_disease_chemicals_resolves_by_mondo_curie(mock_get):
     """A bare MONDO CURIE should skip name resolution and fetch directly."""
 
     mock_get.side_effect = [
+        make_ctd_unanswered(),
         make_disease_response({"mondo": {"label": "asthma"}}),
         make_disease_response(
             {
@@ -387,6 +382,7 @@ def test_ctd_disease_name_without_exact_mondo_label_discloses_chosen_record(mock
     disclosed so the caller can tell the chemicals belong to that record."""
 
     mock_get.side_effect = [
+        make_ctd_unanswered(),
         make_query_response(
             [
                 {"_id": "MONDO:0015967", "mondo": {"label": "monogenic diabetes"}},
@@ -426,6 +422,7 @@ def test_ctd_disease_name_prefers_exact_mondo_label_over_rank(mock_get):
     no disambiguation note."""
 
     mock_get.side_effect = [
+        make_ctd_unanswered(),
         make_query_response(
             [
                 {"_id": "MONDO:0004784", "mondo": {"label": "allergic asthma"}},

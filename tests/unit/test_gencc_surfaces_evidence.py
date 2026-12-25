@@ -21,10 +21,9 @@ The row is built by one shared ``_submission_row`` so a gene search and a
 disease search carry the identical record.
 """
 
-from unittest.mock import patch
-
 import pytest
 
+from helpers.bulk_table import publish
 from tooluniverse.gencc_tool import GenCCTool
 
 pytestmark = pytest.mark.unit
@@ -61,11 +60,19 @@ def _tool(name):
     return GenCCTool({"name": name, "parameter": {}})
 
 
-def _row(operation, args):
-    with patch(
-        "tooluniverse.gencc_tool._download_gencc_data", return_value=_FIXTURE
-    ):
-        out = _tool(f"gencc_{operation}").run({"operation": operation, **args})
+def _publish(monkeypatch, tmp_path, row):
+    lines = ["\t".join(row), "\t".join(row.values())]
+    publish(monkeypatch, tmp_path, "\n".join(lines) + "\n")
+
+
+@pytest.fixture
+def _row(monkeypatch, tmp_path):
+    _publish(monkeypatch, tmp_path, _FIXTURE[0])
+    return _one_submission
+
+
+def _one_submission(operation, args):
+    out = _tool(f"gencc_{operation}").run({"operation": operation, **args})
     assert out["status"] == "success", out
     subs = out["data"]["submissions"]
     assert len(subs) == 1, subs
@@ -79,7 +86,7 @@ def _row(operation, args):
         ("search_disease", {"disease": "breast-ovarian cancer"}),
     ],
 )
-def test_submission_carries_the_evidence(operation, args):
+def test_submission_carries_the_evidence(_row, operation, args):
     row = _row(operation, args)
 
     # The PMIDs the classification rests on, parsed to a list.
@@ -101,15 +108,15 @@ def test_submission_carries_the_evidence(operation, args):
     assert row["submitter_curie"] == "GENCC:000101"
 
 
-def test_absent_evidence_is_empty_not_missing():
+def test_absent_evidence_is_empty_not_missing(monkeypatch, tmp_path):
     """A submission with no cited PMIDs yields [] / None, not a dropped key."""
     bare = dict(_FIXTURE[0])
     bare["submitted_as_pmids"] = ""
     bare["submitted_as_public_report_url"] = ""
-    with patch("tooluniverse.gencc_tool._download_gencc_data", return_value=[bare]):
-        out = _tool("gencc_search_gene").run(
-            {"operation": "search_gene", "gene_symbol": "BRCA2"}
-        )
+    _publish(monkeypatch, tmp_path, bare)
+    out = _tool("gencc_search_gene").run(
+        {"operation": "search_gene", "gene_symbol": "BRCA2"}
+    )
     row = out["data"]["submissions"][0]
     assert row["pmids"] == []
     assert row["public_report_url"] is None

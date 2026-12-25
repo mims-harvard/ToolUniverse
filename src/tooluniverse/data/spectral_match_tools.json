@@ -73,7 +73,7 @@
   {
     "name": "SpectralMatch_entropy",
     "type": "SpectralMatchTool",
-    "description": "Spectral entropy similarity between two MS/MS spectra (Li et al., Nature Methods 2021), computed locally. Each spectrum is normalized to an intensity probability distribution; the score is 1 - (2*H(merged) - H1 - H2)/ln(4), where H is Shannon entropy and the merged spectrum sums peaks matched within the mass tolerance. This unweighted entropy similarity down-weights noise peaks and often separates true from false matches better than the dot product. Returns the score (0-1), the three entropies and the matched-peak count. No network or reference library.",
+    "description": "Spectral entropy similarity between two MS/MS spectra (Li et al., Nature Methods 2021), computed locally. Each spectrum is normalized to an intensity probability distribution; the score is 1 - (2*H(merged) - H1 - H2)/ln(4), where H is Shannon entropy and the merged spectrum sums peaks matched within the mass tolerance. score applies the paper's intensity weighting (intensity raised to 0.25 + 0.25*H when a spectrum's entropy H is below 3), as the authors' own code does; unweighted_score is the same formula without it. Peaks are used as given: merge peaks closer than the tolerance and drop noise first if you need numbers identical to the published pipeline. Returns both scores (0-1), the three unweighted entropies and the matched-peak count. No network or reference library.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -88,7 +88,9 @@
     "return_schema": {
       "oneOf": [
         {"type": "object", "properties": {"data": {"type": "object", "properties": {
-          "score": {"type": "number"},
+          "score": {"type": "number", "description": "Entropy similarity with the Li et al. 2021 intensity weighting, 0-1."},
+          "unweighted_score": {"type": "number", "description": "The same similarity without the intensity weighting."},
+          "note": {"type": "string"},
           "entropy_spectrum1": {"type": "number"},
           "entropy_spectrum2": {"type": "number"},
           "entropy_merged": {"type": "number"},
