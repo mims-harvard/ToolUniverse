@@ -338,6 +338,8 @@ class CPICGetRecommendationsTool(BaseTool):
             data = r.json()
 
             available_phenotypes = None
+            # Warfarin's guideline is an algorithm: no row was there to filter.
+            had_rows = bool(data)
             if filtering:
                 wanted_gene = str(gene_filter).strip().upper() if gene_filter else None
                 wanted = str(phenotype_filter or "").strip().lower()
@@ -414,7 +416,7 @@ class CPICGetRecommendationsTool(BaseTool):
             )
             if truncation_note:
                 result["note"] = truncation_note
-            if filtering and not data:
+            if filtering and had_rows and not data:
                 result["note"] = (
                     f"No recommendations matched gene={gene_filter!r} "
                     f"phenotype={phenotype_filter!r} for guideline {guideline_id}. "
@@ -453,7 +455,7 @@ class CPICGetRecommendationsTool(BaseTool):
                     f"cover other drugs. Check each row's 'drug' field before "
                     "applying any of this guidance."
                 )
-            if not data and not filtering:
+            if not data and not (filtering and had_rows):
                 guideline_has_other_rows = False
                 if drug_id:
                     try:

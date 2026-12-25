@@ -18,6 +18,7 @@ DRUGS = [
     {"name": "codeine", "guidelineid": 100416, "drugid": "RxNorm:2670"},
     {"name": "tramadol", "guidelineid": 100416, "drugid": "RxNorm:10689"},
     {"name": "abacavir", "guidelineid": 100421, "drugid": "RxNorm:190521"},
+    {"name": "warfarin", "guidelineid": 100425, "drugid": "RxNorm:11289"},
     {"name": "gentamicin", "guidelineid": 826283, "drugid": "ATC:D06AX07"},
 ]
 
@@ -167,3 +168,10 @@ def test_no_alleles_says_the_gene_may_be_wrong():
     with patch(GET, return_value=answer):
         result = CPICGetAllelesTool({"name": "a"}).run({"genesymbol": "CYP2D66"})
     assert "CPIC_list_pgx_genes" in result["note"]
+
+
+def test_a_guideline_without_a_table_does_not_deny_its_genes():
+    # The warfarin guideline covers CYP2C9 with a dosing algorithm, not rows.
+    note = _recommend(drug="warfarin", gene="CYP2C9")["data"]["note"]
+    assert "dosing algorithm" in note
+    assert "Available phenotype values" not in note
