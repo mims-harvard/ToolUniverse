@@ -5,17 +5,21 @@ Provides information about NHANES (National Health and Nutrition Examination Sur
 Supports dataset discovery, search, and direct XPT download+parse for analysis.
 """
 
+from __future__ import annotations
+
 import html as html_lib
 import io
 import math
 import re
-from typing import Dict, Any, Optional
+from typing import TYPE_CHECKING, Dict, Any, Optional
 
-import pandas as pd
 import requests
 
 from .base_tool import BaseTool
 from .tool_registry import register_tool
+
+if TYPE_CHECKING:
+    import pandas as pd
 
 
 @register_tool("NHANESTool")
@@ -382,6 +386,9 @@ class NHANESTool(BaseTool):
 
     def _download_xpt(self, url: str) -> pd.DataFrame:
         """Download and parse an XPT file from CDC. Returns a DataFrame."""
+        # Imported here: only the download-and-parse tool needs pandas.
+        import pandas as pd
+
         resp = requests.get(url, timeout=120)
         if resp.status_code != 200:
             raise ValueError(f"HTTP {resp.status_code} downloading {url}")

@@ -14,6 +14,7 @@ import json
 import time
 import subprocess
 import signal
+import socket
 import os
 import requests
 import pytest
@@ -33,6 +34,16 @@ except ImportError:
     from tooluniverse.smcp import SMCP  # type: ignore
 
 
+def _free_port():
+    """A port of its own for each test worker, so that two servers never meet."""
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        return probe.getsockname()[1]
+
+
+PORT = _free_port()
+
+
 class TestSMCPHTTPServer:
     """Test real SMCP HTTP server functionality."""
     
@@ -42,7 +53,7 @@ class TestSMCPHTTPServer:
         # Start server on a different port to avoid conflicts
         process = subprocess.Popen([
             sys.executable, "-m", "tooluniverse.smcp_server",
-            "--port", "8002",
+            "--port", str(PORT),
             "--host", "127.0.0.1",
             "--tool-categories", "uniprot,pubmed"
         ], stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=SRC_DIR)
@@ -123,7 +134,7 @@ class TestSMCPHTTPServer:
             }
             
             tools_response = requests.post(
-                "http://127.0.0.1:8002/mcp",
+                f"http://127.0.0.1:{PORT}/mcp",
                 json=tools_request,
                 headers={"Content-Type": "application/json"},
                 timeout=10
@@ -157,7 +168,7 @@ class TestSMCPHTTPServer:
             }
             
             call_response = requests.post(
-                "http://127.0.0.1:8002/mcp",
+                f"http://127.0.0.1:{PORT}/mcp",
                 json=call_request,
                 headers={"Content-Type": "application/json"},
                 timeout=10
@@ -210,7 +221,7 @@ class TestSMCPHTTPServer:
             }
             
             response = requests.post(
-                "http://127.0.0.1:8002/mcp",
+                f"http://127.0.0.1:{PORT}/mcp",
                 json=invalid_request,
                 headers={"Content-Type": "application/json"},
                 timeout=10

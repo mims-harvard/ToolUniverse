@@ -51,10 +51,11 @@ dependencies = [
     # 14 MB for 24 tools, which is the same value as pdfplumber and lxml, so it
     # stays. It reads as optional -- nothing imports it directly except
     # database_setup/vector_store.py -- but embedding_database_* and the 21
-    # euhealthinfo_* tools reach it through that module, and a sweep that
-    # imports every tool module is what showed it: removing it took those 24
-    # out of the catalogue entirely. The embedding and ml extras name it too,
-    # which is redundant but keeps them self-describing.
+    # euhealthinfo_* tools reach it through that module. It is imported there
+    # only when an index is read or written, so without it those 24 tools would
+    # still load and search by keyword, and fail at their embedding search. The
+    # embedding and ml extras name it too, which is redundant but keeps them
+    # self-describing.
     "faiss-cpu==1.12.0",
     "beautifulsoup4>=4.12.0",
     "python-dotenv>=1.0.0",
