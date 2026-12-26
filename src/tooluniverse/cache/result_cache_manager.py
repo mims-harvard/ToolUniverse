@@ -7,12 +7,13 @@ from __future__ import annotations
 import atexit
 import logging
 import os
+import pickle
 import queue
 import threading
 import time
 import weakref
 from dataclasses import dataclass
-from typing import Any, Dict, Iterator, Optional, Sequence
+from typing import Any, Dict, Iterator, List, Optional, Sequence
 
 from .memory_cache import LRUCache, SingleFlight
 from .sqlite_backend import CacheEntry, PersistentCache
@@ -35,13 +36,51 @@ def _cleanup_all_cache_managers():
 # Register cleanup function to run on Python exit
 atexit.register(_cleanup_all_cache_managers)
 
+_fork_lock = threading.Lock()
+_managers_at_fork: List["ResultCacheManager"] = []
+_caches_at_fork: List[PersistentCache] = []
+
+
+def _before_fork():
+    _fork_lock.acquire()
+    for manager in list(_active_cache_managers):
+        _managers_at_fork.append(manager)
+        persistent = manager.persistent
+        if persistent is not None:
+            persistent.before_fork()
+            _caches_at_fork.append(persistent)
+
+
+def _after_fork():
+    while _caches_at_fork:
+        _caches_at_fork.pop().after_fork()
+    _managers_at_fork.clear()
+    _fork_lock.release()
+
+
+def _after_fork_in_child():
+    for manager in _managers_at_fork:
+        manager._forget_other_threads()
+    _after_fork()
+
+
+if hasattr(os, "register_at_fork"):
+    os.register_at_fork(
+        before=_before_fork,
+        after_in_parent=_after_fork,
+        after_in_child=_after_fork_in_child,
+    )
+
 
 @dataclass
 class CacheRecord:
-    value: Any
+    """One answer in memory, pickled so that every reader gets a copy of its own."""
+
+    payload: Optional[bytes]
     expires_at: Optional[float]
     namespace: str
     version: str
+    value: Any = None  # the answer itself, only if it cannot be pickled (payload None)
 
 
 class ResultCacheManager:
@@ -51,6 +90,7 @@ class ResultCacheManager:
         self,
         *,
         memory_size: int = 256,
+        memory_bytes: int = 64 * 1024 * 1024,
         persistent_path: Optional[str] = None,
         enabled: bool = True,
         persistence_enabled: bool = True,
@@ -63,7 +103,7 @@ class ResultCacheManager:
         self.enabled = enabled
         self.default_ttl = default_ttl
 
-        self.memory = LRUCache(max_size=memory_size)
+        self.memory = LRUCache(max_size=memory_size, max_bytes=memory_bytes)
         persistence_path = persistent_path
         if persistence_path is None:
             cache_dir = os.environ.get("TOOLUNIVERSE_CACHE_DIR")
@@ -105,26 +145,30 @@ class ResultCacheManager:
                 "TOOLUNIVERSE_CACHE_ASYNC_PERSIST", "true"
             ).lower() in ("true", "1", "yes")
 
-        self.async_persist = (
+        self.async_persist = bool(
             async_persist and self.persistent is not None and self.enabled
         )
+        self._queue_limit = max(1, async_queue_size)
+        self._reset_writer()
 
-        self._persist_queue: Optional["queue.Queue[tuple[str, Dict[str, Any]]]"] = None
-        self._worker_thread: Optional[threading.Thread] = None
-        # Always initialize shutdown event for safe cleanup
-        self._shutdown_event = threading.Event()
+    def _reset_writer(self) -> None:
+        # Holds stores (dict), flush() markers (Event) and the stop sign (None).
+        # SimpleQueue, because close() may run from a destructor.
+        self._queue: "queue.SimpleQueue[Any]" = queue.SimpleQueue()
+        self._writer_lock = threading.Lock()
+        self._worker_thread: Optional[threading.Thread] = None  # from the first store
 
-        if not self.async_persist:
-            return
+    def _forget_other_threads(self) -> None:
+        """In a forked child: the writer and the callers of other threads are gone.
 
-        queue_size = max(1, async_queue_size)
-        self._persist_queue = queue.Queue(maxsize=queue_size)
-        self._worker_thread = threading.Thread(
-            target=self._async_worker,
-            name="ResultCacheWriter",
-            daemon=True,
-        )
-        self._worker_thread.start()
+        What was queued is written by the parent. The child writes its own stores
+        directly: a multiprocessing child ends without the clean-up at exit.
+        """
+        self.async_persist = False
+        self._reset_writer()
+        self.memory.renew_lock()
+        if self.singleflight:
+            self.singleflight = SingleFlight()
 
     # ------------------------------------------------------------------
     # Public API
@@ -135,39 +179,29 @@ class ResultCacheManager:
 
         composed = self.compose_key(namespace, version, cache_key)
         record = self.memory.get(composed)
-        if record:
-            if record.expires_at and record.expires_at <= self._now():
-                self.memory.delete(composed)
-            else:
-                return record.value
-
-        entry = self._get_from_persistent(composed)
-        if entry:
-            # Use expires_at from entry (stored in database) or calculate from ttl
-            expires_at = entry.expires_at
-            if expires_at is None and entry.ttl:
-                expires_at = entry.created_at + entry.ttl
-            # Check if entry has expired before returning
-            if expires_at and expires_at <= self._now():
-                # Entry has expired, delete from persistent cache and return None
-                if self.persistent:
-                    try:
-                        self.persistent.delete(composed)
-                    except Exception:
-                        pass
+        if record and record.expires_at and record.expires_at <= self._now():
+            self.memory.delete(composed)
+            record = None
+        if not record:
+            entry = self._get_from_persistent(composed)
+            if not entry:
                 return None
-            # Entry is still valid, restore to memory cache and return
-            self.memory.set(
-                composed,
-                CacheRecord(
-                    value=entry.value,
-                    expires_at=expires_at,
-                    namespace=namespace,
-                    version=version,
-                ),
+            record = CacheRecord(
+                payload=entry.payload,
+                expires_at=entry.expires_at,
+                namespace=namespace,
+                version=version,
             )
-            return entry.value
-        return None
+            self.memory.set(composed, record, size=len(entry.payload))
+
+        if record.payload is None:
+            return record.value
+        try:
+            return pickle.loads(record.payload)
+        except Exception as exc:
+            # A class that is gone or cannot be rebuilt: ask the tool again.
+            logger.warning("Cached answer of %s is unreadable: %s", namespace, exc)
+            return None
 
     def set(
         self,
@@ -184,32 +218,40 @@ class ResultCacheManager:
         effective_ttl = self._ttl_or_default(ttl)
         expires_at = self._now() + effective_ttl if effective_ttl else None
         composed = self.compose_key(namespace, version, cache_key)
+        try:
+            payload = pickle.dumps(value, protocol=pickle.HIGHEST_PROTOCOL)
+        except Exception as exc:
+            logger.warning(
+                "Answer of %s cannot be pickled; cached in memory only: %s",
+                namespace,
+                exc,
+            )
+            payload = None
 
         self.memory.set(
             composed,
             CacheRecord(
-                value=value,
+                payload=payload,
                 expires_at=expires_at,
                 namespace=namespace,
                 version=version,
+                value=value if payload is None else None,
             ),
+            size=len(payload or b""),
         )
 
-        if self.persistent:
-            # Calculate expires_at and created_at here to ensure consistency
-            # between memory and persistent cache
-            now = self._now()
-            payload = {
-                "composed": composed,
-                "value": value,
+        if self.persistent and payload is not None:
+            job = {
+                "cache_key": composed,
+                "payload": payload,
                 "namespace": namespace,
                 "version": version,
                 "ttl": effective_ttl,
-                "created_at": now,
+                "created_at": self._now(),
                 "expires_at": expires_at,
             }
-            if not self._schedule_persist("set", payload):
-                self._perform_persist_set(**payload)
+            if not self._schedule_persist(job):
+                self._persist(job)
 
     def delete(self, *, namespace: str, version: str, cache_key: str):
         composed = self.compose_key(namespace, version, cache_key)
@@ -277,19 +319,23 @@ class ResultCacheManager:
                 self.persistent.stats() if self.persistent else {"enabled": False}
             ),
             "async_persist": self.async_persist,
-            "pending_writes": (
-                self._persist_queue.qsize()
-                if self.async_persist and self._persist_queue is not None
-                else 0
-            ),
+            "pending_writes": self._queue.qsize(),
         }
 
     def dump(self, namespace: Optional[str] = None) -> Iterator[Dict[str, Any]]:
         if not self.persistent:
             return iter([])
         self.flush()
-        return (
-            {
+        return self._readable_entries(namespace)
+
+    def _readable_entries(self, namespace: Optional[str]) -> Iterator[Dict[str, Any]]:
+        for entry in self._iter_persistent(namespace=namespace):
+            try:
+                value = entry.value
+            except Exception as exc:
+                logger.warning("Cached answer %s is unreadable: %s", entry.key, exc)
+                continue
+            yield {
                 "cache_key": entry.key,
                 "namespace": entry.namespace,
                 "version": entry.version,
@@ -297,10 +343,8 @@ class ResultCacheManager:
                 "created_at": entry.created_at,
                 "last_accessed": entry.last_accessed,
                 "hit_count": entry.hit_count,
-                "value": entry.value,
+                "value": value,
             }
-            for entry in self._iter_persistent(namespace=namespace)
-        )
 
     def _get_from_persistent(self, composed_key: str) -> Optional[CacheEntry]:
         if not self.persistent:
@@ -330,9 +374,18 @@ class ResultCacheManager:
         return _DummyContext()
 
     def close(self):
-        """Close the cache manager and cleanup resources."""
-        self.flush()
-        self._shutdown_async_worker()
+        """Write what is queued, stop the writer and close the file."""
+        with self._writer_lock:
+            self.async_persist = False  # nothing is queued behind the stop sign
+            worker = self._worker_thread
+            if worker is not None:
+                self._queue.put(None)
+        if worker is threading.current_thread():
+            # A destructor that happened to run in the writer: it cannot wait for
+            # itself. It finishes the queue, and the file closes with the last user.
+            return
+        if worker is not None:
+            worker.join()
         if self.persistent:
             try:
                 self.persistent.close()
@@ -342,157 +395,60 @@ class ResultCacheManager:
         # Remove from global registry
         _active_cache_managers.discard(self)
 
-    def __del__(self):
-        """Ensure cleanup happens even if close() is not called explicitly."""
-        try:
-            # Only shutdown if attributes exist (object not partially constructed)
-            if hasattr(self, "_shutdown_event"):
-                self._shutdown_event.set()
-            if hasattr(self, "_worker_thread") and self._worker_thread is not None:
-                if self._worker_thread.is_alive():
-                    # Signal shutdown and wait briefly
-                    if (
-                        hasattr(self, "_persist_queue")
-                        and self._persist_queue is not None
-                    ):
-                        try:
-                            self._persist_queue.put_nowait(("__STOP__", {}))
-                        except Exception:
-                            pass
-                    self._worker_thread.join(timeout=0.5)
-        except Exception:
-            # Ignore errors during destruction - Python is shutting down anyway
-            pass
-
     # ------------------------------------------------------------------
     # Async persistence helpers
     # ------------------------------------------------------------------
 
     def flush(self):
-        if self.async_persist and self._persist_queue is not None:
-            self._persist_queue.join()
+        """Wait until everything stored so far is on disk."""
+        worker = self._worker_thread
+        if worker is None or worker is threading.current_thread():
+            return
+        written = threading.Event()
+        self._queue.put(written)
+        # A writer that has stopped (closed meanwhile) never gets to the marker.
+        while worker.is_alive() and not written.wait(timeout=1):
+            pass
 
-    def _schedule_persist(self, op: str, payload: Dict[str, Any]) -> bool:
-        if not self.async_persist or self._persist_queue is None:
-            return False
-        try:
-            self._persist_queue.put_nowait((op, payload))
+    def _schedule_persist(self, job: Dict[str, Any]) -> bool:
+        """Queue a store for the writer; False if the caller has to write it."""
+        with self._writer_lock:
+            if not self.async_persist:
+                return False
+            if self._queue.qsize() >= self._queue_limit:
+                logger.warning(
+                    "Async cache queue full; falling back to synchronous persistence"
+                )
+                return False
+            if self._worker_thread is None:
+                worker = threading.Thread(
+                    target=self._async_worker, name="ResultCacheWriter", daemon=True
+                )
+                try:
+                    worker.start()
+                except RuntimeError:  # the interpreter is exiting, or no thread left
+                    return False
+                self._worker_thread = worker
+            self._queue.put(job)
             return True
-        except queue.Full:
-            logger.warning(
-                "Async cache queue full; falling back to synchronous persistence"
-            )
-            return False
 
     def _async_worker(self):
-        queue_ref = self._persist_queue
-        if queue_ref is None:
-            return
+        while (job := self._queue.get()) is not None:
+            if isinstance(job, threading.Event):
+                job.set()
+            else:
+                self._persist(job)
 
-        # Use shorter timeout for faster shutdown response
-        # Event.wait() can be interrupted immediately by setting the event
-        TIMEOUT = 0.5  # Check every 0.5 seconds for faster shutdown
-
-        while True:
-            # Wait for shutdown event or timeout
-            # If shutdown is set, wait() returns immediately (True)
-            # Otherwise, wait up to TIMEOUT seconds
-            shutdown_signaled = self._shutdown_event.wait(timeout=TIMEOUT)
-
-            # Process all available queue items before checking shutdown
-            # Use non-blocking get to avoid blocking when shutdown is signaled
-            while True:
-                try:
-                    op, payload = queue_ref.get_nowait()
-                except queue.Empty:
-                    # No work available
-                    break
-
-                if op == "__STOP__":
-                    queue_ref.task_done()
-                    return
-
-                try:
-                    if op == "set":
-                        self._perform_persist_set(**payload)
-                    else:
-                        logger.warning("Unknown async cache operation: %s", op)
-                except Exception as exc:
-                    logger.warning("Async cache write failed: %s", exc)
-                    # Disable async persistence to avoid repeated failures
-                    self.async_persist = False
-                finally:
-                    queue_ref.task_done()
-
-            # Only break after processing all items if shutdown was signaled
-            if shutdown_signaled:
-                break
-
-    def _perform_persist_set(
-        self,
-        *,
-        composed: str,
-        value: Any,
-        namespace: str,
-        version: str,
-        ttl: Optional[int],
-        created_at: Optional[float] = None,
-        expires_at: Optional[float] = None,
-    ):
-        if not self.persistent:
+    def _persist(self, job: Dict[str, Any]) -> None:
+        persistent = self.persistent
+        if persistent is None:
             return
         try:
-            # Pass created_at and expires_at to ensure consistency
-            # between memory and persistent cache
-            self.persistent.set(
-                composed,
-                value,
-                namespace=namespace,
-                version=version,
-                ttl=ttl,
-                created_at=created_at,
-                expires_at=expires_at,
-            )
+            persistent.set(**job)
         except Exception as exc:
-            logger.warning("Persistent cache write failed: %s", exc)
+            logger.warning("Persistent cache write failed; using memory only: %s", exc)
             self.persistent = None
-            raise
-
-    def _shutdown_async_worker(self) -> None:
-        if not hasattr(self, "_worker_thread") or self._worker_thread is None:
-            return
-
-        if not hasattr(self, "_persist_queue") or self._persist_queue is None:
-            return
-
-        # Signal shutdown first - this will cause worker to exit on next timeout check
-        if hasattr(self, "_shutdown_event"):
-            self._shutdown_event.set()
-
-        # Try to send stop message to worker thread (non-blocking)
-        try:
-            self._persist_queue.put_nowait(("__STOP__", {}))
-        except queue.Full:
-            # Queue is full - worker will exit due to shutdown_event being set
-            pass
-        except Exception:
-            # Queue might be closed or in invalid state - worker will exit due to shutdown_event
-            pass
-
-        # Wait for thread to finish with a shorter timeout to avoid test hangs
-        # Since we set the shutdown event, the worker should wake up within 1 second
-        if self._worker_thread.is_alive():
-            self._worker_thread.join(timeout=1.5)
-            if self._worker_thread.is_alive():
-                logger.debug(
-                    "Cache worker thread did not terminate within 1.5s timeout (this is normal for daemon threads)"
-                )
-
-        # Clean up references
-        self._worker_thread = None
-        self._persist_queue = None
-        if hasattr(self, "_shutdown_event"):
-            self._shutdown_event.clear()
+            self.async_persist = False
 
 
 class _DummyContext:

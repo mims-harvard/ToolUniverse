@@ -19,7 +19,7 @@ from typing import Any, Dict, Iterator, Optional
 @dataclass
 class CacheEntry:
     key: str
-    value: Any
+    payload: bytes  # the pickled answer
     namespace: str
     version: str
     ttl: Optional[int]
@@ -27,6 +27,10 @@ class CacheEntry:
     last_accessed: float
     hit_count: int
     expires_at: Optional[float] = None  # Store expires_at from database
+
+    @property
+    def value(self) -> Any:
+        return pickle.loads(self.payload)
 
 
 class PersistentCache:
@@ -36,16 +40,27 @@ class PersistentCache:
         self.enabled = enable
         self.path = path
         self._lock = threading.RLock()
-        self._conn: Optional[sqlite3.Connection] = None
+        self._open_conn: Optional[sqlite3.Connection] = None
 
         if self.enabled:
             self._init_storage()
+
+    @property
+    def _conn(self) -> sqlite3.Connection:
+        """The connection, opened again after a fork.
+
+        Use it with the lock held and ``enabled`` checked under that lock: closing
+        it under a running query crashes the interpreter.
+        """
+        if self._open_conn is None:
+            self._init_storage()
+        return self._open_conn
 
     def _init_storage(self):
         directory = os.path.dirname(self.path)
         if directory:
             os.makedirs(directory, exist_ok=True)
-        self._conn = sqlite3.connect(
+        self._open_conn = sqlite3.connect(
             self.path,
             timeout=30,
             check_same_thread=False,
@@ -58,7 +73,6 @@ class PersistentCache:
         self.cleanup_expired()
 
     def _ensure_schema(self):
-        assert self._conn is not None
         self._conn.execute(
             """
             CREATE TABLE IF NOT EXISTS cache_entries (
@@ -81,21 +95,31 @@ class PersistentCache:
             "CREATE INDEX IF NOT EXISTS idx_cache_expires ON cache_entries(expires_at)"
         )
 
-    def _serialize(self, value: Any) -> bytes:
-        return pickle.dumps(value, protocol=pickle.HIGHEST_PROTOCOL)
-
-    def _deserialize(self, payload: bytes) -> Any:
-        return pickle.loads(payload)
-
     def close(self):
-        if self._conn:
-            self._conn.close()
-            self._conn = None
+        with self._lock:
+            self.enabled = False
+            self._disconnect()
+
+    def _disconnect(self):
+        conn, self._open_conn = self._open_conn, None
+        if conn is not None:
+            conn.close()
+
+    def before_fork(self):
+        """No connection may cross a fork, so each side opens its own afterwards."""
+        self._lock.acquire()
+        try:
+            self._disconnect()
+        except sqlite3.Error:
+            pass  # the lock is held all the same, and after_fork() releases it
+
+    def after_fork(self):
+        self._lock.release()
 
     def cleanup_expired(self):
-        if not self.enabled or not self._conn:
-            return
         with self._lock:
+            if not self.enabled:
+                return
             now = time.time()
             self._conn.execute(
                 "DELETE FROM cache_entries WHERE expires_at IS NOT NULL AND expires_at <= ?",
@@ -103,18 +127,17 @@ class PersistentCache:
             )
 
     def get(self, cache_key: str) -> Optional[CacheEntry]:
-        if not self.enabled or not self._conn:
-            return None
         with self._lock:
-            cur = self._conn.execute(
+            if not self.enabled:
+                return None
+            row = self._conn.execute(
                 """
                 SELECT cache_key, namespace, version, value, ttl, created_at,
                        last_accessed, expires_at, hit_count
                 FROM cache_entries WHERE cache_key = ?
                 """,
                 (cache_key,),
-            )
-            row = cur.fetchone()
+            ).fetchone()
             if not row:
                 return None
 
@@ -129,7 +152,7 @@ class PersistentCache:
                 key=row[0],
                 namespace=row[1],
                 version=row[2] or "",
-                value=self._deserialize(row[3]),
+                payload=row[3],
                 ttl=row[4],
                 created_at=row[5],
                 last_accessed=row[6],
@@ -150,7 +173,7 @@ class PersistentCache:
     def set(
         self,
         cache_key: str,
-        value: Any,
+        payload: bytes,
         *,
         namespace: str,
         version: str,
@@ -158,16 +181,15 @@ class PersistentCache:
         created_at: Optional[float] = None,
         expires_at: Optional[float] = None,
     ):
-        if not self.enabled or not self._conn:
-            return
         with self._lock:
+            if not self.enabled:
+                return
             # Use provided timestamps if available, otherwise calculate them
             if created_at is None:
                 created_at = time.time()
             if expires_at is None and ttl is not None:
                 expires_at = created_at + ttl
             now = time.time()
-            payload = self._serialize(value)
             self._conn.execute(
                 """
                 INSERT INTO cache_entries(cache_key, namespace, version, value, ttl,
@@ -196,17 +218,17 @@ class PersistentCache:
             )
 
     def delete(self, cache_key: str):
-        if not self.enabled or not self._conn:
-            return
         with self._lock:
+            if not self.enabled:
+                return
             self._conn.execute(
                 "DELETE FROM cache_entries WHERE cache_key = ?", (cache_key,)
             )
 
     def clear(self, namespace: Optional[str] = None):
-        if not self.enabled or not self._conn:
-            return
         with self._lock:
+            if not self.enabled:
+                return
             if namespace:
                 self._conn.execute(
                     "DELETE FROM cache_entries WHERE namespace = ?", (namespace,)
@@ -215,9 +237,9 @@ class PersistentCache:
                 self._conn.execute("DELETE FROM cache_entries")
 
     def iter_entries(self, namespace: Optional[str] = None) -> Iterator[CacheEntry]:
-        if not self.enabled or not self._conn:
-            return iter([])
         with self._lock:
+            if not self.enabled:
+                return iter([])
             if namespace:
                 cur = self._conn.execute(
                     """
@@ -242,7 +264,7 @@ class PersistentCache:
                 key=row[0],
                 namespace=row[1],
                 version=row[2] or "",
-                value=self._deserialize(row[3]),
+                payload=row[3],
                 ttl=row[4],
                 created_at=row[5],
                 last_accessed=row[6],
@@ -251,9 +273,9 @@ class PersistentCache:
             )
 
     def stats(self) -> Dict[str, Any]:
-        if not self.enabled or not self._conn:
-            return {"enabled": False}
         with self._lock:
+            if not self.enabled:
+                return {"enabled": False}
             cur = self._conn.execute(
                 "SELECT COUNT(*), SUM(LENGTH(value)) FROM cache_entries"
             )
