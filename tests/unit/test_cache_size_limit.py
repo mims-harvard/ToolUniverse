@@ -200,7 +200,7 @@ def test_an_old_file_over_the_limit_is_trimmed_by_stores(path, async_persist):
 
 @pytest.mark.parametrize("enabled", [True, False])
 def test_opening_an_old_file_trims_nothing(path, enabled):
-    """So nobody waits for it; nor does a cache that is switched off delete anything."""
+    """So a start never waits for it; nor does a cache that is switched off delete anything."""
     _fill(path, 500)
     manager = ResultCacheManager(
         persistent_path=path, persistent_bytes=MB, enabled=enabled

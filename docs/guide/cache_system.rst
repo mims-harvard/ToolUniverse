@@ -190,9 +190,14 @@ everything, for example when stored results must stay available offline:
 Good to know:
 
 * A larger file from an earlier version is trimmed step by step, a little with each
-  stored result, and then rewritten once to make it smaller. This happens in the
-  background and nobody waits for it: a script that ends sooner leaves the rest to
-  the next one. A process that only reads never trims.
+  stored result, and then rewritten once in the background to make it smaller. A
+  process that only reads never trims.
+* While the file is rewritten, reads go on, but closing, clearing, deleting and forking
+  can wait for the last part of it: usually 1 to 3 seconds for a 2 GB file, in some
+  tests up to 14. A script that ends just after the rewrite began gives it up, after up
+  to 900 MB of writes, and the next one starts again.
+* The times of use are written once a minute. Other processes do not see the uses of the
+  last minute, and a killed process loses them.
 * The file is rewritten only if 1 GB or less remains in it, if there is room for
   three more copies on the disk and in the folder for temporary files, and if results
   are stored in the background (the default). Otherwise it keeps its size and new
