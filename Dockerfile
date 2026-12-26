@@ -2,10 +2,8 @@ FROM python:3.12-slim
 
 WORKDIR /app
 
-# Install build dependencies and runtime libraries for packages that need them
+# Runtime libraries for packages that need them
 RUN apt-get update && apt-get install -y --no-install-recommends \
-  gcc \
-  g++ \
   libxrender1 \
   libxext6 \
   libsm6 \
@@ -13,11 +11,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
   libexpat1 \
   && rm -rf /var/lib/apt/lists/*
 
-# Install tooluniverse from PyPI
-RUN pip install --no-cache-dir tooluniverse
-
-# Remove build dependencies to reduce image size (keep runtime libraries)
-RUN apt-get purge -y gcc g++ && apt-get autoremove -y
+# Install tooluniverse from PyPI. The compilers are only needed while pip runs,
+# for a dependency without a ready-made wheel. They are installed and removed in
+# this same step: removed in a later step, they would still be in the image.
+RUN apt-get update && apt-get install -y --no-install-recommends gcc g++ \
+  && pip install --no-cache-dir tooluniverse \
+  && apt-get purge -y gcc g++ \
+  && apt-get autoremove -y --purge \
+  && rm -rf /var/lib/apt/lists/*
 
 # Set environment variable to reduce verbosity (optional)
 ENV TOOLUNIVERSE_LOG_LEVEL=WARNING
