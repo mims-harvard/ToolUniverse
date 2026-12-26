@@ -115,7 +115,7 @@ def test_text_that_is_not_json_keeps_its_spaces(ask):
         (r'{"a": "x\", \"y\\", "b": "\n  "}', r'{"a":"x\", \"y\\","b":"\n  "}'),
         (r'["\\u00e9", "\u00e9", "\ud83e\uddec"]', r'["\\u00e9","é","🧬"]'),
         # half of a pair has no form but the escape
-        (r'["\ud83e \u00e9"]', r'["\ud83e \u00e9"]'),
+        (r'["\ud83e \u00e9"]', r'["\ud83e é"]'),
         ("\n{ }\n", "{}"),
         (' "a, b" ', '"a, b"'),
     ],

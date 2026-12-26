@@ -138,6 +138,21 @@ def _json_default(value: Any) -> Any:
     return str(value)
 
 
+_SURROGATE = re.compile("[\ud800-\udfff]")
+
+
+def _sendable(text: str) -> str:
+    """``text`` with each half of a surrogate pair written as its JSON escape.
+
+    Web services sometimes cut a text in the middle of an emoji, and json.loads accepts the
+    half that is left. It has no UTF-8 form, so a reply holding one stopped the stdio server,
+    and with it the user's whole session. In JSON text the escape means the same value.
+    """
+    if text.isascii():
+        return text
+    return _SURROGATE.sub(lambda half: f"\\u{ord(half[0]):04x}", text)
+
+
 def _dump(value: Any) -> str:
     """Write a value as the JSON text of a reply.
 
@@ -146,8 +161,10 @@ def _dump(value: Any) -> str:
     replies), and non-ASCII text is written as itself because an escape such as ``\\u00e9``
     costs several.
     """
-    return json.dumps(
-        value, ensure_ascii=False, separators=(",", ":"), default=_json_default
+    return _sendable(
+        json.dumps(
+            value, ensure_ascii=False, separators=(",", ":"), default=_json_default
+        )
     )
 
 
@@ -172,12 +189,7 @@ def _compact_json_text(text: str) -> str:
 
 def _unescape_piece(piece: str) -> str:
     """``piece``, a JSON string, with its non-ASCII characters written as themselves."""
-    plain = json.dumps(json.loads(piece), ensure_ascii=False)
-    try:
-        plain.encode("utf-8")
-    except UnicodeEncodeError:  # half of a surrogate pair can only be sent escaped
-        return piece
-    return plain
+    return _sendable(json.dumps(json.loads(piece), ensure_ascii=False))
 
 
 from .execute_function import ToolUniverse
@@ -195,7 +207,7 @@ def _save_full_response(serialized: str) -> str:
     fd, path = tempfile.mkstemp(suffix=".json", prefix="tooluniverse_result_")
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
-            f.write(serialized)
+            f.write(_sendable(serialized))
     except Exception:
         os.close(fd)
         raise
@@ -302,7 +314,7 @@ class _RowCounter:
             self._count(2 + max(0, len(value) - 1))
             for key, child in value.items():
                 if isinstance(key, str):
-                    self._count(len(encode_basestring(key)) + 1)
+                    self._count(len(_sendable(encode_basestring(key))) + 1)
                 else:
                     self._count(len(_dump({key: 0})) - 3)
                 self._add(child, f"{path}.{key}" if path else str(key))
@@ -318,7 +330,7 @@ class _RowCounter:
                 self._open.append((path, value))
         elif isinstance(value, str):
             self._count(len(value))
-            self._count(len(encode_basestring(value)) - len(value))
+            self._count(len(_sendable(encode_basestring(value))) - len(value))
         else:
             self._count(len(_dump(value)))
 
@@ -375,8 +387,9 @@ def _cut_fields(
         fields["_note"] = note
     fields["_rows_per_list"] = n
     fields["_full_lengths"] = {path or "[]": cut[path] for path in named}
-    if len(cut) > _NAMED_CUTS:
-        fields["_more_cut_lists"] = len(cut) - len(named)
+    unnamed = len(cut.keys() - {""}) - len(named)
+    if unnamed:  # past the first 20, or with a path too long to print
+        fields["_more_cut_lists"] = unnamed
     return fields
 
 
@@ -1378,7 +1391,7 @@ class SMCP(FastMCP):
                     max_chars,
                     persist_full_result=self.persist_oversized_results,
                 )
-            return serialized
+            return _sendable(serialized)
 
         except Exception as e:
             error_msg = f"Search error: {str(e)}"
@@ -2658,7 +2671,7 @@ class SMCP(FastMCP):
                                 return
                             try:
                                 future = asyncio.run_coroutine_threadsafe(
-                                    ctx.info(chunk), loop
+                                    ctx.info(_sendable(chunk)), loop
                                 )
 
                                 def _log_future_result(fut) -> None:
@@ -2749,7 +2762,7 @@ class SMCP(FastMCP):
                             max_chars,
                             persist_full_result=self.persist_oversized_results,
                         )
-                    return serialized
+                    return _sendable(serialized)
 
                 except Exception as e:
                     error_msg = f"Error executing {tool_name}: {str(e)}"

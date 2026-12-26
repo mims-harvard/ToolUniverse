@@ -159,3 +159,15 @@ def test_the_counted_length_is_the_length_written(spare_short):
             assert length == len(smcp._dump(kept))
             checked += 1
     assert checked > 200
+
+
+def test_a_cut_list_with_a_path_too_long_to_print_is_counted():
+    reply = cut({"short": list(range(20_000)), "k" * 250: list(range(20_000))})
+    assert reply["_full_lengths"] == {"short": 20_000}
+    assert reply["_more_cut_lists"] == 1
+
+
+def test_half_an_emoji_in_kept_rows_counts_toward_the_limit():
+    texts = ["\ud83e" * 20 + "x" * 40] * 3000
+    kept = cut({"rows": texts})["rows"]
+    assert len(kept) > 500 and kept == texts[: len(kept)]
