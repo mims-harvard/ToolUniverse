@@ -60,20 +60,39 @@ SESSIONS = [
 ]
 
 
-@pytest.mark.parametrize("module, cls", SESSIONS)
-@pytest.mark.parametrize("header", [HOUR, "date"])
-def test_a_session_waits_30_seconds_at_most(busy_service, module, cls, header):
-    busy_service["header"] = in_an_hour() if header == "date" else header
-    session = session_of(module, cls)
+def waits_of(session, busy_service):
     session.mount("http://", session.get_adapter("https://example.org"))
     with patch("time.sleep") as sleep:
         try:
             session.get(busy_service["url"], timeout=5)
         except requests.exceptions.RetryError:
             pass
-    waits = [call.args[0] for call in sleep.call_args_list]
-    assert busy_service["calls"] == 4
-    assert len(waits) == 3 and max(waits) <= 30
+    return [call.args[0] for call in sleep.call_args_list]
+
+
+@pytest.mark.parametrize("module, cls", SESSIONS)
+@pytest.mark.parametrize("header", [HOUR, "date"])
+def test_a_session_waits_30_seconds_at_most(busy_service, module, cls, header):
+    busy_service["header"] = in_an_hour() if header == "date" else header
+    waits = waits_of(session_of(module, cls), busy_service)
+    assert len(waits) == busy_service["calls"] - 1 == (4 if "uspto" in module else 3)
+    assert max(waits) <= 30
+
+
+@pytest.mark.parametrize("module, cls", SESSIONS)
+@pytest.mark.parametrize("header", ["soon", "-5", "1.5"])
+def test_a_header_nobody_can_read_does_not_end_the_repeats(
+    busy_service, module, cls, header
+):
+    busy_service["header"] = header
+    waits_of(session_of(module, cls), busy_service)
+    assert busy_service["calls"] == (5 if "uspto" in module else 4)
+
+
+def test_uspto_outlasts_a_limit_per_minute(busy_service):
+    busy_service["header"] = "0"  # no wait asked for, so the tool's own waits apply
+    session = session_of("uspto_tool", "USPTOOpenDataPortalTool")
+    assert 60 < sum(waits_of(session, busy_service)) < 90
 
 
 @pytest.mark.parametrize("header", [HOUR, "date"])
@@ -95,7 +114,8 @@ def test_clinvar_waits_30_seconds_at_most_and_reads_a_date(busy_service, header)
 
 @pytest.mark.parametrize(
     "header, expected",
-    [("7", 7), ("0", 0), ("-5", 0), (None, 2), ("", 2), ("soon", 2), (HOUR, 30)],
+    [("7", 7), ("0", 0), ("-5", 2), (None, 2), ("", 2), ("soon", 2), (HOUR, 30)]
+    + [("Wed, 21 Oct 2015 07:28:00 GMT", 2), ("9" * 400, 30)],
 )
 def test_the_header_is_read_or_the_default_is_used(header, expected):
     from tooluniverse.bounded_retry import retry_after_seconds

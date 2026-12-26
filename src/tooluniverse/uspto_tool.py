@@ -37,9 +37,10 @@ class USPTOOpenDataPortalTool(BaseTool):
         self._explicit_api_key = api_key
         self.session = requests.Session()
         retry_strategy = BoundedRetry(
-            total=3,
+            total=4,
             status_forcelist=[429, 500, 502, 503, 504],
-            backoff_factor=2.5,  # repeats at once, then after 5 s and 10 s
+            # Repeats at once, then after 10, 20 and 40 s: longer than a limit per minute.
+            backoff_factor=5,
             raise_on_status=False,
         )
         adapter = HTTPAdapter(max_retries=retry_strategy)
