@@ -1,10 +1,13 @@
 # import xml.etree.ElementTree as ET
+import json
+import os
 import threading
 from itertools import islice
 
 from lxml import etree as ET
 from typing import Any, Dict, Iterator, List, Optional, Set
 from .base_tool import BaseTool
+from . import xml_dataset_index as index_module
 from .utils import download_from_hf
 from .tool_registry import register_tool
 from .logging_config import get_logger
@@ -42,6 +45,34 @@ def clear_dataset_cache() -> None:
         _RECORDS_CACHE.clear()
 
 
+# The shipped XMLTool configs, read once to learn which fields the tools that
+# read the same file search on: one index then answers for all of them instead
+# of one per tool. A config from somewhere else still gets its own.
+_SHIPPED_CONFIGS: Optional[List[Dict[str, Any]]] = None
+
+
+def _shipped_configs() -> List[Dict[str, Any]]:
+    global _SHIPPED_CONFIGS
+    if _SHIPPED_CONFIGS is None:
+        path = os.path.join(os.path.dirname(__file__), "data", "xml_tools.json")
+        try:
+            with open(path, encoding="utf-8") as handle:
+                _SHIPPED_CONFIGS = json.load(handle)
+        except (OSError, ValueError):
+            _SHIPPED_CONFIGS = []
+    return _SHIPPED_CONFIGS
+
+
+def _searched_fields(settings: Dict[str, Any]) -> List[str]:
+    """Every field a config can match on: what it searches, and what it filters."""
+    mappings = settings.get("field_mappings", {}) or {}
+    fields = list(settings.get("search_fields", ["_text"] + list(mappings.keys())))
+    filter_field = settings.get("filter_field")
+    if filter_field and filter_field not in fields:
+        fields.append(filter_field)
+    return fields
+
+
 @register_tool("XMLTool")
 class XMLDatasetTool(BaseTool):
     """
@@ -71,52 +102,108 @@ class XMLDatasetTool(BaseTool):
         )
         self._record_cache: List[Dict[str, Any]] = []  # Cache extracted data
         self.temporary_record_fields: Set[str] = set()
+        self.index: Optional[Any] = None
         self._load_dataset()
 
     def _load_dataset(self) -> None:
-        """Load and parse the XML dataset."""
+        """Open the dataset's index, building it on first use.
+
+        Only when the records cannot be streamed (a record path that is not a
+        child of the root) does this fall back to parsing the whole tree, which
+        is what every tool used to do.
+        """
         try:
             xml_path = self._get_dataset_path()
             if not xml_path:
                 return
-
-            cache_key = (
-                xml_path,
-                self.record_xpath,
-                tuple(sorted((self.namespaces or {}).items())),
-            )
-            with _PARSE_LOCK:
-                cached = _RECORDS_CACHE.get(cache_key)
-                if cached is not None:
-                    self.xml_root, self.records = cached
-                    logger.debug(
-                        "Reusing XML dataset: %d records from root '%s'",
-                        len(self.records),
-                        self.xml_root.tag,
-                    )
-                    return
-
-                root = _TREE_CACHE.get(xml_path)
-                if root is None:
-                    root = ET.parse(xml_path).getroot()
-                    _TREE_CACHE[xml_path] = root
-                    logger.info("Parsed XML dataset %s", xml_path)
-
-                self.xml_root = root
-                self.records = root.findall(
-                    self.record_xpath, namespaces=self.namespaces
+            spec = self._index_spec()
+            if spec is not None:
+                self.index = index_module.open_index(
+                    xml_path,
+                    spec,
+                    self._extract_field_value,
+                    self._extract_nested_list,
                 )
-                _RECORDS_CACHE[cache_key] = (self.xml_root, self.records)
-
-            logger.info(
-                "Loaded XML dataset: %d records from root '%s'",
-                len(self.records),
-                self.xml_root.tag,
-            )
-
+                logger.info(
+                    "XML dataset %s: %d records indexed", xml_path, self.index.count()
+                )
+                return
+            self._load_tree(xml_path)
         except Exception as e:
             logger.error("Error loading XML dataset: %s", e)
             self.records = []
+
+    def _index_spec(self) -> Optional[Dict[str, Any]]:
+        """What the index for this dataset holds, or None if it cannot stream.
+
+        The fields are the union of those every shipped tool reading the same
+        file searches or filters on, so the file is streamed once for all of
+        them.
+        """
+        settings = self.tool_config.get("settings") or {}
+        tag = index_module.record_tag(self.record_xpath, self.namespaces)
+        if not tag:
+            return None
+        identity = index_module.dataset_identity(settings)
+        mappings: Dict[str, Any] = {}
+        wanted: List[str] = []
+        configs = [self.tool_config]
+        if identity is not None:
+            configs += [
+                config
+                for config in _shipped_configs()
+                if (config.get("settings") or {}).get("record_xpath")
+                == self.record_xpath
+                and ((config.get("settings") or {}).get("namespaces") or {})
+                == (self.namespaces or {})
+                and index_module.dataset_identity(config.get("settings") or {})
+                == identity
+            ]
+        for config in configs:
+            config_settings = config.get("settings") or {}
+            mappings.update(config_settings.get("field_mappings") or {})
+            for field in _searched_fields(config_settings):
+                if field not in wanted:
+                    wanted.append(field)
+        if settings.get("filter_field") == "_attributes":
+            wanted.append("_attribute_names")
+        recipes = index_module.field_recipes(mappings, wanted)
+        if not recipes:
+            return None
+        return {
+            "tag": tag,
+            "format": index_module.INDEX_FORMAT,
+            "fields": {name: recipes[name] for name in sorted(recipes)},
+        }
+
+    def _load_tree(self, xml_path: str) -> None:
+        """Parse the whole dataset into memory (the record path is not simple)."""
+        cache_key = (
+            xml_path,
+            self.record_xpath,
+            tuple(sorted((self.namespaces or {}).items())),
+        )
+        with _PARSE_LOCK:
+            cached = _RECORDS_CACHE.get(cache_key)
+            if cached is not None:
+                self.xml_root, self.records = cached
+                return
+
+            root = _TREE_CACHE.get(xml_path)
+            if root is None:
+                root = ET.parse(xml_path).getroot()
+                _TREE_CACHE[xml_path] = root
+                logger.info("Parsed XML dataset %s", xml_path)
+
+            self.xml_root = root
+            self.records = root.findall(self.record_xpath, namespaces=self.namespaces)
+            _RECORDS_CACHE[cache_key] = (self.xml_root, self.records)
+
+        logger.info(
+            "Loaded XML dataset: %d records from root '%s'",
+            len(self.records),
+            self.xml_root.tag,
+        )
 
     def _get_dataset_path(self) -> Optional[str]:
         """Get the path to the XML dataset."""
@@ -419,7 +506,7 @@ class XMLDatasetTool(BaseTool):
 
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Main entry point for the tool."""
-        if not self.records:
+        if self.index is None and not self.records:
             return {
                 "status": "error",
                 "error": "XML dataset not loaded or contains no records",
@@ -454,6 +541,11 @@ class XMLDatasetTool(BaseTool):
         )  # Cap at 1000
 
         search_query = query if case_sensitive else query.lower()
+
+        if self.index is not None:
+            return self._search_index(
+                arguments, query, search_query, case_sensitive, exact_match, limit
+            )
 
         all_records = self._iter_records_data()
         # Feature-27B-01: this loop used to truncate to `limit` *while*
@@ -515,6 +607,156 @@ class XMLDatasetTool(BaseTool):
                 "search_parameters": {
                     "case_sensitive": case_sensitive,
                     "exact_match": exact_match,
+                    "limit": limit,
+                    "nested_contains": nested_contains,
+                    "nested_offset": nested_offset,
+                },
+            },
+        }
+
+    def _record_data_from_blob(self, blob: bytes) -> tuple:
+        """One stored record, back as (element, extracted data)."""
+        element = self.index.element(blob)
+        return element, self._extract_record_data(element)
+
+    def _present(
+        self,
+        record_data: Dict[str, Any],
+        element: "ET._Element",
+        nested_contains: Optional[str],
+        nested_offset: int,
+    ) -> Dict[str, Any]:
+        """A result record: the tool's own fields, nested view applied."""
+        result_record = record_data.copy()
+        for temp in self.temporary_record_fields:
+            result_record.pop(temp, None)
+        if nested_contains or nested_offset > 0:
+            self._apply_nested_view(
+                result_record, element, nested_contains, nested_offset
+            )
+        return result_record
+
+    def _search_index(
+        self,
+        arguments: Dict[str, Any],
+        query: str,
+        search_query: str,
+        case_sensitive: bool,
+        exact_match: bool,
+        limit: int,
+    ) -> Dict[str, Any]:
+        """Search the on-disk index instead of every record in memory."""
+        fields = [f for f in self.search_fields if f in self.index.columns]
+        nested_contains, nested_offset = self._nested_view_args(arguments)
+
+        results: List[Dict[str, Any]] = []
+        taken: set = set()
+        for tier, _position, field in index_module.ordered_buckets(fields):
+            if exact_match and tier == 1:
+                # Every hit is already a whole-value hit; the substring pass
+                # would only repeat them.
+                continue
+            if len(results) >= limit:
+                break
+            exact = exact_match or tier == 0
+            ids = self.index.matching_ids(
+                field,
+                search_query,
+                exact,
+                taken,
+                case_sensitive,
+                self._is_match,
+            )
+            if not ids:
+                continue
+            blobs = self.index.blobs(ids[: limit - len(results)])
+            for record_id in ids:
+                taken.add(record_id)
+                if len(results) >= limit:
+                    continue
+                blob = blobs.get(record_id)
+                if blob is None:
+                    continue
+                element, record_data = self._record_data_from_blob(blob)
+                matched_fields = self._find_matches(
+                    record_data,
+                    search_query,
+                    self.search_fields,
+                    case_sensitive,
+                    exact_match,
+                )
+                if not matched_fields:
+                    continue
+                record = self._present(
+                    record_data, element, nested_contains, nested_offset
+                )
+                record["matched_fields"] = matched_fields
+                results.append(record)
+
+        total_matches = self.index.total_matches(
+            fields, search_query, exact_match, case_sensitive, self._is_match
+        )
+
+        return {
+            "status": "success",
+            "data": {
+                "query": query,
+                "total_matches": total_matches,
+                "total_returned_results": len(results),
+                "results": results,
+                "search_parameters": {
+                    "case_sensitive": case_sensitive,
+                    "exact_match": exact_match,
+                    "limit": limit,
+                    "nested_contains": nested_contains,
+                    "nested_offset": nested_offset,
+                },
+            },
+        }
+
+    def _filter_index(
+        self, arguments: Dict[str, Any], condition: str, value: str, limit: int
+    ) -> Dict[str, Any]:
+        """Filter on the index; same conditions, same order, same fields."""
+        field = self.filter_field
+        column_field = "_attribute_names" if condition == "has_attribute" else field
+        if column_field not in self.index.columns:
+            if condition == "has_attribute":
+                ids: List[int] = []
+            else:
+                return {
+                    "status": "error",
+                    "error": f"Field '{field}' not found. Available: "
+                    f"{sorted(self.index.columns)}",
+                }
+        else:
+            ids = self.index.filter_ids(column_field, condition, value)
+        nested_contains, nested_offset = self._nested_view_args(arguments)
+        blobs = self.index.blobs(ids[:limit])
+        records = []
+        for record_id in ids[:limit]:
+            blob = blobs.get(record_id)
+            if blob is None:
+                continue
+            element, record_data = self._record_data_from_blob(blob)
+            records.append(
+                self._present(record_data, element, nested_contains, nested_offset)
+            )
+        return {
+            "status": "success",
+            "data": {
+                "total_matches": len(ids),
+                "total_returned_results": len(records),
+                "results": records,
+                "applied_filter": self._get_filter_description(field, condition, value),
+                "filter_parameters": {
+                    "field": field,
+                    "condition": condition,
+                    "value": (
+                        value
+                        if condition not in ["not_empty", "has_attribute"]
+                        else None
+                    ),
                     "limit": limit,
                     "nested_contains": nested_contains,
                     "nested_offset": nested_offset,
@@ -631,6 +873,14 @@ class XMLDatasetTool(BaseTool):
                 "error": f"'value' parameter required for condition '{condition}'",
             }
 
+        if self.index is not None:
+            if condition not in self._CONDITIONS:
+                return {
+                    "status": "error",
+                    "error": f"Unknown condition '{condition}'. Supported: contains, starts_with, ends_with, exact, not_empty, has_attribute",
+                }
+            return self._filter_index(arguments, condition, value, limit)
+
         all_records = self._get_all_records_data()
 
         # Check if field exists
@@ -692,6 +942,15 @@ class XMLDatasetTool(BaseTool):
             },
         }
 
+    _CONDITIONS = (
+        "contains",
+        "starts_with",
+        "ends_with",
+        "exact",
+        "not_empty",
+        "has_attribute",
+    )
+
     def _get_filter_function(self, condition: str, value: str):
         """Get the appropriate filter function for the condition."""
         filter_functions = {
@@ -724,20 +983,27 @@ class XMLDatasetTool(BaseTool):
 
     def get_dataset_info(self) -> Dict[str, Any]:
         """Get comprehensive information about the loaded XML dataset."""
-        if not self.records:
+        if self.index is not None:
+            sample_data = [
+                self._extract_record_data(self.index.element(blob))
+                for blob in self.index.first_blobs(5)
+            ]
+            total_records = self.index.count()
+        elif not self.records:
             return {
                 "status": "error",
                 "error": "XML dataset not loaded or contains no records",
             }
-
-        # Get field information from sample records
-        sample_data = list(islice(self._iter_records_data(), 5))
+        else:
+            # Get field information from sample records
+            sample_data = list(islice(self._iter_records_data(), 5))
+            total_records = len(self.records)
         all_fields = set()
         for record_data in sample_data:
             all_fields.update(record_data.keys())
 
         info = {
-            "total_records": len(self.records),
+            "total_records": total_records,
             "root_element": self.xml_root.tag if self.xml_root else None,
             "record_xpath": self.record_xpath,
             "field_mappings": self.field_mappings,

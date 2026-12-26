@@ -14,8 +14,9 @@
           "description": "PubMed Central ID (e.g., 'PMC7781101'). Alternative to pmid."
         },
         "annotation_type": {
-          "type": "string",
-          "description": "Filter by annotation type. Options: 'Gene_Proteins', 'Diseases', 'Chemicals', 'Organisms', 'Gene_Ontology', 'EFO'. Leave empty for all types."
+          "type": ["string", "null"],
+          "enum": ["", "Gene_Proteins", "Diseases", "Chemicals", "Organisms", "Gene Ontology", "Accession Numbers", "Experimental Methods", "Gene Disease Relationship", "Resources", "Sequence", "Cell Line", "Organ Tissue", "Clinical Drug", "Disease Drug Relationship", "Gene Drug Relationship", "COVoc", null],
+          "description": "Filter by annotation type, spelled as Europe PMC spells it: 'Gene_Proteins' with an underscore, 'Gene Ontology' with a space. Leave out or empty for all types."
         }
       },
       "required": []

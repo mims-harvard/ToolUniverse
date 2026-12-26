@@ -26,7 +26,7 @@ def nhanes_search_datasets(
     search_term : str
         Search term to find datasets (e.g., 'glucose', 'blood pressure', 'diabetes')
     year : str
-        Optional NHANES cycle to filter (e.g., '2017-2018'). If omitted, searches the...
+        NHANES cycle (e.g., '2017-2018'; '2017-2020' for the pre-pandemic files). If ...
     limit : int
         Maximum number of results (default: 20)
     offset : int

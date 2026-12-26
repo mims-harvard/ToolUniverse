@@ -19,6 +19,7 @@ def gwas_get_variants_for_trait(
     page: Optional[int] = None,
     sort: Optional[str] = None,
     direction: Optional[str] = None,
+    show_child_trait: Optional[bool] = True,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -34,9 +35,9 @@ def gwas_get_variants_for_trait(
     trait : str
         Alias for disease_trait. Disease or trait name (e.g., 'type 2 diabetes', 'bre...
     efo_uri : str
-        Full EFO ontology URI (e.g., 'http://www.ebi.ac.uk/efo/EFO_0001645')
+        Full EFO ontology URI (e.g., 'http://purl.obolibrary.org/obo/MONDO_0005010')
     efo_id : str
-        EFO/OBA term ID (e.g., 'EFO_0001645', 'OBA_2050062'). Recommended for reliabl...
+        EFO/OBA term ID (e.g., 'MONDO_0005010', 'OBA_2050062'). Recommended for relia...
     efo_trait : str
         Exact EFO trait label. Use when you know the canonical trait string.
     size : int
@@ -49,6 +50,8 @@ def gwas_get_variants_for_trait(
         Sort field (e.g., 'p_value', 'or_value'). Defaults to 'p_value' so the most s...
     direction : str
         Sort direction ('asc' or 'desc'). Defaults to 'asc'.
+    show_child_trait : bool
+        Include results tagged with a more specific term (default true, as on the GWA...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -76,6 +79,7 @@ def gwas_get_variants_for_trait(
             "page": page,
             "sort": sort,
             "direction": direction,
+            "show_child_trait": show_child_trait,
         }.items()
         if v is not None
     }

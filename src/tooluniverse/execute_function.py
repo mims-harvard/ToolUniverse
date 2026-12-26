@@ -78,6 +78,7 @@ from .logging_config import (
 from .cache.result_cache_manager import ResultCacheManager
 from .output_hook import HookManager
 from .default_config import default_tool_files, get_default_hook_config
+from .tool_record import pack_records, snapshot
 from .credentials import (
     ContextThreadPoolExecutor,
     credential_context,
@@ -260,20 +261,16 @@ class ToolNamespace:
         if name in self.engine.all_tool_dict:
             return ToolCallable(self.engine, name)
 
+        # Notebooks, inspect and others probe any object for optional attributes
+        # such as ``_ipython_display_``. No tool name starts with an underscore.
+        if name.startswith("_"):
+            raise AttributeError(f"Tool '{name}' not found")
+
         # Attempt a targeted on-demand load for this tool name
         try:
             self.engine.load_tools(include_tools=[name])
         except Exception:
             # Ignore load errors here; we'll surface a clearer error below if still missing
-            pass
-        if name in self.engine.all_tool_dict:
-            return ToolCallable(self.engine, name)
-
-        # As a fallback, force full discovery once
-        try:
-            self.engine.force_full_discovery()
-        except Exception:
-            # Ignore discovery errors; report consolidated reason below
             pass
         if name in self.engine.all_tool_dict:
             return ToolCallable(self.engine, name)
@@ -292,13 +289,13 @@ class ToolNamespace:
         try:
             status = self.engine.get_lazy_loading_status()
             reason = (
-                f"after targeted load and full discovery; "
+                f"after targeted load; "
                 f"lazy_loading_enabled={status.get('lazy_loading_enabled')}, "
                 f"loaded_tools_count={status.get('loaded_tools_count')}, "
                 f"immediately_available_tools={status.get('immediately_available_tools')}"
             )
         except Exception:
-            reason = "after targeted load and full discovery"
+            reason = "after targeted load"
 
         raise AttributeError(f"Tool '{name}' not found ({reason})")
 
@@ -1590,6 +1587,7 @@ class ToolUniverse:
                             if "category" not in tool:
                                 tool["category"] = each
                             add_annotations_to_tool_config(tool)
+                    loaded_tool_list = pack_records(loaded_tool_list)
 
                     self.all_tools += loaded_tool_list
                     self.tool_category_dicts[each] = loaded_tool_list
@@ -1908,8 +1906,6 @@ class ToolUniverse:
         - Flat: ``*.py`` / ``*.json`` directly in the workspace root
         - Organised: ``tools/*.py`` and ``data/`` or ``configs/*.json``
         """
-        from .profile.loader import ProfileLoader
-
         python_files = []
         json_files = []
 
@@ -1930,6 +1926,9 @@ class ToolUniverse:
         for base in search_roots:
             if not base.exists():
                 continue
+            # Imported here: most processes have no workspace folder.
+            from .profile.loader import ProfileLoader
+
             # Read profile.yaml if present — log pack name, warn on missing env vars
             from .tool_registry import _read_profile_yaml
 
@@ -3097,7 +3096,9 @@ class ToolUniverse:
         # the whole configuration also copied the return schema, the test examples
         # and everything else, on every call, to change one key per property. The
         # remaining fields are shared with the loaded configuration, as they already
-        # were on the path below that returns ``tool_config`` unchanged.
+        # were on the path below that returns ``tool_config`` unchanged. A return
+        # schema that is still packed is unpacked for the caller only, so that a
+        # search does not leave one unpacked schema behind per result.
         if "parameter" in tool_config and isinstance(tool_config["parameter"], dict):
             parameter_schema = tool_config["parameter"]
 
@@ -3126,7 +3127,7 @@ class ToolUniverse:
                     for prop_name, prop_config in properties.items()
                 }
                 return {
-                    **tool_config,
+                    **snapshot(tool_config),
                     "parameter": {
                         **parameter_schema,
                         "properties": processed_properties,

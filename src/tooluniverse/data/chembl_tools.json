@@ -828,7 +828,7 @@
   {
     "type": "ChEMBLRESTTool",
     "name": "ChEMBL_search_targets",
-    "description": "Search targets by name, organism, target type, or other criteria. Use this tool to find target ChEMBL IDs needed for other tools.",
+    "description": "Search targets by gene symbol, name, organism, target type, or other criteria. Use this tool to find target ChEMBL IDs needed for other tools. Returns ID, name, organism, type and taxonomy ID; ask for target_components or cross_references (large) with `fields`.",
     "fields": {
       "endpoint": "/target.json"
     },
@@ -841,7 +841,7 @@
         },
         "pref_name__contains": {
           "type": "string",
-          "description": "Filter by target name (contains)"
+          "description": "Gene symbol or protein name, or part of the name (e.g., 'EGFR', 'epidermal growth factor'). Exact symbols come first."
         },
         "organism": {
           "type": "string",
@@ -861,10 +861,13 @@
               "pref_name",
               "organism",
               "target_type",
-              "target_components"
+              "target_components",
+              "cross_references",
+              "tax_id",
+              "species_group_flag"
             ]
           },
-          "description": "Optional list of ChEMBL target fields to include in each returned target object (projection). ToolUniverse maps this to ChEMBL's `only` query parameter (comma-separated). Supported fields: target_chembl_id, pref_name, organism, target_type, target_components."
+          "description": "Optional list of ChEMBL target fields to include in each returned target object (projection). ToolUniverse maps this to ChEMBL's `only` query parameter (comma-separated). Supported fields: target_chembl_id, pref_name, organism, target_type, target_components, cross_references, tax_id, species_group_flag."
         },
         "limit": {
           "type": "integer",
@@ -956,14 +959,14 @@
                     "string",
                     "null"
                   ],
-                  "description": "Path of the next page, or null on the last one."
+                  "description": "Path of the next page, or null on the last one. A search by name gives the offset to repeat the call with, e.g. 'offset=20'."
                 },
                 "previous": {
                   "type": [
                     "string",
                     "null"
                   ],
-                  "description": "Path of the previous page, or null on the first one."
+                  "description": "Path of the previous page, or null on the first one. A search by name gives the offset."
                 }
               }
             }
@@ -1013,14 +1016,14 @@
                 "string",
                 "null"
               ],
-              "description": "Path of the next page, or null on the last one."
+              "description": "Path of the next page, or null on the last one. A search by name gives the offset to repeat the call with, e.g. 'offset=20'."
             },
             "previous": {
               "type": [
                 "string",
                 "null"
               ],
-              "description": "Path of the previous page, or null on the first one."
+              "description": "Path of the previous page, or null on the first one. A search by name gives the offset."
             }
           }
         },

@@ -4,11 +4,11 @@ Population Genetics Calculator Tool
 Computes Hardy-Weinberg equilibrium tests, Fst (Weir-Cockerham),
 inbreeding coefficients, and haplotype diversity estimates.
 
-No external API calls. Pure Python with stdlib math only.
+No external API calls. Only the haplotype simulation needs numpy.
 """
 
 import math
-from typing import Any, Dict
+from typing import Any, Dict, Optional
 from .base_tool import BaseTool
 from .tool_registry import register_tool
 
@@ -101,6 +101,63 @@ def _sig(value: float, digits: int = 6) -> float:
     if not math.isfinite(value) or value == 0:
         return value
     return float(f"{value:.{digits}g}")
+
+
+# Chromosomes x SNPs x generations one call may simulate (well under a second).
+_HAPLOTYPE_BUDGET = 8_000_000
+_HAPLOTYPE_RUNS = 20
+
+
+def _simulate_haplotypes(
+    n_snps: int, generations: int, recomb_rate: float, population_size: Optional[int]
+) -> Dict[str, Any]:
+    """Mean number of different haplotypes in a randomly mating population.
+
+    Starts from two founder haplotypes that differ at every SNP, half of the
+    chromosomes each. Every chromosome of the next generation is a recombinant
+    of the two chromosomes of a random parent.
+    """
+    if population_size is None:
+        note = (
+            "estimated_distinct_haplotypes is null: SNPs, recombination rate and "
+            "generations do not determine it, because a population cannot hold more "
+            "haplotypes than chromosomes. Give population_size to have it simulated."
+        )
+        return {"mean": None, "runs": 0, "note": note}
+
+    chromosomes = 2 * population_size
+    cost = chromosomes * n_snps * (generations + 1)
+    if cost > _HAPLOTYPE_BUDGET:
+        note = (
+            "Not simulated: 2 x population_size x n_snps x (generations + 1) is "
+            f"{cost}, above the limit of {_HAPLOTYPE_BUDGET}. Only the upper bound "
+            "is given."
+        )
+        return {"mean": None, "runs": 0, "note": note}
+
+    import numpy as np
+
+    runs = min(_HAPLOTYPE_RUNS, _HAPLOTYPE_BUDGET // cost)
+    rng = np.random.default_rng(0)
+    counts = []
+    for _ in range(runs):
+        haplotypes = np.zeros((chromosomes, n_snps), dtype=np.int8)
+        haplotypes[population_size:] = 1
+        rng.shuffle(haplotypes)
+        for _ in range(generations):
+            parents = rng.integers(0, population_size, chromosomes)
+            switch = rng.random((chromosomes, n_snps)) < recomb_rate
+            switch[:, 0] = rng.random(chromosomes) < 0.5  # which chromosome comes first
+            strand = np.bitwise_xor.accumulate(switch, axis=1)
+            haplotypes = haplotypes[2 * parents[:, None] + strand, np.arange(n_snps)]
+        counts.append(len(np.unique(np.packbits(haplotypes, axis=1), axis=0)))
+    note = (
+        f"Mean of {runs} seeded simulation run(s) of {population_size} randomly mating "
+        "diploids, started from two founder haplotypes that differ at every SNP in "
+        "equal numbers. No mutation, selection or migration. For real genotypes, "
+        "estimate haplotype frequencies from the data (EM) instead."
+    )
+    return {"mean": round(sum(counts) / runs, 2), "runs": runs, "note": note}
 
 
 @register_tool("PopGenTool")
@@ -314,6 +371,7 @@ class PopGenTool(BaseTool):
         n_snps = arguments.get("n_snps")
         generations = arguments.get("generations", 1)
         recomb_rate = arguments.get("recomb_rate", 0.5)
+        population_size = arguments.get("population_size")
 
         if n_snps is None or n_snps < 1:
             return {"status": "error", "error": "n_snps must be >= 1."}
@@ -321,6 +379,15 @@ class PopGenTool(BaseTool):
             return {"status": "error", "error": "generations must be >= 0."}
         if not 0.0 <= recomb_rate <= 1.0:
             return {"status": "error", "error": "recomb_rate must be between 0 and 1."}
+        if population_size is not None and (
+            isinstance(population_size, bool)
+            or not isinstance(population_size, int)
+            or population_size < 1
+        ):
+            return {
+                "status": "error",
+                "error": "population_size must be a whole number of diploid individuals, 1 or more.",
+            }
 
         max_haplotypes = 2**n_snps
         n_intervals = max(n_snps - 1, 0)
@@ -328,15 +395,13 @@ class PopGenTool(BaseTool):
         p_no_recomb_one_gen = (1.0 - recomb_rate) ** n_intervals
         p_at_least_one_recomb = 1.0 - p_no_recomb_one_gen**generations
 
-        if generations == 0:
-            estimated_haplotypes = 2
-        else:
-            ld_decay = (1.0 - recomb_rate) ** generations
-            diversity_fraction = 1.0 - ld_decay
-            estimated_haplotypes = max(
-                2, int(round(2 + (max_haplotypes - 2) * diversity_fraction))
-            )
-            estimated_haplotypes = min(estimated_haplotypes, max_haplotypes)
+        simulation = _simulate_haplotypes(
+            n_snps, generations, recomb_rate, population_size
+        )
+        estimated = simulation["mean"]
+        upper_bound = max_haplotypes
+        if population_size is not None:
+            upper_bound = min(max_haplotypes, 2 * population_size)
 
         return {
             "status": "success",
@@ -350,11 +415,24 @@ class PopGenTool(BaseTool):
                     expected_crossovers_per_gen, 4
                 ),
                 "p_at_least_one_recombination": round(p_at_least_one_recomb, 6),
-                "estimated_distinct_haplotypes": estimated_haplotypes,
+                "estimated_distinct_haplotypes": estimated,
+                "population_size": population_size,
+                "max_possible_haplotypes": upper_bound,
+                "simulation_runs": simulation["runs"],
+                "note": simulation["note"],
                 "interpretation": (
-                    f"After {generations} generation(s) with r={recomb_rate}: "
-                    f"~{estimated_haplotypes} of {max_haplotypes} possible haplotypes "
-                    f"({100.0 * estimated_haplotypes / max_haplotypes:.1f}% of max diversity)."
+                    f"At most {upper_bound} different haplotypes are possible"
+                    + (
+                        "."
+                        if population_size is None
+                        else f" among the {2 * population_size} chromosomes."
+                    )
+                    + (
+                        ""
+                        if estimated is None
+                        else f" After {generations} generation(s) with r={recomb_rate}, "
+                        f"about {estimated:g} are expected."
+                    )
                 ),
             },
         }
