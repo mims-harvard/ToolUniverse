@@ -1,9 +1,10 @@
 """FileSaveHook removes its own old files, and only those."""
 
+import asyncio
 import os
 import tempfile
 import time
-from datetime import datetime
+from datetime import datetime, timezone
 
 import pytest
 
@@ -61,7 +62,9 @@ def test_each_file_is_kept_as_long_as_its_own_hook_says(temp):
 
 def test_the_answer_says_until_when_the_file_is_kept(temp):
     answer = _hook().process({"a": 1}, "T", {}, {})
-    left = datetime.fromisoformat(answer["file_kept_until"]) - datetime.now()
+    left = datetime.fromisoformat(answer["file_kept_until"]) - datetime.now(
+        timezone.utc
+    )
     assert 167 < left.total_seconds() / HOUR <= 168
     kept = _hook(auto_cleanup=False).process({"a": 1}, "T", {}, {})
     assert "file_kept_until" not in kept
@@ -76,8 +79,8 @@ def test_without_a_usable_age_files_are_kept(temp, age):
     assert os.path.exists(old)
 
 
-@pytest.mark.parametrize("many", [False, True])
-def test_a_cached_answer_whose_file_is_gone_is_asked_again(temp, many):
+@pytest.mark.parametrize("how", ["single", "batch", "async"])
+def test_a_cached_answer_whose_file_is_gone_is_asked_again(temp, how):
     calls = []
 
     class Counts(BaseTool):
@@ -101,7 +104,11 @@ def test_a_cached_answer_whose_file_is_gone_is_asked_again(temp, many):
     call = {"name": "counts", "arguments": {"q": str(temp)}}
 
     def ask():
-        if many:
+        if how == "async":
+            return asyncio.run(tu.run_one_function_async(call, use_cache=True))[
+                "file_path"
+            ]
+        if how == "batch":
             return tu.run([call, call], use_cache=True)[0]["file_path"]
         return tu.run_one_function(call, use_cache=True)["file_path"]
 

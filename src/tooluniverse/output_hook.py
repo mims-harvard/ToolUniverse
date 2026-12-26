@@ -1311,12 +1311,13 @@ class FileSaveHook(OutputHook):
         # Import required modules
         import tempfile
         import os
-        from datetime import datetime, timedelta
+        from datetime import datetime, timedelta, timezone
 
         self.tempfile = tempfile
         self.os = os
         self.datetime = datetime
         self.timedelta = timedelta
+        self.timezone = timezone
 
         # Create temp directory if specified
         if self.temp_dir:
@@ -1389,10 +1390,12 @@ class FileSaveHook(OutputHook):
             }
 
             if self.auto_cleanup:
-                ends = self.datetime.now() + self.timedelta(
+                ends = self.datetime.now(self.timezone.utc) + self.timedelta(
                     hours=self.cleanup_age_hours
                 )
-                response["file_kept_until"] = ends.isoformat(timespec="minutes")
+                response["file_kept_until"] = ends.astimezone().isoformat(
+                    timespec="minutes"
+                )
 
             # Add metadata if requested
             if self.include_metadata:
