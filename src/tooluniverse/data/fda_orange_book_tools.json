@@ -166,7 +166,7 @@
         },
         "note": {
           "type": "string",
-          "description": "Present only when count=0, explaining that the query matched no Drugs@FDA records (an empty result, not a failure)."
+          "description": "Present only when count=0. Says either that the query matched no Drugs@FDA records (an empty result, not a failure), or that 'offset' is past the last of the matching records, which 'total' still counts."
         },
         "returned": {
           "type": "integer"

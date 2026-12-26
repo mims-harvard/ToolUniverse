@@ -19,9 +19,10 @@
         },
         "skip": {
           "type": "integer",
-          "description": "Number of reports to skip for pagination. Must be non-negative.",
+          "description": "Number of reports to skip for pagination. From 0 to 25000, the most openFDA accepts.",
           "default": 0,
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 25000
         },
         "patientsex": {
           "type": "string",
@@ -342,6 +343,10 @@
             "truncation_note": {
               "type": "string",
               "description": "Present only when truncated: names the true total and how to page through it"
+            },
+            "past_end_note": {
+              "type": "string",
+              "description": "Present only when 'skip' is past the last matching report: 'reports' is empty while 'total_available' keeps the real total"
             }
           },
           "required": [
@@ -407,9 +412,10 @@
         },
         "skip": {
           "type": "integer",
-          "description": "Number of reports to skip for pagination. Must be non-negative.",
+          "description": "Number of reports to skip for pagination. From 0 to 25000, the most openFDA accepts.",
           "default": 0,
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 25000
         },
         "patientsex": {
           "type": "string",
@@ -636,6 +642,10 @@
             "truncation_note": {
               "type": "string",
               "description": "Present only when truncated: names the true total and how to page through it"
+            },
+            "past_end_note": {
+              "type": "string",
+              "description": "Present only when 'skip' is past the last matching report: 'reports' is empty while 'total_available' keeps the real total"
             }
           },
           "required": [
@@ -720,9 +730,10 @@
         },
         "skip": {
           "type": "integer",
-          "description": "Number of reports to skip for pagination. Must be non-negative.",
+          "description": "Number of reports to skip for pagination. From 0 to 25000, the most openFDA accepts.",
           "default": 0,
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 25000
         },
         "patientsex": {
           "type": "string",
@@ -983,6 +994,10 @@
             "truncation_note": {
               "type": "string",
               "description": "Present only when truncated: names the true total and how to page through it"
+            },
+            "past_end_note": {
+              "type": "string",
+              "description": "Present only when 'skip' is past the last matching report: 'reports' is empty while 'total_available' keeps the real total"
             }
           },
           "required": [
@@ -1048,9 +1063,10 @@
         },
         "skip": {
           "type": "integer",
-          "description": "Number of reports to skip for pagination. Must be non-negative.",
+          "description": "Number of reports to skip for pagination. From 0 to 25000, the most openFDA accepts.",
           "default": 0,
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 25000
         },
         "patientsex": {
           "type": "string",
@@ -1272,6 +1288,10 @@
             "truncation_note": {
               "type": "string",
               "description": "Present only when truncated: names the true total and how to page through it"
+            },
+            "past_end_note": {
+              "type": "string",
+              "description": "Present only when 'skip' is past the last matching report: 'reports' is empty while 'total_available' keeps the real total"
             }
           },
           "required": [
@@ -1339,9 +1359,10 @@
         },
         "skip": {
           "type": "integer",
-          "description": "Number of reports to skip for pagination. Must be non-negative.",
+          "description": "Number of reports to skip for pagination. From 0 to 25000, the most openFDA accepts.",
           "default": 0,
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 25000
         },
         "patientsex": {
           "type": "string",
@@ -1573,6 +1594,10 @@
             "truncation_note": {
               "type": "string",
               "description": "Present only when truncated: names the true total and how to page through it"
+            },
+            "past_end_note": {
+              "type": "string",
+              "description": "Present only when 'skip' is past the last matching report: 'reports' is empty while 'total_available' keeps the real total"
             }
           },
           "required": [
@@ -1633,9 +1658,10 @@
         },
         "skip": {
           "type": "integer",
-          "description": "Number of reports to skip for pagination. Must be non-negative.",
+          "description": "Number of reports to skip for pagination. From 0 to 25000, the most openFDA accepts.",
           "default": 0,
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 25000
         },
         "patientsex": {
           "type": "string",
@@ -1858,6 +1884,10 @@
             "truncation_note": {
               "type": "string",
               "description": "Present only when truncated: names the true total and how to page through it"
+            },
+            "past_end_note": {
+              "type": "string",
+              "description": "Present only when 'skip' is past the last matching report: 'reports' is empty while 'total_available' keeps the real total"
             }
           },
           "required": [

@@ -80,7 +80,7 @@ def test_unlinked_label_fallback_pages_the_filtered_list_locally():
     def fake_get(url, params=None, timeout=None, **kwargs):
         if params["search"].startswith("spl_product_data_elements"):
             return _Resp({"meta": {"results": {"total": 5}}, "results": unlinked})
-        resp = _Resp({})
+        resp = _Resp({"error": {"code": "NOT_FOUND"}})
         resp.status_code = 404
         return resp
 

@@ -12,6 +12,7 @@ from .base_rest_tool import BaseRESTTool
 from .base_tool import BaseTool
 from .fda_label_routes import normalise_route, route_clause
 from .openfda_adv_tool import faers_drug_name_clause
+from .openfda_paging import is_no_match, matching_total, past_end_note
 from .tool_registry import register_tool
 import urllib.parse
 
@@ -1066,8 +1067,65 @@ def search_openfda(
         and response_data["error"].get("code") == "API_KEY_INVALID"
     ):
         response_data = _openfda_get(f"{endpoint_url}?{query}")
+        api_key = None
 
-    response_data = _guard_excipients(response_data)
+    # How many labels match, once a page turned out to be past the last of them.
+    past_end_total = None
+    # The failure met while finding that out. No later stage may answer instead.
+    failed_check = None
+
+    def _fetch(search, limit, skip):
+        """One openFDA answer to ``search``, everything else as the caller asked."""
+        p = {**params, "search": search, "limit": limit, "skip": skip}
+        q = "&".join(
+            [
+                f"{key}={urllib.parse.quote(str(value), safe='+')}"
+                for key, value in p.items()
+                if value is not None
+            ]
+        )
+        url = f"{endpoint_url}?{q}"
+        if _is_valid_api_key(api_key):
+            url += f"&api_key={api_key}"
+        return _openfda_get(url)
+
+    def _accept(payload, search, limit, text_fields=None):
+        """Guard a payload, and turn a page past the last label into an empty page.
+
+        openFDA answers such a page with NOT_FOUND, as it does a search without
+        matches. An empty page is not an error, so every stage below takes it
+        and no looser stage pages through other labels.
+        """
+        nonlocal past_end_total, failed_check, excipient_dropped
+        skip = params.get("skip")
+        if not (skip and is_no_match(payload)) or params.get("count"):
+            return _guard_excipients(payload, text_fields=text_fields)
+        first = _fetch(search, 1, 0)
+        if is_no_match(_guard_excipients(first, text_fields)) and "error" not in first:
+            # The guard dropped the one row. Whether it drops the whole first
+            # page decides if that page came from this search or a later stage.
+            first = _fetch(search, limit, 0)
+            if is_no_match(_guard_excipients(first, text_fields)):
+                return copy.deepcopy(NOT_FOUND_RESPONSE)
+        excipient_dropped = 0
+        if is_no_match(first):
+            return first
+        if "error" not in first:
+            try:
+                past_end_total = matching_total(first)
+            except requests.exceptions.RequestException as exc:
+                first = {"error": {"code": "BAD_ANSWER", "message": str(exc)}}
+        if "error" in first:
+            failed_check = first
+            return first
+        return {
+            "meta": {
+                "results": {"skip": skip, "limit": limit, "total": past_end_total}
+            },
+            "results": [],
+        }
+
+    response_data = _accept(response_data, params.get("search"), params.get("limit"))
 
     # ===== Generic NOT_FOUND fallback engine (applies to all FDADrugLabel tools) =====
     requested_return_fields = return_fields
@@ -1179,21 +1237,11 @@ def search_openfda(
         limit_override: int | None = None,
         text_fields: list[str] | None = None,
     ) -> dict | None:
-        p = {k: v for k, v in params.items() if k != "search"}
-        p["search"] = search
-        if limit_override is not None:
-            p["limit"] = limit_override
-        q = "&".join(
-            [
-                f"{key}={urllib.parse.quote(str(value), safe='+')}"
-                for key, value in p.items()
-                if value is not None
-            ]
-        )
-        url = f"{endpoint_url}?{q}"
-        if _is_valid_api_key(api_key):
-            url += f"&api_key={api_key}"
-        return _guard_excipients(_openfda_get(url), text_fields=text_fields)
+        if failed_check:
+            return failed_check
+        limit = params.get("limit") if limit_override is None else limit_override
+        payload = _fetch(search, limit, params.get("skip"))
+        return _accept(payload, search, limit, text_fields)
 
     # Only run fallbacks on NOT_FOUND
     if (
@@ -1494,6 +1542,9 @@ def search_openfda(
                 except Exception:
                     pass
 
+        if failed_check:
+            response_data = failed_check
+
     def _excipient_total_sentence():
         """State what the guard did to ``meta.total`` -- and how far to trust it.
 
@@ -1525,6 +1576,10 @@ def search_openfda(
     def _attach_notes(out):
         """Put every caveat under the existing ``note`` key, none overwriting another."""
         parts = []
+        if past_end_total is not None:
+            parts.append(
+                past_end_note("skip", params["skip"], past_end_total, "labels")
+            )
         if fallback_note:
             parts.append(fallback_note)
         # The fields the guarded query actually searched. Naming them, rather

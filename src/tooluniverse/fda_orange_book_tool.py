@@ -11,6 +11,12 @@ from typing import Dict, Any, List, Optional, Tuple
 
 import requests
 from .base_tool import BaseTool
+from .openfda_paging import (
+    is_no_match,
+    past_end_note,
+    read_answer,
+    total_if_past_end,
+)
 from .tool_registry import register_tool
 
 FDA_BASE_URL = "https://api.fda.gov"
@@ -251,19 +257,23 @@ class FDAOrangeBookTool(BaseTool):
         indistinguishable from "the API is down", so an explicit NOT_FOUND body is
         translated into an empty result set. A 404 *without* that body is still a
         real error, so a genuinely missing endpoint is not silently swallowed.
+        A page past the last match gets the same 404; it keeps the real total.
         """
-        response = requests.get(
-            f"{FDA_BASE_URL}/drug/drugsfda.json", params=params, timeout=30
-        )
-        if response.status_code == 404:
-            try:
-                code = (response.json().get("error") or {}).get("code")
-            except ValueError:
-                code = None
-            if code == "NOT_FOUND":
-                return {"results": [], "meta": {"results": {"total": 0}}}
-        response.raise_for_status()
-        return response.json()
+
+        def ask(query):
+            return read_answer(
+                requests.get(
+                    f"{FDA_BASE_URL}/drug/drugsfda.json", params=query, timeout=30
+                )
+            )
+
+        body = ask(params)
+        if is_no_match(body):
+            total = total_if_past_end(
+                params.get("skip"), lambda: ask({**params, "skip": 0, "limit": 1})
+            )
+            return {"results": [], "meta": {"results": {"total": total or 0}}}
+        return body
 
     def _search_drug(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Search for drugs by brand name, generic name, or application number."""
@@ -368,7 +378,11 @@ class FDAOrangeBookTool(BaseTool):
                 "has_more": has_more,
                 "next_offset": next_offset if has_more else None,
             }
-            if not drugs:
+            if not drugs and total:
+                payload["note"] = past_end_note(
+                    "offset", offset, total, "Drugs@FDA records"
+                )
+            elif not drugs:
                 payload["note"] = (
                     "No Drugs@FDA records matched this query. This is an empty "
                     "result, not an API failure. Check spelling, or try the other "
