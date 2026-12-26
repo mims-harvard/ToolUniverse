@@ -1,25 +1,4 @@
-import sys
-import types
-
 import pytest
-
-
-# Stub out heavy dependencies that attempt network calls during import
-if "rcsbapi" not in sys.modules:
-    rcsbapi_module = types.ModuleType("rcsbapi")
-    rcsbapi_data_module = types.ModuleType("rcsbapi.data")
-
-    class _DummyDataQuery:
-        def __init__(self, *args, **kwargs):
-            pass
-
-        def exec(self):  # pragma: no cover - behavior not used in tests
-            return {}
-
-    rcsbapi_data_module.DataQuery = _DummyDataQuery
-    rcsbapi_module.data = rcsbapi_data_module
-    sys.modules["rcsbapi"] = rcsbapi_module
-    sys.modules["rcsbapi.data"] = rcsbapi_data_module
 
 
 from tooluniverse.base_tool import BaseTool
