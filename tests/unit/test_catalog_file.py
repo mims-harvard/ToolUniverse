@@ -1,6 +1,7 @@
 """The prepared catalogue file may only ever save time, never change what is loaded."""
 
 import errno
+import io
 import json
 import os
 import subprocess
@@ -343,6 +344,36 @@ def test_which_file_systems_count_as_local(tmp_path):
             assert catalog_file._is_local(file) is False
     with open("/proc/self/mountinfo") as file:  # proc is not one of them
         assert catalog_file._is_local(file) is False
+
+
+@pytest.mark.skipif(not hasattr(os, "major"), reason="needs device numbers")
+@pytest.mark.parametrize(
+    "system, local",
+    [
+        ("ext4", True),
+        ("xfs", True),
+        ("overlay", True),
+        ("nfs", False),
+        ("nfs4", False),
+        ("lustre", False),
+        ("fuse.sshfs", False),
+        ("one_we_do_not_know", False),
+    ],
+)
+def test_a_file_system_counts_as_local_by_its_name(
+    tmp_path, monkeypatch, system, local
+):
+    with open(tmp_path / "file", "w") as file:
+        device = os.fstat(file.fileno()).st_dev
+        here = f"{os.major(device)}:{os.minor(device)}"
+        mounts = (
+            "28 34 0:0 / /other rw - ext4 /dev/other rw\n"
+            f"29 34 {here} / /home\\040dir rw,noatime shared:7 - {system} source rw\n"
+        )
+        monkeypatch.setattr(
+            catalog_file, "open", lambda *a, **k: io.StringIO(mounts), raising=False
+        )
+        assert catalog_file._is_local(file) is local
 
 
 def test_a_file_replaced_while_in_use_stays_readable(install):
