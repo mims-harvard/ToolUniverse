@@ -169,8 +169,7 @@ class TestAgenticToolWithOpenRouter:
         assert tool._is_available
         assert tool._current_api_type == "OPENROUTER"
         assert tool._current_model_id == "openai/gpt-4o"
-        # No separate test message: the first question confirms key and model
-        mock_client.test_api.assert_not_called()
+        mock_client.test_api.assert_called_once()
         
         # Test execution
         result = tool.run({"input": "test data"})

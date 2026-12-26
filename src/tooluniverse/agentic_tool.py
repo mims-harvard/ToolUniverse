@@ -3,18 +3,11 @@ from __future__ import annotations
 import os
 import json
 import math
-import threading
-from contextlib import nullcontext
 from datetime import datetime
 from typing import Any, Callable, Dict, List, Optional
 
 from .base_tool import BaseTool
-from .credentials import (
-    credential_context,
-    current_credentials,
-    get_credential,
-    is_credential_name,
-)
+from .credentials import get_credential, is_credential_name
 from .tool_registry import register_tool
 from .logging_config import get_logger
 from .llm_clients import (
@@ -22,9 +15,7 @@ from .llm_clients import (
     GeminiClient,
     OpenAICompatibleClient,
     OpenRouterClient,
-    RequestFailure,
     VLLMClient,
-    watch_failures,
 )
 
 
@@ -86,22 +77,6 @@ def render_agentic_instruction(
         if placeholder in prompt:
             prompt = prompt.replace(placeholder, str(rendered_arguments[arg_name]))
     return prompt
-
-
-class _NoModelAvailable(Exception):
-    """Every configured model was tried and none can be used."""
-
-
-def _proves_model_unusable(failure: RequestFailure) -> bool:
-    """True when a test message could only fail the same way.
-
-    A rejected key and an unreachable host do not depend on what was asked. Any
-    other failure may be the fault of this one request (too long, refused
-    content, a limit on tokens per minute), so it does not condemn the model.
-    """
-    if getattr(failure.error, "status_code", None) == 401:
-        return True
-    return type(failure.error).__name__ == "APIConnectionError"
 
 
 @register_tool("AgenticTool")
@@ -278,13 +253,6 @@ class AgenticTool(BaseTool):
         self._is_available = False
         self._current_api_type = None
         self._current_model_id = None
-        # The client whose key and model no request has confirmed yet. The first
-        # real question does that; no separate paid test message is sent.
-        self._unproven_client = None
-        self._models_to_try: List[Dict[str, str]] = []
-        self._model_lock = threading.RLock()
-        # A later fallback must use the keys of the caller this tool was made for
-        self._credentials = current_credentials()
 
         # Store environment config for fallback mode
         # Direct use of AgenticTool api_type values from Space
@@ -342,124 +310,47 @@ class AgenticTool(BaseTool):
         return DEFAULT_FALLBACK_CHAIN.copy()
 
     def _try_initialize_api(self):
-        """Pick the primary API, or the first fallback that can be set up."""
-        models = [{"api_type": self._api_type, "model_id": self._model_id}]
+        """Try to initialize the primary API, fallback to secondary if configured."""
+        # Try primary API first
+        if self._try_api(self._api_type, self._model_id):
+            return
+
+        # Try explicit fallback API if configured
         if self._fallback_api_type and self._fallback_model_id:
-            models.append(
-                {
-                    "api_type": self._fallback_api_type,
-                    "model_id": self._fallback_model_id,
-                }
+            self.logger.info(
+                f"Primary API {self._api_type} failed, trying explicit fallback {self._fallback_api_type}"
             )
+            if self._try_api(self._fallback_api_type, self._fallback_model_id):
+                return
+
+        # Try global fallback chain if enabled
         if self._use_global_fallback:
-            # Skip what is already listed as primary or explicit fallback
-            listed = [(m["api_type"], m["model_id"]) for m in models]
-            models.extend(
-                m
-                for m in self._global_fallback_chain
-                if (m["api_type"], m["model_id"]) not in listed
+            self.logger.info(
+                f"Primary API {self._api_type} failed, trying global fallback chain"
             )
-        self._models_to_try = models
-        self._use_next_model()
+            for fallback_config in self._global_fallback_chain:
+                fallback_api = fallback_config["api_type"]
+                fallback_model = fallback_config["model_id"]
 
-    def _use_next_model(self) -> bool:
-        """Switch to the next model that can be set up; False when none is left."""
-        while self._models_to_try:
-            model = self._models_to_try.pop(0)
-            if self._try_api(model["api_type"], model["model_id"]):
-                return True
+                # Skip if it's the same as primary or explicit fallback
+                if (
+                    fallback_api == self._api_type and fallback_model == self._model_id
+                ) or (
+                    fallback_api == self._fallback_api_type
+                    and fallback_model == self._fallback_model_id
+                ):
+                    continue
 
-        self._is_available = False
-        self._unproven_client = None
-        self._current_api_type = None
-        self._current_model_id = None
+                self.logger.info(
+                    f"Trying global fallback: {fallback_api} ({fallback_model})"
+                )
+                if self._try_api(fallback_api, fallback_model):
+                    return
+
+        # If we get here, all APIs failed
         self.logger.warning(
             f"Tool '{self.name}' failed to initialize with all available APIs"
         )
-        return False
-
-    def _reject_model(self, client: Any, error: Exception) -> None:
-        """Leave a model that cannot be used for the next one in the chain."""
-        with self._model_lock:
-            if self._unproven_client is not client:
-                return  # another thread has already dealt with this client
-            self._initialization_error = (
-                f"Failed to initialize {self._current_api_type} "
-                f"model {self._current_model_id}: {error}"
-            )
-            self.logger.warning(self._initialization_error)
-            scope = (
-                nullcontext()
-                if self._credentials is None
-                else credential_context(self._credentials)
-            )
-            with scope:
-                self._use_next_model()
-
-    def _accept_model(self, client: Any) -> None:
-        with self._model_lock:
-            if self._unproven_client is client:
-                self._unproven_client = None
-
-    def _test_model(self, client: Any) -> bool:
-        """Send the test message; on failure move on to the next model."""
-        try:
-            client.test_api()
-        except Exception as e:  # noqa: BLE001
-            self._reject_model(client, e)
-            return False
-        self._accept_model(client)
-        return True
-
-    def _ask_model(self, ask: Callable[..., Any]) -> Any:
-        """Run ``ask(client, max_retries, retry_delay)`` on the first usable model.
-
-        The first question put to a model also shows whether its key and name are
-        accepted. It gets one attempt without waiting, so that a refusal leads to
-        the next model at once. Only when that attempt fails in a way that may be
-        the question's own fault is the test message sent to decide. ``ask`` is
-        then also given the list in which that attempt's failures are collected.
-        """
-        while True:
-            with self._model_lock:
-                if not self._is_available:
-                    raise _NoModelAvailable(self._initialization_error)
-                client = self._llm_client
-                unproven = self._unproven_client is not None and (
-                    client is self._unproven_client
-                )
-            if not unproven:
-                return ask(client, self._max_retries, self._retry_delay)
-
-            response, raised = None, None
-            with watch_failures() as failures:
-                try:
-                    response = ask(client, 1, 0, failures)
-                except Exception as e:  # noqa: BLE001
-                    raised = e
-                    failures.append(RequestFailure(e, retryable=False))
-            if response is not None or not failures:
-                self._accept_model(client)
-                return response
-
-            failure = failures[-1]
-            if _proves_model_unusable(failure):
-                self._reject_model(client, failure.error)
-            elif self._test_model(client):
-                # The model works, so this is an ordinary failed request
-                if failure.retryable:
-                    return ask(client, self._max_retries, self._retry_delay)
-                if raised is not None:
-                    raise raised
-                return None
-
-    def _settle_availability(self) -> None:
-        """Answer "is it available?" for certain, which may need the test message."""
-        while True:
-            with self._model_lock:
-                client = self._unproven_client
-            if client is None or self._test_model(client):
-                return
 
     def _try_api(
         self, api_type: str, model_id: str, server_url: Optional[str] = None
@@ -483,12 +374,13 @@ class AgenticTool(BaseTool):
             else:
                 raise ValueError(f"Unsupported API type: {api_type}")
 
-            # The first question asked confirms the key and the model (if enabled)
+            # Test API key validity after initialization (if enabled)
             if self._validate_api_key:
-                self._unproven_client = self._llm_client
-                self.logger.debug(f"Selected {api_type} model: {model_id}")
+                self._llm_client.test_api()
+                self.logger.debug(
+                    f"Successfully initialized {api_type} model: {model_id}"
+                )
             else:
-                self._unproven_client = None
                 self.logger.info("API key validation skipped (validate_api_key=False)")
 
             self._is_available = True
@@ -546,30 +438,6 @@ class AgenticTool(BaseTool):
 
         return model_info
 
-    def _unavailable_result(self, arguments: Dict[str, Any], start_time: datetime):
-        error_msg = f"Tool '{self.name}' is not available due to initialization error: {self._initialization_error}"
-        self.logger.error(error_msg)
-        if self.return_metadata:
-            return {
-                "success": False,
-                "error": error_msg,
-                "error_type": "ToolUnavailable",
-                "metadata": {
-                    "prompt_used": "Tool unavailable",
-                    "input_arguments": {
-                        arg: arguments.get(arg) for arg in self._input_arguments
-                    },
-                    "model_info": {
-                        "api_type": self._api_type,
-                        "model_id": self._model_id,
-                    },
-                    "execution_time_seconds": 0,
-                    "timestamp": start_time.isoformat(),
-                },
-            }
-        else:
-            return f"error: {error_msg} error_type: ToolUnavailable"
-
     # ------------------------------------------------------------------ public API --------------
     def run(
         self,
@@ -585,7 +453,28 @@ class AgenticTool(BaseTool):
 
         # Check if tool is available before attempting to run
         if not self._is_available:
-            return self._unavailable_result(arguments, start_time)
+            error_msg = f"Tool '{self.name}' is not available due to initialization error: {self._initialization_error}"
+            self.logger.error(error_msg)
+            if self.return_metadata:
+                return {
+                    "success": False,
+                    "error": error_msg,
+                    "error_type": "ToolUnavailable",
+                    "metadata": {
+                        "prompt_used": "Tool unavailable",
+                        "input_arguments": {
+                            arg: arguments.get(arg) for arg in self._input_arguments
+                        },
+                        "model_info": {
+                            "api_type": self._api_type,
+                            "model_id": self._model_id,
+                        },
+                        "execution_time_seconds": 0,
+                        "timestamp": start_time.isoformat(),
+                    },
+                }
+            else:
+                return f"error: {error_msg} error_type: ToolUnavailable"
 
         try:
             # Validate required args
@@ -608,48 +497,52 @@ class AgenticTool(BaseTool):
             messages = [{"role": "user", "content": formatted_prompt}]
             custom_format = arguments.get("response_format", None)
 
+            # Delegate to client; client handles provider-specific logic
+            response = None
+
             streaming_permitted = (
                 streaming_requested and not self._return_json and custom_format is None
             )
 
-            # Delegate to client; client handles provider-specific logic
-            def ask(
-                client: Any, max_retries: int, retry_delay: int, failures: Any = ()
-            ) -> Any:
-                request = {
-                    "messages": messages,
-                    "temperature": self._temperature,
-                    "max_tokens": None,  # client resolves per-model defaults/env
-                    "return_json": self._return_json,
-                    "custom_format": custom_format,
-                    "max_retries": max_retries,
-                    "retry_delay": retry_delay,
-                }
-                if streaming_permitted and hasattr(client, "infer_stream"):
-                    try:
-                        chunks_collected: List[str] = []
-                        for chunk in client.infer_stream(**request):
-                            if not chunk:
-                                continue
-                            chunks_collected.append(chunk)
-                            self._emit_stream_chunk(chunk, stream_callback)
-                        if chunks_collected:
-                            return "".join(chunks_collected)
-                    except Exception as stream_error:  # noqa: BLE001
-                        self.logger.warning(
-                            f"Streaming failed for tool '{self.name}': {stream_error}. Falling back to buffered response."
-                        )
+            if streaming_permitted and hasattr(self._llm_client, "infer_stream"):
+                try:
+                    chunks_collected: List[str] = []
+                    stream_iter = self._llm_client.infer_stream(
+                        messages=messages,
+                        temperature=self._temperature,
+                        max_tokens=None,
+                        return_json=self._return_json,
+                        custom_format=custom_format,
+                        max_retries=self._max_retries,
+                        retry_delay=self._retry_delay,
+                    )
+                    for chunk in stream_iter:
+                        if not chunk:
+                            continue
+                        chunks_collected.append(chunk)
+                        self._emit_stream_chunk(chunk, stream_callback)
+                    if chunks_collected:
+                        response = "".join(chunks_collected)
+                except Exception as stream_error:  # noqa: BLE001
+                    self.logger.warning(
+                        f"Streaming failed for tool '{self.name}': {stream_error}. Falling back to buffered response."
+                    )
+                    response = None
 
-                    if failures and _proves_model_unusable(failures[-1]):
-                        return None  # asking again without streaming cannot help
+            if response is None:
+                response = self._llm_client.infer(
+                    messages=messages,
+                    temperature=self._temperature,
+                    max_tokens=None,  # client resolves per-model defaults/env
+                    return_json=self._return_json,
+                    custom_format=custom_format,
+                    max_retries=self._max_retries,
+                    retry_delay=self._retry_delay,
+                )
 
-                response = client.infer(**request)
                 if streaming_requested and response:
                     for chunk in self._iter_chunks(response):
                         self._emit_stream_chunk(chunk, stream_callback)
-                return response
-
-            response = self._ask_model(ask)
 
             end_time = datetime.now()
             execution_time = (end_time - start_time).total_seconds()
@@ -675,8 +568,6 @@ class AgenticTool(BaseTool):
             else:
                 return response
 
-        except _NoModelAvailable:
-            return self._unavailable_result(arguments, start_time)
         except Exception as e:  # noqa: BLE001
             end_time = datetime.now()
             execution_time = (end_time - start_time).total_seconds()
@@ -762,7 +653,6 @@ class AgenticTool(BaseTool):
             return f"Error formatting prompt: {str(e)}"
 
     def get_model_info(self) -> Dict[str, Any]:
-        self._settle_availability()
         return {
             "api_type": self._api_type,
             "model_id": self._model_id,
@@ -783,16 +673,11 @@ class AgenticTool(BaseTool):
         }
 
     def is_available(self) -> bool:
-        """Check if the tool is available for use.
-
-        Sends one short test message if the tool has not been used yet.
-        """
-        self._settle_availability()
+        """Check if the tool is available for use."""
         return self._is_available
 
     def get_availability_status(self) -> Dict[str, Any]:
-        """Get detailed availability status of the tool (see ``is_available``)."""
-        self._settle_availability()
+        """Get detailed availability status of the tool."""
         return {
             "is_available": self._is_available,
             "initialization_error": self._initialization_error,
@@ -826,7 +711,6 @@ class AgenticTool(BaseTool):
                 )
 
             self._is_available = True
-            self._unproven_client = None
             self._initialization_error = None
             return True
 
