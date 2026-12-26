@@ -32,11 +32,11 @@ Tool Categories:
 
 Recommended Workflow:
 
-1. Start with ``list_tools(mode="names")`` or ``list_tools(mode="categories")``
-2. Use ``find_tools`` (for natural language) or ``grep_tools``
-   (for keywords) to find relevant tools
-3. Use ``get_tool_info`` to get full details
-4. Execute tools using ``execute_tool``
+1. Use ``find_tools`` (natural language); its reply holds each tool's inputs
+2. Execute a tool directly using ``execute_tool``
+
+Use ``get_tool_info`` only for a name that came from ``list_tools`` or
+``grep_tools``, or when the shape of the answer is needed.
 """
 
 import json
