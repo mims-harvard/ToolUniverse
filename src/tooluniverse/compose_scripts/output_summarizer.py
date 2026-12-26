@@ -380,12 +380,12 @@ def _merge_summaries(
         )
 
         # Handle different result formats
-        if isinstance(result, dict) and result.get("success"):
-            return result.get("result", combined_summaries)
-        elif isinstance(result, str):
+        if isinstance(result, dict) and result.get("success", True):
+            # ComposeTool._call_tool wraps a plain text as {"result": text}
+            result = result.get("result")
+        if isinstance(result, str) and result.strip():
             return result
-        else:
-            return combined_summaries
+        return combined_summaries
 
     except Exception as e:
         logger.warning(f"⚠️ Error merging summaries: {str(e)}")
