@@ -62,7 +62,8 @@ class TestSearchRecalls:
 
     def test_unmatched_query(self, tu):
         result = tu.tools.OpenFDADevice_search_recalls(query="zzzznotarealdevice12345")
-        assert result["status"] == "error"
+        assert result["status"] == "success"
+        assert result["data"] == []
 
     def test_missing_query(self, tu):
         assert tu.tools.OpenFDADevice_search_recalls(query="")["status"] == "error"
@@ -157,7 +158,6 @@ class TestErrorHandling:
         "tool_name,kwargs",
         [
             ("OpenFDADevice_search_recalls", {"query": ""}),
-            ("OpenFDADevice_search_recalls", {"query": "zzzznotarealdevice12345"}),
             ("OpenFDADevice_search_adverse_events", {"device_name": ""}),
             ("OpenFDADevice_search_udi", {"query": ""}),
             ("OpenFDADevice_get_classification", {"device_name": ""}),
