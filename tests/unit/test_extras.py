@@ -309,9 +309,9 @@ BASE_AND_EXTRA_EXEMPT = {
     # A plain install fetches hf: profiles and tool files with it.
     "huggingface-hub",
     # Base too: embedding_database_* and the 21 euhealthinfo_* tools reach
-    # faiss through database_setup/vector_store.py, so taking it out of the
-    # base set removed 24 tools from the catalogue. The embedding and ml extras
-    # still name it, which is redundant but keeps them self-describing.
+    # faiss through database_setup/vector_store.py, so without it their
+    # embedding search fails. The embedding and ml extras still name it, which
+    # is redundant but keeps them self-describing.
     "faiss-cpu",
 }
 
@@ -502,9 +502,9 @@ def test_web_search_says_what_to_install_before_spawning_ddgs(monkeypatch):
     monkeypatch.setattr(
         importlib.util,
         "find_spec",
-        lambda name, *a, **kw: None
-        if name == "ddgs"
-        else real_find_spec(name, *a, **kw),
+        lambda name, *a, **kw: (
+            None if name == "ddgs" else real_find_spec(name, *a, **kw)
+        ),
     )
     tool = WebSearchTool({"name": "web_search", "type": "WebSearchTool"})
 

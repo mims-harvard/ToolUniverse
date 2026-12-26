@@ -23,6 +23,8 @@ _list_config_registry: list = []  # Flat list of configs from sub-packages
 _lazy_registry: Dict[str, str] = {}  # Maps tool names to module names
 _discovery_completed = False
 _lazy_cache = {}
+# Names that no tool module defines; see _import_modules_defining().
+_names_not_found: set = set()
 
 # Global error tracking
 _TOOL_ERRORS = {}
@@ -245,6 +247,7 @@ def clear_lazy_cache():
         tu.refresh_tools()
     """
     _lazy_cache.clear()
+    _names_not_found.clear()
     logger.debug(
         "Lazy import cache cleared; built-in tool modules will be re-imported on next access."
     )
@@ -903,6 +906,61 @@ def _auto_import_subpackages(package_name: str = "tooluniverse"):
                 logger.debug(f"Could not auto-import sub-package {full_mod}: {exc}")
 
 
+def _iter_tool_modules(package_path):
+    """Yield (module name, source file) of the modules full discovery imports.
+
+    The source file need not exist: a frozen bundle has modules without one.
+    """
+    for finder, modname, ispkg in pkgutil.iter_modules(package_path):
+        if "_tool" not in modname or modname == "generate_tools":
+            continue
+        file = os.path.join(modname, "__init__.py") if ispkg else f"{modname}.py"
+        yield modname, os.path.join(getattr(finder, "path", ""), file)
+
+
+def _import_modules_defining(tool_name) -> bool:
+    """Import the tool modules whose source defines or registers ``tool_name``.
+
+    Finds what the lazy map does not know: a module written or changed after
+    the map was built, a module that another distribution adds to this package,
+    a name passed to ``register_tool`` as a keyword or through a constant.
+    Importing every module to look for one name costs seconds and 150 MB, so
+    only the modules that mention it that way are imported.
+
+    Returns False if a module has no readable source, as in a frozen bundle:
+    then only importing can tell.
+    """
+    import tooluniverse
+
+    plain = tool_name.encode("utf-8", "surrogatepass")
+    defines = re.compile(
+        rb"^\s*class\s+%(name)s\b"
+        rb"|register\w*\([^)]*?['\"]%(name)s['\"]"
+        rb"|^\w+\s*=\s*['\"]%(name)s['\"]" % {b"name": re.escape(plain)},
+        re.MULTILINE,
+    )
+    found = []
+    for modname, source in _iter_tool_modules(tooluniverse.__path__):
+        full_name = f"tooluniverse.{modname}"
+        if full_name in sys.modules:
+            continue
+        try:
+            with open(source, "rb") as f:
+                text = f.read()
+        except OSError:
+            return False
+        # The plain search is much faster and rules out almost every file.
+        if plain in text and defines.search(text):
+            found.append(full_name)
+
+    for full_name in found:
+        try:
+            importlib.import_module(full_name)
+        except Exception as e:
+            logger.warning(f"Could not import {full_name}: {type(e).__name__}: {e}")
+    return True
+
+
 def auto_discover_tools(package_name=None, lazy=True):
     """
     Automatically discover and import all tool modules.
@@ -952,18 +1010,13 @@ def auto_discover_tools(package_name=None, lazy=True):
 
     # Import all tool modules (non-lazy mode)
     imported_count = 0
-    # Use pkgutil to find modules, but rely on our AST mapping logic implicitly
-    # or just iterate all modules found
-    for _importer, modname, _ispkg in pkgutil.iter_modules(package_path):
-        if "_tool" in modname or modname in ["compose_tool", "agentic_tool"]:
-            if modname == "generate_tools":
-                continue
-            try:
-                importlib.import_module(f"{package_name}.{modname}")
-                logger.debug(f"Imported tool module: {modname}")
-                imported_count += 1
-            except Exception as e:
-                logger.warning(f"Could not import {modname}: {type(e).__name__}: {e}")
+    for modname, _source in _iter_tool_modules(package_path):
+        try:
+            importlib.import_module(f"{package_name}.{modname}")
+            logger.debug(f"Imported tool module: {modname}")
+            imported_count += 1
+        except Exception as e:
+            logger.warning(f"Could not import {modname}: {type(e).__name__}: {e}")
 
     # Discover entry-point plugins (not in tooluniverse.* namespace, so pkgutil
     # won't find them above — must be discovered explicitly).
@@ -991,13 +1044,32 @@ def get_tool_class_lazy(tool_name):
     if tool_name in _tool_registry:
         return _tool_registry[tool_name]
 
-    # As a last resort, if full discovery hasn't been done, do it
-    # But this should be rare with a properly configured lazy registry
-    if not _discovery_completed:
-        logger.warning(
-            f"Tool {tool_name} not found in lazy registry, falling back to full discovery"
-        )
-        auto_discover_tools(lazy=False)
+    if _discovery_completed or tool_name in _names_not_found:
+        return None
+    if not isinstance(tool_name, str) or not tool_name:
+        return None
+
+    # Light imports (TOOLUNIVERSE_LIGHT_IMPORT) leave the map unbuilt. Building
+    # it falls back to full discovery by itself if it stays empty.
+    if not _lazy_registry:
+        auto_discover_tools(lazy=True)
+        tool_class = lazy_import_tool(tool_name)
+        if tool_class or _discovery_completed:
+            return tool_class
+
+    # The lazy map can lack a tool (see _import_modules_defining), so look for
+    # it in the modules themselves before giving up. Most names that get here
+    # are no tools at all: a typing mistake, or a program that probes the
+    # package for an optional attribute.
+    _discover_entry_point_plugins()
+    if tool_name in _tool_registry or _import_modules_defining(tool_name):
+        if tool_name not in _tool_registry:
+            _names_not_found.add(tool_name)
         return _tool_registry.get(tool_name)
 
-    return None
+    # There are modules whose source cannot be read: import them all.
+    logger.warning(
+        f"Tool {tool_name} not found in lazy registry, falling back to full discovery"
+    )
+    auto_discover_tools(lazy=False)
+    return _tool_registry.get(tool_name)
