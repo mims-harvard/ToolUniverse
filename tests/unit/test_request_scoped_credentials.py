@@ -9,6 +9,7 @@ from concurrent.futures import as_completed
 from pathlib import Path
 
 import pytest
+from helpers.source_scan import names_any
 
 from tooluniverse import ToolUniverse, credential_context
 from tooluniverse.base_tool import BaseTool
@@ -217,10 +218,9 @@ def test_provider_rate_limiter_isolates_credentials_without_retaining_secrets():
     limiter.wait("semantic_scholar", "tenant-c-secret", 1.0)
 
     assert sleeps == [1.0]
-    assert len(limiter._next_slots) == 2
+    assert len(limiter._reserved) == 2
     assert all(
-        b"tenant" not in credential_digest
-        for _, credential_digest in limiter._next_slots
+        b"tenant" not in credential_digest for _, credential_digest in limiter._reserved
     )
 
 
@@ -773,7 +773,11 @@ def test_runtime_tools_do_not_read_credentials_directly_from_environment():
             or str(relative) in excluded_paths
         ):
             continue
-        tree = ast.parse(path.read_text())
+        source = path.read_text()
+        # Parsed even when skipped below: a module that does not parse fails here.
+        tree = ast.parse(source)
+        if not names_any(source, ["getenv", "environ"]):
+            continue
         for node in ast.walk(tree):
             if not isinstance(node, ast.Call) or not node.args:
                 continue

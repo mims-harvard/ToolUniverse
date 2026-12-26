@@ -15,6 +15,9 @@ The text is derived rather than written down, so it stays true as the
 catalogue grows and as a deployment's own category filters narrow it.
 """
 
+import asyncio
+import json
+
 import pytest
 
 from tooluniverse.smcp import SMCP
@@ -85,3 +88,25 @@ def test_a_server_with_nothing_loaded_still_says_what_it_is():
     )
     assert server.instructions
     assert "tooluniverse" in server.instructions.lower()
+
+
+def test_the_first_250_characters_say_what_to_call(server):
+    """Codex shows about that much of the text and no more."""
+    start = server.instructions[:250]
+    assert "find_tools FIRST" in start
+    assert "execute_tool directly" in start
+
+
+def test_find_tools_returns_the_same_inputs_as_get_tool_info(server):
+    """The advice to skip get_tool_info after find_tools holds only while it does."""
+    reply = asyncio.run(
+        server._perform_tool_search("protein entry by accession", None, 5, True)
+    )
+    found = json.loads(reply)
+    assert found
+    for tool in found:
+        info = server.tooluniverse.run_one_function(
+            {"name": "get_tool_info", "arguments": {"tool_names": tool["name"]}}
+        )
+        assert tool["parameter"] == info["parameter"]
+        assert tool["description"] == info["description"]

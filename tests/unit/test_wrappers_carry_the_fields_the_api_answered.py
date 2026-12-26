@@ -514,6 +514,7 @@ import json
 import pathlib
 
 import pytest
+from helpers.catalogue import tool_config
 
 pytestmark = pytest.mark.unit
 
@@ -587,19 +588,7 @@ def _config(tool_name):
     # GPU provider is a tool like any other: proteinmpnn_design was the one of
     # 82 remote tools with no return_schema at all, and a lookup that only
     # globbed the top level could not see it to say so.
-    for path in sorted(DATA.glob("*.json")) + sorted(
-        (DATA / "remote_tools").glob("*.json")
-    ):
-        try:
-            payload = json.loads(path.read_text())
-        except (json.JSONDecodeError, UnicodeDecodeError):
-            continue
-        if not isinstance(payload, list):
-            continue
-        for cfg in payload:
-            if isinstance(cfg, dict) and cfg.get("name") == tool_name:
-                return cfg
-    raise AssertionError(f"{tool_name} is not in the catalogue")
+    return tool_config(tool_name, remote=True)
 
 
 # (wrapper module, upstream key it must read, why that key is the substance)
@@ -4087,7 +4076,9 @@ def test_an_immune_estimate_pairs_by_sample_not_by_position():
     source = _source("timer_tool.py")
     # A substring anchor is no use: `_gene_correlation` already read the
     # sample id, so the name was in the file before the fix. Count it.
-    assert source.count('rec.get("sampleId")') == 2
+    # At least two: the immune estimate and the correlation. The survival
+    # operation reads it too, in _primary_tumour_expression.
+    assert source.count('rec.get("sampleId")') >= 2
     assert "set(marker_by_sample) & set(target_by_sample)" in source
     assert '"n_paired_samples": len(common)' in source
 
@@ -5907,9 +5898,9 @@ def test_an_open_payments_row_reports_the_whole_payment_not_the_first_product():
     source = _source("cms_open_payments_tool.py")
     assert "def _associated_products" in source
     assert '"associated_products": _associated_products(row)' in source
-    assert (
-        "indicate_drug_or_biological_or_device_or_medical_supply_{i}" in source
-    ), "the per-product kind must be read for each of the five product columns"
+    assert "indicate_drug_or_biological_or_device_or_medical_supply_{i}" in source, (
+        "the per-product kind must be read for each of the five product columns"
+    )
     assert 'row.get("form_of_payment_or_transfer_of_value")' in source
     assert 'row.get("number_of_payments_included_in_total_amount")' in source
     assert 'row.get("physician_ownership_indicator")' in source
@@ -12594,6 +12585,8 @@ def test_dfam_family_detail_returns_the_elements_biology():
         '"version"',
     ):
         assert key in schema, key
+
+
 def test_ebi_taxonomy_lookups_return_the_full_ena_record():
     """Three handlers read the same ENA record and selected three widths.
 

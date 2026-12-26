@@ -149,6 +149,19 @@ def _get_tu():
     return tu
 
 
+def _ask_catalogue(tu, name, arguments):
+    """Call one of the tools that describe other tools.
+
+    The arguments come from argparse, which has already checked them against the
+    same choices and types; checking them again would import jsonschema for it.
+    A profile can leave the tool itself out: then the full check explains that.
+    """
+    return tu.run_one_function(
+        {"name": name, "arguments": arguments},
+        validate=name not in tu.all_tool_dict,
+    )
+
+
 @contextlib.contextmanager
 def _status_to_stderr():
     """Route print() status messages to stderr so stdout stays pure JSON."""
@@ -761,7 +774,7 @@ def _print_result(result: Any, args: argparse.Namespace, render_fn=None) -> None
             print(result)
             return
     if args.raw:
-        print(json.dumps(result, ensure_ascii=False))
+        print(json.dumps(result, ensure_ascii=False, separators=(",", ":")))
     elif args.json or render_fn is None:
         print(json.dumps(result, indent=2, ensure_ascii=False))
     else:
@@ -1028,20 +1041,19 @@ def cmd_list(args: argparse.Namespace) -> None:
         _cat_unknown = False
         if args.categories:
             args.categories, _cat_unknown = _resolve_categories(tu, args.categories)
-        result = tu.run_one_function(
-            {
-                "name": "list_tools",
-                "arguments": _compact(
-                    {
-                        "mode": mode,
-                        "categories": args.categories,
-                        "fields": args.fields,
-                        "limit": args.limit,
-                        "offset": args.offset,
-                        "group_by_category": args.group_by_category,
-                    }
-                ),
-            }
+        result = _ask_catalogue(
+            tu,
+            "list_tools",
+            _compact(
+                {
+                    "mode": mode,
+                    "categories": args.categories,
+                    "fields": args.fields,
+                    "limit": args.limit,
+                    "offset": args.offset,
+                    "group_by_category": args.group_by_category,
+                }
+            ),
         )
     # Feature-22A-09: warn when custom mode fields didn't match any tool attribute
     if (
@@ -1108,20 +1120,19 @@ def cmd_grep(args: argparse.Namespace) -> None:
         _cat_unknown = False
         if args.categories:
             args.categories, _cat_unknown = _resolve_categories(tu, args.categories)
-        result = tu.run_one_function(
-            {
-                "name": "grep_tools",
-                "arguments": _compact(
-                    {
-                        "pattern": args.pattern,
-                        "field": args.field,
-                        "search_mode": args.search_mode,
-                        "limit": args.limit,
-                        "offset": args.offset,
-                        "categories": args.categories,
-                    }
-                ),
-            }
+        result = _ask_catalogue(
+            tu,
+            "grep_tools",
+            _compact(
+                {
+                    "pattern": args.pattern,
+                    "field": args.field,
+                    "search_mode": args.search_mode,
+                    "limit": args.limit,
+                    "offset": args.offset,
+                    "categories": args.categories,
+                }
+            ),
         )
     # Feature-R14A-05/R15A-03: always inject categories_filtered so grep JSON schema
     # matches find (which always emits "categories_filtered": null when not filtered).
@@ -1186,14 +1197,13 @@ def cmd_info(args: argparse.Namespace) -> None:
         # rather than a flat dict for single-tool requests.
         # Feature-R17B-02: "brief" is the user-facing alias for the API's "description" level.
         detail_level = "description" if args.detail == "brief" else args.detail
-        result = tu.run_one_function(
+        result = _ask_catalogue(
+            tu,
+            "get_tool_info",
             {
-                "name": "get_tool_info",
-                "arguments": {
-                    "tool_names": args.tool_names,
-                    "detail_level": detail_level,
-                },
-            }
+                "tool_names": args.tool_names,
+                "detail_level": detail_level,
+            },
         )
     # R22B-04: inject "did you mean" suggestions into each not-found error entry so
     # _render_info can display them without needing direct access to `tu`.
@@ -4159,8 +4169,12 @@ def cmd_disconnect(args: argparse.Namespace) -> None:
 # ── argument parser ────────────────────────────────────────────────────────────
 
 
-def build_parser() -> argparse.ArgumentParser:
+def build_parser(*, remote_providers: bool = True) -> argparse.ArgumentParser:
     """Build the whole CLI surface, with no side effects.
+
+    ``remote_providers=False`` leaves out the names that `tu remote check`, `setup`
+    and `run` accept: looking them up imports the remote runtime, which no other
+    command needs.
 
     Split out of main so the argument surface can be tested. The absence of this was why
     a command could quietly end up reachable only one of the three ways a user might try:
@@ -4574,7 +4588,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(func=cmd_build)
 
     # ── remote ────────────────────────────────────────────────────────────────
-    from tooluniverse.remote_runtime import REMOTE_BY_SLUG
+    provider_slugs = None
+    if remote_providers:
+        from tooluniverse.remote_runtime import REMOTE_BY_SLUG
+
+        provider_slugs = sorted(REMOTE_BY_SLUG)
 
     remote = sub.add_parser(
         "remote",
@@ -4663,7 +4681,7 @@ def build_parser() -> argparse.ArgumentParser:
     ) -> None:
         remote_parser.add_argument(
             "implementation",
-            choices=sorted(REMOTE_BY_SLUG),
+            choices=provider_slugs,
             help="reviewed remote-tool implementation",
         )
         remote_parser.add_argument(
@@ -5095,7 +5113,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main() -> None:
-    parser = build_parser()
+    parser = build_parser(remote_providers="remote" in sys.argv[1:])
 
     # Quiet is now the default. --verbose/-v opts back in to warnings.
     # We check argv directly because argparse hasn't run yet.

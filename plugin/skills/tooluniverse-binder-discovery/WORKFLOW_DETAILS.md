@@ -4,7 +4,7 @@ Detailed procedures, code patterns, and screening protocols for each phase.
 
 ## Phase 0: Tool Verification
 
-**CRITICAL**: Verify tool parameters before calling unfamiliar tools.
+**CRITICAL**: Do not guess parameter names. A tool found with `find_tools` came with its inputs: call it directly. For a tool named in this skill whose inputs you have not seen, look them up once (`tool_names` also takes a list).
 
 ```python
 # Check tool params to prevent silent failures
@@ -211,8 +211,7 @@ def get_bindingdb_ligands(tu, uniprot_id, affinity_cutoff=10000):
                 'pmid': entry.get('pmid'),
                 'monomer_id': entry.get('monomerid')
             })
-        ligands.sort(key=lambda x: float(x['affinity_nM']) if x['affinity_nM'] else 1e6)
-        return ligands[:50]
+        return ligands[:50]  # rows arrive strongest first
     return []
 
 def find_compound_polypharmacology(tu, smiles, similarity_cutoff=0.85):

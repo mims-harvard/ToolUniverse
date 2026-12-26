@@ -29,7 +29,7 @@ def LNCipedia_search_ncrna_by_type(
     rna_type : str
         RNA type filter: miRNA, lncRNA, rRNA, tRNA, snRNA, snoRNA, piRNA, pre_miRNA, ...
     species : str
-        Species name filter (e.g., 'Homo sapiens'). Leave empty for all species.
+        Species to filter by: a scientific name ('Homo sapiens'), a common name ('cow...
     size : int
         Number of results per page (1-100).
     start : int
