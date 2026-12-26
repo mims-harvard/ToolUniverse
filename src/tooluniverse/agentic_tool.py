@@ -476,7 +476,12 @@ class AgenticTool(BaseTool):
                     },
                 }
             else:
-                return f"error: {error_msg} error_type: ToolUnavailable"
+                # As for every other failure below. A plain text would be taken, and
+                # cached, for an answer.
+                from .utils import format_error_response
+
+                error = format_error_response(RuntimeError(error_msg), self.name)
+                return {**error, "error_type": "ToolUnavailable"}
 
         try:
             # Validate required args

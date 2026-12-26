@@ -171,3 +171,29 @@ def test_a_failed_summary_does_not_replace_the_output(chunk_size):
     )
     assert reply["success"] is False
     assert reply["original_output"] == "real data " * 1000
+
+
+def test_a_summary_says_which_part_is_missing():
+    replies = iter([{"success": True, "result": "one"}, FAILED, {"result": "three"}])
+    reply = output_summarizer.compose(
+        {
+            "tool_output": "real data " * 900,
+            "chunk_size": 3_000,
+            "max_summary_length": 1000,
+        },
+        None,
+        lambda name, arguments: next(replies),
+    )
+    assert reply["success"] is True
+    assert reply["summary"].startswith("one\n\nthree\n\n[Incomplete: part 2 of 3")
+
+
+@pytest.mark.parametrize("return_metadata", [True, False])
+def test_a_tool_without_any_model_returns_an_error_object(
+    ask, monkeypatch, return_metadata
+):
+    monkeypatch.setenv("AGENTIC_TOOL_FALLBACK_CHAIN", "[]")
+    reply = ask("gone", validate_api_key=True, return_metadata=return_metadata)
+    assert reply["error_type"] == "ToolUnavailable"
+    assert "not available" in reply["error"]
+    assert "result" not in reply
