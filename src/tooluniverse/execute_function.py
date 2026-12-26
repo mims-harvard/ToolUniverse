@@ -3322,7 +3322,7 @@ class ToolUniverse:
             tool_instance = self._ensure_tool_instance(job)
             if (
                 not tool_instance
-                or not getattr(tool_instance, "supports_caching", lambda: True)()
+                or not getattr(tool_instance, "supports_caching", lambda: False)()
             ):
                 continue
 
@@ -3423,11 +3423,7 @@ class ToolUniverse:
     ) -> Optional[threading.Semaphore]:
         if job.function_name not in tool_semaphores:
             tool_instance = self._ensure_tool_instance(job)
-            limit = (
-                tool_instance.get_batch_concurrency_limit()
-                if tool_instance is not None
-                else 0
-            )
+            limit = getattr(tool_instance, "get_batch_concurrency_limit", lambda: 0)()
             self.logger.debug("Batch concurrency for %s: %s", job.function_name, limit)
             if limit and limit > 0:
                 tool_semaphores[job.function_name] = threading.Semaphore(limit)
@@ -3854,7 +3850,7 @@ class ToolUniverse:
             tool_instance = self._get_tool_instance(function_name, cache=True)
             if (
                 tool_instance
-                and getattr(tool_instance, "supports_caching", lambda: True)()
+                and getattr(tool_instance, "supports_caching", lambda: False)()
             ):
                 cache_namespace = tool_instance.get_cache_namespace()
                 cache_version = tool_instance.get_cache_version()
@@ -4009,7 +4005,7 @@ class ToolUniverse:
             if (
                 cache_enabled
                 and tool_instance
-                and getattr(tool_instance, "supports_caching", lambda: True)()
+                and getattr(tool_instance, "supports_caching", lambda: False)()
                 and not self._is_error_result(result)
             ):
                 if cache_key is None:
@@ -4121,7 +4117,7 @@ class ToolUniverse:
             tool_instance = self._get_tool_instance(function_name, cache=True)
             if (
                 tool_instance
-                and getattr(tool_instance, "supports_caching", lambda: True)()
+                and getattr(tool_instance, "supports_caching", lambda: False)()
             ):
                 cache_namespace = tool_instance.get_cache_namespace()
                 cache_version = tool_instance.get_cache_version()
@@ -4260,7 +4256,7 @@ class ToolUniverse:
         if (
             cache_enabled
             and tool_instance
-            and getattr(tool_instance, "supports_caching", lambda: True)()
+            and getattr(tool_instance, "supports_caching", lambda: False)()
             and not self._is_error_result(result)
         ):
             if cache_key is None:
@@ -5867,6 +5863,7 @@ class ToolUniverse:
                 singleflight=current.singleflight is not None,
                 default_ttl=ttl if ttl != 0 else None,
             )
+            current.close()
             self.logger.debug(
                 f"Cache reconfigured: enabled={enabled}, memory_size={memory_size}, "
                 f"ttl={ttl}, persist={persist}"
