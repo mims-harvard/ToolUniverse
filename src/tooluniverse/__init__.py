@@ -189,6 +189,11 @@ def __getattr__(name: str) -> Any:
     Dynamic dispatch for tool classes.
     This replaces the manual _LazyImportProxy list.
     """
+    # inspect, doctest, notebooks and others probe any object for optional
+    # double-underscore attributes. No tool has such a name.
+    if name.startswith("__") and name.endswith("__"):
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
     # Resolve a public symbol from its owning module instead of treating it as a
     # scientific tool and triggering a noisy full-package discovery. Cache it so
     # subsequent imports are ordinary.
@@ -204,11 +209,10 @@ def __getattr__(name: str) -> Any:
 
     # 1. A submodule of this package is a module, not a scientific tool.
     # Resolve it as one before consulting the tool registry. Looking a module
-    # name up as a tool name always misses, and the miss in
-    # get_tool_class_lazy falls back to a full, eager discovery of every tool
-    # module before Python imports the submodule anyway -- measured at ~3.3 s
-    # of pure waste per process. No registered tool name is also a submodule
-    # name (tool names are class names, submodules are snake_case), which
+    # name up as a tool name always misses, and get_tool_class_lazy then reads
+    # the source of every tool module to be sure. No registered tool name is
+    # also a submodule name (tool names are class names, submodules are
+    # snake_case), which
     # tests/unit/test_a_submodule_name_is_never_a_tool_name.py asserts, so
     # this cannot shadow a tool.
     module = _import_own_submodule(name)

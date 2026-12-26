@@ -321,21 +321,21 @@ Requirements:
 
             # Filter by categories if specified
             if categories:
-                # Get full tool information for category filtering
-                all_tools = self.tooluniverse.return_all_loaded_tools(copy_tools=False)
-                category_filtered_tools = []
+                # Look every name up once; the first record of a repeated name counts
+                category_of = {}
+                for full_tool in self.tooluniverse.return_all_loaded_tools(
+                    copy_tools=False
+                ):
+                    category_of.setdefault(
+                        full_tool.get("name"), full_tool.get("category", "unknown")
+                    )
 
-                for tool_info in available_tools:
-                    tool_name = tool_info["name"]
-                    # Find the full tool data to check category
-                    for full_tool in all_tools:
-                        if full_tool.get("name") == tool_name:
-                            tool_category = full_tool.get("category", "unknown")
-                            if tool_category in categories:
-                                category_filtered_tools.append(tool_info)
-                            break
-
-                available_tools = category_filtered_tools
+                available_tools = [
+                    tool_info
+                    for tool_info in available_tools
+                    if tool_info["name"] in category_of
+                    and category_of[tool_info["name"]] in categories
+                ]
 
                 if not available_tools:
                     return {
