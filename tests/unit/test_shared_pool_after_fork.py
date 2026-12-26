@@ -146,3 +146,84 @@ print(json.dumps([sizes(), in_child(sizes)]))
         TOOLUNIVERSE_HTTP_POOL_MAXSIZE="5",
     )
     assert parent == child == [7, 5, False]
+
+
+# Sessions that belong to one tool, one module or one client, not to the shared pool.
+_OWN_SESSION = {
+    "tool": """
+from tooluniverse.jaspar_tool import JASPARRESTTool
+tool = JASPARRESTTool({"name": "own", "type": "JASPARRESTTool", "fields": {"endpoint": base + "/{id}"}})
+""",
+    "tool that cannot be hashed": """
+from tooluniverse.jaspar_tool import JASPARRESTTool
+class Unhashable(JASPARRESTTool):
+    __hash__ = None
+tool = Unhashable({"name": "own", "type": "JASPARRESTTool", "fields": {"endpoint": base + "/{id}"}})
+""",
+    "module": """
+from tooluniverse import openalex_tool
+def look_up(name):
+    return openalex_tool._SESSION.get(base + "/" + name, timeout=5).json()["connection"]
+""",
+    "client": """
+from tooluniverse import ToolUniverseClient
+client = ToolUniverseClient(base)
+def look_up(name):
+    return client.session.get(base + "/" + name, timeout=5).json()["connection"]
+""",
+}
+
+
+@pytest.mark.parametrize("holder", _OWN_SESSION)
+def test_sessions_outside_the_shared_pool_are_not_shared(server, holder):
+    result = _run(_OWN_SESSION[holder] + _PARENT_AND_CHILDREN, server)
+    _assert_nobody_shares(*result)
+
+
+def test_a_session_keeps_its_settings_in_the_child(server):
+    script = """
+import requests, ssl
+from tooluniverse.base_tool import BaseTool
+class Adapter(requests.adapters.HTTPAdapter):
+    def init_poolmanager(self, *args, **kwargs):
+        super().init_poolmanager(*args, ssl_context=ssl.create_default_context(), **kwargs)
+tool = BaseTool({"name": "own"})
+tool.session = requests.Session()
+tool.session.headers["X-Mine"] = "1"
+tool.session.cookies.set("a", "b")
+tool.session.mount(base, Adapter(max_retries=4, pool_connections=3, pool_maxsize=2))
+def settings():
+    adapter = tool.session.get_adapter(base)
+    manager = adapter.poolmanager
+    return [tool.session.headers["X-Mine"], tool.session.cookies["a"], adapter.max_retries.total,
+            manager.pools._maxsize, manager.connection_pool_kw["maxsize"], "ssl_context" in manager.connection_pool_kw]
+print(json.dumps([settings(), in_child(settings)]))
+"""
+    parent, child = _run(script, server)
+    assert parent == child == ["1", "b", 4, 3, 2, True]
+
+
+def test_sessions_of_the_program_itself_are_left_alone(server):
+    script = """
+import requests
+mine = requests.Session()
+def manager():
+    return id(mine.get_adapter(base).poolmanager)
+print(json.dumps([manager(), in_child(manager)]))
+"""
+    parent, child = _run(script, server)
+    assert parent == child
+
+
+def test_a_dropped_tool_is_not_kept_alive():
+    import gc
+
+    from tooluniverse import fork_connections
+    from tooluniverse.base_tool import BaseTool
+
+    tool = BaseTool({"name": "short-lived"})
+    key = id(tool)
+    assert fork_connections._HOLDERS[key] is tool
+    del tool
+    gc.collect()
+    assert key not in fork_connections._HOLDERS
