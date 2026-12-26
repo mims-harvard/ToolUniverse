@@ -29,15 +29,53 @@ def is_reasoning_model(model_id: str) -> bool:
     return _model_family(model_id).startswith(("gpt-5", "gpt-6", "o1", "o3", "o4"))
 
 
-# Why the latest request of this call failed, as text. ``infer`` logs an error and
-# returns None; AgenticTool adds this to what it tells the caller.
+class NoModelAnswer(Exception):
+    """The model was asked, and no answer came back."""
+
+
+# Why this call has no answer so far, as text. ``infer`` logs an error and returns
+# None; AgenticTool adds this to what it tells the caller.
 last_failure: ContextVar[Optional[str]] = ContextVar(
     "tooluniverse_llm_last_failure", default=None
 )
 
 
 def _note_failure(error: Exception) -> None:
-    last_failure.set(f"{type(error).__name__}: {error}")
+    text = f"{type(error).__name__}: {error}"
+    # Some services answer with a whole web page
+    last_failure.set(text if len(text) <= 1000 else text[:1000] + "...")
+
+
+def _note_reply(reply: Any) -> None:
+    """A reply arrived: forget earlier errors, and note why it may have no text."""
+    text = "its reply had no text"
+    try:
+        reasons = _reasons_for_no_text(reply)
+    except Exception:  # noqa: BLE001 - an odd reply can still hold a good answer
+        reasons = []
+    last_failure.set(f"{text} ({'; '.join(reasons)})" if reasons else text)
+
+
+def _reasons_for_no_text(reply: Any) -> List[str]:
+    reasons = []
+    for choice in (getattr(reply, "choices", None) or [])[:1]:  # OpenAI's protocol
+        message = getattr(choice, "message", None)
+        if refusal := getattr(message, "refusal", None):
+            reasons.append(f"the model refused: {str(refusal)[:500]}")
+        if finish := getattr(choice, "finish_reason", None):
+            reasons.append(f"finish reason: {finish}")
+    feedback = getattr(reply, "prompt_feedback", None)  # Gemini
+    if block := getattr(feedback, "block_reason", None):
+        reasons.append(f"prompt blocked: {getattr(block, 'value', block)}")
+    for candidate in (getattr(reply, "candidates", None) or [])[:1]:
+        if finish := getattr(candidate, "finish_reason", None):
+            reasons.append(f"finish reason: {getattr(finish, 'value', finish)}")
+    return reasons
+
+
+def _parsed_answer(reply: Any) -> Optional[Dict[str, Any]]:
+    parsed = reply.choices[0].message.parsed
+    return None if parsed is None else parsed.model_dump()
 
 
 class BaseLLMClient:
@@ -348,8 +386,9 @@ class AzureOpenAIClient(BaseLLMClient):
                                 raise last_exc
                         else:
                             raise be
+                _note_reply(resp)
                 if custom_format is not None:
-                    return resp.choices[0].message.parsed.model_dump()
+                    return _parsed_answer(resp)
                 return resp.choices[0].message.content
             except self._openai.RateLimitError as e:  # type: ignore[attr-defined]
                 _note_failure(e)
@@ -541,6 +580,7 @@ class GeminiClient(BaseLLMClient):
                         custom_format=custom_format,
                     ),
                 )
+                _note_reply(resp)
                 if (
                     custom_format is not None
                     and getattr(resp, "parsed", None) is not None
@@ -919,8 +959,9 @@ class OpenAICompatibleClient(BaseLLMClient):
                 self._set_token_limit(kwargs, self.model_name, eff_max)
 
                 resp = call_fn(**kwargs)
+                _note_reply(resp)
                 if custom_format is not None:
-                    return resp.choices[0].message.parsed.model_dump()
+                    return _parsed_answer(resp)
                 return resp.choices[0].message.content
             except Exception as e:  # noqa: BLE001
                 _note_failure(e)
@@ -1188,8 +1229,9 @@ class OpenRouterClient(BaseLLMClient):
 
                 resp = call_fn(**kwargs)
 
+                _note_reply(resp)
                 if custom_format is not None:
-                    return resp.choices[0].message.parsed.model_dump()
+                    return _parsed_answer(resp)
                 return resp.choices[0].message.content
 
             except self._openai.RateLimitError as e:  # type: ignore[attr-defined]
@@ -1276,6 +1318,7 @@ class VLLMClient(BaseLLMClient):
                     kwargs["response_format"] = {"type": "json_object"}
 
                 resp = self.client.chat.completions.create(**kwargs)
+                _note_reply(resp)
                 return resp.choices[0].message.content
 
             except Exception as e:

@@ -292,6 +292,9 @@ def _summarize_chunk(
             elif "result" in result and isinstance(result["result"], str):
                 # ComposeTool._call_tool returns {'result': 'content'} format
                 return result["result"]
+            elif result.get("success") is False or result.get("status") == "error":
+                logger.warning(f"⚠️ ToolOutputSummarizer failed: {result.get('error')}")
+                return ""
             elif "error" in result and isinstance(result["error"], str):
                 # Backward compatibility: ComposeTool._call_tool used to put
                 # string results in error field. This workaround handles both

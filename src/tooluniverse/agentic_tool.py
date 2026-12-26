@@ -15,6 +15,7 @@ from .llm_clients import (
     GeminiClient,
     OpenAICompatibleClient,
     OpenRouterClient,
+    NoModelAnswer,
     VLLMClient,
     last_failure,
 )
@@ -35,10 +36,6 @@ API_KEY_ENV_VARS = {
     "GEMINI": ["GEMINI_API_KEY"],
     "VLLM": ["VLLM_SERVER_URL"],
 }
-
-
-class NoModelAnswer(Exception):
-    """The model was asked, and no answer came back."""
 
 
 def render_agentic_instruction(
@@ -550,7 +547,7 @@ class AgenticTool(BaseTool):
                     for chunk in self._iter_chunks(response):
                         self._emit_stream_chunk(chunk, stream_callback)
 
-            if response is None:
+            if response is None or (isinstance(response, str) and not response.strip()):
                 raise NoModelAnswer(
                     f"{self._current_api_type} model {self._current_model_id} gave no "
                     f"answer: {last_failure.get() or 'its reply had no text'}"
