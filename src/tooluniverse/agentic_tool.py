@@ -1,8 +1,12 @@
 from __future__ import annotations
 
+import hashlib
+import hmac
 import os
 import json
 import math
+import threading
+import time
 from datetime import datetime
 from typing import Any, Callable, Dict, List, Optional
 
@@ -34,6 +38,52 @@ API_KEY_ENV_VARS = {
     "GEMINI": ["GEMINI_API_KEY"],
     "VLLM": ["VLLM_SERVER_URL"],
 }
+
+
+# Test messages that were answered, so that tools with the same model and key do
+# not each pay for one: fingerprint -> time.monotonic() when it stops counting.
+# Only successes are kept, only in memory, and only for a while, because a key can
+# be withdrawn. A failed test is never remembered: the fault may pass.
+_TEST_COUNTS_FOR_SECONDS = 600
+_answered_tests: Dict[bytes, float] = {}
+_answered_tests_lock = threading.Lock()
+_fingerprint_secret = os.urandom(32)
+_PROVIDER_ENV_PREFIXES = ("AZURE_", "GEMINI_", "GOOGLE_", "OPENAI_", "OPENROUTER_")
+
+
+def _test_fingerprint(api_type: str, model_id: str, server_url: Optional[str]) -> bytes:
+    """Identify what a test message proves, without keeping the key readable.
+
+    Covers the key of the current caller and every provider setting of the
+    environment (endpoint, API version, organization), so that a change of any of
+    them, or another caller's key, leads to a new test.
+    """
+    keys = [
+        get_credential(name)
+        for name in API_KEY_ENV_VARS[api_type]
+        if is_credential_name(name)
+    ]
+    settings = sorted(
+        item
+        for item in os.environ.items()
+        if item[0].startswith(_PROVIDER_ENV_PREFIXES)
+    )
+    proven = json.dumps([api_type, model_id, server_url, keys, settings])
+    return hmac.digest(
+        _fingerprint_secret, proven.encode("utf-8", "surrogatepass"), hashlib.sha256
+    )
+
+
+def _test_was_answered(fingerprint: bytes) -> bool:
+    return time.monotonic() < _answered_tests.get(fingerprint, 0.0)
+
+
+def _remember_answered_test(fingerprint: bytes) -> None:
+    now = time.monotonic()
+    with _answered_tests_lock:
+        for old in [k for k, until in _answered_tests.items() if until <= now]:
+            del _answered_tests[old]
+        _answered_tests[fingerprint] = now + _TEST_COUNTS_FOR_SECONDS
 
 
 def render_agentic_instruction(
@@ -374,9 +424,13 @@ class AgenticTool(BaseTool):
             else:
                 raise ValueError(f"Unsupported API type: {api_type}")
 
-            # Test API key validity after initialization (if enabled)
+            # Test API key validity after initialization (if enabled), unless the
+            # same key and model answered a moment ago for another tool
             if self._validate_api_key:
-                self._llm_client.test_api()
+                fingerprint = _test_fingerprint(api_type, model_id, server_url)
+                if not _test_was_answered(fingerprint):
+                    self._llm_client.test_api()
+                    _remember_answered_test(fingerprint)
                 self.logger.debug(
                     f"Successfully initialized {api_type} model: {model_id}"
                 )
