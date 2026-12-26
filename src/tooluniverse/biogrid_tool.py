@@ -3,6 +3,7 @@
 import requests
 from typing import Any, Dict, List, Union
 from .base_tool import BaseTool
+from .http_utils import redact_url_secrets
 from .tool_registry import register_tool
 
 BIOGRID_BASE_URL = "https://webservice.thebiogrid.org"
@@ -130,9 +131,15 @@ class BioGRIDRESTTool(BaseTool):
                 return {"data": response.text}
 
         except requests.exceptions.RequestException as e:
-            return {"status": "error", "error": f"Request failed: {str(e)}"}
+            return {
+                "status": "error",
+                "error": f"Request failed: {redact_url_secrets(str(e))}",
+            }
         except Exception as e:
-            return {"status": "error", "error": f"Unexpected error: {str(e)}"}
+            return {
+                "status": "error",
+                "error": f"Unexpected error: {redact_url_secrets(str(e))}",
+            }
 
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the tool with given arguments."""

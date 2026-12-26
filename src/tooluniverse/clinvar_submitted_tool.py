@@ -22,6 +22,7 @@ from typing import Any, Dict, List, Optional
 import requests
 
 from .base_tool import BaseTool
+from .http_utils import redact_url_secrets
 from .provider_rate_limit import enforce_provider_rate_limit
 from .tool_registry import register_tool
 
@@ -317,7 +318,7 @@ class ClinVarSubmittedRecordsTool(BaseTool):
         except requests.exceptions.RequestException as exc:
             return {
                 "status": "error",
-                "error": f"Request to NCBI efetch failed: {exc}",
+                "error": f"Request to NCBI efetch failed: {redact_url_secrets(str(exc))}",
                 "variant_id": vcv,
             }
 
