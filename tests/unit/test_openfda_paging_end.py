@@ -7,6 +7,8 @@ went on to a looser search and returned records of that one instead.
 
 import importlib
 import json
+import sys
+import types
 from pathlib import Path
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
@@ -20,6 +22,7 @@ pytestmark = pytest.mark.unit
 
 DATA = Path(tooluniverse.__file__).parent / "data"
 MAX_SKIP = 25000
+DRUG_NAMES = "tooluniverse.data.fda_drugs_with_brand_generic_names_for_tool"
 NO_MATCH = {"error": {"code": "NOT_FOUND", "message": "No matches found!"}}
 TOO_FAR = {
     "error": {"code": "BAD_REQUEST", "message": "Skip value must 25000 or less."}
@@ -167,7 +170,15 @@ def _run(name, arguments, fake):
         if isinstance(c, type)
         and c.__name__ in (config["type"], config["type"] + "Tool")
     )
-    with patch("requests.get", fake), patch("time.sleep"):
+    # The real table has 77,000 lines and takes over a minute to import under
+    # coverage; it only offers close spellings, which these tests do not use.
+    names = types.ModuleType(DRUG_NAMES)
+    names.drug_list = []
+    with (
+        patch.dict(sys.modules, {DRUG_NAMES: names}),
+        patch("requests.get", fake),
+        patch("time.sleep"),
+    ):
         return cls(config).run(dict(arguments))
 
 
