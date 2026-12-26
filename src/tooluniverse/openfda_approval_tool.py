@@ -25,6 +25,7 @@ import requests
 from typing import Dict, Any, Optional
 from .base_tool import BaseTool
 from .tool_registry import register_tool
+from .openfda_paging import MAX_SKIP, is_no_match, matching_total, past_end_note
 
 
 FDA_DRUGSFDA_URL = "https://api.fda.gov/drug/drugsfda.json"
@@ -200,7 +201,12 @@ class OpenFDAApprovalTool(BaseTool):
             params["api_key"] = api_key
         response = requests.get(FDA_DRUGSFDA_URL, params=params, timeout=self.timeout)
         if response.status_code == 404:
-            return {"status": "not_found", "status_code": 404}
+            try:
+                body = response.json()
+            except ValueError:
+                body = None
+            if is_no_match(body):
+                return {"status": "not_found", "status_code": 404}
         if response.status_code != 200:
             return {
                 "status": "error",
@@ -462,11 +468,11 @@ class OpenFDAApprovalTool(BaseTool):
         if (
             isinstance(offset, bool)
             or not isinstance(offset, int)
-            or not 0 <= offset <= 26000
+            or not 0 <= offset <= MAX_SKIP
         ):
             return {
                 "status": "error",
-                "error": "offset must be an integer from 0 to 26000",
+                "error": f"offset must be an integer from 0 to {MAX_SKIP}",
             }
 
         if not drug_name and not sponsor and not application_number:
@@ -491,16 +497,25 @@ class OpenFDAApprovalTool(BaseTool):
         if requested["status"] == "error":
             return requested
         if requested["status"] == "not_found":
+            total = 0
+            message = "No FDA drug approvals found"
+            if offset:
+                first = self._make_request(search, 1)
+                if first["status"] == "error":
+                    return first
+                if first["status"] == "success":
+                    total = matching_total(first["payload"])
+                    message = past_end_note("offset", offset, total, "approvals")
             return {
                 "status": "success",
                 "data": {
                     "query": search,
-                    "total": 0,
+                    "total": total,
                     "approvals": [],
-                    "message": "No FDA drug approvals found",
+                    "message": message,
                 },
                 "metadata": {
-                    "total_matches": 0,
+                    "total_matches": total,
                     "total_matches_is_exact": True,
                     "returned": 0,
                     "limit": limit,
@@ -540,7 +555,7 @@ class OpenFDAApprovalTool(BaseTool):
             }
         next_offset = offset + len(approvals)
         more_results_exist = next_offset < total
-        has_more = more_results_exist and next_offset <= 26000
+        has_more = more_results_exist and next_offset <= MAX_SKIP
 
         return {
             "status": "success",

@@ -2395,6 +2395,7 @@ class TestFDALabelGenericNameFallback(unittest.TestCase):
 
         not_found = MagicMock()
         not_found.status_code = 404
+        not_found.json.return_value = {"error": {"code": "NOT_FOUND"}}
 
         found = MagicMock()
         found.status_code = 200
@@ -2440,6 +2441,7 @@ class TestFDALabelGenericNameFallback(unittest.TestCase):
 
         not_found = MagicMock()
         not_found.status_code = 404
+        not_found.json.return_value = {"error": {"code": "NOT_FOUND"}}
 
         found = MagicMock()
         found.status_code = 200
