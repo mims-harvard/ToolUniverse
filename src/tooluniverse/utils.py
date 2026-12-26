@@ -158,7 +158,7 @@ def evaluate_function_call(tool_definition, function_call):
         function_call["arguments"] = {}
 
     # Check if the function name matches
-    if tool_definition["name"] != function_call["name"]:
+    if tool_definition["name"] != function_call.get("name"):
         return False, "Function name does not match."
 
     # Handle the case where properties is None (no arguments expected)
@@ -292,7 +292,9 @@ def evaluate_function_call(tool_definition, function_call):
 
 
 def evaluate_function_call_from_toolbox(toolbox, function_call):
-    tool_name = function_call["name"]
+    tool_name = function_call.get("name")
+    if not isinstance(tool_name, str):
+        return False, "Missing or invalid function name."
     this_tool_dec = toolbox.tool_specification(tool_name, return_prompt=True)
     if this_tool_dec is None:
         return False, "Tool not found."
