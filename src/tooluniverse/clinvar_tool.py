@@ -10,6 +10,7 @@ import requests
 import time
 from typing import Dict, Any, Optional
 from .base_tool import BaseTool
+from .bounded_retry import retry_after_seconds
 from .ncbi_eutils_tool import wait_for_ncbi
 from .tool_registry import register_tool
 
@@ -257,11 +258,8 @@ class ClinVarRESTTool(BaseTool):
                 # Handle rate limiting (429 error)
                 if response.status_code == 429:
                     retry_after = response.headers.get("Retry-After")
-                    if retry_after:
-                        wait_time = int(retry_after)
-                    else:
-                        # Default exponential backoff: 1, 2, 4 seconds
-                        wait_time = 2**attempt
+                    # Without the header: 1, 2, 4 seconds.
+                    wait_time = retry_after_seconds(retry_after, 2**attempt)
 
                     if attempt < max_retries:
                         print(
@@ -1442,8 +1440,7 @@ def _eutils_json(session, endpoint, params, timeout):
         )
         if response.status_code != 429 or attempt == 2:
             break
-        retry_after = str(response.headers.get("Retry-After") or "")
-        time.sleep(min(int(retry_after), 30) if retry_after.isdigit() else 2)
+        time.sleep(retry_after_seconds(response.headers.get("Retry-After"), 2))
     response.raise_for_status()
     return response.json()
 
