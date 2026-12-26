@@ -2,7 +2,7 @@
   {
     "name": "GTEx_get_median_gene_expression",
     "type": "GTExV2Tool",
-    "description": "Get median gene expression levels across GTEx tissues. Returns median expression in TPM (Transcripts Per Million) for one or more genes across 54 tissue sites. Filter by specific tissues or get expression across all tissues. Defaults to GTEx V8 (2020) -- confirmed live no V11 dataset is queryable via this API (dataset_id accepts gtex_v7/gtex_v8/gtex_v10). Set dataset_id='gtex_v10' for the newer release; gene IDs are resolved to each dataset's own GENCODE version automatically, and unresolved genes or resolver failures return an error before the expression query instead of an empty success. Use for: tissue-specific expression profiling, identifying highly expressed genes, comparing expression patterns across tissues. Example: Get brain vs liver expression for TP53 gene.",
+    "description": "Get median gene expression levels across GTEx tissues. Returns median expression in TPM (Transcripts Per Million) for one or more genes across 54 tissue sites. Filter by specific tissues or get expression across all tissues. Defaults to GTEx V8 (2020); set dataset_id='gtex_v11' for the latest release (2026) or 'gtex_v10'; gene IDs are resolved to each dataset's own GENCODE version automatically, and unresolved genes or resolver failures return an error before the expression query instead of an empty success. Use for: tissue-specific expression profiling, identifying highly expressed genes, comparing expression patterns across tissues. Example: Get brain vs liver expression for TP53 gene.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -36,10 +36,11 @@
           "enum": [
             "gtex_v8",
             "gtex_v10",
+            "gtex_v11",
             "gtex_snrnaseq_pilot"
           ],
           "default": "gtex_v8",
-          "description": "GTEx dataset version (default: gtex_v8, the most widely cited release). gtex_v10 is the newer release (943 eQTL donors vs 838) and is fully queryable -- gene IDs are resolved to each dataset's own GENCODE version automatically."
+          "description": "GTEx dataset version (default: gtex_v8, the most widely cited release). gtex_v10 and gtex_v11 (latest) are newer; gene IDs are resolved to each dataset's own GENCODE version automatically."
         },
         "page": {
           "type": "integer",
@@ -135,6 +136,7 @@
           "enum": [
             "gtex_v8",
             "gtex_v10",
+            "gtex_v11",
             "gtex_snrnaseq_pilot"
           ],
           "default": "gtex_v8",
@@ -420,6 +422,7 @@
           "enum": [
             "gtex_v8",
             "gtex_v10",
+            "gtex_v11",
             "gtex_snrnaseq_pilot"
           ],
           "default": "gtex_v8",
@@ -547,6 +550,7 @@
           "enum": [
             "gtex_v8",
             "gtex_v10",
+            "gtex_v11",
             "gtex_snrnaseq_pilot"
           ],
           "default": "gtex_v8",
@@ -680,6 +684,7 @@
           "enum": [
             "gtex_v8",
             "gtex_v10",
+            "gtex_v11",
             "gtex_snrnaseq_pilot"
           ],
           "default": "gtex_v8",
@@ -820,6 +825,7 @@
           "enum": [
             "gtex_v8",
             "gtex_v10",
+            "gtex_v11",
             "gtex_snrnaseq_pilot"
           ],
           "default": "gtex_v8",
@@ -901,7 +907,7 @@
   {
     "name": "GTEx_get_dataset_info",
     "type": "GTExV2Tool",
-    "description": "Get GTEx dataset metadata and version information. Returns dataset details including GENCODE version, genome build (GRCh38/hg38), dbSNP build, sample counts, tissue counts, and release information. Lists the actual queryable datasets (gtex_v7, gtex_v8, gtex_v10, kids_first_harmonization -- confirmed live no V11 exists via this API); shows GTEx V8 (2020) details by default. Use for: understanding data versions, checking sample sizes, verifying genome builds, documentation. Check this first to understand what data is available.",
+    "description": "Get GTEx dataset metadata and version information. Returns dataset details including GENCODE version, genome build (GRCh38/hg38), dbSNP build, sample counts, tissue counts, and release information. Lists every queryable dataset (gtex_v7, gtex_v8, gtex_v10, gtex_v11, kids_first_harmonization). Use for: understanding data versions, checking sample sizes, verifying genome builds, documentation. Check this first to understand what data is available.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -918,6 +924,7 @@
           "enum": [
             "gtex_v8",
             "gtex_v10",
+            "gtex_v11",
             "gtex_snrnaseq_pilot"
           ],
           "description": "Optional: Specific dataset ID. Omit to get all datasets"
@@ -1026,7 +1033,7 @@
   {
     "name": "GTEx_get_gene_expression",
     "type": "GTExV2Tool",
-    "description": "Get gene expression data at individual sample level (not aggregated). Returns normalized expression values (TPM) for each sample, allowing detailed distribution analysis. Can subset by donor attributes (sex, age_bracket) for demographic-specific analysis -- NOTE (checked 2026-09-22): attribute_subset only takes effect with dataset_id='gtex_v10'; with the default 'gtex_v8' the API silently ignores it and returns one unstratified row (subsetGroup: null) regardless of the value given. Much more data than median expression. Use for: expression variability analysis, outlier detection, sample-level QC, demographic comparisons. Warning: large result sets for multiple genes/tissues.",
+    "description": "Get gene expression data at individual sample level (not aggregated). Returns normalized expression values (TPM) for each sample, allowing detailed distribution analysis. Can subset by donor attributes (sex, age_bracket) for demographic-specific analysis -- NOTE (checked 2026-09-22): attribute_subset only takes effect with dataset_id='gtex_v10' or 'gtex_v11'; with the default 'gtex_v8' the API silently ignores it and returns one unstratified row (subsetGroup: null) regardless of the value given. Much more data than median expression. Use for: expression variability analysis, outlier detection, sample-level QC, demographic comparisons. Warning: large result sets for multiple genes/tissues.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -1061,13 +1068,14 @@
             "sex",
             "ageBracket"
           ],
-          "description": "Optional: Subset by donor sex or age bracket. Only works with dataset_id='gtex_v10'; the default gtex_v8 dataset ignores this parameter."
+          "description": "Optional: Subset by donor sex or age bracket. Only works with dataset_id='gtex_v10' or 'gtex_v11'; the default gtex_v8 dataset ignores this parameter."
         },
         "dataset_id": {
           "type": "string",
           "enum": [
             "gtex_v8",
             "gtex_v10",
+            "gtex_v11",
             "gtex_snrnaseq_pilot"
           ],
           "default": "gtex_v8",
@@ -1223,6 +1231,7 @@
           "enum": [
             "gtex_v8",
             "gtex_v10",
+            "gtex_v11",
             "gtex_snrnaseq_pilot"
           ],
           "default": "gtex_v8",
@@ -1390,10 +1399,11 @@
           "enum": [
             "gtex_v8",
             "gtex_v10",
+            "gtex_v11",
             "gtex_snrnaseq_pilot"
           ],
           "default": "gtex_v8",
-          "description": "GTEx dataset version (default gtex_v8)"
+          "description": "GTEx dataset version. GTEx publishes this analysis for gtex_v8 only; another version is refused."
         },
         "page": {
           "type": "integer",
@@ -2375,6 +2385,7 @@
           "enum": [
             "gtex_v8",
             "gtex_v10",
+            "gtex_v11",
             "gtex_snrnaseq_pilot"
           ],
           "default": "gtex_v8",
@@ -2569,6 +2580,7 @@
           "enum": [
             "gtex_v8",
             "gtex_v10",
+            "gtex_v11",
             "gtex_snrnaseq_pilot"
           ],
           "default": "gtex_v8",
@@ -2702,6 +2714,7 @@
           "enum": [
             "gtex_v8",
             "gtex_v10",
+            "gtex_v11",
             "gtex_snrnaseq_pilot"
           ],
           "default": "gtex_snrnaseq_pilot",
@@ -2927,10 +2940,11 @@
           "enum": [
             "gtex_v8",
             "gtex_v10",
+            "gtex_v11",
             "gtex_snrnaseq_pilot"
           ],
           "default": "gtex_v8",
-          "description": "GTEx dataset version (default gtex_v8)"
+          "description": "GTEx dataset version. GTEx publishes this analysis for gtex_v8 only; another version is refused."
         }
       },
       "required": []

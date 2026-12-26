@@ -30,6 +30,7 @@ import ast
 from pathlib import Path
 
 import pytest
+from helpers.source_scan import names_any
 
 SRC = Path(__file__).resolve().parents[2] / "src" / "tooluniverse"
 NARROWING = {"categories", "tool_type", "include_tool_types"}
@@ -55,8 +56,11 @@ def _narrowing_call(node: ast.Call) -> bool:
 def _offenders():
     out = []
     for path in sorted(SRC.rglob("*.py")):
+        source = path.read_text()
+        if not names_any(source, ["load_tools"]):
+            continue
         try:
-            tree = ast.parse(path.read_text())
+            tree = ast.parse(source)
         except SyntaxError:
             continue
         for node in ast.walk(tree):

@@ -12,12 +12,12 @@ import re
 import time
 import xml.etree.ElementTree as ET
 
-import pdfplumber
 import requests
 from bs4 import BeautifulSoup
 
 from .base_tool import BaseTool
 from .credentials import get_credential
+from .ncbi_eutils_tool import wait_for_ncbi
 from .tool_registry import register_tool
 
 # ---------------------------------------------------------------------------
@@ -43,14 +43,6 @@ def _eutils_params(extra=None):
     return params
 
 
-def _rate_limit():
-    """Respect NCBI rate limit (3 requests/sec without key, 10 with key)."""
-    if get_credential("NCBI_API_KEY"):
-        time.sleep(0.15)
-    else:
-        time.sleep(0.4)
-
-
 def _pubmed_search(query, limit=10, sort="date"):
     """Search PubMed and return list of PMIDs."""
     params = _eutils_params(
@@ -62,6 +54,7 @@ def _pubmed_search(query, limit=10, sort="date"):
             "sort": sort,
         }
     )
+    wait_for_ncbi(params.get("api_key"))
     resp = requests.get(f"{EUTILS_BASE}/esearch.fcgi", params=params, timeout=20)
     resp.raise_for_status()
     data = resp.json()
@@ -79,6 +72,7 @@ def _pubmed_summaries(pmids):
             "retmode": "json",
         }
     )
+    wait_for_ncbi(params.get("api_key"))
     resp = requests.get(f"{EUTILS_BASE}/esummary.fcgi", params=params, timeout=20)
     resp.raise_for_status()
     data = resp.json()
@@ -100,6 +94,7 @@ def _pubmed_abstracts(pmids):
             "rettype": "abstract",
         }
     )
+    wait_for_ncbi(params.get("api_key"))
     resp = requests.get(f"{EUTILS_BASE}/efetch.fcgi", params=params, timeout=30)
     resp.raise_for_status()
 
@@ -188,6 +183,45 @@ def _build_article_result(pmid, summary, abstract=""):
     return result
 
 
+def _pmc_full_text(pmc_id, max_chars):
+    """Fetch an open-access full text from PMC.
+
+    Returns (snippet, total_chars, error). The snippet is cut to max_chars;
+    the caller discloses the cut, so that a text which simply ends is not
+    confused with one that was shortened, and a failed fetch is not confused
+    with an article that has no full text.
+    """
+    ft_url = (
+        f"https://www.ncbi.nlm.nih.gov/research/bionlp/RESTful/"
+        f"pmcoa.cgi/BioC_json/{pmc_id}/unicode"
+    )
+    try:
+        ft_resp = requests.get(ft_url, timeout=30)
+        # The BioC service answers 429 under load; one wait is enough in
+        # practice and the failure used to be swallowed entirely.
+        if ft_resp.status_code in (429, 500, 502, 503):
+            time.sleep(2)
+            ft_resp = requests.get(ft_url, timeout=30)
+        if ft_resp.status_code != 200:
+            return None, 0, f"PMC full text request returned HTTP {ft_resp.status_code}"
+        ft_data = ft_resp.json()
+    except Exception as exc:  # network, timeout or non-JSON answer
+        return None, 0, f"PMC full text could not be fetched: {exc}"
+
+    passages = []
+    for doc in ft_data.get("documents", []):
+        for passage in doc.get("passages", []):
+            text = passage.get("text", "")
+            section = passage.get("infons", {}).get("section_type", "")
+            ptype = passage.get("infons", {}).get("type", "")
+            if text and ptype != "ref" and section not in ("REF", "COMP_INT"):
+                passages.append(text)
+    if not passages:
+        return None, 0, "PMC returned no body text for this article"
+    combined = "\n\n".join(passages)
+    return combined[:max_chars], len(combined), None
+
+
 def _search_and_fetch(query, limit=5, sort="relevance"):
     """Combined search + summary + abstract fetch pipeline.
 
@@ -198,10 +232,8 @@ def _search_and_fetch(query, limit=5, sort="relevance"):
     if not pmids:
         return []
 
-    _rate_limit()
     summaries = _pubmed_summaries(pmids)
 
-    _rate_limit()
     abstracts = _pubmed_abstracts(pmids)
 
     results = []
@@ -259,7 +291,6 @@ class ADAStandardsTool(BaseTool):
         if not pmids:
             return []
 
-        _rate_limit()
         summaries = _pubmed_summaries(pmids)
 
         sections = []
@@ -327,7 +358,6 @@ class ADAStandardsTool(BaseTool):
         articleids = summary.get("articleids", [])
         pmc_ids = [a["value"] for a in articleids if a.get("idtype") == "pmc"]
 
-        _rate_limit()
         # Fetch abstract
         abstracts = _pubmed_abstracts([pmid])
         abstract = abstracts.get(pmid, "")
@@ -346,31 +376,13 @@ class ADAStandardsTool(BaseTool):
         if pmc_ids:
             pmc_id = pmc_ids[0]
             result["pmc_url"] = f"https://www.ncbi.nlm.nih.gov/pmc/articles/{pmc_id}/"
-            _rate_limit()
-            try:
-                ft_url = f"https://www.ncbi.nlm.nih.gov/research/bionlp/RESTful/pmcoa.cgi/BioC_json/{pmc_id}/unicode"
-                ft_resp = requests.get(ft_url, timeout=30)
-                if ft_resp.status_code == 200:
-                    ft_data = ft_resp.json()
-                    # Extract text passages
-                    passages = []
-                    for doc in ft_data.get("documents", []):
-                        for passage in doc.get("passages", []):
-                            text = passage.get("text", "")
-                            section = passage.get("infons", {}).get("section_type", "")
-                            ptype = passage.get("infons", {}).get("type", "")
-                            if (
-                                text
-                                and ptype != "ref"
-                                and section not in ("REF", "COMP_INT")
-                            ):
-                                passages.append(text)
-                    if passages:
-                        # Return first 5000 chars of combined passages
-                        combined = "\n\n".join(passages)
-                        result["full_text_snippet"] = combined[:5000]
-            except Exception:
-                pass  # PMC full text is optional
+            snippet, total, error = _pmc_full_text(pmc_id, 5000)
+            result["full_text_snippet"] = snippet
+            result["full_text_chars"] = len(snippet) if snippet else 0
+            result["full_text_total_chars"] = total
+            result["full_text_truncated"] = bool(snippet) and total > len(snippet)
+            if error:
+                result["full_text_error"] = error
 
         return result
 
@@ -460,7 +472,6 @@ class AHAACCGuidelineTool(BaseTool):
         articleids = summary.get("articleids", [])
         pmc_ids = [a["value"] for a in articleids if a.get("idtype") == "pmc"]
 
-        _rate_limit()
         abstracts = _pubmed_abstracts([pmid])
 
         result = {
@@ -477,31 +488,13 @@ class AHAACCGuidelineTool(BaseTool):
         if pmc_ids:
             pmc_id = pmc_ids[0]
             result["pmc_url"] = f"https://www.ncbi.nlm.nih.gov/pmc/articles/{pmc_id}/"
-            _rate_limit()
-            try:
-                ft_url = (
-                    f"https://www.ncbi.nlm.nih.gov/research/bionlp/RESTful/"
-                    f"pmcoa.cgi/BioC_json/{pmc_id}/unicode"
-                )
-                ft_resp = requests.get(ft_url, timeout=30)
-                if ft_resp.status_code == 200:
-                    ft_data = ft_resp.json()
-                    passages = []
-                    for doc in ft_data.get("documents", []):
-                        for passage in doc.get("passages", []):
-                            text = passage.get("text", "")
-                            section = passage.get("infons", {}).get("section_type", "")
-                            ptype = passage.get("infons", {}).get("type", "")
-                            if (
-                                text
-                                and ptype != "ref"
-                                and section not in ("REF", "COMP_INT")
-                            ):
-                                passages.append(text)
-                    if passages:
-                        result["full_text_snippet"] = "\n\n".join(passages)[:6000]
-            except Exception:
-                pass
+            snippet, total, error = _pmc_full_text(pmc_id, 6000)
+            result["full_text_snippet"] = snippet
+            result["full_text_chars"] = len(snippet) if snippet else 0
+            result["full_text_total_chars"] = total
+            result["full_text_truncated"] = bool(snippet) and total > len(snippet)
+            if error:
+                result["full_text_error"] = error
 
         return result
 
@@ -709,6 +702,9 @@ class NCCNGuidelineTool(BaseTool):
         # Download the primary PDF and extract text from first 8 pages
         primary_pdf = pdf_links[0]["url"] if pdf_links else None
         if primary_pdf:
+            # Outside the try: a missing library must not read as "no content".
+            import pdfplumber
+
             try:
                 time.sleep(0.5)
                 pdf_resp = self.session.get(primary_pdf, timeout=30)

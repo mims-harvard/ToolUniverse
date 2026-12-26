@@ -1,7 +1,7 @@
 [
   {
     "name": "EPMC_get_citations",
-    "type": "BaseRESTTool",
+    "type": "PMIDRESTTool",
     "description": "Get one page of articles that cite a specific paper from Europe PMC. Given a PubMed ID (PMID), returns citing articles plus exact hitCount-derived pagination metadata (total_results, total_pages, has_more, and next_page), so callers can retrieve the complete citation set. Use PMID from EuropePMC search results.",
     "parameter": {
       "type": "object",
@@ -29,6 +29,10 @@
       ]
     },
     "fields": {
+      "pmid_params": [
+        "pmid"
+      ],
+      "single_pmid": true,
       "endpoint": "https://www.ebi.ac.uk/europepmc/webservices/rest/MED/{pmid}/citations?format=json&page={page}&pageSize={pageSize}",
       "pagination": "epmc_page",
       "record_container": "citationList",
@@ -248,7 +252,7 @@
   },
   {
     "name": "EPMC_get_references",
-    "type": "BaseRESTTool",
+    "type": "PMIDRESTTool",
     "description": "Get one page of the reference list (bibliography) of a specific paper from Europe PMC. Given a PubMed ID (PMID), returns cited articles plus exact hitCount-derived pagination metadata (total_results, total_pages, has_more, and next_page), so callers can retrieve the complete bibliography. Use PMID from EuropePMC search results.",
     "parameter": {
       "type": "object",
@@ -276,6 +280,10 @@
       ]
     },
     "fields": {
+      "pmid_params": [
+        "pmid"
+      ],
+      "single_pmid": true,
       "endpoint": "https://www.ebi.ac.uk/europepmc/webservices/rest/MED/{pmid}/references?format=json&page={page}&pageSize={pageSize}",
       "pagination": "epmc_page",
       "record_container": "referenceList",
@@ -489,7 +497,7 @@
   },
   {
     "name": "EuropePMC_get_article_datalinks",
-    "type": "BaseRESTTool",
+    "type": "PMIDRESTTool",
     "description": "Retrieve the Europe PMC 'datalinks' for an article: the text-mined and curated cross-references from a paper to associated data records, databases, and external resources. Given a PubMed ID (PMID, the default), or a PMCID/other source ID, returns the linked data grouped into categories such as BioProject, Nucleotide Sequences (GenBank/ENA accessions), BioStudies supplementary/supporting data, Protein Data Bank, Clinical Trials, Altmetric, and Wikipedia, each with the count of links and the individual link records (identifiers, titles, and target URLs). This answers 'what data did this paper deposit, and what records/resources is it linked to' - complementary to citations (papers citing it) and references (papers it cites). Use a PMID from a Europe PMC or PubMed search.",
     "parameter": {
       "type": "object",
@@ -519,6 +527,10 @@
       ]
     },
     "fields": {
+      "pmid_params": [
+        "pmid"
+      ],
+      "single_pmid": true,
       "endpoint": "https://www.ebi.ac.uk/europepmc/webservices/rest/{source}/{pmid}/datalinks?format=json&page={page}&pageSize={pageSize}"
     },
     "return_schema": {

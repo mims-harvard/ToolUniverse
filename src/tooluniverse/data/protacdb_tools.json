@@ -2,7 +2,7 @@
   {
     "name": "ProtacDB_search_protacs",
     "type": "ProtacDBTool",
-    "description": "Search PROTAC-DB 3.0 for PROTAC (Proteolysis Targeting Chimera) compounds. Filter by target protein and/or E3 ligase. Returns PROTAC structures with DC50, Dmax, SMILES, cell line, and pharmacological data. A target is required; e3_ligase narrows a target search to one E3 ligase (e.g. target='BRD4', e3_ligase='CRBN' to compare CRBN vs VHL degraders of a target). PROTAC-DB's API cannot list every PROTAC for an E3 ligase on its own, so e3_ligase without a target returns an explanatory error, never an empty result. The response reports returned, total_matching (matches for this query, not the whole database), truncated/has_more and result_limit; results are one page of up to 100, so raise max_results or expect has_more=true. Use for: finding PROTACs targeting BRD4, KRAS, AR.",
+    "description": "Search PROTAC-DB 3.0 for PROTAC (Proteolysis Targeting Chimera) compounds. Filter by target protein and/or E3 ligase. Returns PROTAC structures with DC50 (nM), Dmax (%), SMILES, cell line, and pharmacological data; a 'units' block in the answer labels every potency column, since the records themselves carry bare numbers. A target is required; e3_ligase narrows a target search to one E3 ligase (e.g. target='BRD4', e3_ligase='CRBN' to compare CRBN vs VHL degraders of a target). PROTAC-DB's API cannot list every PROTAC for an E3 ligase on its own, so e3_ligase without a target returns an explanatory error, never an empty result. The response reports returned, total_matching (matches for this query, not the whole database), truncated/has_more and result_limit; results are one page of up to 100, so raise max_results or expect has_more=true. Use for: finding PROTACs targeting BRD4, KRAS, AR.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -325,7 +325,7 @@
   {
     "name": "ProtacDB_get_protac",
     "type": "ProtacDBTool",
-    "description": "Get detailed information about a specific PROTAC compound by its PROTAC-DB ID. Returns full record including SMILES structure, warhead canonical SMILES, linker, E3 ligand, target protein, DC50 values, Dmax, cell lines tested, and literature references (DOI, journal).",
+    "description": "Get detailed information about a specific PROTAC compound by its PROTAC-DB ID. Returns full record including SMILES structure, warhead canonical SMILES, linker, E3 ligand, target protein, DC50 (nM), Dmax (%), binding affinities (nM), cell lines tested, and literature references (DOI, journal). A 'units' block in the answer labels every potency column.",
     "parameter": {
       "type": "object",
       "properties": {

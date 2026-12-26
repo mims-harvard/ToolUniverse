@@ -3,6 +3,7 @@
 import json
 import os
 import sys
+import threading
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
@@ -10,7 +11,8 @@ import pytest
 
 from tooluniverse import server_security
 from tooluniverse import smcp_server
-from tooluniverse.smcp import SMCP
+from tooluniverse.execute_function import ToolUniverse
+from tooluniverse.smcp import DEFAULT_MAX_WORKERS, SMCP
 
 
 class _FakeSMCP:
@@ -53,7 +55,7 @@ def test_main_http_defaults_are_dispatched_without_opening_listener(monkeypatch)
     assert server.kwargs["name"] == "ToolUniverse SMCP Server"
     assert server.kwargs["tool_categories"] is None
     assert server.kwargs["search_enabled"] is True
-    assert server.kwargs["max_workers"] == 5
+    assert server.kwargs["max_workers"] == DEFAULT_MAX_WORKERS
     assert server.run_calls == [
         {"transport": "http", "host": "127.0.0.1", "port": 7000}
     ]
@@ -172,6 +174,48 @@ def test_http_compatibility_entrypoint_uses_streamable_http(monkeypatch):
     assert server.run_calls == [
         {"transport": "http", "host": "127.0.0.1", "port": 8088}
     ]
+
+
+@pytest.mark.parametrize(
+    "entrypoint",
+    [
+        smcp_server.run_http_server,
+        smcp_server.run_stdio_server,
+        smcp_server.run_smcp_server,
+        smcp_server.run_default_stdio_server,
+    ],
+)
+@pytest.mark.parametrize(
+    "arguments, expected", [((), DEFAULT_MAX_WORKERS), (("--max-workers", "7"), 7)]
+)
+def test_every_entrypoint_takes_the_number_of_workers(
+    monkeypatch, entrypoint, arguments, expected
+):
+    server = _invoke(monkeypatch, entrypoint, *arguments)
+
+    assert server.kwargs["max_workers"] == expected
+
+
+def test_a_lookup_does_not_wait_for_ten_slow_calls():
+    """Ten calls that are still waiting for a web service leave a thread for an instant one."""
+    release = threading.Event()
+    started = threading.Semaphore(0)
+
+    def slow_call():
+        started.release()
+        release.wait(60)
+
+    server = SMCP(tooluniverse_config=ToolUniverse(), auto_expose_tools=False)
+    try:
+        for _ in range(10):
+            server.executor.submit(slow_call)
+        lookup = server.executor.submit(lambda: "answer")
+        # Generous: it passes at once with a free thread and never without one.
+        assert lookup.result(timeout=30) == "answer"
+        assert all(started.acquire(timeout=30) for _ in range(10))
+    finally:
+        release.set()
+        server.executor.shutdown(wait=True)
 
 
 @pytest.mark.parametrize("port", ["0", "-1", "65536", "not-a-port"])

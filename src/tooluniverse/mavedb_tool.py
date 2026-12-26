@@ -25,6 +25,8 @@ MAVEDB_API = "https://api.mavedb.org/api/v1"
 # A MaveDB publication can carry 21 authors and a score set can cite several
 # papers. The author list is capped per publication with the count beside it.
 AUTHORS_PER_PUBLICATION = 25
+# The most score sets MaveDB returns for one search request.
+_SEARCH_PAGE = 100
 UNIPROT_API = "https://rest.uniprot.org/uniprotkb"
 
 # Standard 20-amino-acid order (matches what every downstream skill expects)
@@ -51,7 +53,74 @@ _THREE_TO_ONE: Dict[str, str] = {
     "Tyr": "Y",
     "Val": "V",
 }
+_ONE_TO_THREE = {one: three for three, one in _THREE_TO_ONE.items()}
+_ONE_LETTER_FILTER_RE = re.compile(r"^(?:p\.\(?)?([A-Z])(\d+)([A-Z*]?)\)?$", re.I)
 _HGVS_SINGLE_MISSENSE_RE = re.compile(r"^p\.\(?([A-Z][a-z]{2})(\d+)([A-Z][a-z]{2})\)?$")
+
+
+def _check_numbering(
+    residues: Dict[int, str], canonical: str, uniprot_id: str
+) -> Tuple[Optional[int], Dict[str, Any]]:
+    """Compare every measured position's wild-type residue with UniProt.
+
+    Returns the offset to add to a MaveDB position to get the UniProt one, or
+    None when no offset fits. A single residue is no evidence: with 20 amino
+    acids and 21 offsets to try, some offset nearly always "matches" it.
+    """
+
+    def matches(offset: int) -> int:
+        return sum(
+            1
+            for pos, ref in residues.items()
+            if 0 < pos + offset <= len(canonical) and canonical[pos + offset - 1] == ref
+        )
+
+    total = len(residues)
+    span = range(1 - max(residues), len(canonical) - min(residues) + 1)
+    best = max(span, key=lambda o: (matches(o), -abs(o)), default=0)
+    fraction = matches(best) / total
+    check: Dict[str, Any] = {
+        "positions_compared": total,
+        "positions_matching_as_numbered": matches(0),
+        "positions_matching_at_offset": matches(best),
+        "detected_offset": best,
+        "match": best == 0 and fraction >= 0.8,
+    }
+    if check["match"]:
+        return 0, check
+    if fraction >= 0.8 and total >= 5:
+        check["warning"] = (
+            f"Add {best} to a MaveDB position to get the UniProt {uniprot_id} "
+            f"position ({matches(best)} of {total} residues agree; "
+            f"{matches(0)} agree as numbered)."
+        )
+        return best, check
+    check["detected_offset"] = None
+    check["warning"] = (
+        f"The measured residues do not line up with UniProt {uniprot_id} at any "
+        f"offset (best: {matches(best)} of {total}). The score set may be on "
+        "another protein, isoform or construct."
+    )
+    return None, check
+
+
+def _hgvs_pro_pattern(text: str) -> "re.Pattern[str]":
+    """Match rows for a residue or variant filter.
+
+    MaveDB writes three-letter residues, so 'R175H' is translated. A filter
+    ending in a position stops there: 'Gly12' is not Gly120.
+    """
+    # The filter is documented as case-insensitive: 'r175h' must work too.
+    one = _ONE_LETTER_FILTER_RE.match(text)
+    if one and one.group(1).upper() in _ONE_TO_THREE:
+        ref, pos, alt = (part.upper() for part in one.groups())
+        text = f"{_ONE_TO_THREE[ref]}{pos}"
+        if alt == "*":
+            text += "Ter"
+        elif alt:
+            text += _ONE_TO_THREE.get(alt, alt)
+    end = r"(?!\d)" if text[-1:].isdigit() else ""
+    return re.compile(re.escape(text) + end, re.IGNORECASE)
 
 
 @register_tool("MaveDBTool")
@@ -183,6 +252,22 @@ class MaveDBTool(BaseTool):
             "record_id": tg.get("id"),
         }
 
+    def _search_total(self, query: str, fallback: int) -> int:
+        """The number of matches, asked for from the start of the result set."""
+        try:
+            resp = self.session.post(
+                f"{MAVEDB_API}/score-sets/search",
+                json={"text": query, "offset": 0, "limit": 1},
+                timeout=30,
+            )
+            if resp.status_code == 200:
+                total = (resp.json() or {}).get("numScoreSets")
+                if total is not None:
+                    return total
+        except Exception:
+            pass
+        return fallback
+
     def _search(self, params: Dict[str, Any]) -> Dict[str, Any]:
         """Search MaveDB score sets by text query."""
         query = params.get("query", "")
@@ -191,20 +276,39 @@ class MaveDBTool(BaseTool):
         if not query:
             return {"status": "error", "error": "query parameter is required"}
 
-        resp = self.session.post(
-            f"{MAVEDB_API}/score-sets/search",
-            json={"text": query},
-            timeout=30,
-        )
-        if resp.status_code != 200:
-            return {
-                "status": "error",
-                "error": f"MaveDB search failed: HTTP {resp.status_code}",
-            }
-
-        data = resp.json()
-        all_score_sets = data.get("scoreSets", [])
-        score_sets = all_score_sets[offset : offset + limit]
+        # MaveDB answers at most 100 score sets per request and gives the number
+        # of matches in numScoreSets; "human" matches 1450.
+        score_sets: List[Dict[str, Any]] = []
+        total = 0
+        while len(score_sets) < limit:
+            resp = self.session.post(
+                f"{MAVEDB_API}/score-sets/search",
+                json={
+                    "text": query,
+                    "offset": offset + len(score_sets),
+                    "limit": min(limit - len(score_sets), _SEARCH_PAGE),
+                },
+                timeout=30,
+            )
+            if resp.status_code != 200:
+                return {
+                    "status": "error",
+                    "error": f"MaveDB search failed: HTTP {resp.status_code}",
+                }
+            data = resp.json()
+            page = data.get("scoreSets") or []
+            score_sets.extend(page)
+            total = data.get("numScoreSets")
+            if not page or not total:
+                # For a page past the end the service echoes the offset as
+                # numScoreSets (BRCA1 at offset 500: "500", against 62 real
+                # matches), so an empty page's total has to be asked for from
+                # the start of the result set.
+                total = self._search_total(query, offset + len(score_sets))
+            if not page or offset + len(score_sets) >= total:
+                break
+        next_offset = offset + len(score_sets)
+        score_sets = score_sets[:limit]
         results = []
         for ss in score_sets:
             target_genes = [
@@ -262,17 +366,13 @@ class MaveDBTool(BaseTool):
             "status": "success",
             "data": results,
             "metadata": {
-                # True number of matches (MaveDB returns them all in one page),
-                # computed before truncation so callers know more may exist.
-                "total_results": len(all_score_sets),
+                "total_results": total,
                 "returned_results": len(results),
                 "offset": offset,
                 "limit": limit,
-                "has_more": offset + len(results) < len(all_score_sets),
-                "truncated": offset + len(results) < len(all_score_sets),
-                "next_offset": offset + len(results)
-                if offset + len(results) < len(all_score_sets)
-                else None,
+                "has_more": next_offset < total,
+                "truncated": next_offset < total,
+                "next_offset": next_offset if next_offset < total else None,
                 "query": query,
             },
         }
@@ -393,6 +493,7 @@ class MaveDBTool(BaseTool):
             return {"status": "error", "error": "urn parameter is required"}
 
         hgvs_filter = (params.get("hgvs_pro") or "").strip()
+        hgvs_pattern = _hgvs_pro_pattern(hgvs_filter) if hgvs_filter else None
         # limit semantics: client-side truncation of the CSV returned by the
         # /scores endpoint (the endpoint itself returns every variant in one
         # call — there is no server-side pagination). limit=None / omitted /
@@ -439,10 +540,8 @@ class MaveDBTool(BaseTool):
         total_parsed = 0
         for row in reader:
             total_parsed += 1
-            if hgvs_filter:
-                hgvs_pro_val = row.get("hgvs_pro") or ""
-                if hgvs_filter.lower() not in hgvs_pro_val.lower():
-                    continue
+            if hgvs_pattern and not hgvs_pattern.search(row.get("hgvs_pro") or ""):
+                continue
 
             variant = {
                 "hgvs_nt": row.get("hgvs_nt") or None,
@@ -993,6 +1092,13 @@ class MaveDBTool(BaseTool):
         query = params.get("query", "")
         if not query:
             return {"status": "error", "error": "query parameter is required"}
+        limit = self._parse_limit(params.get("limit", 20))
+        offset = self._parse_offset(params.get("offset", 0))
+        if offset is None:
+            return {
+                "status": "error",
+                "error": "offset must be a non-negative integer",
+            }
 
         try:
             resp = self.session.post(
@@ -1013,11 +1119,12 @@ class MaveDBTool(BaseTool):
         if not isinstance(raw, list):
             raw = [raw] if raw else []
 
+        # MaveDB has no paging here: "human" answers 759 experiments, 3.4 MB.
+        published = [e for e in raw if not (e.get("urn") or "").startswith("tmp:")]
+        page, _, has_more, next_offset = self._paginate(published, limit, offset)
         experiments = []
-        for exp in raw:
+        for exp in page:
             urn = exp.get("urn", "")
-            if urn.startswith("tmp:"):
-                continue
 
             pubs = [
                 self._publication(pub)
@@ -1072,7 +1179,11 @@ class MaveDBTool(BaseTool):
             "status": "success",
             "data": {
                 "query": query,
-                "total_experiments": len(experiments),
+                "total_experiments": len(published),
+                "returned": len(experiments),
+                "offset": offset,
+                "has_more": has_more,
+                "next_offset": next_offset,
                 "experiments": experiments,
             },
         }
@@ -1103,54 +1214,50 @@ class MaveDBTool(BaseTool):
         variants = raw["data"].get("variants", [])
         total_in_set = raw["data"].get("total_variants_in_set", len(variants))
 
+        # One column for the whole matrix: a variant without a value in it stays
+        # unmeasured. Taking the next numeric column instead put standard
+        # errors into 148 cells of urn:mavedb:00000003-b-1.
+        columns = list(
+            dict.fromkeys(
+                k
+                for row in variants
+                for k, v in row.items()
+                if not k.startswith("hgvs") and isinstance(v, float)
+            )
+        )
+        if score_field and score_field not in columns:
+            return {
+                "status": "error",
+                "error": (
+                    f"'{urn}' has no numeric column '{score_field}'. "
+                    f"Its columns: {', '.join(columns) or 'none'}."
+                ),
+            }
+        score_field_used = score_field or next(
+            (c for c in ("score", "ddG", "fitness") if c in columns),
+            columns[0] if columns else None,
+        )
+
         # 2-3) parse HGVS + filter to single missense
         parsed: List[Tuple[str, int, str, float]] = []
         n_dropped = 0
-        score_field_counter: Counter = Counter()
+        n_unscored = 0
         for row in variants:
-            hgvs = row.get("hgvs_pro") or ""
-            m = _HGVS_SINGLE_MISSENSE_RE.match(hgvs)
-            if not m:
-                n_dropped += 1
-                continue
-            ref3, pos_str, alt3 = m.group(1), m.group(2), m.group(3)
-            if ref3 not in _THREE_TO_ONE or alt3 not in _THREE_TO_ONE:
-                n_dropped += 1
-                continue
-            # Pick a score field — explicit > 'score' > 'ddG' > 'fitness' > first numeric
-            score: Optional[float] = None
-            if score_field and score_field in row:
-                try:
-                    score = float(row[score_field])
-                    score_field_counter[score_field] += 1
-                except (TypeError, ValueError):
-                    pass
-            else:
-                for cand in ("score", "ddG", "fitness"):
-                    if row.get(cand) is None:
-                        continue
-                    try:
-                        score = float(row[cand])
-                        score_field_counter[cand] += 1
-                        break
-                    except (TypeError, ValueError):
-                        continue
-                if score is None:
-                    for k, v in row.items():
-                        if k.startswith("hgvs") or k == "accession":
-                            continue
-                        try:
-                            score = float(v)
-                            score_field_counter[k] += 1
-                            break
-                        except (TypeError, ValueError):
-                            continue
-            if score is None or (isinstance(score, float) and (score != score)):
-                n_dropped += 1
-                continue
-            parsed.append(
-                (_THREE_TO_ONE[ref3], int(pos_str), _THREE_TO_ONE[alt3], score)
+            m = _HGVS_SINGLE_MISSENSE_RE.match(row.get("hgvs_pro") or "")
+            ref, alt = (
+                (_THREE_TO_ONE.get(m.group(1)), _THREE_TO_ONE.get(m.group(3)))
+                if m
+                else (None, None)
             )
+            if not ref or not alt:
+                n_dropped += 1
+                continue
+            score = row.get(score_field_used)
+            if not isinstance(score, float) or score != score:
+                n_dropped += 1
+                n_unscored += 1
+                continue
+            parsed.append((ref, int(m.group(2)), alt, score))
 
         if not parsed:
             return {
@@ -1162,10 +1269,6 @@ class MaveDBTool(BaseTool):
                 ),
             }
 
-        score_field_used = (
-            score_field_counter.most_common(1)[0][0] if score_field_counter else None
-        )
-
         # 4) optional numbering verification against UniProt canonical
         numbering_offset: Optional[int] = None
         landmark_check: Optional[Dict[str, Any]] = None
@@ -1175,50 +1278,15 @@ class MaveDBTool(BaseTool):
                 if resp.status_code == 200:
                     seq_lines = resp.text.strip().splitlines()
                     canonical_seq = "".join(seq_lines[1:])
-                    # Use the most-common parsed position as the landmark
-                    position_counts = Counter(p[1] for p in parsed)
-                    landmark_pos = position_counts.most_common(1)[0][0]
-                    landmark_ref = next(p[0] for p in parsed if p[1] == landmark_pos)
-                    seq_idx = landmark_pos - 1
-                    if 0 <= seq_idx < len(canonical_seq):
-                        uniprot_aa = canonical_seq[seq_idx]
-                        if uniprot_aa == landmark_ref:
-                            numbering_offset = 0
-                            landmark_check = {
-                                "position": landmark_pos,
-                                "mavedb_ref": landmark_ref,
-                                "uniprot_aa": uniprot_aa,
-                                "match": True,
-                            }
-                        else:
-                            # Try common offsets to detect the shift
-                            offset_detected = None
-                            for offset in range(-10, 11):
-                                target_idx = seq_idx + offset
-                                if (
-                                    0 <= target_idx < len(canonical_seq)
-                                    and canonical_seq[target_idx] == landmark_ref
-                                ):
-                                    offset_detected = offset
-                                    break
-                            landmark_check = {
-                                "position": landmark_pos,
-                                "mavedb_ref": landmark_ref,
-                                "uniprot_aa": uniprot_aa,
-                                "match": False,
-                                "detected_offset": offset_detected,
-                                "warning": (
-                                    f"MaveDB position {landmark_pos} has ref_aa "
-                                    f"{landmark_ref} but UniProt {uniprot_id} "
-                                    f"position {landmark_pos} is {uniprot_aa}."
-                                    + (
-                                        f" Likely offset = {offset_detected}."
-                                        if offset_detected is not None
-                                        else ""
-                                    )
-                                ),
-                            }
-                            numbering_offset = offset_detected
+                    residues = {pos: ref for ref, pos, _, _ in parsed}
+                    numbering_offset, landmark_check = _check_numbering(
+                        residues, canonical_seq, uniprot_id
+                    )
+                    # One residue shown as an example of the comparison.
+                    pos = Counter(p[1] for p in parsed).most_common(1)[0][0]
+                    landmark_check["position"] = pos
+                    landmark_check["mavedb_ref"] = residues[pos]
+                    landmark_check["uniprot_aa"] = canonical_seq[pos - 1 : pos] or None
                 else:
                     landmark_check = {
                         "warning": f"UniProt {uniprot_id} lookup HTTP {resp.status_code}"
@@ -1234,10 +1302,13 @@ class MaveDBTool(BaseTool):
         matrix: List[List[Optional[float]]] = [
             [None] * len(positions) for _ in range(20)
         ]
-        for ref_aa, pos, alt_aa, score in parsed:
-            if alt_aa not in aa_index:
-                continue
-            matrix[aa_index[alt_aa]][pos_index[pos]] = score
+        cells: Dict[Tuple[str, int], List[float]] = {}
+        for _, pos, alt_aa, score in parsed:
+            cells.setdefault((alt_aa, pos), []).append(score)
+        # Nucleotide-level score sets measure one substitution several times.
+        for (alt_aa, pos), scores in cells.items():
+            matrix[aa_index[alt_aa]][pos_index[pos]] = sum(scores) / len(scores)
+        n_averaged = sum(1 for scores in cells.values() if len(scores) > 1)
 
         return {
             "status": "success",
@@ -1249,6 +1320,8 @@ class MaveDBTool(BaseTool):
                 "shape": [20, len(positions)],
                 "n_parsed_single_missense": len(parsed),
                 "n_dropped": n_dropped,
+                "n_without_score": n_unscored,
+                "n_cells_averaged": n_averaged,
                 "n_total_rows": total_in_set,
                 "score_field_used": score_field_used,
                 "numbering_check": landmark_check,

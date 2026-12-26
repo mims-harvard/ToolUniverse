@@ -37,7 +37,7 @@ When analysis requires computation (statistics, data processing, scoring, enrich
 ## KEY PRINCIPLES
 
 1. **Report-first approach** - Create report file FIRST, then populate progressively
-2. **Tool parameter verification** - Verify params via `get_tool_info` before calling unfamiliar tools
+2. **Tool parameter verification** - Use the inputs `find_tools` returned; check with `get_tool_info` only a tool whose inputs you have not seen
 3. **Evidence grading** - Grade all safety claims by evidence strength (T1-T4)
 4. **Citation requirements** - Every toxicity finding must have inline source attribution
 5. **Mandatory completeness** - All sections must exist with data or explicit "No data" notes

@@ -151,11 +151,11 @@ class MetaAnalysisTool(BaseTool):
                 "pooled_ci_lower": round(ci_lower, 6),
                 "pooled_ci_upper": round(ci_upper, 6),
                 "pooled_z": round(z, 4),
-                "pooled_p_value": round(p_value, 8),
+                "pooled_p_value": _sig(p_value),
                 "heterogeneity": {
                     "Q": round(q_stat, 4),
                     "Q_df": q_df,
-                    "Q_p_value": round(q_p, 6),
+                    "Q_p_value": _sig(q_p),
                     "I_squared": round(i_squared, 2),
                     "tau_squared": tau_sq_out,
                 },
@@ -187,16 +187,63 @@ def _norm_sf(z: float) -> float:
 
 
 def _chi2_sf(x: float, df: int) -> float:
-    """Chi-squared survival function using Wilson-Hilferty normal approximation."""
-    if df <= 0 or x < 0:
+    """Chi-square survival function, exact to double precision.
+
+    The Wilson-Hilferty normal approximation used here was off by up to 0.0104
+    in p (df=2, x=0.1: 0.9408 against 0.9512), which is the heterogeneity
+    p-value a reader compares against 0.05 or 0.10. The regularized upper
+    incomplete gamma costs the same and is exact; stdlib only.
+    """
+    if df <= 0 or x <= 0:
         return 1.0
-    if df == 1 and x == 0:
-        return 1.0
-    # Wilson-Hilferty approximation
-    z = ((x / df) ** (1.0 / 3.0) - (1.0 - 2.0 / (9.0 * df))) / math.sqrt(
-        2.0 / (9.0 * df)
-    )
-    return _norm_sf(z)
+    a = df / 2.0
+    xx = x / 2.0
+    if xx < a + 1.0:
+        # Series for the lower regularized incomplete gamma P(a, xx).
+        term = 1.0 / a
+        total = term
+        n = a
+        for _ in range(1000):
+            n += 1.0
+            term *= xx / n
+            total += term
+            if abs(term) < abs(total) * 1e-15:
+                break
+        return 1.0 - total * math.exp(-xx + a * math.log(xx) - math.lgamma(a))
+    # Continued fraction for Q(a, xx).
+    tiny = 1e-300
+    b = xx + 1.0 - a
+    c = 1.0 / tiny
+    d = 1.0 / b
+    h = d
+    for i in range(1, 1000):
+        an = -i * (i - a)
+        b += 2.0
+        d = an * d + b
+        if abs(d) < tiny:
+            d = tiny
+        c = b + an / c
+        if abs(c) < tiny:
+            c = tiny
+        d = 1.0 / d
+        delta = d * c
+        h *= delta
+        if abs(delta - 1.0) < 1e-15:
+            break
+    return math.exp(-xx + a * math.log(xx) - math.lgamma(a)) * h
+
+
+def _sig(value: float, digits: int = 6) -> float:
+    """Round a p-value to significant figures, not decimal places.
+
+    round(p, 8) reported every p below 5e-9 as 0.0: a pooled z of 8.49 came
+    back as "pooled_p_value: 0.0" where the value is 2.2e-17.
+    """
+    if value is None or not isinstance(value, (int, float)):
+        return value
+    if not math.isfinite(value) or value == 0:
+        return value
+    return float(f"{value:.{digits}g}")
 
 
 def _format_p(p: float) -> str:

@@ -85,7 +85,9 @@ def _make_tool(tmp_path, limit_default=10):
         },
     }
     tool = XMLDatasetTool(config)
-    assert tool.records, "synthetic dataset failed to load"
+    assert tool.index is not None and tool.index.count(), (
+        "synthetic dataset failed to load"
+    )
     return tool
 
 
