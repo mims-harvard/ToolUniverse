@@ -34,6 +34,13 @@ import os
 import requests
 from typing import Any, Dict, Optional, List
 
+try:
+    from .fork_connections import reset_sessions_after_fork
+except ImportError:  # this file copied out of the package
+
+    def reset_sessions_after_fork(holder) -> None:
+        pass
+
 
 class ToolUniverseClient:
     """
@@ -85,6 +92,7 @@ class ToolUniverseClient:
         if token:
             self.session.headers.update({"Authorization": f"Bearer {token}"})
         self._methods_cache: Optional[List[Dict]] = None
+        reset_sessions_after_fork(self)
 
     def _get_available_methods(self) -> List[Dict]:
         """Fetch list of available methods from server (cached)"""
