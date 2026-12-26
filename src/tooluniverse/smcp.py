@@ -137,6 +137,7 @@ def _json_default(value: Any) -> Any:
 
 
 from .execute_function import ToolUniverse
+from .tool_record import is_filled, peek
 from .agentic_tool import render_agentic_instruction
 from .credentials import ContextThreadPoolExecutor
 from .logging_config import (
@@ -1428,7 +1429,9 @@ class SMCP(FastMCP):
                 continue
             if tool_type in exclude_types:
                 continue
-            if not tool_config.get("prompt") or not tool_config.get("input_arguments"):
+            if not tool_config.get("prompt") or not is_filled(
+                tool_config, "input_arguments"
+            ):
                 self.logger.warning(
                     f"Skipping invalid AgenticTool prompt config: {tool_name}"
                 )
@@ -1470,9 +1473,9 @@ class SMCP(FastMCP):
             "Host-executed instruction derived from the ToolUniverse AgenticTool "
             f"'{tool_name}'. {tool_description}"
         ).strip()
-        parameters = tool_config.get("parameter", {}) or {}
+        parameters = peek(tool_config, "parameter", {}) or {}
         properties = parameters.get("properties", {}) or {}
-        input_arguments = tool_config.get("input_arguments", []) or []
+        input_arguments = peek(tool_config, "input_arguments", []) or []
         required_params = parameters.get("required", []) or []
 
         func_params = []
@@ -1779,7 +1782,7 @@ class SMCP(FastMCP):
         """
         # Check if annotations are already in tool_config (preferred)
         if "mcp_annotations" in tool_config:
-            return tool_config["mcp_annotations"]
+            return peek(tool_config, "mcp_annotations")
 
         # Fallback: compute annotations if not present (backward compatibility)
         from .tool_defaults import get_annotations_for_tool
@@ -2257,7 +2260,7 @@ class SMCP(FastMCP):
             description = tool_config.get(
                 "description", f"ToolUniverse tool: {tool_name}"
             )
-            parameters = tool_config.get("parameter", {})
+            parameters = peek(tool_config, "parameter", {})
 
             # Extract parameter information from the schema
             # Handle case where properties might be None (like in Finish tool)
