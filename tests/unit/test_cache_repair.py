@@ -243,14 +243,16 @@ def test_a_failing_disk_costs_no_answer(cache_path, monkeypatch, async_persist):
 def test_close_in_the_writer_itself(manager, cache_path, monkeypatch):
     """The garbage collector may run ToolUniverse.__del__ in the writer thread."""
     write = manager.persistent.set
+    all_queued = threading.Event()
 
     def close_then_write(**job):
+        assert all_queued.wait(30)
         manager.close()
         write(**job)
 
     monkeypatch.setattr(manager.persistent, "set", close_then_write)
-    with manager.persistent._lock:
-        _store(manager, "a", "b", "c")
+    _store(manager, "a", "b", "c")
+    all_queued.set()
     manager._worker_thread.join(30)
     assert not manager._worker_thread.is_alive()
     assert _keys_on_disk(cache_path) == {"a", "b", "c"}
@@ -412,7 +414,7 @@ def test_closing_while_other_threads_read(cache_env):
             caller.start()
         for number in range(30):
             stop.wait(0.02)
-            tu._apply_cache_config({"memory_size": 5})
+            tu._apply_cache_config({"memory_size": 5 + number % 2})
         disk_alive = tu.cache_manager.persistent is not None
         tu.close()
         stop.wait(0.02)
