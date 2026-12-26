@@ -1,5 +1,5 @@
 """Web search tools for ToolUniverse using DDGS plus opt-in hosted backends
-(Parallel Search MCP, SerpBase, Firecrawl Search, Outcrawl Search, Sofya Search,
+(Parallel Search MCP, SerpBase, Firecrawl Search, Context Search, Outcrawl Search, Sofya Search,
 Keenable Search, SpecStream Search API)."""
 
 import importlib.util
@@ -54,6 +54,14 @@ FIRECRAWL_PROVIDER_NOTICE = (
     "code only and safesearch as a two-state filter by this backend; do not "
     "submit sensitive or patient-identifying information."
 )
+CONTEXT_SEARCH_URL = "https://api.context.dev/v1/search"
+CONTEXT_PROVIDER_NOTICE = (
+    "Query sent to Context.dev's hosted third-party Search API at "
+    f"{CONTEXT_SEARCH_URL} (billed against the account's credits). "
+    "ToolUniverse region and safesearch controls are not applied by this "
+    "backend; do not submit sensitive or patient-identifying information."
+)
+_CONTEXT_MAX_RESPONSE_BYTES = 2 * 1024 * 1024
 KEENABLE_PUBLIC_SEARCH_URL = "https://api.keenable.ai/v1/search/public"
 KEENABLE_SEARCH_URL = "https://api.keenable.ai/v1/search"
 KEENABLE_PROVIDER_NOTICE = (
@@ -461,6 +469,131 @@ print(json.dumps(results))
             if len(results) >= max_results:
                 break
 
+        return results
+
+    def _search_with_context(
+        self, query: str, max_results: int
+    ) -> List[Dict[str, Any]]:
+        """Search Context's web index with query-relevant Highlights.
+
+        Resolve credentials per call so hosted callers retain their own key
+        scope. Empty Highlights fall back to the search description; provider
+        error bodies and transport exception text are never returned.
+        """
+        api_key = (self.credential("CONTEXT_DEV_API_KEY") or "").strip()
+        if not api_key:
+            raise RuntimeError(
+                "CONTEXT_DEV_API_KEY environment variable is not set. "
+                "Create a key at https://context.dev/signup."
+            )
+        if len(query) > 500:
+            raise RuntimeError(
+                "Context Search query must contain at most 500 characters."
+            )
+
+        try:
+            with requests.post(
+                CONTEXT_SEARCH_URL,
+                json={
+                    "query": query,
+                    "limit": max_results,
+                    "index": {"id": "web", "highlights": {}},
+                },
+                headers={
+                    "Authorization": f"Bearer {api_key}",
+                    "User-Agent": "ToolUniverse/1.0",
+                },
+                timeout=30,
+                allow_redirects=False,
+                stream=True,
+            ) as response:
+                if response.status_code == 401:
+                    raise RuntimeError(
+                        "Context Search rejected CONTEXT_DEV_API_KEY (HTTP 401)."
+                    )
+                if response.status_code == 402:
+                    raise RuntimeError(
+                        "Context Search account is out of credits (HTTP 402)."
+                    )
+                if response.status_code == 403:
+                    raise RuntimeError(
+                        "Context Search access denied (HTTP 403). Check the key's permissions."
+                    )
+                if response.status_code == 429:
+                    raise RuntimeError("Context Search rate limit reached (HTTP 429).")
+                if not 200 <= response.status_code < 300:
+                    raise RuntimeError(
+                        f"Context Search API error (HTTP {response.status_code})."
+                    )
+                try:
+                    body = bytearray()
+                    for chunk in response.iter_content(chunk_size=65536):
+                        body.extend(chunk)
+                        if len(body) > _CONTEXT_MAX_RESPONSE_BYTES:
+                            raise RuntimeError(
+                                "Context Search response exceeded the size limit."
+                            )
+                    data = json.loads(body)
+                except ValueError:
+                    raise RuntimeError(
+                        "Context Search response was not valid JSON."
+                    ) from None
+        except requests.RequestException:
+            raise RuntimeError("Context Search request failed.") from None
+
+        raw_results = data.get("results") if isinstance(data, dict) else None
+        if not isinstance(raw_results, list):
+            raise RuntimeError("Context Search response did not include results.")
+
+        results = []
+        for item in raw_results:
+            if not isinstance(item, dict):
+                continue
+            url = item.get("url")
+            if not isinstance(url, str) or not url.strip():
+                continue
+            url = url.strip()
+            if len(url) > 2048:
+                continue
+            try:
+                parsed = urlparse(url)
+                if (
+                    parsed.scheme not in ("http", "https")
+                    or not parsed.hostname
+                    or parsed.username is not None
+                    or parsed.password is not None
+                ):
+                    continue
+            except ValueError:
+                continue
+            highlights = item.get("highlights")
+            snippet = (
+                "\n\n".join(
+                    text
+                    for text in highlights
+                    if isinstance(text, str) and text.strip()
+                )
+                if isinstance(highlights, list)
+                else ""
+            )
+            if not snippet:
+                description = item.get("description")
+                snippet = description if isinstance(description, str) else ""
+            title = item.get("title")
+            results.append(
+                {
+                    "title": title[:512] if isinstance(title, str) else "",
+                    "url": url,
+                    "snippet": snippet[:4000],
+                    "rank": len(results) + 1,
+                }
+            )
+            if len(results) >= max_results:
+                break
+        if raw_results and not results:
+            raise RuntimeError(
+                "Context Search response did not include valid web results."
+            )
         return results
 
     def _search_with_outcrawl(
@@ -914,6 +1047,19 @@ print(json.dumps(results))
             # Explicit providers fall back to DDGS auto today. Preserve that
             # contract without adding Firecrawl to the default provider chain.
             backends_to_try = ["auto"]
+        elif backend == "context":
+            attempted_backends.append("context")
+            try:
+                results = self._search_with_context(
+                    query=query, max_results=max_results
+                )
+                if results:
+                    return results, "context", attempted_backends, None, provider_errors
+                had_empty_success = True
+            except Exception as error:
+                last_error = str(error)
+                provider_errors["context"] = str(error)
+            backends_to_try = ["auto"]
         elif backend == "outcrawl":
             attempted_backends.append("outcrawl")
             try:
@@ -1229,7 +1375,7 @@ print(json.dumps(results))
                     },
                 }
 
-            if backend in ("parallel", "outcrawl", "sofya", "keenable"):
+            if backend in ("parallel", "context", "outcrawl", "sofya", "keenable"):
                 unsupported_controls = []
                 if region != "us-en":
                     unsupported_controls.append("region")
@@ -1320,6 +1466,8 @@ print(json.dumps(results))
                     response["data"]["provider_notice"] = SERPBASE_PROVIDER_NOTICE
                 if "firecrawl" in attempted_backends:
                     response["data"]["provider_notice"] = FIRECRAWL_PROVIDER_NOTICE
+                if "context" in attempted_backends:
+                    response["data"]["provider_notice"] = CONTEXT_PROVIDER_NOTICE
                 if "outcrawl" in attempted_backends:
                     response["data"]["provider_notice"] = OUTCRAWL_PROVIDER_NOTICE
                 if "sofya" in attempted_backends:
@@ -1350,6 +1498,8 @@ print(json.dumps(results))
                 result_data["provider_notice"] = SERPBASE_PROVIDER_NOTICE
             if "firecrawl" in attempted_backends:
                 result_data["provider_notice"] = FIRECRAWL_PROVIDER_NOTICE
+            if "context" in attempted_backends:
+                result_data["provider_notice"] = CONTEXT_PROVIDER_NOTICE
             if "outcrawl" in attempted_backends:
                 result_data["provider_notice"] = OUTCRAWL_PROVIDER_NOTICE
             if "sofya" in attempted_backends:
