@@ -361,7 +361,6 @@ class ToolFinderEmbedding(BaseTool):
         self.tooluniverse = tooluniverse
         logger.info("Loading tool descriptions and embeddings...")
         self.tool_name, _ = tooluniverse.refresh_tool_name_desc(
-            enable_full_desc=True,
             include_names=include_names,
             exclude_names=exclude_names,
             include_categories=include_categories,

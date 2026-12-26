@@ -1,47 +1,109 @@
-"""Tool configs that keep their return schema packed until something reads it.
+"""Tool configs that keep their nested values packed until something reads them.
 
-``return_schema`` is two thirds of the memory of the loaded catalogue: about
-300,000 small objects for 2,900 tools, of which a process reads the few that
-belong to the tools it calls. A ``ToolRecord`` is the config dict with that value
-held as bytes. Reading it, by any of the ways a dict is read, puts the ordinary
-dict back in its place, so a caller that changes it changes the record as before.
+The nested values of the configs (input and return schemas, examples, settings) are
+most of the memory of the loaded catalogue: hundreds of thousands of small objects
+for 2,900 tools, of which a process reads the few that belong to the tools it calls.
+A ``ToolRecord`` is the config dict with each filled dict or list in it held as
+bytes. Reading such a value, by any of the ways a dict is read, puts the ordinary
+one back in its place, so a caller that changes it changes the record as before.
+
+Code that looks at a nested value of *every* tool should use ``peek``,
+``snapshot`` or ``copy_fields`` instead, which leave the record packed; otherwise one pass over the
+catalogue brings all those objects back for good.
 """
 
 import copy
 import marshal
+import os
+import sys
+import threading
 from typing import Any, Dict, List
 
 import yaml
 
-PACKED_FIELD = "return_schema"
+# Held for the exchange of one stored value, never while anything is unpacked.
+_EXCHANGE = threading.RLock()
+
+
+def _new_lock_in_child() -> None:
+    """A thread that held the lock during a fork does not exist in the child to free it."""
+    global _EXCHANGE
+    _EXCHANGE = threading.RLock()
+
+
+if hasattr(os, "register_at_fork"):
+    os.register_at_fork(after_in_child=_new_lock_in_child)
+
+_pydantic_serializer: Any = None
 
 
 class _Packed:
-    """A JSON value as bytes. marshal is several times faster than json here and
-    never leaves this process, so its format changing with Python is no concern."""
+    """A JSON value in marshal's format, which is several times faster than json here.
 
-    __slots__ = ("data",)
+    It prints and compares as the value, because C code prints, compares and copies
+    a dict's storage without asking the record.
+    """
 
-    def __init__(self, value: Any) -> None:
-        self.data = marshal.dumps(value)
+    __slots__ = ()
 
     def load(self) -> Any:
-        return marshal.loads(self.data)
+        raise NotImplementedError
+
+    def __repr__(self) -> str:
+        return repr(self.load())
+
+    __str__ = __repr__
+
+    def __eq__(self, other: Any) -> Any:
+        return self.load() == (other.load() if isinstance(other, _Packed) else other)
+
+    def __ne__(self, other: Any) -> Any:
+        return not self == other
+
+    __hash__ = None  # type: ignore[assignment]
 
     @property
     def __pydantic_serializer__(self) -> Any:
         """pydantic reads a dict's storage directly, without asking the record,
         so what it finds there has to say how it is serialized."""
-        from pydantic_core import SchemaSerializer, core_schema
+        global _pydantic_serializer
+        if _pydantic_serializer is None:
+            from pydantic_core import SchemaSerializer, core_schema
 
-        value = self.load()
-        return SchemaSerializer(
-            core_schema.any_schema(
-                serialization=core_schema.plain_serializer_function_ser_schema(
-                    lambda _: value
+            _pydantic_serializer = SchemaSerializer(
+                core_schema.any_schema(
+                    serialization=core_schema.plain_serializer_function_ser_schema(
+                        lambda packed: packed.load()
+                    )
                 )
             )
-        )
+        return _pydantic_serializer
+
+
+class _Bytes(_Packed, bytes):
+    """A packed value in the memory of this process."""
+
+    __slots__ = ()
+
+    def load(self) -> Any:
+        return marshal.loads(self)
+
+
+class _Mapped(_Packed):
+    """A packed value inside the prepared catalogue file, see catalog_file.py."""
+
+    __slots__ = ("block", "start")
+
+    def __init__(self, block: memoryview, start: int) -> None:
+        self.block = block
+        self.start = start
+
+    def load(self) -> Any:
+        # marshal stops at the end of the value and ignores what follows.
+        return marshal.loads(self.block[self.start :])
+
+    def __reduce__(self) -> Any:
+        return _Bytes, (marshal.dumps(self.load()),)
 
 
 class ToolRecord(Dict[str, Any]):
@@ -49,43 +111,41 @@ class ToolRecord(Dict[str, Any]):
 
     __slots__ = ()
 
-    def pack(self) -> "ToolRecord":
-        value = dict.get(self, PACKED_FIELD)
-        if value and type(value) is dict:
-            dict.__setitem__(self, PACKED_FIELD, _Packed(value))
-        return self
+    def _unpack_one(self, key: str, packed: _Packed) -> Any:
+        value = packed.load()
+        with _EXCHANGE:
+            # Another thread may have put its own copy there meanwhile, and may
+            # already have changed it: everybody has to get that one.
+            current = dict.get(self, key, value)
+            if current is packed:
+                dict.__setitem__(self, key, value)
+                return value
+        return current
 
     def unpack(self) -> "ToolRecord":
         """Make the stored values the ordinary ones."""
-        packed = dict.get(self, PACKED_FIELD)
-        if type(packed) is _Packed:
-            value = packed.load()
-            # Another thread may have unpacked it meanwhile: keep that one.
-            if dict.get(self, PACKED_FIELD) is packed:
-                dict.__setitem__(self, PACKED_FIELD, value)
+        for key, value in list(dict.items(self)):
+            if isinstance(value, _Packed):
+                self._unpack_one(key, value)
         return self
 
     def snapshot(self) -> Dict[str, Any]:
         """An ordinary dict of the same values, leaving this record packed.
 
-        The packed value is the snapshot's own; the others are shared.
+        The packed values are the snapshot's own; the others are shared.
         """
         return {
-            key: value.load() if type(value) is _Packed else value
-            for key, value in dict.items(self)
+            key: value.load() if isinstance(value, _Packed) else value
+            for key, value in list(dict.items(self))
         }
 
     def __getitem__(self, key: str) -> Any:
         value = dict.__getitem__(self, key)
-        if type(value) is _Packed:
-            return dict.__getitem__(self.unpack(), key)
-        return value
+        return self._unpack_one(key, value) if isinstance(value, _Packed) else value
 
     def get(self, key: str, default: Any = None) -> Any:
         value = dict.get(self, key, default)
-        if type(value) is _Packed:
-            return dict.get(self.unpack(), key, default)
-        return value
+        return self._unpack_one(key, value) if isinstance(value, _Packed) else value
 
     def __iter__(self):
         # Overridden, though it changes nothing, because it is what makes
@@ -103,24 +163,16 @@ class ToolRecord(Dict[str, Any]):
         return dict(self)
 
     def pop(self, *args: Any) -> Any:
-        return dict.pop(self.unpack(), *args)
+        value = dict.pop(self, *args)
+        return value.load() if isinstance(value, _Packed) else value
 
     def popitem(self) -> Any:
-        return dict.popitem(self.unpack())
+        key, value = dict.popitem(self)
+        return key, value.load() if isinstance(value, _Packed) else value
 
     def setdefault(self, key: str, default: Any = None) -> Any:
-        return dict.setdefault(self.unpack(), key, default)
-
-    def __eq__(self, other: Any) -> Any:
-        if isinstance(other, ToolRecord):
-            other.unpack()
-        return dict.__eq__(self.unpack(), other)
-
-    def __ne__(self, other: Any) -> Any:
-        equal = self.__eq__(other)
-        return equal if equal is NotImplemented else not equal
-
-    __hash__ = None  # type: ignore[assignment]
+        value = dict.setdefault(self, key, default)
+        return self._unpack_one(key, value) if isinstance(value, _Packed) else value
 
     def __or__(self, other: Any) -> Any:
         return dict(self) | other if isinstance(other, dict) else NotImplemented
@@ -128,17 +180,14 @@ class ToolRecord(Dict[str, Any]):
     def __ror__(self, other: Any) -> Any:
         return other | dict(self) if isinstance(other, dict) else NotImplemented
 
-    def __repr__(self) -> str:
-        return dict.__repr__(self.unpack())
-
     def __copy__(self) -> Dict[str, Any]:
         return dict(self)
 
     def __deepcopy__(self, memo: Dict[int, Any]) -> "ToolRecord":
         # The packed bytes cannot change, so the copy shares them.
         made = memo[id(self)] = ToolRecord()
-        for key, value in dict.items(self):
-            if type(value) is not _Packed:
+        for key, value in list(dict.items(self)):
+            if not isinstance(value, _Packed):
                 value = copy.deepcopy(value, memo)
             dict.__setitem__(made, key, value)
         return made
@@ -156,11 +205,71 @@ yaml.representer.SafeRepresenter.add_representer(ToolRecord, _represent)
 yaml.representer.Representer.add_representer(ToolRecord, _represent)
 
 
+# The functions below take any config: tools that a user registers are plain dicts.
+
+
+def peek(config: Dict[str, Any], key: str, default: Any = None) -> Any:
+    """``config.get(key, default)`` for reading only: the record stays packed.
+
+    A packed value comes back as a copy of the caller's own, any other as the live
+    one, so a change made to it may or may not reach the record.
+    """
+    if not isinstance(config, ToolRecord):
+        return config.get(key, default)
+    value = dict.get(config, key, default)
+    return value.load() if isinstance(value, _Packed) else value
+
+
+def is_filled(config: Dict[str, Any], key: str) -> bool:
+    """``bool(config.get(key))`` without unpacking: only filled values are packed."""
+    if not isinstance(config, ToolRecord):
+        return bool(config.get(key))
+    return bool(dict.get(config, key))
+
+
 def snapshot(config: Dict[str, Any]) -> Dict[str, Any]:
-    """A shallow copy of a config, which may be a plain dict, that unpacks nothing."""
+    """A shallow copy of a config as an ordinary dict, leaving a record packed."""
     return config.snapshot() if isinstance(config, ToolRecord) else dict(config)
 
 
+def copy_fields(config: Dict[str, Any], keys: List[str]) -> Dict[str, Any]:
+    """Deep copies of those of the keys that the config has, leaving it packed."""
+    if not isinstance(config, ToolRecord):
+        return {key: copy.deepcopy(config[key]) for key in keys if key in config}
+    return {
+        key: value.load() if isinstance(value, _Packed) else copy.deepcopy(value)
+        for key in keys
+        if key in config
+        for value in (dict.get(config, key),)
+    }
+
+
 def pack_records(configs: List[Any]) -> List[Any]:
-    """The same list of configs, each dict in it replaced by a packed record."""
-    return [ToolRecord(c).pack() if type(c) is dict else c for c in configs]
+    """The same list of configs, each dict in it replaced by a packed record.
+
+    For configs that were read from JSON. A value that marshal cannot hold stays as
+    it is, but marshal turns some buffers, such as a bytearray, into bytes.
+    """
+    # Many tools of one file have equal annotations, settings and so on.
+    packed: Dict[bytes, _Bytes] = {}
+
+    def pack(value: Any) -> Any:
+        if not value or type(value) not in (dict, list):
+            return value
+        try:
+            data = marshal.dumps(value)
+        except ValueError:
+            return value
+        return packed.get(data) or packed.setdefault(data, _Bytes(data))
+
+    return [
+        ToolRecord(
+            {
+                sys.intern(key) if type(key) is str else key: pack(value)
+                for key, value in config.items()
+            }
+        )
+        if type(config) is dict
+        else config
+        for config in configs
+    ]
