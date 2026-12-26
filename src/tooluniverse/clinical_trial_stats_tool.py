@@ -140,6 +140,33 @@ def run_chi_square(df: pd.DataFrame, group_col: str):
     return float(chi2), float(p), int(dof), ct_dict
 
 
+def _ordinal_design(df: pd.DataFrame, group_col: str, covariates: list):
+    """Predictor columns for the ordinal model.
+
+    Returns (X, terms, references): ``terms`` maps each variable to its columns and
+    ``references`` gives the level each text variable is compared with. A text
+    variable with k levels becomes k - 1 columns, one per level against the first
+    in alphabetical order. Coding the levels 0, 1, 2 instead would fit a straight
+    line through arms that have no order.
+    """
+    columns, terms, references = {}, {}, {}
+    for var in [group_col] + covariates:
+        if pd.api.types.is_numeric_dtype(df[var]):
+            columns[var] = df[var].astype(float)
+            terms[var] = [var]
+            continue
+        values = df[var].astype(str)
+        levels = sorted(values.unique())
+        if len(levels) < 2:
+            raise ValueError(f"{var} has only one level ({levels[0]}).")
+        references[var] = levels[0]
+        names = [var] if len(levels) == 2 else [f"{var}[{lv}]" for lv in levels[1:]]
+        terms[var] = names
+        for name, level in zip(names, levels[1:]):
+            columns[name] = (values == level).astype(float)
+    return pd.DataFrame(columns, index=df.index), terms, references
+
+
 def run_ordinal(df: pd.DataFrame, group_col: str, covariates: list):
     """Run ordinal logistic regression. Returns dict with OR results and model summary."""
     try:
@@ -149,48 +176,55 @@ def run_ordinal(df: pd.DataFrame, group_col: str, covariates: list):
         return None
 
     import numpy as np
+    from scipy import stats
 
-    formula_vars = [group_col] + covariates
-    X = df[formula_vars].copy()
+    n_before = len(df)
+    df = df.dropna(subset=[group_col] + covariates)
+    if len(df) == 0:
+        raise ValueError("no subject has a value for every variable in the model.")
+    X, terms, references = _ordinal_design(df, group_col, covariates)
 
-    # Convert categorical to numeric
-    for col in X.columns:
-        # Not ``dtype == object``: pandas 3 gives string columns a dedicated
-        # ``str`` dtype, so that check silently skips the encoding and
-        # statsmodels then fails with "Pandas data cast to numpy dtype of object".
-        if not pd.api.types.is_numeric_dtype(X[col]):
-            X[col] = pd.Categorical(X[col]).codes
-
-    model = OrderedModel(df["AESEV"], X, distr="logit")
-    result = model.fit(method="bfgs", disp=False)
+    result = OrderedModel(df["AESEV"], X, distr="logit").fit(method="bfgs", disp=False)
     print("\nOrdinal logistic regression:")
     print(result.summary())
+
+    # Likelihood-ratio test of the whole group variable (all its levels at once).
+    group_terms = terms[group_col]
+    reduced = X.drop(columns=group_terms)
+    if reduced.shape[1]:
+        null_fit = OrderedModel(df["AESEV"], reduced, distr="logit")
+        llf_null = null_fit.fit(method="bfgs", disp=False).llf
+    else:
+        sizes = df["AESEV"].value_counts().to_numpy(dtype=float)
+        llf_null = float((sizes * np.log(sizes / sizes.sum())).sum())
+    lr = max(0.0, 2.0 * (float(result.llf) - float(llf_null)))
+    group_p = float(stats.chi2.sf(lr, len(group_terms)))
 
     # Extract odds ratios (with 95% CI from conf_int)
     print("\nOdds ratios:")
     conf = result.conf_int()
     ors = {}
-    for var in formula_vars:
-        idx = list(X.columns).index(var)
+    for idx, name in enumerate(X.columns):
         # ``.iloc``: these are positions, and pandas 3 treats an integer key on
         # a labelled Series as a label, raising KeyError.
         coef = float(result.params.iloc[idx])
-        or_val = float(np.exp(coef))
-        p_val = float(result.pvalues.iloc[idx])
-        ci_low = float(np.exp(conf.iloc[idx, 0]))
-        ci_high = float(np.exp(conf.iloc[idx, 1]))
-        print(f"  {var}: OR = {or_val:.4f}, p = {p_val:.6f}")
-        ors[var] = {
+        ors[name] = {
             "coef": coef,
-            "or": or_val,
-            "ci_lower": ci_low,
-            "ci_upper": ci_high,
-            "p_value": p_val,
+            "or": float(np.exp(coef)),
+            "ci_lower": float(np.exp(conf.iloc[idx, 0])),
+            "ci_upper": float(np.exp(conf.iloc[idx, 1])),
+            "p_value": float(result.pvalues.iloc[idx]),
         }
+        print(f"  {name}: OR = {ors[name]['or']:.4f}, p = {ors[name]['p_value']:.3g}")
     return {
         "odds_ratios": ors,
         "model_summary": str(result.summary()),
         "primary_var": group_col,
+        "reference_levels": references,
+        "group_p_value": group_p,
+        "group_df": len(group_terms),
+        "n_subjects_in_model": int(len(df)),
+        "n_excluded_missing": int(n_before - len(df)),
     }
 
 
@@ -287,6 +321,8 @@ class ClinicalTrialAESeverityTestTool(BaseTool):
                     "p_value": float(p),
                     "dof": int(dof),
                     "contingency_table": ct_dict,
+                    "yates_correction": dof == 1,
+                    "n_excluded_missing": int(df[group_col].isna().sum()),
                 },
             }
 
@@ -308,7 +344,18 @@ class ClinicalTrialAESeverityTestTool(BaseTool):
                 "error": "statsmodels unavailable or ordinal fit failed",
             }
 
-        primary = result["odds_ratios"].get(group_col, {})
+        # With three or more groups there is one odds ratio per group against the
+        # reference, not one for the variable; p_value is then the overall test.
+        primary = result["odds_ratios"].get(group_col)
+        note = None
+        if primary is None:
+            primary = {"p_value": result["group_p_value"]}
+            note = (
+                f"{group_col} has {result['group_df'] + 1} groups: each odds ratio in "
+                f"odds_ratios compares one group with "
+                f"{result['reference_levels'][group_col]}, so or and its interval are "
+                "null, and p_value is the likelihood-ratio test of all groups together."
+            )
         return {
             "status": "success",
             "data": {
@@ -320,6 +367,11 @@ class ClinicalTrialAESeverityTestTool(BaseTool):
                 "ci_upper": primary.get("ci_upper"),
                 "p_value": primary.get("p_value"),
                 "odds_ratios": result["odds_ratios"],
+                "reference_levels": result["reference_levels"],
+                "group_p_value": result["group_p_value"],
+                "n_subjects_in_model": result["n_subjects_in_model"],
+                "n_excluded_missing": result["n_excluded_missing"],
+                "note": note,
                 "model_summary": result["model_summary"],
             },
         }

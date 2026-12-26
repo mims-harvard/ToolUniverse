@@ -13,6 +13,7 @@ def EVA_get_variants_by_region(
     species: Optional[str] = "hsapiens_grch38",
     limit: Optional[int] = 20,
     offset: Optional[int] = 0,
+    include_sample_data: Optional[bool] = False,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -31,6 +32,8 @@ def EVA_get_variants_by_region(
         Variants per page (default 20, maximum 1000)
     offset : int
         Zero-based variant offset. It must be a multiple of limit; continue with meta...
+    include_sample_data : bool
+        Include EVA's per-study sourceEntries for each variant (study and file ids, c...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -52,6 +55,7 @@ def EVA_get_variants_by_region(
             "species": species,
             "limit": limit,
             "offset": offset,
+            "include_sample_data": include_sample_data,
         }.items()
         if v is not None
     }

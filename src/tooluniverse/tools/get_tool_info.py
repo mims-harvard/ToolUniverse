@@ -1,7 +1,7 @@
 """
 get_tool_info
 
-Get tool information with configurable detail level. Supports single tool (string) or multiple to...
+Get tool definitions: inputs and shape of the answer (detail_level='full'), or only the descripti...
 """
 
 from typing import Any, Optional, Callable
@@ -17,7 +17,7 @@ def get_tool_info(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Get tool information with configurable detail level. Supports single tool (string) or multiple to...
+    Get tool definitions: inputs and shape of the answer (detail_level='full'), or only the descripti...
 
     Parameters
     ----------

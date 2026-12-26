@@ -74,31 +74,27 @@ Add this to your Claude Desktop settings (`~/Library/Application Support/Claude/
 
 ## Workflow Example
 
-1. **List available tools**
+1. **Find tools for a task**
    ```python
-   tools = list_tools(mode="names")
-   # Returns: ~750 tool names
+   tools = find_tools(query="protein entry by accession")
+   # Returns: name, description and inputs of each match
    ```
 
-2. **Search for relevant tools**
-   ```python
-   results = grep_tools(pattern="protein", field="name", limit=10)
-   # Returns: Tools matching "protein" in name
-   ```
-
-3. **Get tool details**
-   ```python
-   info = get_tool_info(tool_names="UniProt_get_entry_by_accession", detail_level="full")
-   # Returns: Complete tool definition with parameters
-   ```
-
-4. **Execute tool**
+2. **Execute one directly**
    ```python
    result = execute_tool(
        tool_name="UniProt_get_entry_by_accession",
        arguments={"accession": "P05067"}
    )
    ```
+
+`list_tools` and `grep_tools` do not return inputs. For a name that came from
+them, or when you need the shape of the answer, ask for the definition first:
+
+```python
+results = grep_tools(pattern="protein", field="name", limit=10)
+info = get_tool_info(tool_names="UniProt_get_entry_by_accession", detail_level="full")
+```
 
 ## Comparison
 

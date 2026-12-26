@@ -253,19 +253,18 @@ class PheWebPheWASTool(BaseTool):
                 data = payload
                 break
 
-        # Only surface an error if every candidate failed to fetch (none reached
-        # a usable 200/404 response).
-        if (
-            data is None
-            and candidate_errors
-            and len(candidate_errors) == len(candidates)
-        ):
+        # An allele that could not be checked may be the one the biobank holds,
+        # so its failure must not read as "variant not present".
+        if data is None and candidate_errors:
             return {
                 "status": "error",
                 "error": (
-                    f"{self.cfg['label']} PheWAS lookup failed for all candidates: "
+                    f"{self.cfg['label']} PheWAS lookup failed for "
+                    f"{len(candidate_errors)} of {len(candidates)} candidate "
+                    "alleles, so whether the variant is present is unknown: "
                     + "; ".join(candidate_errors)
                 ),
+                "retriable": True,
             }
 
         if data is None:
@@ -484,6 +483,7 @@ class GenebassTool(BaseTool):
             return self._desc_cache
         cache: Dict[str, Dict[str, Any]] = {}
         try:
+            # 4 MB; it can take a minute when the server is busy.
             resp = requests.get(
                 f"{self.BASE_URL}/phenotypes",
                 headers=_JSON_HEADERS,
@@ -507,8 +507,9 @@ class GenebassTool(BaseTool):
                     "analysis_id": p.get("analysis_id"),
                 }
         except (requests.RequestException, ValueError):
-            # Descriptions are a nicety; absence must not fail the main lookup.
-            pass
+            # Must not fail the main lookup; not cached, so the next call asks
+            # again.
+            return {}
         self._desc_cache = cache
         return cache
 
@@ -602,7 +603,13 @@ class GenebassTool(BaseTool):
         # Phewas rows carry no human-readable phenotype name; join the top hits
         # against the phenotype catalogue (one cached lookup) for readability.
         page = associations[offset : offset + limit]
-        desc_map = self._phenotype_descriptions()
+        desc_map = self._phenotype_descriptions() if page else {}
+        if page and not desc_map:
+            warnings.append(
+                "Genebass did not answer with its phenotype list, so descriptions, "
+                "case and control counts and heritability are missing here. "
+                "Ask again."
+            )
         for a in page:
             record = desc_map.get(a.pop("_key")) or {}
             # The cache held a bare description string before it held the

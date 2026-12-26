@@ -157,9 +157,9 @@ If using the pip-based `tooluniverse-smcp-stdio` command, pass `--compact-mode` 
 **Core tools exposed in compact mode**:
 - `list_tools` - List all available tools
 - `grep_tools` - Search tools by keyword
-- `get_tool_info` - Get tool details
+- `get_tool_info` - Get tool details (for names from `list_tools` or `grep_tools`)
 - `execute_tool` - Execute any tool by name
-- `find_tools` - Find tools by description
+- `find_tools` - Find tools by description; returns their inputs, so `execute_tool` can follow directly
 
 ### Specific Categories
 
