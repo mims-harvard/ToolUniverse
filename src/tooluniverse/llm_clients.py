@@ -414,6 +414,7 @@ class AzureOpenAIClient(BaseLLMClient):
             return
 
         retries = 0
+        sent = False
         eff_temp = self._normalize_temperature(self.model_name, temperature)
         eff_max = (
             max_tokens
@@ -437,15 +438,20 @@ class AzureOpenAIClient(BaseLLMClient):
                 for chunk in stream:
                     text = self._extract_text_from_chunk(chunk)
                     if text:
+                        sent = True
                         yield text
                 return
             except self._openai.RateLimitError:  # type: ignore[attr-defined]
+                if sent:  # asking again would send the text twice
+                    raise
                 self.logger.warning(
                     f"Rate limit exceeded. Retrying in {retry_delay} seconds (streaming)..."
                 )
                 retries += 1
                 time.sleep(retry_delay * retries)
             except Exception as e:  # noqa: BLE001
+                if sent:  # asking again would send the text twice
+                    raise
                 self.logger.error(f"Streaming error: {e}")
                 break
 
@@ -646,6 +652,7 @@ class GeminiClient(BaseLLMClient):
                 contents += f"{m['content']}\n"
 
         retries = 0
+        sent = False
         while retries < max_retries:
             try:
                 stream = self._client.models.generate_content_stream(
@@ -661,9 +668,12 @@ class GeminiClient(BaseLLMClient):
                 for chunk in stream:
                     text = self._extract_text_from_stream_chunk(chunk)
                     if text:
+                        sent = True
                         yield text
                 return
             except Exception as e:  # noqa: BLE001
+                if sent:  # asking again would send the text twice
+                    raise
                 self.logger.error(f"Gemini streaming error: {e}")
                 retries += 1
                 time.sleep(retry_delay * retries)
@@ -949,6 +959,7 @@ class OpenAICompatibleClient(BaseLLMClient):
         )
         eff_temp = self._normalize_temperature(self.model_name, temperature)
         retries = 0
+        sent = False
 
         while retries < max_retries:
             try:
@@ -965,9 +976,12 @@ class OpenAICompatibleClient(BaseLLMClient):
                 for chunk in stream:
                     text = self._extract_text_from_chunk(chunk)
                     if text:
+                        sent = True
                         yield text
                 return
             except Exception as e:  # noqa: BLE001
+                if sent:  # asking again would send the text twice
+                    raise
                 if not self._is_retryable_error(e):
                     self.logger.error(f"OpenAI-compatible streaming error: {e}")
                     return
