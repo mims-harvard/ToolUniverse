@@ -1748,7 +1748,7 @@ def get_default_hook_config():
                     "default_file_prefix": "tool_output",
                     "default_include_metadata": True,
                     "default_auto_cleanup": None,
-                    "default_cleanup_age_hours": 24,
+                    "default_cleanup_age_hours": 168,
                 },
             },
             "hooks": [

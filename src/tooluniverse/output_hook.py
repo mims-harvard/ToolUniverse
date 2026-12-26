@@ -1214,7 +1214,7 @@ class HookManager:
                 ),
                 "auto_cleanup": hook_type_defaults.get("default_auto_cleanup"),
                 "cleanup_age_hours": hook_type_defaults.get(
-                    "default_cleanup_age_hours", 24
+                    "default_cleanup_age_hours", 168
                 ),
             }
         else:
@@ -1268,7 +1268,9 @@ class FileSaveHook(OutputHook):
     - include_metadata: Whether to include metadata in the response (default: True)
     - auto_cleanup: Whether to remove this hook's old files. Default (None): yes in
       the system temp directory, no in a temp_dir of your own. False: never.
-    - cleanup_age_hours: Age in hours for auto cleanup (default: 24)
+    - cleanup_age_hours: Hours to keep a file for (default: 168, a week). The file's
+      name carries them, so another process never removes it earlier. Zero or less:
+      files are kept.
     """
 
     def __init__(self, config: Dict[str, Any]):
@@ -1295,17 +1297,26 @@ class FileSaveHook(OutputHook):
             # Nobody else tidies up the system temp directory of a running
             # server; a directory the user chose is theirs to manage.
             self.auto_cleanup = not self.temp_dir
-        self.cleanup_age_hours = config.get("cleanup_age_hours", 24)
+        self.cleanup_age_hours = config.get("cleanup_age_hours", 168)
+        try:
+            age = float(self.cleanup_age_hours)
+        except (TypeError, ValueError):
+            age = 0.0
+        if 0.001 <= age < 1_000_000:
+            self.cleanup_age_hours = age
+        else:  # no usable age: keep the files
+            self.auto_cleanup = False
         self._next_cleanup = 0.0  # time.monotonic() of the next look at old files
 
         # Import required modules
         import tempfile
         import os
-        from datetime import datetime
+        from datetime import datetime, timedelta
 
         self.tempfile = tempfile
         self.os = os
         self.datetime = datetime
+        self.timedelta = timedelta
 
         # Create temp directory if specified
         if self.temp_dir:
@@ -1334,6 +1345,7 @@ class FileSaveHook(OutputHook):
                 - data_structure: Structure information about the data
                 - file_size: Size of the file in bytes
                 - created_at: Timestamp when file was created
+                - file_kept_until: When the file may be removed (only if it will be)
                 - metadata: Additional metadata (if include_metadata is True)
         """
         try:
@@ -1342,7 +1354,10 @@ class FileSaveHook(OutputHook):
 
             # Generate filename
             timestamp = self.datetime.now().strftime("%Y%m%d_%H%M%S")
-            filename = f"{self.file_prefix}_{tool_name}_{timestamp}.{data_format}"
+            # The name tells every process that cleans up how long to keep the file
+            hours = f"{self.cleanup_age_hours:.3f}".rstrip("0").rstrip(".")
+            kept = f"_kept_{hours}h" if self.auto_cleanup else ""
+            filename = f"{self.file_prefix}_{tool_name}_{timestamp}{kept}.{data_format}"
 
             # Save to temporary file
             if self.temp_dir:
@@ -1371,6 +1386,12 @@ class FileSaveHook(OutputHook):
                 "original_arguments": arguments,
             }
 
+            if self.auto_cleanup:
+                ends = self.datetime.now() + self.timedelta(
+                    hours=self.cleanup_age_hours
+                )
+                response["file_kept_until"] = ends.isoformat(timespec="minutes")
+
             # Add metadata if requested
             if self.include_metadata:
                 response["metadata"] = {
@@ -1382,7 +1403,7 @@ class FileSaveHook(OutputHook):
 
             # Perform auto cleanup if enabled
             if self.auto_cleanup:
-                self._cleanup_old_files(keep=file_path)
+                self._cleanup_old_files()
 
             return response
 
@@ -1442,50 +1463,42 @@ class FileSaveHook(OutputHook):
             with open(file_path, "w", encoding="utf-8") as f:
                 f.write(str(data))
 
-    def _cleanup_old_files(self, keep: Optional[str] = None) -> None:
+    def _cleanup_old_files(self) -> None:
         """
-        Remove files this hook made more than cleanup_age_hours ago.
+        Remove files of this hook that have reached the age in their own name.
 
-        Only regular files whose whole name has the form process() gives them are
-        removed; links are neither removed nor followed. The directory is listed
-        at most once an hour (more often when cleanup_age_hours is short), so
-        nearly every call returns at once.
-
-        Args:
-            keep (Optional[str]): Path of the file just written, never removed
+        Files without an age in their name are kept, whoever wrote them. Links are
+        neither removed nor followed. The directory is listed at most once an hour
+        (more often when cleanup_age_hours is short), so nearly every call returns
+        at once.
         """
         now = time.monotonic()
         if now < self._next_cleanup:
             return
+        self._next_cleanup = now + min(3600.0, self.cleanup_age_hours * 360)
 
         try:
-            max_age = float(self.cleanup_age_hours) * 3600
-            self._next_cleanup = now + min(3600.0, max(0.0, max_age / 10))
-            cutoff = time.time() - max_age
-
-            prefix = re.escape(self.file_prefix)
-            # mkstemp puts the prefix and 8 random characters in front
-            made_by_mkstemp = "" if self.temp_dir else f"{prefix}[a-z0-9_]{{8}}_"
-            own_name = re.compile(
-                rf"{made_by_mkstemp}{prefix}_.+_[0-9]{{8}}_[0-9]{{6}}\.(?:json|txt|bin)"
+            name_with_age = re.compile(
+                re.escape(self.file_prefix)
+                + r".+_[0-9]{8}_[0-9]{6}_kept_([0-9]+(?:\.[0-9]+)?)h\.(?:json|txt|bin)"
             )
-            folder = self.temp_dir or self.tempfile.gettempdir()
-            keep_name = self.os.path.basename(keep) if keep else None
             # The system temp directory may hold files of other users' servers,
             # which root would be able to remove
             only_uid = (
                 None if self.temp_dir else getattr(self.os, "geteuid", lambda: None)()
             )
 
-            with self.os.scandir(folder) as entries:
-                for entry in entries:
-                    if entry.name == keep_name or not own_name.fullmatch(entry.name):
+            with self.os.scandir(self.temp_dir or self.tempfile.gettempdir()) as files:
+                for entry in files:
+                    match = name_with_age.fullmatch(entry.name)
+                    if not match:
                         continue
                     try:
                         info = entry.stat(follow_symlinks=False)
                         if only_uid is not None and info.st_uid != only_uid:
                             continue
-                        if stat.S_ISREG(info.st_mode) and info.st_mtime < cutoff:
+                        ends = info.st_mtime + float(match[1]) * 3600
+                        if stat.S_ISREG(info.st_mode) and ends < time.time():
                             self.os.remove(entry.path)
                     except OSError as e:
                         # Already gone, or another user's file in a shared directory
