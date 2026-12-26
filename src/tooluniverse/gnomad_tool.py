@@ -19,12 +19,15 @@ from .tool_registry import register_tool
 # assembly its coordinates are in, because neither was previously recoverable
 # from the payload. Two facts make that dangerous rather than merely untidy:
 #
-# 1. The defaults in this family deliberately differ. `gnomad_get_variant`,
-#    `gnomad_search_variants` and `gnomad_get_region` default to `gnomad_r3`,
-#    while `gnomad_get_variant_populations` and `gnomad_get_constraint` default
-#    to `gnomad_r4`. Sibling calls on the same variant therefore disagree by
-#    design, and nothing in the response said which callset produced which
-#    number.
+# 1. The defaults in this family used to differ: `gnomad_get_variant`,
+#    `gnomad_search_variants` and `gnomad_get_region` defaulted to `gnomad_r3`
+#    while `gnomad_get_variant_populations` and `gnomad_get_constraint`
+#    defaulted to `gnomad_r4`, so sibling calls on the same variant disagreed by
+#    design. They all default to `gnomad_r4` now -- r3 is genomes-only, so an
+#    exome-only variant such as BRAF V600E (7-140753336-A-T, ac=2/an=1460618 in
+#    the v4 exomes, absent from r3) was reported as "Variant not found"
+#    under the old default. The dataset is still echoed in every answer, because
+#    a caller may select any of them.
 # 2. gnomAD v3 is a genomes-only callset -- it has no exome component at all --
 #    so under the r3 default `exome` is structurally null for *every* variant,
 #    which is indistinguishable from "not observed in exomes". On GJB2 c.35delG
@@ -55,6 +58,169 @@ _DATASET_FAMILIES = (
 )
 
 _DEFAULT_ASSEMBLY = "GRCh38"
+
+# --- Mitochondrial variants --------------------------------------------------
+#
+# gnomAD serves mtDNA from a separate GraphQL query, `mitochondrial_variant`,
+# because an mtDNA call has no genome/exome split and no diploid genotype: it is
+# counted as homoplasmic (`ac_hom`) or heteroplasmic (`ac_het`). The `variant`
+# query this family uses answers "Variant not found" for every mtDNA id, so
+# m.3243A>G (MELAS, rs199474657) and m.8993T>G (NARP/Leigh) -- the two most
+# requested mitochondrial variants in clinical genetics -- were reported absent
+# from gnomAD while gnomAD in fact holds them: M-3243-A-G has an=56,383 with
+# ac_het=6 and max_heteroplasmy 0.464 in gnomad_r4.
+#
+# Only v3 and v4 carry the mtDNA callset; v2 refuses it outright ("Mitochondrial
+# variants are not available for gnomAD v2") and ExAC has none; so do the
+# subsets of v3 and v4 ("Mitochondrial variants are not available for gnomAD v4
+# (non-UK Biobank)"), so only the two full callsets qualify.
+_MITOCHONDRIAL_CHROMOSOMES = ("M", "MT", "CHRM", "CHRMT")
+
+# The reference sequences that name the mitochondrial genome in an HGVS id
+# ("chr" is stripped before the comparison). NC_012920.1 is the rCRS.
+_MITOCHONDRIAL_REFERENCES = ("M", "MT", "NC_012920.1", "NC_012920")
+
+# m.3243A>G, chrM:m.3243A>G, NC_012920.1:m.3243A>G, chrM:g.3243A>G.
+# Substitutions only: a deletion or duplication has no gnomAD id of this shape.
+_MITOCHONDRIAL_HGVS = re.compile(
+    r"^(?P<reference>[A-Za-z0-9_.]+:)?"
+    r"(?P<kind>[mMgG])\.(?P<pos>\d+)"
+    r"(?P<ref>[ACGTacgt]+)>(?P<alt>[ACGTacgt]+)$"
+)
+
+_MITOCHONDRIAL_DATASETS = ("gnomad_r4", "gnomad_r3")
+
+_MITOCHONDRIAL_QUERY = (
+    "query($variantId: String!, $dataset: DatasetId!) { "
+    "mitochondrial_variant(variant_id: $variantId, dataset: $dataset) { "
+    "variant_id reference_genome pos ref alt rsid rsids an ac_hom ac_het "
+    "ac_hom_mnv excluded_ac max_heteroplasmy filters flags haplogroup_defining "
+    "mitotip_score mitotip_trna_prediction pon_mt_trna_prediction "
+    "pon_ml_probability_of_pathogenicity "
+    "populations { id an ac_hom ac_het } } }"
+)
+
+_MITOCHONDRIAL_NOTE = (
+    "Mitochondrial variant, answered by gnomAD's separate mtDNA callset "
+    "(`mitochondrial_variant`). mtDNA has no exome/genome split and no diploid "
+    "genotype, so there are no `genome`/`exome` blocks and no allele frequency "
+    "in the usual sense: `ac_hom` counts homoplasmic carriers and `ac_het` "
+    "heteroplasmic ones, out of `an` individuals, and `max_heteroplasmy` is the "
+    "highest heteroplasmy level observed. `excluded_ac` counts carriers dropped "
+    "by quality filters."
+)
+
+
+def mitochondrial_variant_id(variant_id: Any) -> Optional[str]:
+    """Return the gnomAD mtDNA id (``M-3243-A-G``) for an mtDNA variant id.
+
+    Accepts the spellings people really type, because gnomAD resolves only the
+    ``M-pos-REF-ALT`` form with upper-case alleles:
+
+    * the chromosome as ``M``, ``MT``, ``chrM``, ``chrMT`` (any case), with
+      either ``-`` or ``:`` between the fields;
+    * HGVS substitutions, which is how a mitochondrial variant is normally
+      written in a clinic or a paper: ``m.3243A>G``, ``chrM:m.3243A>G``,
+      ``NC_012920.1:m.3243A>G`` and ``chrM:g.3243A>G``.
+
+    Returns None for anything else, a nuclear ``g.`` id included.
+    """
+    text = str(variant_id or "").strip()
+    if not text:
+        return None
+
+    hgvs = _MITOCHONDRIAL_HGVS.match(text)
+    if hgvs:
+        reference, kind = hgvs.group("reference"), hgvs.group("kind").lower()
+        # A bare "g." names a nuclear reference sequence; only "m." stands on
+        # its own. "g." needs a mitochondrial reference in front of it.
+        if kind == "g" and not reference:
+            return None
+        if (
+            reference
+            and reference.rstrip(":").upper().replace("CHR", "")
+            not in _MITOCHONDRIAL_REFERENCES
+        ):
+            return None
+        return (
+            f"M-{int(hgvs.group('pos'))}-"
+            f"{hgvs.group('ref').upper()}-{hgvs.group('alt').upper()}"
+        )
+
+    parts = text.replace(":", "-").split("-")
+    if len(parts) == 4 and parts[0].upper() in _MITOCHONDRIAL_CHROMOSOMES:
+        position, ref, alt = parts[1], parts[2].upper(), parts[3].upper()
+        return f"M-{position}-{ref}-{alt}"
+    return None
+
+
+def _ratio(count: Any, total: Any) -> Optional[float]:
+    """count/total, or None when either is missing or total is zero."""
+    if not isinstance(count, (int, float)) or not total:
+        return None
+    return count / total
+
+
+def _mitochondrial_dataset_error(dataset: str) -> Dict[str, Any]:
+    return {
+        "status": "error",
+        "error": (
+            f"Dataset '{dataset}' has no mitochondrial callset: gnomAD serves "
+            "mtDNA variants only from "
+            f"{' and '.join(_MITOCHONDRIAL_DATASETS)}. Re-run with "
+            "dataset='gnomad_r4'."
+        ),
+        "data": None,
+    }
+
+
+def build_mitochondrial_record(variant: Dict[str, Any]) -> Dict[str, Any]:
+    """Shape one `mitochondrial_variant` payload into this family's answer."""
+    an = variant.get("an")
+    populations = [
+        {
+            "id": population.get("id"),
+            "an": population.get("an"),
+            "ac_hom": population.get("ac_hom"),
+            "ac_het": population.get("ac_het"),
+            "af_hom": _ratio(population.get("ac_hom"), population.get("an")),
+            "af_het": _ratio(population.get("ac_het"), population.get("an")),
+        }
+        for population in variant.get("populations") or []
+    ]
+    return {
+        "variant_id": variant.get("variant_id"),
+        "chrom": "M",
+        "pos": variant.get("pos"),
+        "ref": variant.get("ref"),
+        "alt": variant.get("alt"),
+        "rsid": variant.get("rsid"),
+        "rsids": variant.get("rsids"),
+        "an": an,
+        "ac_hom": variant.get("ac_hom"),
+        "ac_het": variant.get("ac_het"),
+        "af_hom": _ratio(variant.get("ac_hom"), an),
+        "af_het": _ratio(variant.get("ac_het"), an),
+        "ac_hom_mnv": variant.get("ac_hom_mnv"),
+        "excluded_ac": variant.get("excluded_ac"),
+        "max_heteroplasmy": variant.get("max_heteroplasmy"),
+        "filters": variant.get("filters"),
+        "flags": variant.get("flags"),
+        "haplogroup_defining": variant.get("haplogroup_defining"),
+        "mitotip_score": variant.get("mitotip_score"),
+        "mitotip_trna_prediction": variant.get("mitotip_trna_prediction"),
+        "pon_mt_trna_prediction": variant.get("pon_mt_trna_prediction"),
+        "pon_ml_probability_of_pathogenicity": variant.get(
+            "pon_ml_probability_of_pathogenicity"
+        ),
+        "populations": populations,
+        "genome": None,
+        "exome": None,
+        "callset": "mitochondrial",
+        "reference_genome": variant.get("reference_genome") or _DEFAULT_ASSEMBLY,
+        "dataset_note": _MITOCHONDRIAL_NOTE,
+    }
+
 
 # chr7:g.140753336A>T. Its position is in the dataset's own assembly.
 _GENOMIC_HGVS = re.compile(
@@ -236,12 +402,66 @@ class gnomADGraphQLTool(BaseTool):
         return query, variables
 
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
-        """Execute GraphQL query with given arguments."""
-        query, arguments = self._in_gnomad_terms(self.query_schema, arguments)
+        """Execute this tool's GraphQL query with the given variables."""
+        return self.execute(self.query_schema, arguments)
+
+    def mitochondrial_variant(
+        self, mito_variant_id: str, dataset: str, nest_under: Optional[str] = None
+    ) -> Dict[str, Any]:
+        """Answer an mtDNA variant from gnomAD's separate mitochondrial query."""
+        if str(dataset or "").lower() not in _MITOCHONDRIAL_DATASETS:
+            return _mitochondrial_dataset_error(dataset)
+        result = self.execute(
+            _MITOCHONDRIAL_QUERY,
+            {"variantId": mito_variant_id, "dataset": dataset},
+            null_data_is_absence=True,
+        )
+        variant = (result.get("data") or {}).get("mitochondrial_variant")
+        if result.get("status") != "success":
+            # Only gnomAD saying "Variant not found" (HTTP 200 with a GraphQL
+            # error) means the variant is absent. A 500, a timeout or an HTML
+            # body must stay the error it is, or a failed request reads as
+            # "gnomAD does not hold this variant".
+            if "variant not found" not in str(result.get("error", "")).lower():
+                return result
+            variant = None
+        if not variant:
+            return {
+                "status": "error",
+                "error": (
+                    f"No mitochondrial variant '{mito_variant_id}' in dataset "
+                    f"'{dataset}'"
+                ),
+                "url": result.get("url"),
+                "data": None,
+            }
+        record = build_mitochondrial_record(variant)
+        provenance = {
+            "dataset": dataset,
+            "reference_genome": record.pop("reference_genome"),
+            "dataset_note": record.pop("dataset_note"),
+        }
+        # `nest_under` keeps each tool's own answer shape: gnomad_get_variant
+        # returns the record under `data.variant`, the populations tool flat.
+        data = (
+            {nest_under: record, **provenance}
+            if nest_under
+            else {**record, **provenance}
+        )
+        return {"status": "success", "data": data, "url": result.get("url")}
+
+    def execute(
+        self,
+        query: str,
+        variables: Dict[str, Any],
+        null_data_is_absence: bool = False,
+    ) -> Dict[str, Any]:
+        """POST one GraphQL query and normalise gnomAD's answer."""
+        query, variables = self._in_gnomad_terms(query, variables)
         try:
             response = self.session.post(
                 self.endpoint_url,
-                json={"query": query, "variables": arguments},
+                json={"query": query, "variables": variables},
                 timeout=self.timeout,
             )
             status_code = getattr(response, "status_code", None)
@@ -256,13 +476,13 @@ class gnomADGraphQLTool(BaseTool):
                 msg = msg or "gnomAD GraphQL query returned errors"
                 if msg.startswith("Multiple variants found"):
                     msg = (
-                        f"{arguments.get('variantId')} names more than one variant in "
+                        f"{variables.get('variantId')} names more than one variant in "
                         "gnomAD, one per alternate allele. List them with "
                         "gnomad_search_variants and pass one variant_id."
                     )
                 elif msg == "Invalid variant ID":
                     msg = (
-                        f"'{arguments.get('variantId')}' is not a variant gnomAD can "
+                        f"'{variables.get('variantId')}' is not a variant gnomAD can "
                         "read. Use chromosome-position-ref-alt (7-140753336-A-T), "
                         "chr7:g.140753336A>T or an rsID."
                     )
@@ -276,6 +496,15 @@ class gnomADGraphQLTool(BaseTool):
                 }
 
             data = result.get("data")
+            # A null field is gnomAD saying "no such record". The caller decides
+            # whether that is an error ("No data returned") or an absence it will
+            # word itself.
+            if null_data_is_absence and isinstance(data, dict):
+                return {
+                    "status": "success",
+                    "data": data,
+                    "url": getattr(response, "url", self.endpoint_url),
+                }
             if not data or all(not v for v in data.values()):
                 return {
                     "status": "error",
@@ -355,9 +584,48 @@ class gnomADGraphQLQueryTool(gnomADGraphQLTool):
     def __init__(self, tool_config):
         super().__init__(tool_config)
         fields_cfg = tool_config.get("fields", {}) or {}
+        self.fields_cfg = fields_cfg
         self.variable_map = fields_cfg.get("variable_map", {}) or {}
         self.default_variables = fields_cfg.get("default_variables", {}) or {}
         self.derived_variables = fields_cfg.get("derived_variables", {}) or {}
+
+    @staticmethod
+    def _name_the_dataset_in_an_absence(
+        result: Dict[str, Any], variables: Dict[str, Any]
+    ) -> Dict[str, Any]:
+        """Say which callset a variant is missing from.
+
+        gnomAD answers a bare "Variant not found", which reads as "not in
+        gnomAD" even when only the selected callset lacks it: BRAF V600E
+        (7-140753336-A-T) is in gnomad_r4 with ac=2/an=1,460,618 in the exomes
+        and not in gnomad_r3, and a GRCh37 id is never in a GRCh38 callset.
+        For clinical interpretation that difference is the whole answer.
+        """
+        if result.get("status") == "success":
+            return result
+        if "variant not found" not in str(result.get("error", "")).lower():
+            return result
+        dataset = variables.get("dataset")
+        if not dataset:
+            return result
+        assembly = resolve_dataset_assembly(dataset)
+        other = "gnomad_r2_1 (GRCh37)" if assembly == "GRCh38" else "gnomad_r4 (GRCh38)"
+        variant_id = variables.get("variantId") or variables.get("variant_id") or ""
+        result = dict(result)
+        result["error"] = (
+            f"Variant {variant_id} is not in gnomAD dataset '{dataset}' "
+            f"({assembly}). gnomAD holds a variant only in the callsets it was "
+            f"called in, and only under coordinates of that build: if the "
+            f"identifier is on the other build, try dataset={other}."
+        )
+        if re.fullmatch(r"\s*rs\d+\s*", str(variant_id), re.IGNORECASE):
+            result["error"] += (
+                " gnomAD does not look up mitochondrial variants by rsID: pass "
+                "those by position (M-3243-A-G or m.3243A>G)."
+            )
+        result["dataset"] = dataset
+        result["reference_genome"] = assembly
+        return result
 
     @staticmethod
     def _match_patterns(patterns: Any, source_value: Any) -> Any:
@@ -392,6 +660,15 @@ class gnomADGraphQLQueryTool(gnomADGraphQLTool):
                 variables[name] = value
 
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
+        # mtDNA lives behind a different query; route before building variables.
+        if self.fields_cfg.get("mitochondrial_variants"):
+            mito_id = mitochondrial_variant_id((arguments or {}).get("variant_id"))
+            if mito_id:
+                dataset = (arguments or {}).get(
+                    "dataset"
+                ) or self.default_variables.get("dataset")
+                return self.mitochondrial_variant(mito_id, dataset, "variant")
+
         # Merge defaults + map argument names to GraphQL variables
         variables: Dict[str, Any] = dict(self.default_variables)
         for k, v in (arguments or {}).items():
@@ -400,6 +677,7 @@ class gnomADGraphQLQueryTool(gnomADGraphQLTool):
             variables[self.variable_map.get(k, k)] = v
         self._apply_derived_variables(variables)
         result = super().run(variables)
+        result = self._name_the_dataset_in_an_absence(result, variables)
         # Disclose the callset that answered. `svDataset` is covered too because
         # the SV tools derive it rather than taking it from the caller, so it is
         # the least visible dataset choice in the family.
@@ -448,6 +726,8 @@ class gnomADGetVariantPopulations(gnomADGraphQLTool):
                 "genome { ac an homozygote_count hemizygote_count filters flags "
                 "populations { id ac an homozygote_count hemizygote_count } } "
                 "exome { ac an homozygote_count hemizygote_count filters flags "
+                "populations { id ac an homozygote_count hemizygote_count } } "
+                "joint { ac an homozygote_count hemizygote_count filters "
                 "populations { id ac an homozygote_count hemizygote_count } } } }"
             )
 
@@ -505,6 +785,9 @@ class gnomADGetVariantPopulations(gnomADGraphQLTool):
             return {"status": "error", "error": "variant_id is required", "data": None}
 
         dataset = arguments.get("dataset") or "gnomad_r4"
+        mito_id = mitochondrial_variant_id(variant_id)
+        if mito_id:
+            return self.mitochondrial_variant(mito_id, dataset)
         graphql_args = {"variantId": variant_id, "dataset": dataset}
 
         result = super().run(graphql_args)
@@ -530,6 +813,16 @@ class gnomADGetVariantPopulations(gnomADGraphQLTool):
             "flags": variant.get("flags"),
             "genome": self._build_callset(variant.get("genome")),
             "exome": self._build_callset(variant.get("exome")),
+            # gnomAD v4's joint callset: the exomes and genomes called
+            # together, the frequency gnomAD's own v4 variant page reports. It
+            # carries two things neither block has: a jointly computed faf95
+            # (the ACMG BA1/BS1 filtering allele frequency gnomAD's v4 page
+            # quotes) and its own `filters`. On GJB2 c.35delG (13-20189546-AC-A)
+            # and APOE rs7412 both callsets pass QC while joint is flagged
+            # `discrepant_frequencies` -- gnomAD saying the exome and genome
+            # frequencies disagree, which was invisible from the two blocks.
+            # Null for every dataset before v4, which had no joint call.
+            "joint": self._build_callset(variant.get("joint")),
         }
         # This tool defaults to gnomad_r4 while gnomad_get_variant defaults to
         # gnomad_r3, so the two disagree on the same variant by design. The

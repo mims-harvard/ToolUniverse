@@ -19,8 +19,13 @@ from .extras import install_hint
 from .tool_registry import register_tool
 
 
-def BaseMCPClient(*args, **kwargs):
-    """The MCP client, imported when used: only the Parallel backend needs the SDK."""
+def BaseMCPClient(*args: Any, **kwargs: Any) -> Any:
+    """Create the MCP client, importing the MCP library only at that moment.
+
+    Only the optional Parallel service speaks MCP; importing the client at the
+    top of this file made every web search load the whole library. The name is
+    that of the class because tests replace ``web_search_tool.BaseMCPClient``.
+    """
     from .mcp_client_tool import BaseMCPClient as client_class
 
     return client_class(*args, **kwargs)

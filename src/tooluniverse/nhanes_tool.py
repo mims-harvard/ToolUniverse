@@ -386,6 +386,9 @@ class NHANESTool(BaseTool):
 
     def _download_xpt(self, url: str) -> pd.DataFrame:
         """Download and parse an XPT file from CDC. Returns a DataFrame."""
+        # Imported here: only the download-and-parse tool needs pandas.
+        import pandas as pd
+
         resp = requests.get(url, timeout=120)
         if resp.status_code != 200:
             raise ValueError(f"HTTP {resp.status_code} downloading {url}")

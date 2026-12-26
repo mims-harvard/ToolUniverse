@@ -307,6 +307,11 @@ def _readable_tool_title(name: str) -> str:
     return name.replace("_", " ").strip() or name
 
 
+# Tool calls mostly wait for web services, so a thread is cheap and too few of them make an instant
+# lookup wait behind slow calls. The HTTP API (http_api_server.py) uses the same number.
+DEFAULT_MAX_WORKERS = 20
+
+
 class SMCP(FastMCP):
     """
     Scientific Model Context Protocol (SMCP) Server
@@ -450,10 +455,10 @@ class SMCP(FastMCP):
         Includes ToolFinderLLM (cost-optimized LLM-based), Tool_RAG (embedding-based),
         and simple keyword search capabilities with intelligent fallback.
 
-    max_workers : int, default 5
+    max_workers : int, default 20
         Maximum number of concurrent worker threads for tool execution.
         Higher values allow more parallel tool calls but use more resources.
-        Recommended: 5-20 depending on server capacity and expected load.
+        Set a lower number for tools that compute on this machine.
 
     hooks_enabled : bool, default False
         Whether to enable output processing hooks for intelligent post-processing
@@ -521,7 +526,7 @@ class SMCP(FastMCP):
         auto_expose_tools: bool = True,
         expose_agentic_prompts: bool = False,
         search_enabled: bool = True,
-        max_workers: int = 5,
+        max_workers: int = DEFAULT_MAX_WORKERS,
         hooks_enabled: bool = False,
         hook_config: Optional[Dict[str, Any]] = None,
         hook_type: Optional[str] = None,
@@ -699,7 +704,30 @@ class SMCP(FastMCP):
                 "ToolUniverse exposes scientific and biomedical tools through "
                 "this server."
             )
-        if entry_points:
+        if {"find_tools", "execute_tool"} <= registered:
+            # Codex shows only about the first 250 characters of this text, so
+            # when to call and what to do next come before everything else.
+            lines.append(
+                "For any factual question whose answer lives in a scientific or "
+                "biomedical resource, not in your own knowledge, call find_tools "
+                "FIRST, then execute_tool directly."
+            )
+            text = "The find_tools reply already holds each tool's inputs."
+            listers = [n for n in ("list_tools", "grep_tools") if n in registered]
+            if "get_tool_info" in registered:
+                source = (
+                    f"for a name from {' or '.join(listers)}, or " if listers else ""
+                )
+                text += (
+                    f" Use get_tool_info only {source}to see the shape of the answer."
+                )
+            lines.append(text)
+            lines.append(
+                "Such questions: identifiers, nomenclature, reference sequences, "
+                "catalogue codes, measured values, annotations, approvals, trials "
+                "and literature."
+            )
+        elif entry_points:
             lines.append("Entry points: " + ", ".join(entry_points) + ".")
             first = "find_tools" if "find_tools" in entry_points else entry_points[0]
             lines.append(
@@ -1567,9 +1595,8 @@ class SMCP(FastMCP):
             search_method: str = "auto",
         ) -> str:
             """
-            Find and search available ToolUniverse tools using AI-powered search.
-
-            This tool provides the same functionality as the tools/find MCP method.
+            Find ToolUniverse tools for a task. Returns each tool's name, description and
+            full inputs: enough to run it without get_tool_info.
 
             Args:
                 query: Search query describing the desired functionality
@@ -2267,6 +2294,12 @@ class SMCP(FastMCP):
             from typing import Annotated
             from pydantic import Field
 
+            from .mcp_schema_adapter import (
+                SignatureParameter,
+                register_schema_passthrough_tool,
+                register_signature_tool,
+            )
+
             def _sanitize_param_name(name: str) -> str:
                 """Convert an API param name to a valid Python identifier."""
                 safe = name.replace("-", "_")
@@ -2277,6 +2310,7 @@ class SMCP(FastMCP):
             # Create parameter signature for the function
             func_params = []
             param_annotations = {}
+            schema_parameters = {}
             # Maps safe Python name → original API param name (only populated when different)
             _param_name_map: dict[str, str] = {}
             preserve_none = set(required_params)
@@ -2306,7 +2340,8 @@ class SMCP(FastMCP):
 
                     if is_required:
                         # Required parameter with description and schema info
-                        annotated_type = Annotated[python_type, pydantic_field]
+                        schema_type = python_type
+                        annotated_type = Annotated[schema_type, pydantic_field]
                         param_annotations[safe_name] = annotated_type
                         func_params.append(
                             inspect.Parameter(
@@ -2317,12 +2352,12 @@ class SMCP(FastMCP):
                         )
                     else:
                         # Optional parameter with description, schema info and default value
-                        optional_type = (
+                        schema_type = (
                             python_type
                             if self.strict_input_schemas
                             else Union[python_type, type(None)]
                         )
-                        annotated_type = Annotated[optional_type, pydantic_field]
+                        annotated_type = Annotated[schema_type, pydantic_field]
                         param_annotations[safe_name] = annotated_type
                         default = (
                             param_info.get("default")
@@ -2340,6 +2375,12 @@ class SMCP(FastMCP):
                                 annotation=annotated_type,
                             )
                         )
+                    schema_parameters[safe_name] = SignatureParameter(
+                        schema_type,
+                        is_required,
+                        param_description,
+                        extra_kwargs.get("json_schema_extra"),
+                    )
 
             # Add _tooluniverse_stream as an optional parameter for streaming support
             # This parameter is NOT exposed in the MCP schema (it's in kwargs but not in param_annotations)
@@ -2603,13 +2644,20 @@ Returns:
             )
 
             if tool_config.get("mcp_schema_mode") == "passthrough":
-                from .mcp_schema_adapter import register_schema_passthrough_tool
-
                 register_schema_passthrough_tool(
                     self,
                     name=exposed_name,
                     description=description,
                     parameters=parameters,
+                    annotations=tool_annotations,
+                    fn=dynamic_tool_function,
+                )
+            elif not self.strict_input_schemas:
+                register_signature_tool(
+                    self,
+                    name=exposed_name,
+                    description=description,
+                    parameters=schema_parameters,
                     annotations=tool_annotations,
                     fn=dynamic_tool_function,
                 )
@@ -2619,33 +2667,32 @@ Returns:
                 registered_tool = self.tool(
                     description=description, annotations=tool_annotations
                 )(dynamic_tool_function)
-                if self.strict_input_schemas:
-                    # FastMCP derives discovery metadata from the Python signature.
-                    # Preserve the reviewed provider contract verbatim so omitted
-                    # optional fields are not incorrectly advertised as nullable
-                    # and bounds/enums remain visible to TOU clients.
-                    # FunctionTool is a Pydantic model whose normal assignment path
-                    # re-normalizes the schema and reintroduces nullable/default
-                    # metadata. Bypass that normalization after construction; the
-                    # callable's strict signature remains the runtime validator.
-                    strict_parameters = copy.deepcopy(parameters)
-                    object.__setattr__(registered_tool, "parameters", strict_parameters)
-                    # FastMCP 3 stores a validated copy in its local provider.
-                    # Update that copy as well; get_tool()/tools/list read it.
-                    local_provider = getattr(self, "_local_provider", None)
-                    components = getattr(local_provider, "_components", {})
-                    stored_tools = [
-                        component
-                        for component in components.values()
-                        if getattr(component, "name", None) == exposed_name
-                        and hasattr(component, "parameters")
-                    ]
-                    for stored_tool in stored_tools:
-                        object.__setattr__(
-                            stored_tool,
-                            "parameters",
-                            copy.deepcopy(strict_parameters),
-                        )
+                # FastMCP derives discovery metadata from the Python signature.
+                # Preserve the reviewed provider contract verbatim so omitted
+                # optional fields are not incorrectly advertised as nullable
+                # and bounds/enums remain visible to TOU clients.
+                # FunctionTool is a Pydantic model whose normal assignment path
+                # re-normalizes the schema and reintroduces nullable/default
+                # metadata. Bypass that normalization after construction; the
+                # callable's strict signature remains the runtime validator.
+                strict_parameters = copy.deepcopy(parameters)
+                object.__setattr__(registered_tool, "parameters", strict_parameters)
+                # FastMCP 3 stores a validated copy in its local provider.
+                # Update that copy as well; get_tool()/tools/list read it.
+                local_provider = getattr(self, "_local_provider", None)
+                components = getattr(local_provider, "_components", {})
+                stored_tools = [
+                    component
+                    for component in components.values()
+                    if getattr(component, "name", None) == exposed_name
+                    and hasattr(component, "parameters")
+                ]
+                for stored_tool in stored_tools:
+                    object.__setattr__(
+                        stored_tool,
+                        "parameters",
+                        copy.deepcopy(strict_parameters),
+                    )
 
         except Exception as e:
             self.logger.error(f"Error creating MCP tool from config: {e}")

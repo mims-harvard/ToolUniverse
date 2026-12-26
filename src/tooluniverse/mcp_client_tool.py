@@ -146,6 +146,47 @@ async def _open_streamable_http(
             yield streams[0], streams[1]
 
 
+def _use_known_output_schema(session: Any, tool_name: str, known: Optional[str]):
+    """Let ``session`` check one tool's answer without listing the server's tools.
+
+    The library checks each answer against the tool's output schema and lists every
+    tool of the server when its per-session record lacks it. Sessions here live for
+    one call, so that was a full listing per call. ``known`` is the server's own
+    schema from an earlier listing, as JSON ("null": it declares none), or None when
+    it is not known.
+
+    The record and the check are not the same in every library version. Where either
+    is missing, nothing is changed and the library lists as it always did.
+
+    An answer that fails the known schema is checked again against a fresh listing,
+    so a server that changed its schema since then is not reported as wrong, and the
+    error for a wrong answer is the one the library gives on its own.
+    """
+    if known is None:
+        return
+    schemas = getattr(session, "_tool_output_schemas", None)
+    if not isinstance(schemas, dict):
+        return
+    # Public in 2.x, private in 1.x.
+    for hook in ("validate_tool_result", "_validate_tool_result"):
+        check = getattr(session, hook, None)
+        if inspect.iscoroutinefunction(check):
+            break
+    else:
+        return
+
+    async def check_known_then_listed(name, result):
+        if name == tool_name and name in schemas:
+            try:
+                return await check(name, result)
+            except RuntimeError:
+                schemas.pop(name, None)
+        return await check(name, result)
+
+    schemas[tool_name] = json.loads(known)
+    setattr(session, hook, check_known_then_listed)
+
+
 def _unwrap_mcp_tool_result(result: Any) -> Any:
     """Return the value of a standard MCP tools/call response when unambiguous."""
     if not isinstance(result, dict):
@@ -287,6 +328,11 @@ class BaseMCPClient:
                 headers[header_name] = f"{prefix}{value}"
         return headers
 
+    # Tool name -> the output schema the server itself declared, as JSON text: small,
+    # and out of reach of anyone who edits a tool config in place. Never filled from
+    # a config, whose return_schema may be reviewed or written by hand.
+    _server_output_schemas: Dict[str, str] = {}
+
     async def _close_session(self):
         """Placeholder for compatibility; HTTP client calls are scoped per request."""
         return
@@ -378,6 +424,15 @@ class BaseMCPClient:
                         result = (await list_page()).model_dump(
                             mode="json", by_alias=True
                         )
+                        if method == "tools/list":
+                            # First page only: it is all the library reads when it
+                            # looks a schema up, so tools on later pages are never
+                            # checked, and should not start to be.
+                            self._server_output_schemas = {
+                                tool["name"]: json.dumps(tool.get("outputSchema"))
+                                for tool in result.get("tools", [])
+                                if tool.get("name")
+                            }
                         # Finish pagination before callers cache the catalog or
                         # select tools to register.
                         while result.get("nextCursor") is not None:
@@ -392,6 +447,11 @@ class BaseMCPClient:
                     elif method == "tools/call":
                         if not params or "name" not in params:
                             raise ValueError("Missing tool name for tools/call")
+                        _use_known_output_schema(
+                            session,
+                            params["name"],
+                            self._server_output_schemas.get(params["name"]),
+                        )
                         result = await session.call_tool(
                             params["name"], params.get("arguments") or {}
                         )
@@ -1274,9 +1334,14 @@ class MCPAutoLoaderTool(BaseTool, BaseMCPClient):
                 # Keep reference for tracking
                 # Use the actual key that register_custom_tool uses
                 actual_key = config.get("name", tool_name)
-                self._registered_tools[tool_name] = engine.callable_functions[
-                    actual_key
-                ]
+                proxy = engine.callable_functions[actual_key]
+                self._registered_tools[tool_name] = proxy
+                # Not in the config: that is shown to users and may be saved.
+                target = config["target_tool_name"]
+                if target in self._server_output_schemas:
+                    proxy._server_output_schemas = {
+                        target: self._server_output_schemas[target]
+                    }
 
             return len(configs)
         except Exception as e:

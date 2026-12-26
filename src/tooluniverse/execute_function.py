@@ -261,20 +261,16 @@ class ToolNamespace:
         if name in self.engine.all_tool_dict:
             return ToolCallable(self.engine, name)
 
+        # Notebooks, inspect and others probe any object for optional attributes
+        # such as ``_ipython_display_``. No tool name starts with an underscore.
+        if name.startswith("_"):
+            raise AttributeError(f"Tool '{name}' not found")
+
         # Attempt a targeted on-demand load for this tool name
         try:
             self.engine.load_tools(include_tools=[name])
         except Exception:
             # Ignore load errors here; we'll surface a clearer error below if still missing
-            pass
-        if name in self.engine.all_tool_dict:
-            return ToolCallable(self.engine, name)
-
-        # As a fallback, force full discovery once
-        try:
-            self.engine.force_full_discovery()
-        except Exception:
-            # Ignore discovery errors; report consolidated reason below
             pass
         if name in self.engine.all_tool_dict:
             return ToolCallable(self.engine, name)
@@ -293,13 +289,13 @@ class ToolNamespace:
         try:
             status = self.engine.get_lazy_loading_status()
             reason = (
-                f"after targeted load and full discovery; "
+                f"after targeted load; "
                 f"lazy_loading_enabled={status.get('lazy_loading_enabled')}, "
                 f"loaded_tools_count={status.get('loaded_tools_count')}, "
                 f"immediately_available_tools={status.get('immediately_available_tools')}"
             )
         except Exception:
-            reason = "after targeted load and full discovery"
+            reason = "after targeted load"
 
         raise AttributeError(f"Tool '{name}' not found ({reason})")
 
@@ -1910,8 +1906,6 @@ class ToolUniverse:
         - Flat: ``*.py`` / ``*.json`` directly in the workspace root
         - Organised: ``tools/*.py`` and ``data/`` or ``configs/*.json``
         """
-        from .profile.loader import ProfileLoader
-
         python_files = []
         json_files = []
 
@@ -1932,6 +1926,9 @@ class ToolUniverse:
         for base in search_roots:
             if not base.exists():
                 continue
+            # Imported here: most processes have no workspace folder.
+            from .profile.loader import ProfileLoader
+
             # Read profile.yaml if present — log pack name, warn on missing env vars
             from .tool_registry import _read_profile_yaml
 

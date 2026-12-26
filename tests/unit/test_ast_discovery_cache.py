@@ -7,6 +7,9 @@ any cache problem, falls back to a fresh scan.
 """
 
 import json
+import time
+
+import pytest
 
 import tooluniverse
 import tooluniverse.tool_registry as tr
@@ -124,3 +127,81 @@ def test_disabled_env_still_returns_correct_mapping(monkeypatch):
     """With the cache disabled, discovery still returns the scan result."""
     monkeypatch.setattr(tr, "_AST_CACHE_DISABLED", True)
     assert tr._discover_from_ast_cached() == tr._discover_from_ast()
+
+
+@pytest.fixture
+def small_package(tmp_path, monkeypatch):
+    """A package of one tool file, last changed an hour ago, with its own cache."""
+    monkeypatch.setenv("TOOLUNIVERSE_TMPDIR", str(tmp_path / "cache"))
+    monkeypatch.setattr(tr, "_AST_CACHE_DISABLED", False)
+    package = tmp_path / "pkg"
+    package.mkdir()
+    (package / "alpha_tool.py").write_text("class AlphaTool: pass\n", encoding="utf-8")
+    monkeypatch.setattr(tooluniverse, "__path__", [str(package)])
+    # The files were made just now; look at them from ten seconds ahead.
+    ahead = time.time_ns() + 10_000_000_000
+    monkeypatch.setattr(time, "time_ns", lambda: ahead)
+
+    hashed = []
+    content_hash = tr._ast_cache_fingerprint
+    monkeypatch.setattr(
+        tr, "_ast_cache_fingerprint", lambda p: hashed.append(p) or content_hash(p)
+    )
+    return package, hashed
+
+
+def test_an_untouched_install_is_not_read_again(small_package, monkeypatch):
+    package, hashed = small_package
+    first = tr._discover_from_ast_cached()
+    assert first == {"AlphaTool": "alpha_tool"}
+    assert len(hashed) == 1
+
+    monkeypatch.setattr(tr, "_discover_from_ast", lambda: pytest.fail("scanned"))
+    assert tr._discover_from_ast_cached() == first
+    assert len(hashed) == 1
+
+
+def test_touched_but_equal_files_are_compared_by_content_once(
+    small_package, monkeypatch
+):
+    package, hashed = small_package
+    first = tr._discover_from_ast_cached()
+    monkeypatch.setattr(tr, "_discover_from_ast", lambda: pytest.fail("scanned"))
+    tr.os.utime(package / "alpha_tool.py", (1, 1))
+
+    assert tr._discover_from_ast_cached() == first
+    assert len(hashed) == 2
+    assert tr._discover_from_ast_cached() == first
+    assert len(hashed) == 2
+
+
+def test_an_edit_of_the_same_size_and_time_is_noticed(small_package):
+    package, _ = small_package
+    file = package / "alpha_tool.py"
+    tr._discover_from_ast_cached()
+    before = file.stat()
+    time.sleep(0.05)
+    file.write_text("class OmegaTool: pass\n", encoding="utf-8")
+    tr.os.utime(file, ns=(before.st_atime_ns, before.st_mtime_ns))
+    assert file.stat().st_size == before.st_size
+    if file.stat().st_ctime_ns == before.st_ctime_ns:
+        pytest.skip("this file system keeps no change time")
+    assert tr._discover_from_ast_cached() == {"OmegaTool": "alpha_tool"}
+
+
+def test_added_and_removed_files_are_noticed(small_package):
+    package, _ = small_package
+    tr._discover_from_ast_cached()
+    (package / "beta_tool.py").write_text("class BetaTool: pass\n", encoding="utf-8")
+    assert "BetaTool" in tr._discover_from_ast_cached()
+    (package / "beta_tool.py").unlink()
+    assert tr._discover_from_ast_cached() == {"AlphaTool": "alpha_tool"}
+
+
+def test_files_changed_a_moment_ago_have_no_signature(small_package, monkeypatch):
+    """A second change within one tick of the clock would leave the same times."""
+    package, _ = small_package
+    assert tr._ast_stat_signature(str(package)) is not None
+    changed = (package / "alpha_tool.py").stat().st_mtime_ns
+    monkeypatch.setattr(time, "time_ns", lambda: changed + 1_000_000)
+    assert tr._ast_stat_signature(str(package)) is None
