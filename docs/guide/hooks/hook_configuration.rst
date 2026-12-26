@@ -155,7 +155,7 @@ Configuration Structure
          "default_temp_dir": null,
          "default_file_prefix": "tool_output",
          "default_include_metadata": true,
-         "default_auto_cleanup": false,
+         "default_auto_cleanup": null,
          "default_cleanup_age_hours": 24
        }
      }

@@ -17,6 +17,9 @@ leveraging AgenticTool and ComposeTool for intelligent output processing.
 
 import copy
 import json
+import re
+import stat
+import time
 from dataclasses import dataclass
 from typing import Dict, Any, List, Optional
 from pathlib import Path
@@ -1200,7 +1203,7 @@ class HookManager:
                 "include_metadata": hook_type_defaults.get(
                     "default_include_metadata", True
                 ),
-                "auto_cleanup": hook_type_defaults.get("default_auto_cleanup", False),
+                "auto_cleanup": hook_type_defaults.get("default_auto_cleanup"),
                 "cleanup_age_hours": hook_type_defaults.get(
                     "default_cleanup_age_hours", 24
                 ),
@@ -1254,7 +1257,8 @@ class FileSaveHook(OutputHook):
     - temp_dir: Directory to save temporary files (default: system temp)
     - file_prefix: Prefix for generated filenames (default: 'tool_output')
     - include_metadata: Whether to include metadata in the response (default: True)
-    - auto_cleanup: Whether to automatically clean up old files (default: False)
+    - auto_cleanup: Whether to remove this hook's old files. Default (None): yes in
+      the system temp directory, no in a temp_dir of your own. False: never.
     - cleanup_age_hours: Age in hours for auto cleanup (default: 24)
     """
 
@@ -1277,18 +1281,22 @@ class FileSaveHook(OutputHook):
         self.temp_dir = config.get("temp_dir", None)
         self.file_prefix = config.get("file_prefix", "tool_output")
         self.include_metadata = config.get("include_metadata", True)
-        self.auto_cleanup = config.get("auto_cleanup", False)
+        self.auto_cleanup = config.get("auto_cleanup")
+        if self.auto_cleanup is None:
+            # Nobody else tidies up the system temp directory of a running
+            # server; a directory the user chose is theirs to manage.
+            self.auto_cleanup = not self.temp_dir
         self.cleanup_age_hours = config.get("cleanup_age_hours", 24)
+        self._next_cleanup = 0.0  # time.monotonic() of the next look at old files
 
         # Import required modules
         import tempfile
         import os
-        from datetime import datetime, timedelta
+        from datetime import datetime
 
         self.tempfile = tempfile
         self.os = os
         self.datetime = datetime
-        self.timedelta = timedelta
 
         # Create temp directory if specified
         if self.temp_dir:
@@ -1365,7 +1373,7 @@ class FileSaveHook(OutputHook):
 
             # Perform auto cleanup if enabled
             if self.auto_cleanup:
-                self._cleanup_old_files()
+                self._cleanup_old_files(keep=file_path)
 
             return response
 
@@ -1425,27 +1433,55 @@ class FileSaveHook(OutputHook):
             with open(file_path, "w", encoding="utf-8") as f:
                 f.write(str(data))
 
-    def _cleanup_old_files(self) -> None:
+    def _cleanup_old_files(self, keep: Optional[str] = None) -> None:
         """
-        Clean up old files based on the cleanup_age_hours setting.
+        Remove files this hook made more than cleanup_age_hours ago.
+
+        Only regular files whose whole name has the form process() gives them are
+        removed; links are neither removed nor followed. The directory is listed
+        at most once an hour (more often when cleanup_age_hours is short), so
+        nearly every call returns at once.
+
+        Args:
+            keep (Optional[str]): Path of the file just written, never removed
         """
-        if not self.temp_dir:
+        now = time.monotonic()
+        if now < self._next_cleanup:
             return
 
         try:
-            current_time = self.datetime.now()
-            cutoff_time = current_time - self.timedelta(hours=self.cleanup_age_hours)
+            max_age = float(self.cleanup_age_hours) * 3600
+            self._next_cleanup = now + min(3600.0, max(0.0, max_age / 10))
+            cutoff = time.time() - max_age
 
-            for filename in self.os.listdir(self.temp_dir):
-                if filename.startswith(self.file_prefix):
-                    file_path = self.os.path.join(self.temp_dir, filename)
-                    file_time = self.datetime.fromtimestamp(
-                        self.os.path.getmtime(file_path)
-                    )
+            prefix = re.escape(self.file_prefix)
+            # mkstemp puts the prefix and 8 random characters in front
+            made_by_mkstemp = "" if self.temp_dir else f"{prefix}[a-z0-9_]{{8}}_"
+            own_name = re.compile(
+                rf"{made_by_mkstemp}{prefix}_.+_[0-9]{{8}}_[0-9]{{6}}\.(?:json|txt|bin)"
+            )
+            folder = self.temp_dir or self.tempfile.gettempdir()
+            keep_name = self.os.path.basename(keep) if keep else None
+            # The system temp directory may hold files of other users' servers,
+            # which root would be able to remove
+            only_uid = (
+                None if self.temp_dir else getattr(self.os, "geteuid", lambda: None)()
+            )
 
-                    if file_time < cutoff_time:
-                        self.os.remove(file_path)
+            with self.os.scandir(folder) as entries:
+                for entry in entries:
+                    if entry.name == keep_name or not own_name.fullmatch(entry.name):
+                        continue
+                    try:
+                        info = entry.stat(follow_symlinks=False)
+                        if only_uid is not None and info.st_uid != only_uid:
+                            continue
+                        if stat.S_ISREG(info.st_mode) and info.st_mtime < cutoff:
+                            self.os.remove(entry.path)
+                    except OSError as e:
+                        # Already gone, or another user's file in a shared directory
+                        _logger.debug("Could not remove %s: %s", entry.path, e)
 
         except Exception as e:
             # Log error but don't fail the hook
-            print(f"Warning: Failed to cleanup old files: {e}")
+            _logger.warning("Failed to clean up old output files: %s", e)

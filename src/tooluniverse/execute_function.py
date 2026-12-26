@@ -1313,7 +1313,7 @@ class ToolUniverse:
                             "temp_dir": None,
                             "file_prefix": "tool_output",
                             "include_metadata": True,
-                            "auto_cleanup": False,
+                            "auto_cleanup": None,  # on, as temp_dir is not set
                             "cleanup_age_hours": 24,
                         },
                     }
