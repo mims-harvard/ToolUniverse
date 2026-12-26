@@ -1355,8 +1355,10 @@ class FileSaveHook(OutputHook):
             # Generate filename
             timestamp = self.datetime.now().strftime("%Y%m%d_%H%M%S")
             # The name tells every process that cleans up how long to keep the file
-            hours = f"{self.cleanup_age_hours:.3f}".rstrip("0").rstrip(".")
-            kept = f"_kept_{hours}h" if self.auto_cleanup else ""
+            kept = ""
+            if self.auto_cleanup:
+                hours = f"{self.cleanup_age_hours:.3f}".rstrip("0").rstrip(".")
+                kept = f"_kept_{hours}h"
             filename = f"{self.file_prefix}_{tool_name}_{timestamp}{kept}.{data_format}"
 
             # Save to temporary file
