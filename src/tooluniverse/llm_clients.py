@@ -67,6 +67,43 @@ class BaseLLMClient:
         if result is not None:
             yield result
 
+    @staticmethod
+    def _extract_text_from_chunk(chunk: Any) -> Optional[str]:
+        if isinstance(chunk, dict):
+            choices = chunk.get("choices", [])
+        else:
+            choices = getattr(chunk, "choices", [])
+        if not choices:
+            return None
+
+        first = choices[0]
+        delta = (
+            first.get("delta")
+            if isinstance(first, dict)
+            else getattr(first, "delta", None)
+        )
+        if delta is None:
+            return None
+        content = (
+            delta.get("content")
+            if isinstance(delta, dict)
+            else getattr(delta, "content", None)
+        )
+        if isinstance(content, str):
+            return content
+        if isinstance(content, list):
+            fragments = []
+            for part in content:
+                text = (
+                    part.get("text")
+                    if isinstance(part, dict)
+                    else getattr(part, "text", None)
+                )
+                if text:
+                    fragments.append(text)
+            return "".join(fragments) or None
+        return None
+
 
 class AzureOpenAIClient(BaseLLMClient):
     # Built-in defaults for model families (can be overridden by env)
@@ -772,43 +809,6 @@ class OpenAICompatibleClient(BaseLLMClient):
             else "max_tokens"
         )
         kwargs[key] = token_limit
-
-    @staticmethod
-    def _extract_text_from_chunk(chunk: Any) -> Optional[str]:
-        if isinstance(chunk, dict):
-            choices = chunk.get("choices", [])
-        else:
-            choices = getattr(chunk, "choices", [])
-        if not choices:
-            return None
-
-        first = choices[0]
-        delta = (
-            first.get("delta")
-            if isinstance(first, dict)
-            else getattr(first, "delta", None)
-        )
-        if delta is None:
-            return None
-        content = (
-            delta.get("content")
-            if isinstance(delta, dict)
-            else getattr(delta, "content", None)
-        )
-        if isinstance(content, str):
-            return content
-        if isinstance(content, list):
-            fragments = []
-            for part in content:
-                text = (
-                    part.get("text")
-                    if isinstance(part, dict)
-                    else getattr(part, "text", None)
-                )
-                if text:
-                    fragments.append(text)
-            return "".join(fragments) or None
-        return None
 
     def _is_retryable_error(self, error: Exception) -> bool:
         retryable_types = tuple(
