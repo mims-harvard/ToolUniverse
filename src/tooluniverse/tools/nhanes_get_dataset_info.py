@@ -22,7 +22,7 @@ def nhanes_get_dataset_info(
     Parameters
     ----------
     year : str
-        NHANES cycle. Omit for the two most recent. There is no standalone 2019-2020 ...
+        NHANES cycle. Omit for 2021-2023 and 2017-2018. There is no standalone 2019-2...
     component : str
         Optional component type to filter datasets
     stream_callback : Callable, optional
