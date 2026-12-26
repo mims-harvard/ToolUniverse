@@ -270,6 +270,54 @@ def test_nobody_waits_while_the_file_is_rewritten(path, monkeypatch, end):
     ) <= _keys(path)
 
 
+@pytest.mark.parametrize("end", ["close", "before_fork"])
+def test_an_interrupt_that_comes_too_early_is_repeated(path, monkeypatch, end):
+    """sqlite ignores one that arrives just before the statement starts to run."""
+
+    class StartsLate:
+        def __init__(self, connection):
+            self._connection = connection
+
+        def __getattr__(self, name):
+            return getattr(self._connection, name)
+
+        def execute(self, statement, *args):
+            if statement.startswith("WITH RECURSIVE"):
+                about_to_start.set()
+                time.sleep(0.5)
+            return self._connection.execute(statement, *args)
+
+    about_to_start = threading.Event()
+    _fill(path, 500)
+    manager = ResultCacheManager(persistent_path=path, persistent_bytes=MB)
+    cache = manager.persistent
+    _hold_vacuum(cache, monkeypatch)
+    cache._open_conn = StartsLate(cache._open_conn)
+    _store(manager, "new")
+    assert about_to_start.wait(30)
+    start = time.monotonic()
+    getattr(cache, end)()
+    assert time.monotonic() - start < 10
+    if end == "before_fork":
+        cache.after_fork()
+    manager.close()
+
+
+def test_a_destructor_in_the_forking_thread_does_not_wait_for_itself(path):
+    """The collector can close a cache between the two fork hooks."""
+    cache = ResultCacheManager(persistent_path=path).persistent
+
+    def fork_and_collect():
+        cache.before_fork()
+        cache.close()
+        cache.after_fork()
+
+    thread = threading.Thread(target=fork_and_collect, daemon=True)
+    thread.start()
+    thread.join(10)
+    assert not thread.is_alive()
+
+
 def test_the_file_is_not_rewritten_without_room(path, monkeypatch):
     """Neither beside the file nor in the folder for temporary files."""
     _fill(path, 200)

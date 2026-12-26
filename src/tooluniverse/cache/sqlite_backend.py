@@ -85,7 +85,8 @@ class PersistentCache:
         self._in_maintenance = False
         self._lock = threading.RLock()
         self._read_lock = threading.RLock()
-        self._state_lock = threading.Lock()
+        # Reentrant like the others: a destructor may run in the thread that forks
+        self._state_lock = threading.RLock()
         self._open_conn: Optional[sqlite3.Connection] = None
         self._open_read_conn: Optional[sqlite3.Connection] = None
 
@@ -164,13 +165,26 @@ class PersistentCache:
             if self._in_maintenance:
                 self._open_conn.interrupt()
 
-    def close(self):
+    def _acquire_from_maintenance(self):
+        """Take _lock, giving up a long step that holds it.
+
+        sqlite ignores an interrupt that comes just before the statement starts to
+        run, so one call is not enough.
+        """
         self.stop_maintenance()
-        with self._lock, self._read_lock:
-            if self.enabled and self._open_conn is not None:
-                self._save_uses()
-            self.enabled = False
-            self._disconnect()
+        while not self._lock.acquire(timeout=0.05):
+            self.stop_maintenance()
+
+    def close(self):
+        self._acquire_from_maintenance()
+        try:
+            with self._read_lock:
+                if self.enabled and self._open_conn is not None:
+                    self._save_uses()
+                self.enabled = False
+                self._disconnect()
+        finally:
+            self._lock.release()
 
     def _disconnect(self):
         conn, self._open_conn = self._open_conn, None
@@ -182,8 +196,7 @@ class PersistentCache:
     def before_fork(self):
         """No connection may cross a fork, so each side opens its own afterwards."""
         stopping = self._stopping
-        self.stop_maintenance()
-        self._lock.acquire()
+        self._acquire_from_maintenance()
         self._read_lock.acquire()
         self._stopping = stopping
         try:
