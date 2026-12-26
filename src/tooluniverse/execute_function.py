@@ -5209,7 +5209,8 @@ class ToolUniverse:
         Validate a function call against tool configuration.
 
         This method checks if a function call is valid by verifying the function name
-        exists and the arguments match the expected parameters.
+        exists and the arguments match the expected parameters. A call without
+        a function name is invalid.
 
         Args:
             fcall_str: Function call string or data to validate.
@@ -5227,7 +5228,9 @@ class ToolUniverse:
         if function_call_json is not None:
             if function_config is not None:
                 return evaluate_function_call(function_config, function_call_json)
-            function_name = function_call_json["name"]
+            function_name = function_call_json.get("name")
+            if not isinstance(function_name, str):
+                return False, "Missing or invalid function name."
             if function_name not in self.all_tool_dict:
                 return (
                     False,

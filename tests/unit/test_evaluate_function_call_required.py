@@ -1,7 +1,10 @@
 import pytest
 
 from tooluniverse import ToolUniverse
-from tooluniverse.utils import evaluate_function_call
+from tooluniverse.utils import (
+    evaluate_function_call,
+    evaluate_function_call_from_toolbox,
+)
 
 
 @pytest.mark.unit
@@ -61,6 +64,26 @@ def test_evaluate_function_call_required_parameters(
     function_call = {"name": "demo", "arguments": arguments}
 
     assert evaluate_function_call(tool_definition, function_call) == expected
+
+
+@pytest.mark.unit
+def test_missing_name_with_explicit_tool_definition():
+    tool = {"name": "search", "parameter": {"properties": {}}}
+    call = {"arguments": {}}
+    expected = (False, "Function name does not match.")
+
+    assert evaluate_function_call(tool, call) == expected
+    assert ToolUniverse().check_function_call(call, function_config=tool) == expected
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("call", [{}, {"arguments": {}}, {"name": []}])
+def test_invalid_name_before_tool_lookup(call):
+    tools = ToolUniverse()
+    expected = (False, "Missing or invalid function name.")
+
+    assert tools.check_function_call(call) == expected
+    assert evaluate_function_call_from_toolbox(tools, call) == expected
 
 
 @pytest.mark.unit
