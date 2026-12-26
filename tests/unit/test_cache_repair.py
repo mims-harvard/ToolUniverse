@@ -119,6 +119,16 @@ def test_an_answer_that_cannot_be_rebuilt_is_a_miss(manager):
     assert manager.get(**KEY) == "new"
 
 
+def test_a_stored_value_that_is_not_bytes_is_a_miss(cache_path):
+    with closing(ResultCacheManager(persistent_path=cache_path)) as first:
+        _store(first, "key")
+    with closing(sqlite3.connect(cache_path)) as conn:
+        conn.execute("UPDATE cache_entries SET value = 7")
+        conn.commit()
+    with closing(ResultCacheManager(persistent_path=cache_path)) as second:
+        assert second.get(**KEY) is None
+
+
 def test_memory_is_limited_by_bytes_too():
     """The oldest go first, and one huge answer does not push out the others."""
     manager = ResultCacheManager(persistence_enabled=False, memory_bytes=5000)

@@ -216,6 +216,10 @@ class ResultCacheManager:
             entry = self._get_from_persistent(composed)
             if not entry:
                 return None
+            if not isinstance(entry.payload, bytes):
+                # Not written by this package: ask the tool again.
+                logger.warning("Cached answer of %s is unreadable", namespace)
+                return None
             record = CacheRecord(
                 payload=entry.payload,
                 expires_at=entry.expires_at,
