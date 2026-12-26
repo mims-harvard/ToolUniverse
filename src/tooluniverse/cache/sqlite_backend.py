@@ -100,6 +100,14 @@ class PersistentCache:
             self.enabled = False
             self._disconnect()
 
+    def close_if_free(self):
+        """Close now, or leave it to the last user if another thread has the lock."""
+        if self._lock.acquire(blocking=False):
+            try:
+                self.close()
+            finally:
+                self._lock.release()
+
     def _disconnect(self):
         conn, self._open_conn = self._open_conn, None
         if conn is not None:
