@@ -11,7 +11,6 @@ import io
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple, Union
 import yaml
-import requests
 
 from ..utils import get_user_cache_dir
 from .validator import validate_with_schema
@@ -118,6 +117,8 @@ class ProfileLoader:
 
     def _load_from_url(self, uri: str) -> Dict[str, Any]:
         """Load configuration from HTTP/HTTPS URL."""
+        import requests
+
         try:
             response = requests.get(uri, timeout=30)
             response.raise_for_status()
@@ -251,6 +252,8 @@ class ProfileLoader:
 
     def _resolve_github_to_dir(self, uri: str) -> Path:
         """Download a GitHub repo as a ZIP and extract it; return extracted dir."""
+        import requests
+
         # Parse: https://github.com/user/repo[/tree/branch]
         parts = uri.rstrip("/").split("/")
         # parts: ['https:', '', 'github.com', 'user', 'repo', ...]
@@ -292,6 +295,8 @@ class ProfileLoader:
 
     def _resolve_http_file_to_dir(self, uri: str) -> Path:
         """Download a single config file from an HTTP(S) URL into cache."""
+        import requests
+
         cache_key = hashlib.md5(uri.encode()).hexdigest()[:12]
         # Preserve the filename extension
         filename = uri.rstrip("/").split("/")[-1] or "profile.yaml"

@@ -483,6 +483,33 @@ def _ast_cache_fingerprint(package_path):
     return digest.hexdigest()
 
 
+def _ast_stat_signature(package_path):
+    """Return a hash of the names, times and sizes of the files, or ``None``.
+
+    Ten times cheaper than the content hash, which it stands in for while no
+    file was touched. ``None`` means "compare the contents": a file cannot be
+    read, or changed so recently that a second change could leave the same times.
+    """
+    import hashlib
+    import time
+
+    found = []
+    newest = 0
+    try:
+        for path in _iter_ast_candidate_files(package_path):
+            st = os.stat(path)
+            newest = max(newest, st.st_mtime_ns, st.st_ctime_ns)
+            rel = os.path.relpath(path, package_path)
+            found.append((rel, st.st_mtime_ns, st.st_ctime_ns, st.st_size))
+    except OSError:
+        return None
+    if newest > time.time_ns() - 2_000_000_000:
+        return None
+    found.sort()
+    text = _AST_CACHE_FORMAT + repr(found)
+    return hashlib.blake2b(text.encode("utf-8", "surrogatepass")).hexdigest()
+
+
 def _ast_cache_file(package_path):
     """Path of the discovery-cache file for this package location."""
     import hashlib
@@ -494,8 +521,11 @@ def _ast_cache_file(package_path):
     return os.path.join(get_user_cache_dir(), "discovery", f"ast_{key}.json")
 
 
-def _load_ast_cache(package_path, fingerprint):
-    """Return the cached mapping iff it was written for ``fingerprint``."""
+def _load_ast_cache(package_path, fingerprint, key="fingerprint"):
+    """Return the cached mapping iff it was written for ``fingerprint``.
+
+    ``key="stat"`` compares the stat signature instead of the content hash.
+    """
     import json
 
     path = _ast_cache_file(package_path)
@@ -506,7 +536,7 @@ def _load_ast_cache(package_path, fingerprint):
         return None
     if not isinstance(payload, dict):
         return None
-    if payload.get("fingerprint") != fingerprint:
+    if payload.get(key) != fingerprint:
         return None
     mapping = payload.get("mapping")
     if not isinstance(mapping, dict):
@@ -518,7 +548,7 @@ def _load_ast_cache(package_path, fingerprint):
     return mapping
 
 
-def _store_ast_cache(package_path, fingerprint, mapping):
+def _store_ast_cache(package_path, fingerprint, mapping, stat_signature=None):
     """Write the mapping atomically; a filesystem failure is non-fatal."""
     import json
     import tempfile
@@ -530,7 +560,10 @@ def _store_ast_cache(package_path, fingerprint, mapping):
         fd, tmp = tempfile.mkstemp(prefix="ast_", suffix=".tmp", dir=directory)
         try:
             with os.fdopen(fd, "w", encoding="utf-8") as f:
-                json.dump({"fingerprint": fingerprint, "mapping": mapping}, f)
+                payload = {"fingerprint": fingerprint, "mapping": mapping}
+                if stat_signature is not None:
+                    payload["stat"] = stat_signature
+                json.dump(payload, f)
             os.replace(tmp, path)
         finally:
             if os.path.exists(tmp):
@@ -545,11 +578,11 @@ def _store_ast_cache(package_path, fingerprint, mapping):
 def _discover_from_ast_cached():
     """``_discover_from_ast`` with a cross-process, content-addressed cache.
 
-    A cached mapping is returned only when every candidate file is byte-for-byte
-    identical to when the cache was written, so the result matches the scan
-    exactly. Any missing, stale, corrupt or unwritable cache transparently falls
-    back to the uncached scan. Set ``TOOLUNIVERSE_DISABLE_AST_CACHE=1`` to always
-    scan.
+    A cached mapping is returned when no candidate file was touched since the
+    cache was written (names, times and sizes), or else when every one is still
+    byte-for-byte the same: an install that was copied keeps its cache. Any
+    missing, stale, corrupt or unwritable cache transparently falls back to the
+    uncached scan. Set ``TOOLUNIVERSE_DISABLE_AST_CACHE=1`` to always scan.
     """
     if _AST_CACHE_DISABLED:
         return _discover_from_ast()
@@ -561,6 +594,13 @@ def _discover_from_ast_cached():
     except (ImportError, AttributeError):
         return _discover_from_ast()
 
+    # Taken before the files are read, so a change made meanwhile is noticed.
+    stat_signature = _ast_stat_signature(package_path)
+    if stat_signature is not None:
+        cached = _load_ast_cache(package_path, stat_signature, key="stat")
+        if cached is not None:
+            return cached
+
     fingerprint = _ast_cache_fingerprint(package_path)
     if fingerprint is None:
         return _discover_from_ast()
@@ -568,10 +608,12 @@ def _discover_from_ast_cached():
     cached = _load_ast_cache(package_path, fingerprint)
     if cached is not None:
         logger.debug("AST discovery cache hit; skipping per-file parse.")
+        if stat_signature is not None:
+            _store_ast_cache(package_path, fingerprint, cached, stat_signature)
         return cached
 
     mapping = _discover_from_ast()
-    _store_ast_cache(package_path, fingerprint, mapping)
+    _store_ast_cache(package_path, fingerprint, mapping, stat_signature)
     return mapping
 
 
