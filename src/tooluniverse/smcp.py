@@ -100,6 +100,7 @@ import copy
 import functools
 import json
 import os
+import re
 import sys
 from typing import Any, Dict, List, Optional, Union, Callable, Literal
 
@@ -134,6 +135,48 @@ def _json_default(value: Any) -> Any:
     if isinstance(value, (set, frozenset)):
         return sorted(value, key=str)
     return str(value)
+
+
+def _dump(value: Any) -> str:
+    """Write a value as the JSON text of a reply.
+
+    A model pays for every token of a reply. Without a space after each comma and colon the
+    same JSON takes about 13 to 15% fewer, depending on the tokenizer (208 recorded tool
+    replies), and non-ASCII text is written as itself because an escape such as ``\\u00e9``
+    costs several.
+    """
+    return json.dumps(
+        value, ensure_ascii=False, separators=(",", ":"), default=_json_default
+    )
+
+
+# A JSON string, or a run of anything else that is not white space.
+_JSON_PIECE = re.compile(r'"[^"\\]*(?:\\.[^"\\]*)*"|[^\s"]+')
+
+
+def _compact_json_text(text: str) -> str:
+    """Drop the layout of a reply that is JSON text already; ``text`` must be valid JSON.
+
+    Works on the text instead of parsing and writing it again, so numbers keep the digits
+    they were given (``0.10``, or more digits than a float holds) and repeated keys stay.
+    """
+    text = text.strip()
+    if text[:1] not in ("{", "["):
+        return text
+    pieces = _JSON_PIECE.findall(text)
+    if "\\u" in text:
+        pieces = [_unescape_piece(p) if "\\u" in p else p for p in pieces]
+    return "".join(pieces)
+
+
+def _unescape_piece(piece: str) -> str:
+    """``piece``, a JSON string, with its non-ASCII characters written as themselves."""
+    plain = json.dumps(json.loads(piece), ensure_ascii=False)
+    try:
+        plain.encode("utf-8")
+    except UnicodeEncodeError:  # half of a surrogate pair can only be sent escaped
+        return piece
+    return plain
 
 
 from .execute_function import ToolUniverse
@@ -172,15 +215,13 @@ def _fit_preview(envelope: Dict[str, Any], serialized: str, max_chars: int) -> s
     When even the empty envelope is over ``max_chars`` it is returned anyway --
     the metadata is the floor, and naming the overflow beats returning nothing.
     """
-    best = json.dumps({**envelope, "_preview": ""}, ensure_ascii=False)
+    best = _dump({**envelope, "_preview": ""})
     if len(best) > max_chars:
         return best
     lo, hi = 0, len(serialized)
     while lo < hi:
         mid = (lo + hi + 1) // 2
-        trial = json.dumps(
-            {**envelope, "_preview": serialized[:mid]}, ensure_ascii=False
-        )
+        trial = _dump({**envelope, "_preview": serialized[:mid]})
         if len(trial) <= max_chars:
             lo, best = mid, trial
         else:
@@ -224,12 +265,12 @@ def _truncate_response(
         lo, hi = 1, total
         while lo < hi:
             mid = (lo + hi + 1) // 2
-            trial = json.dumps(result[:mid], ensure_ascii=False, default=_json_default)
+            trial = _dump(result[:mid])
             if len(trial) <= max_chars - 500:  # leave room for metadata
                 lo = mid
             else:
                 hi = mid - 1
-        out = json.dumps(
+        out = _dump(
             {
                 "data": result[:lo],
                 "_truncated": True,
@@ -237,9 +278,7 @@ def _truncate_response(
                 "_total": total,
                 "_note": f"Response truncated: showing {lo} of {total} items.",
                 **truncation_meta,
-            },
-            ensure_ascii=False,
-            default=_json_default,
+            }
         )
         # The search starts at lo = 1 and never tests it, so a list whose
         # FIRST item is itself oversized used to be returned in full under a
@@ -268,7 +307,7 @@ def _truncate_response(
                     f"_{largest_key}_total": total,
                     **truncation_meta,
                 }
-                trial = json.dumps(trimmed, ensure_ascii=False, default=_json_default)
+                trial = _dump(trimmed)
                 if len(trial) <= max_chars:
                     return trial
                 keep = keep // 2
@@ -1114,7 +1153,7 @@ class SMCP(FastMCP):
             "content": [
                 {
                     "type": "text",
-                    "text": json.dumps(result, ensure_ascii=False),
+                    "text": _dump(result),
                 }
             ],
             "_meta": {
@@ -1184,19 +1223,13 @@ class SMCP(FastMCP):
             if isinstance(result, str):
                 try:
                     json.loads(result)
-                    serialized = result
+                    serialized = _compact_json_text(result)
                 except (json.JSONDecodeError, ValueError):
-                    serialized = json.dumps(
-                        {"tools": [], "result": result}, ensure_ascii=False
-                    )
+                    serialized = _dump({"tools": [], "result": result})
             elif isinstance(result, dict) or isinstance(result, list):
-                serialized = json.dumps(
-                    result, ensure_ascii=False, default=_json_default
-                )
+                serialized = _dump(result)
             else:
-                serialized = json.dumps(
-                    {"tools": [], "result": str(result)}, ensure_ascii=False
-                )
+                serialized = _dump({"tools": [], "result": str(result)})
 
             # Guard against oversized responses
             max_chars = MAX_RESPONSE_CHARS
@@ -1214,14 +1247,13 @@ class SMCP(FastMCP):
             self.logger.error(
                 f"_perform_tool_search failed: {error_msg}", exc_info=True
             )
-            return json.dumps(
+            return _dump(
                 {
                     "error": error_msg,
                     "error_type": type(e).__name__,
                     "query": query,
                     "tools": [],
-                },
-                ensure_ascii=False,
+                }
             )
 
     def _select_search_tool(self, search_method: str, use_advanced_search: bool) -> str:
@@ -1585,7 +1617,10 @@ class SMCP(FastMCP):
                 title="Find tools by description",
                 readOnlyHint=True,  # Search tool is read-only
                 destructiveHint=False,
-            )
+            ),
+            # From the return annotation FastMCP would declare {"result": string} and send
+            # the whole answer a second time, escaped, as structuredContent.
+            output_schema=None,
         )
         async def find_tools(
             query: str,
@@ -2438,7 +2473,7 @@ class SMCP(FastMCP):
                         )
 
                         # Return task creation response
-                        return json.dumps(
+                        return _dump(
                             {
                                 "_meta": {
                                     "task": {
@@ -2448,16 +2483,14 @@ class SMCP(FastMCP):
                                         "pollInterval": 5000,
                                     }
                                 }
-                            },
-                            ensure_ascii=False,
+                            }
                         )
 
                     elif task_request and task_support == "forbidden":
-                        return json.dumps(
+                        return _dump(
                             {
                                 "error": f"Tool {tool_name} does not support task execution"
-                            },
-                            ensure_ascii=False,
+                            }
                         )
 
                     # Validate required parameters (check against args_dict, not filtered_args)
@@ -2465,13 +2498,12 @@ class SMCP(FastMCP):
                         param for param in required_params if param not in args_dict
                     ]
                     if missing_required:
-                        return json.dumps(
+                        return _dump(
                             {
                                 "error": f"Missing required parameters: {missing_required}",
                                 "required": required_params,
                                 "provided": list(args_dict.keys()),
-                            },
-                            ensure_ascii=False,
+                            }
                         )
 
                     function_call = {"name": tool_name, "arguments": args_dict}
@@ -2560,23 +2592,15 @@ class SMCP(FastMCP):
                         # Try to parse as JSON to validate, if fails wrap it
                         try:
                             json.loads(result)
-                            serialized = result
+                            serialized = _compact_json_text(result)
                         except (json.JSONDecodeError, ValueError):
                             # Not valid JSON, wrap it
-                            serialized = json.dumps(
-                                {"result": result}, ensure_ascii=False
-                            )
+                            serialized = _dump({"result": result})
                     elif isinstance(result, (dict, list)):
-                        serialized = json.dumps(
-                            result, ensure_ascii=False, default=_json_default
-                        )
+                        serialized = _dump(result)
                     else:
                         # For other types, convert to JSON
-                        serialized = json.dumps(
-                            {"result": result},
-                            ensure_ascii=False,
-                            default=_json_default,
-                        )
+                        serialized = _dump({"result": result})
 
                     # Guard against oversized responses that overflow LLM context
                     max_chars = MAX_RESPONSE_CHARS
@@ -2594,10 +2618,7 @@ class SMCP(FastMCP):
                     self.logger.error(
                         f"{tool_name} execution failed: {error_msg}", exc_info=True
                     )
-                    return json.dumps(
-                        {"error": error_msg, "error_type": type(e).__name__},
-                        ensure_ascii=False,
-                    )
+                    return _dump({"error": error_msg, "error_type": type(e).__name__})
 
             # Set function metadata (use exposed_name for MCP registration)
             dynamic_tool_function.__name__ = exposed_name
