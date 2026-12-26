@@ -11,12 +11,96 @@ import json
 import re
 import threading
 import math
+from array import array
+from bisect import bisect_right
 from collections import Counter, defaultdict
-from typing import Dict, List, Optional
+from functools import cached_property
+from itertools import accumulate
+from typing import Dict, Iterable, Iterator, List, Optional
 from ._term_postings import TermPostings
 from .base_tool import BaseTool
 from .tool_record import peek
 from .tool_registry import register_tool
+
+# A whole run of word characters. ``_Stems`` drops those that are no index words, once
+# per distinct word, which is cheaper than a pattern that rejects each occurrence.
+_WORD = re.compile(r"\w+")
+_INDEX_WORD = re.compile(r"[a-z][a-z0-9]*")
+_HYPHENATED = re.compile(r"\b[a-z][a-z0-9]*(?:-[a-z0-9]+)+\b")
+
+
+class _Stems(dict):
+    """Lowercased word -> its stem, worked out on first use; "" if it is not indexed."""
+
+    def __init__(self, finder: "ToolFinderKeyword") -> None:
+        self._finder = finder
+
+    def __missing__(self, word: str) -> str:
+        finder = self._finder
+        stem = ""
+        if _INDEX_WORD.fullmatch(word) and word not in finder.STOP_WORDS:
+            stem = finder._apply_stemming(word)
+            if len(stem) < 2:  # two letters are enough for acronyms like IL, CD
+                stem = ""
+        self[word] = stem
+        return stem
+
+
+class _JoinedTexts:
+    """Many short texts as one, so that one substring search covers all of them."""
+
+    def __init__(self, texts: Iterable[str]) -> None:
+        # Bytes, because one character beyond Latin-1 doubles the size of a str.
+        encoded = [text.encode("utf-8", "surrogatepass") for text in texts]
+        self._joined = b"\n".join(encoded)
+        self._starts = array("I", accumulate((len(t) + 1 for t in encoded), initial=0))
+
+    def containing(self, part: str) -> Iterator[int]:
+        """Number of each text that holds ``part``, which must not be empty.
+
+        A ``part`` with a line break can also be found across two texts.
+        """
+        wanted = part.encode("utf-8", "surrogatepass")
+        at = self._joined.find(wanted)
+        while at >= 0:
+            number = bisect_right(self._starts, at) - 1
+            yield number
+            at = self._joined.find(wanted, self._starts[number + 1])
+
+
+class _ToolIndex(dict):
+    """Tool name -> its index entry, and what a search needs of all entries at once.
+
+    That is worked out on first use and kept here, so every finder that shares the
+    index shares it too.
+    """
+
+    @cached_property
+    def names(self) -> List[str]:
+        return list(self)
+
+    @cached_property
+    def name_forms(self) -> List[str]:
+        """Names as the exact-match bonus compares them, spaces as underscores."""
+        return [name.lower().replace(" ", "_") for name in self]
+
+    @cached_property
+    def joined_names(self) -> _JoinedTexts:
+        return _JoinedTexts(self.name_forms)
+
+    @cached_property
+    def joined_descriptions(self) -> _JoinedTexts:
+        return _JoinedTexts(
+            (entry["tool"].get("description") or "").lower() for entry in self.values()
+        )
+
+    @cached_property
+    def lengths(self) -> Dict[str, float]:
+        """Words per tool, the document length in BM25."""
+        return {
+            name: max(entry.get("raw_token_count", entry["total_terms"]), 1)
+            for name, entry in self.items()
+        }
 
 
 @register_tool("ToolFinderKeyword")
@@ -182,6 +266,7 @@ class ToolFinderKeyword(BaseTool):
         self._tool_index = None
         # Identity of the tool set the current index was built from.
         self._index_key = None
+        self._last_names: List[str] = []
         # Built alongside the index: term -> tool names, and the same for the
         # distinct type/category strings. Empty until the first index build.
         self._postings = TermPostings()
@@ -194,14 +279,14 @@ class ToolFinderKeyword(BaseTool):
         )
 
     def _tokenize_and_normalize(
-        self, text: str, stems: Optional[Dict[str, str]] = None
+        self, text: str, stems: Optional["_Stems"] = None
     ) -> List[str]:
         """
         Tokenize text and apply normalization including stop word removal and stemming.
 
         Args:
             text (str): Input text to tokenize
-            stems (dict, optional): Stems found so far, for a caller with many
+            stems (_Stems, optional): Stems found so far, for a caller with many
                 texts that share most of their words
 
         Returns
@@ -211,35 +296,18 @@ class ToolFinderKeyword(BaseTool):
             return []
 
         lower_text = text.lower()
-        # Extract hyphenated biomedical identifiers (e.g. "il-6" → "il6") before
-        # splitting on hyphens, so the compound form is also indexed.
-        hyphenated = re.findall(
-            r"\b[a-zA-Z][a-zA-Z0-9]*(?:-[a-zA-Z0-9]+)+\b", lower_text
-        )
-        compound_tokens = [re.sub(r"-", "", h) for h in hyphenated]
-        # Extract regular alphanumeric words
-        tokens = re.findall(r"\b[a-zA-Z][a-zA-Z0-9]*\b", lower_text)
-        # Add compound forms (e.g. "il6" from "il-6") that aren't already present
-        for ct in compound_tokens:
-            if ct not in tokens:
-                tokens.append(ct)
+        tokens = _WORD.findall(lower_text)
+        # Index hyphenated biomedical identifiers in their compound form too
+        # (e.g. "il-6" as "il6"), unless that is already present.
+        if "-" in lower_text:
+            for hyphenated in _HYPHENATED.findall(lower_text):
+                compound = hyphenated.replace("-", "")
+                if compound not in tokens:
+                    tokens.append(compound)
 
-        # Remove stop words
-        tokens = [token for token in tokens if token not in self.STOP_WORDS]
-
-        # Apply basic stemming
-        stemmed_tokens = []
-        for token in tokens:
-            if stems is None:
-                stemmed = self._apply_stemming(token)
-            elif (stemmed := stems.get(token)) is None:
-                stemmed = stems[token] = self._apply_stemming(token)
-            if (
-                len(stemmed) >= 2
-            ):  # Keep tokens of 2+ chars (allows acronyms like IL, CD)
-                stemmed_tokens.append(stemmed)
-
-        return stemmed_tokens
+        if stems is None:
+            stems = _Stems(self)
+        return list(filter(None, map(stems.__getitem__, tokens)))
 
     def _apply_stemming(self, word: str) -> str:
         """
@@ -303,9 +371,7 @@ class ToolFinderKeyword(BaseTool):
 
         # Add bigrams and trigrams
         for length in range(2, min(max_phrase_length + 1, len(tokens) + 1)):
-            for i in range(len(tokens) - length + 1):
-                phrase = " ".join(tokens[i : i + length])
-                phrases.append(phrase)
+            phrases.extend(map(" ".join, zip(*(tokens[i:] for i in range(length)))))
 
         return phrases
 
@@ -323,11 +389,9 @@ class ToolFinderKeyword(BaseTool):
         Returns
             frozenset: Names of the tools that would be indexed
         """
-        return self._names_to_index([tool.get("name", "") for tool in tools])
-
-    def _names_to_index(self, names: List[str]) -> frozenset:
-        """The names, without those of the tools that are never offered."""
-        return frozenset(names).difference(self.exclude_tools)
+        return frozenset([tool.get("name", "") for tool in tools]).difference(
+            self.exclude_tools
+        )
 
     def _build_tool_index(self, tools: List[Dict]) -> None:
         """
@@ -336,7 +400,7 @@ class ToolFinderKeyword(BaseTool):
         Args:
             tools (List[Dict]): List of tool configurations
         """
-        self._tool_index = {}
+        self._tool_index = _ToolIndex()
         self._index_key = self._make_index_key(tools)
         # term -> [(tool name, term frequency)]. Scoring walks these postings, so
         # it touches only the (query term, tool) pairs that exist. Scoring tool by
@@ -353,7 +417,7 @@ class ToolFinderKeyword(BaseTool):
         # term index never stored, so those words get their own postings.
         self._name_word_postings = defaultdict(list)
         self._total_documents = 0
-        stems: Dict[str, str] = {}
+        stems = _Stems(self)
 
         for tool in tools:
             tool_name = tool.get("name", "")
@@ -378,10 +442,6 @@ class ToolFinderKeyword(BaseTool):
 
             self._tool_index[tool_name] = {
                 "tool": tool,
-                # Lowercased forms the exact-match bonus compares against. They are
-                # derived from static tool metadata, so computing them per search
-                # meant lowercasing every description in the catalogue on every query.
-                "match_fields": self._match_fields(tool),
                 "total_terms": len(phrases),
                 # raw_token_count stores word-only length for document-length
                 # normalization; using phrase count would unfairly penalize tools
@@ -391,7 +451,7 @@ class ToolFinderKeyword(BaseTool):
 
             self._postings.add(tool_name, Counter(phrases))
 
-            fields = self._tool_index[tool_name]["match_fields"]
+            fields = self._match_fields(tool)
             if fields["type_lower"]:
                 self._type_postings[fields["type_lower"]].append(tool_name)
             if fields["category_lower"]:
@@ -466,10 +526,10 @@ class ToolFinderKeyword(BaseTool):
         # rare high-IDF n-grams from dominating single-token matches.
         phrase_discount = 0.3
 
-        index = self._tool_index
         postings = self._postings
         total_documents = self._total_documents
         avgdl = max(self._avg_token_count, 1)
+        lengths = self._tool_index.lengths
 
         scores: Dict[str, float] = {}
         for term, query_freq in Counter(query_phrases).items():
@@ -486,68 +546,55 @@ class ToolFinderKeyword(BaseTool):
             term_weight = idf * math.log(1 + query_freq) * phrase_weight
 
             for tool_name, tf in hits:
-                entry = index.get(tool_name)
-                if entry is None:
-                    continue
-                dl = max(entry.get("raw_token_count", entry["total_terms"]), 1)
+                dl = lengths[tool_name]
                 bm25_tf = (tf * (k1 + 1)) / (tf + k1 * (1 - b + b * dl / avgdl))
-                contribution = term_weight * bm25_tf
-                if tool_name in scores:
-                    scores[tool_name] += contribution
-                else:
-                    scores[tool_name] = contribution
+                scores[tool_name] = scores.get(tool_name, 0.0) + term_weight * bm25_tf
         return scores
 
-    def _bonus_candidate_names(self, forms) -> set:
-        """Tools that can earn a non-zero exact-match bonus for this query.
+    def _exact_match_bonuses(self, forms) -> Dict[str, float]:
+        """Exact-match bonus of every tool that can earn one for this query.
 
-        Every branch of the bonus needs either a raw query word to equal a raw word
-        of the tool name, the query to sit inside the name (or the name inside the
-        query), the query phrase to sit inside the description, or the query to sit
-        inside the type or category. None of those go through the term index -- the
-        bonus compares raw text, without tokenizing, stemming or dropping stop
-        words -- so they are resolved here, and every other tool scores a bonus of
-        exactly zero without being asked.
+        The same numbers as asking :meth:`_exact_match_bonus` about each tool in the
+        catalogue. Most of these tools only share a word with the query, and for
+        those the bonus is added up here from the word postings. The few that match
+        in another way are found by substring tests and get the full rules.
 
         Args:
             forms (tuple): Output of ``_query_match_forms``
 
         Returns
-            set: Tool names that may earn a bonus
+            Dict[str, float]: Tool name -> bonus; every other tool has none
         """
         query_lower, query_underscored, query_words = forms
-        names = set()
+        index = self._tool_index
+        bonuses: Dict[str, float] = {}
 
         for word in query_words:
-            if len(word) >= 3:
-                hits = self._name_word_postings.get(word)
-                if hits:
-                    names.update(hits)
+            if len(word) >= 3 and word in self._name_word_postings:
+                weight = 0.3 * math.log(1 + len(word))
+                for name in set(self._name_word_postings[word]):
+                    bonuses[name] = bonuses.get(name, 0.0) + weight
 
+        # A name in the query or the query in a name, with spaces and underscores
+        # alike: a little more than the rules accept, and they decide below.
+        full_rules = [
+            name
+            for name, form in zip(index.names, index.name_forms)
+            if form and form in query_underscored
+        ]
+        found = list(index.joined_names.containing(query_underscored))
+        if len(query_words) > 1:
+            found += index.joined_descriptions.containing(" ".join(query_words))
+        full_rules += [index.names[number] for number in found]
         for field_postings in (self._type_postings, self._category_postings):
             for value, hits in field_postings.items():
                 if query_lower in value:
-                    names.update(hits)
+                    full_rules += hits
 
-        # The substring branches cannot be answered from any word index, so they
-        # take one pass of substring tests over the precomputed lowercased fields.
-        query_phrase = " ".join(query_words) if len(query_words) > 1 else ""
-        for name, entry in self._tool_index.items():
-            if name in names:
-                continue
-            fields = entry["match_fields"]
-            name_lower = fields["name_lower"]
-            if name_lower and (
-                name_lower in query_lower
-                or query_lower in name_lower
-                or name_lower in query_underscored
-                or query_underscored in name_lower
-            ):
-                names.add(name)
-            elif query_phrase and query_phrase in fields["desc_lower"]:
-                names.add(name)
-
-        return names
+        for name in full_rules:
+            fields = self._match_fields(index[name]["tool"])
+            bonuses[name] = self._exact_match_bonus(forms, fields)
+        return bonuses
 
     def _extract_parameter_text(self, parameter_schema: Dict) -> List[str]:
         """
@@ -628,20 +675,12 @@ class ToolFinderKeyword(BaseTool):
         Returns
             float: Exact match bonus score
         """
-        entry = (self._tool_index or {}).get(tool.get("name", ""))
-        fields = (
-            entry["match_fields"]
-            if entry and "match_fields" in entry
-            else self._match_fields(tool)
+        return self._exact_match_bonus(
+            self._query_match_forms(query), self._match_fields(tool)
         )
-        return self._exact_match_bonus(self._query_match_forms(query), fields)
 
     def _exact_match_bonus(self, forms, fields) -> float:
         """Exact-match bonus from pre-derived query shapes and tool fields.
-
-        Split out of :meth:`_calculate_exact_match_bonus` so that a search derives
-        the query shapes once and reads the tool's lowercased fields from the index,
-        instead of redoing both for every tool on every query.
 
         Args:
             forms (tuple): Output of ``_query_match_forms``
@@ -737,7 +776,12 @@ class ToolFinderKeyword(BaseTool):
 
             # Use keyword-based tool search (directly call JSON search to avoid recursion)
             search_result = self._run_json_search(
-                {"description": message, "categories": categories, "limit": rag_num}
+                {
+                    "description": message,
+                    "categories": categories,
+                    "limit": rag_num,
+                    "indent": None,
+                }
             )
 
             # Parse JSON result to extract tool names
@@ -817,7 +861,8 @@ class ToolFinderKeyword(BaseTool):
         Original JSON-based search implementation for backward compatibility.
 
         Args:
-            arguments (dict): Search arguments
+            arguments (dict): Search arguments. "indent" is that of the JSON text;
+                None is quicker, for a caller that parses it.
 
         Returns
             str: JSON string containing search results with relevance scores
@@ -911,10 +956,15 @@ class ToolFinderKeyword(BaseTool):
             # The comparison is on the indexed tool set, not its size: two
             # `categories=[...]` filters of equal size used to reuse each
             # other's index, so every tool in the second category scored 0.0.
-            if self._tool_index is None or self._index_key != self._names_to_index(
-                names
+            # The names of the last search are compared first: they are nearly always
+            # the same, and that is quicker to see than making the key.
+            names = [tool.get("name", "") for tool in filtered_tools]
+            if self._tool_index is None or (
+                names != self._last_names
+                and self._index_key != self._make_index_key(filtered_tools)
             ):
                 self._build_tool_index(filtered_tools)
+            self._last_names = names
 
             # Process query using NLP techniques
             query_tokens = self._tokenize_and_normalize(query)
@@ -951,74 +1001,56 @@ class ToolFinderKeyword(BaseTool):
                     indent=2,
                 )
 
-            # Score the query against the postings, and work out which tools can
-            # earn an exact-match bonus. Everything else scores zero and is dropped,
-            # so only the union of the two is worth visiting. Iteration still follows
-            # ``filtered_tools`` so that tools with equal scores keep their catalogue
-            # order, which is the tie-break the sort below relies on.
-            forms = self._query_match_forms(query)
-            term_scores = self._score_terms(query_phrases)
-            bonus_names = self._bonus_candidate_names(forms)
-            candidates = bonus_names.union(term_scores)
-            tool_scores = []
+            # Score the query against the postings and add the exact-match bonuses.
+            # Every tool in neither scores zero and is dropped.
+            scores = self._score_terms(query_phrases)
+            bonuses = self._exact_match_bonuses(self._query_match_forms(query))
+            for name, bonus in bonuses.items():
+                scores[name] = scores.get(name, 0.0) + bonus
 
-            for tool_name, tool in zip(names, filtered_tools):
-                # Skip excluded tools
-                if tool_name in self.exclude_tools:
-                    continue
+            # In catalogue order, so that tools with equal scores keep it: it is the
+            # tie-break the sort below relies on.
+            hits = [
+                (score, tool)
+                for score, tool in zip(map(scores.get, names), filtered_tools)
+                if score is not None and score > 0
+            ]
+            if self.include_categories:
+                hits = [
+                    hit
+                    for hit in hits
+                    if hit[1].get("category", "unknown") in self.include_categories
+                ]
+            if self.exclude_categories:
+                hits = [
+                    hit
+                    for hit in hits
+                    if hit[1].get("category", "unknown") not in self.exclude_categories
+                ]
 
-                if tool_name not in candidates:
-                    continue
-
-                # Apply category filters if specified
-                tool_category = tool.get("category", "unknown")
-                if (
-                    self.include_categories
-                    and tool_category not in self.include_categories
-                ):
-                    continue
-                if self.exclude_categories and tool_category in self.exclude_categories:
-                    continue
-
-                # BM25 score, already accumulated from the postings
-                tfidf_score = term_scores.get(tool_name, 0.0)
-
-                # Exact match bonus, only for the tools that can earn one
-                if tool_name in bonus_names:
-                    entry = self._tool_index.get(tool_name)
-                    fields = (
-                        entry["match_fields"]
-                        if entry and "match_fields" in entry
-                        else self._match_fields(tool)
-                    )
-                    exact_bonus = self._exact_match_bonus(forms, fields)
-                else:
-                    exact_bonus = 0.0
-
-                # Combined relevance score
-                total_score = tfidf_score + exact_bonus
-
-                # Only include tools with positive relevance. Keep a light tuple per
-                # hit: a natural-language query matches a term in most of the
-                # catalogue, and the response only ever carries one page of results,
-                # so building a result dict for every hit was work thrown away.
-                if total_score > 0:
-                    tool_scores.append((round(total_score, 4), tool, tool_category))
-
-            # Sort by relevance score (highest first) and limit results
-            tool_scores.sort(key=lambda hit: hit[0], reverse=True)
-            total_scored = len(tool_scores)
-            page = tool_scores[offset : offset + limit] if limit > 0 else []
+            # Sort by relevance score (highest first) and limit results. A query matches
+            # most of the catalogue, so round and sort only what can be on this page:
+            # rounding moves a score by at most 0.00005.
+            total_scored = len(hits)
+            page = []
+            if limit > 0:
+                end = offset + limit
+                if hits and offset >= 0:
+                    lowest = sorted([score for score, _ in hits])[-end:][0] - 0.0002
+                    hits = [hit for hit in hits if hit[0] >= lowest]
+                ranked = [(round(score, 4), tool) for score, tool in hits]
+                ranked.sort(key=lambda hit: hit[0], reverse=True)
+                page = ranked[offset:end]
 
             matching_tools = []
-            for relevance_score, tool, tool_category in page:
+            for relevance_score, tool in page:
                 # tool name is already shortened (primary identifier)
                 tool_name = tool.get("name", "")
                 tool_info = {
                     "name": tool_name,
                     "description": tool.get("description", ""),
                     "type": tool.get("type", ""),
-                    "category": tool_category,
+                    "category": tool.get("category", "unknown"),
                     "parameters": peek(tool, "parameter", {}),
                     # Feature-R12B-03/R13B-04: removed top-level "required" field —
                     # it was always [] (the real list lives inside parameters.required).
@@ -1072,7 +1104,7 @@ class ToolFinderKeyword(BaseTool):
                     },
                     "tools": matching_tools,
                 },
-                indent=2,
+                indent=arguments.get("indent", 2),
             )
 
         except Exception as e:

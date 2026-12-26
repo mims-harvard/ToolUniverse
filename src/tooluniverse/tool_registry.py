@@ -23,6 +23,8 @@ _list_config_registry: list = []  # Flat list of configs from sub-packages
 _lazy_registry: Dict[str, str] = {}  # Maps tool names to module names
 _discovery_completed = False
 _lazy_cache = {}
+# Names that no tool module defines; see _import_modules_defining().
+_names_not_found: set = set()
 
 # Global error tracking
 _TOOL_ERRORS = {}
@@ -245,6 +247,7 @@ def clear_lazy_cache():
         tu.refresh_tools()
     """
     _lazy_cache.clear()
+    _names_not_found.clear()
     logger.debug(
         "Lazy import cache cleared; built-in tool modules will be re-imported on next access."
     )
@@ -480,6 +483,33 @@ def _ast_cache_fingerprint(package_path):
     return digest.hexdigest()
 
 
+def _ast_stat_signature(package_path):
+    """Return a hash of the names, times and sizes of the files, or ``None``.
+
+    Ten times cheaper than the content hash, which it stands in for while no
+    file was touched. ``None`` means "compare the contents": a file cannot be
+    read, or changed so recently that a second change could leave the same times.
+    """
+    import hashlib
+    import time
+
+    found = []
+    newest = 0
+    try:
+        for path in _iter_ast_candidate_files(package_path):
+            st = os.stat(path)
+            newest = max(newest, st.st_mtime_ns, st.st_ctime_ns)
+            rel = os.path.relpath(path, package_path)
+            found.append((rel, st.st_mtime_ns, st.st_ctime_ns, st.st_size))
+    except OSError:
+        return None
+    if newest > time.time_ns() - 2_000_000_000:
+        return None
+    found.sort()
+    text = _AST_CACHE_FORMAT + repr(found)
+    return hashlib.blake2b(text.encode("utf-8", "surrogatepass")).hexdigest()
+
+
 def _ast_cache_file(package_path):
     """Path of the discovery-cache file for this package location."""
     import hashlib
@@ -491,8 +521,11 @@ def _ast_cache_file(package_path):
     return os.path.join(get_user_cache_dir(), "discovery", f"ast_{key}.json")
 
 
-def _load_ast_cache(package_path, fingerprint):
-    """Return the cached mapping iff it was written for ``fingerprint``."""
+def _load_ast_cache(package_path, fingerprint, key="fingerprint"):
+    """Return the cached mapping iff it was written for ``fingerprint``.
+
+    ``key="stat"`` compares the stat signature instead of the content hash.
+    """
     import json
 
     path = _ast_cache_file(package_path)
@@ -503,7 +536,7 @@ def _load_ast_cache(package_path, fingerprint):
         return None
     if not isinstance(payload, dict):
         return None
-    if payload.get("fingerprint") != fingerprint:
+    if payload.get(key) != fingerprint:
         return None
     mapping = payload.get("mapping")
     if not isinstance(mapping, dict):
@@ -515,7 +548,7 @@ def _load_ast_cache(package_path, fingerprint):
     return mapping
 
 
-def _store_ast_cache(package_path, fingerprint, mapping):
+def _store_ast_cache(package_path, fingerprint, mapping, stat_signature=None):
     """Write the mapping atomically; a filesystem failure is non-fatal."""
     import json
     import tempfile
@@ -527,7 +560,10 @@ def _store_ast_cache(package_path, fingerprint, mapping):
         fd, tmp = tempfile.mkstemp(prefix="ast_", suffix=".tmp", dir=directory)
         try:
             with os.fdopen(fd, "w", encoding="utf-8") as f:
-                json.dump({"fingerprint": fingerprint, "mapping": mapping}, f)
+                payload = {"fingerprint": fingerprint, "mapping": mapping}
+                if stat_signature is not None:
+                    payload["stat"] = stat_signature
+                json.dump(payload, f)
             os.replace(tmp, path)
         finally:
             if os.path.exists(tmp):
@@ -542,11 +578,11 @@ def _store_ast_cache(package_path, fingerprint, mapping):
 def _discover_from_ast_cached():
     """``_discover_from_ast`` with a cross-process, content-addressed cache.
 
-    A cached mapping is returned only when every candidate file is byte-for-byte
-    identical to when the cache was written, so the result matches the scan
-    exactly. Any missing, stale, corrupt or unwritable cache transparently falls
-    back to the uncached scan. Set ``TOOLUNIVERSE_DISABLE_AST_CACHE=1`` to always
-    scan.
+    A cached mapping is returned when no candidate file was touched since the
+    cache was written (names, times and sizes), or else when every one is still
+    byte-for-byte the same: an install that was copied keeps its cache. Any
+    missing, stale, corrupt or unwritable cache transparently falls back to the
+    uncached scan. Set ``TOOLUNIVERSE_DISABLE_AST_CACHE=1`` to always scan.
     """
     if _AST_CACHE_DISABLED:
         return _discover_from_ast()
@@ -558,6 +594,13 @@ def _discover_from_ast_cached():
     except (ImportError, AttributeError):
         return _discover_from_ast()
 
+    # Taken before the files are read, so a change made meanwhile is noticed.
+    stat_signature = _ast_stat_signature(package_path)
+    if stat_signature is not None:
+        cached = _load_ast_cache(package_path, stat_signature, key="stat")
+        if cached is not None:
+            return cached
+
     fingerprint = _ast_cache_fingerprint(package_path)
     if fingerprint is None:
         return _discover_from_ast()
@@ -565,10 +608,12 @@ def _discover_from_ast_cached():
     cached = _load_ast_cache(package_path, fingerprint)
     if cached is not None:
         logger.debug("AST discovery cache hit; skipping per-file parse.")
+        if stat_signature is not None:
+            _store_ast_cache(package_path, fingerprint, cached, stat_signature)
         return cached
 
     mapping = _discover_from_ast()
-    _store_ast_cache(package_path, fingerprint, mapping)
+    _store_ast_cache(package_path, fingerprint, mapping, stat_signature)
     return mapping
 
 
@@ -861,6 +906,61 @@ def _auto_import_subpackages(package_name: str = "tooluniverse"):
                 logger.debug(f"Could not auto-import sub-package {full_mod}: {exc}")
 
 
+def _iter_tool_modules(package_path):
+    """Yield (module name, source file) of the modules full discovery imports.
+
+    The source file need not exist: a frozen bundle has modules without one.
+    """
+    for finder, modname, ispkg in pkgutil.iter_modules(package_path):
+        if "_tool" not in modname or modname == "generate_tools":
+            continue
+        file = os.path.join(modname, "__init__.py") if ispkg else f"{modname}.py"
+        yield modname, os.path.join(getattr(finder, "path", ""), file)
+
+
+def _import_modules_defining(tool_name) -> bool:
+    """Import the tool modules whose source defines or registers ``tool_name``.
+
+    Finds what the lazy map does not know: a module written or changed after
+    the map was built, a module that another distribution adds to this package,
+    a name passed to ``register_tool`` as a keyword or through a constant.
+    Importing every module to look for one name costs seconds and 150 MB, so
+    only the modules that mention it that way are imported.
+
+    Returns False if a module has no readable source, as in a frozen bundle:
+    then only importing can tell.
+    """
+    import tooluniverse
+
+    plain = tool_name.encode("utf-8", "surrogatepass")
+    defines = re.compile(
+        rb"^\s*class\s+%(name)s\b"
+        rb"|register\w*\([^)]*?['\"]%(name)s['\"]"
+        rb"|^\w+\s*=\s*['\"]%(name)s['\"]" % {b"name": re.escape(plain)},
+        re.MULTILINE,
+    )
+    found = []
+    for modname, source in _iter_tool_modules(tooluniverse.__path__):
+        full_name = f"tooluniverse.{modname}"
+        if full_name in sys.modules:
+            continue
+        try:
+            with open(source, "rb") as f:
+                text = f.read()
+        except OSError:
+            return False
+        # The plain search is much faster and rules out almost every file.
+        if plain in text and defines.search(text):
+            found.append(full_name)
+
+    for full_name in found:
+        try:
+            importlib.import_module(full_name)
+        except Exception as e:
+            logger.warning(f"Could not import {full_name}: {type(e).__name__}: {e}")
+    return True
+
+
 def auto_discover_tools(package_name=None, lazy=True):
     """
     Automatically discover and import all tool modules.
@@ -910,18 +1010,13 @@ def auto_discover_tools(package_name=None, lazy=True):
 
     # Import all tool modules (non-lazy mode)
     imported_count = 0
-    # Use pkgutil to find modules, but rely on our AST mapping logic implicitly
-    # or just iterate all modules found
-    for _importer, modname, _ispkg in pkgutil.iter_modules(package_path):
-        if "_tool" in modname or modname in ["compose_tool", "agentic_tool"]:
-            if modname == "generate_tools":
-                continue
-            try:
-                importlib.import_module(f"{package_name}.{modname}")
-                logger.debug(f"Imported tool module: {modname}")
-                imported_count += 1
-            except Exception as e:
-                logger.warning(f"Could not import {modname}: {type(e).__name__}: {e}")
+    for modname, _source in _iter_tool_modules(package_path):
+        try:
+            importlib.import_module(f"{package_name}.{modname}")
+            logger.debug(f"Imported tool module: {modname}")
+            imported_count += 1
+        except Exception as e:
+            logger.warning(f"Could not import {modname}: {type(e).__name__}: {e}")
 
     # Discover entry-point plugins (not in tooluniverse.* namespace, so pkgutil
     # won't find them above — must be discovered explicitly).
@@ -949,13 +1044,32 @@ def get_tool_class_lazy(tool_name):
     if tool_name in _tool_registry:
         return _tool_registry[tool_name]
 
-    # As a last resort, if full discovery hasn't been done, do it
-    # But this should be rare with a properly configured lazy registry
-    if not _discovery_completed:
-        logger.warning(
-            f"Tool {tool_name} not found in lazy registry, falling back to full discovery"
-        )
-        auto_discover_tools(lazy=False)
+    if _discovery_completed or tool_name in _names_not_found:
+        return None
+    if not isinstance(tool_name, str) or not tool_name:
+        return None
+
+    # Light imports (TOOLUNIVERSE_LIGHT_IMPORT) leave the map unbuilt. Building
+    # it falls back to full discovery by itself if it stays empty.
+    if not _lazy_registry:
+        auto_discover_tools(lazy=True)
+        tool_class = lazy_import_tool(tool_name)
+        if tool_class or _discovery_completed:
+            return tool_class
+
+    # The lazy map can lack a tool (see _import_modules_defining), so look for
+    # it in the modules themselves before giving up. Most names that get here
+    # are no tools at all: a typing mistake, or a program that probes the
+    # package for an optional attribute.
+    _discover_entry_point_plugins()
+    if tool_name in _tool_registry or _import_modules_defining(tool_name):
+        if tool_name not in _tool_registry:
+            _names_not_found.add(tool_name)
         return _tool_registry.get(tool_name)
 
-    return None
+    # There are modules whose source cannot be read: import them all.
+    logger.warning(
+        f"Tool {tool_name} not found in lazy registry, falling back to full discovery"
+    )
+    auto_discover_tools(lazy=False)
+    return _tool_registry.get(tool_name)

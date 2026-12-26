@@ -24,10 +24,21 @@ import pandas as pd
 from scipy import stats
 
 
+def _group_label(value) -> str:
+    """Text of a group value; one empty cell turns the integers 1, 2 into 1.0, 2.0."""
+    if isinstance(value, float) and value.is_integer():
+        return str(int(value))
+    return str(value)
+
+
 def load_data(counts_path: str, meta_path: str, group_col: str, exclude_groups: list[str]):
     """Load count matrix and metadata, return per-gene group means."""
     counts = pd.read_csv(counts_path, index_col=0)
     meta = pd.read_csv(meta_path)
+    # Sample names that are numbers are read as text in the header of one file and
+    # as integers in the other, and then never match. Compare them all as text.
+    counts.columns = counts.columns.astype(str)
+    counts.index = counts.index.astype(str)
 
     # Try to match columns: search each meta column for overlap with counts columns
     if meta.index.name is None and len(meta.columns) > 0:
@@ -44,6 +55,7 @@ def load_data(counts_path: str, meta_path: str, group_col: str, exclude_groups: 
                     break
 
     # Align
+    meta.index = meta.index.astype(str)
     common = counts.columns.intersection(meta.index)
     if len(common) == 0:
         # Try transposing counts
@@ -53,9 +65,11 @@ def load_data(counts_path: str, meta_path: str, group_col: str, exclude_groups: 
     meta = meta.loc[common]
 
     # Filter groups
-    groups = meta[group_col].unique()
+    # Samples without a group are left out; a numeric group matches its text form.
+    groups = list(meta[group_col].dropna().unique())
     if exclude_groups:
-        groups = [g for g in groups if g not in exclude_groups]
+        excluded = {_group_label(g) for g in exclude_groups}
+        groups = [g for g in groups if _group_label(g) not in excluded]
     meta = meta[meta[group_col].isin(groups)]
     counts = counts[meta.index]
 
@@ -89,7 +103,7 @@ def per_gene_anova(counts, meta, group_col, groups):
         "p_value": float(p_val),
         "n_genes": int(len(counts)),
         "n_samples": int(counts.shape[1]),
-        "groups": [str(g) for g in groups],
+        "groups": [_group_label(g) for g in groups],
     }
 
 

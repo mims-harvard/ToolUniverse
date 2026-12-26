@@ -29,7 +29,6 @@ import os
 import shutil
 from pathlib import Path
 from dotenv import load_dotenv
-from huggingface_hub import HfApi, whoami, get_token
 from tooluniverse.utils import download_from_hf
 from tooluniverse.utils import get_user_cache_dir  # ensure imported for DATA_DIR setup
 
@@ -53,6 +52,8 @@ def db_path_for_collection(collection: str) -> Path:
 
 def get_hf_api():
     """Return an authenticated (HfApi, token) tuple."""
+    from huggingface_hub import HfApi, get_token
+
     token = os.getenv("HF_TOKEN") or get_token()
     if not token:
         raise RuntimeError("HF_TOKEN not set in environment or .env file")
@@ -72,6 +73,8 @@ def upload(
     tool_json: list[str] | None = None,
 ):
     """Upload a collection’s DB and FAISS index (and optional tool JSON file(s)) to the user’s own HF account."""
+    from huggingface_hub import whoami
+
     api, token = get_hf_api()
     username = whoami(token=token)["name"]
 
@@ -141,6 +144,7 @@ def _download_one(
     Helper to fetch one file (DB or FAISS) using tooluniverse.utils.download_from_hf.
     Returns tuple: (success: bool, path: Path) where success indicates actual download occurred.
     """
+    from huggingface_hub import get_token
 
     token = os.getenv("HF_TOKEN") or get_token() or ""
     cfg = {
@@ -158,7 +162,7 @@ def _download_one(
 
     res = download_from_hf(cfg)
     if not res.get("success"):
-        error_msg = res.get('error', 'Unknown error')
+        error_msg = res.get("error", "Unknown error")
         # Make error message more helpful
         if "Repository Not Found" in error_msg or "404" in error_msg:
             error_msg = f"Repository '{repo}' not found on HuggingFace. Check that the repo exists and the name is correct. Error: {error_msg}"
@@ -173,9 +177,13 @@ def _download_one(
             # If mtime didn't change, HF fell back to cache (repo is unreachable/doesn't exist)
             if mtime_after == mtime_before:
                 if not overwrite:
-                    print(f" {local_target.name} already exists. Skipping (use --overwrite).")
+                    print(
+                        f" {local_target.name} already exists. Skipping (use --overwrite)."
+                    )
                 else:
-                    print(f" [WARNING] Repository '{repo}' is unreachable. Using local cache for {local_target.name}.")
+                    print(
+                        f" [WARNING] Repository '{repo}' is unreachable. Using local cache for {local_target.name}."
+                    )
                 return False, local_target  # file was not downloaded, using local cache
         return True, local_target  # successfully downloaded to correct location
 
@@ -234,6 +242,8 @@ def download(
     # (1) Optionally fetch tool JSONs (*.json)
     # -------------------------------------------------
     if include_tools:
+        from huggingface_hub import HfApi, get_token
+
         token = os.getenv("HF_TOKEN") or get_token()
         api = HfApi(token=token) if token else HfApi()
 
@@ -245,7 +255,9 @@ def download(
                     target_path = DATA_DIR / filename
                     target_path.parent.mkdir(parents=True, exist_ok=True)
                     try:
-                        success, _ = _download_one(repo, filename, target_path, overwrite)
+                        success, _ = _download_one(
+                            repo, filename, target_path, overwrite
+                        )
                         if success:
                             print(f" Restored tool file: {filename}")
                         else:
@@ -259,7 +271,9 @@ def download(
     # (2) Download the DB
     # -------------------------------------------------
     try:
-        db_success, db_path = _download_one(repo, f"{collection}.db", dest_db, overwrite)
+        db_success, db_path = _download_one(
+            repo, f"{collection}.db", dest_db, overwrite
+        )
         if db_success:
             print(f" Restored {db_path.name} from {repo}")
             download_succeeded = True
@@ -273,7 +287,9 @@ def download(
     # (3) Download the FAISS index
     # -------------------------------------------------
     try:
-        faiss_success, faiss_path = _download_one(repo, f"{collection}.faiss", dest_faiss, overwrite)
+        faiss_success, faiss_path = _download_one(
+            repo, f"{collection}.faiss", dest_faiss, overwrite
+        )
         if faiss_success:
             print(f" Restored {faiss_path.name} from {repo}")
         else:

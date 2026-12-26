@@ -6,7 +6,7 @@ aggregates human gene/disease annotation from many sources (OMIM, HGNC, Ensembl,
 Entrez, UniProt, Pharos) behind one API. These tools expose the human gene-level
 endpoints used in rare-disease / Mendelian variant triage.
 
-API: http://api.marrvel.org/data  (public, no authentication, JSON)
+API: https://api.marrvel.org/data  (public, no authentication, JSON)
 """
 
 import re
@@ -17,7 +17,7 @@ import requests
 from .base_tool import BaseTool
 from .tool_registry import register_tool
 
-MARRVEL_BASE = "http://api.marrvel.org/data"
+MARRVEL_BASE = "https://api.marrvel.org/data"
 HUMAN_TAXON = "9606"
 
 # Fix-R27A-3: MARRVEL indexes only *current* approved HGNC symbols. Asking it

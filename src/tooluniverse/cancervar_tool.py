@@ -12,7 +12,7 @@ Tiers:
   Tier III – Variants of Unknown Clinical Significance
   Tier IV  – Benign or Likely Benign Variants
 
-API: http://cancervar.wglab.org/api_new.php
+API: https://cancervar.wglab.org/api_new.php
 No authentication required.
 """
 
@@ -22,7 +22,7 @@ from .base_tool import BaseTool
 from .tool_registry import register_tool
 from .intervar_tool import InterVarTool
 
-CANCERVAR_BASE_URL = "http://cancervar.wglab.org/api_new.php"
+CANCERVAR_BASE_URL = "https://cancervar.wglab.org/api_new.php"
 
 # AMP/ASCO/CAP CBP criteria descriptions
 CBP_DESCRIPTIONS = {
@@ -83,6 +83,25 @@ class CancerVarTool(BaseTool):
         try:
             resp = requests.get(CANCERVAR_BASE_URL, params=params, timeout=self.timeout)
             resp.raise_for_status()
+            body = resp.text.strip()
+            # A variant without a record is answered with an empty body or a
+            # sentence, both with HTTP 200.
+            if not body.startswith(("{", "[", "<")):
+                return {
+                    "status": "error",
+                    "error": (
+                        "CancerVar holds no interpretation for {}:{} {}>{} ({}). It "
+                        "covers non-synonymous variants only; check the build and "
+                        "that ref is the reference base. This is not a benign call."
+                    ).format(
+                        params.get("chr"),
+                        params.get("pos"),
+                        params.get("ref"),
+                        params.get("alt"),
+                        params.get("build"),
+                    ),
+                    "detail": body[:300],
+                }
             raw = resp.json()
         except requests.exceptions.Timeout:
             return {
