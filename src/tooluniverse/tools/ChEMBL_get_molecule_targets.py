@@ -1,7 +1,7 @@
 """
 ChEMBL_get_molecule_targets
 
-Get all unique targets associated with a molecule by ChEMBL ID. Returns targets that have activit...
+Get the unique targets associated with a molecule by ChEMBL ID, deduplicated from its activity re...
 """
 
 from typing import Any, Optional, Callable
@@ -13,13 +13,14 @@ def ChEMBL_get_molecule_targets(
     molecule_chembl_id: Optional[str] = None,
     chembl_id: Optional[str] = None,
     limit: Optional[int] = 500,
+    activity_offset: Optional[int] = 0,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Get all unique targets associated with a molecule by ChEMBL ID. Returns targets that have activit...
+    Get the unique targets associated with a molecule by ChEMBL ID, deduplicated from its activity re...
 
     Parameters
     ----------
@@ -30,7 +31,9 @@ def ChEMBL_get_molecule_targets(
     chembl_id : str
         Alias for molecule_chembl_id__exact. Accepts the same name ChEMBL_get_molecul...
     limit : int
-        Maximum number of activity records to fetch for target deduplication (default...
+        Maximum number of distinct TARGETS to return (default 500). The activity reco...
+    activity_offset : int
+        Where to start reading the molecule's activity records. Use the reply's next_...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -52,6 +55,7 @@ def ChEMBL_get_molecule_targets(
             "molecule_chembl_id": molecule_chembl_id,
             "chembl_id": chembl_id,
             "limit": limit,
+            "activity_offset": activity_offset,
         }.items()
         if v is not None
     }

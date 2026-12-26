@@ -303,16 +303,16 @@ class TestDoctorOutput:
 SRC = Path(__file__).resolve().parents[2] / "src" / "tooluniverse"
 MCPB_DIR = Path(__file__).resolve().parents[2] / "mcpb"
 
-# huggingface_hub is imported while ToolUniverse itself imports, so it has to be
-# a base dependency; naming it in embedding/ml/space as well is redundant but
+# huggingface_hub fetches hf: profiles and tool files, which a plain install
+# offers, so it has to be a base dependency; naming it in embedding/ml/space as well is redundant but
 # harmless. Anything else appearing here means an extra that cannot gate.
 BASE_AND_EXTRA_EXEMPT = {
-    # Imported while ToolUniverse itself imports, so it has to be base.
+    # A plain install fetches hf: profiles and tool files with it.
     "huggingface-hub",
     # Base too: embedding_database_* and the 21 euhealthinfo_* tools reach
-    # faiss through database_setup/vector_store.py, so taking it out of the
-    # base set removed 24 tools from the catalogue. The embedding and ml extras
-    # still name it, which is redundant but keeps them self-describing.
+    # faiss through database_setup/vector_store.py, so without it their
+    # embedding search fails. The embedding and ml extras still name it, which
+    # is redundant but keeps them self-describing.
     "faiss-cpu",
 }
 

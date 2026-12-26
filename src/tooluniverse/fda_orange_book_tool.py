@@ -4,6 +4,7 @@ import os
 import re
 import threading
 import zipfile
+from collections import Counter
 from datetime import date, datetime
 from pathlib import Path
 from typing import Dict, Any, List, Optional, Tuple
@@ -46,6 +47,86 @@ _SUBMISSION_SUMMARY_KEYS = (
 )
 
 
+def _original_submission(rows):
+    """The first approval: the earliest approved ORIG, else the first ORIG.
+
+    Drugs@FDA lists submissions in no fixed order, and an application can hold
+    several ORIG rows (a tentative approval, or one per new indication).
+    """
+    originals = [
+        row for row in rows if str(row.get("submission_type")).upper() == "ORIG"
+    ]
+    approved = [
+        row
+        for row in originals
+        if row.get("submission_status") == "AP" and row.get("submission_status_date")
+    ]
+    if approved:
+        return min(approved, key=lambda row: str(row["submission_status_date"]))
+    return originals[0] if originals else None
+
+
+def _ingredients(product):
+    """The product's active ingredient names, upper case."""
+    rows = product.get("active_ingredients") or []
+    return tuple(sorted({str(row.get("name") or "").upper() for row in rows} - {""}))
+
+
+def _same_ingredients(wanted, product):
+    """Whether the product has exactly these ingredients, salt words aside.
+
+    A wanted "ATORVASTATIN" also stands for "ATORVASTATIN CALCIUM"; a product
+    with one more ingredient is a different drug.
+    """
+    names = list(_ingredients(product))
+    if len(names) != len(wanted):
+        return False
+    for name in sorted(wanted, key=len, reverse=True):
+        found = next((n for n in names if n == name or n.startswith(name + " ")), None)
+        if found is None:
+            return False
+        names.remove(found)
+    return True
+
+
+def _form(product):
+    """(dosage form, route) with the coating of a tablet left out."""
+    form = str(product.get("dosage_form") or "").upper()
+    form = re.sub(r",\s*(FILM |SUGAR )?COATED\b", "", form)
+    return form, str(product.get("route") or "").upper()
+
+
+def _availability(product):
+    """marketed, discontinued or tentative, from Drugs@FDA's marketing status."""
+    status = str(product.get("marketing_status") or "").lower()
+    if "tentative" in status:
+        return "tentative"
+    if "discontinued" in status:
+        return "discontinued"
+    return "marketed" if status else "unknown"
+
+
+_TE_CODES = {
+    "AA": "Therapeutically equivalent: conventional dosage form not presenting bioequivalence problems",
+    "AB": "Therapeutically equivalent: meets the necessary bioequivalence requirements",
+    "AN": "Therapeutically equivalent: solution or powder for aerosolization",
+    "AO": "Therapeutically equivalent: injectable oil solution",
+    "AP": "Therapeutically equivalent: injectable aqueous solution (and certain intravenous non-aqueous solutions)",
+    "AT": "Therapeutically equivalent: topical product",
+    "BC": "Not rated equivalent: extended-release dosage form (capsule, injectable or tablet)",
+    "BD": "Not rated equivalent: documented bioequivalence problems",
+    "BE": "Not rated equivalent: delayed-release oral dosage form",
+    "BN": "Not rated equivalent: product in an aerosol-nebulizer drug delivery system",
+    "BP": "Not rated equivalent: potential bioequivalence problems",
+    "BR": "Not rated equivalent: suppository or enema for systemic absorption",
+    "BS": "Not rated equivalent: drug standard deficiencies",
+    "BT": "Not rated equivalent: topical product with bioequivalence issues",
+    "BX": "Not rated equivalent: data are insufficient to determine therapeutic equivalence",
+    "B*": "Not rated equivalent: FDA is reviewing the earlier rating",
+    "AB1, AB2, AB3 ...": "Therapeutically equivalent only to products with the same number: each number stands for a different reference drug, so AB1 and AB2 products are not interchangeable",
+}
+
+
 def _submission_summary(submissions):
     """The approval date and submission count for one application.
 
@@ -56,10 +137,7 @@ def _submission_summary(submissions):
     """
     rows = submissions if isinstance(submissions, list) else []
     rows = [row for row in rows if isinstance(row, dict)]
-    original = next(
-        (row for row in rows if str(row.get("submission_type")).upper() == "ORIG"),
-        None,
-    )
+    original = _original_submission(rows)
     dates = sorted(
         str(row.get("submission_status_date"))
         for row in rows
@@ -214,6 +292,10 @@ class FDAOrangeBookTool(BaseTool):
                     f'{_OR}products.active_ingredients.name:"{drug_name}")'
                 )
 
+            # Internal: every ingredient of one combination product.
+            for name in arguments.get("all_ingredients") or []:
+                search_terms.append(f'products.active_ingredients.name:"{name}"')
+
             if arguments.get("application_number"):
                 search_terms.append(
                     f'application_number:"{arguments["application_number"]}"'
@@ -358,9 +440,7 @@ class FDAOrangeBookTool(BaseTool):
                 approval_history.append(submission_info)
 
             # Find original approval
-            original_approval = next(
-                (s for s in submissions if s.get("submission_type") == "ORIG"), None
-            )
+            original_approval = _original_submission(submissions)
 
             return {
                 "status": "success",
@@ -671,31 +751,42 @@ class FDAOrangeBookTool(BaseTool):
 
             drugs = search_result.get("drugs", [])
 
-            # Step 2: If brand_name was used, extract active ingredient and do a
-            # broader ingredient-based search to capture ANDA generics (which have
-            # different brand names than the originator NDA).
-            if brand_name and not generic_name:
-                active_ingredient = None
-                for drug in drugs:
-                    for product in drug.get("products", []):
-                        ingredients = product.get("active_ingredients", [])
-                        if ingredients:
-                            active_ingredient = ingredients[0].get("name")
-                            break
-                    if active_ingredient:
-                        break
-
-                if active_ingredient:
-                    ingredient_result = self._search_all_drugs(
-                        {"generic_name": active_ingredient}
+            # Step 2: decide which drug is meant: its full set of ingredients
+            # and, for a brand, its dosage forms. An ANDA for metformin alone
+            # is not a generic of Janumet (metformin + sitagliptin), and an
+            # albuterol tablet is not a generic of an albuterol inhaler.
+            wanted = set()
+            forms = set()
+            if brand_name:
+                key = str(brand_name).strip().upper()
+                products = [p for d in drugs for p in d.get("products", [])]
+                named = [
+                    p for p in products if str(p.get("brand_name") or "").upper() == key
+                ] or products
+                wanted = {_ingredients(p) for p in named} - {()}
+                forms = {_form(p) for p in named if p.get("dosage_form")}
+                seen = {d["application_number"] for d in drugs}
+                for ingredients in sorted(wanted):
+                    more = self._search_all_drugs(
+                        {"all_ingredients": list(ingredients)}
                     )
-                    if ingredient_result.get("status") == "success":
-                        # Merge, deduplicating by application_number
-                        seen = {d["application_number"] for d in drugs}
-                        for d in ingredient_result.get("drugs", []):
-                            if d["application_number"] not in seen:
-                                drugs.append(d)
-                                seen.add(d["application_number"])
+                    if more.get("status") != "success":
+                        return more
+                    for d in more.get("drugs", []):
+                        if d["application_number"] not in seen:
+                            drugs.append(d)
+                            seen.add(d["application_number"])
+            else:
+                asked = (str(generic_name).strip().upper(),)
+                if any(
+                    _same_ingredients(asked, p)
+                    for d in drugs
+                    for p in d.get("products", [])
+                ):
+                    wanted = {asked}
+
+            def is_drug(product):
+                return not wanted or any(_same_ingredients(w, product) for w in wanted)
 
             # Categorize one record per application number. FDA's
             # products.reference_drug flag identifies reference listed drugs;
@@ -705,10 +796,17 @@ class FDAOrangeBookTool(BaseTool):
             # from reference_drug != "Yes".
             reference_drugs = []
             generic_drugs = []
+            other_ingredients = []
+            other_forms = []
 
             for drug in drugs:
                 app_num = drug.get("application_number", "")
-                products = drug.get("products", [])
+                is_anda = str(app_num).upper().startswith("ANDA")
+                all_products = drug.get("products", [])
+                products = [p for p in all_products if is_drug(p)]
+                if all_products and not products:
+                    other_ingredients.append((app_num, all_products[0]))
+                    continue
                 reference_product = next(
                     (p for p in products if p.get("reference_drug") == "Yes"),
                     None,
@@ -722,30 +820,70 @@ class FDAOrangeBookTool(BaseTool):
                             "marketing_status": reference_product.get(
                                 "marketing_status"
                             ),
-                            **{
-                                key: drug.get(key)
-                                for key in _SUBMISSION_SUMMARY_KEYS
-                            },
+                            **{key: drug.get(key) for key in _SUBMISSION_SUMMARY_KEYS},
                         }
                     )
 
-                if str(app_num).upper().startswith("ANDA"):
-                    product = products[0] if products else {}
-                    generic_drugs.append(
-                        {
-                            "application_number": app_num,
-                            "brand_name": product.get("brand_name") or "Generic",
-                            "sponsor": drug.get("sponsor_name"),
-                            "marketing_status": product.get("marketing_status"),
-                            "te_code": product.get("te_code"),
-                            # When the ANDA was approved, carried down from
-                            # the search row.
-                            **{
-                                key: drug.get(key)
-                                for key in _SUBMISSION_SUMMARY_KEYS
-                            },
-                        }
-                    )
+                if not is_anda:
+                    continue
+                if forms and products:
+                    same_form = [p for p in products if _form(p) in forms]
+                    if not same_form:
+                        other_forms.append((app_num, products[0]))
+                        continue
+                    products = same_form
+                # The application's best product speaks for it: one marketed
+                # strength is enough, whatever happened to the others.
+                order = ("marketed", "unknown", "discontinued", "tentative")
+                product = min(
+                    products, key=lambda p: order.index(_availability(p)), default={}
+                )
+                generic_drugs.append(
+                    {
+                        "application_number": app_num,
+                        "brand_name": product.get("brand_name") or "Generic",
+                        "sponsor": drug.get("sponsor_name"),
+                        "marketing_status": product.get("marketing_status"),
+                        "te_code": product.get("te_code"),
+                        "availability": _availability(product),
+                        "dosage_form": product.get("dosage_form"),
+                        "route": product.get("route"),
+                        # When the ANDA was approved, carried down from
+                        # the search row.
+                        **{key: drug.get(key) for key in _SUBMISSION_SUMMARY_KEYS},
+                    }
+                )
+
+            counts = Counter(row["availability"] for row in generic_drugs)
+            available = counts["marketed"] + counts["unknown"] > 0
+            notes = []
+            if available:
+                notes.append(
+                    "Drugs@FDA's marketing status shows approval, not launch: a "
+                    "patent settlement can still keep an approved generic off "
+                    "the market."
+                )
+            if generic_drugs and not available:
+                notes.append(
+                    f"No generic is on the market: of {len(generic_drugs)} "
+                    f"application(s), {counts['tentative']} have only a tentative "
+                    f"approval (blocked by a patent or exclusivity) and "
+                    f"{counts['discontinued']} are discontinued."
+                )
+            if any(
+                str(d.get("application_number")).upper().startswith("BLA")
+                for d in drugs
+            ):
+                notes.append(
+                    "At least one product is a biologic (BLA). Biologics have "
+                    "biosimilars, not generics: see FDAPurpleBook_search_products."
+                )
+            if other_forms:
+                notes.append(
+                    f"{len(other_forms)} generic application(s) with the same "
+                    "ingredients in another dosage form or route are not counted; "
+                    "see other_dosage_forms."
+                )
 
             return {
                 "status": "success",
@@ -753,7 +891,22 @@ class FDAOrangeBookTool(BaseTool):
                 "reference_count": len(reference_drugs),
                 "generic_drugs": generic_drugs,
                 "generic_count": len(generic_drugs),
-                "generics_available": len(generic_drugs) > 0,
+                "generics_available": available,
+                "marketed_generic_count": counts["marketed"],
+                "tentative_generic_count": counts["tentative"],
+                "discontinued_generic_count": counts["discontinued"],
+                "matched_ingredients": [list(names) for names in sorted(wanted)],
+                "other_dosage_forms": [
+                    {
+                        "application_number": app_num,
+                        "dosage_form": product.get("dosage_form"),
+                        "route": product.get("route"),
+                        "marketing_status": product.get("marketing_status"),
+                    }
+                    for app_num, product in other_forms
+                ],
+                "excluded_other_ingredients": len(other_ingredients),
+                "notes": notes,
                 "applications_scanned": len(drugs),
                 "counts_complete": True,
                 "submission_history_tool": (
@@ -765,7 +918,13 @@ class FDAOrangeBookTool(BaseTool):
                 "classification_criteria": {
                     "generic": (
                         "application_number starts with ANDA (Abbreviated New "
-                        "Drug Application)"
+                        "Drug Application), the same active ingredients and, "
+                        "for a brand, the same dosage form and route"
+                    ),
+                    "generics_available": (
+                        "at least one such product is neither discontinued nor "
+                        "only tentatively approved. Drugs@FDA records approval, "
+                        "not what a pharmacy has in stock"
                     ),
                     "reference": (
                         "at least one Drugs@FDA product has reference_drug='Yes'"
@@ -841,18 +1000,23 @@ class FDAOrangeBookTool(BaseTool):
                 }
 
             # Search for products
-            search_result = self._search_drug(arguments)
+            search_result = self._search_all_drugs(arguments)
             if search_result.get("status") != "success":
                 return search_result
 
             drugs = search_result.get("drugs", [])
+            limit = max(1, int(arguments.get("limit") or 50))
+            offset = max(0, int(arguments.get("offset") or 0))
 
             # Extract TE codes
             te_codes = []
+            uncoded = 0
             for drug in drugs:
                 for product in drug.get("products", []):
                     te_code = product.get("te_code")
-                    if te_code:
+                    if not te_code:
+                        uncoded += 1
+                    else:
                         te_codes.append(
                             {
                                 "brand_name": product.get("brand_name"),
@@ -872,31 +1036,29 @@ class FDAOrangeBookTool(BaseTool):
                                     "active_ingredients", []
                                 ),
                                 "marketing_status": product.get("marketing_status"),
-                                "reference_standard": product.get(
-                                    "reference_standard"
-                                ),
+                                "reference_standard": product.get("reference_standard"),
                                 "sponsor_name": drug.get("sponsor_name"),
                                 "identifiers": drug.get("identifiers"),
                             }
                         )
 
+            page = te_codes[offset : offset + limit]
             return {
                 "status": "success",
-                "te_codes": te_codes,
-                "count": len(te_codes),
-                "te_code_guide": {
-                    "AB": "Therapeutically equivalent, meets bioequivalence requirements",
-                    "AT": "Therapeutically equivalent, meets bioequivalence standards (topical)",
-                    "AP": "Therapeutically equivalent, pharmaceutical equivalents (solution/powder)",
-                    "BC": "Drug product administered systemically, delayed-onset, specific rates not significant",
-                    "BD": "Active ingredients and dosage forms not pharmaceutical equivalent",
-                    "BN": "Product in solution, does not meet bioequivalence",
-                    "BP": "No bioequivalence required, but concerns about quality/standards",
-                    "BR": "Suppository/enema not bioequivalent to oral form",
-                    "BS": "Standard deficiency exists",
-                    "BT": "Bioequivalence issues for topical products",
-                    "BX": "Insufficient data for therapeutic equivalence determination",
-                },
+                "te_codes": page,
+                "count": len(page),
+                "total": len(te_codes),
+                "offset": offset,
+                "has_more": offset + len(page) < len(te_codes),
+                "next_offset": (
+                    offset + len(page) if offset + len(page) < len(te_codes) else None
+                ),
+                "products_by_code": dict(
+                    Counter(row["te_code"] for row in te_codes).most_common()
+                ),
+                "products_without_code": uncoded,
+                "applications_scanned": len(drugs),
+                "te_code_guide": dict(_TE_CODES),
             }
 
         except Exception as e:
@@ -909,6 +1071,11 @@ class FDAOrangeBookTool(BaseTool):
 
         first_letter = te_code[0]
 
+        if re.search(r"AB\d", te_code):
+            return (
+                f"Therapeutically equivalent only to products that also carry "
+                f"{te_code}: each number stands for a different reference drug"
+            )
         if first_letter == "A":
             return "Therapeutically equivalent - Products expected to have same clinical effect and safety profile"
         elif first_letter == "B":

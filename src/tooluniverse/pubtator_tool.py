@@ -14,6 +14,13 @@ from .tool_registry import register_tool
 BASE_URL = "https://www.ncbi.nlm.nih.gov/research/pubtator3-api"
 CONFIG_FILE = Path(__file__).with_name("pubtator_tool_config.json")
 
+_WEB_PAGE_ERROR = {
+    "status": "error",
+    "error": "PubTator answered with a web page instead of data (maintenance or "
+    "bot check); try again later.",
+    "retryable": True,
+}
+
 
 @register_tool("PubTatorTool")
 class PubTatorTool(BaseTool):
@@ -74,6 +81,8 @@ class PubTatorTool(BaseTool):
             ctype = response.headers.get("Content-Type", "").lower()
             if "json" in ctype:
                 return response.json()
+            if "html" in ctype:
+                return dict(_WEB_PAGE_ERROR)
             if "text" in ctype or "xml" in ctype:
                 return response.text
             return response.content
@@ -136,6 +145,8 @@ class PubTatorTool(BaseTool):
             if isinstance(result, dict) and "status" not in result:
                 return {"status": "success", **result, "data": result}
             return result
+        if "html" in ctype:
+            return dict(_WEB_PAGE_ERROR)
         if "text" in ctype or "xml" in ctype:
             return response.text
         return response.content

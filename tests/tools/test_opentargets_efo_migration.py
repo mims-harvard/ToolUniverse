@@ -117,7 +117,8 @@ class TestDiseaseTargetScoreToolUnresolvedDisease:
                 "disease": {
                     "id": "MONDO_0011996",
                     "name": "chronic myelogenous leukemia, BCR-ABL1 positive",
-                    "associatedTargets": {
+                    "all": {"count": 7},
+                    "scored": {
                         "count": 1,
                         "rows": [
                             {

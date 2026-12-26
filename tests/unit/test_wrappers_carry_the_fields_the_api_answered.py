@@ -4076,7 +4076,9 @@ def test_an_immune_estimate_pairs_by_sample_not_by_position():
     source = _source("timer_tool.py")
     # A substring anchor is no use: `_gene_correlation` already read the
     # sample id, so the name was in the file before the fix. Count it.
-    assert source.count('rec.get("sampleId")') == 2
+    # At least two: the immune estimate and the correlation. The survival
+    # operation reads it too, in _primary_tumour_expression.
+    assert source.count('rec.get("sampleId")') >= 2
     assert "set(marker_by_sample) & set(target_by_sample)" in source
     assert '"n_paired_samples": len(common)' in source
 

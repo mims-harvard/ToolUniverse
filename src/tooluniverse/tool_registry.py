@@ -23,6 +23,8 @@ _list_config_registry: list = []  # Flat list of configs from sub-packages
 _lazy_registry: Dict[str, str] = {}  # Maps tool names to module names
 _discovery_completed = False
 _lazy_cache = {}
+# Names that no tool module defines; see _import_modules_defining().
+_names_not_found: set = set()
 
 # Global error tracking
 _TOOL_ERRORS = {}
@@ -55,6 +57,81 @@ def get_tool_errors() -> dict:
     return _TOOL_ERRORS.copy()
 
 
+# Fields load_tools() reads from every config: accepted types, and whether null is
+# read as "not given". A value outside these used to end the whole load.
+_SCALAR = (str, int, float)
+_STRINGS = (list, tuple, set, str)
+_CONFIG_FIELDS = {
+    "original_name": (str, False),
+    "type": (_SCALAR, True),
+    "category": (_SCALAR, True),
+    "source_file": (str, True),
+    "opt_in_env": (str, True),
+    "mcp_annotations": (dict, False),
+    "aliases": (_STRINGS, True),
+    "required_api_keys": (_STRINGS, False),
+    "optional_api_keys": (_STRINGS, True),
+}
+
+
+def _config_problem(config) -> Optional[str]:
+    """Say why ``config`` cannot be in the catalogue, or None when it can."""
+    if not isinstance(config, dict):
+        return f"is not an object but {type(config).__name__}"
+    for field in ("name", "description"):
+        if field not in config:
+            return f'has no "{field}"'
+        if not isinstance(config[field], str):
+            return f'has a "{field}" that is not a string but {type(config[field]).__name__}'
+    if not config["name"].strip():
+        return 'has an empty "name"'
+    for field, (types, null_ok) in _CONFIG_FIELDS.items():
+        if field not in config or (null_ok and config[field] is None):
+            continue
+        value = config[field]
+        if not isinstance(value, types):
+            return f'has "{field}" of the wrong type ({type(value).__name__})'
+        if types is _STRINGS and not all(isinstance(item, str) for item in value):
+            return f'has "{field}" with entries that are not strings'
+    return None
+
+
+def usable_tool_configs(configs, source, log=logger) -> list:
+    """
+    Return the tool configs of one user file that the catalogue can hold.
+
+    ``configs`` is what the file contains: one config or a list of them. The rest is
+    skipped with one warning that names ``source``, so that a mistake in one user
+    file costs only the tools it describes and not the whole catalogue.
+    """
+    if isinstance(configs, dict):
+        configs = [configs]
+    if not isinstance(configs, (list, tuple)):
+        log.warning(
+            f"Skipped {source}: expected a tool config or a list of them, "
+            f"found {type(configs).__name__}"
+        )
+        return []
+    usable, problems = [], []
+    for number, config in enumerate(configs, 1):
+        if isinstance(config, dict) and "name" not in config and "tool_name" in config:
+            config["name"] = config.pop("tool_name")
+        problem = _config_problem(config)
+        if problem is None:
+            usable.append(config)
+            continue
+        name = config.get("name") if isinstance(config, dict) else None
+        label = f" ('{name}')" if name and isinstance(name, str) else ""
+        problems.append(f"entry {number}{label} {problem}")
+    if problems:
+        more = f"; and {len(problems) - 5} more" if len(problems) > 5 else ""
+        log.warning(
+            f"Skipped {len(problems)} of {len(configs)} tool config(s) in {source}: "
+            f"{'; '.join(problems[:5])}{more}"
+        )
+    return usable
+
+
 def register_tool(tool_type_name=None, config=None):
     """
     Decorator to automatically register tool classes and their configs.
@@ -69,7 +146,10 @@ def register_tool(tool_type_name=None, config=None):
         name = tool_type_name or cls.__name__
         _tool_registry[name] = cls
 
-        if config is not None:
+        if config is not None and usable_tool_configs(
+            config,
+            getattr(sys.modules.get(cls.__module__), "__file__", cls.__module__),
+        ):
             # Add MCP annotations to config if it's a dict
             if isinstance(config, dict):
                 from .tool_defaults import add_annotations_to_tool_config
@@ -97,6 +177,8 @@ def register_external_tool(tool_name, tool_class):
 
 def register_config(tool_type_name, config):
     """Register a config for a tool type."""
+    if not usable_tool_configs(config, f"the config for tool type '{tool_type_name}'"):
+        return
     # Add MCP annotations to config if it's a dict
     if isinstance(config, dict):
         from .tool_defaults import add_annotations_to_tool_config
@@ -133,9 +215,9 @@ def register_tool_configs(configs: list):
     """
     from .tool_defaults import add_annotations_to_tool_config
 
+    source = sys._getframe(1).f_globals.get("__file__", "register_tool_configs()")
+    configs = usable_tool_configs(configs, source)
     for config in configs:
-        if not isinstance(config, dict) or "name" not in config:
-            continue
         add_annotations_to_tool_config(config)
         _list_config_registry.append(config)
     logger.info(f"Registered {len(configs)} sub-package tool configs")
@@ -165,6 +247,7 @@ def clear_lazy_cache():
         tu.refresh_tools()
     """
     _lazy_cache.clear()
+    _names_not_found.clear()
     logger.debug(
         "Lazy import cache cleared; built-in tool modules will be re-imported on next access."
     )
@@ -576,17 +659,23 @@ def _read_profile_yaml(directory, context: str = "") -> dict:
 
         with open(profile_file, "r", encoding="utf-8") as _f:
             config = yaml.safe_load(_f) or {}
+        if not isinstance(config, dict):
+            raise ValueError(f"expected a mapping, found {type(config).__name__}")
     except Exception as exc:
         logger.debug(f"{context}: could not read profile.yaml: {exc}")
         return {}
 
+    # Only read for the log lines below; load_profile() reports what is wrong here.
     name = config.get("name", "")
-    description = config.get("description", "").strip()
+    description = str(config.get("description") or "").strip()
     label = f"{name} — {description}" if description else name
     if label:
         logger.info(f"Tool pack loaded: {label} ({context})")
 
-    missing = [var for var in config.get("required_env", []) if not os.environ.get(var)]
+    required_env = config.get("required_env")
+    if not isinstance(required_env, list):
+        required_env = []
+    missing = [str(var) for var in required_env if not os.environ.get(str(var))]
     if missing:
         # Feature-23B-06: downgrade to DEBUG so the circuit/plugin env-var notice
         # does not spam every `tu` invocation (including `tu --help`).
@@ -697,26 +786,22 @@ def _discover_entry_point_plugins(force: bool = False):
                 try:
                     with open(json_file, "r", encoding="utf-8") as _f:
                         data = _json.load(_f)
-                    if isinstance(data, list):
-                        configs.extend(data)
-                    elif isinstance(data, dict) and "name" in data:
-                        configs.append(data)
+                    # An object without a name is a data file of the plugin's own.
+                    if not isinstance(data, dict) or "name" in data:
+                        configs.extend(usable_tool_configs(data, json_file))
                 except Exception as exc:
-                    logger.debug(
+                    logger.warning(
                         f"  Plugin '{ep.name}': could not load {json_file}: {exc}"
                     )
 
         if configs:
             from .tool_defaults import add_annotations_to_tool_config
 
-            n = 0
             for cfg in configs:
-                if isinstance(cfg, dict) and "name" in cfg:
-                    add_annotations_to_tool_config(cfg)
-                    _list_config_registry.append(cfg)
-                    n += 1
+                add_annotations_to_tool_config(cfg)
+                _list_config_registry.append(cfg)
             logger.info(
-                f"Plugin '{ep.name}': {n} tool configs loaded, "
+                f"Plugin '{ep.name}': {len(configs)} tool configs loaded, "
                 f"{imported} modules imported from {plugin_dir}"
             )
         else:
@@ -779,6 +864,61 @@ def _auto_import_subpackages(package_name: str = "tooluniverse"):
                 logger.debug(f"Could not auto-import sub-package {full_mod}: {exc}")
 
 
+def _iter_tool_modules(package_path):
+    """Yield (module name, source file) of the modules full discovery imports.
+
+    The source file need not exist: a frozen bundle has modules without one.
+    """
+    for finder, modname, ispkg in pkgutil.iter_modules(package_path):
+        if "_tool" not in modname or modname == "generate_tools":
+            continue
+        file = os.path.join(modname, "__init__.py") if ispkg else f"{modname}.py"
+        yield modname, os.path.join(getattr(finder, "path", ""), file)
+
+
+def _import_modules_defining(tool_name) -> bool:
+    """Import the tool modules whose source defines or registers ``tool_name``.
+
+    Finds what the lazy map does not know: a module written or changed after
+    the map was built, a module that another distribution adds to this package,
+    a name passed to ``register_tool`` as a keyword or through a constant.
+    Importing every module to look for one name costs seconds and 150 MB, so
+    only the modules that mention it that way are imported.
+
+    Returns False if a module has no readable source, as in a frozen bundle:
+    then only importing can tell.
+    """
+    import tooluniverse
+
+    plain = tool_name.encode("utf-8", "surrogatepass")
+    defines = re.compile(
+        rb"^\s*class\s+%(name)s\b"
+        rb"|register\w*\([^)]*?['\"]%(name)s['\"]"
+        rb"|^\w+\s*=\s*['\"]%(name)s['\"]" % {b"name": re.escape(plain)},
+        re.MULTILINE,
+    )
+    found = []
+    for modname, source in _iter_tool_modules(tooluniverse.__path__):
+        full_name = f"tooluniverse.{modname}"
+        if full_name in sys.modules:
+            continue
+        try:
+            with open(source, "rb") as f:
+                text = f.read()
+        except OSError:
+            return False
+        # The plain search is much faster and rules out almost every file.
+        if plain in text and defines.search(text):
+            found.append(full_name)
+
+    for full_name in found:
+        try:
+            importlib.import_module(full_name)
+        except Exception as e:
+            logger.warning(f"Could not import {full_name}: {type(e).__name__}: {e}")
+    return True
+
+
 def auto_discover_tools(package_name=None, lazy=True):
     """
     Automatically discover and import all tool modules.
@@ -828,18 +968,13 @@ def auto_discover_tools(package_name=None, lazy=True):
 
     # Import all tool modules (non-lazy mode)
     imported_count = 0
-    # Use pkgutil to find modules, but rely on our AST mapping logic implicitly
-    # or just iterate all modules found
-    for _importer, modname, _ispkg in pkgutil.iter_modules(package_path):
-        if "_tool" in modname or modname in ["compose_tool", "agentic_tool"]:
-            if modname == "generate_tools":
-                continue
-            try:
-                importlib.import_module(f"{package_name}.{modname}")
-                logger.debug(f"Imported tool module: {modname}")
-                imported_count += 1
-            except Exception as e:
-                logger.warning(f"Could not import {modname}: {type(e).__name__}: {e}")
+    for modname, _source in _iter_tool_modules(package_path):
+        try:
+            importlib.import_module(f"{package_name}.{modname}")
+            logger.debug(f"Imported tool module: {modname}")
+            imported_count += 1
+        except Exception as e:
+            logger.warning(f"Could not import {modname}: {type(e).__name__}: {e}")
 
     # Discover entry-point plugins (not in tooluniverse.* namespace, so pkgutil
     # won't find them above — must be discovered explicitly).
@@ -867,13 +1002,32 @@ def get_tool_class_lazy(tool_name):
     if tool_name in _tool_registry:
         return _tool_registry[tool_name]
 
-    # As a last resort, if full discovery hasn't been done, do it
-    # But this should be rare with a properly configured lazy registry
-    if not _discovery_completed:
-        logger.warning(
-            f"Tool {tool_name} not found in lazy registry, falling back to full discovery"
-        )
-        auto_discover_tools(lazy=False)
+    if _discovery_completed or tool_name in _names_not_found:
+        return None
+    if not isinstance(tool_name, str) or not tool_name:
+        return None
+
+    # Light imports (TOOLUNIVERSE_LIGHT_IMPORT) leave the map unbuilt. Building
+    # it falls back to full discovery by itself if it stays empty.
+    if not _lazy_registry:
+        auto_discover_tools(lazy=True)
+        tool_class = lazy_import_tool(tool_name)
+        if tool_class or _discovery_completed:
+            return tool_class
+
+    # The lazy map can lack a tool (see _import_modules_defining), so look for
+    # it in the modules themselves before giving up. Most names that get here
+    # are no tools at all: a typing mistake, or a program that probes the
+    # package for an optional attribute.
+    _discover_entry_point_plugins()
+    if tool_name in _tool_registry or _import_modules_defining(tool_name):
+        if tool_name not in _tool_registry:
+            _names_not_found.add(tool_name)
         return _tool_registry.get(tool_name)
 
-    return None
+    # There are modules whose source cannot be read: import them all.
+    logger.warning(
+        f"Tool {tool_name} not found in lazy registry, falling back to full discovery"
+    )
+    auto_discover_tools(lazy=False)
+    return _tool_registry.get(tool_name)

@@ -19,6 +19,7 @@ pytestmark = pytest.mark.unit
 class _Response:
     status_code = 200
     text = "{}"
+    content = b"{}"
 
     @staticmethod
     def json():

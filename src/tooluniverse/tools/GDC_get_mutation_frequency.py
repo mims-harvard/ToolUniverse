@@ -1,7 +1,7 @@
 """
 GDC_get_mutation_frequency
 
-Get pan-cancer mutation frequency statistics for a gene across all TCGA/GDC cancer projects. Retu...
+Total number of somatic mutation occurrences of a gene across all TCGA/GDC projects, with the gen...
 """
 
 from typing import Any, Optional, Callable
@@ -17,7 +17,7 @@ def GDC_get_mutation_frequency(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Get pan-cancer mutation frequency statistics for a gene across all TCGA/GDC cancer projects. Retu...
+    Total number of somatic mutation occurrences of a gene across all TCGA/GDC projects, with the gen...
 
     Parameters
     ----------
