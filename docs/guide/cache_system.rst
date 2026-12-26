@@ -173,10 +173,11 @@ is writing to the file at that moment.
 Size Limit
 ----------
 
-The SQLite file is kept to about 1 GB. Its size is checked when it is opened and
-every few hundred writes. When it is over the limit, the results that were not
-used for the longest time are deleted until the file is a tenth below it.
-Results do not expire by age unless you set a TTL.
+The SQLite file is kept to about 1 GB. Its size is checked at the first result a
+process stores and every few hundred results after that. When it is over the
+limit, expired results are deleted first, then those that were not used for the
+longest time, until the file is a tenth below the limit. A result served from
+memory counts as used. Results do not expire by age unless you set a TTL.
 
 Set ``TOOLUNIVERSE_CACHE_MAX_BYTES`` to change the limit, or to ``0`` to keep
 everything, for example when stored results must stay available offline:
@@ -186,9 +187,22 @@ everything, for example when stored results must stay available offline:
     export TOOLUNIVERSE_CACHE_MAX_BYTES=5000000000   # 5 GB
     export TOOLUNIVERSE_CACHE_MAX_BYTES=0            # no limit
 
-The first time a larger file from an earlier version is opened, it is trimmed and
-rewritten in the background. This can take several seconds, and a script that ends
-sooner waits for it.
+Good to know:
+
+* A larger file from an earlier version is trimmed step by step, a little with each
+  stored result, and then rewritten once to make it smaller. This happens in the
+  background and nobody waits for it: a script that ends sooner leaves the rest to
+  the next one. A process that only reads never trims.
+* The file is rewritten only if 1 GB or less remains in it, if there is room for
+  three more copies on the disk and in the folder for temporary files, and if results
+  are stored in the background (the default). Otherwise it keeps its size and new
+  results fill the freed space. With a limit well above 1 GB, an old file therefore
+  stops growing but does not shrink; ``tu.clear_cache()`` makes it small at once.
+* A single result larger than half the limit is not stored on disk.
+* SQLite keeps recent writes in a second file, ``cache.sqlite-wal``, which comes on top
+  of the limit. It is emptied when it grows beyond a quarter of the limit, or 16 MB
+  if that is more. It can be larger for a while when several processes write without a
+  pause, and while the file is rewritten.
 
 Versioning & TTL
 ----------------
