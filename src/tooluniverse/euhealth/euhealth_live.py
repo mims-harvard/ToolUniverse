@@ -40,7 +40,6 @@ import requests
 import time
 import re
 import urllib3
-import numpy as np
 from typing import Dict, List, Optional, Any
 from bs4 import BeautifulSoup
 from tooluniverse.database_setup.sqlite_store import SQLiteStore
@@ -371,6 +370,9 @@ def build_euhealth_collection(
         if not rows:
             print(" No documents inserted; skipping embedding")
             return
+
+        import numpy as np
+
         doc_ids = [r["id"] for r in rows]
         texts = [r["text"] for r in rows]
 
