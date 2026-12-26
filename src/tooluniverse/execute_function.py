@@ -1313,8 +1313,8 @@ class ToolUniverse:
                             "temp_dir": None,
                             "file_prefix": "tool_output",
                             "include_metadata": True,
-                            "auto_cleanup": False,
-                            "cleanup_age_hours": 24,
+                            "auto_cleanup": None,  # on, as temp_dir is not set
+                            "cleanup_age_hours": 168,
                         },
                     }
                 )
@@ -3350,6 +3350,8 @@ class ToolUniverse:
                 for job in jobs:
                     if job.cache_key_composed and job.cache_key_composed in cache_hits:
                         cached_value = cache_hits[job.cache_key_composed]
+                        if self._names_a_removed_file(cached_value):
+                            continue
                         for idx in job.indices:
                             results[idx] = cached_value
                         job.skip_execution = True
@@ -3865,7 +3867,7 @@ class ToolUniverse:
                     version=cache_version,
                     cache_key=cache_key,
                 )
-                if cached_value is not None and not self._is_error_result(cached_value):
+                if self._is_usable_cached(cached_value):
                     self.logger.debug(f"Cache hit for {function_name}")
                     return cached_value
                 cache_guard = self.cache_manager.singleflight_guard(composed_cache_key)
@@ -3879,7 +3881,7 @@ class ToolUniverse:
                     version=cache_version,
                     cache_key=cache_key,
                 )
-                if cached_value is not None and not self._is_error_result(cached_value):
+                if self._is_usable_cached(cached_value):
                     self.logger.debug(
                         f"Cache hit for {function_name} (after singleflight wait)"
                     )
@@ -4129,7 +4131,7 @@ class ToolUniverse:
                     version=cache_version,
                     cache_key=cache_key,
                 )
-                if cached_value is not None and not self._is_error_result(cached_value):
+                if self._is_usable_cached(cached_value):
                     self.logger.debug(f"Cache hit for {function_name}")
                     return cached_value
             else:
@@ -4618,6 +4620,24 @@ class ToolUniverse:
                 self.logger.error(f"Failed to auto-load tools: {load_error}")
                 return False
         return True
+
+    @staticmethod
+    def _names_a_removed_file(result: Any) -> bool:
+        """Whether FileSaveHook saved this answer in a file that is gone by now."""
+        return (
+            isinstance(result, dict)
+            and "file_kept_until" in result
+            and isinstance(result.get("file_path"), str)
+            and not os.path.exists(result["file_path"])
+        )
+
+    def _is_usable_cached(self, value: Any) -> bool:
+        """Whether a cached answer can be returned instead of asking again."""
+        return (
+            value is not None
+            and not self._is_error_result(value)
+            and not self._names_a_removed_file(value)
+        )
 
     @staticmethod
     def _is_error_result(result: Any) -> bool:

@@ -89,14 +89,16 @@ Configuration Options
 - Provides file information and context
 
 **Auto Cleanup**
-- Automatically remove old files
-- Default: False
-- Helps manage disk space
+- Automatically remove old files this hook made; other files and links are left alone
+- Default: on in the system temporary directory, off when ``temp_dir`` is set
+- Set to ``False`` to keep every file, or ``True`` to clean up your own ``temp_dir`` too
 
 **Cleanup Age Hours**
-- Age threshold for automatic cleanup
-- Default: 24 hours
-- Files older than this are removed
+- How long a file is kept
+- Default: 168 hours (a week)
+- The age is part of the file's name, so another process never removes it earlier; files saved without clean-up are never removed
+- The answer names the time in ``file_kept_until``; copy a file you need for longer
+- Old files are removed when a later output is saved; the directory is checked at most once an hour
 
 Data Format Detection
 ---------------------
