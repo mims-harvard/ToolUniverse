@@ -14,6 +14,7 @@ catalogue brings all those objects back for good.
 
 import copy
 import marshal
+import os
 import sys
 import threading
 from typing import Any, Dict, List
@@ -22,6 +23,17 @@ import yaml
 
 # Held for the exchange of one stored value, never while anything is unpacked.
 _EXCHANGE = threading.RLock()
+
+
+def _new_lock_in_child() -> None:
+    """A thread that held the lock during a fork does not exist in the child to free it."""
+    global _EXCHANGE
+    _EXCHANGE = threading.RLock()
+
+
+if hasattr(os, "register_at_fork"):
+    os.register_at_fork(after_in_child=_new_lock_in_child)
+
 _pydantic_serializer: Any = None
 
 
