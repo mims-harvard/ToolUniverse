@@ -2,8 +2,8 @@ import requests
 import json
 import re
 from requests.adapters import HTTPAdapter
-from urllib3.util.retry import Retry
 from .base_tool import BaseTool
+from .bounded_retry import BoundedRetry
 from .tool_registry import register_tool
 from dotenv import load_dotenv, find_dotenv
 from .utils import error_payload, hoist_error
@@ -36,10 +36,10 @@ class USPTOOpenDataPortalTool(BaseTool):
         self.base_url = base_url
         self._explicit_api_key = api_key
         self.session = requests.Session()
-        retry_strategy = Retry(
-            total=5,
+        retry_strategy = BoundedRetry(
+            total=3,
             status_forcelist=[429, 500, 502, 503, 504],
-            backoff_factor=5,  # first retry waits 5s, then 10s, 20s, …
+            backoff_factor=2.5,  # repeats at once, then after 5 s and 10 s
             raise_on_status=False,
         )
         adapter = HTTPAdapter(max_retries=retry_strategy)

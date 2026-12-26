@@ -41,9 +41,9 @@ from typing import Any, Callable, Dict, Iterable, Iterator, List, Optional
 
 import requests
 from requests.adapters import HTTPAdapter
-from urllib3.util.retry import Retry
 
 from .base_tool import BaseTool
+from .bounded_retry import BoundedRetry
 from .tool_registry import register_tool
 from .utils import get_user_cache_dir
 
@@ -99,7 +99,7 @@ def _data_folder() -> str:
 def _session() -> requests.Session:
     """A session that retries the transient failures a large download hits."""
     session = requests.Session()
-    retry = Retry(
+    retry = BoundedRetry(
         total=3,
         status_forcelist=[429, 500, 502, 503, 504],
         backoff_factor=0.5,

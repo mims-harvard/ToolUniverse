@@ -20,8 +20,8 @@ import requests
 from html import unescape
 from typing import Dict, Any, Optional, List
 from requests.adapters import HTTPAdapter
-from urllib3.util.retry import Retry
 from .base_tool import BaseTool
+from .bounded_retry import BoundedRetry
 from .tool_registry import register_tool
 
 
@@ -138,7 +138,7 @@ class SiderTool(BaseTool):
         )
         # SIDER occasionally drops a connection; retry transient failures so a
         # blip is not surfaced as "Failed to connect".
-        _retry = Retry(
+        _retry = BoundedRetry(
             total=3,
             status_forcelist=[429, 500, 502, 503, 504],
             backoff_factor=0.5,
