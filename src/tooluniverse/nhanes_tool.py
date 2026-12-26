@@ -399,6 +399,9 @@ class NHANESTool(BaseTool):
         # Check for HTML error page (CDC returns 200 with HTML for missing files)
         if content[:5] == b"<!DOC" or content[:5] == b"<html":
             raise ValueError(f"File not found at {url} (CDC returned HTML error page)")
+        # Imported here: the other two NHANES tools do not need it
+        import pandas as pd
+
         df = pd.read_sas(io.BytesIO(content), format="xport")
         return df.replace(self._SAS_XPORT_ZERO_ARTIFACT, 0.0)
 

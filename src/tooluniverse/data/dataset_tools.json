@@ -66,7 +66,11 @@
         },
         "total_results": {
           "type": "integer",
-          "description": "Total number of matching results found"
+          "description": "Number of records that match, also those beyond the limit"
+        },
+        "returned_results": {
+          "type": "integer",
+          "description": "Number of records in results (at most limit)"
         },
         "results": {
           "type": "array",
@@ -355,7 +359,12 @@
           "type": "string"
         },
         "total_results": {
-          "type": "integer"
+          "type": "integer",
+          "description": "Number of records that match, also those beyond the limit"
+        },
+        "returned_results": {
+          "type": "integer",
+          "description": "Number of records in results (at most limit)"
         },
         "results": {
           "type": "array",
@@ -559,7 +568,12 @@
           "type": "string"
         },
         "total_results": {
-          "type": "integer"
+          "type": "integer",
+          "description": "Number of records that match, also those beyond the limit"
+        },
+        "returned_results": {
+          "type": "integer",
+          "description": "Number of records in results (at most limit)"
         },
         "results": {
           "type": "array",
@@ -807,7 +821,12 @@
           "type": "string"
         },
         "total_results": {
-          "type": "integer"
+          "type": "integer",
+          "description": "Number of records that match, also those beyond the limit"
+        },
+        "returned_results": {
+          "type": "integer",
+          "description": "Number of records in results (at most limit)"
         },
         "results": {
           "type": "array",
@@ -954,7 +973,12 @@
           "type": "string"
         },
         "total_results": {
-          "type": "integer"
+          "type": "integer",
+          "description": "Number of records that match, also those beyond the limit"
+        },
+        "returned_results": {
+          "type": "integer",
+          "description": "Number of records in results (at most limit)"
         },
         "results": {
           "type": "array",
@@ -1083,7 +1107,12 @@
           "type": "string"
         },
         "total_results": {
-          "type": "integer"
+          "type": "integer",
+          "description": "Number of records that match, also those beyond the limit"
+        },
+        "returned_results": {
+          "type": "integer",
+          "description": "Number of records in results (at most limit)"
         },
         "results": {
           "type": "array",
