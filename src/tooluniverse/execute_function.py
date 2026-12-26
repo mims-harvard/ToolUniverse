@@ -1906,8 +1906,6 @@ class ToolUniverse:
         - Flat: ``*.py`` / ``*.json`` directly in the workspace root
         - Organised: ``tools/*.py`` and ``data/`` or ``configs/*.json``
         """
-        from .profile.loader import ProfileLoader
-
         python_files = []
         json_files = []
 
@@ -1928,6 +1926,9 @@ class ToolUniverse:
         for base in search_roots:
             if not base.exists():
                 continue
+            # Imported here: most processes have no workspace folder.
+            from .profile.loader import ProfileLoader
+
             # Read profile.yaml if present — log pack name, warn on missing env vars
             from .tool_registry import _read_profile_yaml
 
