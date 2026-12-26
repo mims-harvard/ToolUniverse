@@ -4,14 +4,18 @@ import asyncio
 import copy
 import json
 import marshal
+import os
 import pickle
 import pprint
+import signal
+import threading
+import time
 from typing import Any, Dict
 
 import pytest
 import yaml
 
-from tooluniverse import execute_function, tool_finder_embedding
+from tooluniverse import execute_function, tool_finder_embedding, tool_record
 from tooluniverse.execute_function import ToolUniverse
 from tooluniverse.smcp import SMCP
 from tooluniverse.tool_finder_embedding import ToolFinderEmbedding
@@ -415,3 +419,36 @@ def test_a_replaced_file_reader_is_still_the_one_that_is_asked(monkeypatch):
     tu.load_tools(categories=["uniprot", "compact_mode"])
     assert is_packed(tu.all_tool_dict[NAME], "parameter")
     assert limited(tu, NAME, {"size": 100}, {"size": 101}) == [100] * 5
+
+
+@pytest.mark.skipif(not hasattr(os, "fork"), reason="needs os.fork")
+@pytest.mark.filterwarnings("ignore::DeprecationWarning")
+def test_a_child_forked_while_the_lock_is_held_can_unpack():
+    [record] = pack_records([{"name": "a", "parameter": {"x": [1, 2]}}])
+    held, done = threading.Event(), threading.Event()
+
+    def hold():
+        with tool_record._EXCHANGE:
+            held.set()
+            done.wait(30)
+
+    holder = threading.Thread(target=hold)
+    holder.start()
+    held.wait(10)
+    child = os.fork()
+    if child == 0:
+        os._exit(0 if record["parameter"] == {"x": [1, 2]} else 1)
+    try:
+        for _ in range(500):
+            finished, status = os.waitpid(child, os.WNOHANG)
+            if finished:
+                break
+            time.sleep(0.01)
+        else:
+            os.kill(child, signal.SIGKILL)
+            os.waitpid(child, 0)
+            pytest.fail("the child waits for a lock that nobody will free")
+        assert status == 0
+    finally:
+        done.set()
+        holder.join()
