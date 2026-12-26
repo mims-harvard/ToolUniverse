@@ -132,6 +132,8 @@ Use environment variables to tune cache behavior before creating a
      - Deduplicate concurrent misses (``true``)
    * - ``TOOLUNIVERSE_CACHE_ASYNC_PERSIST``
      - Write cache entries to SQLite on a background thread (``true``)
+   * - ``TOOLUNIVERSE_CACHE_MAX_BYTES``
+     - Size limit of the SQLite file in bytes (default ``1073741824``, 1 GB; ``0`` for no limit)
 
 .. seealso::
    :doc:`../reference/environment_variables` for complete environment variable reference including logging, LLM, and other configuration options.
@@ -164,6 +166,29 @@ Inspecting & Managing Cache
 
     # Clear all cached data (both layers)
     tu.clear_cache()
+
+Clearing the whole cache also gives its disk space back, unless another process
+is writing to the file at that moment.
+
+Size Limit
+----------
+
+The SQLite file is kept to about 1 GB. Its size is checked when it is opened and
+every few hundred writes. When it is over the limit, the results that were not
+used for the longest time are deleted until the file is a tenth below it.
+Results do not expire by age unless you set a TTL.
+
+Set ``TOOLUNIVERSE_CACHE_MAX_BYTES`` to change the limit, or to ``0`` to keep
+everything, for example when stored results must stay available offline:
+
+.. code-block:: bash
+
+    export TOOLUNIVERSE_CACHE_MAX_BYTES=5000000000   # 5 GB
+    export TOOLUNIVERSE_CACHE_MAX_BYTES=0            # no limit
+
+The first time a larger file from an earlier version is opened, it is trimmed and
+rewritten in the background. This can take several seconds, and a script that ends
+sooner waits for it.
 
 Versioning & TTL
 ----------------

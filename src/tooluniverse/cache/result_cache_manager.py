@@ -13,12 +13,29 @@ import threading
 import time
 import weakref
 from dataclasses import dataclass
-from typing import Any, Dict, Iterator, List, Optional, Sequence
+from typing import Any, Callable, Dict, Iterator, List, Optional, Sequence, Union
 
 from .memory_cache import LRUCache, SingleFlight
 from .sqlite_backend import CacheEntry, PersistentCache
 
 logger = logging.getLogger(__name__)
+
+DEFAULT_MAX_BYTES = 1024**3  # of the file on disk
+
+
+def _max_bytes_from_env() -> int:
+    text = os.environ.get("TOOLUNIVERSE_CACHE_MAX_BYTES", "").strip()
+    try:
+        return int(text) if text else DEFAULT_MAX_BYTES
+    except ValueError:
+        logger.warning(
+            "TOOLUNIVERSE_CACHE_MAX_BYTES must be a whole number of bytes, not %r;"
+            " using %d",
+            text,
+            DEFAULT_MAX_BYTES,
+        )
+        return DEFAULT_MAX_BYTES
+
 
 # Global registry for cleanup on exit
 _active_cache_managers: weakref.WeakSet["ResultCacheManager"] = weakref.WeakSet()
@@ -92,6 +109,7 @@ class ResultCacheManager:
         memory_size: int = 256,
         memory_bytes: int = 64 * 1024 * 1024,
         persistent_path: Optional[str] = None,
+        persistent_bytes: Optional[int] = None,
         enabled: bool = True,
         persistence_enabled: bool = True,
         singleflight: bool = True,
@@ -100,6 +118,8 @@ class ResultCacheManager:
         async_queue_size: int = 10000,
         warn_on_persistence_error: bool = True,
     ):
+        """``persistent_bytes`` limits the file on disk, 0 for no limit. Without it
+        TOOLUNIVERSE_CACHE_MAX_BYTES counts, and then DEFAULT_MAX_BYTES."""
         self.enabled = enabled
         self.default_ttl = default_ttl
 
@@ -110,9 +130,15 @@ class ResultCacheManager:
             if cache_dir:
                 persistence_path = os.path.join(cache_dir, "tooluniverse_cache.sqlite")
         self.persistent = None
+        trim_needed = False
         if persistence_enabled and persistence_path:
             try:
-                self.persistent = PersistentCache(persistence_path, enable=True)
+                if persistent_bytes is None:
+                    persistent_bytes = _max_bytes_from_env()
+                self.persistent = PersistentCache(
+                    persistence_path, enable=True, max_bytes=persistent_bytes
+                )
+                trim_needed = self.persistent.over_limit()
             except Exception as exc:
                 log = logger.warning if warn_on_persistence_error else logger.debug
                 log("Failed to initialize persistent cache; using memory only: %s", exc)
@@ -120,6 +146,8 @@ class ResultCacheManager:
 
         self.singleflight = SingleFlight() if singleflight else None
         self._init_async_persistence(async_persist, async_queue_size)
+        if trim_needed and not self._schedule_persist(self.persistent.trim):
+            self.persistent.trim()
 
         # Register this instance for cleanup on exit
         _active_cache_managers.add(self)
@@ -152,7 +180,7 @@ class ResultCacheManager:
         self._reset_writer()
 
     def _reset_writer(self) -> None:
-        # Holds stores (dict), flush() markers (Event) and the stop sign (None).
+        # Holds stores (dict), flush() markers (Event), trim() and the stop sign (None).
         # SimpleQueue, because close() may run from a destructor.
         self._queue: "queue.SimpleQueue[Any]" = queue.SimpleQueue()
         self._writer_lock = threading.Lock()
@@ -166,6 +194,8 @@ class ResultCacheManager:
         """
         self.async_persist = False
         self._reset_writer()
+        if self.persistent:
+            self.persistent.reads_per_update = 1  # for the same reason
         self.memory.renew_lock()
         if self.singleflight:
             self.singleflight = SingleFlight()
@@ -410,8 +440,8 @@ class ResultCacheManager:
         while worker.is_alive() and not written.wait(timeout=1):
             pass
 
-    def _schedule_persist(self, job: Dict[str, Any]) -> bool:
-        """Queue a store for the writer; False if the caller has to write it."""
+    def _schedule_persist(self, job: Union[Dict[str, Any], Callable]) -> bool:
+        """Queue a job for the writer; False if the caller has to do it."""
         with self._writer_lock:
             if not self.async_persist:
                 return False
@@ -436,6 +466,8 @@ class ResultCacheManager:
         while (job := self._queue.get()) is not None:
             if isinstance(job, threading.Event):
                 job.set()
+            elif callable(job):
+                job()
             else:
                 self._persist(job)
 
