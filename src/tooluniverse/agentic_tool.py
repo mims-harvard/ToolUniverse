@@ -16,6 +16,7 @@ from .llm_clients import (
     OpenAICompatibleClient,
     OpenRouterClient,
     VLLMClient,
+    last_failure,
 )
 
 
@@ -34,6 +35,10 @@ API_KEY_ENV_VARS = {
     "GEMINI": ["GEMINI_API_KEY"],
     "VLLM": ["VLLM_SERVER_URL"],
 }
+
+
+class NoModelAnswer(Exception):
+    """The model was asked, and no answer came back."""
 
 
 def render_agentic_instruction(
@@ -499,6 +504,7 @@ class AgenticTool(BaseTool):
 
             # Delegate to client; client handles provider-specific logic
             response = None
+            last_failure.set(None)
 
             streaming_permitted = (
                 streaming_requested and not self._return_json and custom_format is None
@@ -543,6 +549,12 @@ class AgenticTool(BaseTool):
                 if streaming_requested and response:
                     for chunk in self._iter_chunks(response):
                         self._emit_stream_chunk(chunk, stream_callback)
+
+            if response is None:
+                raise NoModelAnswer(
+                    f"{self._current_api_type} model {self._current_model_id} gave no "
+                    f"answer: {last_failure.get() or 'its reply had no text'}"
+                )
 
             end_time = datetime.now()
             execution_time = (end_time - start_time).total_seconds()

@@ -1,4 +1,5 @@
 from __future__ import annotations
+from contextvars import ContextVar
 from typing import Any, Dict, List, Optional
 import os
 import re
@@ -26,6 +27,17 @@ def is_reasoning_model(model_id: str) -> bool:
     already had it).
     """
     return _model_family(model_id).startswith(("gpt-5", "gpt-6", "o1", "o3", "o4"))
+
+
+# Why the latest request of this call failed, as text. ``infer`` logs an error and
+# returns None; AgenticTool adds this to what it tells the caller.
+last_failure: ContextVar[Optional[str]] = ContextVar(
+    "tooluniverse_llm_last_failure", default=None
+)
+
+
+def _note_failure(error: Exception) -> None:
+    last_failure.set(f"{type(error).__name__}: {error}")
 
 
 class BaseLLMClient:
@@ -339,13 +351,15 @@ class AzureOpenAIClient(BaseLLMClient):
                 if custom_format is not None:
                     return resp.choices[0].message.parsed.model_dump()
                 return resp.choices[0].message.content
-            except self._openai.RateLimitError:  # type: ignore[attr-defined]
+            except self._openai.RateLimitError as e:  # type: ignore[attr-defined]
+                _note_failure(e)
                 self.logger.warning(
                     f"Rate limit exceeded. Retrying in {retry_delay} seconds..."
                 )
                 retries += 1
                 time.sleep(retry_delay * retries)
             except Exception as e:  # noqa: BLE001
+                _note_failure(e)
                 self.logger.error(f"An error occurred: {e}")
                 import traceback
 
@@ -402,13 +416,15 @@ class AzureOpenAIClient(BaseLLMClient):
                     if text:
                         yield text
                 return
-            except self._openai.RateLimitError:  # type: ignore[attr-defined]
+            except self._openai.RateLimitError as e:  # type: ignore[attr-defined]
+                _note_failure(e)
                 self.logger.warning(
                     f"Rate limit exceeded. Retrying in {retry_delay} seconds (streaming)..."
                 )
                 retries += 1
                 time.sleep(retry_delay * retries)
             except Exception as e:  # noqa: BLE001
+                _note_failure(e)
                 self.logger.error(f"Streaming error: {e}")
                 break
 
@@ -535,6 +551,7 @@ class GeminiClient(BaseLLMClient):
                     )
                 return self._extract_text_from_stream_chunk(resp)
             except Exception as e:  # noqa: BLE001
+                _note_failure(e)
                 self.logger.error(f"Gemini error: {e}")
                 retries += 1
                 time.sleep(retry_delay * retries)
@@ -627,6 +644,7 @@ class GeminiClient(BaseLLMClient):
                         yield text
                 return
             except Exception as e:  # noqa: BLE001
+                _note_failure(e)
                 self.logger.error(f"Gemini streaming error: {e}")
                 retries += 1
                 time.sleep(retry_delay * retries)
@@ -905,6 +923,7 @@ class OpenAICompatibleClient(BaseLLMClient):
                     return resp.choices[0].message.parsed.model_dump()
                 return resp.choices[0].message.content
             except Exception as e:  # noqa: BLE001
+                _note_failure(e)
                 if not self._is_retryable_error(e):
                     self.logger.error(f"OpenAI-compatible error: {e}")
                     return None
@@ -968,6 +987,7 @@ class OpenAICompatibleClient(BaseLLMClient):
                         yield text
                 return
             except Exception as e:  # noqa: BLE001
+                _note_failure(e)
                 if not self._is_retryable_error(e):
                     self.logger.error(f"OpenAI-compatible streaming error: {e}")
                     return
@@ -1172,13 +1192,15 @@ class OpenRouterClient(BaseLLMClient):
                     return resp.choices[0].message.parsed.model_dump()
                 return resp.choices[0].message.content
 
-            except self._openai.RateLimitError:  # type: ignore[attr-defined]
+            except self._openai.RateLimitError as e:  # type: ignore[attr-defined]
+                _note_failure(e)
                 self.logger.warning(
                     f"Rate limit exceeded. Retrying in {retry_delay} seconds..."
                 )
                 retries += 1
                 time.sleep(retry_delay * retries)
             except Exception as e:  # noqa: BLE001
+                _note_failure(e)
                 self.logger.error(f"OpenRouter error: {e}")
                 import traceback
 
@@ -1257,6 +1279,7 @@ class VLLMClient(BaseLLMClient):
                 return resp.choices[0].message.content
 
             except Exception as e:
+                _note_failure(e)
                 self.logger.error(f"vLLM error: {e}")
                 retries += 1
                 if retries < max_retries:
