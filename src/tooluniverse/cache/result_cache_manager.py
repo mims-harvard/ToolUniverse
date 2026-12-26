@@ -20,6 +20,23 @@ from .sqlite_backend import CacheEntry, PersistentCache
 
 logger = logging.getLogger(__name__)
 
+DEFAULT_MAX_BYTES = 1024**3  # of the file on disk
+
+
+def _max_bytes_from_env() -> int:
+    text = os.environ.get("TOOLUNIVERSE_CACHE_MAX_BYTES", "").strip()
+    try:
+        return int(text) if text else DEFAULT_MAX_BYTES
+    except ValueError:
+        logger.warning(
+            "TOOLUNIVERSE_CACHE_MAX_BYTES must be a whole number of bytes, not %r;"
+            " using %d",
+            text,
+            DEFAULT_MAX_BYTES,
+        )
+        return DEFAULT_MAX_BYTES
+
+
 # Global registry for cleanup on exit
 _active_cache_managers: weakref.WeakSet["ResultCacheManager"] = weakref.WeakSet()
 
@@ -92,6 +109,7 @@ class ResultCacheManager:
         memory_size: int = 256,
         memory_bytes: int = 64 * 1024 * 1024,
         persistent_path: Optional[str] = None,
+        persistent_bytes: Optional[int] = None,
         enabled: bool = True,
         persistence_enabled: bool = True,
         singleflight: bool = True,
@@ -100,6 +118,8 @@ class ResultCacheManager:
         async_queue_size: int = 10000,
         warn_on_persistence_error: bool = True,
     ):
+        """``persistent_bytes`` limits the file on disk, 0 for no limit. Without it
+        TOOLUNIVERSE_CACHE_MAX_BYTES counts, and then DEFAULT_MAX_BYTES."""
         self.enabled = enabled
         self.default_ttl = default_ttl
 
@@ -112,7 +132,11 @@ class ResultCacheManager:
         self.persistent = None
         if persistence_enabled and persistence_path:
             try:
-                self.persistent = PersistentCache(persistence_path, enable=True)
+                if persistent_bytes is None:
+                    persistent_bytes = _max_bytes_from_env()
+                self.persistent = PersistentCache(
+                    persistence_path, enable=True, max_bytes=persistent_bytes
+                )
             except Exception as exc:
                 log = logger.warning if warn_on_persistence_error else logger.debug
                 log("Failed to initialize persistent cache; using memory only: %s", exc)
@@ -148,6 +172,8 @@ class ResultCacheManager:
         self.async_persist = bool(
             async_persist and self.persistent is not None and self.enabled
         )
+        if self.persistent:
+            self.persistent.background = self.async_persist
         self._queue_limit = max(1, async_queue_size)
         self._reset_writer()
 
@@ -166,6 +192,9 @@ class ResultCacheManager:
         """
         self.async_persist = False
         self._reset_writer()
+        if self.persistent:
+            self.persistent.background = False
+            self.persistent.save_reads_at_once = True  # for the same reason
         self.memory.renew_lock()
         if self.singleflight:
             self.singleflight = SingleFlight()
@@ -197,6 +226,8 @@ class ResultCacheManager:
                 version=version,
             )
             self.memory.set(composed, record, size=len(entry.payload))
+        elif persistent := self.persistent:
+            persistent.note_use(composed)
 
         if record.payload is None:
             return record.value
@@ -389,7 +420,11 @@ class ResultCacheManager:
             # itself. It finishes the queue, and the file closes with the last user.
             return
         if worker is not None:
-            worker.join()
+            worker.join(0.5)
+            while worker.is_alive():  # it still writes what is queued
+                if self.persistent:
+                    self.persistent.stop_maintenance()
+                worker.join(0.1)
         if self.persistent:
             try:
                 self.persistent.close()

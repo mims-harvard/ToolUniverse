@@ -54,6 +54,9 @@ Control ToolUniverse's two-tier caching system (in-memory LRU + SQLite persisten
    * - ``TOOLUNIVERSE_CACHE_ASYNC_PERSIST``
      - ``true``
      - Write to SQLite on background thread for non-blocking I/O. Set to ``false`` for immediate disk persistence.
+   * - ``TOOLUNIVERSE_CACHE_MAX_BYTES``
+     - ``1073741824``
+     - Size limit of the SQLite cache file in bytes (1 GB). Above it, the results unused for longest are deleted. ``0`` means no limit.
    * - ``TOOLUNIVERSE_CREDENTIAL_INSTANCE_CACHE_SIZE``
      - ``256``
      - Maximum BYOK credential-partitioned tool instances retained per ``ToolUniverse`` object. ``0`` disables reuse.
@@ -562,6 +565,9 @@ Complete Variable List
      - Cache
    * - ``TOOLUNIVERSE_CACHE_ASYNC_PERSIST``
      - true
+     - Cache
+   * - ``TOOLUNIVERSE_CACHE_MAX_BYTES``
+     - 1073741824
      - Cache
    * - ``TOOLUNIVERSE_LOG_LEVEL``
      - INFO

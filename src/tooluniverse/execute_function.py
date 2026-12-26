@@ -5845,7 +5845,15 @@ class ToolUniverse:
             enabled = cache_config.get("enabled", current.enabled)
             memory_size = cache_config.get("memory_size", current.memory.max_size)
             ttl = cache_config.get("ttl", current.default_ttl)
+            ttl = ttl if ttl != 0 else None
             persist = cache_config.get("persist", current.persistent is not None)
+            if (enabled, memory_size, ttl, persist) == (
+                current.enabled,
+                current.memory.max_size,
+                current.default_ttl,
+                current.persistent is not None,
+            ):
+                return
 
             # Determine persistent path — reuse existing path if persist stays on
             if persist:
@@ -5861,7 +5869,7 @@ class ToolUniverse:
                 enabled=enabled,
                 persistence_enabled=persist,
                 singleflight=current.singleflight is not None,
-                default_ttl=ttl if ttl != 0 else None,
+                default_ttl=ttl,
             )
             current.close()
             self.logger.debug(
