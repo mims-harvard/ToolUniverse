@@ -1,27 +1,7 @@
 import asyncio
 import json
-import sys
-import types
 
 import pytest
-
-
-# Stub network-heavy dependency loaded by tooluniverse.__init__
-if "rcsbapi" not in sys.modules:
-    rcsbapi_module = types.ModuleType("rcsbapi")
-    rcsbapi_data_module = types.ModuleType("rcsbapi.data")
-
-    class _DummyDataQuery:
-        def __init__(self, *args, **kwargs):
-            pass
-
-        def exec(self):  # pragma: no cover
-            return {}
-
-    rcsbapi_data_module.DataQuery = _DummyDataQuery
-    rcsbapi_module.data = rcsbapi_data_module
-    sys.modules["rcsbapi"] = rcsbapi_module
-    sys.modules["rcsbapi.data"] = rcsbapi_data_module
 
 
 from tooluniverse.agentic_tool import AgenticTool
