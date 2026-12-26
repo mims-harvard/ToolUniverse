@@ -4,6 +4,7 @@ Loading the tools reads several hundred JSON files that change only when the pac
 does. The first load writes what it made of them to one file in the cache folder;
 later loads take the records from there and leave the nested values in the file,
 mapped into memory: shared between processes and read when somebody asks for them.
+Only a file on a local disk under Linux is mapped; elsewhere it is read as a whole.
 
 The file is only ever a copy. Each category carries the size and time stamp of its
 JSON file and a checksum of its own part, and one that does not match is read from
@@ -79,15 +80,33 @@ def _path() -> str:
     return path
 
 
+# File systems of this machine alone. In a home folder shared by several machines, one
+# of them can replace the file while another has it mapped, which would end that process.
+_LOCAL = frozenset("ext2 ext3 ext4 xfs btrfs f2fs zfs tmpfs overlay squashfs".split())
+
+
+def _is_local(file: Any) -> bool:
+    """Whether the file is known to be on a file system that only this machine uses."""
+    try:
+        device = os.fstat(file.fileno()).st_dev
+        wanted = f"{os.major(device)}:{os.minor(device)}"
+        with open("/proc/self/mountinfo", encoding="utf-8", errors="replace") as mounts:
+            for line in mounts:
+                mount, _, system = line.partition(" - ")
+                if mount.split()[2] == wanted:
+                    return system.split()[0] in _LOCAL
+    except (OSError, IndexError, AttributeError):  # not Linux
+        pass
+    return False
+
+
 def _contents(path: str) -> memoryview:
     with open(path, "rb") as file:
         if hasattr(os, "getuid"):
             # In a shared cache folder, take tool configs from nobody else.
             if os.fstat(file.fileno()).st_uid not in (0, os.getuid()):
                 raise OSError("written by another user")
-        # Windows does not let a mapped file be replaced or removed, so a running
-        # server would keep an outdated one in place.
-        if os.name != "nt":
+        if _is_local(file):
             try:
                 return memoryview(mmap.mmap(file.fileno(), 0, access=mmap.ACCESS_READ))
             except OSError:

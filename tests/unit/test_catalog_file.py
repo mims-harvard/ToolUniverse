@@ -319,6 +319,32 @@ def test_windows_and_folders_that_cannot_be_mapped_read_the_file(install, monkey
     assert install.parsed == []
 
 
+def test_only_a_file_on_a_local_disk_is_mapped(install, monkeypatch):
+    """On a shared home folder another machine could replace the file under the map."""
+    expected = install.text()
+    mapped = []
+    real = catalog_file.mmap.mmap
+    monkeypatch.setattr(
+        catalog_file.mmap, "mmap", lambda *a, **k: mapped.append(a) or real(*a, **k)
+    )
+    monkeypatch.setattr(catalog_file, "_is_local", lambda file: False)
+    assert install.text() == expected
+    assert (mapped, install.parsed) == ([], [])
+    monkeypatch.setattr(catalog_file, "_is_local", lambda file: True)
+    assert install.text() == expected
+    assert (len(mapped), install.parsed) == (1, [])
+
+
+@pytest.mark.skipif(not os.path.exists("/proc/self/mountinfo"), reason="Linux only")
+def test_which_file_systems_count_as_local(tmp_path):
+    with open(tmp_path / "file", "w") as file:
+        with pytest.MonkeyPatch.context() as patch:
+            patch.setattr(catalog_file, "_LOCAL", frozenset())
+            assert catalog_file._is_local(file) is False
+    with open("/proc/self/mountinfo") as file:  # proc is not one of them
+        assert catalog_file._is_local(file) is False
+
+
 def test_a_file_replaced_while_in_use_stays_readable(install):
     install.load()
     universe = install.load()
