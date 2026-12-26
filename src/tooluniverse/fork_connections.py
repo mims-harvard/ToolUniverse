@@ -37,7 +37,9 @@ def _find_adapters() -> None:
         and "requests" in getattr(module, "__dict__", ())
     ]
     found = {}
-    for holder in itertools.chain(list(_HOLDERS.values()), modules):
+    # valuerefs() is one step; values() fails if another thread creates a tool meanwhile.
+    holders = [holder for ref in _HOLDERS.valuerefs() if (holder := ref()) is not None]
+    for holder in itertools.chain(holders, modules):
         for value in list(vars(holder).values()):
             # Not isinstance(), which would make a lazy proxy load what it stands for.
             if issubclass(type(value), requests.Session):

@@ -14,6 +14,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
 
+from tooluniverse import fork_connections
+
 pytestmark = [
     pytest.mark.unit,
     pytest.mark.skipif(not hasattr(os, "fork"), reason="needs os.fork"),
@@ -227,3 +229,31 @@ def test_a_dropped_tool_is_not_kept_alive():
     del tool
     gc.collect()
     assert key not in fork_connections._HOLDERS
+
+
+def test_tools_created_during_a_fork_do_not_disturb_it():
+    """The look through the tools runs in the parent while its other threads go on."""
+
+    class Holder:
+        pass
+
+    alive = [Holder() for _ in range(2000)]
+    for holder in alive:
+        fork_connections.reset_sessions_after_fork(holder)
+    stop = threading.Event()
+
+    def create():
+        while not stop.is_set():
+            fork_connections.reset_sessions_after_fork(Holder())
+
+    creator = threading.Thread(target=create)
+    interval = sys.getswitchinterval()
+    sys.setswitchinterval(1e-5)
+    creator.start()
+    try:
+        for _ in range(200):
+            fork_connections._find_adapters()
+    finally:
+        stop.set()
+        creator.join()
+        sys.setswitchinterval(interval)
