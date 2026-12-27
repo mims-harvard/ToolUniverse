@@ -255,6 +255,9 @@ Tune system resources and performance characteristics.
    * - ``TOOLUNIVERSE_TMPDIR``
      - (system temp)
      - Override temporary directory location. Useful for systems with custom temp partitions.
+   * - ``OPENBLAS_NUM_THREADS``
+     - ``1`` in the MCP and HTTP API servers, otherwise one per core
+     - Threads for one matrix calculation in numpy and scipy. The servers use 1 because several tool calls run at once. Raise it if you run single large calculations. The servers leave it alone if this, ``OMP_NUM_THREADS`` or ``MKL_NUM_THREADS`` is set.
 
 **Examples**::
 
