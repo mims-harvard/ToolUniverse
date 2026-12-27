@@ -20,6 +20,7 @@ from typing import Any, Dict, List, Optional
 import requests
 
 from .base_tool import BaseTool
+from .exact_match import NotOneRecord, the_one_named
 from .tool_registry import register_tool
 
 _BASE = "https://www.proteomicsdb.org/proteomicsdb/logic/api_v2/api.xsodata"
@@ -225,10 +226,14 @@ class ProteomicsDBGetProteinMeltomeTool(BaseTool):
             max_curves = 25
         max_curves = max(1, min(200, max_curves))
 
-        pfilter = f"UNIQUE_IDENTIFIER eq '{acc}'" if acc else f"GENE_NAME eq '{gene}'"
+        pfilter = (
+            f"UNIQUE_IDENTIFIER eq '{acc}'"
+            if acc
+            else f"GENE_NAME eq '{gene}' and TAXCODE eq 9606"
+        )
         try:
             proteins = _odata_get(
-                f"/Protein?$filter={requests.utils.quote(pfilter)}&$format=json&$top=1"
+                f"/Protein?$filter={requests.utils.quote(pfilter)}&$format=json&$top=200"
             )
         except requests.RequestException as exc:
             return _err(f"ProteomicsDB protein lookup failed: {exc}", url=_BASE)
@@ -237,7 +242,30 @@ class ProteomicsDBGetProteinMeltomeTool(BaseTool):
 
         if not proteins:
             return _err(f"No ProteomicsDB protein for {acc or gene!r}", url=_BASE)
-        protein = proteins[0]
+        if not acc:
+            # A gene has many entries, its unreviewed fragments first: GAPDH gave
+            # E7EU54 (median 54.45 C), not the protein itself, P04406 (59.32 C).
+            reviewed = [
+                p
+                for p in proteins
+                if p.get("DATABASE") == "sp" and "-" not in p["UNIQUE_IDENTIFIER"]
+            ]
+            try:
+                protein, _ = the_one_named(
+                    gene,
+                    reviewed or proteins,
+                    (lambda p: [p.get("GENE_NAME")],),
+                    id_of=lambda p: p["UNIQUE_IDENTIFIER"],
+                    describe=lambda p: (
+                        f"{p['UNIQUE_IDENTIFIER']} ({p.get('PROTEIN_NAME')})"
+                    ),
+                    what="ProteomicsDB proteins",
+                    pass_instead="Pass the uniprot_accession of the one you mean.",
+                )
+            except NotOneRecord as error:
+                return _err(str(error), url=_BASE)
+        else:
+            protein = proteins[0]
         pid = protein.get("PROTEIN_ID")
 
         cfilter = f"PROTEIN_ID eq {pid} and CURVE_TYPE_ID eq {_MELTING_CURVE_TYPE_ID}"

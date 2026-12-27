@@ -14,7 +14,7 @@
           "items": {
             "type": "string"
           },
-          "description": "Genes to analyze, as a list of symbols or a comma-separated string. Official symbols and common synonyms both resolve ('TP53' or 'p53'); the symbol actually used is reported back in resolved_genes.",
+          "description": "Genes to analyze, as a list of symbols or a comma-separated string. Official symbols and common synonyms both resolve ('TP53' or 'p53'); the symbol actually used is reported back in resolved_genes. A name shared by several genes ('p38') is not used; it is listed in unresolved_genes with the candidates.",
           "minItems": 1
         },
         "tissue": {

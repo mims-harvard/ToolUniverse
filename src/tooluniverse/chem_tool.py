@@ -14,7 +14,8 @@ from typing import Any, Dict, Optional
 
 # from rdkit import Chem
 from .base_tool import BaseTool
-from .generic_drug_name import retry_with_generic_name
+from .exact_match import NotOneRecord, the_one_named
+from .generic_drug_name import _is_same_drug, retry_with_generic_name
 from .extras import install_hint
 from .tool_registry import register_tool
 from .http_utils import request_with_retry
@@ -429,46 +430,74 @@ class ChEMBLRESTTool(BaseTool):
         except Exception:
             return None
 
-    def _lookup_chembl_id_by_name(
+    def _molecule_named(
         self, drug_name: str, failures: Optional[list] = None
-    ) -> Optional[str]:
-        """Look up a ChEMBL molecule ID by preferred name (case-insensitive).
+    ) -> Optional[dict]:
+        """The ChEMBL molecule whose preferred name or synonym is ``drug_name``.
 
-        Feature-79B-001: Uses icontains first (most reliable), then iexact as
-        fallback. The iexact and search endpoints frequently timeout for newer drugs.
-        Returns the ChEMBL ID of the first matching molecule, or None.
+        None when no name holds the text, or when a lookup failed (each failure is
+        recorded in ``failures``). Raises ``NotOneRecord`` when it is only part of
+        other molecules' names -- a partial search answers "insulin" with INSULIN
+        LISPRO first -- or a synonym of several molecules.
         """
-        base = f"{self.base_url}/molecule.json"
-        headers = {"Accept": "application/json", "User-Agent": "ToolUniverse/1.0"}
-        # Try icontains first (faster/more reliable than iexact on ChEMBL API)
-        for lookup_params in (
-            {"pref_name__icontains": drug_name, "format": "json", "limit": 5},
-            {"pref_name__iexact": drug_name, "format": "json", "limit": 5},
+        failures = [] if failures is None else failures
+        molecules = []
+        for field, limit in (
+            ("pref_name__iexact", 20),
             # Brand names (Gleevec) are synonyms, never the preferred name.
-            {_MOLECULE_SYNONYM: drug_name, "format": "json", "limit": 5},
+            (_MOLECULE_SYNONYM, 20),
+            # Only to tell which molecules the text is part of the name of.
+            ("pref_name__icontains", 20),
         ):
             try:
                 resp = request_with_retry(
                     self.session,
                     "GET",
-                    base,
-                    params=lookup_params,
-                    headers=headers,
+                    f"{self.base_url}/molecule.json",
+                    params={field: drug_name, "format": "json", "limit": limit},
+                    headers={
+                        "Accept": "application/json",
+                        "User-Agent": "ToolUniverse/1.0",
+                    },
                     timeout=20,
                 )
                 resp.raise_for_status()
-                molecules = resp.json().get("molecules", [])
-                if molecules:
-                    # Prefer exact name match when icontains returns multiple
-                    for mol in molecules:
-                        if (mol.get("pref_name") or "").lower() == drug_name.lower():
-                            return self._extract_parent_chembl_id(mol)
-                    return self._extract_parent_chembl_id(molecules[0])
+                molecules = resp.json().get("molecules") or []
             except Exception as e:
                 # A failed lookup is not a miss: the caller reports these
                 # instead of "not found in ChEMBL".
-                if failures is not None:
-                    failures.append(str(e) or type(e).__name__)
+                failures.append(str(e) or type(e).__name__)
+                continue
+            if not molecules:
+                continue
+            try:
+                return the_one_named(
+                    drug_name,
+                    molecules,
+                    (
+                        lambda m: [m.get("pref_name")],
+                        lambda m: [
+                            s.get("molecule_synonym")
+                            for s in m.get("molecule_synonyms") or []
+                        ],
+                        # A salt of it: both lead to the same parent molecule.
+                        lambda m: (
+                            [drug_name]
+                            if _is_same_drug(m.get("pref_name") or "", drug_name)
+                            else []
+                        ),
+                    ),
+                    id_of=self._extract_parent_chembl_id,
+                    describe=lambda m: (
+                        f"{m.get('pref_name')} ({m.get('molecule_chembl_id')})"
+                    ),
+                    what="ChEMBL molecules",
+                    pass_instead="Pass the drug_chembl_id of the one you mean.",
+                )[0]
+            except NotOneRecord:
+                # An exact lookup that failed leaves the question open.
+                if not failures:
+                    raise
         return None
 
     def _get_page(self, url: str, params: Dict[str, Any]) -> Dict[str, Any]:
@@ -607,8 +636,11 @@ class ChEMBLRESTTool(BaseTool):
                     drug_name = arguments.get("drug_name")
                     if drug_name:
                         failures: list = []
-                        mol_id = self._lookup_chembl_id_by_name(drug_name, failures)
-                        if not mol_id and failures:
+                        try:
+                            molecule = self._molecule_named(drug_name, failures)
+                        except NotOneRecord as error:
+                            return {"status": "error", "error": str(error)}
+                        if not molecule and failures:
                             # Each lookup covers names the others do not, so
                             # one that failed leaves the question open.
                             return {
@@ -617,8 +649,16 @@ class ChEMBLRESTTool(BaseTool):
                                 f"ChEMBL did not answer ({failures[-1]}). This is "
                                 "not a 'not found'; retry later.",
                             }
-                        if mol_id:
-                            looked_up = {"drug_name": drug_name, "used": mol_id}
+                        if molecule:
+                            mol_id = self._extract_parent_chembl_id(molecule)
+                            looked_up = {
+                                "drug_name": drug_name,
+                                "used": mol_id,
+                                "matched_molecule": (
+                                    f"{molecule.get('pref_name')} "
+                                    f"({molecule.get('molecule_chembl_id')})"
+                                ),
+                            }
                             arguments = dict(arguments)
                             arguments["drug_chembl_id"] = mol_id
                             params = self._build_params(arguments)
@@ -904,7 +944,7 @@ class ChEMBLRESTTool(BaseTool):
             if by_synonym:
                 response_data["metadata"] = {"note": by_synonym}
             if looked_up:
-                # A brand or partial name leads to a molecule of another name.
+                # A brand name or synonym leads to a molecule of another name.
                 response_data.setdefault("metadata", {})["resolved_molecule"] = (
                     looked_up
                 )
@@ -1319,8 +1359,16 @@ class ChEMBLTool(BaseTool):
                     )
                     response.raise_for_status()
                     results = response.json().get("molecules", [])
-                    if results and len(results) > 0:
-                        molecule = results[0]
+                    # The search also returns molecules that only mention the text.
+                    molecule = next(
+                        (
+                            m
+                            for m in results
+                            if str(m.get("pref_name")).casefold() == query.casefold()
+                        ),
+                        None,
+                    )
+                    if molecule:
                         molecule_type = molecule.get("molecule_type", "Unknown")
                         chembl_id = molecule.get("molecule_chembl_id")
                         if molecule_type in [
