@@ -24,11 +24,17 @@ PASSAGES = [
 ]
 
 
-def _record(title, *types, society=None):
-    authors = [{"name": "Smith J", "authtype": "Author"}]
+def _record(title, *types, society=None, people=8, source="Clin Infect Dis"):
+    authors = [{"name": f"Smith {i}", "authtype": "Author"} for i in range(people)]
     if society:
         authors.append({"name": society, "authtype": "CollectiveName"})
-    return {**SUMMARY, "title": title, "pubtype": list(types), "authors": authors}
+    return {
+        **SUMMARY,
+        "title": title,
+        "pubtype": list(types),
+        "authors": authors,
+        "source": source,
+    }
 
 
 IDSA = "Infectious Diseases Society of America"
@@ -114,6 +120,19 @@ def _call(cls, operation, **arguments):
             "Practice Guideline",
         ),
         _record("Treatment of tuberculosis.", "Guideline", society=IDSA),
+        _record(
+            "Society of Critical Care Medicine and the Infectious Diseases Society of "
+            "America Guidelines for Evaluating New Fever in Adult Patients in the ICU.",
+            source="Crit Care Med",
+        ),
+        _record(
+            "Hepatitis C Guidance 2019 Update: AASLD-IDSA Recommendations for Testing.",
+            "Practice Guideline",
+            society="AASLD-IDSA Hepatitis C Guidance Panel",
+            people=2,
+            source="Hepatology",
+        ),
+        _record("Guide to development of practice guidelines.", society=IDSA, people=1),
     ],
     ids=lambda r: r["title"][:40],
 )
@@ -151,6 +170,125 @@ def test_the_societys_own_guidelines_are_kept(record):
 )
 def test_papers_of_others_are_not_labelled_idsa(record):
     assert not society._is_idsa_guideline(record)
+
+
+COMMENTARIES = {  # real records: people, journal, title, types
+    "33202438": (
+        2,
+        "Pneumologie",
+        "[Nontuberculous Mycobacterial Pulmonary Disease - The New ATS/ERS/ESCMID/IDSA "
+        "Guideline].",
+    ),
+    "38441985": (
+        2,
+        "Clin Infect Dis",
+        "Society of Critical Care Medicine/Infectious Diseases Society of America "
+        "(SCCM/IDSA) New Fever Guideline.",
+    ),
+    "19166441": (
+        3,
+        "Int J Clin Pract",
+        "Guidelines on the diagnosis and treatment of pulmonary non-tuberculous "
+        "mycobacteria infection.",
+    ),
+    "29990306": (
+        3,
+        "Diagnosis (Berl)",
+        "Diagnostic stewardship and the 2017 update of the IDSA-SHEA Clinical Practice "
+        "Guidelines for Clostridium difficile Infection.",
+        "Practice Guideline",
+    ),
+    "9838741": (
+        1,
+        "Int J Hematol",
+        "Microbial resistance and the Infectious Diseases Society of America (IDSA) "
+        "guidelines.",
+        "Practice Guideline",
+    ),
+    "10084453": (
+        1,
+        "Chest",
+        "Treatment of community-acquired pneumonia--IDSA guidelines. Infectious Diseases "
+        "Society of America.",
+        "Practice Guideline",
+    ),
+    "30179525": (
+        3,
+        "J Oncol Pract",
+        "Antimicrobial Prophylaxis for Adult Patients With Cancer-Related "
+        "Immunosuppression: ASCO and IDSA Clinical Practice Guideline Update Summary.",
+    ),
+    "made-up": (
+        9,
+        "Clin Infect Dis",
+        "Reply to the IDSA guideline on candidiasis.",
+        "Practice Guideline",
+    ),
+    "made-up-type": (9, "Chest", "IDSA guideline.", "Practice Guideline", "Comment"),
+}
+
+
+@pytest.mark.parametrize("pmid", COMMENTARIES)
+def test_commentaries_and_summaries_are_not_the_guideline(pmid):
+    people, source, title, *types = COMMENTARIES[pmid]
+    society_named = IDSA if pmid == "19166441" else None
+    record = _record(title, *types, society=society_named, people=people, source=source)
+    assert not society._is_idsa_guideline(record)
+
+
+def test_search_reads_titles_and_abstracts_before_disclosures(monkeypatch):
+    """PubMed finds "COVID-19" in the disclosures of a urinary tract guideline."""
+    found = {"about": ["2", "9"], "anywhere": ["1", "2"]}
+    title = "Infectious Diseases Society of America Guidelines on "
+    records = {
+        "1": _record(title + "Urinary Tract Infections."),
+        "2": _record(title + "COVID-19."),
+        "9": _record("COVID-19 and adherence to IDSA guidelines."),
+    }
+    asked = []
+
+    def search(term, **kwargs):
+        asked.append(term)
+        return found["about" if "[Title/Abstract]" in term else "anywhere"]
+
+    monkeypatch.setattr(society, "_pubmed_search", search)
+    monkeypatch.setattr(
+        society, "_pubmed_summaries", lambda ids: {i: records[i] for i in ids}
+    )
+    monkeypatch.setattr(society, "_pubmed_abstracts", lambda ids: {})
+
+    def pmids(**more):
+        out = _call(society.IDSAGuidelineTool, "search", **more)
+        return [g["pmid"] for g in out["guidelines"]]
+
+    assert pmids(query="treatment of COVID-19") == ["2", "1"]
+    assert "treatment[Title/Abstract] AND COVID-19[Title/Abstract]" in asked[0]
+    asked.clear()
+    assert pmids(query="COVID-19", limit=1) == ["2"] and len(asked) == 1
+    asked.clear()
+    assert pmids(query="COVID-19 OR influenza") == ["1", "2"] and len(asked) == 1
+
+
+@pytest.mark.parametrize("status, tries", [(429, 3), (503, 3), (404, 1)])
+def test_a_refused_request_is_repeated(monkeypatch, status, tries):
+    waits, answers = [], []
+
+    def get(url, **kwargs):
+        response = requests.Response()
+        response.status_code = status if len(answers) < tries - 1 or tries == 1 else 200
+        response._content = b'{"esearchresult": {"idlist": ["7"]}}'
+        answers.append(response)
+        return response
+
+    monkeypatch.setattr(society, "wait_for_ncbi", lambda key: None)
+    monkeypatch.setattr(society.time, "sleep", waits.append)
+    monkeypatch.setattr(society.requests, "get", get)
+    if tries == 1:
+        with pytest.raises(requests.HTTPError):
+            society._pubmed_search("x")
+    else:
+        assert society._pubmed_search("x") == ["7"]
+    assert len(answers) == tries and len(waits) == tries - 1
 
 
 def test_search_returns_only_the_guideline_and_says_when_nothing_matches(ncbi):
@@ -223,7 +361,8 @@ def test_an_article_outside_pubmed_central_says_why_there_is_no_text(ncbi):
     assert "not in PubMed Central" in out["full_text_error"]
 
 
-def test_an_unreachable_service_is_an_error():
+def test_an_unreachable_service_is_an_error(monkeypatch):
+    monkeypatch.setattr(society.time, "sleep", lambda s: None)
     down = requests.ConnectionError("down")
     with patch.object(society.requests, "get", side_effect=down):
         out = _call(society.IDSAGuidelineTool, "get_guideline", pmid="32191793")

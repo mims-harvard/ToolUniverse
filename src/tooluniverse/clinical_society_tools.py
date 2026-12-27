@@ -60,14 +60,26 @@ def _ncbi_error(content):
 
 
 def _ncbi_get(endpoint, params, timeout):
-    """GET from E-utilities; an error inside a 200 answer is raised as well."""
-    wait_for_ncbi(params.get("api_key"))
-    resp = requests.get(f"{EUTILS_BASE}/{endpoint}", params=params, timeout=timeout)
-    resp.raise_for_status()
-    error = _ncbi_error(resp.content)
-    if error:
-        raise requests.exceptions.RequestException(f"NCBI answered: {error}")
-    return resp
+    """GET from E-utilities; an error inside a 200 answer is raised as well.
+
+    NCBI refuses requests under load, so a refused one is repeated twice."""
+    for wait in (2, 4, None):
+        try:
+            wait_for_ncbi(params.get("api_key"))
+            resp = requests.get(
+                f"{EUTILS_BASE}/{endpoint}", params=params, timeout=timeout
+            )
+            resp.raise_for_status()
+            error = _ncbi_error(resp.content)
+            if error:
+                raise requests.exceptions.RequestException(f"NCBI answered: {error}")
+            return resp
+        except requests.exceptions.RequestException as exc:
+            status = getattr(exc.response, "status_code", None)
+            final = status is not None and 400 <= status < 500 and status != 429
+            if wait is None or final or isinstance(exc, requests.exceptions.Timeout):
+                raise
+        time.sleep(wait)
 
 
 def _pubmed_search(query, limit=10, sort="date"):
@@ -220,20 +232,15 @@ def _pmc_full_text(pmc_id, max_chars, query=None):
     params = _eutils_params(
         {"db": "pmc", "id": str(pmc_id).removeprefix("PMC"), "retmode": "xml"}
     )
-    for attempt in (1, 2):
-        try:
-            content = _ncbi_get("efetch.fcgi", params, timeout=60).content
-            articles = [
-                e
-                for e in ET.fromstring(content).iter("article")
-                if e.find("front") is not None
-            ]
-            break
-        except Exception as exc:  # network, time-out, or an error as the answer
-            # NCBI refuses requests under load; one wait is enough in practice.
-            if attempt == 2:
-                return None, 0, f"PMC full text could not be fetched: {exc}", 0
-            time.sleep(2)
+    try:
+        content = _ncbi_get("efetch.fcgi", params, timeout=60).content
+        articles = [
+            e
+            for e in ET.fromstring(content).iter("article")
+            if e.find("front") is not None
+        ]
+    except Exception as exc:  # network, time-out, or an error as the answer
+        return None, 0, f"PMC full text could not be fetched: {exc}", 0
     passages = article_passages(articles[0]) if articles else []
     if not passages:
         if b"does not allow downloading" in content:
@@ -832,6 +839,16 @@ _ABOUT = re.compile(
     r"research agenda|online resource|study|introduction to the)|\?\s*$",
     re.I,
 )
+# The same for records that PubMed files as guidelines: "The new ... guideline",
+# "Microbial resistance and the IDSA guidelines", "... Guideline Update Summary".
+_COMMENTARY = re.compile(
+    rf"\bnew (?:\S+ ){{0,2}}guidelines?\b|\bguideline (?:update )?summary\b"
+    rf"|\b(?:reply|comment(?:ary)?|response|letter) (?:to|on)\b|\beditorial\b"
+    rf"|^(?:(?!society|association|college|academy|centers)[^:.])*"
+    rf"\b(?:and|in) the (?:\d{{4}} )?(?:update of the )?[^:.]{{0,12}}{_IDSA}[^:.]*guidelines?\b",
+    re.I,
+)
+_IDSA_JOURNALS = frozenset(["Clin Infect Dis", "J Infect Dis"])
 _NO_GUIDELINE_TYPES = frozenset(
     ["Letter", "Comment", "Editorial", "News", "Newspaper Article"]
     + ["Published Erratum", "Retracted Publication", "Retraction of Publication"]
@@ -841,20 +858,35 @@ _NO_GUIDELINE_TYPES = frozenset(
 def _is_idsa_guideline(summary):
     """Whether a PubMed record is a guideline of the IDSA, alone or with others."""
     title = summary.get("title", "")
+    source = summary.get("source")
     types = set(summary.get("pubtype", []))
     typed = bool(types & {"Guideline", "Practice Guideline"})
+    people = [
+        a for a in summary.get("authors", []) if a.get("authtype") != "CollectiveName"
+    ]
     author = any(
         re.search(_IDSA, a.get("name", ""))
         for a in summary.get("authors", [])
         if a.get("authtype") == "CollectiveName"
     )
-    if typed:
-        return author or bool(re.search(_IDSA, title, re.I))
-    if (
-        types & _NO_GUIDELINE_TYPES
-        or summary.get("source") == "Am Fam Physician"  # its own short summaries
-        or not re.search(_GUIDELINE, title, re.I)
+    named = bool(re.search(_IDSA, title))
+    if types & _NO_GUIDELINE_TYPES or _COMMENTARY.search(title):
+        return False
+    # Guidelines are written by panels: one or two people, without the society
+    # as an author, write about them. A group author alone is not enough either
+    # when another journal prints the paper.
+    own_journal = source in _IDSA_JOURNALS
+    if 1 <= len(people) <= 2 and not (
+        (author and named) or (own_journal and (typed or author))
     ):
+        return False
+    if source == "Am Fam Physician" and (
+        not typed or re.search(r"guideline(?:s| update) from", title, re.I)
+    ):
+        return False  # its own short summaries
+    if typed:
+        return author or named
+    if not re.search(_GUIDELINE, title, re.I) or not (named or own_journal):
         return False
     if _OPENS_AS_IDSA.search(title):
         return True  # whatever its topic is called
@@ -881,6 +913,9 @@ _IDSA_SITE_ONLY = {
         "url": "https://www.idsociety.org/practice-guideline/covid-19-guideline-treatment-and-management/",
     }
 }
+
+
+_SMALL_WORDS = frozenset("a an and by for from in of on or the to with".split())
 
 
 @register_tool("IDSAGuidelineTool")
@@ -912,14 +947,30 @@ class IDSAGuidelineTool(BaseTool):
             return {"status": "error", "error": "query parameter is required"}
         limit = max(1, min(int(arguments.get("limit") or 5), 15))
         year_from = arguments.get("year_from")
-        term = f"({_IDSA_SCOPE}) AND ({query})"
+        since = ""
         if year_from:
-            term += f' AND ("{int(year_from)}"[Date - Publication] : "3000"[Date - Publication])'
-        # Fewer than 800 records name the society; most are papers about its
-        # guidelines, so many are read to fill the list with guidelines.
-        found = _pubmed_search(term, limit=200, sort="relevance")
-        summaries = _pubmed_summaries(found) if found else {}
-        own = [p for p in found if _is_idsa_guideline(summaries.get(p, {}))][:limit]
+            since = f' AND ("{int(year_from)}"[Date - Publication] : "3000"[Date - Publication])'
+        # Title and abstract first: PubMed also finds a word in the authors'
+        # disclosures and the funding. Everything else fills up the list.
+        terms = [query]
+        if not re.search(r'["\[\]()]|\b(?:AND|OR|NOT)\b', query):
+            words = [w for w in query.split() if w.lower() not in _SMALL_WORDS]
+            if words:
+                terms.insert(0, " AND ".join(f"{w}[Title/Abstract]" for w in words))
+        found, own, summaries = [], [], {}
+        for term in terms:
+            # Fewer than 800 records name the society; most are papers about its
+            # guidelines, so many are read to fill the list with guidelines.
+            hits = _pubmed_search(
+                f"({_IDSA_SCOPE}) AND ({term}){since}", limit=200, sort="relevance"
+            )
+            new = [p for p in hits if p not in summaries]
+            summaries.update(_pubmed_summaries(new))
+            found += new
+            own += [p for p in new if _is_idsa_guideline(summaries.get(p, {}))]
+            if len(own) >= limit:
+                break
+        own = own[:limit]
         abstracts = _pubmed_abstracts(own) if own else {}
         out = {
             "source": "Infectious Diseases Society of America (IDSA), via PubMed",
