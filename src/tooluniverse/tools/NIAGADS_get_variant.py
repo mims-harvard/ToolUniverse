@@ -1,7 +1,7 @@
 """
 NIAGADS_get_variant
 
-Get the NIAGADS record for a human variant: alleles and GRCh38 position, most severe consequence,...
+Get the NIAGADS records for a human variant, one per alternate allele of an rsID: alleles and GRC...
 """
 
 from typing import Any, Optional, Callable
@@ -17,7 +17,7 @@ def NIAGADS_get_variant(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Get the NIAGADS record for a human variant: alleles and GRCh38 position, most severe consequence,...
+    Get the NIAGADS records for a human variant, one per alternate allele of an rsID: alleles and GRC...
 
     Parameters
     ----------

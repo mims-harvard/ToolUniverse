@@ -8,7 +8,7 @@
       "properties": {
         "gene": {
           "type": "string",
-          "description": "Gene symbol or Ensembl gene ID, e.g. 'APOE' or 'ENSG00000130203'. Entrez IDs are not accepted."
+          "description": "Gene symbol or Ensembl gene ID, e.g. 'APOE' or 'ENSG00000130203'. Entrez IDs are not accepted. A name shared by several genes is refused with the list of them."
         }
       },
       "required": [
@@ -148,14 +148,14 @@
   },
   {
     "name": "NIAGADS_get_variant",
-    "description": "Get the NIAGADS record for a human variant: alleles and GRCh38 position, most severe consequence, CADD score, allele frequencies (gnomAD, 1000 Genomes, ALFA) and whether it was found by the Alzheimer's Disease Sequencing Project (ADSP). For its Alzheimer's association results use NIAGADS_get_variant_associations.",
+    "description": "Get the NIAGADS records for a human variant, one per alternate allele of an rsID: alleles and GRCh38 position, most severe consequence, CADD score, allele frequencies (gnomAD, 1000 Genomes, ALFA) and whether it was found by the Alzheimer's Disease Sequencing Project (ADSP). For its Alzheimer's association results use NIAGADS_get_variant_associations.",
     "type": "NIAGADSTool",
     "parameter": {
       "type": "object",
       "properties": {
         "variant": {
           "type": "string",
-          "description": "rsID or GRCh38 chromosome:position:ref:alt, e.g. 'rs429358' or '19:44908684:T:C'."
+          "description": "rsID or GRCh38 chromosome:position:ref:alt, e.g. 'rs429358' or '19:44908684:T:C'. For chromosomes X, Y and MT use an rsID."
         },
         "include_all_consequences": {
           "type": "boolean",
@@ -176,6 +176,9 @@
       },
       {
         "variant": "19:44908822:C:T"
+      },
+      {
+        "variant": "rs328"
       }
     ],
     "return_schema": {
@@ -183,76 +186,92 @@
         {
           "type": "object",
           "properties": {
-            "id": {
-              "type": "string",
-              "description": "chromosome:position:ref:alt on GRCh38."
+            "variants": {
+              "type": "array",
+              "description": "One record per alternate allele. An rsID can have several; check 'alt' before using a frequency or score.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "chromosome:position:ref:alt on GRCh38."
+                  },
+                  "ref_snp_id": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "chromosome": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "position": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "ref": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "alt": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "variant_class": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "is_adsp_variant": {
+                    "type": [
+                      "boolean",
+                      "null"
+                    ],
+                    "description": "Whether the variant was found by ADSP sequencing. This is about where it was seen, not whether it affects disease risk."
+                  },
+                  "most_severe_consequence": {
+                    "type": [
+                      "object",
+                      "null"
+                    ]
+                  },
+                  "functional_annotation": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "description": "predictor_scores (CADD, Enformer), plus predicted_consequences when include_all_consequences is true."
+                  },
+                  "allele_frequency": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "description": "Frequencies by source and population."
+                  }
+                },
+                "required": [
+                  "id"
+                ]
+              }
             },
-            "ref_snp_id": {
-              "type": [
-                "string",
-                "null"
-              ]
-            },
-            "chromosome": {
-              "type": [
-                "string",
-                "null"
-              ]
-            },
-            "position": {
-              "type": [
-                "integer",
-                "null"
-              ]
-            },
-            "ref": {
-              "type": [
-                "string",
-                "null"
-              ]
-            },
-            "alt": {
-              "type": [
-                "string",
-                "null"
-              ]
-            },
-            "variant_class": {
-              "type": [
-                "string",
-                "null"
-              ]
-            },
-            "is_adsp_variant": {
-              "type": [
-                "boolean",
-                "null"
-              ],
-              "description": "Whether the variant was found by ADSP sequencing. This is about where it was seen, not whether it affects disease risk."
-            },
-            "most_severe_consequence": {
-              "type": [
-                "object",
-                "null"
-              ]
-            },
-            "functional_annotation": {
-              "type": [
-                "object",
-                "null"
-              ],
-              "description": "predictor_scores (CADD, Enformer), plus predicted_consequences when include_all_consequences is true."
-            },
-            "allele_frequency": {
-              "type": [
-                "object",
-                "null"
-              ],
-              "description": "Frequencies by source and population."
+            "count": {
+              "type": "integer"
             }
           },
           "required": [
-            "id"
+            "variants",
+            "count"
           ],
           "not": {
             "required": [
@@ -290,14 +309,14 @@
   },
   {
     "name": "NIAGADS_get_gene_associations",
-    "description": "Get genetic associations with Alzheimer's disease and related traits for variants in a human gene, ranked by p-value across the studies hosted by NIAGADS. Reports the ancestry and trait of each track. Only associations with p <= 0.001 are served, so an empty result is not evidence of no association.",
+    "description": "Get genetic associations with Alzheimer's disease and related traits for variants in a human gene, ranked by p-value across the studies hosted by NIAGADS. Reports the ancestry and trait of each track. Only associations with p <= 0.001 from a few studies are served, not the largest published meta-analyses, so an empty result is not evidence of no association.",
     "type": "NIAGADSTool",
     "parameter": {
       "type": "object",
       "properties": {
         "gene": {
           "type": "string",
-          "description": "Gene symbol or Ensembl gene ID, e.g. 'APOE' or 'ENSG00000130203'. Entrez IDs are not accepted."
+          "description": "Gene symbol or Ensembl gene ID, e.g. 'APOE' or 'ENSG00000130203'. Entrez IDs are not accepted. A name shared by several genes is refused with the list of them."
         },
         "flank": {
           "type": "integer",
@@ -345,7 +364,7 @@
           "properties": {
             "query": {
               "type": "object",
-              "description": "The feature queried, as sent to NIAGADS."
+              "description": "The gene queried (Ensembl ID and symbol) and the flank."
             },
             "associations": {
               "type": "array",
@@ -521,14 +540,14 @@
   },
   {
     "name": "NIAGADS_get_variant_associations",
-    "description": "Get genetic associations with Alzheimer's disease and related traits for one human variant in every study hosted by NIAGADS, for example to compare the APOE e4 variant rs429358 across ancestries. Only associations with p <= 0.001 are served, so an empty result is not evidence of no association.",
+    "description": "Get genetic associations with Alzheimer's disease and related traits for one human variant in every study NIAGADS serves here, for example to compare the APOE e4 variant rs429358 across ancestries. Only associations with p <= 0.001 from a few studies are served, not the largest published meta-analyses, so an empty result is not evidence of no association.",
     "type": "NIAGADSTool",
     "parameter": {
       "type": "object",
       "properties": {
         "variant": {
           "type": "string",
-          "description": "rsID or GRCh38 chromosome:position:ref:alt, e.g. 'rs429358' or '19:44908684:T:C'."
+          "description": "rsID or GRCh38 chromosome:position:ref:alt, e.g. 'rs429358' or '19:44908684:T:C'. For chromosomes X, Y and MT use an rsID."
         },
         "limit": {
           "type": "integer",
@@ -742,7 +761,7 @@
   },
   {
     "name": "NIAGADS_get_region_associations",
-    "description": "Get genetic associations with Alzheimer's disease and related traits for variants in a GRCh38 region shorter than 100,000 bp, ranked by p-value across the studies hosted by NIAGADS. Only associations with p <= 0.001 are served, so an empty result is not evidence of no association.",
+    "description": "Get genetic associations with Alzheimer's disease and related traits for variants in a GRCh38 region shorter than 100,000 bp, ranked by p-value across the studies hosted by NIAGADS. Only associations with p <= 0.001 from a few studies are served, not the largest published meta-analyses, so an empty result is not evidence of no association.",
     "type": "NIAGADSTool",
     "parameter": {
       "type": "object",

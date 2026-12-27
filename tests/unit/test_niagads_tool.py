@@ -94,6 +94,22 @@ def _page(data, page=1, total_pages=1, total=None):
     )
 
 
+APOE = {"id": "ENSG00000130203", "gene_symbol": "APOE"}
+
+
+def _answers(associations, records):
+    """Answer an association request and a record request differently."""
+
+    def answer(_method, url, **_kwargs):
+        return _page(associations if url.endswith("/associations") else records)
+
+    return answer
+
+
+def _http_500(*_args, **_kwargs):
+    return _response({"detail": "Unexpected Error: [SQL: SELECT ...]"}, 500)
+
+
 @pytest.fixture
 def request_mock():
     with (
@@ -142,7 +158,7 @@ def test_variant_reports_the_consequences_it_leaves_out(request_mock):
     result = _run("NIAGADS_get_variant", variant="RS429358")
 
     assert _url(request_mock).endswith("/record/variant/rs429358")
-    annotation = result["data"]["functional_annotation"]
+    annotation = result["data"]["variants"][0]["functional_annotation"]
     assert annotation == {"predictor_scores": {"cadd_phred": 16.6}}
     assert result["metadata"]["omitted_consequences"] == {"transcript_consequences": 2}
 
@@ -154,7 +170,7 @@ def test_variant_can_return_every_consequence(request_mock):
         "NIAGADS_get_variant", variant="rs429358", include_all_consequences=True
     )
 
-    assert result["data"] == VARIANT
+    assert result["data"] == {"variants": [VARIANT], "count": 1}
     assert result["metadata"]["omitted_consequences"] == {}
 
 
@@ -162,8 +178,11 @@ def test_variant_can_return_every_consequence(request_mock):
     "name, arguments",
     [
         ("NIAGADS_get_gene", {"gene": "APOE"}),
-        # A well-formed variant that is not held answers 200 with no rows.
+        # A well-formed variant that is not held answers 200 with no rows, and
+        # so do the associations of any unknown gene or variant.
         ("NIAGADS_get_variant", {"variant": "2:127135234:C:CA"}),
+        ("NIAGADS_get_gene_associations", {"gene": "ENSG00000999999"}),
+        ("NIAGADS_get_variant_associations", {"variant": "2:127135234:C:CA"}),
     ],
 )
 def test_no_record_is_an_error(request_mock, name, arguments):
@@ -175,14 +194,67 @@ def test_no_record_is_an_error(request_mock, name, arguments):
     assert "has no" in result["error"]
 
 
+def test_every_allele_of_an_rsid_is_returned(request_mock):
+    # rs328: C>G is the LPL S447X variant, and NIAGADS lists C>A first.
+    alleles = [
+        {"id": f"8:19962213:C:{alt}", "ref_snp_id": "rs328", "alt": alt}
+        for alt in ("A", "G")
+    ]
+    request_mock.return_value = _page(alleles)
+
+    data = _run("NIAGADS_get_variant", variant="rs328")["data"]
+
+    assert data == {"variants": alleles, "count": 2}
+
+
+CAP1 = [
+    {"id": "ENSG00000052344", "gene_symbol": "PRSS8"},
+    {"id": "ENSG00000131236", "gene_symbol": "CAP1"},
+]
+
+
+def test_an_official_symbol_wins_over_an_alias(request_mock):
+    request_mock.side_effect = _answers(ASSOCIATIONS, CAP1)
+
+    assert _run("NIAGADS_get_gene", gene="cap1")["data"] == CAP1[1]
+    query = _run("NIAGADS_get_gene_associations", gene="CAP1")["data"]["query"]
+    assert query == {"gene": "ENSG00000131236", "flank": 0, "gene_symbol": "CAP1"}
+    assert "/record/gene/ENSG00000131236/associations" in _url(request_mock)
+
+
+@pytest.mark.parametrize("name", ["NIAGADS_get_gene", "NIAGADS_get_gene_associations"])
+def test_an_alias_of_several_genes_is_not_guessed(request_mock, name):
+    request_mock.side_effect = _answers(ASSOCIATIONS, CAP1)
+
+    error = _run(name, gene="P40")["error"]
+
+    assert "2 genes: PRSS8 (ENSG00000052344), CAP1 (ENSG00000131236)" in error
+
+
+@pytest.mark.parametrize(
+    "name", ["NIAGADS_get_variant", "NIAGADS_get_variant_associations"]
+)
+def test_a_position_on_x_is_pointed_to_what_works(request_mock, name):
+    request_mock.side_effect = _http_500
+
+    error = _run(name, variant="chrX:147303051:A:G")["error"]
+
+    assert "even ones it holds" in error
+    assert "'X:147303051-147303051'" in error
+
+
 def test_associations_are_ranked_before_they_are_cut(request_mock):
-    request_mock.return_value = _page(ASSOCIATIONS)
+    request_mock.side_effect = _answers(ASSOCIATIONS, [APOE])
 
     result = _run("NIAGADS_get_gene_associations", gene="APOE", flank=500, limit=2)
     data = result["data"]
 
     assert [r["neg_log10_pvalue"] for r in data["associations"]] == [169.7, 61.2]
-    assert data["query"] == {"gene": "APOE", "flank": 500}
+    assert data["query"] == {
+        "gene": "ENSG00000130203",
+        "flank": 500,
+        "gene_symbol": "APOE",
+    }
     assert (data["total_count"], data["returned_count"]) == (4, 2)
     assert (data["has_more"], data["next_offset"]) == (True, 2)
     # Counted over every match, including the ones not returned.
@@ -207,14 +279,24 @@ def test_the_last_page_of_associations(request_mock):
     assert (data["has_more"], data["next_offset"]) == (False, None)
 
 
-def test_no_associations_is_a_success_that_says_what_it_means(request_mock):
-    request_mock.return_value = _page([])
+@pytest.mark.parametrize(
+    "name, arguments, record",
+    [
+        ("NIAGADS_get_gene_associations", {"gene": "OR4F5"}, {"id": "ENSG00000186092"}),
+        ("NIAGADS_get_variant_associations", {"variant": "rs429358"}, VARIANT),
+    ],
+)
+def test_no_associations_is_a_success_that_says_what_it_means(
+    request_mock, name, arguments, record
+):
+    request_mock.side_effect = _answers([], [record])
 
-    result = _run("NIAGADS_get_gene_associations", gene="OR4F5")
+    result = _run(name, **arguments)
 
     assert result["data"]["associations"] == result["data"]["tracks"] == []
     assert result["data"]["total_count"] == 0
     assert "may have been tested" in result["metadata"]["note"]
+    assert "few studies" in result["metadata"]["note"]
 
 
 def test_ranking_covers_every_upstream_page(request_mock):
@@ -316,7 +398,7 @@ def test_bad_arguments_are_explained_without_a_request(
     "response, attempts, message",
     [
         (_response({"detail": "Gene not found"}, 404), 1, "no record"),
-        (_response("", 429, {"Retry-After": "7"}), 3, "Retry after 7s"),
+        (_response("", 429, {"Retry-After": "7"}), 2, "Retry after 7s"),
         (_response("<html>Proxy Error</html>", 502), 1, "HTTP 502"),
     ],
 )
@@ -332,9 +414,7 @@ def test_http_failures(request_mock, response, attempts, message):
 
 def test_http_500_is_neither_retried_quoted_nor_read_as_absence(request_mock):
     # What NIAGADS answers for an rsID it does not hold.
-    request_mock.return_value = _response(
-        {"detail": "(asyncpg.ProgrammingError) [SQL: SELECT ...]"}, 500
-    )
+    request_mock.side_effect = _http_500
 
     error = _run("NIAGADS_get_variant_associations", variant="rs99999999999")["error"]
 
@@ -347,7 +427,10 @@ def test_http_500_is_neither_retried_quoted_nor_read_as_absence(request_mock):
 @pytest.mark.parametrize(
     "exception, message",
     [
-        (requests.exceptions.ReadTimeout(), "timed out"),
+        (
+            requests.exceptions.ReadTimeout(),
+            "did not answer within 65s (after 2 attempts",
+        ),
         (requests.exceptions.ConnectionError(), "Could not connect"),
         (requests.exceptions.TooManyRedirects(), "TooManyRedirects"),
     ],

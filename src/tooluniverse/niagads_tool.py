@@ -18,14 +18,15 @@ from typing import Any
 import requests
 
 from .base_tool import BaseTool
-from .http_utils import request_with_retry
+from .http_utils import attempts_note, request_with_retry
 from .identifier_spelling import without_ensembl_version
 from .tool_registry import register_tool
 
 NIAGADS_BASE = "https://api.niagads.org/api"
 CITATION = (
-    "Cite NIAGADS (https://www.niagads.org) and the study behind each track; "
-    "NIAGADS_get_tracks returns the study's attribution and PubMed ID."
+    "Cite NIAGADS (Kuzma et al. 2025, https://doi.org/10.1002/alz.70255), the API "
+    "(https://api.niagads.org) with the date of access, and the study behind each "
+    "track; NIAGADS_get_tracks returns its accession, attribution and PubMed ID."
 )
 
 # The API documents "less than 100,000 bp" and answers a bare HTTP 500 at
@@ -48,7 +49,7 @@ _TRACK_RE = re.compile(r"^[A-Za-z0-9_.-]+$")
 
 
 class _InvalidArgument(ValueError):
-    """An argument the API would reject, usually with an unexplained HTTP 500."""
+    """An argument that cannot be answered; the message tells the caller why."""
 
 
 def _chromosome(value: str) -> str:
@@ -84,6 +85,11 @@ def _integer(
             limits = f"between {minimum} and {maximum}"
         raise _InvalidArgument(f"'{name}' must be {limits}.")
     return number
+
+
+def _window(arguments: dict[str, Any]) -> tuple[int, int]:
+    limit = _integer(arguments, "limit", 50, 1, 1000)
+    return limit, _integer(arguments, "offset", 0, 0)
 
 
 def _gene(arguments: dict[str, Any]) -> str:
@@ -168,8 +174,12 @@ class NIAGADSTool(BaseTool):
             return operation(arguments or {})
         except _InvalidArgument as e:
             return self._error(str(e))
-        except requests.exceptions.Timeout:
-            return self._error(f"NIAGADS timed out after {self.timeout}s.")
+        except requests.exceptions.Timeout as e:
+            note = attempts_note(e)
+            return self._error(
+                f"NIAGADS did not answer within {self.timeout}s"
+                f"{f' ({note})' if note else ''}."
+            )
         except requests.exceptions.ConnectionError:
             return self._error("Could not connect to the NIAGADS API.")
         except requests.exceptions.HTTPError as e:
@@ -201,9 +211,9 @@ class NIAGADSTool(BaseTool):
         if status == 500:
             return (
                 "NIAGADS answered HTTP 500. It does this for identifiers it does "
-                "not hold (such as unknown rsIDs) as well as for internal "
-                "failures. Check the identifier; do not read this as evidence "
-                "that there is no association."
+                "not hold (unknown rsIDs, GRCh37 positions, ref and alt swapped) "
+                "as well as for internal failures. Check the identifier; do not "
+                "read this as evidence that there is no association."
             )
         return f"NIAGADS answered HTTP {status}."
 
@@ -218,6 +228,8 @@ class NIAGADSTool(BaseTool):
             # 500 is how the API answers bad input, and 502 follows a full 60 s
             # wait, so repeating either only delays the same answer.
             retry_statuses=(429, 503),
+            # A timed-out request is repeated too, at up to 65 s each.
+            max_attempts=2,
         )
         response.raise_for_status()
         return response.json()
@@ -231,43 +243,107 @@ class NIAGADSTool(BaseTool):
             **extra,
         }
 
-    def _get_record(self, kind: str, identifier: str) -> dict[str, Any] | None:
+    def _get_records(self, kind: str, identifier: str) -> list[dict[str, Any]]:
         quoted = urllib.parse.quote(identifier, safe=":")
-        records = self._get(f"/record/{kind}/{quoted}")["data"]
-        return records[0] if records else None
+        return self._get(f"/record/{kind}/{quoted}")["data"]
+
+    def _get_variant_records(self, variant: str) -> list[dict[str, Any]]:
+        """One record per alternate allele: rs328 has two, rs334 three."""
+        try:
+            records = self._get_records("variant", variant)
+        except requests.exceptions.HTTPError as e:
+            self._explain_sex_or_mt_position(variant, e)
+            raise
+        if not records:
+            raise _InvalidArgument(f"NIAGADS has no variant record for '{variant}'.")
+        return records
+
+    @staticmethod
+    def _explain_sex_or_mt_position(
+        variant: str, error: requests.exceptions.HTTPError
+    ) -> None:
+        """NIAGADS answers 500 for every X, Y or MT variant given by position."""
+        chromosome, _, rest = variant.partition(":")
+        if error.response.status_code == 500 and chromosome in ("X", "Y", "M"):
+            position = rest.split(":")[0]
+            raise _InvalidArgument(
+                "NIAGADS answered HTTP 500. It does this for variants on X, Y and "
+                "MT given by position, even ones it holds. Use the rsID, or "
+                "NIAGADS_get_region_associations with region "
+                f"'{chromosome}:{position}-{position}'."
+            ) from None
+
+    def _find_gene(self, gene: str) -> dict[str, Any]:
+        """The one record meant by a symbol, alias or Ensembl gene ID.
+
+        NIAGADS also matches aliases and returns every gene that has one, in no
+        useful order: 'CAP1' gives PRSS8 before CAP1, and its association
+        endpoint then answers for PRSS8 alone. For a gene it does not know, that
+        endpoint answers 200 with no rows, so the gene is looked up first.
+        """
+        records = self._get_records("gene", gene)
+        if not records:
+            raise _InvalidArgument(f"NIAGADS has no gene record for '{gene}'.")
+        if len(records) > 1:
+            exact = [
+                record
+                for record in records
+                if (record.get("gene_symbol") or "").upper() == gene.upper()
+            ]
+            if len(exact) != 1:
+                names = ", ".join(
+                    f"{r.get('gene_symbol')} ({r['id']})" for r in records
+                )
+                raise _InvalidArgument(
+                    f"'{gene}' is a name of {len(records)} genes: {names}. "
+                    "Ask for one of them."
+                )
+            records = exact
+        return records[0]
 
     def _get_gene(self, arguments: dict[str, Any]) -> dict[str, Any]:
-        gene = _gene(arguments)
-        record = self._get_record("gene", gene)
-        if record is None:
-            return self._error(f"NIAGADS has no gene record for '{gene}'.")
+        record = self._find_gene(_gene(arguments))
         return {"status": "success", "data": record, "metadata": self._metadata()}
 
     def _get_variant(self, arguments: dict[str, Any]) -> dict[str, Any]:
-        variant = _variant(arguments)
-        record = self._get_record("variant", variant)
-        if record is None:
-            return self._error(f"NIAGADS has no variant record for '{variant}'.")
+        records = self._get_variant_records(_variant(arguments))
 
         # rs429358 has 42 consequence rows, most of a 27 kB record. The most
         # severe one is reported separately, so the rest are opt-in.
-        consequences = (record.get("functional_annotation") or {}).get(
-            "predicted_consequences"
-        )
-        omitted: dict[str, int] = {}
-        if consequences and not arguments.get("include_all_consequences"):
-            omitted = {kind: len(rows) for kind, rows in consequences.items() if rows}
-            del record["functional_annotation"]["predicted_consequences"]
-        metadata = self._metadata(omitted_consequences=omitted)
-        return {"status": "success", "data": record, "metadata": metadata}
+        omitted: Counter[str] = Counter()
+        if not arguments.get("include_all_consequences"):
+            for record in records:
+                annotation = record.get("functional_annotation") or {}
+                consequences = annotation.pop("predicted_consequences", None) or {}
+                omitted.update(
+                    {k: len(rows) for k, rows in consequences.items() if rows}
+                )
+        return {
+            "status": "success",
+            "data": {"variants": records, "count": len(records)},
+            "metadata": self._metadata(omitted_consequences=dict(omitted)),
+        }
 
     def _get_gene_associations(self, arguments: dict[str, Any]) -> dict[str, Any]:
         gene = _gene(arguments)
         flank = _integer(arguments, "flank", 0, 0, MAX_FLANK)
-        return self._associations("gene", gene, arguments, {"flank": flank})
+        _window(arguments)  # refuse a bad value before the first request
+        record = self._find_gene(gene)
+        result = self._associations("gene", record["id"], arguments, {"flank": flank})
+        result["data"]["query"]["gene_symbol"] = record.get("gene_symbol")
+        return result
 
     def _get_variant_associations(self, arguments: dict[str, Any]) -> dict[str, Any]:
-        return self._associations("variant", _variant(arguments), arguments, {})
+        variant = _variant(arguments)
+        try:
+            result = self._associations("variant", variant, arguments, {})
+        except requests.exceptions.HTTPError as e:
+            self._explain_sex_or_mt_position(variant, e)
+            raise
+        if not result["data"]["total_count"]:
+            # A variant NIAGADS does not hold is also answered with no rows.
+            self._get_variant_records(variant)
+        return result
 
     def _get_region_associations(self, arguments: dict[str, Any]) -> dict[str, Any]:
         return self._associations("region", _region(arguments), arguments, {})
@@ -299,8 +375,7 @@ class NIAGADSTool(BaseTool):
         NIAGADS orders rows by track and position, so a cut at `limit` would
         otherwise drop the strongest signals along with the weakest.
         """
-        limit = _integer(arguments, "limit", 50, 1, 1000)
-        offset = _integer(arguments, "offset", 0, 0)
+        limit, offset = _window(arguments)
         quoted = urllib.parse.quote(identifier, safe=":")
         rows, total = self._fetch_associations(
             f"/record/{kind}/{quoted}/associations", params
@@ -332,11 +407,18 @@ class NIAGADSTool(BaseTool):
             "next_offset": offset + len(shown) if has_more else None,
         }
         # The p <= 0.001 floor is undocumented: it held for all 2,590 rows
-        # measured across ten Alzheimer's loci.
+        # measured across ten Alzheimer's loci. So is the coverage: some 20 loci gave
+        # 20 tracks from NG00161, NG00165 and NG00166 (December 2026) and no row
+        # inside CLU, one of the best known loci of the large GWAS.
         metadata = self._metadata(
             note=(
                 "NIAGADS returns only associations with p <= 0.001, so a variant "
-                "missing here may have been tested and fallen above that. "
+                "missing here may have been tested and fallen above that. It "
+                "serves few studies, not the largest published meta-analyses, so "
+                "even a known Alzheimer's locus can be absent. A very rare variant "
+                "in a small study can have a tiny but unreliable p-value: check "
+                "the allele frequency (NIAGADS_get_variant) and the sample size "
+                "(NIAGADS_get_tracks) of a top result. "
                 "effect_direction is for test_allele; effect sizes are not "
                 "provided. Traits differ by track: some measure resilience to "
                 "Alzheimer's pathology rather than disease risk, so check each "
