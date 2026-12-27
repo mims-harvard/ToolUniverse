@@ -27,7 +27,7 @@ def arrayexpress_search_experiments(
     keywords : str
         Search keywords (e.g., disease name, tissue type, experimental condition)
     species : str | int
-        Species name (e.g., 'Homo sapiens', 'Mus musculus'). Common name ('human'), s...
+        Species: common name ('human'), scientific name ('Homo sapiens') or NCBI taxo...
     array : str
         Array platform name
     limit : int

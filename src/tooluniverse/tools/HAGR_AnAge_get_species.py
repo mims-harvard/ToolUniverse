@@ -21,7 +21,7 @@ def HAGR_AnAge_get_species(
     Parameters
     ----------
     species : str | int
-        Binomial scientific name (e.g. 'Homo sapiens', 'Mus musculus') or a common-na...
+        Scientific name (e.g. 'Homo sapiens'), NCBI taxon id (9606) or a common-name ...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
