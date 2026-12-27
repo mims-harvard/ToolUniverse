@@ -13,6 +13,7 @@ from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 from .base_tool import BaseTool
+from .species_forms import SCIENTIFIC, species_params
 
 
 SPARQL_ENDPOINT = "https://sparql.wikipathways.org/sparql"
@@ -95,8 +96,10 @@ def _resolve_pathway_id(arguments: Dict[str, Any]) -> str:
     this parameter `wpid`; accept it here too so a caller who just used that
     tool doesn't hit a validation error switching to this one.
     """
-    return (arguments.get("pathway_id") or arguments.get("wpid") or "").upper().replace(
-        '"', ""
+    return (
+        (arguments.get("pathway_id") or arguments.get("wpid") or "")
+        .upper()
+        .replace('"', "")
     )
 
 
@@ -109,6 +112,7 @@ class WikiPathwaysExtTool(BaseTool):
         fields = tool_config.get("fields", {})
         self.endpoint = fields.get("endpoint", "get_pathway_genes")
 
+    @species_params(species=SCIENTIFIC(dog="Canis familiaris"))
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         try:
             if self.endpoint == "get_pathway_genes":
@@ -431,9 +435,7 @@ SELECT (COUNT(DISTINCT ?pathway) AS ?total) WHERE {{
                 "limit": limit,
                 "offset": offset,
                 "has_more": has_more,
-                "next_offset": (
-                    offset + len(pathways) if has_more else None
-                ),
+                "next_offset": (offset + len(pathways) if has_more else None),
                 "pagination_stalled": pagination_stalled,
                 "complete": not has_more and not pagination_stalled,
             },

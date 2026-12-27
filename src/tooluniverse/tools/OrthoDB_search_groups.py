@@ -10,7 +10,7 @@ from ._shared_client import get_shared_client
 
 def OrthoDB_search_groups(
     query: str,
-    species: Optional[int] = None,
+    species: Optional[int | str] = None,
     level: Optional[int] = None,
     limit: Optional[int] = None,
     offset: Optional[int] = None,
@@ -26,7 +26,7 @@ def OrthoDB_search_groups(
     ----------
     query : str
         Gene or protein name to search. Examples: 'BRCA1', 'TP53', 'insulin', 'EGFR'.
-    species : int
+    species : int | str
         NCBI taxonomy ID to filter by species. Examples: 9606 (human), 10090 (mouse),...
     level : int
         Taxonomic level for group definition. Examples: 7742 (Vertebrata), 33208 (Met...

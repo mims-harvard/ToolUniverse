@@ -37,7 +37,7 @@ Detailed tool parameters, inputs/outputs, and per-phase workflows.
 
 **OpenTargets_map_any_disease_id_to_all_other_ids**:
 - **Input**: `inputId` (string, e.g., `OMIM:104300`, `UMLS:C0002395`)
-- **Output**: `{data: {disease: {id, name, dbXRefs: [str], ...}}}`
+- **Output**: `{data: {mapIds: {mappings: [{term, hits: [{id, name, object: {id, name, dbXRefs: [str], obsoleteTerms: [str]}}]}]}}}`
 
 ### Phase 0 Workflow
 1. Search by disease name to get primary ID (OpenTargets)
@@ -95,7 +95,7 @@ After disambiguation, store for downstream queries:
 
 **OpenTargets_search_gwas_studies_by_disease**:
 - **Input**: `diseaseIds` (array of strings), `enableIndirect` (bool, default true), `size` (int, default 10)
-- **Output**: `{data: {studies: {count, rows: [{id, studyType, traitFromSource, publicationFirstAuthor, publicationDate, pubmedId, nSamples, nCases, nControls}]}}}`
+- **Output**: `{data: {studies: {count, rows: [{id, studyType, traitFromSource, publicationFirstAuthor, publicationTitle, publicationDate, pubmedId, nSamples, nCases, nControls, hasSumstats, diseases: [{id, name}]}]}}}`
 
 **ClinVar_search_variants**:
 - **Input**: `condition` (string) or `gene` (string), optional `max_results` (int)
@@ -276,8 +276,9 @@ genomics_genes = {
 ## Phase 6: Therapeutic Landscape Tools
 
 **OpenTargets_get_associated_drugs_by_disease_efoId** (primary):
-- **Input**: `efoId` (string), `size` (int, REQUIRED - use 100)
-- **Output**: `{data: {disease: {knownDrugs: {count, rows: [{drug: {id, name, tradeNames, maximumClinicalTrialPhase, isApproved, hasBeenWithdrawn}, phase, mechanismOfAction, target: {id, approvedSymbol}, disease: {id, name}, urls: [{url, name}]}]}}}}`
+- **Input**: `efoId` (string). Every row comes back in one call; there is no size or page parameter
+- **Output**: `{data: {disease: {id, name, drugAndClinicalCandidates: {count, rows: [{maxClinicalStage, drug: {id, name, drugType, maximumClinicalStage, mechanismsOfAction: {rows: [{mechanismOfAction, targets: [{id, approvedSymbol}]}]}}}]}}}}`
+- `maxClinicalStage == "APPROVAL"` on a row: approved for this disease. `drug.maximumClinicalStage == "APPROVAL"`: approved for some disease, perhaps not this one. A stage is development status, not evidence that the drug suits a patient
 
 **OpenTargets_get_target_tractability_by_ensemblID**:
 - **Input**: `ensemblId` (string)
@@ -337,7 +338,7 @@ drug_targets = {
 | `WikiPathways_search` | `query`, `organism` | WikiPathways search |
 | `GO_get_annotations_for_gene` | `gene_id` | GO annotations |
 | `QuickGO_annotations_by_gene` | `gene_product_id` (e.g., 'UniProtKB:P02649') | Detailed GO |
-| `OpenTargets_get_associated_drugs_by_disease_efoId` | `efoId`, `size` (REQUIRED) | Disease drugs |
+| `OpenTargets_get_associated_drugs_by_disease_efoId` | `efoId` | Disease drugs |
 | `OpenTargets_get_target_tractability_by_ensemblID` | `ensemblId` | Druggability |
 | `search_clinical_trials` | `query_term` (REQUIRED), `condition`, `pageSize` | Clinical trials |
 | `PubMed_search_articles` | `query`, `limit` | Literature |

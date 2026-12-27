@@ -10,12 +10,17 @@ API: https://www.dfam.org/api/
 No authentication required.
 """
 
+from urllib.parse import quote
+
 import requests
-from typing import Dict, Any
+from typing import Any, Dict, Optional
 from .base_tool import BaseTool
+from .species_forms import Form, species_params
 from .tool_registry import register_tool
 
 DFAM_BASE_URL = "https://www.dfam.org/api"
+# Other names ('Primates') are looked up in Dfam's own taxonomy.
+CLADE = Form(lambda s: s.taxid, lambda text: text, "")
 
 
 @register_tool("DfamTool")
@@ -37,6 +42,7 @@ class DfamTool(BaseTool):
         fields = tool_config.get("fields", {})
         self.endpoint = fields.get("endpoint", "search_families")
 
+    @species_params(clade=CLADE)
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the Dfam API call."""
         try:
@@ -70,8 +76,27 @@ class DfamTool(BaseTool):
         else:
             return {"status": "error", "error": f"Unknown endpoint: {self.endpoint}"}
 
+    def _unknown_clade(self, name: str) -> Optional[str]:
+        """The error text when Dfam has no clade called ``name``, else None."""
+        response = requests.get(
+            f"{DFAM_BASE_URL}/taxa",
+            params=f"name={quote(name)}",  # Dfam refuses '+' for a space
+            timeout=self.timeout,
+        )
+        response.raise_for_status()
+        for taxon in response.json().get("taxa") or []:
+            # Two clades of one name are 'Mus <genus>' and 'Mus <subgenus>'.
+            if str(taxon.get("name", "")).split(" <")[0].lower() == name.lower():
+                return None
+        return (
+            f"Dfam knows no clade called {name!r}. Give a scientific name "
+            "('Primates', 'Homo sapiens'), a usual common name ('human') or an NCBI "
+            "taxon id (9443)."
+        )
+
     def _search_families(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Search Dfam TE families by name prefix, clade, or repeat type."""
+        url = f"{DFAM_BASE_URL}/families"
         params = {"format": "summary"}
 
         name_prefix = arguments.get("name_prefix")
@@ -80,7 +105,14 @@ class DfamTool(BaseTool):
 
         clade = arguments.get("clade")
         if clade:
-            params["clade"] = clade
+            clade = str(clade).strip()
+            if not clade.isdigit():
+                # Dfam drops the filter without a word when it does not know the name.
+                error = self._unknown_clade(clade)
+                if error:
+                    return {"status": "error", "error": error}
+            # Dfam refuses the '+' that requests writes for a space.
+            url += f"?clade={quote(clade)}"
 
         repeat_type = arguments.get("repeat_type")
         if repeat_type:
@@ -109,7 +141,6 @@ class DfamTool(BaseTool):
         params["limit"] = limit
         params["start"] = offset
 
-        url = f"{DFAM_BASE_URL}/families"
         response = requests.get(url, params=params, timeout=self.timeout)
         response.raise_for_status()
         data = response.json()

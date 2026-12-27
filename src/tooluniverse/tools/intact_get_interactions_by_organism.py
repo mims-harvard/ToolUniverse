@@ -9,7 +9,7 @@ from ._shared_client import get_shared_client
 
 
 def intact_get_interactions_by_organism(
-    taxid: str,
+    taxid: str | int,
     size: Optional[int] = 25,
     format: Optional[str] = "json",
     *,
@@ -22,7 +22,7 @@ def intact_get_interactions_by_organism(
 
     Parameters
     ----------
-    taxid : str
+    taxid : str | int
         NCBI taxonomy ID (e.g., '9606' for human, '10090' for mouse). Find taxonomy I...
     size : int
         Maximum number of results to return (default: 25, max: 100)

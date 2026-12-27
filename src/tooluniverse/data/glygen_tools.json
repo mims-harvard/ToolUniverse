@@ -1176,8 +1176,11 @@
       "type": "object",
       "properties": {
         "organism_id": {
-          "type": "integer",
-          "description": "NCBI taxonomy ID. Examples: 9606 (human), 10090 (mouse), 10029 (Chinese hamster)."
+          "type": [
+            "integer",
+            "string"
+          ],
+          "description": "NCBI taxonomy ID. Examples: 9606 (human), 10090 (mouse), 10029 (Chinese hamster). Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "glycosylation_evidence": {
           "type": "string",

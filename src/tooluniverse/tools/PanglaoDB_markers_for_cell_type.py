@@ -10,7 +10,7 @@ from ._shared_client import get_shared_client
 
 def PanglaoDB_markers_for_cell_type(
     cell_type: str,
-    species: Optional[str] = None,
+    species: Optional[str | int] = None,
     organ: Optional[str] = None,
     canonical_only: Optional[bool] = None,
     limit: Optional[int] = None,
@@ -27,7 +27,7 @@ def PanglaoDB_markers_for_cell_type(
     ----------
     cell_type : str
         PanglaoDB cell-type label, e.g. 'B cells', 'Hepatocytes', 'T cells'. Case-ins...
-    species : str
+    species : str | int
         Optional species filter: 'human' (Hs) or 'mouse' (Mm). If omitted, returns ma...
     organ : str
         Optional organ filter, e.g. 'Liver', 'Immune system', 'Pancreas'. Case-insens...

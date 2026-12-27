@@ -343,8 +343,11 @@
           "description": "The standard GO term ID, e.g., 'GO:0006915'."
         },
         "taxon": {
-          "type": "string",
-          "description": "Optional species filter using an NCBI taxon ID, e.g. 'NCBITaxon:9606' (human) or 'NCBITaxon:10090' (mouse). Omit to return genes from every species."
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "Optional species filter using an NCBI taxon ID, e.g. 'NCBITaxon:9606' (human) or 'NCBITaxon:10090' (mouse). Omit to return genes from every species. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "rows": {
           "type": "integer",
@@ -460,8 +463,11 @@
           "maximum": 1000
         },
         "taxon": {
-          "type": "string",
-          "description": "Optional NCBI taxon filter, e.g. 'NCBITaxon:9606' for human. Omit to search all organisms."
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "Optional NCBI taxon filter, e.g. 'NCBITaxon:9606' for human. Omit to search all organisms. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "start": {
           "type": "integer",

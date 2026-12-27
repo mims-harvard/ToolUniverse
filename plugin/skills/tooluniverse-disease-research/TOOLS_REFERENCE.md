@@ -279,7 +279,8 @@ tu.tools.OpenTargets_get_drug_warnings_by_chemblId(chemblId="CHEMBL25")
 **Purpose**: Check withdrawn/blackbox status
 ```python
 tu.tools.OpenTargets_get_drug_blackbox_status_by_chembl_ID(chemblId="CHEMBL25")
-# Returns: hasBeenWithdrawn, blackBoxWarning
+# Returns: drugWarnings[] -> warningType ("Black Box Warning" or "Withdrawn"), description, toxicityClass
+# drugWarnings is left out when Open Targets lists none
 ```
 
 ### search_clinical_trials
