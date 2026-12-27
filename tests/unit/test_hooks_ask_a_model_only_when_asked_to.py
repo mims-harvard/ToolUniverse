@@ -280,10 +280,27 @@ SAVE = {
     "priority": 2,
     "hook_config": {"file_prefix": "p", "auto_cleanup": True, "cleanup_age_hours": 1},
 }
+OTHERS = {
+    "FilteringHook": {"filter_patterns": ["Z"], "replacement_text": "x"},
+    "FormattingHook": {"indent_size": 2, "max_line_length": 100},
+    "ValidationHook": {
+        "error_action": "warn",
+        "strict_mode": True,
+        "required_fields": ["f"],
+        "validation_schema": {"type": "string"},
+    },
+    "LoggingHook": {"log_level": "INFO", "log_format": "simple", "max_log_size": 9},
+}
 CONFIG = {
     "exclude_tools": ["Other"],
     "hook_type_defaults": {"FileSaveHook": {"default_file_prefix": "q"}},
-    "hooks": [SUMMARY],
+    "hooks": [
+        SUMMARY,
+        *(
+            {"name": kind, "type": kind, "priority": 9, "hook_config": settings}
+            for kind, settings in OTHERS.items()
+        ),
+    ],
     "tool_specific_hooks": {"LongTool": {"enabled": True, "hooks": [SAVE]}},
     "category_hooks": {"uniprot": {"enabled": True, "hooks": [SAVE]}},
 }
@@ -331,6 +348,102 @@ def test_an_odd_value_never_makes_a_tool_call_raise(model, monkeypatch, tmp_path
             summaries.clear()
             assert manager.apply_hooks("ab", "LongTool", {}, context) == "ab"
             assert summaries == []
+
+
+@pytest.mark.parametrize(
+    "kind, setting, value",
+    [
+        ("SummarizationHook", "composer_tool", ["x"]),
+        ("FileSaveHook", "temp_dir", 5),
+        ("FileSaveHook", "file_prefix", 5),
+        ("FilteringHook", "filter_patterns", None),
+        ("FilteringHook", "filter_patterns", "secret"),
+        ("FilteringHook", "replacement_text", 5),
+        ("FormattingHook", "max_line_length", "wide"),
+        ("ValidationHook", "error_action", ["fail"]),
+        ("ValidationHook", "error_action", "stop"),
+        ("ValidationHook", "strict_mode", "yes"),
+        ("ValidationHook", "required_fields", "id"),
+        ("ValidationHook", "validation_schema", "id"),
+        ("LoggingHook", "log_file", 5),
+        ("LoggingHook", "max_log_size", "9"),
+    ],
+)
+def test_a_wrong_setting_is_named_unless_its_hook_is_off(model, kind, setting, value):
+    hook = {"name": "mine", "type": kind, "hook_config": {setting: value}}
+    config = {"hooks": [hook]}
+    with pytest.raises(ValueError, match=f"^Hook config: '{setting}' of hook 'mine'"):
+        HookManager(config, None)
+    assert not validate_hook_config(config)
+    hook["enabled"] = False
+    assert validate_hook_config(config)
+    HookManager(config, None)
+
+
+def test_a_wrong_default_setting_is_named_when_a_hook_uses_it(model):
+    config = _config(
+        "save", hook_type_defaults={"FileSaveHook": {"default_temp_dir": 5}}
+    )
+    with pytest.raises(ValueError, match="'default_temp_dir' of hook_type_defaults"):
+        HookManager(config, None)
+    config["hooks"][0]["enabled"] = False
+    HookManager(config, None)
+
+
+def test_a_hook_that_cannot_be_built_is_named(model, tmp_path):
+    (tmp_path / "file").write_text("")
+    config = _config("mine")
+    config["hooks"][0]["hook_config"] = {"temp_dir": str(tmp_path / "file" / "sub")}
+    with pytest.raises(ValueError, match="^Hook config: hook 'mine' cannot start: "):
+        HookManager(config, None)
+    manager = HookManager(_config("good"), None)
+    with pytest.raises(ValueError, match="cannot start"):
+        manager.reload_config(_write(tmp_path / "bad.json", config))
+    assert [hook.name for hook in manager.hooks] == ["good"] and manager.enabled
+    assert manager.config["hooks"][0]["name"] == "good"
+
+    config["hooks"][0]["enabled"] = False
+    assert HookManager(config, None).hooks == []
+
+
+@pytest.mark.parametrize(
+    "fault",
+    [
+        {"conditions": None},
+        {"conditions": {"output_length": None}},
+        {"priority": "high"},
+        {"type": ["FileSaveHook"]},
+        {"hook_config": None},
+        {"hook_config": {"temp_dir": 5}},
+    ],
+)
+@pytest.mark.parametrize("section", ["hooks", "tool_specific_hooks", "category_hooks"])
+def test_a_hook_that_is_off_never_stops_the_others(model, monkeypatch, section, fault):
+    warnings = []
+    monkeypatch.setattr(
+        "tooluniverse.output_hook._logger.warning",
+        lambda text, *args: warnings.append(text % args),
+    )
+    off = {**_config("off")["hooks"][0], "enabled": False, **fault}
+    config = _config("on")
+    if section == "hooks":
+        config["hooks"].insert(0, off)
+    else:
+        config[section] = {"T": {"hooks": [off]}}
+    manager = HookManager(config, None)
+    assert [hook.name for hook in manager.hooks] == ["on"]
+    assert manager.apply_hooks("text", "T", {}, {"category": "T"})["file_path"]
+    assert [w for w in warnings if "'off' is switched off and left out" in w]
+
+
+def test_a_hook_that_is_off_can_be_switched_on_later(model):
+    config = _config("later")
+    config["hooks"][0]["enabled"] = False
+    config["tool_specific_hooks"] = {"Other": _config("on")}
+    manager = HookManager(config, None)
+    assert manager.apply_hooks("text", "T", {}, {}) == "text"
+    manager.enable_hook("later")
+    assert manager.apply_hooks("text", "T", {}, {})["file_path"]
 
 
 @pytest.mark.parametrize("config", [None, [], {"config_path": 5}, {"hooks": None}])
