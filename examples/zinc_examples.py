@@ -19,12 +19,12 @@ def main():
     print("ZINC Virtual Screening Library Tools Examples")
     print("=" * 60)
 
-    # Example 1: Get compound by ZINC ID
+    # Example 1: Get a compound by ZINC ID (aspirin)
     print("\n1. Get compound by ZINC ID")
     result = tu.run(
         {
-            "name": "ZINC_get_substance",
-            "arguments": {"operation": "get_substance", "zinc_id": "ZINC000000000001"},
+            "name": "ZINC_get_compound",
+            "arguments": {"zinc_id": "ZINC000000000053"},
         }
     )
     if result.get("status") == "success":
@@ -33,37 +33,38 @@ def main():
         print(f"   SMILES: {data.get('smiles')}")
         print(f"   MW: {data.get('mwt')}")
         print(f"   LogP: {data.get('logp')}")
+        print(f"   Catalogs: {data.get('n_catalogs')}")
     else:
         print(f"   Error: {result.get('error')}")
 
-    # Example 2: Search by compound name
-    print("\n2. Search for aspirin")
+    # Example 2: Who sells it, and for how much
+    print("\n2. Vendors for the same compound")
     result = tu.run(
         {
-            "name": "ZINC_search_by_name",
-            "arguments": {
-                "operation": "search_by_name",
-                "name": "aspirin",
-                "max_results": 10,
-            },
+            "name": "ZINC_get_purchasable",
+            "arguments": {"zinc_id": "ZINC000000000053"},
         }
     )
     if result.get("status") == "success":
         data = result["data"]
-        print(f"   Query: {data.get('query')}")
-        print(f"   Results: {data.get('count', 0)}")
-        print(f"   Search URL: {data.get('search_url')}")
+        print(f"   Vendors: {data.get('vendor_count')}")
+        for vendor in data.get("vendors", [])[:5]:
+            print(
+                f"   - {vendor.get('catalog_name')}:"
+                f" {vendor.get('price')} for"
+                f" {vendor.get('quantity')} {vendor.get('unit')}"
+            )
     else:
         print(f"   Error: {result.get('error')}")
 
-    # Example 3: Search by SMILES (similarity search)
-    print("\n3. Find similar compounds to aspirin")
+    # Example 3: Structure search by SMILES
+    # dist is the graph-edit distance: 0 is an exact match, larger is looser.
+    print("\n3. Find compounds near aspirin")
     aspirin_smiles = "CC(=O)Oc1ccccc1C(=O)O"
     result = tu.run(
         {
             "name": "ZINC_search_by_smiles",
             "arguments": {
-                "operation": "search_by_smiles",
                 "smiles": aspirin_smiles,
                 "dist": 4,
                 "count": 10,
@@ -71,28 +72,21 @@ def main():
         }
     )
     if result.get("status") == "success":
-        data = result["data"]
-        print(f"   Query SMILES: {data.get('query_smiles')}")
-        print(f"   Search type: {data.get('search_type')}")
-        print(f"   Results: {data.get('count', 0)}")
+        # The hits are the data list itself, with count beside it.
+        hits = result.get("data") or []
+        print(f"   Query SMILES: {result.get('query_smiles')}")
+        print(f"   Hits: {result.get('count', len(hits))}")
+        for hit in hits[:5]:
+            print(f"   - {hit.get('zinc_id')}: {hit.get('smiles')}")
+        if not hits:
+            print("   (ZINC22 holds no compound within this distance)")
     else:
         print(f"   Error: {result.get('error')}")
 
-    # Example 4: Get available catalogs
-    print("\n4. Get available ZINC catalogs")
-    result = tu.run(
-        {"name": "ZINC_get_catalogs", "arguments": {"operation": "get_catalogs"}}
-    )
-    if result.get("status") == "success":
-        data = result["data"]
-        print(f"   Available catalogs: {data.get('count', len(data.get('catalogs', [])))}")
-        for cat in data.get("catalogs", [])[:5]:
-            if isinstance(cat, dict):
-                print(f"   - {cat.get('name', cat)}: {cat.get('description', '')}")
-            else:
-                print(f"   - {cat}")
-    else:
-        print(f"   Error: {result.get('error')}")
+    # CartBlanche22, which serves ZINC22, offers no search by compound name and
+    # no search by property range: ZINC_search_compounds and
+    # ZINC_search_by_properties answer with an error that says so. Search by
+    # structure, as above, or look a compound up by its ZINC ID.
 
 
 if __name__ == "__main__":
