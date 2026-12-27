@@ -1260,9 +1260,11 @@ class SMCP(FastMCP):
         the tool in. A ToolUniverse the caller loaded and handed over stays as it is.
         """
         source = getattr(self.tooluniverse, "_current_profile_source", None)
-        filters = self._own_filters()
         # A Profile given to this server was loaded with the filters already.
-        if self._owns_tooluniverse and source and filters and not self.profile:
+        if not source or self.profile or not getattr(self, "_owns_tooluniverse", False):
+            return
+        filters = self._own_filters()
+        if filters:
             uri, merge_workspace = source
             self.tooluniverse.load_profile(
                 uri, _merge_workspace=merge_workspace, **filters
