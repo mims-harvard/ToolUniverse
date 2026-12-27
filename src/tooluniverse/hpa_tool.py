@@ -1,6 +1,7 @@
 # hpa_tool.py
 
 import re
+import statistics
 import requests
 import xml.etree.ElementTree as ET
 from typing import Dict, Any, List, NamedTuple, Optional, Tuple
@@ -453,6 +454,118 @@ HPA_SOURCE_COLUMNS: dict[str, dict[str, Any]] = {
 }
 
 
+# cell_RNA_<cancer type> -> one "Cell line RNA - <line> [nTPM]" column per cell
+# line of that group. There is no column for a single cell line
+# (cell_RNA_hela, cell_RNA_mcf7 ... are dropped by HPA), and none for RNA in
+# patient tumours (cancer_RNA_* does not exist).
+HPA_CELL_LINE_GROUPS = (
+    "adrenocortical_cancer",
+    "bile_duct_cancer",
+    "bladder_cancer",
+    "bone_cancer",
+    "brain_cancer",
+    "breast_cancer",
+    "cervical_cancer",
+    "colorectal_cancer",
+    "esophageal_cancer",
+    "gallbladder_cancer",
+    "gastric_cancer",
+    "head_and_neck_cancer",
+    "kidney_cancer",
+    "leukemia",
+    "liver_cancer",
+    "lung_cancer",
+    "lymphoma",
+    "myeloma",
+    "neuroblastoma",
+    "non-cancerous",
+    "ovarian_cancer",
+    "pancreatic_cancer",
+    "prostate_cancer",
+    "rhabdoid",
+    "sarcoma",
+    "skin_cancer",
+    "testis_cancer",
+    "thyroid_cancer",
+    "uncategorized",
+    "uterine_cancer",
+)
+HPA_ALL_CELL_LINE_COLUMNS = ",".join(f"cell_RNA_{g}" for g in HPA_CELL_LINE_GROUPS)
+
+# Common short names whose HPA label has more than the short name in it.
+HPA_CELL_LINE_ALIASES = {
+    "ishikawa": "ishikawaheraklio02er",
+    "jurkat": "jurkate61",
+    "u251": "u251mg",
+}
+
+# Codes this module's own documentation once offered. HPA drops them.
+HPA_RETIRED_COLUMN_CODES = {
+    "e": "eg",
+    "u": "up",
+    "s": "scl",
+    "rnat": "rnats",
+    "rnablm": "rnabcsm",
+    "rnabrm": "rnabrsm",
+    "rnascm": "rnascsm",
+}
+
+
+def _squeezed(name: Any) -> str:
+    """'MCF-7', 'mcf_7' and 'MCF7' all become 'mcf7'."""
+    return re.sub(r"[^a-z0-9]+", "", str(name).lower())
+
+
+def _number(value: Any) -> Optional[float]:
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _rna_values(row: Dict[str, Any], kind: str) -> Dict[str, Tuple[float, str]]:
+    """{source name: (value, HPA column label)} for '<kind> RNA - ...' columns."""
+    values = {}
+    for label, value in row.items():
+        match = re.match(rf"^{kind} RNA - (.+) \[[^\[\]]+\]$", label)
+        number = _number(value)
+        if match and number is not None:
+            values[match.group(1)] = (number, label)
+    return values
+
+
+def find_gene_row(api: "HPASearchApiTool", gene: str, columns: str) -> Any:
+    """The one HPA row for `gene` (symbol, synonym or Ensembl id), or an error.
+
+    A plain search is free text: it returns every gene whose record mentions
+    the word, and its first row can be another gene. `gene_name:` matches the
+    symbol or a synonym only, but does not know Ensembl ids.
+    """
+    gene = str(gene).strip()
+    wanted = gene.upper()
+    is_ensembl = wanted.startswith("ENSG")
+    if is_ensembl:
+        gene = wanted = without_ensembl_version(wanted)
+    query = gene if is_ensembl else f"gene_name:{gene}"
+    rows = api._make_api_request(query, columns)
+    if isinstance(rows, dict):
+        return rows
+    key = "Ensembl" if is_ensembl else "Gene"
+    for row in rows:
+        if str(row.get(key, "")).upper() == wanted:
+            return row
+    for row in rows:
+        synonyms = row.get("Gene synonym") or []
+        if isinstance(synonyms, str):
+            synonyms = re.split(r"[,;]\s*", synonyms)
+        if wanted in {str(name).upper() for name in synonyms}:
+            return row
+    return {
+        "status": "error",
+        "error": f"Human Protein Atlas has no gene with the name or id '{gene}'.",
+    }
+
+
 def hpa_unit_from_column_label(label: Any, default: str = "") -> str:
     """Read the unit out of an HPA column header.
 
@@ -733,26 +846,21 @@ class HPASearchTool(HPASearchApiTool):
             - g: Gene name
             - gs: Gene synonym
             - gd: Gene description
-            - e: Ensembl ID
-            - u: UniProt ID
-            - en: Enhanced
+            - eg: Ensembl ID
+            - up: UniProt ID
+            - upbp: Biological process
             - pe: Protein existence
-            - r: Reliability
-            - p: Pathology
-            - c: Cancer
-            - pt: Protein tissue
-            - ptm: Predicted Transmembrane
-            - s: Subcellular location
+            - scl: Subcellular location
             - scml: Subcellular main location
             - scal: Subcellular additional location
-            - rnat: RNA tissue specificity
-            - rnats: RNA tissue specific score
-            - rnatsm: RNA tissue specific nTPM
-            - rnablm: RNA blood lineage specific nTPM
-            - rnabrm: RNA brain region specific nTPM
-            - rnascm: RNA single cell type specific nTPM
+            - rnats: RNA tissue specificity
+            - rnatsm: RNA tissue specific nTPM (null unless enriched in a tissue)
+            - rnabcsm: RNA blood cell specific nTPM
+            - rnabrsm: RNA brain regional specific nTPM
+            - rnascsm: RNA single cell type specific nCPM
+            - t_RNA_<tissue>: RNA level in one tissue, e.g. t_RNA_liver
 
-            See HPA API documentation for the full list of over 40 available columns.
+            HPA drops a code it does not know without an error.
 
         format (str, optional): Response format, "json" or "tsv". Defaults to "json".
 
@@ -765,7 +873,7 @@ class HPASearchTool(HPASearchApiTool):
         >>> tool = HPASearchTool()
         >>> result = tool.run({
         ...     "search_query": "p53",
-        ...     "columns": "g,gs,scml,rnat",
+        ...     "columns": "g,gs,scml,rnats",
         ...     "format": "json"
         ... })
         >>> print(result[0]["Gene"])
@@ -792,10 +900,34 @@ class HPASearchTool(HPASearchApiTool):
         if not search_query:
             return {"status": "error", "error": "Parameter 'search_query' is required"}
 
-        result = self._make_api_request(search_query, columns, format_type)
+        codes = []
+        renamed = []
+        for code in str(columns or "g,gs,gd").split(","):
+            code = code.strip()
+            real = HPA_RETIRED_COLUMN_CODES.get(code, code)
+            if real != code:
+                renamed.append(f"'{code}' was sent as '{real}'")
+            if real and real not in codes:
+                codes.append(real)
+
+        result = self._make_api_request(search_query, ",".join(codes), format_type)
         if isinstance(result, dict) and result.get("status") == "error":
             return result
-        return {"status": "success", "data": result}
+        notes = renamed
+        if isinstance(result, list):
+            returned = len(result[0]) if result else len(codes)
+        else:
+            header = (result.get("tsv_data") or "").split("\n", 1)[0]
+            returned = len(header.split("\t"))
+        if returned < len(codes):
+            notes = notes + [
+                f"HPA returned {returned} columns for {len(codes)} codes; it drops "
+                "a code it does not know without an error"
+            ]
+        answer = {"status": "success", "data": result}
+        if notes:
+            answer["note"] = "; ".join(notes) + "."
+        return answer
 
 
 # --- New Enhanced Tools Based on Your Optimization Plan ---
@@ -1352,240 +1484,204 @@ class HPASearchGenesTool(HPASearchApiTool):
 @register_tool("HPAGetComparativeExpressionTool")
 class HPAGetComparativeExpressionTool(HPASearchApiTool):
     """
-    Compare gene expression levels in specific cell lines and healthy tissues.
-    Get expression data for comparison by gene name and cell line name.
+    Compare a gene's RNA level in one cell line with healthy tissues.
     """
-
-    def __init__(self, tool_config):
-        super().__init__(tool_config)
-        # Mapping of common cell lines to their column identifiers
-        self.cell_line_columns = {
-            "ishikawa": "cell_RNA_ishikawa_heraklio",
-            "hela": "cell_RNA_hela",
-            "mcf7": "cell_RNA_mcf7",
-            "a549": "cell_RNA_a549",
-            "hepg2": "cell_RNA_hepg2",
-            "jurkat": "cell_RNA_jurkat",
-            "pc3": "cell_RNA_pc3",
-            "rh30": "cell_RNA_rh30",
-            "siha": "cell_RNA_siha",
-            "u251": "cell_RNA_u251",
-        }
 
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         gene_name = arguments.get("gene_name")
-        cell_line = arguments.get("cell_line", "").lower()
+        cell_line = str(arguments.get("cell_line") or "").strip()
 
         if not gene_name:
             return {"status": "error", "error": "Parameter 'gene_name' is required"}
-        if not cell_line:
+        if not _squeezed(cell_line):
             return {"status": "error", "error": "Parameter 'cell_line' is required"}
 
-        # Enhanced validation with intelligent recommendations
-        cell_column = self.cell_line_columns.get(cell_line)
-        if not cell_column:
-            available_lines = list(self.cell_line_columns.keys())
-
-            # Find similar cell line names
-            similar_lines = []
-            for valid_line in available_lines:
-                if cell_line in valid_line or valid_line in cell_line:
-                    similar_lines.append(valid_line)
-
-            error_msg = f"Unsupported cell_line '{cell_line}'. "
-            if similar_lines:
-                error_msg += f"Similar options: {similar_lines}. "
-            error_msg += f"All supported cell lines: {available_lines}"
-            return {"status": "error", "error": error_msg}
-
-        # Request expression data for the cell line
-        cell_columns = f"g,gs,{cell_column}"
-        cell_result = self._make_api_request(gene_name, cell_columns)
-        if "error" in cell_result:
-            return cell_result
-
-        # Request expression data for healthy tissues
-        tissue_columns = "g,gs,rnatsm"
-        tissue_result = self._make_api_request(gene_name, tissue_columns)
-        if "error" in tissue_result:
-            return tissue_result
-
-        # Format the result
-        if not cell_result or not tissue_result:
-            return {"status": "error", "error": "No expression data found"}
-
-        # Extract the first matching gene data
-        cell_data = (
-            cell_result[0] if isinstance(cell_result, list) and cell_result else {}
+        tissues = ",".join(f"t_RNA_{t}" for t in HPA_TISSUE_RNA_COLUMNS)
+        row = find_gene_row(
+            self, gene_name, f"g,gs,eg,{tissues},{HPA_ALL_CELL_LINE_COLUMNS}"
         )
-        tissue_data = (
-            tissue_result[0]
-            if isinstance(tissue_result, list) and tissue_result
-            else {}
-        )
+        if "error" in row:
+            return row
 
-        return {
-            "status": "success",
-            "data": {
-                "gene_name": gene_name,
-                "gene_symbol": cell_data.get("Gene", gene_name),
-                "gene_synonym": cell_data.get("Gene synonym", ""),
-                "cell_line": cell_line,
-                "cell_line_expression": cell_data.get(cell_column, "N/A"),
-                "healthy_tissue_expression": tissue_data.get(
-                    "RNA tissue specific nTPM", "N/A"
-                ),
-                "expression_unit": "nTPM (normalized Transcripts Per Million)",
-                "comparison_summary": self._generate_comparison_summary(
-                    cell_data.get(cell_column),
-                    tissue_data.get("RNA tissue specific nTPM"),
-                ),
-            },
+        lines = _rna_values(row, "Cell line")
+        if not lines:
+            return {
+                "status": "error",
+                "error": f"Human Protein Atlas has no cell line RNA data for '{gene_name}'.",
+            }
+        name, options = self._match_cell_line(cell_line, lines)
+        if name is None:
+            error = f"Human Protein Atlas has no cell line '{cell_line}'. "
+            if options:
+                error = f"'{cell_line}' does not name one cell line. "
+                error += f"Similar names: {options[:15]}. "
+            error += f"{len(lines)} cell lines have a value for this gene."
+            return {"status": "error", "error": error}
+
+        value, label = lines[name]
+        healthy = {t: v for t, (v, _) in _rna_values(row, "Tissue").items()}
+        median = statistics.median(healthy.values()) if healthy else None
+        data = {
+            "gene_name": gene_name,
+            "gene_symbol": row.get("Gene", gene_name),
+            "gene_synonym": row.get("Gene synonym", ""),
+            "cell_line": cell_line.lower(),
+            "hpa_cell_line": name,
+            "cell_line_expression": f"{value:.10g}",
+            "healthy_tissue_expression": "N/A" if median is None else f"{median:.10g}",
+            "expression_unit": "nTPM (normalized Transcripts Per Million)",
+            "comparison_summary": self._generate_comparison_summary(value, median),
+            "source_field": label,
         }
-
-    def _generate_comparison_summary(self, cell_expr, tissue_expr) -> str:
-        """Generate expression level comparison summary"""
-        try:
-            cell_val = float(cell_expr) if cell_expr and cell_expr != "N/A" else None
-            tissue_val = (
-                float(tissue_expr) if tissue_expr and tissue_expr != "N/A" else None
+        if healthy:
+            low = min(healthy, key=healthy.get)
+            high = max(healthy, key=healthy.get)
+            data["healthy_tissue_basis"] = (
+                f"healthy_tissue_expression is the median, computed by "
+                f"ToolUniverse, of HPA's {len(healthy)} consensus tissues; they "
+                f"range from {healthy[low]:.10g} ({low}) to {healthy[high]:.10g} ({high})."
             )
+        return {"status": "success", "data": data}
 
-            if cell_val is None or tissue_val is None:
-                return "Insufficient data for comparison"
+    @staticmethod
+    def _match_cell_line(
+        asked: str, lines: Dict[str, Any]
+    ) -> Tuple[Optional[str], List[str]]:
+        """(HPA's name, []) for one match, else (None, similar names)."""
+        key = _squeezed(asked)
+        key = HPA_CELL_LINE_ALIASES.get(key, key)
+        by_key = {}
+        for name in lines:
+            by_key.setdefault(_squeezed(name), []).append(name)
+        exact = by_key.get(key, [])
+        if len(exact) == 1:
+            return exact[0], []
+        similar = exact or [n for k, ns in by_key.items() if key in k for n in ns]
+        return None, sorted(similar)
 
-            if cell_val > tissue_val * 2:
-                return f"Expression significantly higher in cell line ({cell_val:.2f} vs {tissue_val:.2f})"
-            elif tissue_val > cell_val * 2:
-                return f"Expression significantly higher in healthy tissues ({tissue_val:.2f} vs {cell_val:.2f})"
-            else:
-                return f"Expression levels similar (cell line: {cell_val:.2f}, healthy tissues: {tissue_val:.2f})"
-        except Exception:
-            return "Failed to calculate expression level comparison"
+    def _generate_comparison_summary(self, cell_val, tissue_val) -> str:
+        """Generate expression level comparison summary"""
+        if cell_val is None or tissue_val is None:
+            return "Insufficient data for comparison"
+        if cell_val > tissue_val * 2:
+            return f"Expression more than 2-fold higher in cell line ({cell_val:.2f} vs {tissue_val:.2f})"
+        if tissue_val > cell_val * 2:
+            return f"Expression more than 2-fold higher in healthy tissues ({tissue_val:.2f} vs {cell_val:.2f})"
+        return f"Expression levels similar (cell line: {cell_val:.2f}, healthy tissues: {tissue_val:.2f})"
 
 
 @register_tool("HPAGetDiseaseExpressionTool")
 class HPAGetDiseaseExpressionTool(HPASearchApiTool):
     """
-    Get expression data for a gene in specific diseases and tissues.
-    Get related expression information by gene name, tissue type, and disease name.
+    Compare a gene's RNA level in cell lines of a cancer with a healthy tissue.
+
+    HPA's download API has no RNA column for patient tumours, so the disease
+    side is the cell lines of that cancer, and every answer says so.
     """
 
-    def __init__(self, tool_config):
-        super().__init__(tool_config)
-        # Mapping of common cancer types to their column identifiers
-        self.cancer_columns = {
-            "brain_cancer": "cancer_RNA_brain_cancer",
-            "breast_cancer": "cancer_RNA_breast_cancer",
-            "colon_cancer": "cancer_RNA_colon_cancer",
-            "lung_cancer": "cancer_RNA_lung_cancer",
-            "liver_cancer": "cancer_RNA_liver_cancer",
-            "prostate_cancer": "cancer_RNA_prostate_cancer",
-            "kidney_cancer": "cancer_RNA_kidney_cancer",
-            "pancreatic_cancer": "cancer_RNA_pancreatic_cancer",
-            "stomach_cancer": "cancer_RNA_stomach_cancer",
-            "ovarian_cancer": "cancer_RNA_ovarian_cancer",
-        }
+    # disease -> (HPA cell line group, healthy tissue it is compared with)
+    cancers = {
+        "brain_cancer": ("brain_cancer", "cerebral_cortex"),
+        "breast_cancer": ("breast_cancer", "breast"),
+        "colon_cancer": ("colorectal_cancer", "colon"),
+        "lung_cancer": ("lung_cancer", "lung"),
+        "liver_cancer": ("liver_cancer", "liver"),
+        "prostate_cancer": ("prostate_cancer", "prostate"),
+        "kidney_cancer": ("kidney_cancer", "kidney"),
+        "pancreatic_cancer": ("pancreatic_cancer", "pancreas"),
+        "stomach_cancer": ("gastric_cancer", "stomach_1"),
+        "ovarian_cancer": ("ovarian_cancer", "ovary"),
+        "colorectal_cancer": ("colorectal_cancer", "colon"),
+        "gastric_cancer": ("gastric_cancer", "stomach_1"),
+        "bladder_cancer": ("bladder_cancer", "urinary_bladder"),
+        "cervical_cancer": ("cervical_cancer", "cervix"),
+        "esophageal_cancer": ("esophageal_cancer", "esophagus"),
+        "skin_cancer": ("skin_cancer", "skin_1"),
+        "testis_cancer": ("testis_cancer", "testis"),
+        "thyroid_cancer": ("thyroid_cancer", "thyroid_gland"),
+        "uterine_cancer": ("uterine_cancer", "endometrium_1"),
+    }
 
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         gene_name = arguments.get("gene_name")
-        tissue_type = arguments.get("tissue_type", "").lower()
-        disease_name = arguments.get("disease_name", "").lower()
+        tissue_type = str(arguments.get("tissue_type") or "").strip().lower()
+        disease_name = str(arguments.get("disease_name") or "").strip().lower()
 
         if not gene_name:
             return {"status": "error", "error": "Parameter 'gene_name' is required"}
         if not disease_name:
             return {"status": "error", "error": "Parameter 'disease_name' is required"}
 
-        # Normalise to underscore form to match cancer_columns dict keys
-        # ("lung cancer" -> "lung_cancer"). Caller may pass either form.
-        disease_norm = disease_name.replace(" ", "_")
-        cancer_column = None
-        for key, column in self.cancer_columns.items():
-            if disease_norm == key or disease_norm in key or key in disease_norm:
-                cancer_column = column
-                break
+        asked = hpa_slug(disease_name)
+        matches = [asked] if asked in self.cancers else []
+        if not matches and asked:
+            matches = [k for k in self.cancers if asked in k or k in asked]
+        if len(matches) != 1:
+            error = f"Unsupported disease_name '{disease_name}'. "
+            if matches:
+                error += "It fits more than one cancer. "
+            names = [k.replace("_", " ") for k in self.cancers]
+            return {
+                "status": "error",
+                "error": f"{error}All supported diseases: {names}",
+            }
+        group, tissue = self.cancers[matches[0]]
+        if tissue_type:
+            known = HPA_TISSUE_COLUMN_ALIASES.get(hpa_slug(tissue_type))
+            if not known:
+                return {
+                    "status": "error",
+                    "error": (
+                        f"Human Protein Atlas has no RNA column for tissue_type "
+                        f"'{tissue_type}'. Leave it out to compare with "
+                        f"'{tissue}', or use one of: {list(HPA_TISSUE_RNA_COLUMNS)}"
+                    ),
+                }
+            tissue = known[0]
 
-        if not cancer_column:
-            available_diseases = [
-                k.replace("_", " ") for k in self.cancer_columns.keys()
-            ]
+        row = find_gene_row(self, gene_name, f"g,gs,eg,t_RNA_{tissue},cell_RNA_{group}")
+        if "error" in row:
+            return row
 
-            # Find similar disease names
-            similar_diseases = []
-            disease_keywords = disease_name.replace("_", " ").split()
-
-            for valid_disease in available_diseases:
-                for keyword in disease_keywords:
-                    if (
-                        keyword in valid_disease.lower()
-                        or valid_disease.lower() in keyword
-                    ):
-                        similar_diseases.append(valid_disease)
-                        break
-
-            error_msg = f"Unsupported disease_name '{disease_name}'. "
-            if similar_diseases:
-                error_msg += f"Similar options: {similar_diseases[:3]}. "
-            error_msg += f"All supported diseases: {available_diseases}"
-            return {"status": "error", "error": error_msg}
-
-        # Build request columns
-        columns = f"g,gs,{cancer_column},rnatsm"
-        result = self._make_api_request(gene_name, columns)
-
-        if "error" in result:
-            return result
-
-        if not result:
-            return {"status": "error", "error": "No expression data found"}
-
-        # Extract the first matching gene data
-        gene_data = result[0] if isinstance(result, list) and result else {}
-
-        return {
-            "status": "success",
-            "data": {
-                "gene_name": gene_name,
-                "gene_symbol": gene_data.get("Gene", gene_name),
-                "gene_synonym": gene_data.get("Gene synonym", ""),
-                "tissue_type": tissue_type or "Not specified",
-                "disease_name": disease_name,
-                "disease_expression": gene_data.get(cancer_column, "N/A"),
-                "healthy_expression": gene_data.get("RNA tissue specific nTPM", "N/A"),
-                "expression_unit": "nTPM (normalized Transcripts Per Million)",
-                "disease_vs_healthy": self._compare_disease_healthy(
-                    gene_data.get(cancer_column),
-                    gene_data.get("RNA tissue specific nTPM"),
-                ),
-            },
+        lines = {n: v for n, (v, _) in _rna_values(row, "Cell line").items()}
+        disease = statistics.median(lines.values()) if lines else None
+        healthy = next((v for v, _ in _rna_values(row, "Tissue").values()), None)
+        data = {
+            "gene_name": gene_name,
+            "gene_symbol": row.get("Gene", gene_name),
+            "gene_synonym": row.get("Gene synonym", ""),
+            "tissue_type": tissue_type or "Not specified",
+            "disease_name": disease_name,
+            "disease_expression": "N/A" if disease is None else f"{disease:.10g}",
+            "healthy_expression": "N/A" if healthy is None else f"{healthy:.10g}",
+            "healthy_tissue": tissue,
+            "expression_unit": "nTPM (normalized Transcripts Per Million)",
+            "disease_vs_healthy": self._compare(disease, healthy, tissue),
         }
-
-    def _compare_disease_healthy(self, disease_expr, healthy_expr) -> str:
-        """Compare expression difference between disease and healthy state"""
-        try:
-            disease_val = (
-                float(disease_expr) if disease_expr and disease_expr != "N/A" else None
+        if lines:
+            low, high = min(lines, key=lines.get), max(lines, key=lines.get)
+            data["cell_lines_measured"] = len(lines)
+            data["disease_expression_basis"] = (
+                f"Median, computed by ToolUniverse, of HPA's {len(lines)} "
+                f"{group.replace('_', ' ')} cell lines ({lines[low]:.10g} in {low} to "
+                f"{lines[high]:.10g} in {high}). These are cultured cell lines, not "
+                "patient tumours: HPA's download API has no tumour RNA column."
             )
-            healthy_val = (
-                float(healthy_expr) if healthy_expr and healthy_expr != "N/A" else None
-            )
+        return {"status": "success", "data": data}
 
-            if disease_val is None or healthy_val is None:
-                return "Insufficient data for comparison"
-
-            fold_change = disease_val / healthy_val if healthy_val > 0 else float("inf")
-
-            if fold_change > 2:
-                return f"Disease state expression upregulated {fold_change:.2f} fold"
-            elif fold_change < 0.5:
-                return (
-                    f"Disease state expression downregulated {1 / fold_change:.2f} fold"
-                )
-            else:
-                return f"Expression level relatively stable (fold change: {fold_change:.2f})"
-        except Exception:
-            return "Failed to calculate expression difference"
+    @staticmethod
+    def _compare(disease, healthy, tissue) -> str:
+        if disease is None or healthy is None:
+            return "Insufficient data for comparison"
+        where = f"healthy {tissue.removesuffix('_1').replace('_', ' ')}"
+        values = f"(median {disease:.2f} vs {healthy:.2f})"
+        if disease > healthy * 2:
+            fold = f"{disease / healthy:.2f} fold " if healthy else ""
+            return f"Cancer cell lines {fold}higher than {where} {values}"
+        if healthy > disease * 2:
+            fold = f"{healthy / disease:.2f} fold " if disease else ""
+            return f"Cancer cell lines {fold}lower than {where} {values}"
+        return f"Cancer cell lines within 2 fold of {where} {values}"
 
 
 @register_tool("HPAGetBiologicalProcessTool")
@@ -2040,7 +2136,6 @@ class HPAGetContextualBiologicalProcessTool(BaseTool):
                 "bone_marrow",
                 "brain",
                 "breast",
-                "bronchus",
                 "cerebellum",
                 "cerebral_cortex",
                 "cervix",
@@ -2099,6 +2194,38 @@ class HPAGetContextualBiologicalProcessTool(BaseTool):
             ],
         }
 
+    @staticmethod
+    def _context_columns(category: str, context: str) -> Tuple[str, List[str]]:
+        """(HPA columns to request, slugs of the labels that answer)."""
+        if category == "cell_lines":
+            return HPA_ALL_CELL_LINE_COLUMNS, [context]
+        source = {"blood_cells": "blood", "brain_regions": "brain"}.get(
+            category, "tissue"
+        )
+        catalogue = HPA_SOURCE_COLUMNS[source]
+        suffixes = catalogue["aliases"].get(context, [context])
+        columns = ",".join(f"{catalogue['prefix']}{suffix}" for suffix in suffixes)
+        return columns, [hpa_slug(suffix) for suffix in suffixes]
+
+    @staticmethod
+    def _context_value(
+        row: Dict[str, Any], category: str, wanted: List[str]
+    ) -> Tuple[Optional[float], Optional[str]]:
+        """(nTPM, HPA column label); the highest subset where HPA has several."""
+        if category == "cell_lines":
+            lines = _rna_values(row, "Cell line")
+            name, _ = HPAGetComparativeExpressionTool._match_cell_line(wanted[0], lines)
+            return lines[name] if name else (None, None)
+        kind = {"blood_cells": "Blood", "brain_regions": "Brain"}.get(
+            category, "Tissue"
+        )
+        hits = [
+            hit
+            for name, hit in _rna_values(row, kind).items()
+            if hpa_slug(name) in wanted
+        ]
+        return max(hits) if hits else (None, None)
+
     def _validate_context(self, context_name: str) -> Dict[str, Any]:
         """Validate context_name and provide intelligent recommendations"""
         context_lower = context_name.lower().replace(" ", "_").replace("-", "_")
@@ -2109,6 +2236,9 @@ class HPAGetContextualBiologicalProcessTool(BaseTool):
             all_valid.extend(contexts)
             if context_lower in contexts:
                 return {"valid": True, "category": category}
+        for line in self.valid_contexts["cell_lines"]:
+            if _squeezed(context_name) == line:  # 'MCF-7', 'Hep-G2'
+                return {"valid": True, "category": "cell_lines", "context": line}
 
         # Find similar contexts (fuzzy matching)
         similar_contexts = []
@@ -2150,26 +2280,17 @@ class HPAGetContextualBiologicalProcessTool(BaseTool):
             return {"status": "error", "error": error_msg}
 
         try:
-            # Step 1: Get gene basic info and Ensembl ID
-            search_api = HPASearchApiTool({})
-            search_result = search_api._make_api_request(gene_name, "g,gs,eg,upbp")
-
-            if "error" in search_result or not search_result:
-                return {
-                    "status": "error",
-                    "error": f"Could not find gene information for '{gene_name}'",
-                }
-
-            gene_data = (
-                search_result[0] if isinstance(search_result, list) else search_result
+            # Step 1: one request for the gene, its processes and the RNA
+            # columns of the context
+            category = validation["category"]
+            context_key = hpa_slug(validation.get("context", context_name))
+            columns, wanted = self._context_columns(category, context_key)
+            gene_data = find_gene_row(
+                HPASearchApiTool({}), gene_name, f"g,gs,eg,upbp,{columns}"
             )
+            if "error" in gene_data:
+                return gene_data
             ensembl_id = gene_data.get("Ensembl", "")
-
-            if not ensembl_id:
-                return {
-                    "status": "error",
-                    "error": f"Could not find Ensembl ID for gene '{gene_name}'",
-                }
 
             # Step 2: Get biological processes
             biological_processes = gene_data.get("Biological process", "")
@@ -2184,63 +2305,35 @@ class HPAGetContextualBiologicalProcessTool(BaseTool):
                         if p.strip()
                     ]
 
-            # Step 3: Get expression in context with improved error handling
-            json_api = HPAJsonApiTool({})
-            json_data = json_api._make_api_request(ensembl_id)
+            # Step 2: the RNA level in the context. "RNA tissue specific nTPM"
+            # is not read: HPA fills it only for genes enriched in a tissue, so
+            # it is null for TP53 although liver has 15.6 nTPM.
+            context_type = category.replace("_", " ").rstrip("s")
+            value, source_field = self._context_value(gene_data, category, wanted)
+            expression_value = "N/A" if value is None else f"{value:.10g}"
+            expression_level = HPA_CONTEXTUAL_EXPRESSION_BANDING.categorize(value)
 
-            expression_value = "N/A"
-            expression_level = "not expressed"
-            context_type = (
-                validation["category"].replace("_", " ").rstrip("s")
-            )  # "tissues" -> "tissue"
-
-            if "error" not in json_data and json_data:
-                # FIXED: Check if rna_data is not None before calling .keys()
-                rna_data = json_data.get("RNA tissue specific nTPM")
-                if rna_data and isinstance(rna_data, dict):
-                    # Try to find matching tissue
-                    for tissue_key in rna_data.keys():
-                        if (
-                            context_name.lower() in tissue_key.lower()
-                            or tissue_key.lower() in context_name.lower()
-                        ):
-                            expression_value = rna_data[tissue_key]
-                            break
-
-                # If not found in tissues and it's a cell line, try cell line data
-                if expression_value == "N/A" and validation["category"] == "cell_lines":
-                    context_type = "cell line"
-                    cell_line_columns = {
-                        "hela": "cell_RNA_hela",
-                        "mcf7": "cell_RNA_mcf7",
-                        "a549": "cell_RNA_a549",
-                        "hepg2": "cell_RNA_hepg2",
-                    }
-
-                    cell_column = cell_line_columns.get(context_name.lower())
-                    if cell_column:
-                        cell_result = search_api._make_api_request(
-                            gene_name, f"g,{cell_column}"
-                        )
-                        if "error" not in cell_result and cell_result:
-                            expression_value = cell_result[0].get(cell_column, "N/A")
-
-            # Categorize expression level. Bands live in
-            # HPA_CONTEXTUAL_EXPRESSION_BANDING so the cut-offs disclosed below
-            # cannot drift from the ones applied here. A missing value still
-            # bands as 0 rather than as 'unclear', which is what it did before.
-            expression_level = HPA_CONTEXTUAL_EXPRESSION_BANDING.categorize(
-                0 if expression_value == "N/A" else expression_value
+            conclusion = (
+                f"Gene {gene_name} is involved in {len(processes_list)} "
+                f"biological processes. "
             )
-
-            # Generate contextual conclusion
-            relevance = (
-                "may be functionally relevant"
-                if "expressed" in expression_level and "not" not in expression_level
-                else "is likely not functionally relevant"
-            )
-
-            conclusion = f"Gene {gene_name} is involved in {len(processes_list)} biological processes. It is {expression_level} in {context_name} ({expression_value} nTPM), suggesting its functional roles {relevance} in this {context_type} context."
+            if value is None:
+                relevance = "cannot be judged: HPA has no RNA value for this context"
+                conclusion += (
+                    f"HPA has no RNA value for it in {context_name}, which does "
+                    f"not mean that it is absent there."
+                )
+            else:
+                relevance = (
+                    "may be functionally relevant"
+                    if "not" not in expression_level
+                    else "is likely not functionally relevant"
+                )
+                conclusion += (
+                    f"It is {expression_level} in {context_name} "
+                    f"({expression_value} nTPM), suggesting its functional roles "
+                    f"{relevance} in this {context_type} context."
+                )
 
             result = {
                 "gene": gene_data.get("Gene", gene_name),
@@ -2257,6 +2350,8 @@ class HPAGetContextualBiologicalProcessTool(BaseTool):
                 "contextual_conclusion": conclusion,
                 "functional_relevance": relevance,
             }
+            if source_field:
+                result["source_field"] = source_field
             # `expression_in_context` and `biological_processes` are HPA's;
             # `expression_level` is ours, and here it also drives
             # `functional_relevance` and the `contextual_conclusion` sentence,

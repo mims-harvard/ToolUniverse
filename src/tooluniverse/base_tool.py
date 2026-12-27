@@ -19,6 +19,7 @@ import re
 from weakref import WeakKeyDictionary
 
 from .credentials import get_credential
+from .fork_connections import reset_sessions_after_fork
 
 
 def request_url(sent: Any, endpoint: str) -> str:
@@ -209,6 +210,7 @@ class BaseTool:
     def __init__(self, tool_config):
         self.tool_config = self._apply_defaults(tool_config)
         self._cached_version_hash: Optional[str] = None
+        reset_sessions_after_fork(self)
 
     def credential(self, name: str, fallback: Optional[str] = None) -> Optional[str]:
         """Resolve a request-scoped credential with an environment fallback.

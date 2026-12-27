@@ -1166,7 +1166,7 @@
               "additionalProperties": false,
               "properties": {
                 "maxCharacters": {
-                  "description": "Maximum characters per page (default: 20000). A call returns at most 40,000 bytes of page text, split evenly across its URLs.",
+                  "description": "Maximum characters per page (default: 20000). A call returns at most 40,000 bytes of page text, shared across its URLs.",
                   "minimum": 1,
                   "type": "number"
                 },
@@ -1174,6 +1174,10 @@
                   "description": "Character position to start reading each page from (default: 0). Each call, including a continuation, is billed as a new request.",
                   "minimum": 0,
                   "type": "integer"
+                },
+                "query": {
+                  "description": "For long pages, describe what to find. Returns relevant passages instead of consecutive text. Omit offset when using query.",
+                  "type": "string"
                 },
                 "urls": {
                   "description": "URLs to read. Batch multiple URLs in one call.",

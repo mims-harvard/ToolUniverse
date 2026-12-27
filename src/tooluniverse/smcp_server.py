@@ -9,6 +9,7 @@ It creates a minimal SMCP server that exposes all ToolUniverse tools as MCP tool
 import argparse
 import os
 import sys
+from .blas_threads import one_blas_thread_unless_set
 from .smcp import DEFAULT_MAX_WORKERS, SMCP
 
 
@@ -219,6 +220,7 @@ Examples:
         )
 
         # Run server with streamable-http transport
+        one_blas_thread_unless_set()
         server.run_simple(transport="http", host=args.host, port=args.port)
 
     except KeyboardInterrupt:
@@ -654,6 +656,7 @@ Examples:
         )
 
         # Run server with stdio transport (forced)
+        one_blas_thread_unless_set()
         server.run_simple(transport="stdio")
 
     except KeyboardInterrupt:
@@ -1053,6 +1056,7 @@ Examples:
         )
 
         # Run server
+        one_blas_thread_unless_set()
         server.run_simple(transport=args.transport, host=args.host, port=args.port)
 
     except KeyboardInterrupt:
