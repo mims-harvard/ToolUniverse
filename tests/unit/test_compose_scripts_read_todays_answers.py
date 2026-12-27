@@ -17,6 +17,7 @@ Recorded 2026-12-25 against the live services:
 import json
 from pathlib import Path
 
+import jsonschema
 import pytest
 
 import tooluniverse
@@ -101,6 +102,16 @@ _DRUGS_TODAY = {
         }
     },
 }
+
+
+_TARGETS_TOOL = "OpenTargets_get_associated_targets_by_disease_efoId"
+_DRUGS_TOOL = "OpenTargets_get_associated_drugs_by_disease_efoId"
+
+
+def _config(name):
+    path = Path(tooluniverse.__file__).parent / "data" / "compose_tools.json"
+    configs = json.loads(path.read_text(encoding="utf-8"))
+    return next(config for config in configs if config["name"] == name)
 
 
 class _FakeUniverse:
@@ -276,3 +287,58 @@ def test_the_shipped_example_names_a_disease_open_targets_still_answers_for():
     )
     for example in pipeline["test_examples"]:
         assert example["disease_efo_id"].startswith(("MONDO_", "HP_"))
+
+
+def test_a_tool_that_is_not_loaded_is_named():
+    """Its answer is a text, and the tool's own name contains "disease"."""
+    call_tool, _calls = _recording_call_tool({})
+    arguments = {"disease_efo_id": "MONDO_0007254"}
+    results = drug_discovery_compose(arguments, _FakeUniverse(), call_tool)
+    message = results["target_selection"]["error"]
+    assert _TARGETS_TOOL in message and "not found in loaded tools" in message
+
+
+@pytest.mark.parametrize(
+    "answer, expected",
+    [
+        (None, "not found in loaded tools"),
+        ({"status": "error", "error": "HTTP 503"}, "HTTP 503"),
+        ({"status": "error", "error": "HTTP 503", "data": None}, "HTTP 503"),
+        (
+            {"status": "success", "data": {"disease": {"id": "MONDO_0007254"}}},
+            "lists no drugs",
+        ),
+    ],
+)
+def test_a_failed_drug_list_is_not_an_empty_one(answer, expected):
+    """And the later steps still run."""
+    answers = {_TARGETS_TOOL: _TARGETS_TODAY}
+    if answer is not None:
+        answers[_DRUGS_TOOL] = answer
+    call_tool, _calls = _recording_call_tool(answers)
+    arguments = {"disease_efo_id": "MONDO_0007254"}
+    results = drug_discovery_compose(arguments, _FakeUniverse(), call_tool)
+    assert expected in results["lead_discovery"]["error"]
+
+
+def test_the_answers_match_their_declared_schemas():
+    """The new counts are declared, and a graph without a file is allowed."""
+    call_tool, _calls = _recording_call_tool(
+        {_TARGETS_TOOL: _TARGETS_TODAY, _DRUGS_TOOL: _DRUGS_TODAY}
+    )
+    arguments = {"disease_efo_id": "MONDO_0007254"}
+    results = drug_discovery_compose(arguments, _FakeUniverse(), call_tool)
+    schema = _config("ComprehensiveDrugDiscoveryPipeline")["return_schema"]
+    lead = schema["properties"]["lead_discovery"]["properties"]
+    assert set(results["lead_discovery"]) <= set(lead)
+    for key in ("lead_discovery", "targets_considered"):
+        jsonschema.validate(results[key], schema["properties"][key])
+
+    pipeline = _config("ToolGraphGenerationPipeline")
+    graph = graph_compose(
+        pipeline["test_examples"][0],
+        _FakeUniverse(("ToolRelationshipDetector",)),
+        call_tool,
+    )
+    assert graph["output_file"] is None
+    jsonschema.validate(graph, pipeline["return_schema"])

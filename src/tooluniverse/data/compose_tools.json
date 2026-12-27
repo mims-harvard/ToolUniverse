@@ -444,6 +444,33 @@
             }
           }
         },
+        "targets_considered": {
+          "type": "array",
+          "description": "The highest-ranked targets the later steps use.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "symbol": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "score": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            }
+          }
+        },
         "lead_discovery": {
           "type": "object",
           "properties": {
@@ -453,11 +480,24 @@
                 "number"
               ]
             },
-            "approved_drugs": {
+            "total_drugs_upstream": {
               "type": [
                 "integer",
-                "number"
-              ]
+                "null"
+              ],
+              "description": "Number of drugs Open Targets counts for the disease."
+            },
+            "approved_for_this_disease": {
+              "type": "integer",
+              "description": "Drugs approved for this disease."
+            },
+            "approved_for_any_indication": {
+              "type": "integer",
+              "description": "Drugs approved for any disease, this one or another."
+            },
+            "error": {
+              "type": "string",
+              "description": "Why there is no drug list."
             },
             "drug_data": {
               "type": "array"
@@ -1104,7 +1144,11 @@
           "type": "string"
         },
         "output_file": {
-          "type": "string"
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Null when no output_path was given."
         },
         "graph": {
           "type": "object",

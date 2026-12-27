@@ -37,7 +37,8 @@ def compose(arguments, tooluniverse, call_tool):
         {"efoId": disease_efo_id},
     )
     target_data = payload(target_result)
-    if target_data is None or "disease" not in (target_data or {}):
+    # A tool that is not loaded answers with a text, and "disease" is in its name.
+    if not isinstance(target_data, dict) or "disease" not in target_data:
         # `target_result["data"]` on an error envelope raised KeyError and the
         # pipeline reported `{"error": "'data'"}` -- while the tool itself had
         # said exactly what was wrong: OpenTargets migrated its disease ids
@@ -74,7 +75,8 @@ def compose(arguments, tooluniverse, call_tool):
         {"efoId": disease_efo_id},
     )
     drugs_payload = payload(known_drugs)
-    disease_block = (drugs_payload or {}).get("disease") or {}
+    drugs_answered = isinstance(drugs_payload, dict) and "disease" in drugs_payload
+    disease_block = (drugs_payload.get("disease") if drugs_answered else None) or {}
     # OpenTargets renamed this block: it answers `drugAndClinicalCandidates`
     # today and the script only read `knownDrugs`, so every disease -- including
     # one with 20 rows upstream -- was reported as "No drug data available".
@@ -110,7 +112,7 @@ def compose(arguments, tooluniverse, call_tool):
             "error": _tool_error(
                 known_drugs, "OpenTargets_get_associated_drugs_by_disease_efoId"
             )
-            if payload(known_drugs) is None
+            if not drugs_answered
             else "OpenTargets lists no drugs or clinical candidates for this disease"
         }
         print("⚠️ No drug data available")
