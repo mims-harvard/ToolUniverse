@@ -5783,6 +5783,7 @@ class ToolUniverse:
             exclude_categories=exclude_categories,
             include_tools=include_tools,
             tools_file=tools_file_param,  # KEY FIX: Pass tools_file
+            tool_config_files=kwargs.get("tool_config_files"),
             include_tool_types=include_tool_types,
             exclude_tool_types=exclude_tool_types,
             _apply_profile_defaults=False,
@@ -5790,6 +5791,7 @@ class ToolUniverse:
 
         # Store the configuration for reference
         self._current_profile_config = config
+        self._current_profile_source = (uri, _merge_workspace)
 
         # Apply additional configurations (LLM, hooks, etc.)
         try:
