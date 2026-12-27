@@ -14,7 +14,7 @@ Reference: Licata et al. (2020) Nucleic Acids Research
 import threading
 
 import requests
-from typing import Dict, Any, List
+from typing import Dict, Any, List, Optional
 from .base_tool import BaseTool
 from .species_forms import TAXID_INT, species_params
 from .tool_registry import register_tool
@@ -22,6 +22,62 @@ from .tool_registry import register_tool
 SIGNOR_DATA_URL = "https://signor.uniroma2.it/getData.php"
 SIGNOR_PATHWAY_URL = "https://signor.uniroma2.it/getPathwayData.php"
 UNIPROT_SEARCH_URL = "https://rest.uniprot.org/uniprotkb/search"
+
+# The organisms SIGNOR holds, in the order its own pages list them.
+SIGNOR_ORGANISMS = {9606: "human", 10090: "mouse", 10116: "rat"}
+SIGNOR_HOLDS = ", ".join(f"{n} ({t})" for t, n in SIGNOR_ORGANISMS.items())
+
+
+def _is_web_page(text: str) -> bool:
+    """True when SIGNOR sent markup, which is never data and never a nil answer.
+
+    getData.php raises an uncaught PHP error ('<br /><b>Fatal error</b>: ...')
+    for an organism it does not hold, and any outage or maintenance page is
+    markup too; an empty result is the plain text 'No result found.'.
+    """
+    return text.lstrip().startswith("<")
+
+
+def _service_page_error(text: str, what: str) -> Optional[Dict[str, Any]]:
+    """The error for markup where data was expected, or None."""
+    if not _is_web_page(text):
+        return None
+    return {
+        "status": "error",
+        "error": (
+            f"SIGNOR answered the {what} request with a web page instead of data, "
+            "so the service is failing rather than holding nothing; try again later."
+        ),
+    }
+
+
+def _organism_page_error(text: str, organism: Any) -> Optional[Dict[str, Any]]:
+    """Which of the two reasons SIGNOR's markup is, or None when it sent data.
+
+    Reading every page as 'no data for this organism' answered an outage with
+    "SIGNOR has no data for organism 9606. It holds human (9606), ...", which
+    contradicts itself. An organism SIGNOR does hold cannot be the reason.
+    """
+    if not _is_web_page(text):
+        return None
+    try:
+        held = int(str(organism).strip()) in SIGNOR_ORGANISMS
+    except (TypeError, ValueError):
+        held = False
+    if held:
+        return {
+            "status": "error",
+            "error": (
+                f"SIGNOR answered with a web page instead of data. Organism "
+                f"{organism} is one it holds ({SIGNOR_HOLDS}), so the service is "
+                "failing rather than missing this organism; try again later."
+            ),
+        }
+    return {
+        "status": "error",
+        "error": f"SIGNOR has no data for organism {organism}. It holds "
+        f"{SIGNOR_HOLDS}.",
+    }
 
 
 _RESOLVED: Dict[tuple, str] = {}
@@ -215,11 +271,14 @@ class SIGNORTool(BaseTool):
                 "error": f"SIGNOR request failed: HTTP {resp.status_code}",
             }
 
+        # Markup is decided before anything else: an outage page used to be read
+        # as 'no interactions found', which reports a failure as a nil answer.
+        page_error = _organism_page_error(resp.text, organism)
+        if page_error:
+            return page_error
+
         # If no results and input looks like a gene symbol, try resolving to UniProt ID
-        if resp.text.strip() in (
-            "",
-            "No result found.",
-        ) or resp.text.strip().startswith("<!"):
+        if resp.text.strip() in ("", "No result found."):
             resolved = _resolve_gene_to_uniprot(entity_id, organism)
             if resolved and resolved != entity_id:
                 resp2 = self.session.get(
@@ -227,11 +286,14 @@ class SIGNORTool(BaseTool):
                     params={"organism": organism, "id": resolved},
                     timeout=30,
                 )
-                if (
-                    resp2.status_code == 200
-                    and resp2.text.strip()
-                    and not resp2.text.strip().startswith("<!")
-                    and resp2.text.strip() != "No result found."
+                # The second request gets the first request's checks.
+                if resp2.status_code == 200:
+                    page_error = _organism_page_error(resp2.text, organism)
+                    if page_error:
+                        return page_error
+                if resp2.status_code == 200 and resp2.text.strip() not in (
+                    "",
+                    "No result found.",
                 ):
                     resp = resp2
                     entity_id = resolved
@@ -245,16 +307,6 @@ class SIGNORTool(BaseTool):
                     "status": "error",
                     "error": f"No interactions found for '{entity_id}' in organism {organism}. SIGNOR requires UniProt accessions (e.g., P04637 for TP53).",
                 }
-
-        if resp.text.lstrip().startswith("<"):
-            # SIGNOR fails with a PHP message for an organism it does not hold.
-            return {
-                "status": "error",
-                "error": (
-                    f"SIGNOR has no data for organism {organism}. It holds human "
-                    "(9606), mouse (10090) and rat (10116)."
-                ),
-            }
 
         rows = _parse_tsv(resp.text, DATA_COLUMNS, has_header=False)
         page, pagination = _paginate(rows, params, 50)
@@ -281,6 +333,10 @@ class SIGNORTool(BaseTool):
                 "status": "error",
                 "error": f"SIGNOR pathway list failed: HTTP {resp.status_code}",
             }
+
+        page_error = _service_page_error(resp.text, "pathway list")
+        if page_error:
+            return page_error
 
         cols = ["sig_id", "path_name", "path_description", "path_curator"]
         rows = _parse_tsv(resp.text, cols, has_header=True)
@@ -328,6 +384,10 @@ class SIGNORTool(BaseTool):
                 "status": "error",
                 "error": f"SIGNOR pathway request failed: HTTP {resp.status_code}",
             }
+
+        page_error = _service_page_error(resp.text, "pathway")
+        if page_error:
+            return page_error
 
         if not resp.text.strip():
             return {
@@ -425,8 +485,14 @@ class SIGNORTool(BaseTool):
                 "error": f"SIGNOR connect request failed: HTTP {resp.status_code}",
             }
 
+        # A PHP error page starts '<br />', so the old '<!' test let it through
+        # to the parser, which read its markup as interactions.
+        page_error = _service_page_error(resp.text, "connect")
+        if page_error:
+            return page_error
+
         text = resp.text.strip()
-        if not text or text.startswith("<!") or text == "No result found.":
+        if not text or text == "No result found.":
             return {
                 "status": "error",
                 "error": f"No connecting sub-network found for {proteins} at level {level}. "

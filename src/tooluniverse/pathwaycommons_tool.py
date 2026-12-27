@@ -14,7 +14,7 @@ Reference: Cerami et al., Nucleic Acids Res. 2011; Rodchenkov et al., Nucleic Ac
 
 import requests
 import math
-from typing import Dict, Any, Optional
+from typing import Dict, Any, Optional, Tuple
 
 from .base_tool import BaseTool
 from .species_forms import TAXID_OR_NAME, species_params
@@ -168,23 +168,43 @@ class PathwayCommonsTool(BaseTool):
 
         return params, None
 
-    def _rows_without_organism(self, params: Dict[str, Any], timeout: int) -> set:
+    def _rows_without_organism(
+        self, params: Dict[str, Any], timeout: int
+    ) -> Tuple[set, Optional[str]]:
         """The rows the graph service returns for any organism at all.
 
         Its filter keeps what is filed under the organism and also everything
         that is filed under none, mostly complexes of human proteins: 5,230 of
         the interactions of CDK2, for mouse, fly and an id that does not exist.
         Human answers are left as they are.
+
+        This second request gets the same checks as the first: without its
+        answer every row filed under no organism would be reported as filed
+        under the organism asked for, so a failure is an error, never a silent
+        empty set.
         """
         if params.get("organism") in (None, HUMAN):
-            return set()
-        response = self.session.get(
-            "{}/graph".format(PC2_BASE_URL),
-            params={**params, "organism": NO_ORGANISM},
-            timeout=timeout,
+            return set(), None
+        unreadable = (
+            "PathwayCommons did not answer the second request, the one that finds "
+            "which interactions carry no organism, so the ones filed under "
+            "organism {} could not be told apart{}".format(params.get("organism"), "{}")
         )
-        response.raise_for_status()
-        return {line.strip() for line in response.text.splitlines()}
+        try:
+            response = self.session.get(
+                "{}/graph".format(PC2_BASE_URL),
+                params={**params, "organism": NO_ORGANISM},
+                timeout=timeout,
+            )
+        except requests.exceptions.RequestException as exc:
+            return set(), unreadable.format(": {}.".format(exc))
+        if response.status_code != 200:
+            return set(), unreadable.format(": HTTP {}.".format(response.status_code))
+        if response.text.strip().startswith("<"):
+            return set(), unreadable.format(
+                ": it returned a web page instead of the graph."
+            )
+        return {line.strip() for line in response.text.splitlines()}, None
 
     @staticmethod
     def _organism_report(organism: Any, kept: int, left_out: int) -> Dict[str, Any]:
@@ -529,7 +549,9 @@ class PathwayCommonsTool(BaseTool):
                 "error": "PathwayCommons returned an unexpected TXT graph format",
             }
         interactions = []
-        unfiled = self._rows_without_organism(params, self.timeout)
+        unfiled, unreadable = self._rows_without_organism(params, self.timeout)
+        if unreadable:
+            return {"status": "error", "error": unreadable}
         left_out = 0
 
         for line in lines[1:]:
@@ -712,7 +734,9 @@ class PathwayCommonsTool(BaseTool):
                 "status": "error",
                 "error": "PathwayCommons returned a web page instead of the graph",
             }
-        unfiled = self._rows_without_organism(params, 30)
+        unfiled, unreadable = self._rows_without_organism(params, 30)
+        if unreadable:
+            return {"status": "error", "error": unreadable}
         rows = text.splitlines()
         filed = [row for row in rows if row.strip() not in unfiled]
         edges = self._parse_sif_edges("\n".join(filed))

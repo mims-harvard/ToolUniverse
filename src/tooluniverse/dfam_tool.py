@@ -87,6 +87,20 @@ class DfamTool(BaseTool):
             if "Taxon Not Found" in response.text:
                 return f"Dfam knows no clade with the NCBI taxon id {name}."
             response.raise_for_status()
+            # Only Dfam's own record of the taxon lets the search go ahead.
+            # Anything else -- a maintenance page served with HTTP 200 -- used
+            # to pass, and Dfam then drops the clade filter and answers with
+            # every family it holds as if they were this clade's.
+            try:
+                taxon = response.json()
+            except ValueError:
+                taxon = None
+            if not isinstance(taxon, dict) or str(taxon.get("id")) != name:
+                return (
+                    "Dfam did not say whether it has the clade with NCBI taxon id "
+                    f"{name}, so the search was not run: without that answer Dfam "
+                    "drops the clade filter and returns every family it holds."
+                )
             return None
         response = requests.get(
             f"{DFAM_BASE_URL}/taxa",

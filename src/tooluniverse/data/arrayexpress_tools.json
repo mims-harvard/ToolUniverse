@@ -15,7 +15,7 @@
             "string",
             "integer"
           ],
-          "description": "Species: common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606). Filters by the organism the experiment is filed under. A name nothing is filed under ('axolotl') is searched as a word, and species_note says so."
+          "description": "Species: common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606). Filters by the organism the experiment is filed under, including the former names of a renamed species ('Candida auris' for Candidozyma auris). A name nothing is filed under ('axolotl') is searched as a word, and species_note says so."
         },
         "array": {
           "type": "string",

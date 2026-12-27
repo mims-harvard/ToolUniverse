@@ -11,7 +11,7 @@ No authentication required.
 """
 
 import requests
-from typing import Dict, Any
+from typing import Dict, Any, Optional
 from .base_tool import BaseTool
 from .reactome_content_tool import check_species
 from .species_forms import SCIENTIFIC, TAXID_INT, find_species, species_params
@@ -219,16 +219,31 @@ class ReactomeInteractorsTool(BaseTool):
             },
         }
 
-    def _holds_species(self, taxon_id: int) -> bool:
-        response = requests.get(
-            f"{REACTOME_BASE_URL}/data/species/all", timeout=self.timeout
-        )
-        response.raise_for_status()
+    def _holds_species(self, taxon_id: int) -> Optional[bool]:
+        """Whether Reactome holds the species, or None when the list is unreadable.
+
+        This second request only ever turns an answer into a refusal, so it must
+        be sure it read the list: an empty or unparsable body (a maintenance page
+        served with HTTP 200) must not become 'Reactome has no such species'.
+        """
+        try:
+            response = requests.get(
+                f"{REACTOME_BASE_URL}/data/species/all", timeout=self.timeout
+            )
+            response.raise_for_status()
+            listed = response.json()
+        except (requests.exceptions.RequestException, ValueError):
+            return None
+        if not isinstance(listed, list) or not listed:
+            return None
         known = find_species(taxon_id)
         return any(
-            str(one.get("taxId")) == str(taxon_id)
-            or (known and one.get("displayName") == known.scientific)
-            for one in response.json()
+            isinstance(one, dict)
+            and (
+                str(one.get("taxId")) == str(taxon_id)
+                or (known and one.get("displayName") == known.scientific)
+            )
+            for one in listed
         )
 
     @species_params(species=TAXID_INT)
@@ -264,7 +279,7 @@ class ReactomeInteractorsTool(BaseTool):
                 )
 
         # Reactome drops a species it does not hold and answers for the entity's own.
-        if pathways and species != 9606 and not self._holds_species(species):
+        if pathways and species != 9606 and self._holds_species(species) is False:
             return {
                 "status": "error",
                 "error": (

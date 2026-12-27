@@ -29,6 +29,10 @@ from .tool_registry import register_tool
 ALLIANCE_BASE = "https://www.alliancegenome.org/api"
 XENOPUS_TAXON_IDS = ["NCBITaxon:8364", "NCBITaxon:8355"]
 
+# Xenbase holds the two frogs and nothing else, so a caller who names the genus
+# or asks for both is asking for no filter, not for a species the tool refuses.
+BOTH_FROGS = ("both", "all", "Xenopus", "Xenopus sp.", "Xenopus spp.", "frog", "frogs")
+
 
 @register_tool("XenbaseTool")
 class XenbaseTool(BaseTool):
@@ -52,6 +56,7 @@ class XenbaseTool(BaseTool):
             {"Xenopus tropicalis": "tropicalis", "Xenopus laevis": "laevis"},
             "tropicalis",
             "laevis",
+            *BOTH_FROGS,
         )
     )
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:

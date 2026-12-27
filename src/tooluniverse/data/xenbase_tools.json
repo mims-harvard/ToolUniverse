@@ -12,7 +12,7 @@
         },
         "species": {
           "type": ["string", "integer"],
-          "description": "Optional species filter: 'tropicalis' or 'laevis', also as scientific name ('Xenopus laevis') or NCBI taxon id (8355). Leave empty for both; any other species is an error.",
+          "description": "Optional species filter: 'tropicalis' or 'laevis', also as scientific name ('Xenopus laevis') or NCBI taxon id (8355). Leave empty, or give 'both', 'all', 'Xenopus' or 'frog', for both frogs; any other species is an error.",
           "default": ""
         },
         "limit": {

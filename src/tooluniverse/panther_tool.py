@@ -335,14 +335,24 @@ class PANTHERTool(BaseTool):
         """The error text for a taxon PANTHER has no genome of, else None.
 
         It answers an unknown target like a gene without an ortholog.
+
+        This second request only ever adds a refusal, so a list it could not
+        read leaves the answer as PANTHER gave it rather than becoming the
+        claim that PANTHER has no such genome.
         """
-        response = requests.get(
-            f"{PANTHER_BASE_URL}/supportedgenomes", timeout=self.timeout
-        )
-        response.raise_for_status()
-        search = response.json().get("search") or {}
+        try:
+            response = requests.get(
+                f"{PANTHER_BASE_URL}/supportedgenomes", timeout=self.timeout
+            )
+            response.raise_for_status()
+            listed = response.json()
+        except (requests.exceptions.RequestException, ValueError):
+            return None
+        search = (listed.get("search") if isinstance(listed, dict) else None) or {}
         genomes = ((search.get("output") or {}).get("genomes") or {}).get("genome")
-        supported = {str(one.get("taxon_id")) for one in genomes or []}
+        supported = {
+            str(one.get("taxon_id")) for one in genomes or [] if isinstance(one, dict)
+        }
         for organism in organisms:
             if supported and str(organism) not in supported:
                 return (

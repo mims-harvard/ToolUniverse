@@ -13,6 +13,7 @@ from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
+import requests
 
 import tooluniverse
 from tooluniverse.tool_registry import get_tool_class_lazy
@@ -77,7 +78,8 @@ def test_arrayexpress_asks_for_everything_that_is_given():
     )
     assert [params["query"] for _, params in sent] == [
         '(brain) AND ((organism:"Canis lupus familiaris" OR '
-        'organism:"Canis familiaris")) AND (("Illumina" AND "HiSeq"))'
+        'organism:"Canis familiaris" OR organism:"[Canis] familiaris")) '
+        'AND (("Illumina" AND "HiSeq"))'
     ]
 
 
@@ -92,11 +94,121 @@ def test_arrayexpress_says_when_a_species_was_only_a_word():
     result, sent = _arrayexpress(
         {"keywords": "limb", "species": "axolotl"}, {word: ["E-GEOD-37198"]}
     )
-    assert [params["query"] for _, params in sent] == [
+    assert [params["query"] for _, params in sent if "query" in params] == [
         '(limb) AND ((organism:"axolotl"))',
         word,
     ]
     assert result["count"] == 1 and "'axolotl'" in result["species_note"]
+
+
+# BioStudies keeps the organism name each study was submitted under, and expands
+# no synonym of its own, so a species renamed since is filed under both names.
+# Measured in the arrayexpress collection on 2026-12-27: Candida auris 15 beside
+# Candidozyma auris 1 and [Candida] auris 2, Clostridium difficile 18 and
+# [Clostridium] difficile 21 beside Clostridioides difficile 8, Spermophilus
+# tridecemlineatus 2 beside Ictidomys tridecemlineatus 0, Mycobacterium
+# abscessus 4 beside Mycobacteroides abscessus 0.
+ENA_TAXA = {
+    "Candidozyma auris": [
+        {
+            "taxId": "498019",
+            "scientificName": "Candidozyma auris",
+            "otherNames": [
+                "Candida auris Satoh & Makimura, 2009:synonym",
+                "Candida auris:synonym",
+                "Candida sp. KM-143:includes",
+            ],
+        }
+    ],
+    "Mycobacteroides abscessus": [
+        {
+            "taxId": "36809",
+            "scientificName": "Mycobacteroides abscessus",
+            "otherNames": [
+                "Mycobacterium abscessus:synonym",
+                # Another species' name, kept by NCBI for the nomenclature.
+                "Mycobacterium chelonei subsp. abscessus:synonym",
+                '"Mycobacterium chelonei" (sic) Bergey et al. 1923:synonym',
+            ],
+        }
+    ],
+    "Homo sapiens": [{"taxId": "9606", "scientificName": "Homo sapiens"}],
+}
+
+
+def _renamed(species, hits, taxonomy=ENA_TAXA):
+    def answer(url, params):
+        if "/ena/taxonomy/" in url:
+            name = urllib.parse.unquote(url.rsplit("/", 1)[1])
+            return taxonomy.get(name, [])
+        found = [{"accession": a} for a in hits.get(params.get("query"), [])]
+        return {"hits": found, "totalHits": len(found), "isTotalHitsExact": True}
+
+    return _run(
+        "arrayexpress_tools.json",
+        "arrayexpress_search_experiments",
+        {"species": species},
+        answer,
+    )
+
+
+def test_arrayexpress_asks_under_the_former_name_of_a_renamed_species():
+    """Only one of the 18 studies of Candidozyma auris carries the new name."""
+    query = (
+        '(organism:"Candidozyma auris" OR organism:"Candida auris" '
+        'OR organism:"[Candida] auris")'
+    )
+    result, sent = _renamed("Candidozyma auris", {query: ["E-MTAB-16901"] * 18})
+    assert [params["query"] for _, params in sent if "query" in params] == [query]
+    assert result["data"]["totalHits"] == 18
+
+
+def test_arrayexpress_says_the_filter_may_be_short_even_with_studies_in_hand():
+    """A species outside our table is never answered silently."""
+    query = (
+        '(organism:"Candidozyma auris" OR organism:"Candida auris" '
+        'OR organism:"[Candida] auris")'
+    )
+    result, _ = _renamed("Candidozyma auris", {query: ["E-MTAB-16901"]})
+    assert result["count"] == 1
+    note = result["species_note"]
+    assert "'Candida auris'" in note and "renamed" in note
+
+
+def test_arrayexpress_leaves_out_a_former_name_of_another_species():
+    """'Mycobacterium chelonei' shares the history, not the species."""
+    _, sent = _renamed("Mycobacteroides abscessus", {})
+    query = next(params["query"] for _, params in sent if "query" in params)
+    assert query == (
+        '(organism:"Mycobacteroides abscessus" OR organism:"Mycobacterium abscessus" '
+        'OR organism:"[Mycobacterium] abscessus")'
+    )
+
+
+def test_arrayexpress_does_not_ask_taxonomy_about_a_species_of_its_own_table():
+    """Human, mouse and rat cost one request, as before."""
+    _, sent = _renamed("human", {'(organism:"Homo sapiens")': ["E-MTAB-1"]})
+    assert [url for url, _ in sent if "/ena/taxonomy/" in url] == []
+
+
+def test_arrayexpress_says_when_the_taxonomy_service_did_not_answer():
+    def answer(url, params):
+        if "/ena/taxonomy/" in url:
+            raise requests.exceptions.ConnectionError("name or service not known")
+        return {
+            "hits": [{"accession": "E-MTAB-16901"}],
+            "totalHits": 1,
+            "isTotalHitsExact": True,
+        }
+
+    result, _ = _run(
+        "arrayexpress_tools.json",
+        "arrayexpress_search_experiments",
+        {"species": "Candidozyma auris"},
+        answer,
+    )
+    assert result["count"] == 1
+    assert "did not answer" in result["species_note"]
 
 
 # --- Pathway Commons --------------------------------------------------------
@@ -330,6 +442,14 @@ def test_msigdb_gives_the_set_of_the_species(name, arguments, genes):
         ("tropicalis", ["Xenopus tropicalis"]),
         (8355, ["Xenopus laevis"]),
         ("", ["Xenopus tropicalis", "Xenopus laevis"]),
+        # Xenbase holds the two frogs and nothing else, so naming the genus or
+        # asking for both is asking for no filter. These worked before #1486.
+        ("both", ["Xenopus tropicalis", "Xenopus laevis"]),
+        ("all", ["Xenopus tropicalis", "Xenopus laevis"]),
+        ("Xenopus", ["Xenopus tropicalis", "Xenopus laevis"]),
+        ("Xenopus sp.", ["Xenopus tropicalis", "Xenopus laevis"]),
+        ("frog", ["Xenopus tropicalis", "Xenopus laevis"]),
+        ("frogs", ["Xenopus tropicalis", "Xenopus laevis"]),
         ("mouse", None),
     ],
 )

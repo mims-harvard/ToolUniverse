@@ -297,12 +297,22 @@ class GProfilerTool(BaseTool):
             if r.get("ortholog_ensg") in (None, "N/A")
         ]
         if results and len(missing) == len(results):
-            listed = requests.get(
-                f"{GPROFILER_BASE_URL}/util/organisms_list/", timeout=self.timeout
-            )
-            listed.raise_for_status()
-            organisms = {one.get("id") for one in listed.json()}
-            if target_organism not in organisms:
+            # The second request only ever adds a refusal, so it must be sure it
+            # read the list: a maintenance page served with HTTP 200 would leave
+            # no id at all and say the organism is not among zero organisms.
+            organisms = set()
+            try:
+                listed = requests.get(
+                    f"{GPROFILER_BASE_URL}/util/organisms_list/",
+                    timeout=self.timeout,
+                )
+                listed.raise_for_status()
+                organisms = {
+                    one.get("id") for one in listed.json() if isinstance(one, dict)
+                }
+            except (requests.exceptions.RequestException, ValueError):
+                organisms = set()
+            if organisms and target_organism not in organisms:
                 return {
                     "status": "error",
                     "error": (
