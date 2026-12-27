@@ -21,9 +21,11 @@ def main():
 
     # Example 1: Get metabolite by HMDB ID
     print("\n1. Get metabolite by HMDB ID (1-Methylhistidine)")
-    result = tu.run_tool(
-        "HMDB_get_metabolite",
-        {"operation": "get_metabolite", "hmdb_id": "HMDB0000001"},
+    result = tu.run(
+        {
+            "name": "HMDB_get_metabolite",
+            "arguments": {"operation": "get_metabolite", "hmdb_id": "HMDB0000001"},
+        }
     )
     if result.get("status") == "success":
         data = result["data"]
@@ -37,9 +39,11 @@ def main():
 
     # Example 2: Search for metabolites
     print("\n2. Search for glucose metabolites")
-    result = tu.run_tool(
-        "HMDB_search",
-        {"operation": "search", "query": "glucose"},
+    result = tu.run(
+        {
+            "name": "HMDB_search",
+            "arguments": {"operation": "search", "query": "glucose"},
+        }
     )
     if result.get("status") == "success":
         data = result["data"]
@@ -57,9 +61,11 @@ def main():
 
     # Example 3: Get disease associations
     print("\n3. Get disease associations for phenylalanine (HMDB0000159)")
-    result = tu.run_tool(
-        "HMDB_get_diseases",
-        {"operation": "get_diseases", "hmdb_id": "HMDB0000159"},
+    result = tu.run(
+        {
+            "name": "HMDB_get_diseases",
+            "arguments": {"operation": "get_diseases", "hmdb_id": "HMDB0000159"},
+        }
     )
     if result.get("status") == "success":
         data = result["data"]
@@ -78,9 +84,11 @@ def main():
 
     # Example 4: Get lactate info (common metabolic biomarker)
     print("\n4. Get lactate information (HMDB0000190)")
-    result = tu.run_tool(
-        "HMDB_get_metabolite",
-        {"operation": "get_metabolite", "hmdb_id": "HMDB0000190"},
+    result = tu.run(
+        {
+            "name": "HMDB_get_metabolite",
+            "arguments": {"operation": "get_metabolite", "hmdb_id": "HMDB0000190"},
+        }
     )
     if result.get("status") == "success":
         data = result["data"]

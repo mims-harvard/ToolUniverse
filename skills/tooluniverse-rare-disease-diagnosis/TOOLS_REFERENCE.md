@@ -213,7 +213,7 @@ actionability = tu.tools.ClinGen_search_actionability(gene="BRCA1")
 | Tool | Purpose | Key Parameters |
 |------|---------|----------------|
 | `GTEx_get_median_gene_expression` | Tissue expression | `gencode_id` |
-| `HPA_get_rna_expression_by_source` | Protein expression | `ensembl_id` |
+| `HPA_get_rna_expression_by_source` | Protein expression | `gene_name`, `source_type`, `source_name` |
 
 **Note**: GTEx requires versioned Ensembl ID (e.g., `ENSG00000166147.15`)
 
@@ -222,7 +222,7 @@ actionability = tu.tools.ClinGen_search_actionability(gene="BRCA1")
 | Tool | Purpose | Key Parameters |
 |------|---------|----------------|
 | `gnomad_get_gene_constraints` | pLI, LOEUF scores | `gene_symbol` |
-| `gnomad_get_gene_constraints` | Constraint data | `gene` |
+| `gnomad_get_gene_constraints` | Constraint data | `gene_symbol` |
 
 ---
 
@@ -233,10 +233,10 @@ actionability = tu.tools.ClinGen_search_actionability(gene="BRCA1")
 | Tool | Purpose | Key Parameters |
 |------|---------|----------------|
 | `ClinVar_search_variants` | Search variants | `query` |
-| `ClinVar_get_variant_details` | Get variant details | `id` (not `variant_id`) |
-| `ClinVar_get_clinical_significance` | Classification history | `id` |
+| `ClinVar_get_variant_details` | Get variant details | `variant_id` (ClinVar Variation ID, VCV/RCV accession or rsID) |
+| `ClinVar_get_clinical_significance` | Classification history | `variant_id` |
 
-**Parameter Note**: Use `id` not `variant_id` for ClinVar lookups.
+**Parameter Note**: Use `variant_id`, not `id`, for ClinVar lookups.
 
 ### Population Frequency
 
@@ -409,7 +409,7 @@ quick = tu.tools.SpliceAI_get_max_delta(
 | `CELLxGENE_get_expression_data` | Expression summary for a cell/gene subset (AnnData dimensions + metadata) | `obs_value_filter` and/or `var_value_filter` (at least one required), `obs_column_names` |
 | `CELLxGENE_get_cell_metadata` | Cell type / tissue / disease annotations | `obs_value_filter` (required), `column_names` |
 | `CELLxGENE_download_h5ad` | Download full dataset | `dataset_id` |
-| `CELLxGENE_get_embeddings` | UMAP/tSNE coordinates | `dataset_id` |
+| `CELLxGENE_get_embeddings` | UMAP/tSNE coordinates | `organism`, `embedding_name` |
 
 **Example - Get cell-type expression**:
 ```python
@@ -454,7 +454,7 @@ tf_binding = tu.tools.ChIPAtlas_enrichment_analysis(
 | `ENCODE_search_experiments` | Find experiments | `assay_title`, `target`, `organism` |
 | `ENCODE_get_experiment` | Experiment details | `accession` |
 | `ENCODE_get_biosample` | Sample annotations | `accession` |
-| `ENCODE_list_files` | Get data files | `experiment_accession` |
+| `ENCODE_list_files` | Get data files | `assay_title`, `file_type` |
 
 **Example - Get regulatory data**:
 ```python
@@ -493,8 +493,8 @@ gene_info = tu.tools.kegg_get_gene_info(gene_id="hsa:2200")
 | Tool | Purpose | Key Parameters |
 |------|---------|----------------|
 | `ReactomeContent_search` | Search pathways | `query` |
-| `Reactome_get_pathway` | Pathway details | `pathway_id` |
-| `reactome_disease_target_score` | Disease-pathway links | `disease`, `target` |
+| `Reactome_get_pathway` | Pathway details | `stId` |
+| `reactome_disease_target_score` | Disease-pathway links | `efoId` |
 
 **Example - Get Reactome pathways**:
 ```python
@@ -508,7 +508,7 @@ pathways = tu.tools.ReactomeContent_search(query="TGF-beta signaling")
 |------|---------|----------------|
 | `intact_search_interactions` | Search interactions | `query`, `first`, `max` |
 | `intact_get_interaction_network` | Network view | `gene_symbol` (or `identifier`/`uniprot_id`), `depth`, `limit` |
-| `intact_get_complex_details` | Protein complexes | `complex_id` |
+| `intact_get_complex_details` | Protein complexes | `complex_ac` |
 
 **Example - Get protein interactions**:
 ```python
@@ -548,7 +548,7 @@ structure = tu.tools.NvidiaNIM_openfold2(
 |------|---------|----------------|
 | `InterPro_get_protein_domains` | Domain architecture | `protein_id` |
 | `UniProt_get_features_by_accession` | Sequence features | `accession` |
-| `Pfam_get_protein_annotations` | Pfam domains | `uniprot_id` |
+| `Pfam_get_protein_annotations` | Pfam domains | `accession` |
 
 ---
 
@@ -602,7 +602,7 @@ if doi_from_results.startswith('10.1101/'):
 |------|---------|----------------|
 | `openalex_search_works` | Search publications | `query`, `limit` |
 | `openalex_get_author` | Author metrics | `author_id` |
-| `openalex_literature_search` | Advanced search | `query`, `filters` |
+| `openalex_literature_search` | Advanced search | `query`, `year_from`, `year_to`, `open_access` |
 
 **Example - Citation analysis**:
 ```python

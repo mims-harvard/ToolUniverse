@@ -42,16 +42,16 @@ class DDIAnalyzer:
 
         # Create report structure
         report = {
-            'drug_a': drug_a,
-            'drug_b': drug_b,
-            'timestamp': datetime.now().isoformat(),
-            'identifiers': {},
-            'mechanisms': [],
-            'fda_labels': [],
-            'clinical_evidence': {},
-            'risk_score': 0,
-            'severity': 'Unknown',
-            'recommendations': []
+            "drug_a": drug_a,
+            "drug_b": drug_b,
+            "timestamp": datetime.now().isoformat(),
+            "identifiers": {},
+            "mechanisms": [],
+            "fda_labels": [],
+            "clinical_evidence": {},
+            "risk_score": 0,
+            "severity": "Unknown",
+            "recommendations": [],
         }
 
         # Create markdown report file first (report-first approach)
@@ -137,9 +137,9 @@ class DDIAnalyzer:
             if result.get('data', {}).get('names'):
                 names = result['data']['names']
                 identifiers[drug_a] = {
-                    'rxcui': names[0].get('rxcui', 'N/A'),
-                    'name': names[0].get('name', drug_a),
-                    'source': 'RxNorm'
+                    "rxcui": names[0].get("rxcui", "N/A"),
+                    "name": names[0].get("name", drug_a),
+                    "source": "RxNorm",
                 }
                 print(f"   ✅ Found: {names[0].get('name')}")
         except Exception as e:
@@ -154,8 +154,8 @@ class DDIAnalyzer:
                 exact_match=False,
                 limit=1
             )
-            if result.get('data', {}).get('drugs'):
-                drug_info = result['data']['drugs'][0]
+            if result.get("data", {}).get("results"):
+                drug_info = result["data"]["results"][0]
                 if drug_a not in identifiers:
                     identifiers[drug_a] = {}
                 identifiers[drug_a].update({
@@ -173,9 +173,9 @@ class DDIAnalyzer:
             if result.get('data', {}).get('names'):
                 names = result['data']['names']
                 identifiers[drug_b] = {
-                    'rxcui': names[0].get('rxcui', 'N/A'),
-                    'name': names[0].get('name', drug_b),
-                    'source': 'RxNorm'
+                    "rxcui": names[0].get("rxcui", "N/A"),
+                    "name": names[0].get("name", drug_b),
+                    "source": "RxNorm",
                 }
                 print(f"   ✅ Found: {names[0].get('name')}")
         except Exception as e:
@@ -198,16 +198,23 @@ class DDIAnalyzer:
                 limit=50
             )
 
-            if result.get('data', {}).get('interactions'):
-                interactions = result['data']['interactions']
+            if result.get("data", {}).get("results"):
+                interactions = result["data"]["results"][0]["interacting_drugs"]
                 for interaction in interactions:
-                    interacting_drug = interaction.get('name', '').lower()
-                    if drug_b.lower() in interacting_drug or interacting_drug in drug_b.lower():
-                        mechanisms.append({
-                            'direction': f"{drug_a} → {drug_b}",
-                            'description': interaction.get('description', 'No description'),
-                            'source': 'DrugBank'
-                        })
+                    interacting_drug = interaction.get("name", "").lower()
+                    if (
+                        drug_b.lower() in interacting_drug
+                        or interacting_drug in drug_b.lower()
+                    ):
+                        mechanisms.append(
+                            {
+                                "direction": f"{drug_a} → {drug_b}",
+                                "description": interaction.get(
+                                    "description", "No description"
+                                ),
+                                "source": "DrugBank",
+                            }
+                        )
                         print(f"   ✅ Found interaction!")
                         break
         except Exception as e:
@@ -223,16 +230,23 @@ class DDIAnalyzer:
                 limit=50
             )
 
-            if result.get('data', {}).get('interactions'):
-                interactions = result['data']['interactions']
+            if result.get("data", {}).get("results"):
+                interactions = result["data"]["results"][0]["interacting_drugs"]
                 for interaction in interactions:
-                    interacting_drug = interaction.get('name', '').lower()
-                    if drug_a.lower() in interacting_drug or interacting_drug in drug_a.lower():
-                        mechanisms.append({
-                            'direction': f"{drug_b} → {drug_a}",
-                            'description': interaction.get('description', 'No description'),
-                            'source': 'DrugBank'
-                        })
+                    interacting_drug = interaction.get("name", "").lower()
+                    if (
+                        drug_a.lower() in interacting_drug
+                        or interacting_drug in drug_a.lower()
+                    ):
+                        mechanisms.append(
+                            {
+                                "direction": f"{drug_b} → {drug_a}",
+                                "description": interaction.get(
+                                    "description", "No description"
+                                ),
+                                "source": "DrugBank",
+                            }
+                        )
                         print(f"   ✅ Found interaction!")
                         break
         except Exception as e:
@@ -256,18 +270,17 @@ class DDIAnalyzer:
         for drug in [drug_a, drug_b]:
             print(f"   Getting pharmacology for {drug}...")
             try:
-                result = self.tu.tools.drugbank_get_pharmacology_by_drug_name_or_drugbank_id(
-                    query=drug,
-                    case_sensitive=False,
-                    exact_match=False,
-                    limit=1
+                result = (
+                    self.tu.tools.drugbank_get_pharmacology_by_drug_name_or_drugbank_id(
+                        query=drug, case_sensitive=False, exact_match=False, limit=1
+                    )
                 )
 
-                if result.get('data', {}).get('drugs'):
-                    pharm = result['data']['drugs'][0]
+                if result.get("data", {}).get("results"):
+                    pharm = result["data"]["results"][0]
                     pharmacology[drug] = {
-                        'mechanism': pharm.get('mechanism_of_action', 'N/A')[:200],
-                        'absorption': pharm.get('absorption', 'N/A')[:100]
+                        "mechanism": pharm.get("mechanism_of_action", "N/A")[:200],
+                        "absorption": pharm.get("absorption", "N/A")[:100],
                     }
                     print(f"   ✅ Retrieved")
             except Exception as e:
@@ -285,7 +298,7 @@ class DDIAnalyzer:
             print(f"   Searching labels for {drug}...")
             try:
                 # Search for SPLs
-                result = self.tu.tools.DailyMed_search_spls(query=drug)
+                result = self.tu.tools.DailyMed_search_spls(drug_name=drug)
 
                 if result.get('data', {}).get('spls'):
                     spls = result['data']['spls']
@@ -316,13 +329,13 @@ class DDIAnalyzer:
                 max_results=10
             )
 
-            if result.get('data', {}).get('articles'):
-                articles = result['data']['articles']
-                literature['count'] = len(articles)
-                literature['top_articles'] = [
+            if result.get("data"):
+                articles = result["data"]
+                literature["count"] = len(articles)
+                literature["top_articles"] = [
                     {
-                        'title': art.get('title', 'N/A')[:100],
-                        'pmid': art.get('pmid', 'N/A')
+                        "title": art.get("title", "N/A")[:100],
+                        "pmid": art.get("pmid", "N/A"),
                     }
                     for art in articles[:3]
                 ]
@@ -346,7 +359,6 @@ class DDIAnalyzer:
             try:
                 result = self.tu.tools.FAERS_count_reactions_by_drug_event(
                     medicinalproduct=drug,
-                    event_name="drug interaction"
                 )
 
                 if result.get('data'):

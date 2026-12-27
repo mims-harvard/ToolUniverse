@@ -99,7 +99,7 @@ def test_opentargets_genetics_tools():
     try:
         result = execute_tool(
             "OpenTargets_search_gwas_studies_by_disease",
-            {"diseaseIds": ["MONDO_0005148"], "size": 3}
+            {"diseaseIds": ["MONDO_0005148"], "size": 3},
         )
 
         if result and 'data' in result:
@@ -157,7 +157,7 @@ def test_opentargets_platform_tools():
     try:
         result = execute_tool(
             "OpenTargets_get_associated_targets_by_disease_efoId",
-            {"efoId": "MONDO_0005148"}
+            {"efoId": "MONDO_0005148"},
         )
 
         if result and 'data' in result:
@@ -183,7 +183,7 @@ def test_opentargets_platform_tools():
     try:
         result = execute_tool(
             "OpenTargets_get_associated_drugs_by_disease_efoId",
-            {"efoId": "MONDO_0005148"}
+            {"efoId": "MONDO_0005148"},
         )
 
         if result and 'data' in result:
@@ -220,10 +220,7 @@ def test_chembl_tools():
     # Test 1: Search drugs
     print("\n[Test 1] Search drugs for metformin...")
     try:
-        result = execute_tool(
-            "ChEMBL_search_drugs",
-            {"q": "metformin"}
-        )
+        result = execute_tool("ChEMBL_search_drugs", {"query": "metformin"})
 
         if result and 'data' in result:
             drugs = result['data'].get('molecules', [])
@@ -282,7 +279,7 @@ def test_integration_workflow():
     try:
         result = execute_tool(
             "gwas_get_associations_for_trait",
-            {"disease_trait": "type 2 diabetes", "size": 10}
+            {"disease_trait": "type 2 diabetes", "size": 10},
         )
 
         if not result or 'data' not in result:
@@ -305,14 +302,19 @@ def test_integration_workflow():
     try:
         result = execute_tool(
             "OpenTargets_get_associated_targets_by_disease_efoId",
-            {"efoId": "MONDO_0005148"}
+            {"efoId": "MONDO_0005148"},
         )
 
         if not result or 'data' not in result:
             print("✗ Step 2 failed")
             return False
 
-        targets = result['data'].get('disease', {}).get('associatedTargets', {}).get('rows', [])
+        targets = (
+            result["data"]
+            .get("disease", {})
+            .get("associatedTargets", {})
+            .get("rows", [])
+        )
         print(f"✓ Found {len(targets)} associated targets")
 
         # Find overlap
@@ -331,14 +333,19 @@ def test_integration_workflow():
     try:
         result = execute_tool(
             "OpenTargets_get_associated_drugs_by_disease_efoId",
-            {"efoId": "MONDO_0005148"}
+            {"efoId": "MONDO_0005148"},
         )
 
         if not result or 'data' not in result:
             print("✗ Step 3 failed")
             return False
 
-        drugs = result['data'].get('disease', {}).get('drugAndClinicalCandidates', {}).get('rows', [])
+        drugs = (
+            result["data"]
+            .get("disease", {})
+            .get("drugAndClinicalCandidates", {})
+            .get("rows", [])
+        )
         # Approved for this disease; drug.maximumClinicalStage would say for any disease
         approved_drugs = [d for d in drugs if d.get('maxClinicalStage') == 'APPROVAL']
 

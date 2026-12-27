@@ -64,8 +64,10 @@ def test_01_disease_resolution_nsclc():
     hits = result.get('data', {}).get('search', {}).get('hits', [])
     assert len(hits) > 0, "No disease hits returned"
     top = hits[0]
-    assert top.get('id') == 'EFO_0003060', f"Expected EFO_0003060, got {top.get('id')}"
-    assert 'non-small cell' in top.get('name', '').lower(), f"Name mismatch: {top.get('name')}"
+    assert top.get("id") == "EFO_0003060", f"Expected EFO_0003060, got {top.get('id')}"
+    assert "non-small cell" in top.get("name", "").lower(), (
+        f"Name mismatch: {top.get('name')}"
+    )
     print(f"       Disease resolved: {top.get('name')} ({top.get('id')})")
 
 
@@ -101,35 +103,41 @@ def test_04_disease_resolution_breast_cancer():
 def test_05_disease_resolution_ols_fallback():
     """Phase 1: Resolve disease using OLS EFO search as fallback."""
     tu = load_tu()
-    result = tu.tools.ols_search_efo_terms(query='non-small cell lung cancer', limit=5)
-    data = result.get('data', {})
-    terms = data.get('terms', [])
+    result = tu.tools.ols_search_efo_terms(query="non-small cell lung cancer", rows=5)
+    data = result.get("data", {})
+    terms = data.get("terms", [])
     assert len(terms) > 0, "No OLS terms returned"
     top = terms[0]
-    assert 'EFO_0003060' in top.get('short_form', ''), f"Expected EFO_0003060, got {top.get('short_form')}"
+    assert "EFO_0003060" in top.get("short_form", ""), (
+        f"Expected EFO_0003060, got {top.get('short_form')}"
+    )
     print(f"       OLS resolved: {top.get('label')} ({top.get('short_form')})")
 
 
 def test_06_gene_resolution_egfr():
     """Phase 1: Resolve EGFR to Ensembl/Entrez IDs."""
     tu = load_tu()
-    result = tu.tools.MyGene_query_genes(query='EGFR', species='human')
-    hits = result.get('hits', [])
+    result = tu.tools.MyGene_query_genes(query="EGFR", species="human")
+    hits = result.get("data", {}).get("hits", [])
     assert len(hits) > 0, "No gene hits returned"
     top = hits[0]
-    assert top.get('symbol') == 'EGFR', f"Expected EGFR, got {top.get('symbol')}"
-    assert top.get('entrezgene') == 1956 or str(top.get('entrezgene')) == '1956', f"Wrong Entrez ID: {top.get('entrezgene')}"
-    ensembl = top.get('ensembl', {})
-    ensembl_id = ensembl.get('gene') if isinstance(ensembl, dict) else None
-    assert ensembl_id == 'ENSG00000146648', f"Wrong Ensembl ID: {ensembl_id}"
-    print(f"       Gene resolved: EGFR -> {ensembl_id}, Entrez: {top.get('entrezgene')}")
+    assert top.get("symbol") == "EGFR", f"Expected EGFR, got {top.get('symbol')}"
+    assert top.get("entrezgene") == 1956 or str(top.get("entrezgene")) == "1956", (
+        f"Wrong Entrez ID: {top.get('entrezgene')}"
+    )
+    ensembl = top.get("ensembl", {})
+    ensembl_id = ensembl.get("gene") if isinstance(ensembl, dict) else None
+    assert ensembl_id == "ENSG00000146648", f"Wrong Ensembl ID: {ensembl_id}"
+    print(
+        f"       Gene resolved: EGFR -> {ensembl_id}, Entrez: {top.get('entrezgene')}"
+    )
 
 
 def test_07_gene_resolution_braf():
     """Phase 1: Resolve BRAF to Ensembl/Entrez IDs."""
     tu = load_tu()
-    result = tu.tools.MyGene_query_genes(query='BRAF', species='human')
-    hits = result.get('hits', [])
+    result = tu.tools.MyGene_query_genes(query="BRAF", species="human")
+    hits = result.get("data", {}).get("hits", [])
     assert len(hits) > 0, "No gene hits returned"
     top = hits[0]
     assert top.get('symbol') == 'BRAF', f"Expected BRAF, got {top.get('symbol')}"
@@ -139,8 +147,8 @@ def test_07_gene_resolution_braf():
 def test_08_gene_resolution_kras():
     """Phase 1: Resolve KRAS to Ensembl/Entrez IDs."""
     tu = load_tu()
-    result = tu.tools.MyGene_query_genes(query='KRAS', species='human')
-    hits = result.get('hits', [])
+    result = tu.tools.MyGene_query_genes(query="KRAS", species="human")
+    hits = result.get("data", {}).get("hits", [])
     assert len(hits) > 0, "No gene hits returned"
     top = hits[0]
     assert top.get('symbol') == 'KRAS', f"Expected KRAS, got {top.get('symbol')}"
@@ -150,8 +158,8 @@ def test_08_gene_resolution_kras():
 def test_09_gene_resolution_erbb2_her2():
     """Phase 1: Resolve HER2/ERBB2 to Ensembl/Entrez IDs."""
     tu = load_tu()
-    result = tu.tools.MyGene_query_genes(query='ERBB2', species='human')
-    hits = result.get('hits', [])
+    result = tu.tools.MyGene_query_genes(query="ERBB2", species="human")
+    hits = result.get("data", {}).get("hits", [])
     assert len(hits) > 0, "No gene hits returned"
     top = hits[0]
     assert top.get('symbol') == 'ERBB2', f"Expected ERBB2, got {top.get('symbol')}"
@@ -161,8 +169,8 @@ def test_09_gene_resolution_erbb2_her2():
 def test_10_gene_resolution_ntrk1():
     """Phase 1: Resolve NTRK1 to Ensembl/Entrez IDs."""
     tu = load_tu()
-    result = tu.tools.MyGene_query_genes(query='NTRK1', species='human')
-    hits = result.get('hits', [])
+    result = tu.tools.MyGene_query_genes(query="NTRK1", species="human")
+    hits = result.get("data", {}).get("hits", [])
     assert len(hits) > 0, "No gene hits returned"
     top = hits[0]
     assert top.get('symbol') == 'NTRK1', f"Expected NTRK1, got {top.get('symbol')}"
@@ -178,8 +186,10 @@ def test_11_fda_pharmacogenomic_biomarkers():
     assert 'results' in result, f"Missing 'results' key. Keys: {list(result.keys())}"
     total_count = result.get('count', 0)
     assert total_count > 100, f"Expected >100 total biomarkers, got {total_count}"
-    biomarkers = result.get('results', [])
-    assert len(biomarkers) > 10, f"Expected >10 biomarkers returned, got {len(biomarkers)}"
+    biomarkers = result.get("results", [])
+    assert len(biomarkers) > 10, (
+        f"Expected >10 biomarkers returned, got {len(biomarkers)}"
+    )
     # Check EGFR is in the list
     egfr_entries = [b for b in biomarkers if 'EGFR' in str(b.get('Biomarker', ''))]
     assert len(egfr_entries) > 0, "EGFR not found in FDA biomarkers"
@@ -199,14 +209,16 @@ def test_12_search_trials_disease_nsclc():
         pageSize=5
     )
     assert not isinstance(result, str), f"Got string result (no trials): {result}"
-    studies = result.get('studies', [])
+    studies = result.get("data", {}).get("studies", [])
     assert len(studies) > 0, "No studies returned"
     # Verify study structure
     study = studies[0]
-    assert 'NCT ID' in study, f"Missing 'NCT ID'. Keys: {list(study.keys())}"
-    assert 'brief_title' in study, f"Missing 'brief_title'"
-    assert 'overall_status' in study, f"Missing 'overall_status'"
-    print(f"       Found {len(studies)} NSCLC/EGFR trials, total: {result.get('total_count', '?')}")
+    assert "NCT ID" in study, f"Missing 'NCT ID'. Keys: {list(study.keys())}"
+    assert "brief_title" in study, f"Missing 'brief_title'"
+    assert "overall_status" in study, f"Missing 'overall_status'"
+    print(
+        f"       Found {len(studies)} NSCLC/EGFR trials, total: {result.get('data', {}).get('total_count', '?')}"
+    )
 
 
 def test_13_search_trials_biomarker_kras_g12c():
@@ -218,7 +230,7 @@ def test_13_search_trials_biomarker_kras_g12c():
         pageSize=5
     )
     assert not isinstance(result, str), f"Got string result: {result}"
-    studies = result.get('studies', [])
+    studies = result.get("data", {}).get("studies", [])
     assert len(studies) > 0, "No KRAS G12C CRC trials found"
     print(f"       Found {len(studies)} CRC/KRAS G12C trials")
 
@@ -232,7 +244,7 @@ def test_14_search_trials_biomarker_braf_v600e():
         pageSize=5
     )
     assert not isinstance(result, str), f"Got string result: {result}"
-    studies = result.get('studies', [])
+    studies = result.get("data", {}).get("studies", [])
     assert len(studies) > 0, "No BRAF V600E melanoma trials found"
     print(f"       Found {len(studies)} melanoma/BRAF V600E trials")
 
@@ -246,7 +258,7 @@ def test_15_search_trials_her2_breast():
         pageSize=5
     )
     assert not isinstance(result, str), f"Got string result: {result}"
-    studies = result.get('studies', [])
+    studies = result.get("data", {}).get("studies", [])
     assert len(studies) > 0, "No HER2+ breast cancer trials found"
     print(f"       Found {len(studies)} HER2+ breast cancer trials")
 
@@ -259,7 +271,7 @@ def test_16_search_trials_ntrk_basket():
         pageSize=5
     )
     assert not isinstance(result, str), f"Got string result: {result}"
-    studies = result.get('studies', [])
+    studies = result.get("data", {}).get("studies", [])
     assert len(studies) > 0, "No NTRK fusion trials found"
     print(f"       Found {len(studies)} NTRK fusion trials")
 
@@ -268,13 +280,13 @@ def test_17_search_trials_intervention():
     """Phase 2: Search trials by intervention drug (osimertinib)."""
     tu = load_tu()
     result = tu.tools.search_clinical_trials(
-        condition='non-small cell lung cancer',
-        intervention='osimertinib',
-        query_term='osimertinib',
-        pageSize=5
+        condition="non-small cell lung cancer",
+        intervention="osimertinib",
+        query_term="osimertinib",
+        pageSize=5,
     )
     assert not isinstance(result, str), f"Got string result: {result}"
-    studies = result.get('studies', [])
+    studies = result.get("data", {}).get("studies", [])
     assert len(studies) > 0, "No osimertinib NSCLC trials found"
     print(f"       Found {len(studies)} osimertinib NSCLC trials")
 
@@ -283,12 +295,11 @@ def test_18_alternative_search():
     """Phase 2: Test alternative trial search (ClinicalTrials_search_studies)."""
     tu = load_tu()
     result = tu.tools.ClinicalTrials_search_studies(
-        action='search_studies',
-        condition='non-small cell lung cancer',
-        intervention='pembrolizumab',
-        limit=5
+        condition="non-small cell lung cancer",
+        intervention="pembrolizumab",
+        page_size=5,
     )
-    studies = result.get('studies', [])
+    studies = result.get("data", {}).get("studies", [])
     assert len(studies) > 0, "No studies from alternative search"
     study = studies[0]
     assert 'nctId' in study, f"Missing 'nctId'. Keys: {list(study.keys())}"
@@ -305,11 +316,13 @@ def test_19_search_pagination():
         pageSize=3
     )
     assert not isinstance(result1, str), "No results"
-    studies1 = result1.get('studies', [])
-    next_token = result1.get('nextPageToken')
+    studies1 = result1.get("data", {}).get("studies", [])
+    next_token = result1.get("nextPageToken")
     assert len(studies1) > 0, "No first page results"
-    total = result1.get('total_count', 0)
-    print(f"       First page: {len(studies1)} trials, total: {total}, has next: {next_token is not None}")
+    total = result1.get("data", {}).get("total_count", 0)
+    print(
+        f"       First page: {len(studies1)} trials, total: {total}, has next: {next_token is not None}"
+    )
 
 
 # ============================================================
@@ -319,7 +332,7 @@ def test_19_search_pagination():
 def test_20_get_trial_details():
     """Phase 3: Get full trial details by NCT ID."""
     tu = load_tu()
-    result = tu.tools.ClinicalTrials_get_study(action='get_study_details', nct_id='NCT02841579')
+    result = tu.tools.ClinicalTrials_get_study(nct_id="NCT02841579")
     assert isinstance(result, dict), f"Expected dict, got {type(result)}"
     assert 'nctId' in result, f"Missing 'nctId'. Keys: {list(result.keys())}"
     assert result.get('nctId') == 'NCT02841579', f"Wrong NCT ID: {result.get('nctId')}"
@@ -341,8 +354,12 @@ def test_21_get_eligibility_criteria():
         assert 'eligibility_criteria' in item, f"Missing 'eligibility_criteria'"
         criteria = item.get('eligibility_criteria', '')
         assert len(criteria) > 50, f"Eligibility text too short: {len(criteria)} chars"
-        assert 'Inclusion Criteria' in criteria or 'inclusion' in criteria.lower(), "No inclusion criteria found"
-    print(f"       Got eligibility for {len(result)} trials, avg length: {sum(len(r.get('eligibility_criteria','')) for r in result)//len(result)} chars")
+        assert "Inclusion Criteria" in criteria or "inclusion" in criteria.lower(), (
+            "No inclusion criteria found"
+        )
+    print(
+        f"       Got eligibility for {len(result)} trials, avg length: {sum(len(r.get('eligibility_criteria', '')) for r in result) // len(result)} chars"
+    )
 
 
 def test_22_get_conditions_and_interventions():
@@ -436,8 +453,12 @@ def test_26_eligibility_biomarker_parsing():
     assert 'T790M' in sample_text, "T790M not in text"
 
     # Split inclusion/exclusion
-    inclusion = sample_text.split('Exclusion Criteria')[0]
-    exclusion = sample_text.split('Exclusion Criteria')[1] if 'Exclusion Criteria' in sample_text else ''
+    inclusion = sample_text.split("Exclusion Criteria")[0]
+    exclusion = (
+        sample_text.split("Exclusion Criteria")[1]
+        if "Exclusion Criteria" in sample_text
+        else ""
+    )
 
     assert 'EGFR' in inclusion, "EGFR should be in inclusion"
     assert 'ALK' in exclusion, "ALK should be in exclusion"
@@ -451,8 +472,10 @@ def test_27_molecular_match_scoring():
 
     # Trial requiring exact match
     trial_with_exact = {
-        'required_biomarkers': [{'gene': 'EGFR', 'context': 'EGFR mutation L858R or exon 19 deletion'}],
-        'excluded_biomarkers': []
+        "required_biomarkers": [
+            {"gene": "EGFR", "context": "EGFR mutation L858R or exon 19 deletion"}
+        ],
+        "excluded_biomarkers": [],
     }
 
     # Check exact match logic
@@ -482,16 +505,27 @@ def test_28_drug_resolution_osimertinib():
     hits = result.get('data', {}).get('search', {}).get('hits', [])
     assert len(hits) > 0, "No drug hits returned"
     top = hits[0]
-    assert top.get('id') == 'CHEMBL3353410', f"Expected CHEMBL3353410, got {top.get('id')}"
-    assert 'approved' in top.get('description', '').lower(), "Drug not described as approved"
+    assert top.get("id") == "CHEMBL3353410", (
+        f"Expected CHEMBL3353410, got {top.get('id')}"
+    )
+    assert "approved" in top.get("description", "").lower(), (
+        "Drug not described as approved"
+    )
     print(f"       Drug resolved: {top.get('name')} ({top.get('id')})")
 
 
 def test_29_drug_mechanism_egfr():
     """Phase 5: Get drug mechanism for osimertinib (should target EGFR)."""
     tu = load_tu()
-    result = tu.tools.OpenTargets_get_drug_mechanisms_of_action_by_chemblId(chemblId='CHEMBL3353410')
-    moa = result.get('data', {}).get('drug', {}).get('mechanismsOfAction', {}).get('rows', [])
+    result = tu.tools.OpenTargets_get_drug_mechanisms_of_action_by_chemblId(
+        chemblId="CHEMBL3353410"
+    )
+    moa = (
+        result.get("data", {})
+        .get("drug", {})
+        .get("mechanismsOfAction", {})
+        .get("rows", [])
+    )
     assert len(moa) > 0, "No mechanisms returned"
     # Check EGFR is a target
     all_targets = []
@@ -537,8 +571,10 @@ def test_33_drugs_by_target_egfr():
     result = tu.tools.OpenTargets_get_associated_drugs_by_target_ensemblID(
         ensemblId='ENSG00000146648'
     )
-    drugs = result.get('data', {}).get('target', {}).get('drugAndClinicalCandidates', {})
-    rows = drugs.get('rows', [])
+    drugs = (
+        result.get("data", {}).get("target", {}).get("drugAndClinicalCandidates", {})
+    )
+    rows = drugs.get("rows", [])
     assert len(rows) > 0, "No drugs found for EGFR"
     # Approved for at least one disease; the row's own stage is for this target only
     approved = [r for r in rows if r.get('drug', {}).get('maximumClinicalStage') == 'APPROVAL']
@@ -552,9 +588,11 @@ def test_34_drugs_by_disease_nsclc():
     result = tu.tools.OpenTargets_get_associated_drugs_by_disease_efoId(
         efoId='MONDO_0005233'
     )
-    drugs = result.get('data', {}).get('disease', {}).get('drugAndClinicalCandidates', {})
-    count = drugs.get('count', 0)
-    rows = drugs.get('rows', [])
+    drugs = (
+        result.get("data", {}).get("disease", {}).get("drugAndClinicalCandidates", {})
+    )
+    count = drugs.get("count", 0)
+    rows = drugs.get("rows", [])
     assert count > 0, "No drug count for NSCLC"
     assert len(rows) > 0, "No drug rows for NSCLC"
     # Approved for this disease, unlike drug.maximumClinicalStage (any disease)
@@ -574,8 +612,10 @@ def test_35_drugbank_targets():
     results = result.get('results', [])
     targets = results[0].get('targets', [])
     assert len(targets) > 0, "No targets found"
-    target_names = [t.get('name') for t in targets]
-    assert any('growth factor receptor' in n.lower() for n in target_names), f"EGFR not in targets: {target_names}"
+    target_names = [t.get("name") for t in targets]
+    assert any("growth factor receptor" in n.lower() for n in target_names), (
+        f"EGFR not in targets: {target_names}"
+    )
     print(f"       DrugBank: osimertinib targets {target_names}")
 
 
@@ -589,9 +629,11 @@ def test_36_fda_indications_osimertinib():
     result = tu.tools.FDA_get_indications_by_drug_name(drug_name='osimertinib', limit=3)
     results = result.get('results', [])
     assert len(results) > 0, "No FDA results for osimertinib"
-    ind_text = str(results[0].get('indications_and_usage', ''))
-    assert 'NSCLC' in ind_text or 'non-small cell' in ind_text.lower(), f"NSCLC not in indication text"
-    assert 'EGFR' in ind_text, "EGFR not in indication text"
+    ind_text = str(results[0].get("indications_and_usage", ""))
+    assert "NSCLC" in ind_text or "non-small cell" in ind_text.lower(), (
+        f"NSCLC not in indication text"
+    )
+    assert "EGFR" in ind_text, "EGFR not in indication text"
     print(f"       FDA indication confirmed for osimertinib in EGFR+ NSCLC")
 
 
@@ -602,11 +644,13 @@ def test_37_pubmed_evidence():
         query='EGFR L858R osimertinib NSCLC clinical trial',
         max_results=3
     )
-    articles = result if isinstance(result, list) else result.get('articles', [])
+    articles = result.get("data", [])
     assert len(articles) > 0, "No PubMed articles found"
     article = articles[0]
-    assert 'pmid' in article or 'PMID' in article, f"Missing PMID. Keys: {list(article.keys())}"
-    assert 'title' in article or 'Title' in article, f"Missing title"
+    assert "pmid" in article or "PMID" in article, (
+        f"Missing PMID. Keys: {list(article.keys())}"
+    )
+    assert "title" in article or "Title" in article, f"Missing title"
     print(f"       Found {len(articles)} PubMed articles for EGFR L858R osimertinib")
 
 
@@ -709,7 +753,7 @@ def test_43_basket_trial_search():
             pageSize=5
         )
     assert not isinstance(result, str), f"No results for any NTRK query"
-    studies = result.get('studies', [])
+    studies = result.get("data", {}).get("studies", [])
     assert len(studies) > 0, "No NTRK trials found"
     print(f"       Found {len(studies)} NTRK basket/solid tumor trials")
 
@@ -725,7 +769,7 @@ def test_44_expanded_access_search():
     if isinstance(result, str):
         print(f"       No expanded access found (expected for some drugs)")
     else:
-        studies = result.get('studies', [])
+        studies = result.get("data", {}).get("studies", [])
         print(f"       Found {len(studies)} expanded access programs")
     # This test passes regardless - expanded access may not exist
 
@@ -776,9 +820,11 @@ def test_46_end_to_end_egfr_nsclc():
     assert efo_id == 'EFO_0003060', f"Disease resolution failed: {efo_id}"
 
     # Step 2: Resolve gene
-    gene = tu.tools.MyGene_query_genes(query='EGFR', species='human')
-    ensembl_id = gene.get('hits', [{}])[0].get('ensembl', {}).get('gene')
-    assert ensembl_id == 'ENSG00000146648', f"Gene resolution failed: {ensembl_id}"
+    gene = tu.tools.MyGene_query_genes(query="EGFR", species="human")
+    ensembl_id = (
+        gene.get("data", {}).get("hits", [{}])[0].get("ensembl", {}).get("gene")
+    )
+    assert ensembl_id == "ENSG00000146648", f"Gene resolution failed: {ensembl_id}"
 
     # Step 3: Search trials
     trials = tu.tools.search_clinical_trials(
@@ -787,7 +833,7 @@ def test_46_end_to_end_egfr_nsclc():
         pageSize=5
     )
     assert not isinstance(trials, str), "No trials found"
-    studies = trials.get('studies', [])
+    studies = trials.get("data", {}).get("studies", [])
     assert len(studies) > 0, "No studies"
 
     # Step 4: Get first trial details
@@ -813,9 +859,9 @@ def test_47_end_to_end_braf_melanoma():
     efo_id = disease.get('data', {}).get('search', {}).get('hits', [{}])[0].get('id')
     assert efo_id is not None, "Disease resolution failed"
 
-    gene = tu.tools.MyGene_query_genes(query='BRAF', species='human')
-    symbol = gene.get('hits', [{}])[0].get('symbol')
-    assert symbol == 'BRAF', f"Gene resolution failed: {symbol}"
+    gene = tu.tools.MyGene_query_genes(query="BRAF", species="human")
+    symbol = gene.get("data", {}).get("hits", [{}])[0].get("symbol")
+    assert symbol == "BRAF", f"Gene resolution failed: {symbol}"
 
     # Search
     trials = tu.tools.search_clinical_trials(
@@ -824,7 +870,7 @@ def test_47_end_to_end_braf_melanoma():
         pageSize=5
     )
     assert not isinstance(trials, str), "No trials"
-    studies = trials.get('studies', [])
+    studies = trials.get("data", {}).get("studies", [])
     assert len(studies) > 0, "No BRAF melanoma trials"
 
     print(f"       End-to-end: melanoma({efo_id}) + BRAF -> {len(studies)} trials")
@@ -841,7 +887,7 @@ def test_48_end_to_end_kras_crc():
         pageSize=5
     )
     assert not isinstance(trials, str), "No trials"
-    studies = trials.get('studies', [])
+    studies = trials.get("data", {}).get("studies", [])
     assert len(studies) > 0, "No KRAS G12C CRC trials"
 
     # Check drug alignment
@@ -863,7 +909,7 @@ def test_49_end_to_end_her2_breast():
         pageSize=5
     )
     assert not isinstance(trials, str), "No trials"
-    studies = trials.get('studies', [])
+    studies = trials.get("data", {}).get("studies", [])
     assert len(studies) > 0, "No HER2+ breast trials"
 
     # Drug check
@@ -884,7 +930,7 @@ def test_50_end_to_end_ntrk_fusion():
         pageSize=5
     )
     assert not isinstance(trials, str), "No trials"
-    studies = trials.get('studies', [])
+    studies = trials.get("data", {}).get("studies", [])
     assert len(studies) > 0, "No NTRK fusion trials"
 
     # Drug check
@@ -910,7 +956,7 @@ def test_51_rare_biomarker():
     if isinstance(result, str):
         print(f"       Rare biomarker: No trials found (expected)")
     else:
-        studies = result.get('studies', [])
+        studies = result.get("data", {}).get("studies", [])
         print(f"       Rare biomarker: Found {len(studies)} trials")
 
 
@@ -923,7 +969,7 @@ def test_52_no_molecular_criteria():
         pageSize=5
     )
     assert not isinstance(result, str), "No trials for pancreatic cancer"
-    studies = result.get('studies', [])
+    studies = result.get("data", {}).get("studies", [])
     assert len(studies) > 0, "No pancreatic cancer trials"
     print(f"       Disease-only search: {len(studies)} pancreatic cancer trials")
 
@@ -933,12 +979,12 @@ def test_53_multiple_biomarkers():
     tu = load_tu()
     # Patient has both EGFR mutation and PD-L1 expression
     result1 = tu.tools.search_clinical_trials(
-        condition='non-small cell lung cancer',
-        query_term='EGFR mutation PD-L1',
-        pageSize=5
+        condition="non-small cell lung cancer",
+        query_term="EGFR mutation PD-L1",
+        pageSize=5,
     )
     assert not isinstance(result1, str), "No trials"
-    studies = result1.get('studies', [])
+    studies = result1.get("data", {}).get("studies", [])
     assert len(studies) > 0, "No multi-biomarker trials"
     print(f"       Multiple biomarkers (EGFR + PD-L1): {len(studies)} trials")
 

@@ -102,7 +102,11 @@ def test_phase1_gene_resolution(tu):
     for gene, expected in genes.items():
         try:
             result = tu.tools.MyGene_query_genes(query=gene)
-            hits = result.get('hits', []) if isinstance(result, dict) else []
+            hits = (
+                result.get("data", {}).get("hits", [])
+                if isinstance(result, dict)
+                else []
+            )
             # Filter hits to find correct one by symbol match (CYP2D6 workaround)
             matching_hits = [h for h in hits if h.get('symbol') == gene]
             hit = matching_hits[0] if matching_hits else (hits[0] if hits else None)
@@ -111,13 +115,15 @@ def test_phase1_gene_resolution(tu):
                 if isinstance(ensembl_id, dict):
                     ensembl_id = ensembl_id.get('gene', '')
                 elif isinstance(ensembl_id, list):
-                    ensembl_id = ensembl_id[0].get('gene', '') if ensembl_id else ''
-                entrez_id = str(hit.get('_id', ''))
-                symbol = hit.get('symbol', '')
-                match = (symbol == gene and entrez_id == expected['entrez'])
-                log_test(f"Gene resolution: {gene}",
-                        match,
-                        f"Got symbol={symbol}, entrez={entrez_id}")
+                    ensembl_id = ensembl_id[0].get("gene", "") if ensembl_id else ""
+                entrez_id = str(hit.get("_id", ""))
+                symbol = hit.get("symbol", "")
+                match = symbol == gene and entrez_id == expected["entrez"]
+                log_test(
+                    f"Gene resolution: {gene}",
+                    match,
+                    f"Got symbol={symbol}, entrez={entrez_id}",
+                )
             else:
                 log_test(f"Gene resolution: {gene}", False, "No hits returned")
         except Exception as e:
@@ -125,9 +131,11 @@ def test_phase1_gene_resolution(tu):
 
     # Special test for CYP2D6 (known MyGene quirk - first result is often wrong)
     try:
-        result = tu.tools.MyGene_query_genes(query='CYP2D6')
-        hits = result.get('hits', []) if isinstance(result, dict) else []
-        cyp2d6_hit = next((h for h in hits if h.get('symbol') == 'CYP2D6'), None)
+        result = tu.tools.MyGene_query_genes(query="CYP2D6")
+        hits = (
+            result.get("data", {}).get("hits", []) if isinstance(result, dict) else []
+        )
+        cyp2d6_hit = next((h for h in hits if h.get("symbol") == "CYP2D6"), None)
         found = cyp2d6_hit is not None
         if found:
             entrez_id = str(cyp2d6_hit.get('_id', ''))
@@ -318,7 +326,7 @@ def test_phase3_cancer_prognostics(tu):
     genes = ['ESR1', 'ERBB2', 'TP53', 'EGFR']
     for gene in genes:
         try:
-            result = tu.tools.HPA_get_cancer_prognostics_by_gene(gene_name=gene)
+            result = tu.tools.HPA_get_cancer_prognostics_by_gene(ensembl_id=gene)
             if isinstance(result, list):
                 log_test(f"HPA cancer prognostics: {gene}", len(result) > 0,
                         f"Found {len(result)} entries")
@@ -430,10 +438,17 @@ def test_phase3_disease_targets(tu):
             if result is None:
                 log_test(f"Disease targets: {disease['name']}", False, "None returned")
             else:
-                data = result.get('data', {}).get('disease', {}).get('associatedTargets', {})
-                count = data.get('count', 0)
-                log_test(f"Disease targets: {disease['name']}", count > 0,
-                        f"Found {count} target associations")
+                data = (
+                    result.get("data", {})
+                    .get("disease", {})
+                    .get("associatedTargets", {})
+                )
+                count = data.get("count", 0)
+                log_test(
+                    f"Disease targets: {disease['name']}",
+                    count > 0,
+                    f"Found {count} target associations",
+                )
         except Exception as e:
             log_test(f"Disease targets: {disease['name']}", False, str(e)[:100])
 
@@ -450,7 +465,7 @@ def test_phase4_pharmgkb_annotations(tu):
 
     for query in pgx_queries:
         try:
-            result = tu.tools.PharmGKB_get_clinical_annotations(query=query)
+            result = tu.tools.PharmGKB_get_clinical_annotations(annotation_id=query)
             has_data = result is not None and result != {}
             if isinstance(result, dict):
                 data = result.get('data', result)
@@ -472,7 +487,7 @@ def test_phase4_pharmgkb_dosing(tu):
     queries = ['clopidogrel', 'warfarin', 'tamoxifen']
     for query in queries:
         try:
-            result = tu.tools.PharmGKB_get_dosing_guidelines(query=query)
+            result = tu.tools.PharmGKB_get_dosing_guidelines(guideline_id=query)
             if isinstance(result, dict):
                 data = result.get('data', result)
                 log_test(f"PharmGKB dosing: {query}", bool(data))
@@ -619,9 +634,7 @@ def test_phase6_string_network(tu):
     for genes, desc in gene_sets:
         try:
             result = tu.tools.STRING_get_interaction_partners(
-                protein_ids=genes,
-                species=9606,
-                limit=10
+                identifiers=genes, species=9606, limit=10
             )
             if isinstance(result, list):
                 log_test(f"STRING PPI: {desc}", len(result) > 0,
@@ -666,7 +679,7 @@ def test_phase6_reactome_pathways(tu):
 
     for uniprot_id, gene in proteins:
         try:
-            result = tu.tools.Reactome_map_uniprot_to_pathways(id=uniprot_id)
+            result = tu.tools.Reactome_map_uniprot_to_pathways(uniprot_id=uniprot_id)
             if isinstance(result, list):
                 log_test(f"Reactome pathways: {gene} ({uniprot_id})", len(result) > 0,
                         f"Found {len(result)} pathways")
@@ -719,7 +732,7 @@ def test_phase7_pubmed_guidelines(tu):
 
     for query in queries:
         try:
-            result = tu.tools.PubMed_Guidelines_Search(query=query, max_results=5)
+            result = tu.tools.PubMed_Guidelines_Search(query=query, limit=5)
             if isinstance(result, list):
                 log_test(f"PubMed guidelines: {query[:40]}...", len(result) > 0,
                         f"Found {len(result)} articles")
@@ -750,10 +763,17 @@ def test_phase7_disease_drugs(tu):
             if result is None:
                 log_test(f"Disease drugs: {disease['name']}", False, "None returned")
             else:
-                data = result.get('data', {}).get('disease', {}).get('drugAndClinicalCandidates', {})
-                count = data.get('count', 0)
-                log_test(f"Disease drugs: {disease['name']}", count > 0,
-                        f"Found {count} drug associations")
+                data = (
+                    result.get("data", {})
+                    .get("disease", {})
+                    .get("drugAndClinicalCandidates", {})
+                )
+                count = data.get("count", 0)
+                log_test(
+                    f"Disease drugs: {disease['name']}",
+                    count > 0,
+                    f"Found {count} drug associations",
+                )
         except Exception as e:
             log_test(f"Disease drugs: {disease['name']}", False, str(e)[:100])
 
@@ -827,8 +847,8 @@ def test_phase8_clinical_trials(tu):
                 pageSize=5
             )
             if isinstance(result, dict):
-                total = result.get('total_count', 0)
-                studies = result.get('studies', [])
+                total = result.get("data", {}).get("total_count", 0)
+                studies = result.get("data", {}).get("studies", [])
                 has_results = (total is not None and total > 0) or len(studies) > 0
                 count_str = f"total={total}" if total else f"{len(studies)} studies"
                 log_test(f"Clinical trials: {search['desc']}", has_results, count_str)
@@ -842,16 +862,15 @@ def test_phase8_clinical_trials(tu):
     # ClinicalTrials_search_studies (alternative, handles total_count=None)
     try:
         result = tu.tools.ClinicalTrials_search_studies(
-            action='search_studies',
-            condition='breast cancer',
-            intervention='olaparib',
-            limit=3
+            condition="breast cancer", intervention="olaparib", page_size=3
         )
         if isinstance(result, dict):
-            studies = result.get('studies', [])
-            log_test("ClinicalTrials_search_studies: breast cancer olaparib",
-                    len(studies) > 0,
-                    f"Found {len(studies)} studies")
+            studies = result.get("data", {}).get("studies", [])
+            log_test(
+                "ClinicalTrials_search_studies: breast cancer olaparib",
+                len(studies) > 0,
+                f"Found {len(studies)} studies",
+            )
         else:
             log_test("ClinicalTrials_search_studies: breast cancer olaparib", bool(result))
     except Exception as e:
@@ -883,9 +902,11 @@ def test_integration_breast_cancer_brca1(tu):
 
     # Step 2: Gene resolution
     try:
-        result = tu.tools.MyGene_query_genes(query='BRCA1')
-        ensembl_id = result['hits'][0]['ensembl']['gene']
-        log_test("Integration BC: BRCA1 gene resolution", ensembl_id == 'ENSG00000012048')
+        result = tu.tools.MyGene_query_genes(query="BRCA1")
+        ensembl_id = result["data"]["hits"][0]["ensembl"]["gene"]
+        log_test(
+            "Integration BC: BRCA1 gene resolution", ensembl_id == "ENSG00000012048"
+        )
     except Exception as e:
         ensembl_id = 'ENSG00000012048'
         log_test("Integration BC: BRCA1 gene resolution", False, str(e)[:80])
@@ -916,9 +937,17 @@ def test_integration_breast_cancer_brca1(tu):
         result = tu.tools.OpenTargets_get_associated_drugs_by_disease_efoId(
             efoId=efo_id
         )
-        drugs = result.get('data', {}).get('disease', {}).get('drugAndClinicalCandidates', {}).get('rows', [])
-        log_test("Integration BC: Treatment landscape", len(drugs) > 0,
-                f"Found {len(drugs)} drugs")
+        drugs = (
+            result.get("data", {})
+            .get("disease", {})
+            .get("drugAndClinicalCandidates", {})
+            .get("rows", [])
+        )
+        log_test(
+            "Integration BC: Treatment landscape",
+            len(drugs) > 0,
+            f"Found {len(drugs)} drugs",
+        )
     except Exception as e:
         log_test("Integration BC: Treatment landscape", False, str(e)[:80])
 
@@ -929,9 +958,16 @@ def test_integration_breast_cancer_brca1(tu):
             condition='breast cancer',
             pageSize=3
         )
-        studies = result.get('studies', []) if isinstance(result, dict) else []
-        log_test("Integration BC: Clinical trial match", len(studies) > 0,
-                f"Found {len(studies)} trials")
+        studies = (
+            result.get("data", {}).get("studies", [])
+            if isinstance(result, dict)
+            else []
+        )
+        log_test(
+            "Integration BC: Clinical trial match",
+            len(studies) > 0,
+            f"Found {len(studies)} trials",
+        )
     except Exception as e:
         log_test("Integration BC: Clinical trial match", False, str(e)[:80])
 
@@ -959,7 +995,7 @@ def test_integration_t2d_pgx(tu):
 
     # Step 2: CYP2C19 PGx - CRITICAL for clopidogrel
     try:
-        result = tu.tools.PharmGKB_get_clinical_annotations(query='CYP2C19')
+        result = tu.tools.PharmGKB_get_clinical_annotations(annotation_id="CYP2C19")
         has_annotations = result is not None and result != {}
         log_test("Integration T2D: CYP2C19 PharmGKB annotations", has_annotations)
     except Exception as e:
@@ -976,7 +1012,7 @@ def test_integration_t2d_pgx(tu):
 
     # Step 4: PharmGKB dosing guideline for clopidogrel
     try:
-        result = tu.tools.PharmGKB_get_dosing_guidelines(query='clopidogrel')
+        result = tu.tools.PharmGKB_get_dosing_guidelines(guideline_id="clopidogrel")
         has_dosing = result is not None and result != {}
         log_test("Integration T2D: Clopidogrel dosing guideline", has_dosing)
     except Exception as e:
@@ -988,9 +1024,16 @@ def test_integration_t2d_pgx(tu):
             efoId='MONDO_0005148'
         )
         if result is not None:
-            drugs = result.get('data', {}).get('disease', {}).get('drugAndClinicalCandidates', {})
-            log_test("Integration T2D: Drug landscape", drugs.get('count', 0) > 0,
-                    f"Found {drugs.get('count', 0)} drugs")
+            drugs = (
+                result.get("data", {})
+                .get("disease", {})
+                .get("drugAndClinicalCandidates", {})
+            )
+            log_test(
+                "Integration T2D: Drug landscape",
+                drugs.get("count", 0) > 0,
+                f"Found {drugs.get('count', 0)} drugs",
+            )
         else:
             log_test("Integration T2D: Drug landscape", False, "None returned")
     except Exception as e:
@@ -1025,7 +1068,7 @@ def test_integration_cvd_statin_pgx(tu):
 
     # Step 2: SLCO1B1 PGx
     try:
-        result = tu.tools.PharmGKB_get_clinical_annotations(query='SLCO1B1')
+        result = tu.tools.PharmGKB_get_clinical_annotations(annotation_id="SLCO1B1")
         has_data = result is not None and result != {}
         log_test("Integration CVD: SLCO1B1 PharmGKB annotations", has_data)
     except Exception as e:
@@ -1085,11 +1128,14 @@ def test_integration_rare_disease(tu):
 
     # Step 2: FBN1 gene resolution
     try:
-        result = tu.tools.MyGene_query_genes(query='FBN1')
-        hits = result.get('hits', [])
-        fbn1_hit = next((h for h in hits if h.get('symbol') == 'FBN1'), None)
-        log_test("Integration Marfan: FBN1 gene resolution", fbn1_hit is not None,
-                f"Entrez={fbn1_hit.get('_id')}" if fbn1_hit else "")
+        result = tu.tools.MyGene_query_genes(query="FBN1")
+        hits = result.get("data", {}).get("hits", [])
+        fbn1_hit = next((h for h in hits if h.get("symbol") == "FBN1"), None)
+        log_test(
+            "Integration Marfan: FBN1 gene resolution",
+            fbn1_hit is not None,
+            f"Entrez={fbn1_hit.get('_id')}" if fbn1_hit else "",
+        )
     except Exception as e:
         log_test("Integration Marfan: FBN1 gene resolution", False, str(e)[:80])
 
@@ -1127,9 +1173,16 @@ def test_integration_rare_disease(tu):
             condition='Marfan',
             pageSize=5
         )
-        studies = result.get('studies', []) if isinstance(result, dict) else []
-        log_test("Integration Marfan: Clinical trials", len(studies) > 0,
-                f"Found {len(studies)} trials")
+        studies = (
+            result.get("data", {}).get("studies", [])
+            if isinstance(result, dict)
+            else []
+        )
+        log_test(
+            "Integration Marfan: Clinical trials",
+            len(studies) > 0,
+            f"Found {len(studies)} trials",
+        )
     except Exception as e:
         log_test("Integration Marfan: Clinical trials", False, str(e)[:80])
 
@@ -1156,8 +1209,14 @@ def test_edge_limited_data(tu):
             efoId='MONDO_0006047'  # pancreatic adenocarcinoma
         )
         if result is not None:
-            drugs = result.get('data', {}).get('disease', {}).get('drugAndClinicalCandidates', {})
-            log_test("Edge: Drug landscape without genomic data", drugs.get('count', 0) > 0)
+            drugs = (
+                result.get("data", {})
+                .get("disease", {})
+                .get("drugAndClinicalCandidates", {})
+            )
+            log_test(
+                "Edge: Drug landscape without genomic data", drugs.get("count", 0) > 0
+            )
         else:
             log_test("Edge: Drug landscape without genomic data", False, "None returned")
     except Exception as e:
@@ -1183,8 +1242,8 @@ def test_edge_multiple_comorbidities(tu):
     # Comorbidity literature
     try:
         result = tu.tools.PubMed_search_articles(
-            query='type 2 diabetes cardiovascular chronic kidney disease comorbidity',
-            max_results=3
+            query="type 2 diabetes cardiovascular chronic kidney disease comorbidity",
+            max_results=3,
         )
         has_articles = isinstance(result, list) and len(result) > 0
         log_test("Edge: Comorbidity literature search", has_articles,
@@ -1199,9 +1258,9 @@ def test_edge_neurological_apoe(tu):
 
     # APOE gene info
     try:
-        result = tu.tools.MyGene_query_genes(query='APOE')
-        hits = result.get('hits', [])
-        apoe_hit = next((h for h in hits if h.get('symbol') == 'APOE'), None)
+        result = tu.tools.MyGene_query_genes(query="APOE")
+        hits = result.get("data", {}).get("hits", [])
+        apoe_hit = next((h for h in hits if h.get("symbol") == "APOE"), None)
         log_test("Edge Neuro: APOE gene resolution", apoe_hit is not None)
     except Exception as e:
         log_test("Edge Neuro: APOE gene resolution", False, str(e)[:80])
@@ -1230,7 +1289,7 @@ def test_edge_neurological_apoe(tu):
 
     # PharmGKB for Alzheimer's drugs
     try:
-        result = tu.tools.PharmGKB_get_drug_details(query='donepezil')
+        result = tu.tools.PharmGKB_get_drug_details(drug_id="donepezil")
         has_data = result is not None and result != {}
         log_test("Edge Neuro: Donepezil PharmGKB", has_data)
     except Exception as e:

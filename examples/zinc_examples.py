@@ -21,9 +21,11 @@ def main():
 
     # Example 1: Get compound by ZINC ID
     print("\n1. Get compound by ZINC ID")
-    result = tu.run_tool(
-        "ZINC_get_substance",
-        {"operation": "get_substance", "zinc_id": "ZINC000000000001"},
+    result = tu.run(
+        {
+            "name": "ZINC_get_substance",
+            "arguments": {"operation": "get_substance", "zinc_id": "ZINC000000000001"},
+        }
     )
     if result.get("status") == "success":
         data = result["data"]
@@ -36,9 +38,15 @@ def main():
 
     # Example 2: Search by compound name
     print("\n2. Search for aspirin")
-    result = tu.run_tool(
-        "ZINC_search_by_name",
-        {"operation": "search_by_name", "name": "aspirin", "max_results": 10},
+    result = tu.run(
+        {
+            "name": "ZINC_search_by_name",
+            "arguments": {
+                "operation": "search_by_name",
+                "name": "aspirin",
+                "max_results": 10,
+            },
+        }
     )
     if result.get("status") == "success":
         data = result["data"]
@@ -51,14 +59,16 @@ def main():
     # Example 3: Search by SMILES (similarity search)
     print("\n3. Find similar compounds to aspirin")
     aspirin_smiles = "CC(=O)Oc1ccccc1C(=O)O"
-    result = tu.run_tool(
-        "ZINC_search_by_smiles",
+    result = tu.run(
         {
-            "operation": "search_by_smiles",
-            "smiles": aspirin_smiles,
-            "search_type": "similarity",
-            "max_results": 10,
-        },
+            "name": "ZINC_search_by_smiles",
+            "arguments": {
+                "operation": "search_by_smiles",
+                "smiles": aspirin_smiles,
+                "search_type": "similarity",
+                "max_results": 10,
+            },
+        }
     )
     if result.get("status") == "success":
         data = result["data"]
@@ -70,9 +80,8 @@ def main():
 
     # Example 4: Get available catalogs
     print("\n4. Get available ZINC catalogs")
-    result = tu.run_tool(
-        "ZINC_get_catalogs",
-        {"operation": "get_catalogs"},
+    result = tu.run(
+        {"name": "ZINC_get_catalogs", "arguments": {"operation": "get_catalogs"}}
     )
     if result.get("status") == "success":
         data = result["data"]

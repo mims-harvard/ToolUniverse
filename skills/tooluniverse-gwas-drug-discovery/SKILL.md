@@ -139,7 +139,7 @@ drugs = tu.tools.DGIdb_get_drug_gene_interactions(genes=["TCF7L2"])
 2. **Functional validation**: Confirm with eQTL, pQTL, colocalization analysis
 3. **Network analysis**: Group GWAS hits by pathway (KEGG, Reactome)
 4. **Safety assessment**: Check gnomAD pLI, GTEx expression, PharmaGKB
-5. **Batch operations**: Use `tu.run_batch()` for parallel queries across targets
+5. **Batch operations**: Give `tu.run()` a list of calls for parallel queries across targets
 
 ---
 

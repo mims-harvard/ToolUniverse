@@ -142,7 +142,7 @@ Every safety signal MUST include source tool, data period, PRR, case counts, and
 
 | Tool | WRONG Parameter | CORRECT Parameter |
 |------|-----------------|-------------------|
-| `FAERS_count_reactions_by_drug_event` | `drug` | `drug_name` |
+| `FAERS_count_reactions_by_drug_event` | `drug` | `medicinalproduct` |
 | `FAERS_filter_serious_events` | American spelling (e.g., "Hemorrhage") | MedDRA British spelling (e.g., "Haemorrhage") |
 | `FAERS_stratify_by_demographics` | Requiring `adverse_event` | `adverse_event` is optional (omit for all-event stratification) |
 | `DailyMed_search_spls` | `name` | `drug_name` |

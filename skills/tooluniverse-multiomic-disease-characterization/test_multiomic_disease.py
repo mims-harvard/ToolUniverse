@@ -363,7 +363,7 @@ def test_phase2_transcriptomics(tu):
 
     # Test 24: HPA expression in specific tissues
     try:
-        r = tu.tools.HPA_get_rna_expression_in_specific_tissues(gene_name="APOE", tissues=["brain", "liver"])
+        r = tu.tools.HPA_get_rna_expression_in_specific_tissues(ensembl_id="APOE", tissue_names=["brain", "liver"])
         assert r is not None
         record("Phase2: HPA expression specific tissues (APOE)", "PASS")
     except Exception as e:
@@ -379,7 +379,7 @@ def test_phase2_transcriptomics(tu):
 
     # Test 26: HPA cancer prognostics (for cancer use case)
     try:
-        r = tu.tools.HPA_get_cancer_prognostics_by_gene(gene_name="BRCA1")
+        r = tu.tools.HPA_get_cancer_prognostics_by_gene(ensembl_id="BRCA1")
         assert r is not None
         record("Phase2: HPA cancer prognostics (BRCA1)", "PASS")
     except Exception as e:
@@ -396,7 +396,7 @@ def test_phase3_proteomics(tu):
 
     # Test 27: STRING interaction partners
     try:
-        r = tu.tools.STRING_get_interaction_partners(protein_ids=["APOE"], species=9606, limit=10)
+        r = tu.tools.STRING_get_interaction_partners(identifiers="APOE", species=9606, limit=10)
         assert r["status"] == "success", f"Status: {r.get('status')}"
         assert isinstance(r["data"], list), "data should be list"
         assert len(r["data"]) > 0, "No interactions found"
@@ -410,7 +410,9 @@ def test_phase3_proteomics(tu):
 
     # Test 28: STRING network
     try:
-        r = tu.tools.STRING_get_network(protein_ids=["APOE", "PSEN1", "APP", "MAPT"], species=9606)
+        r = tu.tools.STRING_get_network(
+            identifiers="APOE\rPSEN1\rAPP\rMAPT", species=9606
+        )
         assert r is not None
         record("Phase3: STRING network (AD genes)", "PASS")
     except Exception as e:
@@ -446,7 +448,7 @@ def test_phase3_proteomics(tu):
             gene_list=["APOE", "PSEN1", "APP"],
             tissue="brain",
             max_node=20,
-            interaction="coexpression_and_interaction",
+            interaction="co-expression",
             string_mode=True
         )
         assert r is not None
@@ -456,7 +458,9 @@ def test_phase3_proteomics(tu):
 
     # Test 33: STRING for T2D genes
     try:
-        r = tu.tools.STRING_get_interaction_partners(protein_ids=["INS", "TCF7L2", "PPARG"], species=9606, limit=5)
+        r = tu.tools.STRING_get_interaction_partners(
+            identifiers="INS", species=9606, limit=5
+        )
         assert r is not None
         record("Phase3: STRING interaction partners (T2D genes)", "PASS")
     except Exception as e:
@@ -519,7 +523,7 @@ def test_phase4_pathways(tu):
 
     # Test 37: Reactome protein-pathway mapping
     try:
-        r = tu.tools.Reactome_map_uniprot_to_pathways(id="P02649")  # APOE
+        r = tu.tools.Reactome_map_uniprot_to_pathways(uniprot_id="P02649")  # APOE
         assert isinstance(r, list), "Expected list response"
         assert len(r) > 0, "No pathways for APOE"
         pathway = r[0]
@@ -689,8 +693,7 @@ def test_phase6_therapeutics(tu):
     # Test 52: Drugs by target
     try:
         r = tu.tools.OpenTargets_get_associated_drugs_by_target_ensemblID(
-            ensemblId="ENSG00000087085",  # ACHE
-            size=10
+            ensemblId="ENSG00000087085"  # ACHE
         )
         assert isinstance(r, dict)
         record("Phase6: OT drugs by target (ACHE)", "PASS")
@@ -924,7 +927,7 @@ def test_disease_specific_breast_cancer(tu):
 
     # Test 67: BC cancer prognostics
     try:
-        r = tu.tools.HPA_get_cancer_prognostics_by_gene(gene_name="ESR1")
+        r = tu.tools.HPA_get_cancer_prognostics_by_gene(ensembl_id="ESR1")
         assert r is not None
         record("DS-BC: Cancer prognostics (ESR1)", "PASS")
     except Exception as e:
@@ -975,7 +978,7 @@ def test_edge_cases(tu):
 
     # Test 72: STRING with single gene
     try:
-        r = tu.tools.STRING_get_interaction_partners(protein_ids=["CFTR"], species=9606, limit=5)
+        r = tu.tools.STRING_get_interaction_partners(identifiers="CFTR", species=9606, limit=5)
         assert r is not None
         record("Edge: STRING single gene (CFTR)", "PASS")
     except Exception as e:

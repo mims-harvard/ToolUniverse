@@ -74,7 +74,7 @@ Complete reference of 225+ ToolUniverse tools for target research, organized by 
 | `kegg_get_gene_info` | `gene_id` | KEGG gene info |
 | `kegg_find_genes` | `keyword`, `organism` | KEGG gene search |
 | `cBioPortal_get_genes` | `keyword` | Cancer gene search |
-| `civic_search_genes` | `gene_symbol` | CIViC gene info |
+| `civic_search_genes` | `gene_name` | CIViC gene info |
 | `gnomad_get_gene` | `gene_symbol` | gnomAD gene data |
 | `gnomad_search_variants` | `query` | gnomAD gene search |
 | `gnomad_get_gene_constraints` | `gene_symbol` | Constraint scores |
@@ -99,8 +99,8 @@ Complete reference of 225+ ToolUniverse tools for target research, organized by 
 | `ChEMBL_get_target_activities` | `target_chembl_id__exact`, `limit` | Bioactivity data |
 | `ChEMBL_get_target_assays` | `target_chembl_id__exact`, `limit` | Target assays |
 | `ChEMBL_get_molecule_targets` | `molecule_chembl_id__exact`, `limit` | Molecule targets |
-| `ChEMBL_search_binding_sites` | `target_chembl_id` | Binding sites |
-| `ChEMBL_search_mechanisms` | `molecule_chembl_id`, `target_chembl_id` | Mechanisms of action |
+| `ChEMBL_search_binding_sites` | `site_name__contains` | Binding sites |
+| `ChEMBL_search_mechanisms` | `drug_chembl_id`, `target_chembl_id` | Mechanisms of action |
 | `ChEMBL_get_molecule` | `chembl_id`, `format` | Molecule details |
 | `ChEMBL_search_molecules` | `pref_name__contains`, `limit` | Molecule search |
 | `ChEMBL_get_assay` | `assay_chembl_id` | Assay details |
@@ -111,11 +111,11 @@ Complete reference of 225+ ToolUniverse tools for target research, organized by 
 | Tool | Parameters | Returns |
 |------|------------|---------|
 | `drugbank_get_targets_by_drug_name_or_drugbank_id` | `query`, `exact_match`, `limit` | Drug targets |
-| `drugbank_get_drug_name_and_description_by_target_name` | `target_name` | Drugs for target |
-| `GtoPdb_search_targets` | `target_id` | GtoPdb target info |
-| `GtoPdb_search_targets` | `family_id` | List targets |
-| `GtoPdb_search_ligands` | `target_id` | Target-ligand interactions |
-| `GtoPdb_get_interactions` | `query` | Interaction search |
+| `drugbank_get_drug_name_and_description_by_target_name` | `query` | Drugs for target |
+| `GtoPdb_search_targets` | `gene_symbol` or `name` | GtoPdb target info |
+| `GtoPdb_search_targets` | `name` | List targets |
+| `GtoPdb_search_ligands` | `name`, `type`, `approved` | Find ligands |
+| `GtoPdb_get_interactions` | `gene_symbol`, `targetId` or `ligandId` | Interaction search |
 
 ### STITCH
 
@@ -322,30 +322,30 @@ actives = tu.tools.PubChem_get_assay_active_compounds(aid=504526)
 | Tool | Parameters | Returns |
 |------|------------|---------|
 | `OpenTargets_get_target_id_description_by_name` | `targetName` | Target ID lookup |
-| `OpenTargets_get_associated_drugs_by_target_ensemblID` | `ensemblID` | Drugs for target |
-| `OpenTargets_get_diseases_phenotypes_by_target_ensembl` | `ensemblID` | Diseases for target |
-| `OpenTargets_get_target_safety_profile_by_ensemblID` | `ensemblID` | Safety info |
-| `OpenTargets_get_target_tractability_by_ensemblID` | `ensemblID` | Tractability |
-| `OpenTargets_get_target_interactions_by_ensemblID` | `ensemblID` | PPI via Open Targets |
-| `OpenTargets_get_target_gene_ontology_by_ensemblID` | `ensemblID` | GO terms |
-| `OpenTargets_get_target_synonyms_by_ensemblID` | `ensemblID` | Target synonyms |
-| `OpenTargets_get_target_classes_by_ensemblID` | `ensemblID` | Classifications |
-| `OpenTargets_get_target_constraint_info_by_ensemblID` | `ensemblID` | Constraint data |
-| `OpenTargets_get_target_genomic_location_by_ensemblID` | `ensemblID` | Genomic location |
-| `OpenTargets_get_target_subcell_locations_by_ensembl_ID` | `ensemblID` | Subcellular location |
-| `OpenTargets_get_target_homologues_by_ensemblID` | `ensemblID` | Homologs |
+| `OpenTargets_get_associated_drugs_by_target_ensemblID` | `ensemblId` | Drugs for target |
+| `OpenTargets_get_diseases_phenotypes_by_target_ensembl` | `ensemblId` | Diseases for target |
+| `OpenTargets_get_target_safety_profile_by_ensemblID` | `ensemblId` | Safety info |
+| `OpenTargets_get_target_tractability_by_ensemblID` | `ensemblId` | Tractability |
+| `OpenTargets_get_target_interactions_by_ensemblID` | `ensemblId` | PPI via Open Targets |
+| `OpenTargets_get_target_gene_ontology_by_ensemblID` | `ensemblId` | GO terms |
+| `OpenTargets_get_target_synonyms_by_ensemblID` | `ensemblId` | Target synonyms |
+| `OpenTargets_get_target_classes_by_ensemblID` | `ensemblId` | Classifications |
+| `OpenTargets_get_target_constraint_info_by_ensemblID` | `ensemblId` | Constraint data |
+| `OpenTargets_get_target_genomic_location_by_ensemblID` | `ensemblId` | Genomic location |
+| `OpenTargets_get_target_subcell_locations_by_ensembl_ID` | `ensemblId` | Subcellular location |
+| `OpenTargets_get_target_homologues_by_ensemblID` | `ensemblId` | Homologs |
 | `OpenTargets_get_target_enabling_packages_by_ensemblID` | `ensemblID` | TEP info |
-| `OpenTargets_get_chemical_probes_by_target_ensemblID` | `ensemblID` | Chemical probes |
-| `OpenTargets_get_biological_mouse_models_by_ensemblID` | `ensemblID` | Mouse models |
-| `OpenTargets_get_publications_by_target_ensemblID` | `ensemblID` | Publications |
-| `OpenTargets_get_similar_entities_by_target_ensemblID` | `ensemblID` | Similar targets |
+| `OpenTargets_get_chemical_probes_by_target_ensemblID` | `ensemblId` | Chemical probes |
+| `OpenTargets_get_biological_mouse_models_by_ensemblID` | `ensemblId` | Mouse models |
+| `OpenTargets_get_publications_by_target_ensemblID` | `entityId` (Ensembl ID) | Publications |
+| `OpenTargets_get_similar_entities_by_target_ensemblID` | `ensemblId`, `threshold`, `size` | Similar targets |
 
 ### Disease-Target Evidence
 
 | Tool | Parameters | Returns |
 |------|------------|---------|
 | `OpenTargets_get_associated_targets_by_disease_efoId` | `efoId` | Targets for disease |
-| `OpenTargets_target_disease_evidence` | `ensemblID`, `efoId` | Evidence details |
+| `OpenTargets_target_disease_evidence` | `ensemblId`, `efoId` | Evidence details |
 | `disease_target_score` | `efoId`, `datasourceId` | Disease-target scores |
 
 ## 5. Protein Structure
@@ -362,7 +362,7 @@ actives = tu.tools.PubChem_get_assay_active_compounds(aid=504526)
 | `get_polymer_entity_annotations` | `entity_id` | Polymer annotations |
 | `get_uniprot_accession_by_entity_id` | `entity_id` | UniProt from PDB |
 | `get_gene_name_by_entity_id` | `entity_id` | Gene name from PDB |
-| `PDB_search_similar_structures` | `pdb_id` | Similar structures |
+| `PDB_search_similar_structures` | `query` (PDB ID), `search_type` | Similar structures |
 | `get_polymer_entity_ids_by_pdb_id` | `pdb_id` | Polymer entity IDs |
 | `get_source_organism_by_pdb_id` | `pdb_id` | Source organism |
 | `get_citation_info_by_pdb_id` | `pdb_id` | Citation info |
@@ -428,9 +428,9 @@ actives = tu.tools.PubChem_get_assay_active_compounds(aid=504526)
 | Tool | Parameters | Returns |
 |------|------------|---------|
 | `BioGRID_get_interactions` | `gene_names`, `organism`, `interaction_type`, `limit` | BioGRID PPI |
-| `HPA_get_protein_interactions_by_gene` | `gene_symbol` | HPA interactions |
+| `HPA_get_protein_interactions_by_gene` | `gene_name` | HPA interactions |
 | `humanbase_ppi_analysis` | `genes`, `tissue` | HumanBase PPI |
-| `Reactome_get_interactor` | `id` | Reactome interactors |
+| `Reactome_get_interactor` | `stId` | Reactome interactors |
 | `pc_get_interactions` | `source`, `target` | Pathway Commons |
 
 ## 7. Functional Annotations
@@ -440,11 +440,11 @@ actives = tu.tools.PubChem_get_assay_active_compounds(aid=504526)
 | Tool | Parameters | Returns |
 |------|------------|---------|
 | `GO_get_annotations_for_gene` | `gene_id` | GO annotations |
-| `GO_get_genes_for_term` | `go_id`, `taxon`, `rows` | Genes for GO term |
+| `GO_get_genes_for_term` | `id`, `taxon`, `rows` | Genes for GO term |
 | `GO_search_terms` | `query` | GO term search |
 | `GO_get_term_details` | `id` | GO term details |
 | `GO_get_term_by_id` | `id` | GO term info |
-| `OpenTargets_get_gene_ontology_terms_by_goID` | `goId` | GO term via OT |
+| `OpenTargets_get_gene_ontology_terms_by_goID` | `goIds` (list) | GO term via OT |
 
 ### InterPro & Pfam
 
@@ -458,7 +458,7 @@ actives = tu.tools.PubChem_get_assay_active_compounds(aid=504526)
 
 | Tool | Parameters | Returns |
 |------|------------|---------|
-| `enrichr_gene_enrichment_analysis` | `genes`, `gene_set_library` | Enrichment analysis |
+| `enrichr_gene_enrichment_analysis` | `gene_list`, `libs` | Enrichment analysis |
 
 ## 8. Pathways
 
@@ -466,8 +466,8 @@ actives = tu.tools.PubChem_get_assay_active_compounds(aid=504526)
 
 | Tool | Parameters | Returns |
 |------|------------|---------|
-| `Reactome_map_uniprot_to_pathways` | `id` (UniProt) | Pathways for protein |
-| `Reactome_map_uniprot_to_reactions` | `id` | Reactions for protein |
+| `Reactome_map_uniprot_to_pathways` | `uniprot_id` (UniProt) | Pathways for protein |
+| `Reactome_map_uniprot_to_reactions` | `uniprot_id` | Reactions for protein |
 | `Reactome_get_pathway` | `stId` | Pathway details |
 | `Reactome_get_pathway_reactions` | `stId` | Pathway reactions |
 | `Reactome_get_pathway_hierarchy` | `stId` | Parent pathways |
@@ -485,7 +485,7 @@ actives = tu.tools.PubChem_get_assay_active_compounds(aid=504526)
 | Tool | Parameters | Returns |
 |------|------------|---------|
 | `kegg_get_pathway_info` | `pathway_id` | Pathway details |
-| `kegg_search_pathway` | `keyword`, `org` | Pathway search |
+| `kegg_search_pathway` | `keyword` | Pathway search |
 | `kegg_list_organisms` | - | All organisms |
 
 ### WikiPathways
@@ -509,10 +509,10 @@ actives = tu.tools.PubChem_get_assay_active_compounds(aid=504526)
 |------|------------|---------|
 | `GTEx_get_gene_expression` | `gencode_id`, `tissue_site_detail_id` | Expression data |
 | `GTEx_get_median_gene_expression` | `gencode_id` | Median by tissue |
-| `GTEx_get_top_expressed_genes` | `tissue_id` | Top genes in tissue |
-| `GTEx_get_expression_summary` | `gencode_id` | Expression summary |
-| `GTEx_get_eqtl_genes` | `tissue_id` | eQTL genes |
-| `GTEx_get_single_tissue_eqtls` | `gencode_id`, `tissue_id` | Single tissue eQTL |
+| `GTEx_get_top_expressed_genes` | `tissue_site_detail_id` | Top genes in tissue |
+| `GTEx_get_expression_summary` | `gene_symbol` or `ensembl_gene_id` | Expression summary |
+| `GTEx_get_eqtl_genes` | `tissue_site_detail_id` | eQTL genes |
+| `GTEx_get_single_tissue_eqtls` | `gencode_id`, `tissue_site_detail_id` | Single tissue eQTL |
 | `GTEx_get_multi_tissue_eqtls` | `gencode_id` | Multi-tissue eQTL |
 | `GTEx_calculate_eqtl` | `gencode_id`, `variant_id` | Calculate eQTL |
 
@@ -523,19 +523,19 @@ actives = tu.tools.PubChem_get_assay_active_compounds(aid=504526)
 | `HPA_search_genes_by_query` | `search_query` | Gene search |
 | `HPA_get_gene_basic_info_by_ensembl_id` | `ensembl_id` | Basic gene info |
 | `HPA_get_comprehensive_gene_details_by_ensembl_id` | `ensembl_id` | Comprehensive details |
-| `HPA_get_rna_expression_in_specific_tissues` | `ensembl_id`, `tissue` | Tissue RNA expression |
-| `HPA_get_rna_expression_by_source` | `ensembl_id` | Expression by source |
-| `HPA_get_subcellular_location` | `ensembl_id` | Subcellular location |
-| `HPA_get_disease_expression_by_gene_tissue_disease` | `ensembl_id`, `tissue`, `disease` | Disease expression |
-| `HPA_get_cancer_prognostics_by_gene` | `gene_symbol` | Cancer prognostics |
-| `HPA_get_biological_processes_by_gene` | `gene_symbol` | Biological processes |
+| `HPA_get_rna_expression_in_specific_tissues` | `ensembl_id`, `tissue_names` | Tissue RNA expression |
+| `HPA_get_rna_expression_by_source` | `gene_name`, `source_type`, `source_name` | Expression by source |
+| `HPA_get_subcellular_location` | `gene_name` | Subcellular location |
+| `HPA_get_disease_expression_by_gene_tissue_disease` | `gene_name`, `tissue_type`, `disease_name` | Disease expression |
+| `HPA_get_cancer_prognostics_by_gene` | `ensembl_id` | Cancer prognostics |
+| `HPA_get_biological_processes_by_gene` | `gene_name`, `filter_processes` | Biological processes |
 
 ### Single-Cell
 
 | Tool | Parameters | Returns |
 |------|------------|---------|
-| `CELLxGENE_get_expression_data` | `gene_id`, `dataset_id` | Single-cell expression |
-| `CELLxGENE_get_gene_metadata` | `gene_id` | Gene metadata |
+| `CELLxGENE_get_expression_data` | `var_value_filter`, `obs_value_filter` | Single-cell expression |
+| `CELLxGENE_get_gene_metadata` | `var_value_filter` | Gene metadata |
 
 ## 10. Variants & Mutations
 
@@ -578,10 +578,10 @@ actives = tu.tools.PubChem_get_assay_active_compounds(aid=504526)
 | `MyVariant_get_variant_annotation` | `variant_id` | MyVariant annotation |
 | `MyVariant_query_variants` | `query` | Variant query |
 | `PharmGKB_search_variants` | `query` | PharmGKB variants |
-| `cBioPortal_get_mutations` | `gene_symbol`, `study_id` | Cancer mutations |
-| `RegulomeDB_query_variant` | `variant_id` | Regulatory annotation |
-| `gwas_search_snps` | `query` | GWAS SNPs |
-| `gwas_get_snp_by_id` | `snp_id` | GWAS SNP details |
+| `cBioPortal_get_mutations` | `gene_list`, `study_id` | Cancer mutations |
+| `RegulomeDB_query_variant` | `rsid` | Regulatory annotation |
+| `gwas_search_snps` | `rs_id` or `mapped_gene` | GWAS SNPs |
+| `gwas_get_snp_by_id` | `rs_id` | GWAS SNP details |
 | `gwas_get_snps_for_gene` | `gene_symbol` | GWAS SNPs for gene |
 
 ## 11. Literature
@@ -590,8 +590,8 @@ actives = tu.tools.PubChem_get_assay_active_compounds(aid=504526)
 
 | Tool | Parameters | Returns |
 |------|------------|---------|
-| `PubMed_search_articles` | `query`, `limit`, `api_key` | Article search |
-| `PubMed_get_article` | `pmid`, `api_key` | Article metadata |
+| `PubMed_search_articles` | `query`, `limit` | Article search |
+| `PubMed_get_article` | `pmid` | Article metadata |
 | `PubMed_get_related` | `pmid`, `limit` | Related articles |
 | `PubMed_get_cited_by` | `pmid`, `limit` | Citing articles |
 | `PubMed_get_links` | `pmid` | External links |
@@ -610,7 +610,7 @@ actives = tu.tools.PubChem_get_assay_active_compounds(aid=504526)
 |------|------------|---------|
 | `PMC_search_papers` | `query` | PMC full-text search |
 | `PubTator3_LiteratureSearch` | `query` | PubTator with NER |
-| `PubTator3_EntityAutocomplete` | `query` | Entity autocomplete |
+| `PubTator3_EntityAutocomplete` | `text` | Entity autocomplete |
 | `openalex_search_works` | `query` | OpenAlex publications |
 | `openalex_literature_search` | `query` | Literature search |
 
@@ -620,12 +620,12 @@ actives = tu.tools.PubChem_get_assay_active_compounds(aid=504526)
 
 | Tool | Parameters | Returns |
 |------|------------|---------|
-| `PharmGKB_get_gene_details` | `gene_symbol` | Gene info |
+| `PharmGKB_get_gene_details` | `gene_id` (from `PharmGKB_search_genes`) | Gene info |
 | `PharmGKB_search_genes` | `query` | Gene search |
-| `PharmGKB_get_drug_details` | `drug_name` | Drug details |
+| `PharmGKB_get_drug_details` | `drug_id` (from `PharmGKB_search_drugs`) | Drug details |
 | `PharmGKB_search_drugs` | `query` | Drug search |
 | `PharmGKB_get_clinical_annotations` | `gene_symbol` | Clinical annotations |
-| `PharmGKB_get_dosing_guidelines` | `gene_symbol` | Dosing guidelines |
+| `PharmGKB_get_dosing_guidelines` | `guideline_id` (the `clinpgxid` from `CPIC_list_guidelines`) | Dosing guidelines |
 | `OpenTargets_drug_pharmacogenomics_data` | `chemblId` | OT pharmacogenomics |
 | `fda_pharmacogenomic_biomarkers` | - | FDA biomarkers |
 
@@ -633,19 +633,19 @@ actives = tu.tools.PubChem_get_assay_active_compounds(aid=504526)
 
 | Tool | Parameters | Returns |
 |------|------------|---------|
-| `OpenTargets_get_disease_ids_by_name` | `diseaseName` | Disease ID lookup |
+| `OpenTargets_get_disease_ids_by_name` | `name` | Disease ID lookup |
 | `OpenTargets_get_disease_description_by_efoId` | `efoId` | Disease description |
 | `OpenTargets_get_associated_drugs_by_disease_efoId` | `efoId` | Drugs for disease |
-| `OpenTargets_get_publications_by_disease_efoId` | `efoId` | Disease publications |
+| `OpenTargets_get_publications_by_disease_efoId` | `entityId` (disease ID) | Disease publications |
 | `OpenTargets_get_disease_therapeutic_areas_by_efoId` | `efoId` | Therapeutic areas |
-| `gwas_search_studies` | `query` | GWAS studies |
-| `gwas_get_studies_for_trait` | `trait` | Studies for trait |
+| `gwas_search_studies` | `disease_trait` | GWAS studies |
+| `gwas_get_studies_for_trait` | `disease_trait` | Studies for trait |
 | `gwas_search_associations` | `query` | GWAS associations |
-| `gwas_get_associations_for_trait` | `trait` | Associations for trait |
+| `gwas_get_associations_for_trait` | `disease_trait` | Associations for trait |
 | `GtoPdb_search_diseases` | - | GtoPdb diseases |
 | `GtoPdb_search_diseases` | `disease_id` | Disease details |
 | `Reactome_get_diseases` | - | Reactome diseases |
-| `OSL_get_efo_id_by_disease_name` | `disease_name` | EFO ID lookup |
+| `OSL_get_efo_id_by_disease_name` | `disease` | EFO ID lookup |
 
 ### DisGeNET (NEW - Gene-Disease Associations)
 
@@ -675,8 +675,8 @@ DisGeNET integrates gene-disease associations from curated repositories, GWAS ca
 | Tool | Parameters | Returns |
 |------|------------|---------|
 | `UniProt_id_mapping` | `ids`, `from_db`, `to_db` | ID conversion |
-| `OpenTargets_map_any_disease_id_to_all_other_ids` | `diseaseId` | Disease ID mapping |
-| `ebi_cross_reference_search` | `identifier`, `source` | EBI cross-refs |
+| `OpenTargets_map_any_disease_id_to_all_other_ids` | `inputId` | Disease ID mapping |
+| `ebi_cross_reference_search` | `query`, `domain` | EBI cross-refs |
 | `Reactome_query_by_ids` | `ids` | Reactome ID lookup |
 
 ## Common ID Mapping Combinations

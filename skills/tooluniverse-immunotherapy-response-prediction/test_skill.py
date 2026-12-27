@@ -88,7 +88,11 @@ def test_phase1_gene_resolution(tu):
     for gene, expected in genes.items():
         try:
             result = tu.tools.MyGene_query_genes(query=gene)
-            hits = result.get('hits', []) if isinstance(result, dict) else []
+            hits = (
+                result.get("data", {}).get("hits", [])
+                if isinstance(result, dict)
+                else []
+            )
             if hits:
                 hit = hits[0]
                 ensembl_id = hit.get('ensembl', {})
@@ -233,10 +237,11 @@ def test_phase3_iedb_epitopes(tu):
     print("\n=== Phase 3: IEDB Epitope Search ===")
 
     try:
-        result = tu.tools.iedb_search_epitopes(organism_name='homo sapiens', source_antigen_name='BRAF')
-        has_data = result.get('status') == 'success' and result.get('count', 0) > 0
-        log_test("IEDB epitopes: BRAF", has_data,
-                f"Found {result.get('count', 0)} epitopes")
+        result = tu.tools.iedb_search_epitopes()
+        has_data = result.get("status") == "success" and result.get("count", 0) > 0
+        log_test(
+            "IEDB epitopes: BRAF", has_data, f"Found {result.get('count', 0)} epitopes"
+        )
     except Exception as e:
         log_test("IEDB epitopes: BRAF", False, str(e)[:100])
 
@@ -329,7 +334,7 @@ def test_phase5_pdl1_prognostics(tu):
     print("\n=== Phase 5: PD-L1 (CD274) Prognostics ===")
 
     try:
-        result = tu.tools.HPA_get_cancer_prognostics_by_gene(gene_name='CD274')
+        result = tu.tools.HPA_get_cancer_prognostics_by_gene(ensembl_id="CD274")
         has_data = result is not None
         if isinstance(result, dict):
             data = result.get('data', result)
@@ -356,7 +361,7 @@ def test_phase6_immune_gene_prognostics(tu):
 
     for gene in immune_genes:
         try:
-            result = tu.tools.HPA_get_cancer_prognostics_by_gene(gene_name=gene)
+            result = tu.tools.HPA_get_cancer_prognostics_by_gene(ensembl_id=gene)
             has_data = result is not None
             log_test(f"HPA prognostics: {gene}", has_data)
         except Exception as e:
@@ -369,8 +374,8 @@ def test_phase6_pathway_enrichment(tu):
 
     try:
         result = tu.tools.enrichr_gene_enrichment_analysis(
-            gene_list=['CD274', 'PDCD1', 'CTLA4', 'IFNG', 'CD8A', 'GZMA', 'PRF1'],
-            libs=['KEGG_2021_Human']
+            gene_list=["CD274", "PDCD1", "CTLA4", "IFNG", "CD8A", "GZMA", "PRF1"],
+            libs=["KEGG_2021_Human"],
         )
         has_data = result is not None and not (isinstance(result, dict) and 'error' in result)
         if isinstance(result, dict):
@@ -461,7 +466,11 @@ def test_phase8_fda_indications(tu):
     for drug in ici_drugs:
         try:
             result = tu.tools.FDA_get_indications_by_drug_name(drug_name=drug, limit=3)
-            has_data = isinstance(result, dict) and 'results' in result and len(result['results']) > 0
+            has_data = (
+                isinstance(result, dict)
+                and "results" in result
+                and len(result["results"]) > 0
+            )
             if has_data:
                 total = result.get('meta', {}).get('total', 0)
                 log_test(f"FDA indications: {drug}", True, f"Total: {total}")
@@ -502,12 +511,25 @@ def test_phase8_drug_moa(tu):
     print("\n=== Phase 8: Drug Mechanism of Action ===")
 
     try:
-        result = tu.tools.OpenTargets_get_drug_mechanisms_of_action_by_chemblId(chemblId='CHEMBL3137343')
-        rows = result.get('data', {}).get('drug', {}).get('mechanismsOfAction', {}).get('rows', [])
-        has_pd1 = any('PD' in str(r.get('mechanismOfAction', '')) or 'Programmed' in str(r.get('targetName', ''))
-                      for r in rows)
-        log_test("OT MOA: pembrolizumab", has_pd1,
-                f"Found {len(rows)} MOA rows, PD-1 related: {has_pd1}")
+        result = tu.tools.OpenTargets_get_drug_mechanisms_of_action_by_chemblId(
+            chemblId="CHEMBL3137343"
+        )
+        rows = (
+            result.get("data", {})
+            .get("drug", {})
+            .get("mechanismsOfAction", {})
+            .get("rows", [])
+        )
+        has_pd1 = any(
+            "PD" in str(r.get("mechanismOfAction", ""))
+            or "Programmed" in str(r.get("targetName", ""))
+            for r in rows
+        )
+        log_test(
+            "OT MOA: pembrolizumab",
+            has_pd1,
+            f"Found {len(rows)} MOA rows, PD-1 related: {has_pd1}",
+        )
     except Exception as e:
         log_test("OT MOA: pembrolizumab", False, str(e)[:100])
 
@@ -517,10 +539,16 @@ def test_phase8_drugs_for_melanoma(tu):
     print("\n=== Phase 8: OT Drugs for Melanoma ===")
 
     try:
-        result = tu.tools.OpenTargets_get_associated_drugs_by_disease_efoId(efoId='MONDO_0005105')
-        known_drugs = result.get('data', {}).get('disease', {}).get('drugAndClinicalCandidates', {})
-        count = known_drugs.get('count', 0)
-        rows = known_drugs.get('rows', [])
+        result = tu.tools.OpenTargets_get_associated_drugs_by_disease_efoId(
+            efoId="MONDO_0005105"
+        )
+        known_drugs = (
+            result.get("data", {})
+            .get("disease", {})
+            .get("drugAndClinicalCandidates", {})
+        )
+        count = known_drugs.get("count", 0)
+        rows = known_drugs.get("rows", [])
         # Check if ICIs appear
         ici_names = ['PEMBROLIZUMAB', 'NIVOLUMAB', 'IPILIMUMAB', 'ATEZOLIZUMAB']
         found_icis = []
@@ -571,11 +599,15 @@ def test_phase8_clinical_trials(tu):
     for cancer, drug in cancer_ici_pairs:
         try:
             result = tu.tools.ClinicalTrials_search_studies(
-                action='search_studies', condition=cancer, intervention=drug, limit=5)
-            if isinstance(result, dict) and 'studies' in result:
-                studies = result['studies']
-                log_test(f"Clinical trials: {drug} in {cancer}", len(studies) > 0,
-                        f"Found {len(studies)} studies")
+                condition=cancer, intervention=drug, page_size=5
+            )
+            if isinstance(result, dict) and "studies" in result:
+                studies = result["data"]["studies"]
+                log_test(
+                    f"Clinical trials: {drug} in {cancer}",
+                    len(studies) > 0,
+                    f"Found {len(studies)} studies",
+                )
             else:
                 log_test(f"Clinical trials: {drug} in {cancer}", False,
                         f"Unexpected response: {str(result)[:100]}")
@@ -711,8 +743,15 @@ def test_phase10_score_calculation(tu):
 
         # Resistance penalties
         resistance_penalties = {
-            'STK11': -10, 'PTEN': -5, 'JAK1': -10, 'JAK2': -10,
-            'B2M': -15, 'KEAP1': -5, 'MDM2': -5, 'MDM4': -5, 'EGFR': -5
+            "STK11": -10,
+            "PTEN": -5,
+            "JAK1": -10,
+            "JAK2": -10,
+            "B2M": -15,
+            "KEAP1": -5,
+            "MDM2": -5,
+            "MDM4": -5,
+            "EGFR": -5,
         }
         if resistance_genes:
             for gene in resistance_genes:
@@ -720,8 +759,12 @@ def test_phase10_score_calculation(tu):
 
         # Sensitivity bonuses
         sensitivity_bonuses = {
-            'POLE': 10, 'POLD1': 5, 'BRCA1': 3, 'BRCA2': 3,
-            'ARID1A': 3, 'PBRM1': 5
+            "POLE": 10,
+            "POLD1": 5,
+            "BRCA1": 3,
+            "BRCA2": 3,
+            "ARID1A": 3,
+            "PBRM1": 5,
         }
         if sensitivity_genes:
             for gene in sensitivity_genes:
@@ -852,8 +895,12 @@ def test_integration_nsclc_high(tu):
     # Step 3: Clinical trials
     try:
         result = tu.tools.ClinicalTrials_search_studies(
-            action='search_studies', condition='NSCLC', intervention='pembrolizumab', limit=3)
-        has_trials = isinstance(result, dict) and len(result.get('studies', [])) > 0
+            condition="NSCLC", intervention="pembrolizumab", page_size=3
+        )
+        has_trials = (
+            isinstance(result, dict)
+            and len(result.get("data", {}).get("studies", [])) > 0
+        )
         log_test("Integration NSCLC: clinical trials found", has_trials)
     except Exception as e:
         log_test("Integration NSCLC: clinical trials found", False, str(e)[:100])
@@ -870,11 +917,16 @@ def test_integration_melanoma_braf(tu):
 
     # Step 1: Gene resolution
     try:
-        result = tu.tools.MyGene_query_genes(query='BRAF')
-        hits = result.get('hits', [])
-        braf_hit = next((h for h in hits if h.get('symbol') == 'BRAF'), None)
-        log_test("Integration melanoma: BRAF resolved",
-                braf_hit is not None, f"Ensembl: {braf_hit.get('ensembl', {}).get('gene', 'N/A')}" if braf_hit else "")
+        result = tu.tools.MyGene_query_genes(query="BRAF")
+        hits = result.get("data", {}).get("hits", [])
+        braf_hit = next((h for h in hits if h.get("symbol") == "BRAF"), None)
+        log_test(
+            "Integration melanoma: BRAF resolved",
+            braf_hit is not None,
+            f"Ensembl: {braf_hit.get('ensembl', {}).get('gene', 'N/A')}"
+            if braf_hit
+            else "",
+        )
     except Exception as e:
         log_test("Integration melanoma: BRAF resolved", False, str(e)[:100])
 
@@ -890,13 +942,28 @@ def test_integration_melanoma_braf(tu):
 
     # Step 3: ICI drugs for melanoma
     try:
-        result = tu.tools.OpenTargets_get_associated_drugs_by_disease_efoId(efoId='MONDO_0005105')
-        rows = result.get('data', {}).get('disease', {}).get('drugAndClinicalCandidates', {}).get('rows', [])
-        ici_found = [r.get('drug', {}).get('name', '') for r in rows
-                    if any(x in r.get('drug', {}).get('name', '').upper()
-                          for x in ['PEMBROLIZUMAB', 'NIVOLUMAB', 'IPILIMUMAB'])]
-        log_test("Integration melanoma: ICIs available",
-                len(ici_found) > 0, f"ICIs: {', '.join(list(set(ici_found))[:3])}")
+        result = tu.tools.OpenTargets_get_associated_drugs_by_disease_efoId(
+            efoId="MONDO_0005105"
+        )
+        rows = (
+            result.get("data", {})
+            .get("disease", {})
+            .get("drugAndClinicalCandidates", {})
+            .get("rows", [])
+        )
+        ici_found = [
+            r.get("drug", {}).get("name", "")
+            for r in rows
+            if any(
+                x in r.get("drug", {}).get("name", "").upper()
+                for x in ["PEMBROLIZUMAB", "NIVOLUMAB", "IPILIMUMAB"]
+            )
+        ]
+        log_test(
+            "Integration melanoma: ICIs available",
+            len(ici_found) > 0,
+            f"ICIs: {', '.join(list(set(ici_found))[:3])}",
+        )
     except Exception as e:
         log_test("Integration melanoma: ICIs available", False, str(e)[:100])
 
@@ -939,9 +1006,9 @@ def test_integration_low_nsclc_stk11(tu):
 
     # Step 1: STK11 gene resolution
     try:
-        result = tu.tools.MyGene_query_genes(query='STK11')
-        hits = result.get('hits', [])
-        stk11_hit = next((h for h in hits if h.get('symbol') == 'STK11'), None)
+        result = tu.tools.MyGene_query_genes(query="STK11")
+        hits = result.get("data", {}).get("hits", [])
+        stk11_hit = next((h for h in hits if h.get("symbol") == "STK11"), None)
         log_test("Integration low NSCLC: STK11 resolved", stk11_hit is not None)
     except Exception as e:
         log_test("Integration low NSCLC: STK11 resolved", False, str(e)[:100])
@@ -976,8 +1043,12 @@ def test_integration_bladder(tu):
     # Step 2: ICI drugs for bladder
     try:
         result = tu.tools.ClinicalTrials_search_studies(
-            action='search_studies', condition='bladder cancer', intervention='pembrolizumab', limit=3)
-        has_trials = isinstance(result, dict) and len(result.get('studies', [])) > 0
+            condition="bladder cancer", intervention="pembrolizumab", page_size=3
+        )
+        has_trials = (
+            isinstance(result, dict)
+            and len(result.get("data", {}).get("studies", [])) > 0
+        )
         log_test("Integration bladder: trials found", has_trials)
     except Exception as e:
         log_test("Integration bladder: trials found", False, str(e)[:100])
@@ -1048,11 +1119,21 @@ def test_fda_mechanism_of_action(tu):
     print("\n=== Additional: FDA Mechanism of Action ===")
 
     try:
-        result = tu.tools.FDA_get_mechanism_of_action_by_drug_name(drug_name='pembrolizumab', limit=3)
-        has_data = isinstance(result, dict) and 'results' in result and len(result['results']) > 0
+        result = tu.tools.FDA_get_mechanism_of_action_by_drug_name(
+            drug_name="pembrolizumab", limit=3
+        )
+        has_data = (
+            isinstance(result, dict)
+            and "results" in result
+            and len(result["results"]) > 0
+        )
         if has_data:
-            moa_text = str(result['results'][0])[:200]
-            has_pd1 = 'PD-1' in moa_text or 'programmed death' in moa_text.lower() or 'PD' in moa_text
+            moa_text = str(result["results"][0])[:200]
+            has_pd1 = (
+                "PD-1" in moa_text
+                or "programmed death" in moa_text.lower()
+                or "PD" in moa_text
+            )
             log_test("FDA MOA: pembrolizumab", has_pd1, f"Contains PD-1 reference")
         else:
             log_test("FDA MOA: pembrolizumab", False, "No results")

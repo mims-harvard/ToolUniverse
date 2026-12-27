@@ -138,8 +138,12 @@ def test_04_gseapy_kegg_enrichment():
     assert len(sig) > 0, "No significant KEGG pathways"
 
     # Cancer genes should have cancer pathways
-    cancer_pathways = sig[sig['Term'].str.contains('cancer|carcinoma|melanoma|glioma', case=False)]
-    assert len(cancer_pathways) > 0, "No cancer-related KEGG pathways found for cancer genes"
+    cancer_pathways = sig[
+        sig["Term"].str.contains("cancer|carcinoma|melanoma|glioma", case=False)
+    ]
+    assert len(cancer_pathways) > 0, (
+        "No cancer-related KEGG pathways found for cancer genes"
+    )
 
     print(f"    {len(sig)} significant KEGG pathways")
     print(f"    Most enriched: {sig.iloc[0]['Term']}")
@@ -210,8 +214,10 @@ def test_08_gseapy_multi_library():
     assert len(df) > 0, "No results returned"
 
     # Verify Gene_set column distinguishes libraries
-    libraries = df['Gene_set'].unique()
-    assert len(libraries) == 3, f"Expected 3 libraries, got {len(libraries)}: {list(libraries)}"
+    libraries = df["Gene_set"].unique()
+    assert len(libraries) == 3, (
+        f"Expected 3 libraries, got {len(libraries)}: {list(libraries)}"
+    )
     print(f"    Libraries: {list(libraries)}")
     for lib in libraries:
         lib_sig = df[(df['Gene_set'] == lib) & (df['Adjusted P-value'] < 0.05)]
@@ -235,9 +241,15 @@ def test_09_gseapy_results_structure():
         assert col in df.columns, f"Missing column: {col}"
 
     # Verify types
-    assert df['P-value'].dtype in ['float64', 'float32'], f"P-value dtype: {df['P-value'].dtype}"
-    assert df['Adjusted P-value'].dtype in ['float64', 'float32'], f"Adj P-value dtype: {df['Adjusted P-value'].dtype}"
-    assert df['Odds Ratio'].dtype in ['float64', 'float32'], f"Odds Ratio dtype: {df['Odds Ratio'].dtype}"
+    assert df["P-value"].dtype in ["float64", "float32"], (
+        f"P-value dtype: {df['P-value'].dtype}"
+    )
+    assert df["Adjusted P-value"].dtype in ["float64", "float32"], (
+        f"Adj P-value dtype: {df['Adjusted P-value'].dtype}"
+    )
+    assert df["Odds Ratio"].dtype in ["float64", "float32"], (
+        f"Odds Ratio dtype: {df['Odds Ratio'].dtype}"
+    )
     print(f"    All {len(expected_cols)} expected columns present with correct types")
 
 
@@ -338,8 +350,12 @@ def test_12_gsea_nes_sign():
     nes_values = df['NES'].astype(float)
     has_positive = any(nes_values > 0)
     has_negative = any(nes_values < 0)
-    print(f"    Positive NES: {sum(nes_values > 0)}, Negative NES: {sum(nes_values < 0)}")
-    assert has_positive or has_negative, "NES values should include positive or negative"
+    print(
+        f"    Positive NES: {sum(nes_values > 0)}, Negative NES: {sum(nes_values < 0)}"
+    )
+    assert has_positive or has_negative, (
+        "NES values should include positive or negative"
+    )
 
 
 # ============================================================
@@ -419,7 +435,7 @@ def test_16_panther_pathway():
     result = tu.tools.PANTHER_enrichment(
         gene_list=','.join(CANCER_GENES),
         organism=9606,
-        annotation_dataset='ANNOT_TYPE_ID_PANTHER_PATHWAY'
+        annotation_dataset="ANNOT_TYPE_ID_PANTHER_PATHWAY",
     )
     terms = result.get('data', {}).get('enriched_terms', [])
     assert len(terms) > 0, "No PANTHER pathway terms"
@@ -449,8 +465,10 @@ def test_17_string_functional_enrichment():
     assert len(data) > 0, "No STRING enrichment results"
 
     # Verify categories are present
-    categories = set(d.get('category', '') for d in data)
-    assert 'Process' in categories or 'KEGG' in categories, f"Expected Process or KEGG in categories: {categories}"
+    categories = set(d.get("category", "") for d in data)
+    assert "Process" in categories or "KEGG" in categories, (
+        f"Expected Process or KEGG in categories: {categories}"
+    )
     print(f"    Categories found: {sorted(categories)}")
 
     # Filter GO BP
@@ -599,7 +617,9 @@ def test_22_mygene_batch_conversion():
         fields="symbol,entrezgene,ensembl.gene"
     )
     # Handle different response structures
-    results = result.get('results', result.get('data', {}).get('results', []))
+    results = result.get("data", {}).get(
+        "results", result.get("data", {}).get("results", [])
+    )
     assert len(results) > 0, "No MyGene results"
 
     symbols = []
@@ -643,12 +663,11 @@ def test_24_enrichment_after_id_conversion():
     tu.load_tools()
 
     # Convert Ensembl to symbols
-    result = tu.tools.MyGene_batch_query(
-        gene_ids=ENSEMBL_IDS,
-        fields="symbol"
+    result = tu.tools.MyGene_batch_query(gene_ids=ENSEMBL_IDS, fields="symbol")
+    results = result.get("data", {}).get(
+        "results", result.get("data", {}).get("results", [])
     )
-    results = result.get('results', result.get('data', {}).get('results', []))
-    symbols = [hit.get('symbol', hit['query']) for hit in results if 'symbol' in hit]
+    symbols = [hit.get("symbol", hit["query"]) for hit in results if "symbol" in hit]
     assert len(symbols) >= 3, f"Not enough symbols converted: {symbols}"
 
     # Run enrichment with converted symbols
@@ -686,7 +705,9 @@ def test_25_bh_correction():
     reject, corrected, _, _ = multipletests(raw_pvals, alpha=0.05, method='fdr_bh')
     n_sig = sum(reject)
     print(f"    BH: {n_sig}/{len(raw_pvals)} significant")
-    assert all(corrected >= raw_pvals), "BH-corrected p-values should be >= raw p-values"
+    assert all(corrected >= raw_pvals), (
+        "BH-corrected p-values should be >= raw p-values"
+    )
 
 
 def test_26_bonferroni_correction():
@@ -736,7 +757,9 @@ def test_27_correction_comparison():
         print(f"      {method}: {count} significant")
 
     # BH should be less conservative than Bonferroni
-    assert counts['fdr_bh'] >= counts['bonferroni'], "BH should find >= Bonferroni significant terms"
+    assert counts["fdr_bh"] >= counts["bonferroni"], (
+        "BH should find >= Bonferroni significant terms"
+    )
 
 
 # ============================================================
@@ -864,8 +887,12 @@ def test_30_immune_gene_enrichment():
     assert len(sig) > 0, "No significant terms for immune genes"
 
     # Should find immune-related terms
-    immune_terms = sig[sig['Term'].str.contains('immune|cytokine|inflammatory|interleukin', case=False)]
-    assert len(immune_terms) > 0, "No immune-related GO terms found for immune gene list"
+    immune_terms = sig[
+        sig["Term"].str.contains("immune|cytokine|inflammatory|interleukin", case=False)
+    ]
+    assert len(immune_terms) > 0, (
+        "No immune-related GO terms found for immune gene list"
+    )
     print(f"    {len(sig)} significant terms, {len(immune_terms)} immune-related")
     print(f"    Top immune term: {immune_terms.iloc[0]['Term'][:80]}")
 
@@ -995,7 +1022,7 @@ def test_36_go_term_details():
     tu.load_tools()
 
     # GO:0051726 = regulation of cell cycle
-    result = tu.tools.GO_get_term_by_id(go_id='GO:0051726')
+    result = tu.tools.GO_get_term_by_id(id="GO:0051726")
     assert result is not None, "No result for GO:0051726"
     print(f"    GO:0051726 result type: {type(result)}")
     if isinstance(result, dict):
@@ -1031,7 +1058,7 @@ def test_38_reactome_pathway_detail():
     tu.load_tools()
 
     # R-HSA-69620 = Cell Cycle Checkpoints
-    result = tu.tools.Reactome_get_pathway(pathway_id='R-HSA-69620')
+    result = tu.tools.Reactome_get_pathway(stId="R-HSA-69620")
     assert result is not None, "No Reactome pathway detail"
     print(f"    Reactome pathway result type: {type(result)}")
     if isinstance(result, dict):
@@ -1045,7 +1072,7 @@ def test_39_kegg_pathway_search():
     tu = ToolUniverse()
     tu.load_tools()
 
-    result = tu.tools.kegg_search_pathway(query='cell cycle')
+    result = tu.tools.kegg_search_pathway(keyword="cell cycle")
     assert result is not None, "No KEGG search result"
     if isinstance(result, list):
         print(f"    Found {len(result)} KEGG pathways for 'cell cycle'")
@@ -1104,7 +1131,7 @@ def test_42_panther_mouse():
     result = tu.tools.PANTHER_enrichment(
         gene_list='Trp53,Brca1,Egfr,Myc,Akt1,Pten',
         organism=10090,
-        annotation_dataset='GO:0008150'
+        annotation_dataset="GO:0008150",
     )
     terms = result.get('data', {}).get('enriched_terms', [])
     print(f"    PANTHER mouse GO BP: {len(terms)} terms")
@@ -1349,7 +1376,9 @@ def test_50_comparative_enrichment():
     print(f"    Shared: {len(shared)} terms")
 
     # Verify different gene lists give different enrichment
-    assert len(up_unique) > 0 or len(down_unique) > 0, "Expected some unique terms between lists"
+    assert len(up_unique) > 0 or len(down_unique) > 0, (
+        "Expected some unique terms between lists"
+    )
 
 
 # ============================================================

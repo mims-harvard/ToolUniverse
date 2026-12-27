@@ -32,13 +32,13 @@ def analyze_ddi(tu, drug_a, drug_b):
     print(f"{'='*80}\n")
 
     report = {
-        'drug_a': drug_a,
-        'drug_b': drug_b,
-        'identifiers': {},
-        'mechanisms': {},
-        'fda_warnings': {},
-        'clinical_evidence': {},
-        'risk_score': 0
+        "drug_a": drug_a,
+        "drug_b": drug_b,
+        "identifiers": {},
+        "mechanisms": {},
+        "fda_warnings": {},
+        "clinical_evidence": {},
+        "risk_score": 0,
     }
 
     # ====================================================================
@@ -50,14 +50,14 @@ def analyze_ddi(tu, drug_a, drug_b):
     # Get RxNorm identifiers (CORRECT tool name)
     print(f"\n1.1 Looking up {drug_a} in RxNorm...")
     try:
-        result_a = tu.tools.RxNorm_get_drug_names(query=drug_a)  # ✅ CORRECT
-        if result_a.get('status') == 'success':
-            names_a = result_a.get('data', {}).get('names', [])
+        result_a = tu.tools.RxNorm_get_drug_names(drug_name=drug_a)  # ✅ CORRECT
+        if result_a.get("status") == "success":
+            names_a = result_a.get("data", {}).get("names", [])
             if names_a:
-                report['identifiers'][drug_a] = {
-                    'rxcui': names_a[0].get('rxcui'),
-                    'name': names_a[0].get('name'),
-                    'source': 'RxNorm'
+                report["identifiers"][drug_a] = {
+                    "rxcui": names_a[0].get("rxcui"),
+                    "name": names_a[0].get("name"),
+                    "source": "RxNorm",
                 }
                 print(f"✅ Found: {names_a[0].get('name')} (RxCUI: {names_a[0].get('rxcui')})")
             else:
@@ -69,14 +69,14 @@ def analyze_ddi(tu, drug_a, drug_b):
 
     print(f"\n1.2 Looking up {drug_b} in RxNorm...")
     try:
-        result_b = tu.tools.RxNorm_get_drug_names(query=drug_b)  # ✅ CORRECT
-        if result_b.get('status') == 'success':
-            names_b = result_b.get('data', {}).get('names', [])
+        result_b = tu.tools.RxNorm_get_drug_names(drug_name=drug_b)  # ✅ CORRECT
+        if result_b.get("status") == "success":
+            names_b = result_b.get("data", {}).get("names", [])
             if names_b:
-                report['identifiers'][drug_b] = {
-                    'rxcui': names_b[0].get('rxcui'),
-                    'name': names_b[0].get('name'),
-                    'source': 'RxNorm'
+                report["identifiers"][drug_b] = {
+                    "rxcui": names_b[0].get("rxcui"),
+                    "name": names_b[0].get("name"),
+                    "source": "RxNorm",
                 }
                 print(f"✅ Found: {names_b[0].get('name')} (RxCUI: {names_b[0].get('rxcui')})")
             else:
@@ -96,10 +96,10 @@ def analyze_ddi(tu, drug_a, drug_b):
     print(f"\n2.1 Querying DrugBank for {drug_a} interactions...")
     try:
         result = tu.tools.drugbank_get_drug_interactions_by_drug_name_or_id(
-            query=drug_a,           # ✅ CORRECT parameter name
-            case_sensitive=False,   # ✅ Optional
-            exact_match=False,      # ✅ Optional
-            limit=10                # ✅ Optional
+            query=drug_a,  # ✅ CORRECT parameter name
+            case_sensitive=False,  # ✅ Optional
+            exact_match=False,  # ✅ Optional
+            limit=10,  # ✅ Optional
         )
 
         if result.get('status') == 'success':
@@ -111,9 +111,9 @@ def analyze_ddi(tu, drug_a, drug_b):
             for interaction in interactions:
                 interacting_drug = interaction.get('name', '').lower()
                 if drug_b.lower() in interacting_drug:
-                    report['mechanisms'][f"{drug_a} → {drug_b}"] = {
-                        'description': interaction.get('description'),
-                        'source': 'DrugBank'
+                    report["mechanisms"][f"{drug_a} → {drug_b}"] = {
+                        "description": interaction.get("description"),
+                        "source": "DrugBank",
                     }
                     print(f"✅ Found interaction: {interaction.get('description')[:100]}...")
                     break
@@ -129,7 +129,7 @@ def analyze_ddi(tu, drug_a, drug_b):
             query=drug_b,           # ✅ CORRECT
             case_sensitive=False,
             exact_match=False,
-            limit=10
+            limit=10,
         )
 
         if result.get('status') == 'success':
@@ -140,9 +140,9 @@ def analyze_ddi(tu, drug_a, drug_b):
             for interaction in interactions:
                 interacting_drug = interaction.get('name', '').lower()
                 if drug_a.lower() in interacting_drug:
-                    report['mechanisms'][f"{drug_b} → {drug_a}"] = {
-                        'description': interaction.get('description'),
-                        'source': 'DrugBank'
+                    report["mechanisms"][f"{drug_b} → {drug_a}"] = {
+                        "description": interaction.get("description"),
+                        "source": "DrugBank",
                     }
                     print(f"✅ Found interaction: {interaction.get('description')[:100]}...")
                     break
@@ -163,7 +163,7 @@ def analyze_ddi(tu, drug_a, drug_b):
             query=drug_a,           # ✅ CORRECT parameter
             case_sensitive=False,
             exact_match=False,
-            limit=1
+            limit=1,
         )
 
         if result.get('status') == 'success':
@@ -197,8 +197,7 @@ def analyze_ddi(tu, drug_a, drug_b):
 
     try:
         result = tu.tools.FAERS_count_reactions_by_drug_event(
-            drug_name=drug_a,
-            event_name="drug interaction"
+            medicinalproduct=drug_a,
         )
 
         if result.get('status') == 'success':

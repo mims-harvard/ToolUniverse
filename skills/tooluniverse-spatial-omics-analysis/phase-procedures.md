@@ -51,9 +51,9 @@ Detailed procedures for each analysis phase. Referenced from SKILL.md.
 | `UniProt_get_subcellular_location_by_accession` | `accession` (string) | Protein localization |
 | `HPA_get_subcellular_location` | `gene_name` (string) | Experimentally validated subcellular location |
 | `HPA_get_rna_expression_by_source` | `gene_name`, `source_type`, `source_name` (ALL 3 required) | Tissue expression |
-| `HPA_get_comprehensive_gene_details_by_ensembl_id` | ALL 5 params required: `ensembl_id`, `include_isoforms`, `include_images`, `include_antibodies`, `include_expression` | One-stop HPA data |
+| `HPA_get_comprehensive_gene_details_by_ensembl_id` | `ensembl_id`; optional `include_images`, `include_antibodies`, `include_expression` | One-stop HPA data |
 | `HPA_get_cancer_prognostics_by_gene` | `ensembl_id` (NOT gene_name) | Cancer prognosis |
-| `UniProtIDMap_gene_to_uniprot` | `gene_name`, `organism` | Map gene to UniProt accession |
+| `UniProtIDMap_gene_to_uniprot` | `gene_names` (list), `tax_id` | Map gene to UniProt accession |
 
 ### Workflow
 
@@ -86,9 +86,9 @@ Detailed procedures for each analysis phase. Referenced from SKILL.md.
 |------|-------|-------|
 | `STRING_functional_enrichment` | `protein_ids` (array), `species` (9606) | PRIMARY. Returns GO, KEGG, Reactome in one call |
 | `ReactomeAnalysis_pathway_enrichment` | `identifiers` (SPACE-SEPARATED string, NOT array) | Reactome-specific |
-| `Reactome_map_uniprot_to_pathways` | `id` (UniProt accession) | Individual gene pathways |
+| `Reactome_map_uniprot_to_pathways` | `uniprot_id` (UniProt accession) | Individual gene pathways |
 | `GO_get_annotations_for_gene` | `gene_id` (string) | Individual gene GO terms |
-| `kegg_search_pathway` | `query` (string) | Find KEGG pathways |
+| `kegg_search_pathway` | `keyword` (string) | Find KEGG pathways |
 | `WikiPathways_search` | `query` (string) | Additional pathway context |
 
 ### Workflow
@@ -141,7 +141,7 @@ Additional tools: `HPA_get_biological_processes_by_gene`, `HPA_get_protein_inter
 
 | Tool | Input | Notes |
 |------|-------|-------|
-| `STRING_get_interaction_partners` | `protein_ids` (array), `species` (9606), `limit`, `confidence_score` (0.7) | PPI network |
+| `STRING_get_interaction_partners` | `identifiers` (string, one protein), `species` (9606), `limit`, `required_score` (700) | PPI network |
 | `STRING_get_protein_interactions` | `protein_ids` (array), `species` (9606) | Pairwise interactions |
 | `intact_search_interactions` | `query`, `max` | IntAct database |
 | `Reactome_get_interactor` | protein/gene ID | Pathway-level interactions |
@@ -166,10 +166,10 @@ Additional tools: `HPA_get_biological_processes_by_gene`, `HPA_get_protein_inter
 |------|-------|-------|
 | `OpenTargets_get_associated_targets_by_disease_efoId` | `efoId`, `size` | Disease-associated genes |
 | `OpenTargets_get_target_tractability_by_ensemblID` | `ensemblId` | Druggability |
-| `OpenTargets_get_associated_drugs_by_target_ensemblID` | `ensemblId`, `size` (both REQUIRED) | Approved/clinical drugs |
+| `OpenTargets_get_associated_drugs_by_target_ensemblID` | `ensemblId` | Approved/clinical drugs |
 | `OpenTargets_get_drug_mechanisms_of_action_by_chemblId` | `chemblId` | Drug mechanism |
 | `OpenTargets_target_disease_evidence` | `ensemblId`, `efoId` | Target-disease evidence |
-| `ClinicalTrials_search_studies` | `action='search_studies'`, `condition`, `intervention`, `limit` | Clinical trials |
+| `ClinicalTrials_search_studies` | `condition`, `intervention`, `page_size` | Clinical trials |
 | `DGIdb_get_gene_druggability` | `genes` (array) | Druggability categories |
 | `civic_search_genes` | (no filter) | CIViC cancer evidence |
 
@@ -209,7 +209,7 @@ Additional tools: `HPA_get_biological_processes_by_gene`, `HPA_get_protein_inter
 
 - `STRING_functional_enrichment` (immune pathway enrichment)
 - `OpenTargets_get_target_tractability_by_ensemblID` (checkpoint druggability)
-- `iedb_search_epitopes` (`organism_name`, `source_antigen_name`)
+- `iedb_search_epitopes` (`filters`, e.g. `{"source_organism_names": "cs.{\"Homo sapiens\"}"}`)
 
 ### Workflow
 

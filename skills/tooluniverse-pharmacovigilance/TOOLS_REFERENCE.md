@@ -109,7 +109,7 @@ def extract_safety_sections(tu, setid):
 | `PharmGKB_search_drugs` | Search drug annotations | `query` |
 | `PharmGKB_get_clinical_annotations` | Clinical PGx data (one annotation) | `annotation_id` |
 | `PharmGKB_get_drug_details` | PGx labeling | `drug_id` |
-| `PharmGKB_search_variants` | Relevant variants | `drug_id` |
+| `PharmGKB_search_variants` | Relevant variants | `query` (rsID or variant name) |
 
 **Example - Get PGx data**:
 ```python
@@ -191,7 +191,7 @@ genes = tu.tools.KEGG_get_pathway_genes(pathway_id=pathway_id)
 | Tool | Purpose | Key Parameters |
 |------|---------|----------------|
 | `ReactomeContent_search` | Search pathways | `query`, `species` |
-| `Reactome_get_participants` | Get pathway entities | `pathway_id` |
+| `Reactome_get_participants` | Get pathway entities | `stId` |
 
 **Use**: Understand drug mechanism pathways to contextualize adverse events.
 

@@ -52,7 +52,7 @@ def analyze_protein_network(
     confidence_score: float = 0.7,
     include_biogrid: bool = False,
     include_structure: bool = False,
-    suppress_warnings: bool = True
+    suppress_warnings: bool = True,
 ) -> ProteinNetworkResult:
     """
     Analyze protein interaction network using ToolUniverse tools.
@@ -144,11 +144,9 @@ def analyze_protein_network(
     # Try STRING first (always available)
     try:
         network_result = tu.tools.STRING_get_network(
-            protein_ids=string_ids,
+            identifiers=string_ids,
             species=species,
-            confidence_score=confidence_score,
-            add_nodes=0,
-            network_type="functional"
+            required_score=confidence_score,
         )
 
         if network_result["status"] == "success":
@@ -168,7 +166,7 @@ def analyze_protein_network(
                 gene_names=proteins,  # Use original names (plural!)
                 organism=str(species),
                 interaction_type="both",
-                limit=100
+                limit=100,
             )
 
             if biogrid_result["status"] == "success":
@@ -198,7 +196,7 @@ def analyze_protein_network(
             func_result = tu.tools.STRING_functional_enrichment(
                 protein_ids=string_ids,
                 species=species,
-                category="Process"  # GO Biological Process
+                category="Process",  # GO Biological Process
             )
 
             if func_result["status"] == "success":
@@ -220,7 +218,7 @@ def analyze_protein_network(
             ppi_result = tu.tools.STRING_ppi_enrichment(
                 protein_ids=string_ids,
                 species=species,
-                confidence_score=confidence_score
+                confidence_score=confidence_score,
             )
 
             if ppi_result["status"] == "success":
@@ -228,7 +226,11 @@ def analyze_protein_network(
                 # Handle both dict and list responses
                 if isinstance(ppi_enrichment, list) and len(ppi_enrichment) > 0:
                     ppi_enrichment = ppi_enrichment[0]
-                p_value = ppi_enrichment.get("p_value", 1.0) if isinstance(ppi_enrichment, dict) else 1.0
+                p_value = (
+                    ppi_enrichment.get("p_value", 1.0)
+                    if isinstance(ppi_enrichment, dict)
+                    else 1.0
+                )
 
                 if p_value < 0.05:
                     print(f"✅ PPI enrichment significant (p={p_value:.2e})")
@@ -254,11 +256,7 @@ def analyze_protein_network(
 
         for protein in proteins[:3]:  # Limit to first 3 proteins
             try:
-                struct_result = tu.tools.SASBDB_search_entries(
-                    query=protein,
-                    method="all",
-                    limit=5
-                )
+                struct_result = tu.tools.SASBDB_search_entries()
 
                 if struct_result["status"] == "success":
                     results = struct_result.get("data", {}).get("results", [])
@@ -299,7 +297,7 @@ def analyze_protein_network(
         ppi_enrichment=ppi_enrichment,
         structural_data=structural_data,
         primary_source=primary_source,
-        warnings=warnings
+        warnings=warnings,
     )
 
 
@@ -367,7 +365,7 @@ def example_tp53_analysis():
         species=9606,  # Human
         confidence_score=0.7,  # High confidence
         include_biogrid=False,  # STRING only (no API key needed)
-        include_structure=False  # Skip SASBDB (faster)
+        include_structure=False,  # Skip SASBDB (faster)
     )
 
     # Display results

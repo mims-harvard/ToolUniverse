@@ -13,7 +13,7 @@ def systems_biology_pipeline(
     protein_id=None,
     pathway_keyword=None,
     organism="Homo sapiens",
-    output_file=None
+    output_file=None,
 ):
     """
     Comprehensive systems biology and pathway analysis pipeline.
@@ -66,8 +66,7 @@ def systems_biology_pipeline(
         # Enrichr analysis
         try:
             result = tu.tools.enrichr_gene_enrichment_analysis(
-                gene_list=gene_list,
-                library="KEGG_2021_Human"
+                gene_list=gene_list, libs="KEGG_2021_Human"
             )
             if isinstance(result, dict) and result.get('status') == 'success':
                 enrichment_data = result.get('data', [])
@@ -82,8 +81,14 @@ def systems_biology_pipeline(
                         genes = ', '.join(item.get('genes', [])[:3]) + ('...' if len(item.get('genes', [])) > 3 else '')
 
                         # Format p-values
-                        pval_str = f"{pval:.2e}" if isinstance(pval, float) else str(pval)
-                        adj_pval_str = f"{adj_pval:.2e}" if isinstance(adj_pval, float) else str(adj_pval)
+                        pval_str = (
+                            f"{pval:.2e}" if isinstance(pval, float) else str(pval)
+                        )
+                        adj_pval_str = (
+                            f"{adj_pval:.2e}"
+                            if isinstance(adj_pval, float)
+                            else str(adj_pval)
+                        )
 
                         report.append(f"| {term} | {pval_str} | {adj_pval_str} | {genes} |\n")
                 else:
@@ -99,7 +104,7 @@ def systems_biology_pipeline(
 
         # Reactome pathways
         try:
-            result = tu.tools.Reactome_map_uniprot_to_pathways(id=protein_id)
+            result = tu.tools.Reactome_map_uniprot_to_pathways(uniprot_id=protein_id)
             if isinstance(result, list) and len(result) > 0:
                 report.append(f"\n### Reactome Pathways ({len(result)} pathways)\n")
                 report.append("\n| Pathway Name | Pathway ID | Species |\n")
@@ -262,7 +267,7 @@ if __name__ == "__main__":
     print("\n[Example 2] Protein-specific pathway analysis...")
     systems_biology_pipeline(
         protein_id="P53350",  # TP53 tumor suppressor
-        output_file="example2_protein.md"
+        output_file="example2_protein.md",
     )
 
     # Example 3: Keyword search
@@ -270,7 +275,7 @@ if __name__ == "__main__":
     systems_biology_pipeline(
         pathway_keyword="apoptosis",
         organism="Homo sapiens",
-        output_file="example3_keyword.md"
+        output_file="example3_keyword.md",
     )
 
     print("\n✅ All examples completed!")

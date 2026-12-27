@@ -67,19 +67,19 @@ All parameters listed are verified by live API testing.
 All CPIC tools return **dict-wrapped**: access via `r.get('data', [])` or `r.get('data', {})`.
 
 ### CPIC_get_gene_info
-- **Parameters**: `genesymbol` (str, required)
-- **Returns**: dict `{data: {symbol, name, locus, ...}}`
-- **Example**: `CPIC_get_gene_info(genesymbol='CYP2D6')`
+- **Parameters**: `gene` (str, required)
+- **Returns**: dict `{data: [{symbol, chr, ensemblid, ncbiid, clinpgxid, ...}]}`
+- **Example**: `CPIC_get_gene_info(gene='CYP2D6')`
 
 ### CPIC_get_gene_drug_pairs
-- **Parameters**: `genesymbol` (str, required), `limit` (int, optional)
+- **Parameters**: `genesymbol` (str, required)
 - **Returns**: dict `{data: [{genesymbol, drugid, cpiclevel, pgkbcalevel, usedforrecommendation}, ...]}`
 - **Note**: `cpiclevel` A/B/C/D — A = strongest evidence
 
 ### CPIC_list_guidelines
-- **Parameters**: `limit` (int, optional)
-- **Returns**: dict `{data: [{name, guidelineId, url, ...}, ...]}`
-- **Use**: Find `guidelineId` for calling `CPIC_get_recommendations`
+- **Parameters**: `gene` (str, optional), `drug` (str, optional)
+- **Returns**: dict `{data: [{id, name, url, genes, clinpgxid, drug}, ...]}`
+- **Use**: Find the `id` (the `guideline_id`) for calling `CPIC_get_recommendations`
 
 ### CPIC_get_recommendations
 - **Parameters**: `guideline_id` (int, required — NOT `genesymbol`), `limit` (int, optional)
@@ -94,9 +94,9 @@ All CPIC tools return **dict-wrapped**: access via `r.get('data', [])` or `r.get
 - **⚠️ Use `clinicalfunctionalstatus`** — not `functionalstatus` (always null)
 
 ### CPIC_get_drug_info
-- **Parameters**: `drugname` (str, required)
+- **Parameters**: `name` (str, required)
 - **Returns**: dict `{data: {name, rxNormId, ...}}`
-- **Example**: `CPIC_get_drug_info(drugname='codeine')`
+- **Example**: `CPIC_get_drug_info(name='codeine')`
 
 ### CPIC_search_gene_drug_pairs
 - **Parameters**: `genesymbol` (str, required with PostgREST syntax), `limit` (int, optional)
@@ -149,7 +149,7 @@ All CPIC tools return **dict-wrapped**: access via `r.get('data', [])` or `r.get
 - **Note**: Use broad medical terms. Filter: `'[corp] American Diabetes Association'[Author]`
 
 ### ADA_get_standards_section
-- **Parameters**: `section_number` (int, required)
+- **Parameters**: `pmid` (str, required; from `ADA_list_standards_sections`)
 - **Returns**: dict with abstract (not full PMC text)
 
 ### ADA_get_full_standard

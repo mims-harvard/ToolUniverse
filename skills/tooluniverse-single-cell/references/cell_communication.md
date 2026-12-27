@@ -58,16 +58,15 @@ def get_ligand_receptor_pairs(proteins=None, databases=None):
     """Get ligand-receptor pairs from OmniPath.
 
     Args:
-        proteins: Comma-separated protein names (None = all)
+        proteins: Comma-separated protein names (None = all); passed as `partners`
         databases: Comma-separated database names (None = all)
                   Options: CellPhoneDB, CellChatDB, etc.
 
     Returns:
         DataFrame with L-R interactions
     """
-    result = tu.run_tool(
-        "OmniPath_get_ligand_receptor_interactions",
-        proteins=proteins,
+    result = tu.tools.OmniPath_get_ligand_receptor_interactions(
+        partners=proteins,
         databases=databases
     )
 
@@ -291,10 +290,9 @@ def get_downstream_signaling(receptor_gene):
     Returns:
         DataFrame with signaling interactions
     """
-    result = tu.run_tool(
-        "OmniPath_get_signaling_interactions",
-        proteins=receptor_gene,
-        is_directed=True
+    result = tu.tools.OmniPath_get_signaling_interactions(
+        partners=receptor_gene,
+        directed=True
     )
 
     if result['metadata']['success']:
@@ -343,7 +341,7 @@ def check_complex_expression(adata, complex_name, cell_type=None):
     import numpy as np
 
     # Get complex composition from OmniPath
-    result = tu.run_tool("OmniPath_get_complexes", proteins=complex_name)
+    result = tu.tools.OmniPath_get_complexes(proteins=complex_name)
 
     if not result['metadata']['success'] or not result['data']['complexes']:
         return {'complex_found': False}

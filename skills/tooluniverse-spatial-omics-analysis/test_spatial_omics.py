@@ -92,8 +92,10 @@ def test_02_gene_id_resolution():
 
     for gene in test_genes:
         result = tu.tools.MyGene_query_genes(query=gene)
-        assert_test(isinstance(result, dict), f"MyGene result for {gene} should be dict")
-        hits = result.get("hits", [])
+        assert_test(
+            isinstance(result, dict), f"MyGene result for {gene} should be dict"
+        )
+        hits = result.get("data", {}).get("hits", [])
         assert_test(len(hits) > 0, f"Should find hits for {gene}")
 
         # Find exact match
@@ -109,7 +111,7 @@ def test_02_gene_id_resolution():
                 resolved[gene] = {
                     "entrez": hit.get("entrezgene", hit.get("_id")),
                     "ensembl": ens_id,
-                    "name": hit.get("name", "")
+                    "name": hit.get("name", ""),
                 }
                 break
 
@@ -164,10 +166,26 @@ def test_04_string_functional_enrichment():
 
     # Breast cancer TME gene set
     svg_genes = [
-        "EGFR", "MYC", "TP53", "BRCA1", "CDH1", "VIM",
-        "COL1A1", "CD3E", "CD8A", "CD68", "PECAM1", "KRT18",
-        "ACTA2", "FAP", "PDGFRA", "CXCL12", "CCL2", "HIF1A",
-        "VEGFA", "MKI67"
+        "EGFR",
+        "MYC",
+        "TP53",
+        "BRCA1",
+        "CDH1",
+        "VIM",
+        "COL1A1",
+        "CD3E",
+        "CD8A",
+        "CD68",
+        "PECAM1",
+        "KRT18",
+        "ACTA2",
+        "FAP",
+        "PDGFRA",
+        "CXCL12",
+        "CCL2",
+        "HIF1A",
+        "VEGFA",
+        "MKI67",
     ]
 
     result = tu.tools.STRING_functional_enrichment(
@@ -223,7 +241,9 @@ def test_05_reactome_pathway_enrichment():
     tu.load_tools()
 
     # Space-separated string, NOT array
-    identifiers = "EGFR MYC TP53 BRCA1 CDH1 VIM COL1A1 CD3E CD8A CD68 PECAM1 KRT18 VEGFA MKI67"
+    identifiers = (
+        "EGFR MYC TP53 BRCA1 CDH1 VIM COL1A1 CD3E CD8A CD68 PECAM1 KRT18 VEGFA MKI67"
+    )
 
     result = tu.tools.ReactomeAnalysis_pathway_enrichment(identifiers=identifiers)
     assert_test(isinstance(result, dict), "Result should be dict")
@@ -267,10 +287,7 @@ def test_06_string_interactions():
     genes = ["EGFR", "TP53", "MYC", "CDH1", "VIM", "KRAS"]
 
     result = tu.tools.STRING_get_interaction_partners(
-        protein_ids=genes,
-        species=9606,
-        limit=10,
-        confidence_score=0.7
+        identifiers="\r".join(genes), species=9606, limit=10, required_score=700
     )
     assert_test(isinstance(result, dict), "Result should be dict")
 
@@ -427,7 +444,7 @@ def test_10_pubmed_literature():
 
     result = tu.tools.PubMed_search_articles(
         query="breast cancer spatial transcriptomics tumor microenvironment",
-        max_results=5
+        max_results=5,
     )
     assert_test(isinstance(result, list), "PubMed should return list")
     assert_test(len(result) > 0, "Should find articles")
@@ -487,7 +504,7 @@ def test_11_usecase_cancer_heterogeneity():
     # Phase 4: Interactions
     print("\n  Phase 4: Cell-cell interactions...")
     result = tu.tools.STRING_get_interaction_partners(
-        protein_ids=all_svgs[:15], species=9606, limit=5, confidence_score=0.7
+        identifiers="\r".join(all_svgs[:15]), species=9606, limit=5, required_score=700
     )
     interactions = result.get("data", [])
     print(f"    Interactions found: {len(interactions)}")
@@ -500,8 +517,14 @@ def test_11_usecase_cancer_heterogeneity():
     hits = disease_result.get("data", {}).get("search", {}).get("hits", [])
     if hits:
         efo_id = hits[0]["id"]
-        target_result = tu.tools.OpenTargets_get_associated_targets_by_disease_efoId(efoId=efo_id)
-        target_data = target_result.get("data", {}).get("disease", {}).get("associatedTargets", {})
+        target_result = tu.tools.OpenTargets_get_associated_targets_by_disease_efoId(
+            efoId=efo_id
+        )
+        target_data = (
+            target_result.get("data", {})
+            .get("disease", {})
+            .get("associatedTargets", {})
+        )
         target_count = target_data.get("count", 0)
         print(f"    Disease targets: {target_count}")
         phases_passed += 1
@@ -568,8 +591,12 @@ def test_12_usecase_brain_zonation():
     ad_hits = ad_result.get("data", {}).get("search", {}).get("hits", [])
     if ad_hits:
         ad_id = ad_hits[0]["id"]
-        ad_targets = tu.tools.OpenTargets_get_associated_targets_by_disease_efoId(efoId=ad_id)
-        ad_data = ad_targets.get("data", {}).get("disease", {}).get("associatedTargets", {})
+        ad_targets = tu.tools.OpenTargets_get_associated_targets_by_disease_efoId(
+            efoId=ad_id
+        )
+        ad_data = (
+            ad_targets.get("data", {}).get("disease", {}).get("associatedTargets", {})
+        )
         ad_count = ad_data.get("count", 0)
         print(f"    AD-associated targets: {ad_count}")
         phases_passed += 1
@@ -657,15 +684,31 @@ def test_14_usecase_tumor_immune_interface():
     checkpoint_genes = ["PDCD1", "CD274", "CTLA4", "HAVCR2", "LAG3", "TIGIT"]
     for gene in checkpoint_genes[:3]:
         mygene_result = tu.tools.MyGene_query_genes(query=gene)
-        hits = mygene_result.get("hits", [])
+        hits = mygene_result.get("data", {}).get("hits", [])
         if hits:
             for hit in hits:
                 if hit.get("symbol") == gene:
                     ens = hit.get("ensembl", {})
-                    ens_id = ens.get("gene", "") if isinstance(ens, dict) else (ens[0].get("gene", "") if isinstance(ens, list) and ens else "")
+                    ens_id = (
+                        ens.get("gene", "")
+                        if isinstance(ens, dict)
+                        else (
+                            ens[0].get("gene", "")
+                            if isinstance(ens, list) and ens
+                            else ""
+                        )
+                    )
                     if ens_id:
-                        tract = tu.tools.OpenTargets_get_target_tractability_by_ensemblID(ensemblId=ens_id)
-                        tract_data = tract.get("data", {}).get("target", {}).get("tractability", [])
+                        tract = (
+                            tu.tools.OpenTargets_get_target_tractability_by_ensemblID(
+                                ensemblId=ens_id
+                            )
+                        )
+                        tract_data = (
+                            tract.get("data", {})
+                            .get("target", {})
+                            .get("tractability", [])
+                        )
                         druggable = [t for t in tract_data if t.get("value") is True]
                         print(f"    {gene} ({ens_id}): {len(druggable)} druggable modalities")
                     break
@@ -674,7 +717,7 @@ def test_14_usecase_tumor_immune_interface():
     # Interaction network
     print("\n  Tumor-immune interactions...")
     result = tu.tools.STRING_get_interaction_partners(
-        protein_ids=all_genes, species=9606, limit=5, confidence_score=0.7
+        identifiers="\r".join(all_genes), species=9606, limit=5, required_score=700
     )
     interactions = result.get("data", [])
     # Find cross-compartment interactions
@@ -767,8 +810,15 @@ def test_15_usecase_disease_progression():
     ad_hits = ad_result.get("data", {}).get("search", {}).get("hits", [])
     if ad_hits:
         ad_id = ad_hits[0]["id"]
-        targets = tu.tools.OpenTargets_get_associated_targets_by_disease_efoId(efoId=ad_id)
-        rows = targets.get("data", {}).get("disease", {}).get("associatedTargets", {}).get("rows", [])
+        targets = tu.tools.OpenTargets_get_associated_targets_by_disease_efoId(
+            efoId=ad_id
+        )
+        rows = (
+            targets.get("data", {})
+            .get("disease", {})
+            .get("associatedTargets", {})
+            .get("rows", [])
+        )
         ad_genes = {r.get("target", {}).get("approvedSymbol") for r in rows}
         overlap = set(all_genes) & ad_genes
         print(f"    AD-associated SVGs: {overlap}")
@@ -829,7 +879,9 @@ def test_17_multimodal_protein_rna():
     for gene in test_genes:
         # Get subcellular location (protein)
         loc_result = tu.tools.HPA_get_subcellular_location(gene_name=gene)
-        locations = loc_result.get("main_locations", []) if isinstance(loc_result, dict) else []
+        locations = (
+            loc_result.get("main_locations", []) if isinstance(loc_result, dict) else []
+        )
 
         # Determine if secreted/membrane/nuclear
         loc_type = "unknown"
@@ -848,7 +900,9 @@ def test_17_multimodal_protein_rna():
         elif loc_type == "secreted":
             spatial_note = "Paracrine signaling - may affect adjacent spatial domains"
         elif loc_type == "nuclear":
-            spatial_note = "Transcription factor - mRNA pattern reflects regulatory activity"
+            spatial_note = (
+                "Transcription factor - mRNA pattern reflects regulatory activity"
+            )
         else:
             spatial_note = "Intracellular protein"
 
@@ -871,15 +925,12 @@ def test_18_clinical_trials_for_spatial_targets():
 
     # Search for trials targeting EGFR in breast cancer
     result = tu.tools.ClinicalTrials_search_studies(
-        action="search_studies",
-        condition="breast cancer",
-        intervention="EGFR",
-        limit=5
+        condition="breast cancer", intervention="EGFR", page_size=5
     )
     assert_test(isinstance(result, dict), "Result should be dict")
 
-    studies = result.get("studies", [])
-    total = result.get("total_count")
+    studies = result.get("data", {}).get("studies", [])
+    total = result.get("data", {}).get("total_count")
     print(f"  EGFR + breast cancer trials: {total if total else len(studies)}")
     for s in studies[:3]:
         nct = s.get("nctId", "")
@@ -990,13 +1041,56 @@ def test_22_large_gene_list():
 
     # Common spatially variable genes from a typical Visium experiment
     large_list = [
-        "EGFR", "MYC", "TP53", "BRCA1", "CDH1", "VIM", "COL1A1", "CD3E",
-        "CD8A", "CD68", "PECAM1", "KRT18", "ACTA2", "FAP", "PDGFRA",
-        "CXCL12", "CCL2", "HIF1A", "VEGFA", "MKI67", "ERBB2", "ESR1",
-        "PGR", "TOP2A", "CCNB1", "CDK1", "PLK1", "AURKB", "BIRC5",
-        "FN1", "COL3A1", "DCN", "LUM", "SPARC", "POSTN", "TGFB1",
-        "IL6", "TNF", "IFNG", "GZMA", "PRF1", "CD4", "FOXP3",
-        "CD163", "CSF1R", "S100A8", "S100A9", "MMP2", "MMP9", "SNAI1"
+        "EGFR",
+        "MYC",
+        "TP53",
+        "BRCA1",
+        "CDH1",
+        "VIM",
+        "COL1A1",
+        "CD3E",
+        "CD8A",
+        "CD68",
+        "PECAM1",
+        "KRT18",
+        "ACTA2",
+        "FAP",
+        "PDGFRA",
+        "CXCL12",
+        "CCL2",
+        "HIF1A",
+        "VEGFA",
+        "MKI67",
+        "ERBB2",
+        "ESR1",
+        "PGR",
+        "TOP2A",
+        "CCNB1",
+        "CDK1",
+        "PLK1",
+        "AURKB",
+        "BIRC5",
+        "FN1",
+        "COL3A1",
+        "DCN",
+        "LUM",
+        "SPARC",
+        "POSTN",
+        "TGFB1",
+        "IL6",
+        "TNF",
+        "IFNG",
+        "GZMA",
+        "PRF1",
+        "CD4",
+        "FOXP3",
+        "CD163",
+        "CSF1R",
+        "S100A8",
+        "S100A9",
+        "MMP2",
+        "MMP9",
+        "SNAI1",
     ]
 
     start = time.time()
@@ -1067,7 +1161,7 @@ def test_24_unknown_genes():
 
     for gene in test_genes:
         result = tu.tools.MyGene_query_genes(query=gene)
-        hits = result.get("hits", [])
+        hits = result.get("data", {}).get("hits", [])
         if hits and any(h.get("symbol") == gene for h in hits):
             resolved += 1
             print(f"  {gene}: RESOLVED")
@@ -1105,7 +1199,7 @@ def test_25_single_domain():
 
     # Interactions still work
     int_result = tu.tools.STRING_get_interaction_partners(
-        protein_ids=domain_genes, species=9606, limit=5
+        identifiers=domain_genes, species=9606, limit=5
     )
     interactions = int_result.get("data", [])
     print(f"  Intra-domain interactions: {len(interactions)}")
@@ -1125,8 +1219,7 @@ def test_26_openalex_literature():
     tu.load_tools()
 
     result = tu.tools.openalex_literature_search(
-        query="spatial transcriptomics liver zonation",
-        per_page=5
+        query="spatial transcriptomics liver zonation", max_results=5
     )
 
     if isinstance(result, dict):
@@ -1155,10 +1248,12 @@ def test_27_reactome_individual_gene():
 
     # Map EGFR UniProt to Reactome pathways
     # First get UniProt ID
-    uniprot_result = tu.tools.UniProtIDMap_gene_to_uniprot(gene_name="EGFR", organism="human")
+    uniprot_result = tu.tools.UniProtIDMap_gene_to_uniprot(
+        gene_names="EGFR", tax_id=9606
+    )
 
     # Try direct Reactome mapping with known UniProt accession for EGFR
-    result = tu.tools.Reactome_map_uniprot_to_pathways(id="P00533")
+    result = tu.tools.Reactome_map_uniprot_to_pathways(uniprot_id="P00533")
 
     if isinstance(result, list):
         print(f"  EGFR (P00533) pathways: {len(result)}")

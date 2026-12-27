@@ -23,8 +23,11 @@ def test_string_tools():
     print("\n1. Testing STRING_map_identifiers...")
     try:
         result = tu.tools.STRING_map_identifiers(
-            protein_ids=["TP53", "MDM2"],  # FIX: parameter is 'protein_ids', not 'identifiers'
-            species=9606  # Homo sapiens
+            protein_ids=[
+                "TP53",
+                "MDM2",
+            ],  # FIX: parameter is 'protein_ids', not 'identifiers'
+            species=9606,  # Homo sapiens
         )
         print(f"  Type: {type(result)}")
         if isinstance(result, dict):
@@ -44,10 +47,7 @@ def test_string_tools():
     # Test 2: Get interaction network
     print("\n2. Testing STRING_get_network...")
     try:
-        result = tu.tools.STRING_get_network(
-            protein_ids=["TP53", "MDM2"],
-            species=9606
-        )
+        result = tu.tools.STRING_get_network(identifiers="TP53\rMDM2", species=9606)
         print(f"  Type: {type(result)}")
         if isinstance(result, dict):
             print(f"  Status: {result.get('status')}")
@@ -70,8 +70,7 @@ def test_string_tools():
     print("\n3. Testing STRING_get_interaction_partners...")
     try:
         result = tu.tools.STRING_get_interaction_partners(
-            protein_ids=["TP53"],
-            species=9606
+            identifiers="TP53", species=9606
         )
         print(f"  Type: {type(result)}")
         if isinstance(result, dict):
@@ -178,8 +177,10 @@ def test_biogrid_tools():
     print("\n1. Testing BioGRID_get_interactions...")
     try:
         result = tu.tools.BioGRID_get_interactions(
-            gene_names=["TP53"],  # FIX: parameter is 'gene_names' (plural, list), not 'gene_name'
-            organism="9606"  # FIX: Can use taxonomy ID or "Homo sapiens"
+            gene_names=[
+                "TP53"
+            ],  # FIX: parameter is 'gene_names' (plural, list), not 'gene_name'
+            organism="9606",  # FIX: Can use taxonomy ID or "Homo sapiens"
         )
         print(f"  Type: {type(result)}")
         if isinstance(result, dict):
@@ -204,8 +205,8 @@ def test_biogrid_tools():
     print("\n2. Testing BioGRID_get_chemical_interactions...")
     try:
         result = tu.tools.BioGRID_get_chemical_interactions(
-            chemical_name="Cisplatin",  # Keep as-is, check if list needed
-            organism="9606"
+            chemical_names="Cisplatin",  # Keep as-is, check if list needed
+            organism="9606",
         )
         print(f"  Type: {type(result)}")
         if isinstance(result, dict):
@@ -225,7 +226,7 @@ def test_biogrid_tools():
     try:
         result = tu.tools.BioGRID_get_ptms(
             gene_names=["TP53"],  # FIX: parameter is 'gene_names' (plural, list)
-            organism="9606"
+            organism="9606",
         )
         print(f"  Type: {type(result)}")
         if isinstance(result, dict):
@@ -274,9 +275,7 @@ def test_sasbdb_tools():
     # Test 1: Search entries
     print("\n1. Testing SASBDB_search_entries...")
     try:
-        result = tu.tools.SASBDB_search_entries(
-            query="TP53"
-        )
+        result = tu.tools.SASBDB_search_entries()
         print(f"  Type: {type(result)}")
         if isinstance(result, dict):
             print(f"  Status: {result.get('status')}")

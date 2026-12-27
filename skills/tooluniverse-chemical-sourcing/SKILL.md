@@ -106,29 +106,29 @@ Phase 5: Order Summary
 **Objective**: Search all available vendor databases for the target compound.
 
 **Tools**:
-- `ZINC_search_compounds` -- search ZINC by name or SMILES
-  - Input: `query` (name or SMILES), optional `catalog`, `limit`
+- `ZINC_search_by_smiles` -- search ZINC by structure (ZINC has no name search; get the SMILES in Phase 0)
+  - Input: `smiles`
   - Output: ZINC IDs, vendor info, purchasability status
 - `ZINC_get_compound` -- get detailed compound info from ZINC
   - Input: `zinc_id` (ZINC identifier)
   - Output: vendors, catalogs, pricing, SMILES
 - `Enamine_search_catalog` -- search Enamine catalog
-  - Input: `query` (name or SMILES), optional `catalog_type`, `limit`
+  - Input: `query` (name or SMILES), optional `catalog`, `limit`
   - Output: catalog numbers, availability, pricing
 - `Enamine_get_compound` -- get Enamine compound details
-  - Input: `compound_id` (Enamine catalog number)
+  - Input: `enamine_id` (Enamine catalog number)
   - Output: structure, pricing, stock status, delivery time
 - `eMolecules_search` -- search across multiple vendors
-  - Input: `query` (name or SMILES), optional `limit`
+  - Input: `query` (name or SMILES), optional `max_results`
   - Output: vendor list, catalog numbers, pricing
 - `eMolecules_get_compound` -- get eMolecules compound details
-  - Input: `compound_id` (eMolecules ID)
+  - Input: `emol_id` (eMolecules ID)
   - Output: vendors, pricing tiers, purity
-- `Mcule_get_compound` -- search Mcule database
-  - Input: `query` (name or SMILES), optional `limit`
+- `Mcule_lookup_compound` -- look a compound up in Mcule
+  - Input: `query` (SMILES, InChIKey or Mcule ID)
   - Output: Mcule IDs, availability, pricing
 - `Mcule_get_compound` -- get Mcule compound details
-  - Input: `compound_id` (Mcule ID)
+  - Input: `mcule_id` (Mcule ID)
   - Output: pricing, delivery, purity, catalog number
 
 **Workflow**:

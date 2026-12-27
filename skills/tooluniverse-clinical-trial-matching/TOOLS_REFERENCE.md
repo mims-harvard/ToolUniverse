@@ -11,8 +11,8 @@ This skill uses **40+ ToolUniverse tools** across 10 categories to perform compr
 | Tool | Purpose | Key Parameters | Response |
 |------|---------|---------------|----------|
 | `search_clinical_trials` | Main trial search | `query_term` (REQ), `condition`, `intervention`, `pageSize` | `{studies, nextPageToken, total_count}` |
-| `ClinicalTrials_search_studies` | Alternative search | `action="search_studies"` (REQ), `condition`, `intervention`, `limit` | `{total_count, studies}` |
-| `ClinicalTrials_get_study` | Full trial details | `action="get_study_details"` (REQ), `nct_id` (REQ) | Full study object |
+| `ClinicalTrials_search_studies` | Alternative search | `condition`, `intervention`, `page_size` | `{total_count, studies}` |
+| `ClinicalTrials_get_study` | Full trial details | `nct_id` (REQ) | Full study object |
 | `get_clinical_trial_eligibility_criteria` | Eligibility text | `nct_ids` (REQ array), `eligibility_criteria` (REQ) | `[{NCT ID, eligibility_criteria}]` |
 | `get_clinical_trial_locations` | Site locations | `nct_ids` (REQ array), `location` (REQ) | `[{NCT ID, locations}]` |
 | `get_clinical_trial_descriptions` | Title/summary | `nct_ids` (REQ array), `description_type` (REQ) | `[{NCT ID, brief_title, ...}]` |
@@ -43,7 +43,7 @@ This skill uses **40+ ToolUniverse tools** across 10 categories to perform compr
 |------|---------|---------------|
 | `civic_get_variants_by_gene` | Gene variants | `gene_id` (CIViC int), `limit` |
 | `civic_get_variant` | Variant details | `variant_id` |
-| `civic_search_evidence_items` | Evidence search | `query`, `limit` |
+| `civic_search_evidence_items` | Evidence search | `molecular_profile`, `disease`, `therapy`, `limit` |
 | `civic_search_therapies` | Therapy search | `query`, `limit` |
 | `civic_search_diseases` | Disease search | `query`, `limit` |
 | `civic_get_molecular_profile` | Molecular profile | `molecular_profile_id` |
@@ -63,9 +63,9 @@ This skill uses **40+ ToolUniverse tools** across 10 categories to perform compr
 | Tool | Purpose | Key Parameters |
 |------|---------|---------------|
 | `MyGene_query_genes` | Gene ID resolution | `query`, `species` |
-| `ols_search_efo_terms` | Disease ontology | `query`, `limit` |
-| `ols_get_efo_term` | Term details | `term_id` |
-| `ols_get_efo_term_children` | Sub-diseases | `term_id` |
+| `ols_search_efo_terms` | Disease ontology | `query`, `rows` |
+| `ols_get_efo_term` | Term details | `obo_id` (e.g. EFO:0000305) or `iri` |
+| `ols_get_efo_term_children` | Sub-diseases | `obo_id` (e.g. EFO:0000305) or `iri` |
 
 ### Drug Information Tools (4 primary)
 
@@ -74,7 +74,7 @@ This skill uses **40+ ToolUniverse tools** across 10 categories to perform compr
 | `drugbank_get_targets_by_drug_name_or_drugbank_id` | Drug targets | `query`, `case_sensitive`, `exact_match`, `limit` (ALL REQ) |
 | `drugbank_get_indications_by_drug_name_or_drugbank_id` | Drug indications | `query`, `case_sensitive`, `exact_match`, `limit` (ALL REQ) |
 | `ChEMBL_search_drugs` | Drug search | `query`, `limit` |
-| `ChEMBL_get_drug_mechanisms` | Drug mechanisms | `drug_chembl_id__exact` |
+| `ChEMBL_get_drug_mechanisms` | Drug mechanisms | `drug_chembl_id` |
 
 ### Literature Tools (2 primary)
 
@@ -88,7 +88,7 @@ This skill uses **40+ ToolUniverse tools** across 10 categories to perform compr
 | Tool | Purpose | Key Parameters |
 |------|---------|---------------|
 | `PharmGKB_search_genes` | Gene pharmacogenomics | `query` |
-| `PharmGKB_get_clinical_annotations` | Clinical annotations | `query` |
+| `PharmGKB_get_clinical_annotations` | Clinical annotations | `annotation_id` (gene and drug names are not supported) |
 
 ## Critical Parameter Notes
 
