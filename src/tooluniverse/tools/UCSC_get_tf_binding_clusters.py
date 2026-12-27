@@ -24,7 +24,7 @@ def UCSC_get_tf_binding_clusters(
     Parameters
     ----------
     genome : str
-        Genome assembly (e.g., 'hg38', 'hg19').
+        Genome assembly: 'hg38' or 'hg19' (human only; UCSC has no such track for mou...
     chrom : str
         Chromosome name (e.g., 'chr17').
     start : int

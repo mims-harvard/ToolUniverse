@@ -1,7 +1,7 @@
 """
 get_polymer_entity_count_by_pdb_id
 
-Get the number of distinct polymer entities (chains) in a structure.
+Get the number of distinct polymer entities (unique molecules) in a structure, and the number of ...
 """
 
 from typing import Any, Optional, Callable
@@ -16,7 +16,7 @@ def get_polymer_entity_count_by_pdb_id(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Get the number of distinct polymer entities (chains) in a structure.
+    Get the number of distinct polymer entities (unique molecules) in a structure, and the number of ...
 
     Parameters
     ----------

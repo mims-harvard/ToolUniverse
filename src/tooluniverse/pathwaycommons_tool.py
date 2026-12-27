@@ -325,6 +325,23 @@ class PathwayCommonsTool(BaseTool):
         # its own so db and id can never be mismatched.
         xref_uris = self._traverse(uri, "Pathway/xref")
 
+        # None is a failed request, which says nothing about the URI.
+        if all(
+            values == []
+            for values in (
+                name,
+                sub_pathways,
+                participants,
+                processes,
+                data_source,
+                xref_uris,
+            )
+        ):
+            return {
+                "status": "error",
+                "error": "Pathway Commons has no pathway with the URI '{}'. Take "
+                "the uri from a Pathway Commons search result.".format(uri),
+            }
         if name is None:
             return {
                 "status": "error",
@@ -440,6 +457,11 @@ class PathwayCommonsTool(BaseTool):
             }
 
         text = response.text.strip()
+        if text.startswith("<"):
+            return {
+                "status": "error",
+                "error": "PathwayCommons returned a web page instead of the graph",
+            }
         if not text:
             return {
                 "status": "success",
@@ -640,6 +662,11 @@ class PathwayCommonsTool(BaseTool):
             }
 
         text = response.text.strip()
+        if text.startswith("<"):
+            return {
+                "status": "error",
+                "error": "PathwayCommons returned a web page instead of the graph",
+            }
         edges = self._parse_sif_edges(text)
 
         relation_counts = {}

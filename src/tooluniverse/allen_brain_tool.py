@@ -17,6 +17,53 @@ from .tool_registry import register_tool
 ALLEN_BRAIN_BASE_URL = "https://api.brain-map.org/api/v2"
 
 
+def _query_failure(result):
+    """Turn an RMA ``success: false`` body into an error that says why.
+
+    The API puts the parse or validation message in ``msg``; it used to be
+    discarded in favour of a fixed "query failed" string.
+    """
+    if result.get("success"):
+        return None
+    message = result.get("msg")
+    detail = str(message).splitlines()[0][:300] if message else ""
+    return {
+        "status": "error",
+        "error": "Allen Brain Atlas query failed" + (f": {detail}" if detail else ""),
+    }
+
+
+def _match_note(is_acronym: bool, folded: bool):
+    """Say how the value was matched, since case carries meaning here."""
+    if not is_acronym:
+        return {"acronym_match": None}
+    return {
+        "acronym_match": "case-insensitive (no exact match)" if folded else "exact",
+        "matched_case_insensitively": folded,
+    }
+
+
+def _rma_value_error(field: str, value: str):
+    """RMA string literals are single-quoted and have no escape for a quote.
+
+    A gene name like "5'-nucleotidase" makes the criteria unparseable; the API
+    then answers success=false and the caller used to see only
+    "Allen Brain Atlas query failed". Refuse it with a reason instead.
+    """
+    if value and "'" in str(value):
+        return {
+            "status": "error",
+            "error": (
+                f"{field} may not contain an apostrophe: the Allen Brain Atlas "
+                "query language has no escape for one inside a quoted value. "
+                f"Search for the longest part of the name without it, "
+                f"e.g. '{max(str(value).split(chr(39)), key=len)}'."
+            ),
+            "parameter": field,
+        }
+    return None
+
+
 @register_tool("AllenBrainTool")
 class AllenBrainTool(BaseTool):
     """Tool for querying the Allen Brain Atlas REST API."""
@@ -128,6 +175,32 @@ class AllenBrainTool(BaseTool):
             "result_set_complete": not truncated,
         }
 
+    def _acronym_query(
+        self, template: str, acronym: str, num_rows: int, start_row: int
+    ):
+        """Run an acronym query, exact first, case-insensitive only if empty.
+
+        Case carries meaning in the atlas -- structure 'IC' is the inferior
+        colliculus and 'ic' the internal capsule -- so an exactly spelt acronym
+        must keep its exact answer. Falling back to $il only when $eq matched
+        nothing is what rescues 'gad1' and 'ca1' without widening a correct
+        call. Returns (result, matched_case_insensitively).
+        """
+        result = self._make_rma_query(
+            template.format(op="eq", value=acronym),
+            num_rows=num_rows,
+            start_row=start_row,
+        )
+        if result.get("success") and not result.get("msg") and start_row == 0:
+            fallback = self._make_rma_query(
+                template.format(op="il", value=acronym),
+                num_rows=num_rows,
+                start_row=start_row,
+            )
+            if fallback.get("success") and fallback.get("msg"):
+                return fallback, True
+        return result, False
+
     def _search_genes(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Search for genes by acronym or name."""
         gene_acronym = arguments.get("gene_acronym", "")
@@ -137,25 +210,42 @@ class AllenBrainTool(BaseTool):
             return controls
         num_rows, start_row = controls
 
+        bad = _rma_value_error("gene_acronym", gene_acronym) or _rma_value_error(
+            "gene_name", gene_name
+        )
+        if bad:
+            return bad
+
+        folded = False
         if gene_acronym:
-            criteria = f"model::Gene,rma::criteria,[acronym$eq'{gene_acronym}']"
+            result, folded = self._acronym_query(
+                "model::Gene,rma::criteria,[acronym${op}'{value}']",
+                gene_acronym,
+                num_rows,
+                start_row,
+            )
         elif gene_name:
-            criteria = f"model::Gene,rma::criteria,[name$li'*{gene_name}*']"
+            criteria = f"model::Gene,rma::criteria,[name$il'*{gene_name}*']"
+            result = self._make_rma_query(
+                criteria, num_rows=num_rows, start_row=start_row
+            )
         else:
             return {
                 "status": "error",
                 "error": "Either gene_acronym or gene_name is required",
             }
 
-        result = self._make_rma_query(criteria, num_rows=num_rows, start_row=start_row)
-        if not result.get("success"):
-            return {"status": "error", "error": "Allen Brain Atlas query failed"}
+        failure = _query_failure(result)
+        if failure:
+            return failure
 
         records = result.get("msg", [])
+        metadata = self._page_metadata(result, len(records), num_rows, start_row)
+        metadata.update(_match_note(bool(gene_acronym), folded))
         return {
             "status": "success",
             "data": records,
-            "metadata": self._page_metadata(result, len(records), num_rows, start_row),
+            "metadata": metadata,
         }
 
     def _search_structures(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
@@ -167,22 +257,37 @@ class AllenBrainTool(BaseTool):
             return controls
         num_rows, start_row = controls
 
+        bad = _rma_value_error("acronym", acronym) or _rma_value_error("name", name)
+        if bad:
+            return bad
+
+        folded = False
         if acronym:
-            criteria = f"model::Structure,rma::criteria,[acronym$eq'{acronym}']"
+            result, folded = self._acronym_query(
+                "model::Structure,rma::criteria,[acronym${op}'{value}']",
+                acronym,
+                num_rows,
+                start_row,
+            )
         elif name:
-            criteria = f"model::Structure,rma::criteria,[name$li'*{name}*']"
+            criteria = f"model::Structure,rma::criteria,[name$il'*{name}*']"
+            result = self._make_rma_query(
+                criteria, num_rows=num_rows, start_row=start_row
+            )
         else:
             return {"status": "error", "error": "Either acronym or name is required"}
 
-        result = self._make_rma_query(criteria, num_rows=num_rows, start_row=start_row)
-        if not result.get("success"):
-            return {"status": "error", "error": "Allen Brain Atlas query failed"}
+        failure = _query_failure(result)
+        if failure:
+            return failure
 
         records = result.get("msg", [])
+        metadata = self._page_metadata(result, len(records), num_rows, start_row)
+        metadata.update(_match_note(bool(acronym), folded))
         return {
             "status": "success",
             "data": records,
-            "metadata": self._page_metadata(result, len(records), num_rows, start_row),
+            "metadata": metadata,
         }
 
     def _get_expression_data(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
@@ -196,22 +301,35 @@ class AllenBrainTool(BaseTool):
 
         if not gene_acronym:
             return {"status": "error", "error": "gene_acronym is required"}
+        bad = _rma_value_error("gene_acronym", gene_acronym)
+        if bad:
+            return bad
 
-        criteria = (
-            f"model::SectionDataSet,"
-            f"rma::criteria,"
-            f"genes[acronym$eq'{gene_acronym}'],"
+        template = (
+            "model::SectionDataSet,"
+            "rma::criteria,"
+            "genes[acronym${op}'{value}'],"
             f"products[id$eq{product_id}]"
         )
-
         result = self._make_rma_query(
-            criteria,
+            template.format(op="eq", value=gene_acronym),
             num_rows=num_rows,
             start_row=start_row,
             include="genes",
         )
-        if not result.get("success"):
-            return {"status": "error", "error": "Allen Brain Atlas query failed"}
+        folded = False
+        if result.get("success") and not result.get("msg") and start_row == 0:
+            fallback = self._make_rma_query(
+                template.format(op="il", value=gene_acronym),
+                num_rows=num_rows,
+                start_row=start_row,
+                include="genes",
+            )
+            if fallback.get("success") and fallback.get("msg"):
+                result, folded = fallback, True
+        failure = _query_failure(result)
+        if failure:
+            return failure
 
         all_records = result.get("msg", [])
         # Filter out QC-failed experiments so callers only see usable datasets
@@ -230,6 +348,7 @@ class AllenBrainTool(BaseTool):
                 "usable_total_is_unknown": True,
                 "gene_acronym": gene_acronym,
                 "product_id": product_id,
+                **_match_note(True, folded),
             },
         }
 
@@ -267,8 +386,9 @@ class AllenBrainTool(BaseTool):
             start_row=start_row,
             include=include,
         )
-        if not result.get("success"):
-            return {"status": "error", "error": "Allen Brain Atlas query failed"}
+        failure = _query_failure(result)
+        if failure:
+            return failure
 
         records = result.get("msg", [])
         return {
@@ -288,8 +408,9 @@ class AllenBrainTool(BaseTool):
 
         criteria = f"model::Structure,rma::criteria,[id$eq{structure_id}]"
         result = self._make_rma_query(criteria, num_rows=1)
-        if not result.get("success"):
-            return {"status": "error", "error": "Allen Brain Atlas query failed"}
+        failure = _query_failure(result)
+        if failure:
+            return failure
 
         records = result.get("msg", [])
         if not records:

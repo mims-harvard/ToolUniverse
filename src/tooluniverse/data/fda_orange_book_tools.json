@@ -628,7 +628,7 @@
   {
     "type": "FDAOrangeBookTool",
     "name": "FDA_OrangeBook_check_generic_availability",
-    "description": "Check whether FDA-approved generic applications exist for a brand or ingredient. Scans every matching Drugs@FDA page. Generic means application_number starts with ANDA; reference means at least one product has reference_drug='Yes'. Returns these defining criteria, applications_scanned, and counts_complete so the classification is auditable.",
+    "description": "Check whether generic versions of a brand or ingredient are approved by FDA and marketed. Scans every matching Drugs@FDA application. A generic is an ANDA with the same active ingredients (combination products are excluded, and a combination brand needs all of its ingredients) and, for a brand, the same dosage form and route; other forms are in other_dosage_forms. generics_available is true only if one is neither discontinued nor just tentatively approved. Drugs@FDA does not say what pharmacies stock.",
     "parameter": {
       "type": "object",
       "required": [],
@@ -776,7 +776,35 @@
           "type": "integer"
         },
         "generics_available": {
-          "type": "boolean"
+          "type": "boolean",
+          "description": "At least one matching generic is marketed (not discontinued, not only tentatively approved)"
+        },
+        "marketed_generic_count": {
+          "type": "integer"
+        },
+        "tentative_generic_count": {
+          "type": "integer"
+        },
+        "discontinued_generic_count": {
+          "type": "integer"
+        },
+        "matched_ingredients": {
+          "type": "array",
+          "description": "The ingredient set(s) an application had to hold"
+        },
+        "other_dosage_forms": {
+          "type": "array",
+          "description": "Generic applications with the same ingredients in another dosage form or route"
+        },
+        "excluded_other_ingredients": {
+          "type": "integer",
+          "description": "Applications left out because their products hold other or additional active ingredients"
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         },
         "applications_scanned": {
           "type": "integer"
@@ -805,7 +833,7 @@
   {
     "type": "FDAOrangeBookTool",
     "name": "FDA_OrangeBook_get_te_code",
-    "description": "Get therapeutic equivalence (TE) codes for drug products. AB=bioequivalent/substitutable, AT=topical equivalent, B*=NOT therapeutically equivalent. Returns TE codes with interpretation guide. Use for generic substitution decisions.",
+    "description": "Get therapeutic equivalence (TE) codes for drug products, from every matching Drugs@FDA application. A codes are rated equivalent (AB, AP, AT, AN, AA, AO), B codes are not. AB1, AB2, AB3... are equivalent only to products with the same number. products_by_code counts all codes; te_codes lists the products, paged with limit and offset. Use for generic substitution decisions.",
     "parameter": {
       "type": "object",
       "required": [],
@@ -822,6 +850,18 @@
         "generic_name": {
           "type": "string",
           "description": "Generic name to check TE codes"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 50,
+          "description": "Products to list. Default 50."
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0,
+          "description": "Products to skip; use next_offset while has_more is true."
         }
       }
     },
@@ -938,6 +978,29 @@
           }
         },
         "count": {
+          "type": "integer"
+        },
+        "total": {
+          "type": "integer",
+          "description": "Products with a TE code"
+        },
+        "has_more": {
+          "type": "boolean"
+        },
+        "next_offset": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "products_by_code": {
+          "type": "object",
+          "description": "Number of products for each TE code, over all applications"
+        },
+        "products_without_code": {
+          "type": "integer"
+        },
+        "applications_scanned": {
           "type": "integer"
         },
         "te_code_guide": {

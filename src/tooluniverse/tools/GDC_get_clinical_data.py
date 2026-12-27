@@ -29,9 +29,9 @@ def GDC_get_clinical_data(
     project_id : str
         GDC project identifier (e.g., 'TCGA-BRCA', 'TCGA-LUAD', 'TARGET-AML')
     primary_site : str
-        Primary anatomical site (e.g., 'Breast', 'Lung', 'Brain')
+        Primary anatomical site. A word is matched against GDC's own values ('Lung' f...
     disease_type : str
-        Disease type filter (e.g., 'Ductal and Lobular Neoplasms')
+        Disease type, matched like primary_site (e.g., 'Ductal and Lobular Neoplasms'...
     vital_status : str
         Vital status filter: 'Alive' or 'Dead'
     gender : str

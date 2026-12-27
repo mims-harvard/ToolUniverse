@@ -1,7 +1,7 @@
 """
 GDC_get_mutation_frequency_by_project
 
-Get per-project (per-cancer-type) somatic mutation frequency for a gene from NCI GDC. For each TC...
+Per-project (per-cancer-type) somatic mutation frequency for a gene from NCI GDC: distinct mutate...
 """
 
 from typing import Any, Optional, Callable
@@ -19,7 +19,7 @@ def GDC_get_mutation_frequency_by_project(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Get per-project (per-cancer-type) somatic mutation frequency for a gene from NCI GDC. For each TC...
+    Per-project (per-cancer-type) somatic mutation frequency for a gene from NCI GDC: distinct mutate...
 
     Parameters
     ----------
