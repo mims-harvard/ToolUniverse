@@ -13,8 +13,11 @@
           "default": "search"
         },
         "organism": {
-          "type": "string",
-          "description": "Organism name to search (e.g., 'Escherichia coli', 'Homo sapiens'). Searches in [Organism] field."
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "Organism name to search (e.g., 'Escherichia coli', 'Homo sapiens'). Searches in [Organism] field. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "gene": {
           "type": "string",

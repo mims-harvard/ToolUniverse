@@ -11,7 +11,7 @@ from ._shared_client import get_shared_client
 def GO_get_annotations_for_gene(
     gene_id: str,
     rows: Optional[int] = 100,
-    taxon: Optional[str] = None,
+    taxon: Optional[str | int] = None,
     start: Optional[int] = 0,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
@@ -27,7 +27,7 @@ def GO_get_annotations_for_gene(
         A gene identifier such as gene symbol (e.g., 'TP53') or database ID.
     rows : int
         Maximum number of annotation rows to return per page (1-1000). Default: 100. ...
-    taxon : str
+    taxon : str | int
         Optional NCBI taxon filter, e.g. 'NCBITaxon:9606' for human. Omit to search a...
     start : int
         Zero-based annotation-row offset. Use metadata.next_start to retrieve the nex...

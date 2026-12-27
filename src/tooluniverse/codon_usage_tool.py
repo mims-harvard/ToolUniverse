@@ -21,6 +21,7 @@ from typing import Dict, Any, List, Optional
 import requests
 
 from .base_tool import BaseTool
+from .species_forms import TAXID, species_params
 from .tool_registry import register_tool
 
 KAZUSA_URL = "https://www.kazusa.or.jp/codon/cgi-bin/showcodon.cgi"
@@ -79,6 +80,7 @@ class CodonUsageTool(BaseTool):
         self.timeout = tool_config.get("timeout", 45)
         self.operation = tool_config.get("fields", {}).get("operation", "get_table")
 
+    @species_params(taxid=TAXID(ecoli="83333"))
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the codon usage lookup."""
         try:

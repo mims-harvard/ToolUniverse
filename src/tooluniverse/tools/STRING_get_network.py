@@ -10,7 +10,7 @@ from ._shared_client import get_shared_client
 
 def STRING_get_network(
     identifiers: str,
-    species: Optional[int] = 9606,
+    species: Optional[int | str] = 9606,
     limit: Optional[int] = 10,
     required_score: Optional[int] = None,
     *,
@@ -25,7 +25,7 @@ def STRING_get_network(
     ----------
     identifiers : str
         Protein identifier(s). For multiple proteins, separate with '\\r' (carriage re...
-    species : int
+    species : int | str
         NCBI taxonomy ID. Examples: 9606 (human), 10090 (mouse), 7227 (Drosophila), 6...
     limit : int
         Maximum number of interaction partners to include (per protein). 0 = only int...

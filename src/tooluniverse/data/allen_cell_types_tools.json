@@ -8,9 +8,10 @@
         "species": {
           "type": [
             "string",
+            "integer",
             "null"
           ],
-          "description": "Donor species: 'Homo Sapiens' or 'Mus musculus'."
+          "description": "Donor species: human or mouse. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "structure": {
           "type": [

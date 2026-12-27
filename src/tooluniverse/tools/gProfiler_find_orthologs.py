@@ -10,8 +10,8 @@ from ._shared_client import get_shared_client
 
 def gProfiler_find_orthologs(
     gene_list: str,
-    source_organism: Optional[str] = None,
-    target_organism: Optional[str] = None,
+    source_organism: Optional[str | int] = None,
+    target_organism: Optional[str | int] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -24,9 +24,9 @@ def gProfiler_find_orthologs(
     ----------
     gene_list : str
         Comma-separated list of gene identifiers from the source organism. Examples: ...
-    source_organism : str
+    source_organism : str | int
         Source organism. Default: 'hsapiens'. Examples: 'hsapiens' (human), 'mmusculu...
-    target_organism : str
+    target_organism : str | int
         Target organism to find orthologs in. Default: 'mmusculus'. Examples: 'mmuscu...
     stream_callback : Callable, optional
         Callback for streaming output

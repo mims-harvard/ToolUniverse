@@ -71,8 +71,11 @@
           "description": "Alias for gene_type."
         },
         "species": {
-          "type": "string",
-          "description": "Species name (default: Homo sapiens). Examples: 'Mus musculus', 'Homo sapiens'.",
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "Species name (default: Homo sapiens). Examples: 'Mus musculus', 'Homo sapiens'. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606).",
           "default": "Homo sapiens"
         },
         "label": {
@@ -171,8 +174,11 @@
           "description": "Gene type: IGHV, IGHD, IGHJ, IGKV, IGLV, TRAV, TRBV, etc."
         },
         "species": {
-          "type": "string",
-          "description": "Species name (default: Homo sapiens)",
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "Species (default: Homo sapiens). Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606).",
           "default": "Homo sapiens"
         }
       },

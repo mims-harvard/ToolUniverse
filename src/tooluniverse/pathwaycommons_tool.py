@@ -17,6 +17,7 @@ import math
 from typing import Dict, Any, Optional
 
 from .base_tool import BaseTool
+from .species_forms import TAXID_OR_NAME, species_params
 from .tool_registry import register_tool
 
 
@@ -59,6 +60,7 @@ class PathwayCommonsTool(BaseTool):
         self.session = requests.Session()
         self.timeout = 120
 
+    @species_params(organism=TAXID_OR_NAME(yeast="559292"))
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         operation = (
             arguments.get("operation")
