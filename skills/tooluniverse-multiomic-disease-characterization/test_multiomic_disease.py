@@ -995,13 +995,15 @@ def test_edge_cases(tu):
         refused = "Could not resolve trait" in str(e)
         record("Edge: Unknown GWAS trait", "PASS" if refused else "FAIL", str(e))
 
-    # Test 71: Gene with no HPA data
+    # Test 71: a gene that does not exist is refused, not answered with nothing
     try:
-        r = tu.tools.HPA_get_rna_expression_by_source(gene_name="FAKEGENE123", source_type="tissue", source_name="brain")
-        # Should handle gracefully
-        record("Edge: Invalid gene HPA lookup", "PASS")
+        tu.tools.HPA_get_rna_expression_by_source(
+            gene_name="FAKEGENE123", source_type="tissue", source_name="brain"
+        )
+        record("Edge: Invalid gene HPA lookup", "FAIL", "expected an error")
     except Exception as e:
-        record("Edge: Invalid gene HPA lookup", "FAIL", str(e))
+        refused = "has no gene" in str(e)
+        record("Edge: Invalid gene HPA lookup", "PASS" if refused else "FAIL", str(e))
 
     # Test 72: STRING with single gene
     try:
