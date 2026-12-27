@@ -13,6 +13,7 @@ No authentication required.
 import requests
 from typing import Dict, Any
 from .base_tool import BaseTool
+from .generic_drug_name import retry_with_generic_name
 from .tool_registry import register_tool
 
 LINCS_BASE = "https://maayanlab.cloud/sigcom-lincs/metadata-api"
@@ -59,6 +60,7 @@ class LINCSSignatureTool(BaseTool):
             "endpoint_type", "search_signatures"
         )
 
+    @retry_with_generic_name
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the LINCS API call."""
         try:
