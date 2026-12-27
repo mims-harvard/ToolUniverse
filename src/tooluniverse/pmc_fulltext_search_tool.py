@@ -22,9 +22,10 @@ tool:
   * reads the full text (JATS XML; NCBI efetch, then Europe PMC) of up to
     ``max_articles`` articles within a time budget and splits it into
     sentences (with their neighbours) and table rows (each row with the
-    table's caption and column headings as "heading: cell" pairs; a small
-    table is kept whole; abbreviations the table footnote defines count as
-    their expansions);
+    table's caption and column headings as "heading: cell" pairs, or as
+    printed when the layout leaves the headings uncertain; a small table is
+    kept whole; abbreviations the table footnote defines count as their
+    expansions);
   * ranks all passages together with BM25 over canonical word stems; a
     passage must name a searched medicine when the query names one, and be
     about the patient group the query names (the passage, its neighbours or
@@ -90,6 +91,8 @@ MAX_PASSAGES = 10
 PER_ARTICLE = 3
 TEXT_CHARS = 700
 TABLE_CHARS = 1600  # a table up to this size is one passage
+TITLE_CHARS = 400
+FOOT_CHARS = 600
 CONTEXT_CHARS = 300
 BM25_K1, BM25_B = 1.2, 0.75
 TABLE_BM25_B = 0.3  # long table passages are not penalised as much
@@ -108,6 +111,10 @@ _SEARCH_EQUIVALENTS = (
 _SEARCH_EQUIVALENT_OF = {
     word.rstrip("*"): group for group in _SEARCH_EQUIVALENTS for word in group
 }
+# A column heading with the unit of a dose: "Dose (mg/kg/dose)".
+_UNIT_HEADING = re.compile(
+    r"\bdos\w+[^:|]{0,20}\((?:[mµμ]|mc)?(?:g|mol|iu|units?)\b[^)]*\)", re.I
+)
 # Sections of an article that describe how it was made, not what it found.
 _METHODS_HEADING = re.compile(
     r"\b(method|search strateg|literature search|evidence acquisition|data (?:source|extraction|"
@@ -178,48 +185,223 @@ def _sentences(text):
     return [s.strip() for s in _SENTENCE_BREAK.split(text) if s and len(s.strip()) > 2]
 
 
+# Marks put into the raw text and resolved at its end: a block's border, a list
+# item's border, the end of a label, and the two ends of a citation.
+_BLOCK, _ITEM, _LABEL, _CITE, _CITED = "\x05", "\x06", "\x07", "\x02", "\x03"
+_BLOCK_TAGS = frozenset(("p", "break", "title", "label", "fn", "disp-formula", "tr"))
+_ITEM_TAGS = frozenset(("list", "list-item", "def-item"))
+_CITE_GROUP = re.compile(
+    r"\s*[\[(](?:[\s,;–-]*\x02[^\x02\x03]*\x03)+[\s,;–-]*[\])]"  # [1,2] (1-3)
+)
+_CITES = re.compile(r"\x02([^\x02\x03]*)\x03((?:\s*[,;–-]\s*\x02[^\x02\x03]*\x03)*)")
+
+
 def _element_text(el):
-    """Text of an element without the bracketed citation numbers that
-    bibliography cross-references leave behind."""
-    for node in el.iter("xref"):
-        if node.get("ref-type") == "bibr":
-            for child in list(node):
-                node.remove(child)
-            node.text = ""
-    return re.sub(r"\s*[\[(]\s*[,–\-\s]*[\])]", "", _plain_text(el))
+    """An element's text without its citation numbers."""
+    return _plain_text(el, citations=False)
 
 
-def _plain_text(el):
+def _cell_text(el, heading=False):
+    """A table cell's text; its paragraphs, lines and list items stay apart."""
+    return _plain_text(el, block=" " if heading else "; ")
+
+
+def _plain_text(el, citations=True, block=" "):
     """An element's text on one line. A superscript is written with '^', since
     10<sup>9</sup>/L would otherwise read "109/L" and a dose with footnote 1
-    ten times the dose; TeX source next to a formula is left out."""
+    ten times the dose; a citation number after a value is put in brackets, or
+    left out with ``citations=False``; formulas are written on one line."""
     parts = []
 
-    def walk(node):
-        if node.tag == "tex-math":
+    def last():
+        return next((p for p in reversed(parts) if p.strip()), "").rstrip()[-1:]
+
+    def raise_text(text, start):
+        """``text`` as a superscript of what stands in parts[:start]."""
+        parts[start:] = []
+        if _CITE in text and not re.sub(r"\x02[^\x03]*\x03|[\s,;–\-\[\]()]", "", text):
+            parts.append(text)
             return
+        text, before = text.lstrip("^"), last()
+        if (
+            not re.search(r"[A-Za-z0-9]", text)
+            or not before
+            or before in "([{\x05\x06"
+            or (before.isdigit() and text.lower() in ("st", "nd", "rd", "th"))
+        ):
+            parts.append(text)
+            return
+        said = "".join(parts[-4:]).rstrip()
+        if re.search(
+            r"(?:\d|\b[A-Za-z])$", said
+        ):  # "10 <sup>9</sup>", "R <sup>2</sup>"
+            while parts and not parts[-1].strip():
+                parts.pop()
+            parts[-1] = parts[-1].rstrip()
+        parts.append("^" + text)
+
+    def walk(node, following):
+        tag = node.tag
+        if not isinstance(tag, str):  # a comment
+            return
+        if tag.startswith(_MATHML):
+            text = _formula_text(node)
+            parts.append(
+                (" " if last().isdigit() and text[:1].isdigit() else "") + text
+            )
+            return
+        if tag == "tex-math":
+            parts.append(_tex_text(node))
+            return
+        if tag in ("graphic", "inline-graphic"):
+            if tag == "inline-graphic" or block == "; ":
+                parts.append("[image]")
+            return
+        if tag == "alternatives":  # the same thing in several forms
+            forms = sorted(node, key=_form_rank)
+            if forms:
+                walk(forms[0], "")
+            return
+        mark = _ITEM if tag in _ITEM_TAGS else _BLOCK if tag in _BLOCK_TAGS else ""
+        parts.append(mark)
         start = len(parts)
         if node.text:
             parts.append(node.text)
-        for child in node:
-            walk(child)
+        children = list(node)
+        for k, child in enumerate(children):
+            after = children[k + 1] if k + 1 < len(children) else None
+            fraction = (
+                child.tag == "sup"
+                and after is not None
+                and after.tag == "sub"
+                and (child.tail or "").strip() in ("/", "⁄")
+            )
+            if fraction:  # <sup>1</sup>/<sub>2</sub>
+                parts.append(
+                    (" " if last().isdigit() else "") + "".join(child.itertext())
+                )
+            else:
+                walk(child, child.tail or "")
             if child.tail:
                 parts.append(child.tail)
-        if node.tag != "sup":
-            return
-        raised = "".join(parts[start:]).strip()
-        before = next((p.rstrip() for p in reversed(parts[:start]) if p.strip()), "")
-        if not re.search(r"[A-Za-z0-9]", raised) or not before[-1:].isalnum():
-            return
-        if before[-1:].isdigit() and raised.lower() in ("st", "nd", "rd", "th"):
-            return
-        while start and not parts[start - 1].strip():
-            start -= 1
-        parts[start - 1] = parts[start - 1].rstrip()
-        parts[start:] = ["^" + raised]
+        parts.append(_LABEL if tag == "label" else mark)
+        inner = "".join(parts[start:])
+        if tag == "xref":
+            kind = node.get("ref-type")
+            if kind in ("bibr", "ref"):
+                bare = inner.replace("^", "").strip().strip("[]()")
+                year = re.fullmatch(r"(?:1[89]|20)\d\d[a-z]?", bare)
+                if re.fullmatch(r"[\d\s,;–-]*\d[\d\s,;–-]*", bare) and not year:
+                    parts[start:] = [_CITE + bare + _CITED]
+            elif kind in ("table-fn", "fn") and "^" not in inner:
+                if not any(c.tag == "sup" for c in node.iter()):
+                    raise_text(inner.strip(), start)
+        elif tag == "sup":
+            raise_text(inner.strip(), start)
+            if re.fullmatch(r"\s*[a-z*†‡§¶]", inner) and following[:1].isalpha():
+                parts.append(" ")  # a footnote's own mark: "a Values are means"
+        elif tag == "sub" and inner[:1].isdigit():
+            before = "".join(parts[:start]).rstrip(_BLOCK + _ITEM)
+            if before[-1:].isdigit():
+                parts[start:] = ["_" + inner]
 
-    walk(el)
-    return re.sub(r"\s+", " ", "".join(parts)).strip()
+    walk(el, "")
+    text = "".join(parts)
+    if citations:
+        text = _CITES.sub(
+            lambda m: (
+                m[0]
+                if text[: m.start()].rstrip()[-1:] in ("[", "(", ",", "–", "-")
+                else " [%s]" % m[0].strip()
+            ),
+            text,
+        )
+        text = re.sub(r"[\x02\x03]", "", text)
+    else:
+        text = _CITE_GROUP.sub("", text)
+        text = re.sub(r"\s+(?:%s)+(?=\s*[.,;:)\]])" % _CITES.pattern, "", text)
+        text = _CITES.sub("", text)
+    text = re.sub(r"[ \t\r\n\f\v\xa0\u2000-\u200b\u202f\u3000]+", " ", text).strip(
+        " " + _BLOCK + _ITEM + _LABEL
+    )
+
+    def border(m):
+        before, after = text[: m.start()][-1:], text[m.end() :][:1]
+        if _LABEL in m[0] or before in ".;:,!?(/" or after in "(;,.:)/":
+            return " "
+        return "; " if _ITEM in m[0] else block
+
+    return re.sub(r" ?[\x05-\x07][\x05-\x07 ]*", border, text)
+
+
+_MATHML = "{http://www.w3.org/1998/Math/MathML}"
+
+
+def _form_rank(node):
+    """The most readable of the forms of one formula or table comes first."""
+    tag = str(node.tag)
+    if tag.startswith(_MATHML) or tag in ("table", "textual-form"):
+        return 0
+    return 1 if tag == "tex-math" else 2
+
+
+def _tex_text(node):
+    """The formula of a TeX document, as written there."""
+    text = "".join(node.itertext())
+    m = re.search(r"\\begin\{document\}(.*?)\\end\{document\}", text, re.S)
+    return " " + re.sub(r"\s+", " ", (m[1] if m else text)).strip() + " "
+
+
+def _formula_text(node):
+    """A MathML formula on one line: 10^9, (a+b)/2, x_1."""
+    tag = str(node.tag).replace(_MATHML, "")
+    if tag in ("annotation", "annotation-xml", "mphantom") or not isinstance(
+        node.tag, str
+    ):
+        return ""
+    kids = [_formula_text(k) for k in node if isinstance(k.tag, str)]
+
+    def one(text):
+        text = text.strip()
+        return text if re.fullmatch(r"[-−+]?[\w.%]*|\(.*\)", text) else "(%s)" % text
+
+    if tag in ("mi", "mn", "mo", "mtext", "ms"):
+        text = "".join(node.itertext())
+        text = re.sub(r"\s+", " ", text) if tag == "mtext" else text.strip()
+        return text.replace("\u2062", "·").replace("\u2061", "").replace("\u2063", ",")
+    if tag == "mspace":
+        return " "
+    if tag == "mfrac" and len(kids) == 2:
+        return "%s/%s" % (one(kids[0]), one(kids[1]))
+    if tag in ("msup", "mover") and len(kids) == 2:
+        if tag == "mover" and not re.search(r"\w", kids[1]):  # an accent
+            accent = {"^": "\u0302", "ˆ": "\u0302", "¯": "\u0304", "‾": "\u0304"}
+            return kids[0] + accent.get(kids[1].strip(), kids[1])
+        return "%s^%s" % (one(kids[0]) if len(node[0]) else kids[0], one(kids[1]))
+    if tag in ("msub", "munder") and len(kids) == 2:
+        return "%s_%s" % (kids[0], one(kids[1]))
+    if tag in ("msubsup", "munderover") and len(kids) == 3:
+        return "%s_%s^%s" % (kids[0], one(kids[1]), one(kids[2]))
+    if tag == "msqrt":
+        return "√(%s)" % "".join(kids)
+    if tag == "mroot" and len(kids) == 2:
+        return "(%s)^(1/%s)" % (kids[0], kids[1])
+    if tag == "mfenced":
+        return "%s%s%s" % (
+            node.get("open", "("),
+            ",".join(kids),
+            node.get("close", ")"),
+        )
+    if tag == "mtd":
+        return "".join(kids) + " "
+    if tag == "mtr":
+        return "".join(kids).strip() + "; "
+    out = ""
+    for k in kids:  # two numbers side by side are not one number
+        out += (
+            " " if out[-1:].isdigit() and k[:1].isdigit() and tag != "mn" else ""
+        ) + k
+    return out
 
 
 def _article_meta(root):
@@ -276,16 +458,51 @@ def _span(cell, name):
         return 1
 
 
+class _Row:
+    """One table row: a cell (text, first column) in every column it spans."""
+
+    def __init__(self, kind, cells, bold, ruled):
+        self.kind = kind  # "head" (in <thead>), "th" (heading cells only), "body"
+        self.cells = cells
+        self.bold = bold
+        self.ruled = ruled  # a line is drawn below it
+        self.distinct = [c for c in dict.fromkeys(cells) if c[0]]
+        self.spans_all = len(cells) > 1 and bool(cells[0][0]) and len(set(cells)) == 1
+
+    @property
+    def is_group(self):
+        """One text across the table, or in the first column with no value
+        (or only dashes) in the others."""
+        others = [c for c in self.cells if c[1] > 0]
+        return self.spans_all or (
+            bool(self.cells[0][0])
+            and bool(others)
+            and all(re.fullmatch(r"[\s–—−-]*", c[0]) for c in others)
+        )
+
+    def plain(self):
+        if self.spans_all:
+            return self.cells[0][0]
+        return " | ".join(c[0] for c in self.cells).strip()
+
+
 def _table_grid(table):
-    """The rows of one <table> as (is heading row, cells), each cell a
-    (text, first column) tuple in every column and row it spans, so that a
-    value stays under its own heading."""
+    """(rows of one <table>, whether its cells fit a regular grid). A cell is
+    repeated in every row and column it spans, so that a value stays in its own
+    column."""
     parent_of = {child: parent for parent in table.iter() for child in parent}
-    spans, grid = {}, []  # column -> [rows left, cell]
+    regular = sum(1 for t in table.iter("table")) == 1
+    spans, rows, section = {}, [], None  # spans: column -> [rows left, cell]
     for tr in table.iter("tr"):
+        parent = parent_of.get(tr)
+        if parent is not section:
+            regular = regular and not spans  # no cell may reach into another part
+            spans, section = {}, parent
         cells = [c for c in tr if c.tag in ("td", "th")]
-        if not cells:
+        if not cells and not spans:
             continue
+        in_head = parent is not None and parent.tag == "thead"
+        only_th = bool(cells) and all(c.tag == "th" for c in cells)
         row, column = {}, 0
 
         def fill():
@@ -300,78 +517,223 @@ def _table_grid(table):
 
         for c in cells:
             fill()
-            cell, rows = (_plain_text(c), column), _span(c, "rowspan")
+            cell, down = (
+                (_cell_text(c, in_head or only_th), column),
+                _span(c, "rowspan"),
+            )
             for _ in range(_span(c, "colspan")):
+                if column in spans:  # two cells claim one place
+                    regular = False
                 row[column] = cell
-                if rows > 1:
-                    spans[column] = [rows - 1, cell]
+                if down > 1:
+                    spans[column] = [down - 1, cell]
                 column += 1
         for column in sorted(k for k in spans if k not in row):
             fill()
-        parent = parent_of.get(tr)
-        is_heading = (parent is not None and parent.tag == "thead") or all(
-            c.tag == "th" for c in cells
+        values = [row.get(k, ("", k)) for k in range(max(row, default=-1) + 1)]
+        if not any(v[0] for v in values):
+            if any(c.find(".//hr") is not None for c in cells) and rows:
+                rows[-1].ruled = True
+            continue
+        filled = [c for c in cells if _cell_text(c)]
+        rows.append(
+            _Row(
+                "head" if in_head else "th" if only_th else "body",
+                values,
+                bool(filled) and all(_all_bold(c) for c in filled),
+                bool(filled)
+                and all("border-bottom" in (c.get("style") or "") for c in filled),
+            )
         )
-        grid.append(
-            (is_heading, [row.get(k, ("", k)) for k in range(max(row, default=-1) + 1)])
-        )
-    return grid
+    return rows, regular
 
 
-def _table_rows(table):
-    """The body rows of one <table> as text, "column heading: cell" pairs. A
-    row holding one cell across the table ("Children") heads the rows below."""
-    headings, rows, group, empty_group = [], [], "", False
-    for is_heading, cells in _table_grid(table):
-        texts = list(dict.fromkeys(c for c in cells if c[0]))
-        if not texts:
+def _all_bold(cell):
+    bold = "".join("".join(b.itertext()) for b in cell.iter("bold"))
+    return bool(bold.strip()) and len(re.sub(r"\s", "", bold)) >= len(
+        re.sub(r"\s", "", "".join(cell.itertext()))
+    )
+
+
+# What stands for a value in a column of numbers.
+_NO_NUMBER = re.compile(
+    r"(?i)\W*|n\W?[adrsoc]\W*|yes|no|none|nil|not\b.*|no\b.*|un\w+|x|all|any|same\b.*|"
+    r"see\b.*|ref\w*\W*|[<>≤≥]?\s*(?:lo[qd]|b[ql]\w*)|(?:fe)?male|absent|present|missing|"
+    r"(?:in)?dependent|un(?:known|changed)|normal|\w?\^?\w?"
+)
+
+
+def _layout(rows, regular):
+    """(number of heading rows, whether every column's heading is certain,
+    rows of the body that look like headings themselves)."""
+    n = 0
+    kind = rows[0].kind if rows else "body"
+    if kind != "body":
+        while n < len(rows) and rows[n].kind == kind:
+            n += 1
+    head, body = rows[:n], rows[n:]
+    width = max((len(r.cells) for r in rows), default=0)
+    certain = (
+        regular
+        and bool(head)
+        and bool(body)
+        and not any(r.kind == "head" for r in body)
+        and not any(r.is_group and width > 1 for r in head)
+        and all(len(r.cells) == width or r.spans_all for r in rows)
+        and all(
+            any(r.cells[k][0] for r in head if k < len(r.cells))
+            for k in range(1, width)
+        )
+    )
+    data = [r for r in body if not r.is_group]
+    numeric = set()
+    for k in range(1, width):
+        texts = [r.cells[k][0] for r in data if k < len(r.cells) and r.cells[k][0]]
+        if texts and sum(bool(re.search(r"\d", t)) for t in texts) * 2 >= len(texts):
+            numeric.add(k)
+    names = {c[0].lower() for r in head for c in r.cells if c[0]}
+    many_bold = sum(r.bold for r in data) * 2 > len(data)
+    many_ruled = sum(r.ruled for r in data) * 2 > len(data)
+    inner = []
+    for i, r in enumerate(body):
+        if r.is_group:
             continue
-        if is_heading and not rows:
-            headings += [[] for _ in range(len(cells) - len(headings))]
-            for k, (text, _first) in enumerate(cells):
-                if text and text not in headings[k]:
-                    headings[k].append(text)
-            continue
-        if len(texts) == 1 and len(cells) > 1 and cells[0] == cells[-1]:
-            if empty_group:
-                rows.append(group)
-            group, empty_group = texts[0][0], True
+        cells = [c for c in r.distinct if c[1] > 0]
+        spread = [c for c in cells if r.cells.count(c) > 1]
+        words = [
+            c[0]
+            for c in cells
+            if c[1] in numeric
+            and not re.search(r"\d", re.sub(r"\^\w+", "", c[0]))
+            and not _NO_NUMBER.fullmatch(c[0])
+        ]
+        in_numeric = [c for c in cells if c[1] in numeric]
+        above_ruled = i == 0 or body[i - 1].ruled
+        if (
+            r.kind == "th"
+            or not r.cells[0][0]  # belongs to the row above, or heads those below
+            or (len(numeric) > 1 and not in_numeric)  # heads rows, by its 2nd column
+            or (r.bold and not many_bold)
+            or sum(c[0].lower() in names for c in cells) >= min(2, len(cells) or 9)
+            or len(spread) > 1
+            or any(
+                not re.search(r"\d", c[0]) and not _NO_NUMBER.fullmatch(c[0])
+                for c in spread
+            )
+            or (in_numeric and len(words) == len(in_numeric))
+            or (
+                r.ruled
+                and above_ruled
+                and not many_ruled
+                and len(words) * 2 > len(cells)
+            )
+        ):
+            inner.append(r)
+    pairs = zip(body, body[1:])
+    nested = any(a.is_group and b.is_group for a, b in pairs)
+    return n, certain and not inner and not nested, inner
+
+
+def _table_rows(rows, n):
+    """The body rows under certain headings, as "column heading: cell" pairs.
+    A line across the table ("Children") is named before each row below it."""
+    headings = []
+    for k in range(len(rows[0].cells)):
+        names = list(dict.fromkeys(r.cells[k][0] for r in rows[:n] if r.cells[k][0]))
+        headings.append(
+            names[0]
+            + "".join(
+                (" %s" if re.fullmatch(r"\([^()]*\)", x) else " (%s)") % x
+                for x in names[1:]
+            )
+            if names
+            else ""
+        )
+    out, group, unused = [], "", False
+    for row in rows[n:]:
+        if row.is_group:
+            group, unused = row.cells[0][0], True
             continue
         pairs = []
-        for cell in texts:
-            over = list(
-                dict.fromkeys(
-                    headings[k][0] + "".join(" (%s)" % x for x in headings[k][1:])
-                    for k, c in enumerate(cells)
-                    if c == cell and k < len(headings) and headings[k]
-                )
+        for cell in row.distinct:
+            over = " / ".join(
+                dict.fromkeys(h for h, c in zip(headings, row.cells) if c == cell and h)
             )
-            pairs.append("%s: %s" % (" / ".join(over), cell[0]) if over else cell[0])
-        rows.append(("[%s] " % group if group else "") + "; ".join(pairs))
-        empty_group = False
-    return rows + ([group] if empty_group else [])
+            pairs.append("%s: %s" % (over, cell[0]) if over else cell[0])
+        out.append(("[%s] " % group if group else "") + "; ".join(pairs))
+        unused = False
+    return out + ([group] if unused else [])
+
+
+_AS_PRINTED = (
+    "(Column headings were not assigned, because the layout of this table is not "
+    "certain. Its rows as printed, cells separated by |:)"
+)
+
+
+def _printed_parts(rows, n, inner, size):
+    """The rows of a table as printed, in parts of about ``size`` characters.
+    Every part begins with the heading rows and with the rows above it that may
+    head it; "..." stands for rows left out."""
+    first = max(n, 1)
+    head, parts, start = rows[:first], [], first
+    while start < len(rows):
+        above = set()
+        if start > first:
+            runs, k = [], first
+            while k < start:  # lines across the table, and heading-like rows
+                if rows[k].is_group or (rows[k] in inner and rows[k].cells[0][0]):
+                    run = [k]
+                    while k + 1 < start and rows[k + 1].is_group:
+                        k += 1
+                        run.append(k)
+                    runs.append(run)
+                k += 1
+            above.update(*runs[-1:], *[r for r in runs if len(r) > 1][-1:])
+            above.update([i for i in range(first, start) if rows[i] in inner][-1:])
+            if not rows[start].cells[0][0]:  # goes on with the row that has a name
+                named = [i for i in range(first, start) if rows[i].cells[0][0]]
+                above.update(
+                    range(named[-1], start)
+                    if named and start - named[-1] < 6
+                    else named[-1:]
+                )
+        lines, at = [r.plain() for r in head], first - 1
+        for i in sorted(above):
+            lines += (["..."] if i > at + 1 else []) + [rows[i].plain()]
+            at = i
+        lines += ["..."] if start > at + 1 else []
+        used = sum(len(x) + 4 for x in lines)
+        end = start
+        while end < len(rows) and (
+            end == start or used + len(rows[end].plain()) + 4 <= size
+        ):
+            lines.append(rows[end].plain())
+            used += len(lines[-1]) + 4
+            end += 1
+        parts.append(" || ".join(lines))
+        start = end
+    return parts or [" || ".join(r.plain() for r in head)]
 
 
 def _table_passages(table, heading):
     """Passages of one table: the whole table when small, else one per body
-    row (with caption and column headings) and the caption itself."""
+    row (with caption and column headings), or parts of it when the headings of
+    its columns are not certain; and the caption itself."""
     label = table.find("label")
     caption = table.find("caption")
     label = _plain_text(label) if label is not None else "Table"
     caption = _element_text(caption) if caption is not None else ""
-    title = ("%s. %s" % (label, caption)).strip()[:400]
-    foot = table.find("table-wrap-foot")
-    foot = _element_text(foot)[:600] if foot is not None else ""
+    title = _cut(("%s. %s" % (label, caption)).strip(), TITLE_CHARS)
+    feet = [_plain_text(f, False, "; ") for f in table.iter("table-wrap-foot")]
+    foot = " ".join(f for f in feet if f)
     # abbreviations the table defines ("PMA, postmenstrual age; ...")
     abbreviations = {
         a: e
         for a, e in _TABLE_ABBREVIATION.findall(foot)
         if a.upper() == a or len(a) <= 5
     }
-    for br in table.iter("break"):  # line breaks inside a cell separate entries
-        br.tail = "; " + (br.tail or "")
-    bodies = list(table.iter("table")) or [table]
-    rows = [r for body in bodies for r in _table_rows(body) if len(r) >= 3]
+    foot = _cut(foot, FOOT_CHARS)
 
     def expansions(text):
         return " ".join(
@@ -381,18 +743,41 @@ def _table_passages(table, heading):
         )
 
     heading = heading or "Table"
-    whole = title + " | " + " || ".join(rows) + ((" | " + foot) if foot else "")
-    if rows and len(whole) <= TABLE_CHARS:
-        return [("table", heading, whole, ("", ""), expansions(whole))]
-    out = [
-        ("table", heading, "%s | %s" % (title, row), (foot, ""), expansions(row))
-        for row in rows
-    ]
-    if title:
-        out.append(
-            ("table", heading, title + ((" | " + foot) if foot else ""), ("", ""), "")
-        )
-    return out
+    nested = {
+        t for body in table.iter("table") for t in body.iter("table") if t is not body
+    }
+    tail = (" | " + foot) if foot else ""
+    printed = False  # a table is given as printed, in parts
+    pieces, whole = [], []  # row passages; the text of each <table> in one piece
+    for body in table.iter("table"):
+        if body in nested:
+            continue
+        rows, regular = _table_grid(body)
+        if not rows:
+            continue
+        n, certain, inner = _layout(rows, regular)
+        if certain:
+            texts = _table_rows(rows, n)
+            whole.append(" || ".join(texts))
+        else:
+            printed = True
+            room = TABLE_CHARS - len(title) - len(_AS_PRINTED) - 8
+            texts = [
+                "%s %s" % (_AS_PRINTED, part)
+                for part in _printed_parts(rows, n, inner, room)
+            ]
+            whole.append("%s %s" % (_AS_PRINTED, " || ".join(r.plain() for r in rows)))
+        pieces += texts
+    if not pieces:
+        image = " | (This table is an image; it cannot be read here.)"
+        return [("table", heading, title + image + tail, ("", ""), "")]
+    text = title + " | " + " | ".join(whole) + tail
+    if len(text) <= TABLE_CHARS:
+        return [("table", heading, text, ("", ""), expansions(text))]
+    return [
+        ("table", heading, "%s | %s" % (title, p), (foot, ""), expansions(p))
+        for p in pieces
+    ] + ([] if printed else [("table", heading, title + tail, ("", ""), "")])
 
 
 def _article_passages(root):
@@ -419,10 +804,14 @@ def _article_passages(root):
         tables.append((table, section_of.get(table)))
         parent = parent_of.get(table)
         if parent is not None:
-            try:
-                parent.remove(table)
-            except ValueError:
-                pass
+            siblings = list(parent)
+            at = siblings.index(table)
+            if table.tail:  # the paragraph goes on after its table
+                if at:
+                    siblings[at - 1].tail = (siblings[at - 1].tail or "") + table.tail
+                else:
+                    parent.text = (parent.text or "") + table.tail
+            parent.remove(table)
     out = []
     for heading, paragraph in _paragraphs(root):
         sentences = _sentences(paragraph)
@@ -440,6 +829,21 @@ def _counts(terms):
     for t in terms:
         tf[t] = tf.get(t, 0) + 1
     return tf
+
+
+class _NCBIError(Exception):
+    """NCBI answered with HTTP 200 and an error in the text."""
+
+
+def _ncbi_result(answer, key):
+    """The part ``key`` of an NCBI JSON answer; an error in it is raised."""
+    result = answer.get(key) if isinstance(answer, dict) else None
+    said = (result or {}).get("ERROR") or (
+        answer.get("error") or answer.get("ERROR") if isinstance(answer, dict) else None
+    )
+    if said or not isinstance(result, dict):
+        raise _NCBIError(str(said or "no result")[:200])
+    return result
 
 
 @register_tool("PMCFullTextSearchTool")
@@ -494,17 +898,22 @@ class PMCFullTextSearchTool(BaseTool):
                 SEARCH_TIMEOUT,
             )
             r.raise_for_status()
-            d = r.json().get("esearchresult") or {}
+            d = _ncbi_result(r.json(), "esearchresult")
+            if "count" not in d:
+                raise _NCBIError("an answer without a count")
             return (
                 int(d.get("count") or 0),
                 ["PMC" + i for i in (d.get("idlist") or [])],
                 None,
             )
+        except _NCBIError as exc:
+            return None, [], "search failed: NCBI answered: %s" % exc
         except Exception as exc:  # reported per search in "searched"
             return None, [], "search failed: %s" % type(exc).__name__
 
-    def _summaries(self, pmcids):
-        """{pmcid: title, journal, year, pmid} from PMC esummary (50 per request)."""
+    def _summaries(self, pmcids, failed):
+        """{pmcid: title, journal, year, pmid} from PMC esummary (50 per request);
+        a request that failed is added to ``failed``."""
         rows = {}
         for k in range(0, len(pmcids), 50):
             chunk = [p.replace("PMC", "") for p in pmcids[k : k + 50]]
@@ -520,8 +929,9 @@ class PMCFullTextSearchTool(BaseTool):
                     SEARCH_TIMEOUT,
                 )
                 s.raise_for_status()
-                result = s.json().get("result") or {}
-            except Exception:  # ranking falls back to what is known
+                result = _ncbi_result(s.json(), "result")
+            except Exception as exc:  # ranking falls back to what is known
+                failed.append(type(exc).__name__)
                 continue
             for i in chunk:
                 x = result.get(i) or {}
@@ -541,8 +951,9 @@ class PMCFullTextSearchTool(BaseTool):
                 }
         return rows
 
-    def _abstracts(self, pmids):
-        """{pmid: (title + abstract, publication types)} from PubMed (100 per request)."""
+    def _abstracts(self, pmids, failed):
+        """{pmid: (title + abstract, publication types)} from PubMed (100 per
+        request); a request that failed is added to ``failed``."""
         out = {}
         pmids = [p for p in pmids if p]
         for k in range(0, len(pmids), 100):
@@ -560,7 +971,10 @@ class PMCFullTextSearchTool(BaseTool):
                 )
                 r.raise_for_status()
                 root = ET.fromstring(r.content)
-            except Exception:  # ranking falls back to titles
+                if root.find(".//ERROR") is not None or root.tag == "ERROR":
+                    raise _NCBIError("no abstracts")
+            except Exception as exc:  # ranking falls back to titles
+                failed.append(type(exc).__name__)
                 continue
             for article in root.iter("PubmedArticle"):
                 pmid = article.findtext(".//MedlineCitation/PMID")
@@ -597,6 +1011,11 @@ class PMCFullTextSearchTool(BaseTool):
                 r = self._get(url, params, timeout, ncbi=(name == "ncbi"))
                 if r.status_code == 200 and b"<body" in r.content:
                     return pmcid, ET.fromstring(r.content), None
+                said = re.search(rb"<ERROR>(.*?)</ERROR>", r.content, re.S)
+                if r.status_code == 200 and said:
+                    said = said[1].decode("utf-8", "replace").strip()
+                    reasons.append("%s Error: %s" % (name, said[:200]))
+                    continue
                 reasons.append(
                     "%s HTTP %s%s"
                     % (
@@ -684,13 +1103,15 @@ class PMCFullTextSearchTool(BaseTool):
                     found.append(i)
         return found
 
-    def _article_order(self, focus, pools, topic_terms, aspect_terms):
+    def _article_order(self, focus, pools, topic_terms, aspect_terms, failed):
         """PMCIDs in reading order: each medicine's candidates ranked by BM25
         of the query words over PubMed title (counted twice) and abstract,
         medicines taking turns."""
         all_ids = list(dict.fromkeys(i for pool in pools for i in pool))
-        meta = self._summaries(all_ids)
-        abstracts = self._abstracts([(meta.get(i) or {}).get("pmid") for i in all_ids])
+        meta = self._summaries(all_ids, failed)
+        abstracts = self._abstracts(
+            [(meta.get(i) or {}).get("pmid") for i in all_ids], failed
+        )
         population = topic_terms & POPULATION_STEMS
         texts = {}
         for i in all_ids:
@@ -807,7 +1228,10 @@ class PMCFullTextSearchTool(BaseTool):
         aspect_terms = set(
             t for w in aspect for t in clinical_terms(w.replace("-", " "))
         )
-        order, meta = self._article_order(focus, pools, topic_terms, aspect_terms)
+        unranked = []  # requests for titles and abstracts that failed
+        order, meta = self._article_order(
+            focus, pools, topic_terms, aspect_terms, unranked
+        )
 
         articles, units, skipped = [], [], []
         for pmcid in order:
@@ -848,7 +1272,7 @@ class PMCFullTextSearchTool(BaseTool):
             if any(_SERVICE_FAILURE.search(x["reason"]) for x in skipped):
                 reply.update(status="error", error=note + " Try again later.")
             return reply
-        passages, named_medicine = self._rank_passages(
+        passages, named_medicine, n_matching = self._rank_passages(
             query, focus, topic, aspect, topic_terms, articles, units
         )
         out = {
@@ -862,6 +1286,7 @@ class PMCFullTextSearchTool(BaseTool):
                 for a in articles
             ],
             "passages": passages,
+            "passages_matching": n_matching,
             "seconds": round(time.time() - t0, 1),
         }
         if skipped:
@@ -877,7 +1302,9 @@ class PMCFullTextSearchTool(BaseTool):
             out.update(
                 status="success",
                 note="Passages (sentences with their neighbours, and table rows written as "
-                "'column heading: cell') from the full text of open-access articles, best first. "
+                "'column heading: cell', after the last line across the table above them in [ ]; or as "
+                "printed, where the headings could not be assigned with certainty) from the full "
+                "text of open-access articles, best first. "
                 "Each names its article (PMCID, title, year, type: review, research or "
                 "guideline); check the population and setting before relying on it. Several "
                 "medicines in one query are searched separately and take turns in the list.",
@@ -894,6 +1321,26 @@ class PMCFullTextSearchTool(BaseTool):
                 "Reading stopped after %d articles because time ran out."
                 % len(articles)
             )
+        if n_matching > len(passages):
+            remarks.append(
+                "%d more passages of these articles also match (at most %d are shown, %d of "
+                "one article); ask a narrower question, or read an article by its PMCID."
+                % (n_matching - len(passages), MAX_PASSAGES, PER_ARTICLE)
+            )
+        unread = len(order) - len(articles) - len(skipped)
+        if unread > 0:
+            remarks.append(
+                "%d more articles were found and not read (max_articles)." % unread
+            )
+        if any(_SERVICE_FAILURE.search(x["reason"]) for x in skipped):
+            remarks.append(
+                "Some articles could not be fetched because a service failed (see "
+                "articles_skipped)."
+            )
+        if unranked:
+            remarks.append(
+                "Titles or abstracts could not be fetched, so the choice of articles is less exact."
+            )
         if not any(focus):
             remarks.append(
                 "No medicine name was recognised in the query, so passages were not "
@@ -904,7 +1351,8 @@ class PMCFullTextSearchTool(BaseTool):
         return out
 
     def _rank_passages(self, query, focus, topic, aspect, topic_terms, articles, units):
-        """(passages, whether a medicine was named): BM25 over all passages read."""
+        """(passages, whether a medicine was named, number of matching passages):
+        BM25 over all passages read."""
         query_words = list(topic + aspect)
         for m in focus:
             if m:
@@ -975,15 +1423,17 @@ class PMCFullTextSearchTool(BaseTool):
                 s *= 0.6 + 0.8 * max(cover, 0.5 * title_cover)
             if population and has_population_sign(population, text):
                 s *= 1.3  # the passage itself is about the patient group
-            if dose_question and DOSE_PATTERN.search(text):
+            if dose_question and (
+                DOSE_PATTERN.search(text)
+                or (kind == "table" and _UNIT_HEADING.search(text))
+            ):
                 s *= 1.5
             if kind == "text" and section and _METHODS_HEADING.search(section):
                 s *= 0.7
             scored.append((s, ui, medicine_index, matched))
         scored.sort(key=lambda x: -x[0])
-        return self._select(scored, units, doc_sets, articles, focus), bool(
-            medicine_terms
-        )
+        chosen = self._select(scored, units, doc_sets, articles, focus)
+        return chosen, bool(medicine_terms), len(scored)
 
     @staticmethod
     def _select(scored, units, doc_sets, articles, focus):
@@ -1024,8 +1474,29 @@ class PMCFullTextSearchTool(BaseTool):
         return passages
 
 
-def _cut(text):
-    return text[:CONTEXT_CHARS] + (" ..." if len(text) > CONTEXT_CHARS else "")
+def _cut(text, limit, end=True):
+    """``text`` cut to about ``limit`` characters (its beginning, or its end
+    with ``end=False``) with a note of what is left out. The cut never falls
+    inside a number or a range, or between a number and its unit."""
+    if len(text) <= limit:
+        return text
+    spaces = [m.start() for m in re.finditer(" ", text)]
+    if end:
+        near = [k for k in reversed(spaces) if limit // 2 < k <= limit]
+    else:
+        near = [k for k in spaces if len(text) - limit <= k < len(text) - limit // 2]
+    at = next(
+        (
+            k
+            for k in near
+            if not re.search(r"[\d<>≤≥=±×/^–−-]$", text[:k])
+            and not re.match(r"[<>≤≥=±×/^–−-]", text[k + 1 :])
+        ),
+        near[0] if near else limit if end else len(text) - limit,
+    )
+    if end:
+        return "%s [cut: %d characters more]" % (text[:at], len(text) - at)
+    return "[cut: %d characters before] %s" % (at, text[at:].lstrip())
 
 
 def _passage(rank, article, kind, section, text, context):
@@ -1038,14 +1509,13 @@ def _passage(rank, article, kind, section, text, context):
         "article_type": article["type"],
         "section": section,
         "kind": kind,
-        "text": text[:limit] + (" ..." if len(text) > limit else ""),
+        "text": _cut(text, limit),
     }
     if kind == "text":
         if context[0]:
-            cut = "... " if len(context[0]) > CONTEXT_CHARS else ""
-            p["before"] = cut + context[0][-CONTEXT_CHARS:]
+            p["before"] = _cut(context[0], CONTEXT_CHARS, end=False)
         if context[1]:
-            p["after"] = _cut(context[1])
+            p["after"] = _cut(context[1], CONTEXT_CHARS)
     elif context[0]:
-        p["table_note"] = _cut(context[0])
+        p["table_note"] = context[0]
     return p

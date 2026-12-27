@@ -722,7 +722,6 @@ STATIC_LAZY_REGISTRY = {
     "ReactomeContentTool": "reactome_content_tool",
     "ReactomeInteractorsTool": "reactome_interactors_tool",
     "ReactomeRESTTool": "reactome_tool",
-    "ReferenceFindStatementsTool": "ncbi_bookshelf_reference_tool",
     "RefgetTool": "refget_tool",
     "RegulomeDBRESTTool": "regulomedb_tool",
     "RemoteTool": "remote_placeholder_tool",

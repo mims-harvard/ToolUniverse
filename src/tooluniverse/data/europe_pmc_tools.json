@@ -1601,6 +1601,190 @@
       {
         "query": "gentamicin preterm neonate dosing interval"
       }
-    ]
+    ],
+    "return_schema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "success",
+            "no_match",
+            "error"
+          ]
+        },
+        "error": {
+          "type": "string"
+        },
+        "query": {
+          "type": "string"
+        },
+        "medicines_searched": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Medicines recognised in the query, each searched separately"
+        },
+        "topic_words": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "aspect_words": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "searched": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "search": {
+                "type": "string"
+              },
+              "articles_found": {
+                "type": "integer"
+              },
+              "error": {
+                "type": "string"
+              }
+            }
+          },
+          "description": "The PubMed Central searches made; 'error' where one failed"
+        },
+        "articles_read": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "pmcid": {
+                "type": "string"
+              },
+              "title": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "journal": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "year": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "type": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
+        },
+        "articles_skipped": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "pmcid": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              }
+            }
+          },
+          "description": "Articles whose full text could not be read, and why"
+        },
+        "passages": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "rank": {
+                "type": "integer"
+              },
+              "pmcid": {
+                "type": "string"
+              },
+              "article": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "year": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "article_type": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "section": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "text",
+                  "table"
+                ]
+              },
+              "text": {
+                "type": "string",
+                "description": "A sentence; or table rows as 'column heading: cell', or as printed with a sentence that the headings were not assigned. ^ marks a superscript, [n] after a value a reference number, '[cut: n characters more]' a cut"
+              },
+              "before": {
+                "type": "string",
+                "description": "The sentence before"
+              },
+              "after": {
+                "type": "string",
+                "description": "The sentence after"
+              },
+              "table_note": {
+                "type": "string",
+                "description": "The table's footnotes"
+              },
+              "medicine": {
+                "type": "string"
+              },
+              "matched_terms": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "description": "Best first"
+        },
+        "passages_matching": {
+          "type": "integer",
+          "description": "How many passages of the articles read match the query, shown or not"
+        },
+        "seconds": {
+          "type": "number"
+        },
+        "note": {
+          "type": "string"
+        }
+      }
+    }
   }
 ]

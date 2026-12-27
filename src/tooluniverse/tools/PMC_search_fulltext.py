@@ -15,7 +15,7 @@ def PMC_search_fulltext(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
     Finds what published articles say on a clinical question: dosing and dosing intervals in a patien...
 
@@ -34,7 +34,7 @@ def PMC_search_fulltext(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 
