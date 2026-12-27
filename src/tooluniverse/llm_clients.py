@@ -92,6 +92,9 @@ class AzureOpenAIClient(BaseLLMClient):
     }
 
     def __init__(self, model_id: str, api_version: Optional[str], logger):
+        api_key = get_credential("AZURE_OPENAI_API_KEY")
+        if not api_key:
+            raise ValueError("AZURE_OPENAI_API_KEY not set")
         try:
             from openai import AzureOpenAI as _AzureOpenAI  # type: ignore
             import openai as _openai  # type: ignore
@@ -108,9 +111,6 @@ class AzureOpenAIClient(BaseLLMClient):
             f"Resolved Azure API version for {model_id}: {resolved_version}"
         )
 
-        api_key = get_credential("AZURE_OPENAI_API_KEY")
-        if not api_key:
-            raise ValueError("AZURE_OPENAI_API_KEY not set")
         endpoint = os.getenv("AZURE_OPENAI_ENDPOINT", "https://azure-ai.hms.edu")
         self.client = self._AzureOpenAI(
             azure_endpoint=endpoint, api_key=api_key, api_version=resolved_version
@@ -426,14 +426,14 @@ class AzureOpenAIClient(BaseLLMClient):
 
 class GeminiClient(BaseLLMClient):
     def __init__(self, model_name: str, logger):
+        api_key = get_credential("GEMINI_API_KEY")
+        if not api_key:
+            raise ValueError("GEMINI_API_KEY not found")
         try:
             from google import genai  # type: ignore
             from google.genai import types as genai_types  # type: ignore
         except Exception as e:  # pragma: no cover
             raise RuntimeError("google-genai not available") from e
-        api_key = get_credential("GEMINI_API_KEY")
-        if not api_key:
-            raise ValueError("GEMINI_API_KEY not found")
         self._client = genai.Client(api_key=api_key)
         self._types = genai_types
         self.model_name = model_name
@@ -659,6 +659,9 @@ class OpenAICompatibleClient(BaseLLMClient):
     }
 
     def __init__(self, model_id: str, logger):
+        api_key = get_credential("OPENAI_API_KEY")
+        if not api_key:
+            raise ValueError("OPENAI_API_KEY not set")
         try:
             from openai import OpenAI as _OpenAI  # type: ignore
             import openai as _openai  # type: ignore
@@ -669,10 +672,6 @@ class OpenAICompatibleClient(BaseLLMClient):
         self._openai = _openai
         self.model_name = model_id
         self.logger = logger
-
-        api_key = get_credential("OPENAI_API_KEY")
-        if not api_key:
-            raise ValueError("OPENAI_API_KEY not set")
 
         base_url = os.getenv("OPENAI_BASE_URL")
         # Keep retries in this adapter so its max_retries/retry_delay arguments
@@ -1005,6 +1004,9 @@ class OpenRouterClient(BaseLLMClient):
     }
 
     def __init__(self, model_id: str, logger):
+        api_key = get_credential("OPENROUTER_API_KEY")
+        if not api_key:
+            raise ValueError("OPENROUTER_API_KEY not set")
         try:
             from openai import OpenAI as _OpenAI  # type: ignore
             import openai as _openai  # type: ignore
@@ -1015,10 +1017,6 @@ class OpenRouterClient(BaseLLMClient):
         self._openai = _openai
         self.model_name = model_id
         self.logger = logger
-
-        api_key = get_credential("OPENROUTER_API_KEY")
-        if not api_key:
-            raise ValueError("OPENROUTER_API_KEY not set")
 
         # Optional headers for OpenRouter
         default_headers = {}

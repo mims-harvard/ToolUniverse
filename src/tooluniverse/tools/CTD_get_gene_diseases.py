@@ -1,7 +1,7 @@
 """
 CTD_get_gene_diseases
 
-PERMANENTLY UNAVAILABLE: this tool always returns an error. No live, free source of CTD's curated...
+Get CTD's curated gene-disease associations: diseases a gene is a marker or mechanism of, or is t...
 """
 
 from typing import Any, Optional, Callable
@@ -10,6 +10,8 @@ from ._shared_client import get_shared_client
 
 def CTD_get_gene_diseases(
     input_terms: Optional[str] = None,
+    limit: Optional[int] = 100,
+    offset: Optional[int] = 0,
     query: Optional[str] = None,
     gene_symbol: Optional[str] = None,
     *,
@@ -18,12 +20,16 @@ def CTD_get_gene_diseases(
     validate: bool = True,
 ) -> list[Any] | dict[str, Any]:
     """
-    PERMANENTLY UNAVAILABLE: this tool always returns an error. No live, free source of CTD's curated...
+    Get CTD's curated gene-disease associations: diseases a gene is a marker or mechanism of, or is t...
 
     Parameters
     ----------
     input_terms : str
-        Gene symbol or NCBI Gene ID. Examples: 'TP53', 'BRCA1', 'CYP1A1', '7157' (Gen...
+        Official gene symbol or NCBI Gene ID (e.g. 'TP53', '7157').
+    limit : int
+        Maximum associations per page.
+    offset : int
+        Zero-based association offset; continue with metadata.next_offset while metad...
     query : str
         Gene symbol or name to search (alias for input_terms, e.g. TP53)
     gene_symbol : str
@@ -46,6 +52,8 @@ def CTD_get_gene_diseases(
         k: v
         for k, v in {
             "input_terms": input_terms,
+            "limit": limit,
+            "offset": offset,
             "query": query,
             "gene_symbol": gene_symbol,
         }.items()

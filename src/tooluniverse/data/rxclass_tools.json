@@ -16,7 +16,7 @@
         },
         "rela_source": {
           "type": ["string", "null"],
-          "description": "Classification source. Options: 'ATC' (WHO Anatomical Therapeutic Chemical, default), 'FDASPL' (FDA pharmacologic classes including EPC/MoA/PE), 'MESH', 'VA', 'DAILYMED', 'ALL'. Default: 'ATC'."
+          "description": "Classification source. 'ATC' (default), 'FDASPL' (FDA Established Pharmacologic Class), 'DAILYMED' (EPC, mechanism of action, physiologic effect), 'MEDRT' (mechanism, effect, diseases treated or contraindicated), 'VA', 'ATCPROD', 'RXNORM' (controlled substance schedule), 'SNOMEDCT', or 'ALL'. 'EPC', 'MOA' and 'PE' are understood too; anything else is refused."
         },
         "limit": {
           "type": ["integer", "null"],
@@ -99,11 +99,11 @@
       "properties": {
         "class_id": {
           "type": "string",
-          "description": "Drug class identifier. ATC class codes: 'M01AE' (propionic acid derivatives), 'N02BA' (salicylic acid derivatives), 'A10BA' (biguanides). FDA EPC IDs are long numeric strings."
+          "description": "Drug class identifier. ATC class codes: 'M01AE' (propionic acid derivatives), 'N02BA' (salicylic acid derivatives), 'A10BA' (biguanides). EPC, MoA and PE classes have ids like 'N0000175605' (Kinase Inhibitor). Find ids with RxClass_find_classes."
         },
         "rela_source": {
           "type": ["string", "null"],
-          "description": "Classification source system. Options: 'ATC' (default), 'FDASPL', 'MESH', 'VA', 'DAILYMED'."
+          "description": "Classification source system. 'ATC' (default), 'FDASPL', 'DAILYMED', 'MEDRT', 'VA'. If the class has no members there, the source its kind of class belongs to is used and named in metadata.rela_source."
         },
         "ttys": {
           "type": ["string", "null"],
