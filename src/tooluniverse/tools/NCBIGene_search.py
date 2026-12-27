@@ -1,7 +1,7 @@
 """
 NCBIGene_search
 
-Search NCBI Gene using ESearch with explicit offset pagination and normalized exact metadata. Con...
+Search NCBI Gene. Returns NCBI Gene IDs, best match first; NCBIGene_get_summary gives their symbo...
 """
 
 from typing import Any, Optional, Callable
@@ -18,7 +18,7 @@ def NCBIGene_search(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Search NCBI Gene using ESearch with explicit offset pagination and normalized exact metadata. Con...
+    Search NCBI Gene. Returns NCBI Gene IDs, best match first; NCBIGene_get_summary gives their symbo...
 
     Parameters
     ----------

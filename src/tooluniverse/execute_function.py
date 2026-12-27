@@ -77,8 +77,9 @@ from .logging_config import (
 )
 from .cache.result_cache_manager import ResultCacheManager
 from .output_hook import HookManager
+from .catalog_file import CatalogFile
 from .default_config import default_tool_files, get_default_hook_config
-from .tool_record import pack_records, snapshot
+from .tool_record import copy_fields, pack_records, peek, snapshot
 from .credentials import (
     ContextThreadPoolExecutor,
     credential_context,
@@ -318,6 +319,14 @@ class ToolNamespace:
     def eager_load(self, names: Optional[List[str]] = None):
         """Pre-instantiate tools to reduce first-call latency."""
         self.engine.eager_load_tools(names)
+
+
+_read_json_list_as_shipped = read_json_list
+
+
+def _reads_configs_as_shipped() -> bool:
+    """Whether read_json_list here is still the function this package came with."""
+    return read_json_list is _read_json_list_as_shipped
 
 
 def _load_global_dotenv(workspace_dotenv, logger=None):
@@ -1547,9 +1556,18 @@ class ToolUniverse:
             else None
         )
 
+        # The packaged files are parsed once and kept in one prepared file. An
+        # application that reads the configs in its own way gets exactly that.
+        prepared = CatalogFile(all_tool_files) if _reads_configs_as_shipped() else None
+
         # Load tools from specified categories
         for each in categories_to_load:
-            if each in all_tool_files:
+            ready = prepared.read(each) if prepared else None
+            if ready is not None:
+                self.all_tools += ready
+                self.tool_category_dicts[each] = ready
+                self.logger.debug(f"Loaded {len(ready)} tools from category '{each}'")
+            elif each in all_tool_files:
                 try:
                     loaded_data = read_json_list(all_tool_files[each])
 
@@ -1588,6 +1606,8 @@ class ToolUniverse:
                                 tool["category"] = each
                             add_annotations_to_tool_config(tool)
                     loaded_tool_list = pack_records(loaded_tool_list)
+                    if prepared:
+                        prepared.add(each, loaded_tool_list)
 
                     self.all_tools += loaded_tool_list
                     self.tool_category_dicts[each] = loaded_tool_list
@@ -1613,6 +1633,8 @@ class ToolUniverse:
                 self.logger.warning(
                     f"Tool category '{each}' not found in available tool files"
                 )
+        if prepared:
+            prepared.save()
 
         # Import user Python tools so their @register_tool decorators run,
         # then load all decorator configs (built-in + user) in one pass,
@@ -2814,7 +2836,7 @@ class ToolUniverse:
             # Use shortened name throughout (it's now the primary identifier)
             tool_name_list.append(shortened_name)
             if enable_full_desc:
-                tool_desc_list.append(json.dumps(tool))
+                tool_desc_list.append(json.dumps(snapshot(tool)))
             else:
                 tool_desc_list.append(shortened_name + ": " + tool["description"])
 
@@ -2878,7 +2900,7 @@ class ToolUniverse:
         # deleting the rest: the discarded keys (return_schema, test_examples,
         # settings and so on) are the larger part of a tool config, and this runs on
         # every tool the finders return.
-        return {key: copy.deepcopy(tool[key]) for key in valid_keys if key in tool}
+        return copy_fields(tool, valid_keys)
 
     def prepare_tool_prompts(self, tool_list, mode="prompt", valid_keys=None):
         """
@@ -2920,10 +2942,7 @@ class ToolUniverse:
         # Copy only the keys that survive the filter. Deep-copying each tool and
         # then deleting most of its keys spends the bulk of the work on data that is
         # thrown away.
-        return [
-            {key: copy.deepcopy(tool[key]) for key in valid_keys if key in tool}
-            for tool in tool_list
-        ]
+        return [copy_fields(tool, valid_keys) for tool in tool_list]
 
     def get_tool_specification_by_names(self, tool_names, format="default"):
         """
@@ -3096,12 +3115,15 @@ class ToolUniverse:
         # the whole configuration also copied the return schema, the test examples
         # and everything else, on every call, to change one key per property. The
         # remaining fields are shared with the loaded configuration, as they already
-        # were on the path below that returns ``tool_config`` unchanged. A return
-        # schema that is still packed is unpacked for the caller only, so that a
-        # search does not leave one unpacked schema behind per result.
-        if "parameter" in tool_config and isinstance(tool_config["parameter"], dict):
-            parameter_schema = tool_config["parameter"]
-
+        # were on the path below that returns ``tool_config`` unchanged. Values that are
+        # still packed are unpacked for the caller only, so that a search does not
+        # leave the unpacked ones of every result behind.
+        if format == "openai":
+            parameter_schema = peek(tool_config, "parameter")
+        else:
+            answer = snapshot(tool_config)
+            parameter_schema = answer.get("parameter")
+        if isinstance(parameter_schema, dict):
             if format == "openai":
                 # Recursively sanitize for OpenAI: removes legacy required:bool flags
                 # from nested property schemas, rebuilds required arrays, and strips
@@ -3126,13 +3148,11 @@ class ToolUniverse:
                     )
                     for prop_name, prop_config in properties.items()
                 }
-                return {
-                    **snapshot(tool_config),
-                    "parameter": {
-                        **parameter_schema,
-                        "properties": processed_properties,
-                    },
+                answer["parameter"] = {
+                    **parameter_schema,
+                    "properties": processed_properties,
                 }
+                return answer
 
         if format == "openai":
             # Tool has no structured parameter schema — return a valid empty spec
@@ -5172,7 +5192,9 @@ class ToolUniverse:
 
     def __del__(self):
         try:
-            self.close()
+            self._credential_instance_cache.clear()
+            if self.cache_manager:
+                self.cache_manager.close_without_waiting()
         except Exception:
             pass
 
@@ -5202,7 +5224,8 @@ class ToolUniverse:
         Validate a function call against tool configuration.
 
         This method checks if a function call is valid by verifying the function name
-        exists and the arguments match the expected parameters.
+        exists and the arguments match the expected parameters. A call without
+        a function name is invalid.
 
         Args:
             fcall_str: Function call string or data to validate.
@@ -5220,7 +5243,9 @@ class ToolUniverse:
         if function_call_json is not None:
             if function_config is not None:
                 return evaluate_function_call(function_config, function_call_json)
-            function_name = function_call_json["name"]
+            function_name = function_call_json.get("name")
+            if not isinstance(function_name, str):
+                return False, "Missing or invalid function name."
             if function_name not in self.all_tool_dict:
                 return (
                     False,
@@ -5680,8 +5705,9 @@ class ToolUniverse:
             uri: Profile URI (e.g., "hf:user/repo", "./config.yaml", "https://example.com/config.yaml")
             _merge_workspace: Whether to merge the workspace profile.yaml as a base config.
                               Set to False when auto-applying the workspace yaml itself.
-            **kwargs: Additional parameters to override Profile configuration
-                     (e.g., exclude_tools=["tool1"], include_tools=["tool2"])
+            **kwargs: Tool filters. ``tool_type`` (categories), ``include_tools`` and
+                     ``include_tool_types`` replace the Profile's own; ``exclude_tools``,
+                     ``exclude_categories`` and ``exclude_tool_types`` are added to them.
 
         Returns:
             dict: The loaded (and possibly merged) Profile configuration
@@ -5741,21 +5767,20 @@ class ToolUniverse:
         tool_type = kwargs.get("tool_type") or (
             _categories_raw if _categories_raw else None
         )
-        exclude_tools = kwargs.get("exclude_tools") or tools_config.get(
-            "exclude_tools", []
-        )
-        exclude_categories = kwargs.get("exclude_categories") or tools_config.get(
-            "exclude_categories", []
-        )
+
+        def excluded(kind):
+            """What either side excludes stays out."""
+            return [*(tools_config.get(kind) or []), *(kwargs.get(kind) or [])]
+
+        exclude_tools = excluded("exclude_tools")
+        exclude_categories = excluded("exclude_categories")
         include_tools = kwargs.get("include_tools") or tools_config.get(
             "include_tools", []
         )
         include_tool_types = kwargs.get("include_tool_types") or tools_config.get(
             "include_tool_types", []
         )
-        exclude_tool_types = kwargs.get("exclude_tool_types") or tools_config.get(
-            "exclude_tool_types", []
-        )
+        exclude_tool_types = excluded("exclude_tool_types")
 
         # Loading a Profile selects a complete tool universe.  Clear the previous
         # selection before loading Profile sources so ``include_tools`` merge mode
@@ -5783,6 +5808,7 @@ class ToolUniverse:
             exclude_categories=exclude_categories,
             include_tools=include_tools,
             tools_file=tools_file_param,  # KEY FIX: Pass tools_file
+            tool_config_files=kwargs.get("tool_config_files"),
             include_tool_types=include_tool_types,
             exclude_tool_types=exclude_tool_types,
             _apply_profile_defaults=False,
@@ -5790,6 +5816,7 @@ class ToolUniverse:
 
         # Store the configuration for reference
         self._current_profile_config = config
+        self._current_profile_source = (uri, _merge_workspace)
 
         # Apply additional configurations (LLM, hooks, etc.)
         try:
@@ -5845,7 +5872,15 @@ class ToolUniverse:
             enabled = cache_config.get("enabled", current.enabled)
             memory_size = cache_config.get("memory_size", current.memory.max_size)
             ttl = cache_config.get("ttl", current.default_ttl)
+            ttl = ttl if ttl != 0 else None
             persist = cache_config.get("persist", current.persistent is not None)
+            if (enabled, memory_size, ttl, persist) == (
+                current.enabled,
+                current.memory.max_size,
+                current.default_ttl,
+                current.persistent is not None,
+            ):
+                return
 
             # Determine persistent path — reuse existing path if persist stays on
             if persist:
@@ -5861,7 +5896,7 @@ class ToolUniverse:
                 enabled=enabled,
                 persistence_enabled=persist,
                 singleflight=current.singleflight is not None,
-                default_ttl=ttl if ttl != 0 else None,
+                default_ttl=ttl,
             )
             current.close()
             self.logger.debug(
