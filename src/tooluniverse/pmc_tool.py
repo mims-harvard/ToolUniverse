@@ -12,6 +12,7 @@ import xml.etree.ElementTree as ET
 from typing import Dict, List, Any, Optional, Tuple
 from .base_tool import BaseTool
 from .http_utils import request_with_retry
+from .ncbi_eutils_tool import wait_for_ncbi
 from .tool_registry import register_tool
 
 
@@ -179,6 +180,7 @@ class PMCTool(BaseTool):
         # NCBI allows batching; keep it small to avoid large XML.
         base = f"{self.base_url}/efetch.fcgi"
         params = {"db": "pubmed", "id": ",".join(pmids[:200]), "retmode": "xml"}
+        wait_for_ncbi()
         resp = request_with_retry(
             self.session, "GET", base, params=params, timeout=30, max_attempts=3
         )
@@ -283,6 +285,7 @@ class PMCTool(BaseTool):
                 search_params["term"] += f" AND {article_type}[PT]"
 
             # Make search request
+            wait_for_ncbi()
             search_response = request_with_retry(
                 self.session,
                 "GET",
@@ -308,6 +311,7 @@ class PMCTool(BaseTool):
             # Note: NCBI esummary JSON for db=pmc is flaky (frequent HTTP 500).
             # Use XML and parse DocSum instead.
             summary_params = {"db": "pmc", "id": ",".join(pmc_ids), "retmode": "xml"}
+            wait_for_ncbi()
             summary_response = request_with_retry(
                 self.session,
                 "GET",

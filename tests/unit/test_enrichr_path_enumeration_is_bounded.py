@@ -72,7 +72,9 @@ def _run(genes, libs=("KEGG_2021_Human",), **caps):
         setattr(tool, name, value)
     terms = [[0, f"term{i}", 0.01, 0, 0.5 + i / 10, list(genes)] for i in range(3)]
     with (
-        patch.object(tool, "get_official_gene_name", side_effect=lambda g: g),
+        patch.object(
+            tool, "_official_symbols", side_effect=lambda gs: {g: g for g in gs}
+        ),
         patch.object(tool, "submit_gene_list", return_value="id"),
         patch.object(
             tool, "get_enrichment_results", side_effect=lambda _id, lib: {lib: terms}
@@ -102,7 +104,9 @@ def test_flag_resets_between_runs():
     tool._paths_truncated = True
     terms = [[0, "term1", 0.01, 0, 0.5, ["G1", "G2"]]]
     with (
-        patch.object(tool, "get_official_gene_name", side_effect=lambda g: g),
+        patch.object(
+            tool, "_official_symbols", side_effect=lambda gs: {g: g for g in gs}
+        ),
         patch.object(tool, "submit_gene_list", return_value="id"),
         patch.object(
             tool, "get_enrichment_results", side_effect=lambda _id, lib: {lib: terms}
@@ -110,3 +114,27 @@ def test_flag_resets_between_runs():
     ):
         result = tool.run({"gene_list": ["G1", "G2"], "libs": ["L"]})
     assert result["metadata"]["paths_truncated"] is False
+
+
+def test_a_target_out_of_reach_does_not_cost_a_factorial_walk():
+    """The caps count paths found; the walk also visits every dead end. With 14 genes that
+    share 15 terms and a target none of them reaches, it never came back."""
+    tool = _tool()
+    G = enrichr_tool.nx.Graph()
+    G.add_edge("alone", "its own term", weight=1.0)
+    for term in range(15):
+        for gene in range(14):
+            G.add_edge(f"G{gene}", f"term{term}", weight=1.0)
+    assert tool.rank_paths_by_weight(G, "G0", "alone", max_paths=100) == []
+    assert tool.rank_paths_to_term(G, "G0", "its own term", max_paths=100) is None
+
+
+def test_the_longest_route_links_two_genes_through_one_other():
+    result = _run(["G1", "G2", "G3", "G4", "G5"])
+    lengths = {
+        len(path) - 1
+        for paths in result["data"]["connections"].values()
+        for path, _weight in paths
+    }
+    assert max(lengths) == 3
+    assert result["metadata"]["max_path_edges"] == 4

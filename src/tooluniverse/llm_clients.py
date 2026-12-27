@@ -1,4 +1,5 @@
 from __future__ import annotations
+from contextvars import ContextVar
 from typing import Any, Dict, List, Optional
 import os
 import re
@@ -26,6 +27,55 @@ def is_reasoning_model(model_id: str) -> bool:
     already had it).
     """
     return _model_family(model_id).startswith(("gpt-5", "gpt-6", "o1", "o3", "o4"))
+
+
+class NoModelAnswer(Exception):
+    """The model was asked, and no answer came back."""
+
+
+# Why this call has no answer so far, as text. ``infer`` logs an error and returns
+# None; AgenticTool adds this to what it tells the caller.
+last_failure: ContextVar[Optional[str]] = ContextVar(
+    "tooluniverse_llm_last_failure", default=None
+)
+
+
+def _note_failure(error: Exception) -> None:
+    text = f"{type(error).__name__}: {error}"
+    # Some services answer with a whole web page
+    last_failure.set(text if len(text) <= 1000 else text[:1000] + "...")
+
+
+def _note_reply(reply: Any) -> None:
+    """A reply arrived: forget earlier errors, and note why it may have no text."""
+    text = "its reply had no text"
+    try:
+        reasons = _reasons_for_no_text(reply)
+    except Exception:  # noqa: BLE001 - an odd reply can still hold a good answer
+        reasons = []
+    last_failure.set(f"{text} ({'; '.join(reasons)})" if reasons else text)
+
+
+def _reasons_for_no_text(reply: Any) -> List[str]:
+    reasons = []
+    for choice in (getattr(reply, "choices", None) or [])[:1]:  # OpenAI's protocol
+        message = getattr(choice, "message", None)
+        if refusal := getattr(message, "refusal", None):
+            reasons.append(f"the model refused: {str(refusal)[:500]}")
+        if finish := getattr(choice, "finish_reason", None):
+            reasons.append(f"finish reason: {finish}")
+    feedback = getattr(reply, "prompt_feedback", None)  # Gemini
+    if block := getattr(feedback, "block_reason", None):
+        reasons.append(f"prompt blocked: {getattr(block, 'value', block)}")
+    for candidate in (getattr(reply, "candidates", None) or [])[:1]:
+        if finish := getattr(candidate, "finish_reason", None):
+            reasons.append(f"finish reason: {getattr(finish, 'value', finish)}")
+    return reasons
+
+
+def _parsed_answer(reply: Any) -> Optional[Dict[str, Any]]:
+    parsed = reply.choices[0].message.parsed
+    return None if parsed is None else parsed.model_dump()
 
 
 class BaseLLMClient:
@@ -92,6 +142,9 @@ class AzureOpenAIClient(BaseLLMClient):
     }
 
     def __init__(self, model_id: str, api_version: Optional[str], logger):
+        api_key = get_credential("AZURE_OPENAI_API_KEY")
+        if not api_key:
+            raise ValueError("AZURE_OPENAI_API_KEY not set")
         try:
             from openai import AzureOpenAI as _AzureOpenAI  # type: ignore
             import openai as _openai  # type: ignore
@@ -108,9 +161,6 @@ class AzureOpenAIClient(BaseLLMClient):
             f"Resolved Azure API version for {model_id}: {resolved_version}"
         )
 
-        api_key = get_credential("AZURE_OPENAI_API_KEY")
-        if not api_key:
-            raise ValueError("AZURE_OPENAI_API_KEY not set")
         endpoint = os.getenv("AZURE_OPENAI_ENDPOINT", "https://azure-ai.hms.edu")
         self.client = self._AzureOpenAI(
             azure_endpoint=endpoint, api_key=api_key, api_version=resolved_version
@@ -336,16 +386,19 @@ class AzureOpenAIClient(BaseLLMClient):
                                 raise last_exc
                         else:
                             raise be
+                _note_reply(resp)
                 if custom_format is not None:
-                    return resp.choices[0].message.parsed.model_dump()
+                    return _parsed_answer(resp)
                 return resp.choices[0].message.content
-            except self._openai.RateLimitError:  # type: ignore[attr-defined]
+            except self._openai.RateLimitError as e:  # type: ignore[attr-defined]
+                _note_failure(e)
                 self.logger.warning(
                     f"Rate limit exceeded. Retrying in {retry_delay} seconds..."
                 )
                 retries += 1
                 time.sleep(retry_delay * retries)
             except Exception as e:  # noqa: BLE001
+                _note_failure(e)
                 self.logger.error(f"An error occurred: {e}")
                 import traceback
 
@@ -402,13 +455,15 @@ class AzureOpenAIClient(BaseLLMClient):
                     if text:
                         yield text
                 return
-            except self._openai.RateLimitError:  # type: ignore[attr-defined]
+            except self._openai.RateLimitError as e:  # type: ignore[attr-defined]
+                _note_failure(e)
                 self.logger.warning(
                     f"Rate limit exceeded. Retrying in {retry_delay} seconds (streaming)..."
                 )
                 retries += 1
                 time.sleep(retry_delay * retries)
             except Exception as e:  # noqa: BLE001
+                _note_failure(e)
                 self.logger.error(f"Streaming error: {e}")
                 break
 
@@ -426,14 +481,14 @@ class AzureOpenAIClient(BaseLLMClient):
 
 class GeminiClient(BaseLLMClient):
     def __init__(self, model_name: str, logger):
+        api_key = get_credential("GEMINI_API_KEY")
+        if not api_key:
+            raise ValueError("GEMINI_API_KEY not found")
         try:
             from google import genai  # type: ignore
             from google.genai import types as genai_types  # type: ignore
         except Exception as e:  # pragma: no cover
             raise RuntimeError("google-genai not available") from e
-        api_key = get_credential("GEMINI_API_KEY")
-        if not api_key:
-            raise ValueError("GEMINI_API_KEY not found")
         self._client = genai.Client(api_key=api_key)
         self._types = genai_types
         self.model_name = model_name
@@ -525,6 +580,7 @@ class GeminiClient(BaseLLMClient):
                         custom_format=custom_format,
                     ),
                 )
+                _note_reply(resp)
                 if (
                     custom_format is not None
                     and getattr(resp, "parsed", None) is not None
@@ -535,6 +591,7 @@ class GeminiClient(BaseLLMClient):
                     )
                 return self._extract_text_from_stream_chunk(resp)
             except Exception as e:  # noqa: BLE001
+                _note_failure(e)
                 self.logger.error(f"Gemini error: {e}")
                 retries += 1
                 time.sleep(retry_delay * retries)
@@ -627,6 +684,7 @@ class GeminiClient(BaseLLMClient):
                         yield text
                 return
             except Exception as e:  # noqa: BLE001
+                _note_failure(e)
                 self.logger.error(f"Gemini streaming error: {e}")
                 retries += 1
                 time.sleep(retry_delay * retries)
@@ -659,6 +717,9 @@ class OpenAICompatibleClient(BaseLLMClient):
     }
 
     def __init__(self, model_id: str, logger):
+        api_key = get_credential("OPENAI_API_KEY")
+        if not api_key:
+            raise ValueError("OPENAI_API_KEY not set")
         try:
             from openai import OpenAI as _OpenAI  # type: ignore
             import openai as _openai  # type: ignore
@@ -669,10 +730,6 @@ class OpenAICompatibleClient(BaseLLMClient):
         self._openai = _openai
         self.model_name = model_id
         self.logger = logger
-
-        api_key = get_credential("OPENAI_API_KEY")
-        if not api_key:
-            raise ValueError("OPENAI_API_KEY not set")
 
         base_url = os.getenv("OPENAI_BASE_URL")
         # Keep retries in this adapter so its max_retries/retry_delay arguments
@@ -902,10 +959,12 @@ class OpenAICompatibleClient(BaseLLMClient):
                 self._set_token_limit(kwargs, self.model_name, eff_max)
 
                 resp = call_fn(**kwargs)
+                _note_reply(resp)
                 if custom_format is not None:
-                    return resp.choices[0].message.parsed.model_dump()
+                    return _parsed_answer(resp)
                 return resp.choices[0].message.content
             except Exception as e:  # noqa: BLE001
+                _note_failure(e)
                 if not self._is_retryable_error(e):
                     self.logger.error(f"OpenAI-compatible error: {e}")
                     return None
@@ -969,6 +1028,7 @@ class OpenAICompatibleClient(BaseLLMClient):
                         yield text
                 return
             except Exception as e:  # noqa: BLE001
+                _note_failure(e)
                 if not self._is_retryable_error(e):
                     self.logger.error(f"OpenAI-compatible streaming error: {e}")
                     return
@@ -1005,6 +1065,9 @@ class OpenRouterClient(BaseLLMClient):
     }
 
     def __init__(self, model_id: str, logger):
+        api_key = get_credential("OPENROUTER_API_KEY")
+        if not api_key:
+            raise ValueError("OPENROUTER_API_KEY not set")
         try:
             from openai import OpenAI as _OpenAI  # type: ignore
             import openai as _openai  # type: ignore
@@ -1015,10 +1078,6 @@ class OpenRouterClient(BaseLLMClient):
         self._openai = _openai
         self.model_name = model_id
         self.logger = logger
-
-        api_key = get_credential("OPENROUTER_API_KEY")
-        if not api_key:
-            raise ValueError("OPENROUTER_API_KEY not set")
 
         # Optional headers for OpenRouter
         default_headers = {}
@@ -1170,17 +1229,20 @@ class OpenRouterClient(BaseLLMClient):
 
                 resp = call_fn(**kwargs)
 
+                _note_reply(resp)
                 if custom_format is not None:
-                    return resp.choices[0].message.parsed.model_dump()
+                    return _parsed_answer(resp)
                 return resp.choices[0].message.content
 
-            except self._openai.RateLimitError:  # type: ignore[attr-defined]
+            except self._openai.RateLimitError as e:  # type: ignore[attr-defined]
+                _note_failure(e)
                 self.logger.warning(
                     f"Rate limit exceeded. Retrying in {retry_delay} seconds..."
                 )
                 retries += 1
                 time.sleep(retry_delay * retries)
             except Exception as e:  # noqa: BLE001
+                _note_failure(e)
                 self.logger.error(f"OpenRouter error: {e}")
                 import traceback
 
@@ -1256,9 +1318,11 @@ class VLLMClient(BaseLLMClient):
                     kwargs["response_format"] = {"type": "json_object"}
 
                 resp = self.client.chat.completions.create(**kwargs)
+                _note_reply(resp)
                 return resp.choices[0].message.content
 
             except Exception as e:
+                _note_failure(e)
                 self.logger.error(f"vLLM error: {e}")
                 retries += 1
                 if retries < max_retries:

@@ -7,6 +7,7 @@ cross-references results, and returns a unified comparison table with concordanc
 from typing import Any, Dict, List
 
 from .base_tool import BaseTool
+from .compound_catalog import loaded_catalog
 from .tool_registry import register_tool
 
 
@@ -37,6 +38,7 @@ class CompoundGeneDiseaseAssociationTool(BaseTool):
 
     def __init__(self, tool_config: Dict[str, Any], **kwargs):
         super().__init__(tool_config)
+        self._tooluniverse = kwargs.get("tooluniverse")
 
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         gene = arguments.get("gene") or arguments.get("gene_symbol")
@@ -47,10 +49,7 @@ class CompoundGeneDiseaseAssociationTool(BaseTool):
                 "error": "At least one of 'gene' or 'disease' is required.",
             }
 
-        from .execute_function import ToolUniverse
-
-        tu = ToolUniverse()
-        tu.load_tools()
+        tu = loaded_catalog(self._tooluniverse)
 
         results_by_source: Dict[str, Any] = {}
         sources_failed: List[str] = []

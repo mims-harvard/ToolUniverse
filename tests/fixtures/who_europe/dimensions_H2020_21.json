@@ -1,0 +1,15 @@
+{
+ "code": "H2020_21",
+ "full_name": "Proportion of children of official primary school age not enrolled (number of countries)",
+ "dimensions": [
+  {
+   "code": "COUNTRY_GRP"
+  },
+  {
+   "code": "SCHOOL_ENROL"
+  },
+  {
+   "code": "YEAR"
+  }
+ ]
+}

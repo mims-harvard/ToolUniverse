@@ -88,13 +88,20 @@
   },
   {
     "name": "KEGG_get_pathway_genes",
-    "description": "Get all genes in a KEGG pathway. Returns gene IDs for all member genes of a specific pathway. Example: hsa04115 (p53 signaling pathway) contains genes including CDK2 (hsa:1017), CDK4 (hsa:1019), CDK6 (hsa:1021), CDKN1A (hsa:1026), CDKN2A (hsa:1029), and many more involved in p53-mediated cell cycle arrest, apoptosis, and senescence.",
+    "description": "Get all genes in a KEGG pathway. Returns KEGG gene IDs and gene symbols, in the same order, for all member genes of a specific pathway. Example: hsa04115 (p53 signaling pathway) contains genes including CDK2 (hsa:1017), CDK4 (hsa:1019), CDK6 (hsa:1021), CDKN1A (hsa:1026), CDKN2A (hsa:1029), and many more involved in p53-mediated cell cycle arrest, apoptosis, and senescence.",
     "parameter": {
       "type": "object",
       "properties": {
         "pathway_id": {
           "type": "string",
-          "description": "KEGG pathway identifier (e.g., 'hsa04115' for p53 signaling pathway, 'hsa04110' for cell cycle, 'hsa04210' for apoptosis). Use organism prefix: hsa=human, mmu=mouse."
+          "description": "KEGG pathway identifier (e.g., 'hsa04115' for p53 signaling pathway, 'hsa04110' for cell cycle, 'hsa04210' for apoptosis). Use organism prefix: hsa=human, mmu=mouse. A reference ID as returned by kegg_search_pathway ('map04910') is answered for `organism`; an ortholog ID ('ko04910') gives KO numbers."
+        },
+        "organism": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "KEGG organism code, used only when pathway_id is a reference ID ('map04910'). Default: 'hsa' (human)."
         }
       },
       "required": [
@@ -140,6 +147,16 @@
               "description": "List of KEGG gene IDs in the pathway",
               "items": {
                 "type": "string"
+              }
+            },
+            "gene_symbols": {
+              "type": "array",
+              "description": "Gene symbols, in the order of genes; null where KEGG gives none, which is all of them for overview maps (hsa01100) and ortholog pathways",
+              "items": {
+                "type": [
+                  "string",
+                  "null"
+                ]
               }
             }
           }

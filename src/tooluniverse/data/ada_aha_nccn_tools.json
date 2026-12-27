@@ -201,17 +201,13 @@
   },
   {
     "name": "ADA_get_standards_section",
-    "description": "Fetch detailed content from a specific ADA Standards of Care section by PMID. Retrieves the abstract and, when available via PubMed Central (PMC), a full-text snippet. Use ADA_list_standards_sections first to get PMIDs for each section. All ADA Standards sections are freely available in PMC. Returns title, abstract, full text snippet, and links.",
+    "description": "Fetch detailed content from a specific ADA Standards of Care section by PMID. Retrieves the abstract and, when available via PubMed Central (PMC), a full-text snippet. Use ADA_list_standards_sections first to get PMIDs for each section. All ADA Standards sections are freely available in PMC. Returns title, abstract, full text snippet, and links. The open-access full text is shortened: `full_text_chars` is what was returned, `full_text_total_chars` the length of the whole text, `full_text_truncated` says whether it was cut, and `full_text_error` names the reason when PMC could not be read (the article may still have a full text).",
     "parameter": {
       "type": "object",
       "properties": {
         "pmid": {
           "type": "string",
           "description": "PubMed ID (PMID) of the ADA Standards section to retrieve (e.g., '41358900' for Section 9 Pharmacologic Approaches 2026)"
-        },
-        "query": {
-          "type": "string",
-          "description": "Optional clinical keywords to extract the most relevant recommendation passages from the PMC full text."
         }
       },
       "required": [
@@ -267,6 +263,22 @@
                 "string",
                 "null"
               ]
+            },
+            "full_text_chars": {
+              "type": "integer",
+              "description": "Characters of full text returned"
+            },
+            "full_text_total_chars": {
+              "type": "integer",
+              "description": "Characters in the whole PMC text"
+            },
+            "full_text_truncated": {
+              "type": "boolean",
+              "description": "True when the text was cut"
+            },
+            "full_text_error": {
+              "type": "string",
+              "description": "Why the PMC full text could not be read"
             }
           }
         },
@@ -911,17 +923,13 @@
   },
   {
     "name": "AHA_ACC_get_guideline",
-    "description": "Fetch the full text (or a detailed snippet) of a specific AHA (American Heart Association) or ACC (American College of Cardiology) guideline from PubMed Central using its PMID. Returns the abstract and, when the article is open-access in PMC, the full guideline text up to 6000 characters covering recommendations, evidence tables, and rationale. Use AHA_list_guidelines or ACC_list_guidelines first to obtain PMIDs. Many recent AHA/ACC guidelines are open-access in PMC.",
+    "description": "Fetch the full text (or a detailed snippet) of a specific AHA (American Heart Association) or ACC (American College of Cardiology) guideline from PubMed Central using its PMID. Returns the abstract and, when the article is open-access in PMC, the full guideline text up to 6000 characters covering recommendations, evidence tables, and rationale. Use AHA_list_guidelines or ACC_list_guidelines first to obtain PMIDs. Many recent AHA/ACC guidelines are open-access in PMC. The open-access full text is shortened: `full_text_chars` is what was returned, `full_text_total_chars` the length of the whole text, `full_text_truncated` says whether it was cut, and `full_text_error` names the reason when PMC could not be read (the article may still have a full text).",
     "parameter": {
       "type": "object",
       "properties": {
         "pmid": {
           "type": "string",
           "description": "PubMed ID (PMID) of the AHA/ACC guideline to retrieve (e.g., '37952199' for 2023 ACC/AHA Atrial Fibrillation Guideline)"
-        },
-        "query": {
-          "type": "string",
-          "description": "Optional clinical keywords to extract the most relevant recommendation and dosing passages from the PMC full text (e.g., 'ACE inhibitor HFrEF starting dose', 'beta-blocker asthma', 'anticoagulation')."
         }
       },
       "required": [
@@ -980,6 +988,22 @@
             },
             "is_open_access": {
               "type": "boolean"
+            },
+            "full_text_chars": {
+              "type": "integer",
+              "description": "Characters of full text returned"
+            },
+            "full_text_total_chars": {
+              "type": "integer",
+              "description": "Characters in the whole PMC text"
+            },
+            "full_text_truncated": {
+              "type": "boolean",
+              "description": "True when the text was cut"
+            },
+            "full_text_error": {
+              "type": "string",
+              "description": "Why the PMC full text could not be read"
             }
           }
         },
@@ -996,83 +1020,5 @@
         }
       ]
     }
-  },
-  {
-    "name": "IDSA_search_guidelines",
-    "description": "Search Infectious Diseases Society of America (IDSA) and joint ASHP/IDSA/PIDS/SIDP clinical practice guidelines and guidance documents via PubMed (covering prosthetic joint infection, vancomycin therapeutic monitoring/AUC dosing, MRSA, Staphylococcus aureus bacteremia, antimicrobial resistance, endocarditis, and intra-abdominal infections). Returns PMIDs, abstracts, and PMC open-access links.",
-    "parameter": {
-      "type": "object",
-      "properties": {
-        "query": {
-          "type": "string",
-          "description": "Infectious-disease topic or drug monitoring keywords (e.g., 'vancomycin therapeutic monitoring AUC', 'prosthetic joint infection rifampin', 'Staphylococcus aureus bacteremia', 'antimicrobial resistance')."
-        },
-        "limit": {
-          "type": "integer",
-          "description": "Maximum number of guidelines to return (default: 5, max: 15).",
-          "default": 5
-        },
-        "year_from": {
-          "type": [
-            "integer",
-            "null"
-          ],
-          "description": "Optional earliest publication year filter (e.g., 2018)."
-        }
-      },
-      "required": [
-        "query"
-      ]
-    },
-    "fields": {
-      "operation": "search"
-    },
-    "type": "IDSAGuidelineTool",
-    "test_examples": [
-      {
-        "query": "vancomycin therapeutic monitoring",
-        "limit": 5
-      },
-      {
-        "query": "prosthetic joint infection",
-        "limit": 5
-      }
-    ]
-  },
-  {
-    "name": "IDSA_get_guideline",
-    "description": "Fetch abstract and open-access full-text recommendation passages from an IDSA (Infectious Diseases Society of America) or ASHP/IDSA guideline by PMID (via PubMed/PMC) or by open idsociety.org/practice-guideline URL. Supply optional 'query' keywords to extract the exact dosing, timing, or monitoring recommendation passages.",
-    "parameter": {
-      "type": "object",
-      "properties": {
-        "pmid": {
-          "type": "string",
-          "description": "PubMed ID (PMID) returned by IDSA_search_guidelines."
-        },
-        "url": {
-          "type": "string",
-          "description": "Optional open idsociety.org/practice-guideline/ URL."
-        },
-        "query": {
-          "type": "string",
-          "description": "Optional keywords to filter full-text passages (e.g., 'CKD renal dosing loading', 'AUC 400 600', 'rifampin timing')."
-        }
-      },
-      "required": []
-    },
-    "fields": {
-      "operation": "get_guideline"
-    },
-    "type": "IDSAGuidelineTool",
-    "test_examples": [
-      {
-        "url": "https://www.idsociety.org/practice-guideline/amr-guidance/",
-        "query": "beta-lactam"
-      },
-      {
-        "pmid": "32191793",
-        "query": "AUC renal"
-      }
-    ]
   }
 ]

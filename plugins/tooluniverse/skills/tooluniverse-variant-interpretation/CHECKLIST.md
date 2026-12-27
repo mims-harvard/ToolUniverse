@@ -254,7 +254,7 @@ Pre-delivery verification checklist for variant interpretation reports.
 
 ### NVIDIA NIM Availability
 - [ ] Check if structural analysis needed
-- [ ] Confirm NVIDIA_API_KEY if using NvidiaNIM_alphafold2
+- [ ] Confirm NVIDIA_API_KEY if using NvidiaNIM_openfold2
 - [ ] Document if fallback used
 
 ---

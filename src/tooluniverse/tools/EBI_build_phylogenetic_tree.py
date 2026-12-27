@@ -13,6 +13,7 @@ def EBI_build_phylogenetic_tree(
     clustering: Optional[str] = "Neighbour-joining",
     distance_correction: Optional[bool] = False,
     exclude_gaps: Optional[bool] = False,
+    email: Optional[str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -31,6 +32,8 @@ def EBI_build_phylogenetic_tree(
         Apply Kimura distance correction for multiple substitutions (recommended for ...
     exclude_gaps : bool
         Exclude alignment columns containing any gap before computing distances.
+    email : str
+        Email address of the person running the job, which EMBL-EBI requires. Default...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -52,6 +55,7 @@ def EBI_build_phylogenetic_tree(
             "clustering": clustering,
             "distance_correction": distance_correction,
             "exclude_gaps": exclude_gaps,
+            "email": email,
         }.items()
         if v is not None
     }

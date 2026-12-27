@@ -39,6 +39,21 @@ CONFIG = (
 )
 
 
+def _detailed(value):
+    """Adapt a single-value fake to the (result, failure_reason) seam.
+
+    MonarchTool calls ``execute_RESTful_query_detailed`` so that an upstream
+    failure reaches the caller instead of only stdout; these fakes were written
+    against the boolean-returning wrapper.
+    """
+    if isinstance(value, (list, tuple)):
+        pages = iter(value)
+        return lambda *a, **k: (next(pages), None)
+    if callable(value):
+        return lambda *a, **k: (value(*a, **k), None)
+    return lambda *a, **k: (value, None)
+
+
 def _tool(cls_name, tool_name):
     """Build the tool from its real shipped config, not a hand-rolled stub."""
     from tooluniverse import restful_tool
@@ -69,8 +84,8 @@ class TestJointDiseasesDeterminism(unittest.TestCase):
         outputs = []
         for _ in range(3):
             with patch(
-                "tooluniverse.restful_tool.execute_RESTful_query",
-                return_value=_page(ranked, len(ranked)),
+                "tooluniverse.restful_tool.execute_RESTful_query_detailed",
+                side_effect=_detailed(_page(ranked, len(ranked))),
             ):
                 outputs.append(tool.run({"HPO_ID_list": ["HP:0002524"], "limit": 5}))
 
@@ -87,7 +102,10 @@ class TestJointDiseasesDeterminism(unittest.TestCase):
             _page(["Niemann-Pick disease type C", "narcolepsy 1", "other"], 3),
             _page(["Niemann-Pick disease type C", "unrelated"], 2),
         ]
-        with patch("tooluniverse.restful_tool.execute_RESTful_query", side_effect=legs):
+        with patch(
+            "tooluniverse.restful_tool.execute_RESTful_query_detailed",
+            side_effect=_detailed(legs),
+        ):
             result = tool.run(
                 {"HPO_ID_list": ["HP:0001250", "HP:0002524"], "limit": 50}
             )
@@ -106,7 +124,9 @@ class TestJointDiseasesPagination(unittest.TestCase):
             calls.append(dict(variables or {}))
             return page1 if len(calls) == 1 else page2
 
-        with patch("tooluniverse.restful_tool.execute_RESTful_query", fake):
+        with patch(
+            "tooluniverse.restful_tool.execute_RESTful_query_detailed", _detailed(fake)
+        ):
             result = tool.run({"HPO_ID_list": ["HP:0001250"], "limit": 1000})
 
         self.assertEqual(len(calls), 2, "second page was never requested")
@@ -120,8 +140,8 @@ class TestJointDiseasesPagination(unittest.TestCase):
         tool = _tool("MonarchDiseasesForMultiplePhenoTool", JOINT_TOOL)
         # Upstream claims 9999 but stops yielding rows: budget exhausted.
         with patch(
-            "tooluniverse.restful_tool.execute_RESTful_query",
-            return_value=_page(["a", "b"], 9999),
+            "tooluniverse.restful_tool.execute_RESTful_query_detailed",
+            side_effect=_detailed(_page(["a", "b"], 9999)),
         ):
             result = tool.run({"HPO_ID_list": ["HP:0001250"], "limit": 50})
 
@@ -147,8 +167,8 @@ class TestJointDiseasesContract(unittest.TestCase):
         tool = _tool("MonarchDiseasesForMultiplePhenoTool", JOINT_TOOL)
         ranked = ["disease %02d" % i for i in range(1, 12)]
         with patch(
-            "tooluniverse.restful_tool.execute_RESTful_query",
-            return_value=_page(ranked, len(ranked)),
+            "tooluniverse.restful_tool.execute_RESTful_query_detailed",
+            side_effect=_detailed(_page(ranked, len(ranked))),
         ):
             # Truncated by limit, but nothing went wrong -> no 'warning'.
             result = tool.run({"HPO_ID_list": ["HP:0001250"], "limit": 5})
@@ -163,8 +183,8 @@ class TestJointDiseasesContract(unittest.TestCase):
         pages = []
         for off in (0, 1):
             with patch(
-                "tooluniverse.restful_tool.execute_RESTful_query",
-                return_value=_page(ranked, len(ranked)),
+                "tooluniverse.restful_tool.execute_RESTful_query_detailed",
+                side_effect=_detailed(_page(ranked, len(ranked))),
             ):
                 pages.append(
                     tool.run(
@@ -183,7 +203,9 @@ class TestJointDiseasesContract(unittest.TestCase):
             seen.append(dict(variables or {}))
             return _page(["a", "b"], 2)
 
-        with patch("tooluniverse.restful_tool.execute_RESTful_query", fake):
+        with patch(
+            "tooluniverse.restful_tool.execute_RESTful_query_detailed", _detailed(fake)
+        ):
             tool.run({"HPO_ID_list": ["HP:0001250"], "limit": 5, "offset": 7})
 
         self.assertEqual(seen[0]["offset"], 0, "caller offset leaked into the leg")
@@ -198,7 +220,9 @@ class TestJointDiseasesContract(unittest.TestCase):
             calls["n"] += 1
             return legs[min(calls["n"] - 1, len(legs) - 1)]
 
-        with patch("tooluniverse.restful_tool.execute_RESTful_query", fake):
+        with patch(
+            "tooluniverse.restful_tool.execute_RESTful_query_detailed", _detailed(fake)
+        ):
             result = tool.run(
                 {"HPO_ID_list": ["HP:1", "HP:2", "HP:3", "HP:4"], "limit": 5}
             )
@@ -222,7 +246,9 @@ class TestUpstreamValidationBodyIsNotSuccess(unittest.TestCase):
             sent.update(variables or {})
             return {"items": [], "total": 0}
 
-        with patch("tooluniverse.restful_tool.execute_RESTful_query", fake):
+        with patch(
+            "tooluniverse.restful_tool.execute_RESTful_query_detailed", _detailed(fake)
+        ):
             tool.run({"query": "seizure", "limit": 167})
 
         self.assertLessEqual(sent["limit"], _MONARCH_MAX_LIMIT)
@@ -245,7 +271,10 @@ class TestUpstreamValidationBodyIsNotSuccess(unittest.TestCase):
             return {"items": [], "total": 0}
 
         for bad in (_MONARCH_MAX_LIMIT + 1, 1000, 0, -5):
-            with patch("tooluniverse.restful_tool.execute_RESTful_query", fake):
+            with patch(
+                "tooluniverse.restful_tool.execute_RESTful_query_detailed",
+                _detailed(fake),
+            ):
                 result = tool.run({"query": "abnormality", "limit": bad})
             self.assertEqual(result["status"], "error", f"limit={bad}")
             self.assertIn("limit", result["error"])
@@ -255,7 +284,9 @@ class TestUpstreamValidationBodyIsNotSuccess(unittest.TestCase):
         """limit=-5 used to put the inflated -15 upstream."""
         tool = self._search_tool()
         post = MagicMock(return_value={"items": [], "total": 0})
-        with patch("tooluniverse.restful_tool.execute_RESTful_query", post):
+        with patch(
+            "tooluniverse.restful_tool.execute_RESTful_query_detailed", _detailed(post)
+        ):
             result = tool.run({"query": "seizure", "limit": -5})
         self.assertEqual(result["status"], "error")
         post.assert_not_called()
@@ -268,8 +299,8 @@ class TestUpstreamValidationBodyIsNotSuccess(unittest.TestCase):
         items = [{"id": "HP:%07d" % i} for i in range(490)]
         items += [{"id": "MP:%07d" % i} for i in range(10)]
         with patch(
-            "tooluniverse.restful_tool.execute_RESTful_query",
-            return_value={"items": items, "total": 3959},
+            "tooluniverse.restful_tool.execute_RESTful_query_detailed",
+            side_effect=_detailed({"items": items, "total": 3959}),
         ):
             result = tool.run({"query": "abnormality", "limit": 500})
 
@@ -282,11 +313,13 @@ class TestUpstreamValidationBodyIsNotSuccess(unittest.TestCase):
     def test_complete_page_carries_no_note(self):
         tool = self._search_tool()
         with patch(
-            "tooluniverse.restful_tool.execute_RESTful_query",
-            return_value={
-                "items": [{"id": "HP:%07d" % i} for i in range(60)],
-                "total": 60,
-            },
+            "tooluniverse.restful_tool.execute_RESTful_query_detailed",
+            side_effect=_detailed(
+                {
+                    "items": [{"id": "HP:%07d" % i} for i in range(60)],
+                    "total": 60,
+                }
+            ),
         ):
             result = tool.run({"query": "seizure", "limit": 20})
         self.assertEqual(len(result["data"]["items"]), 20)
@@ -300,7 +333,9 @@ class TestUpstreamValidationBodyIsNotSuccess(unittest.TestCase):
             sent.update(variables or {})
             return {"items": [], "total": 0}
 
-        with patch("tooluniverse.restful_tool.execute_RESTful_query", fake):
+        with patch(
+            "tooluniverse.restful_tool.execute_RESTful_query_detailed", _detailed(fake)
+        ):
             tool.run({"query": "seizure", "limit": 20})
 
         self.assertEqual(sent["limit"], 60)
@@ -319,7 +354,8 @@ class TestUpstreamValidationBodyIsNotSuccess(unittest.TestCase):
             ]
         }
         with patch(
-            "tooluniverse.restful_tool.execute_RESTful_query", return_value=body
+            "tooluniverse.restful_tool.execute_RESTful_query_detailed",
+            side_effect=_detailed(body),
         ):
             result = tool.run({"query": "seizure", "limit": 167})
 

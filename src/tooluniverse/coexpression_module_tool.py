@@ -57,9 +57,19 @@ class CoexpressionModuleTool(BaseTool):
             return parsed
         genes, matrix = parsed  # matrix: genes x samples
 
-        power = int(args.get("power") or 6)
-        threshold = float(args.get("correlation_threshold") or 0.5)
-        min_size = int(args.get("min_module_size") or 5)
+        try:
+            power, threshold, min_size = (
+                cast(default if args.get(k) is None else args[k])
+                for k, default, cast in (
+                    ("power", 6, int),
+                    ("correlation_threshold", 0.5, float),
+                    ("min_module_size", 5, int),
+                )
+            )
+        except (TypeError, ValueError):
+            return self._err(
+                "power, correlation_threshold and min_module_size must be numbers."
+            )
 
         corr = np.corrcoef(matrix)
         corr = np.nan_to_num(corr)  # constant genes -> 0 correlation
@@ -67,11 +77,10 @@ class CoexpressionModuleTool(BaseTool):
 
         g = nx.Graph()
         g.add_nodes_from(range(n))
-        iu = np.triu_indices(n, k=1)
-        for i, j in zip(*iu):
-            r = abs(corr[i, j])
-            if r >= threshold:
-                g.add_edge(int(i), int(j), weight=r**power)
+        strength = np.triu(np.abs(corr), k=1)
+        rows, cols = np.nonzero((strength >= threshold) & (strength > 0))
+        weights = strength[rows, cols] ** power
+        g.add_weighted_edges_from(zip(rows.tolist(), cols.tolist(), weights.tolist()))
 
         communities = nx.community.greedy_modularity_communities(g, weight="weight")
         modules = []
@@ -143,6 +152,8 @@ class CoexpressionModuleTool(BaseTool):
                     "every gene must have the same number of sample values."
                 )
             matrix = np.asarray(rows, dtype=float)
+            if not np.all(np.isfinite(matrix)):
+                return self._err("expression contains a missing or infinite value.")
         else:
             return self._err(
                 "Provide expression ({gene: [value_per_sample]}) — a genes x samples matrix."

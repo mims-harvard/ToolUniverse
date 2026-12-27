@@ -1,7 +1,7 @@
 """
 get_chem_comp_charge_and_ambiguity
 
-Retrieve the formal charge and ambiguity flag of a chemical component.
+Retrieve the formal charge and ambiguity flag of a chemical component, or of every ligand in a PD...
 """
 
 from typing import Any, Optional, Callable
@@ -16,12 +16,12 @@ def get_chem_comp_charge_and_ambiguity(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Retrieve the formal charge and ambiguity flag of a chemical component.
+    Retrieve the formal charge and ambiguity flag of a chemical component, or of every ligand in a PD...
 
     Parameters
     ----------
     pdb_id : str
-        Chemical component ID to query charge and ambiguity
+        RCSB PDB ID, such as '1HSG', for every ligand in that entry; or a chemical co...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False

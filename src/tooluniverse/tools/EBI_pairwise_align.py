@@ -16,6 +16,7 @@ def EBI_pairwise_align(
     matrix: Optional[str] = None,
     gap_open: Optional[float] = None,
     gap_extend: Optional[float] = None,
+    email: Optional[str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -40,6 +41,8 @@ def EBI_pairwise_align(
         Gap opening penalty.
     gap_extend : float
         Gap extension penalty.
+    email : str
+        Email address of the person running the job, which EMBL-EBI requires. Default...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -64,6 +67,7 @@ def EBI_pairwise_align(
             "matrix": matrix,
             "gap_open": gap_open,
             "gap_extend": gap_extend,
+            "email": email,
         }.items()
         if v is not None
     }

@@ -12,6 +12,7 @@ def ENCODE_get_chromatin_state(
     biosample_term_name: Optional[str] = None,
     organism: Optional[str] = "Homo sapiens",
     limit: Optional[int] = 25,
+    organ: Optional[str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -28,6 +29,8 @@ def ENCODE_get_chromatin_state(
         Organism scientific name.
     limit : int
         Maximum number of results.
+    organ : str
+        Organ or tissue system as ENCODE groups biosamples (e.g. 'brain', 'liver', 'h...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -48,6 +51,7 @@ def ENCODE_get_chromatin_state(
             "biosample_term_name": biosample_term_name,
             "organism": organism,
             "limit": limit,
+            "organ": organ,
         }.items()
         if v is not None
     }

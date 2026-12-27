@@ -15,6 +15,7 @@ import re
 from typing import Any, ClassVar
 
 from .base_tool import BaseTool
+from .compound_catalog import loaded_catalog
 from .tool_registry import register_tool
 
 
@@ -279,6 +280,7 @@ class CompoundIdentifierResolutionTool(BaseTool):
 
     def __init__(self, tool_config: dict[str, Any], **kwargs):
         super().__init__(tool_config)
+        self._tooluniverse = kwargs.get("tooluniverse")
 
     # ------------------------------------------------------------------ detect
 
@@ -352,10 +354,7 @@ class CompoundIdentifierResolutionTool(BaseTool):
                 ),
             }
 
-        from .execute_function import ToolUniverse
-
-        tu = ToolUniverse()
-        tu.load_tools()
+        tu = loaded_catalog(self._tooluniverse)
 
         sources_failed: list[str] = []
         sources_skipped: list[str] = []

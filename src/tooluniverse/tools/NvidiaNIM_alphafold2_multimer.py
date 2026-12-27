@@ -1,7 +1,7 @@
 """
 NvidiaNIM_alphafold2_multimer
 
-Predict multi-chain protein complex structure using AlphaFold2-Multimer via NVIDIA NIM. Input: se...
+PERMANENTLY UNAVAILABLE (checked 2026-12-22): NVIDIA ended this endpoint on 2026-09-24 and it ans...
 """
 
 from typing import Any, Optional, Callable
@@ -18,7 +18,7 @@ def NvidiaNIM_alphafold2_multimer(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Predict multi-chain protein complex structure using AlphaFold2-Multimer via NVIDIA NIM. Input: se...
+    PERMANENTLY UNAVAILABLE (checked 2026-12-22): NVIDIA ended this endpoint on 2026-09-24 and it ans...
 
     Parameters
     ----------

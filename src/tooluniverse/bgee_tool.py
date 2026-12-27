@@ -14,6 +14,7 @@ No authentication required. Free public access.
 import requests
 from typing import Dict, Any
 from .base_tool import BaseTool
+from .identifier_spelling import without_ensembl_version
 from .tool_registry import register_tool
 
 # NOTE: the trailing slash is REQUIRED. Requests to "https://www.bgee.org/api"
@@ -203,9 +204,7 @@ class BgeeTool(BaseTool):
                     # the matched string is a separate field, and it is the only
                     # thing that explains why a hit is in the list at all.
                     "matched_text": match.get("match"),
-                    "synonyms": [
-                        syn for syn in (gene.get("synonyms") or []) if syn
-                    ],
+                    "synonyms": [syn for syn in (gene.get("synonyms") or []) if syn],
                     "cross_references": gene.get("xRefs") or [],
                     "genes_mapped_to_same_gene_id": gene.get(
                         "geneMappedToSameGeneIdCount"
@@ -254,7 +253,7 @@ class BgeeTool(BaseTool):
 
     def _gene_expression(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Get expression data for a gene across tissues/organs."""
-        gene_id = arguments.get("gene_id", "")
+        gene_id = without_ensembl_version(arguments.get("gene_id", ""))
         species_id = arguments.get("species_id", "")
         if not gene_id:
             return {

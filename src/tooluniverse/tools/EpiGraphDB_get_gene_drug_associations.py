@@ -27,7 +27,7 @@ def EpiGraphDB_get_gene_drug_associations(
     gene_symbol : str
         Alias for gene_name. Gene symbol (e.g., 'CYP2D6', 'BRCA1').
     pval_threshold : float
-        P-value threshold (default 0.05).
+        Accepted for compatibility but not applied: these associations carry evidence...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False

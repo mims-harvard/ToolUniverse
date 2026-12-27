@@ -1,7 +1,7 @@
 """
 ConoServer_search_conopeptides
 
-Search ConoServer conopeptides (cone-snail venom peptides) by one or more case-insensitive substr...
+NOTE (checked 2026-12-22): conoserver.org answered programs with a browser check instead of data,...
 """
 
 from typing import Any, Optional, Callable
@@ -24,7 +24,7 @@ def ConoServer_search_conopeptides(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Search ConoServer conopeptides (cone-snail venom peptides) by one or more case-insensitive substr...
+    NOTE (checked 2026-12-22): conoserver.org answered programs with a browser check instead of data,...
 
     Parameters
     ----------

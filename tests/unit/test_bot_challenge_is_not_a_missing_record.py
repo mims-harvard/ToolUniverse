@@ -124,12 +124,12 @@ def test_dblp_names_the_wall_rather_than_the_status(monkeypatch):
         dblp_tool, "enforce_provider_rate_limit", lambda *a, **k: None, raising=False
     )
     monkeypatch.setattr(
-        dblp_tool.requests, "get", lambda *a, **k: _Resp(202, ANUBIS_202)
+        dblp_tool.requests, "post", lambda *a, **k: _Resp(202, ANUBIS_202)
     )
     tool = dblp_tool.DBLPTool(
         {"name": "DBLP_search_publications", "fields": {}, "parameter": {}}
     )
-    out = tool._search("deep learning", 2, 0)
+    out = tool.run({"query": "deep learning", "limit": 2})
 
     assert out["status"] == "error"
     assert "DBLP API error 202" != out["error"]

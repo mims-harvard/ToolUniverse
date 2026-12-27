@@ -107,7 +107,7 @@ Report template, evidence grading system, and report section formatting examples
 | Step | Tool | Purpose |
 |------|------|---------|
 | Sequence retrieval | UniProt_search | Get protein sequence |
-| Structure prediction | NvidiaNIM_alphafold2 / NvidiaNIM_esmfold | 3D structure with pLDDT |
+| Structure prediction | NvidiaNIM_openfold2 / NvidiaNIM_esmfold | 3D structure with pLDDT |
 | Docking validation | NvidiaNIM_diffdock / NvidiaNIM_boltz2 | Validate binding pocket |
 | Known ligands | ChEMBL_get_target_activities | Bioactivity data |
 | Similarity search | ChEMBL_search_similar_molecules | Expand chemical space |
@@ -236,7 +236,7 @@ When NVIDIA NIM docking is available:
 ```markdown
 ### 1.4 Structure Prediction Quality
 
-**Method**: AlphaFold2 via NVIDIA NIM
+**Method**: OpenFold2 via NVIDIA NIM
 **Mean pLDDT**: 90.94 (very high confidence)
 
 | Confidence Level | Range | Fraction | Interpretation |
@@ -246,7 +246,7 @@ When NVIDIA NIM docking is available:
 | Low | 50-70 | 9.0% | Use caution |
 | Very Low | <50 | 0.7% | Unreliable |
 
-*Source: NVIDIA NIM via `NvidiaNIM_alphafold2`*
+*Source: NVIDIA NIM via `NvidiaNIM_openfold2`*
 ```
 
 ---
@@ -259,7 +259,7 @@ Every section MUST include source attribution:
 *Source: ChEMBL via `ChEMBL_get_target_activities` (CHEMBL203)*
 *Source: PDB via `get_protein_metadata_by_pdb_id` (1M17)*
 *Source: ADMET-AI via `ADMETAI_predict_toxicity`*
-*Source: NVIDIA NIM via `NvidiaNIM_alphafold2` (pLDDT: 90.94)*
+*Source: NVIDIA NIM via `NvidiaNIM_openfold2` (pLDDT: 90.94)*
 *Source: NVIDIA NIM via `NvidiaNIM_diffdock` (confidence: 0.906)*
 *Source: NVIDIA NIM via `NvidiaNIM_genmol` (100 molecules)*
 ```
