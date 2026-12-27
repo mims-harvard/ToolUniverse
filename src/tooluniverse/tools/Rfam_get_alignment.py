@@ -30,7 +30,7 @@ def Rfam_get_alignment(
     format : str
         Alignment format: stockholm (structured), pfam (single-line), fasta (gapped),...
     gzip : bool
-        Compress output with gzip
+        Download compressed. The answer is plain text either way.
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False

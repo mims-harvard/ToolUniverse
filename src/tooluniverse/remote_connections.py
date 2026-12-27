@@ -291,7 +291,9 @@ def platform_connection(
 def connection_configs(path: Path | None = None) -> List[Dict[str, Any]]:
     """Translate persisted connections into normal ToolUniverse tool configs."""
     configs: List[Dict[str, Any]] = []
-    connections = read_connections(path)
+    # Strict, so that a damaged file is reported by the caller and not taken for empty.
+    target = Path(path) if path is not None else connections_path()
+    connections = _read_connections_strict(target) if target.exists() else []
     _validate_connection_namespaces(connections)
     for index, connection in enumerate(connections):
         kind = connection.get("kind")
@@ -351,4 +353,6 @@ def global_env_file() -> str:
 
 def api_keys_page(service: str) -> str:
     site = SITE_FOR_SERVICE.get((service or "").rstrip("/"))
-    return f"{site}/api-keys" if site else "the API keys page of your ToolUniverse account"
+    return (
+        f"{site}/api-keys" if site else "the API keys page of your ToolUniverse account"
+    )

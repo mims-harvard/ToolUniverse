@@ -2,7 +2,7 @@
   {
     "name": "ConoServer_get_conopeptide",
     "type": "ConoServerGetConopeptideTool",
-    "description": "Get a full ConoServer conopeptide (cone-snail venom peptide) record by its ConoServer protein ID (e.g. P00001). Returns the sequence, post-translational modifications, cysteine framework, gene superfamily, pharmacological family, source Conus species/diet/region, average and monoisotopic mass, pI, extinction coefficient, and literature references. Data from the keyless ConoServer bulk protein export (conoserver.org).",
+    "description": "NOTE (checked 2026-12-22): conoserver.org answered programs with a browser check instead of data, so this tool fails; the site opens in a browser. UniProt_search finds conotoxin sequences. Get a full ConoServer conopeptide (cone-snail venom peptide) record by its ConoServer protein ID (e.g. P00001). Returns the sequence, post-translational modifications, cysteine framework, gene superfamily, pharmacological family, source Conus species/diet/region, average and monoisotopic mass, pI, extinction coefficient, and literature references. Data from the keyless ConoServer bulk protein export (conoserver.org).",
     "parameter": {
       "type": "object",
       "properties": {
@@ -143,7 +143,7 @@
   {
     "name": "ConoServer_search_conopeptides",
     "type": "ConoServerSearchConopeptidesTool",
-    "description": "Search ConoServer conopeptides (cone-snail venom peptides) by one or more case-insensitive substring filters. Returns matching records with sequence, modifications, masses, organism, and references. The keyless bulk export is filtered locally and exposes count, has_more, truncated, and next_offset so all matches are reachable.",
+    "description": "NOTE (checked 2026-12-22): conoserver.org answered programs with a browser check instead of data, so this tool fails; the site opens in a browser. UniProt_search finds conotoxin sequences. Search ConoServer conopeptides (cone-snail venom peptides) by one or more case-insensitive substring filters. Returns matching records with sequence, modifications, masses, organism, and references. The keyless bulk export is filtered locally and exposes count, has_more, truncated, and next_offset so all matches are reachable.",
     "parameter": {
       "type": "object",
       "properties": {

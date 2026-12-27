@@ -9,11 +9,13 @@ Provides access to PubChem PUG View toxicity and safety data:
 - Target organs affected by chemicals
 - Acute/chronic toxicity effects
 - Safety and hazard summary information
+- Measured physical and chemical properties (melting point, solubility, logP, pKa)
 
 API: https://pubchem.ncbi.nlm.nih.gov/rest/pug_view/
 No authentication required. Free public access.
 """
 
+import base64
 import re
 import requests
 from typing import Dict, Any, List, Optional
@@ -33,6 +35,25 @@ EFFECT_CHARACTERS = 2000
 PREVIEW_CHARACTERS = 500
 STATEMENTS_PER_TOPIC = 5
 PUG_BASE_URL = "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound"
+
+# Names people use for a property that PubChem lists under another one.
+_PROPERTY_ALIASES = {
+    "pka": "dissociationconstants",
+    "pkb": "dissociationconstants",
+    "logkow": "logp",
+    "logpow": "logp",
+    "partitioncoefficient": "logp",
+    "octanolwaterpartitioncoefficient": "logp",
+    "watersolubility": "solubility",
+    "aqueoussolubility": "solubility",
+    "ccs": "collisioncrosssection",
+    "retentionindex": "kovatsretentionindex",
+}
+
+
+def _letters(text: Any) -> str:
+    """Letters and digits only, so that "log P" and "Log-P" are "logp"."""
+    return re.sub(r"[^a-z0-9]", "", str(text or "").lower())
 
 
 class PubChemToxTool(BaseTool):
@@ -62,11 +83,7 @@ class PubChemToxTool(BaseTool):
         except requests.exceptions.HTTPError as e:
             code = e.response.status_code if e.response is not None else "unknown"
             if code == 404:
-                cid = arguments.get("cid", arguments.get("compound_name", ""))
-                return {
-                    "status": "error",
-                    "error": f"No toxicity data found in PubChem for: {cid}. This heading may not exist for this compound.",
-                }
+                return self._nothing_came_back(arguments, e.response)
             return {"status": "error", "error": f"PubChem API HTTP error: {code}"}
         except ValueError as e:
             return {"status": "error", "error": str(e)}
@@ -75,6 +92,30 @@ class PubChemToxTool(BaseTool):
                 "status": "error",
                 "error": f"Unexpected error querying PubChem: {str(e)}",
             }
+
+    def _nothing_came_back(self, arguments: Dict[str, Any], response) -> Dict[str, Any]:
+        """Say which of two things a 404 from PUG View means.
+
+        "No record found": PubChem does not know the compound (CID 999999999).
+        "No data found": it does, but has nothing under this heading (CID 160000000).
+        """
+        asked = arguments.get("cid") or arguments.get("compound_name", "")
+        try:
+            message = str((response.json().get("Fault") or {}).get("Message", ""))
+        except Exception:
+            message = ""
+        if "no record" in message.lower():
+            error = f"PubChem has no compound {asked}. Check the identifier."
+        else:
+            what = (
+                "experimental properties"
+                if self.endpoint == "experimental_properties"
+                else "toxicity data"
+            )
+            error = f"PubChem lists no {what} under this heading for {asked}."
+            if "no data" in message.lower():
+                error += " The compound itself is in PubChem."
+        return {"status": "error", "error": error}
 
     def _query(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Route to appropriate endpoint."""
@@ -94,6 +135,8 @@ class PubChemToxTool(BaseTool):
             return self._get_acute_effects(arguments)
         elif self.endpoint == "toxicity_summary":
             return self._get_toxicity_summary(arguments)
+        elif self.endpoint == "experimental_properties":
+            return self._get_experimental_properties(arguments)
         else:
             return {"status": "error", "error": f"Unknown endpoint: {self.endpoint}"}
 
@@ -107,7 +150,8 @@ class PubChemToxTool(BaseTool):
         if not compound_name:
             raise ValueError("Either 'cid' or 'compound_name' parameter is required")
 
-        url = f"{PUG_BASE_URL}/name/{compound_name}/cids/JSON"
+        quoted = requests.utils.quote(str(compound_name), safe="")
+        url = f"{PUG_BASE_URL}/name/{quoted}/cids/JSON"
         response = requests.get(url, timeout=self.timeout)
         # PubChem's name->CID lookup itself 404s when the name doesn't
         # resolve at all (confirmed live) -- raise that as a distinct
@@ -258,6 +302,19 @@ class PubChemToxTool(BaseTool):
                                 "fetched. An empty value here is not evidence "
                                 "that no data exists."
                             ),
+                        }
+                    )
+                elif val.get("Binary") and val.get("MimeType") == "text/csv":
+                    # A small table, e.g. flash point by ethanol concentration.
+                    tables = [
+                        base64.b64decode(b).decode("latin-1") for b in val["Binary"]
+                    ]
+                    results.append(
+                        {
+                            "name": name,
+                            "value": "\n".join(tables).strip(),
+                            "reference_number": info.get("ReferenceNumber"),
+                            "reference": reference,
                         }
                     )
                 elif val.get("Number") is not None:
@@ -672,3 +729,64 @@ class PubChemToxTool(BaseTool):
                 "cid": cid,
             },
         }
+
+    def _get_experimental_properties(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
+        """Measured properties, one row per statement, each with its property and source."""
+        cid = self._resolve_cid(arguments)
+        data = self._get_pugview_data(cid, "Experimental Properties")
+        record = data.get("Record", {})
+        references = self._reference_index(record)
+        wanted = _letters(arguments.get("property"))
+        wanted = _PROPERTY_ALIASES.get(wanted, wanted)
+
+        available: Dict[str, int] = {}
+        rows: List[Dict[str, Any]] = []
+        for section in self._find_sections_recursive(
+            record.get("Section", []), "Experimental Properties"
+        ):
+            for child in section.get("Section", []) or []:
+                heading = child.get("TOCHeading", "")
+                found = self._value_records(
+                    self._extract_info_from_sections([child], heading, references)
+                )
+                if not found:
+                    continue
+                available[heading] = available.get(heading, 0) + len(found)
+                in_heading = wanted in _letters(heading)
+                for item in found:
+                    if not in_heading and wanted not in _letters(item.get("name")):
+                        continue
+                    row = {
+                        "property": heading,
+                        "name": item.get("name"),
+                        "value": item["value"],
+                        "unit": item.get("unit"),
+                        "source_name": item["source_name"],
+                        "source_url": item["source_url"],
+                    }
+                    if item.get("external_table"):
+                        row["external_table"] = item["external_table"]
+                    rows.append(row)
+
+        page, paging = self._paginate(arguments, rows, 50)
+        result = {
+            "status": "success",
+            "data": {
+                "cid": cid,
+                "compound_name": record.get("RecordTitle", ""),
+                "experimental_properties": page,
+                "statements_per_property": available,
+            },
+            "metadata": {
+                "source": "PubChem PUG View (Experimental Properties)",
+                "cid": cid,
+                **paging,
+            },
+        }
+        if wanted and not rows:
+            result["metadata"]["note"] = (
+                f"No property PubChem lists for this compound matches "
+                f"'{arguments['property']}'. statements_per_property has the names "
+                "of those it lists."
+            )
+        return result

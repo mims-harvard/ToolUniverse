@@ -1,9 +1,7 @@
 """
 OSL_get_efo_id_by_disease_name
 
-Legacy helper to find an EFO term ID from a disease name using EMBL-EBI OLS search.
-
-Returns the ...
+Find the EFO term ID of a disease from its name, synonym or abbreviation ('type 2 diabetes', 'COP...
 """
 
 from typing import Any, Optional, Callable
@@ -18,24 +16,22 @@ def OSL_get_efo_id_by_disease_name(
     validate: bool = True,
 ) -> Optional[dict[str, Any]]:
     """
-        Legacy helper to find an EFO term ID from a disease name using EMBL-EBI OLS search.
+    Find the EFO term ID of a disease from its name, synonym or abbreviation ('type 2 diabetes', 'COP...
 
-    Returns the ...
+    Parameters
+    ----------
+    disease : str
+        Disease name or free-text query (e.g., 'diabetes mellitus').
+    stream_callback : Callable, optional
+        Callback for streaming output
+    use_cache : bool, default False
+        Enable caching
+    validate : bool, default True
+        Validate parameters
 
-        Parameters
-        ----------
-        disease : str
-            Disease name or free-text query (e.g., 'diabetes mellitus').
-        stream_callback : Callable, optional
-            Callback for streaming output
-        use_cache : bool, default False
-            Enable caching
-        validate : bool, default True
-            Validate parameters
-
-        Returns
-        -------
-        Optional[dict[str, Any]]
+    Returns
+    -------
+    Optional[dict[str, Any]]
     """
     # Handle mutable defaults to avoid B006 linting error
 

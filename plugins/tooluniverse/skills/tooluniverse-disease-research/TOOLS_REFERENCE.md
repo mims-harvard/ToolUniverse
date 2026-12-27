@@ -579,13 +579,13 @@ tu.tools.civic_search_molecular_profiles(limit=50)
 
 ## 9. Pharmacology (GtoPdb)
 
-> GtoPdb's REST web services closed (every call now answers 401 "API key is missing", and GtoPdb publishes no mechanism to obtain one). The `GtoPdb_*` tools below now read GtoPdb's open bulk CSV downloads instead and need no key; `GtoPdb_search_diseases` and `GtoPdb_get_disease_associations` are retired, since GtoPdb publishes no open disease file to read them from. Use OpenTargets_get_associated_drugs_by_disease_efoId (above) for disease-target associations instead.
+> GtoPdb asks every user to log in since December 2026, so the `GtoPdb_*` tools below read the copy GtoPdb deposits in PubChem, which is open to everyone and needs no key. That copy has no target classification, selectivity or primary-target flag; the tools return those as null; `GtoPdb_search_diseases` and `GtoPdb_get_disease_associations` are retired, since GtoPdb publishes no open disease file to read them from. Use OpenTargets_get_associated_drugs_by_disease_efoId (above) for disease-target associations instead.
 
 ### GtoPdb_search_targets
 **Purpose**: Get pharmacological targets
 ```python
-tu.tools.GtoPdb_search_targets(type="GPCR")
-# Returns: targets with drugs, ligands
+tu.tools.GtoPdb_search_targets(name="dopamine")  # type= is refused: not in this copy
+# Returns: GtoPdb target IDs, with gene symbol, species and interaction count
 ```
 
 ### GtoPdb_search_targets
@@ -624,7 +624,7 @@ tu.tools.GtoPdb_search_ligands(name="aspirin", approved=True)
 tu.tools.GtoPdb_get_ligand_properties(ligand_id=1016)
 # Returns: chemical structure and molecular properties
 ```
-> Note: GtoPdb's REST web services closed; these tools now read GtoPdb's open bulk CSV downloads and need no API key (see the module docstring in `gtopdb_tool.py` for the measured file sizes/load times).
+> Note: these tools read GtoPdb's data as deposited in PubChem and need no API key; see the module docstring in `gtopdb_tool.py` for what that copy holds.
 
 ---
 

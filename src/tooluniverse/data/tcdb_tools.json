@@ -1,7 +1,7 @@
 [
   {
     "name": "TCDB_get_transporter",
-    "description": "Look up a membrane transporter protein in TCDB (Transporter Classification Database) by UniProt accession. Returns TC classification number(s), family description, associated PDB structures, and human gene info if applicable. TC# format: class.subclass.family.subfamily.protein (e.g., 2.A.1.1.28 for human GLUT1).",
+    "description": "Look up a membrane transporter protein in TCDB (Transporter Classification Database) by UniProt accession. Returns TC classification number(s), family description, associated PDB structures, and human gene info if applicable. TC# format: class.subclass.family.subfamily.protein (e.g., 2.A.1.1.28 for human GLUT1). `pdb_structures` lists every solved structure of the TC family, with `pdb_structure_count`.",
     "type": "TCDBTool",
     "fields": {
       "operation": "get_transporter"
@@ -15,7 +15,9 @@
           "description": "UniProt accession ID of the transporter protein (e.g., P11166 for GLUT1, P08183 for P-glycoprotein/MDR1). Aliases: uniprot_id, accession."
         }
       },
-      "required": ["uniprot_accession"]
+      "required": [
+        "uniprot_accession"
+      ]
     },
     "return_schema": {
       "oneOf": [
@@ -30,17 +32,32 @@
             "data": {
               "type": "object",
               "properties": {
-                "uniprot_accession": {"type": "string"},
+                "uniprot_accession": {
+                  "type": "string"
+                },
                 "tc_entries": {
                   "type": "array",
                   "items": {
                     "type": "object",
                     "properties": {
-                      "tc_number": {"type": "string"},
-                      "family_description": {"type": ["string", "null"]},
+                      "tc_number": {
+                        "type": "string"
+                      },
+                      "family_description": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
                       "pdb_structures": {
                         "type": "array",
-                        "items": {"type": "string"}
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "pdb_structure_count": {
+                        "type": "integer",
+                        "description": "Number of PDB structures for this TC number"
                       }
                     }
                   }
@@ -48,30 +65,65 @@
                 "human_info": {
                   "type": "object",
                   "properties": {
-                    "name": {"type": ["string", "null"]},
-                    "symbol": {"type": ["string", "null"]},
-                    "aliases": {"type": ["string", "null"]},
-                    "tc_number": {"type": ["string", "null"]},
-                    "sequence": {"type": ["string", "null"]}
+                    "name": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "symbol": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "aliases": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "tc_number": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "sequence": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
                   }
                 }
               }
             },
-            "metadata": {"type": "object"}
+            "metadata": {
+              "type": "object"
+            }
           }
         },
         {
           "type": "object",
           "properties": {
-            "error": {"type": "string"}
+            "error": {
+              "type": "string"
+            }
           },
-          "required": ["error"]
+          "required": [
+            "error"
+          ]
         }
       ]
     },
     "test_examples": [
-      {"uniprot_accession": "P11166"},
-      {"uniprot_accession": "P08183"}
+      {
+        "uniprot_accession": "P11166"
+      },
+      {
+        "uniprot_accession": "P08183"
+      }
     ]
   },
   {
@@ -117,45 +169,79 @@
             "data": {
               "type": "object",
               "properties": {
-                "total_matches": {"type": "integer"},
-                "returned": {"type": "integer"},
-                "offset": {"type": "integer"},
-                "has_more": {"type": "boolean"},
+                "total_matches": {
+                  "type": "integer"
+                },
+                "returned": {
+                  "type": "integer"
+                },
+                "offset": {
+                  "type": "integer"
+                },
+                "has_more": {
+                  "type": "boolean"
+                },
                 "families": {
                   "type": "array",
                   "items": {
                     "type": "object",
                     "properties": {
-                      "family_id": {"type": "string"},
-                      "description": {"type": "string"},
-                      "member_count": {"type": "integer"}
+                      "family_id": {
+                        "type": "string"
+                      },
+                      "description": {
+                        "type": "string"
+                      },
+                      "member_count": {
+                        "type": "integer"
+                      }
                     }
                   }
                 },
                 "query": {
                   "type": "object",
                   "properties": {
-                    "family_id": {"type": ["string", "null"]},
-                    "family_name": {"type": ["string", "null"]}
+                    "family_id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "family_name": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
                   }
                 }
               }
             },
-            "metadata": {"type": "object"}
+            "metadata": {
+              "type": "object"
+            }
           }
         },
         {
           "type": "object",
           "properties": {
-            "error": {"type": "string"}
+            "error": {
+              "type": "string"
+            }
           },
-          "required": ["error"]
+          "required": [
+            "error"
+          ]
         }
       ]
     },
     "test_examples": [
-      {"family_id": "2.A.1"},
-      {"family_name": "ABC"}
+      {
+        "family_id": "2.A.1"
+      },
+      {
+        "family_name": "ABC"
+      }
     ]
   },
   {
@@ -182,7 +268,9 @@
           "description": "Number of matching transporters to skip before returning a page (default 0). Combine with `limit` to page through result sets larger than 100."
         }
       },
-      "required": ["substrate_name"]
+      "required": [
+        "substrate_name"
+      ]
     },
     "return_schema": {
       "oneOf": [
@@ -197,48 +285,82 @@
             "data": {
               "type": "object",
               "properties": {
-                "total_matches": {"type": "integer"},
-                "returned": {"type": "integer"},
-                "offset": {"type": "integer"},
-                "has_more": {"type": "boolean"},
+                "total_matches": {
+                  "type": "integer"
+                },
+                "returned": {
+                  "type": "integer"
+                },
+                "offset": {
+                  "type": "integer"
+                },
+                "has_more": {
+                  "type": "boolean"
+                },
                 "transporters": {
                   "type": "array",
                   "items": {
                     "type": "object",
                     "properties": {
-                      "tc_number": {"type": "string"},
-                      "family_description": {"type": ["string", "null"]},
+                      "tc_number": {
+                        "type": "string"
+                      },
+                      "family_description": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
                       "matching_substrates": {
                         "type": "array",
                         "items": {
                           "type": "object",
                           "properties": {
-                            "chebi_id": {"type": ["string", "null"]},
-                            "name": {"type": "string"}
+                            "chebi_id": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "name": {
+                              "type": "string"
+                            }
                           }
                         }
                       }
                     }
                   }
                 },
-                "query": {"type": "string"}
+                "query": {
+                  "type": "string"
+                }
               }
             },
-            "metadata": {"type": "object"}
+            "metadata": {
+              "type": "object"
+            }
           }
         },
         {
           "type": "object",
           "properties": {
-            "error": {"type": "string"}
+            "error": {
+              "type": "string"
+            }
           },
-          "required": ["error"]
+          "required": [
+            "error"
+          ]
         }
       ]
     },
     "test_examples": [
-      {"substrate_name": "glucose"},
-      {"substrate_name": "chloride"}
+      {
+        "substrate_name": "glucose"
+      },
+      {
+        "substrate_name": "chloride"
+      }
     ]
   }
 ]

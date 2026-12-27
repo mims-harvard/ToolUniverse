@@ -1,8 +1,14 @@
+import contextvars
+import threading
 import time
+from concurrent.futures import Future
+from concurrent.futures import TimeoutError as FutureTimeout
+
 import requests
 from .base_tool import BaseTool
 from .tool_registry import register_tool
 from .http_utils import request_with_retry
+from .ncbi_eutils_tool import wait_for_ncbi
 from .medical_spelling import us_spelling
 import xml.etree.ElementTree as ET
 import re
@@ -190,6 +196,40 @@ def _detect_ncbi_oai_error(xml_text: str) -> dict | None:
     return None
 
 
+_EUROPE_PMC_PATIENCE_S = 5
+_UNANSWERED = (
+    ": a source did not answer, so the article may exist; try again. "
+    "`retrieval_trace` says which."
+)
+
+
+def _plain_jats(oai_xml: str) -> str:
+    """The article of an OAI record, in the form Europe PMC sends it.
+
+    OAI puts its elements in a namespace, so parsers looking for ``article-title``
+    found nothing and answered with an empty article.
+    """
+    article = re.search(r"<article[\s>].*</article>", oai_xml, re.S)
+    if not article:
+        return oai_xml
+    return re.sub(r'(<article\b[^>]*?)\sxmlns="[^"]*"', r"\1", article[0], count=1)
+
+
+def _in_background(call) -> Future:
+    """Run ``call`` in a thread that does not keep the process alive."""
+    future: Future = Future()
+    context = contextvars.copy_context()
+
+    def work():
+        try:
+            future.set_result(context.run(call))
+        except Exception as error:  # noqa: BLE001 - handed to the caller
+            future.set_exception(error)
+
+    threading.Thread(target=work, daemon=True).start()
+    return future
+
+
 def _fetch_fulltext_with_trace(
     session: requests.Session,
     *,
@@ -228,30 +268,79 @@ def _fetch_fulltext_with_trace(
         }
         trace.append(entry)
 
-    # 1) Europe PMC fullTextXML
+    # 1) Europe PMC fullTextXML. It often sends the start of an article and then
+    # stalls: the same 170 kB took 1 s and 103 s, and `timeout` only bounds each
+    # read. NCBI has the same articles, so it is asked after a few seconds, and
+    # Europe PMC's answer is still used when NCBI has none.
+    europe = None
     if isinstance(europe_fulltext_xml_url, str) and europe_fulltext_xml_url.strip():
-        url = europe_fulltext_xml_url.strip()
-        resp = request_with_retry(session, "GET", url, timeout=timeout, max_attempts=2)
-        _record("europe_pmc_fulltextxml", getattr(resp, "url", url), resp)
-        if resp.status_code == 200 and (resp.text or "").strip():
-            headers = getattr(resp, "headers", {}) or {}
-            return {
-                "ok": True,
-                "url": getattr(resp, "url", url),
-                "source": "Europe PMC fullTextXML",
-                "format": "xml",
-                "content_type": headers.get("content-type"),
-                "status_code": resp.status_code,
-                "content": resp.text,
-                "trace": trace,
-            }
+        europe_url = europe_fulltext_xml_url.strip()
+        europe = _in_background(
+            lambda: request_with_retry(
+                session, "GET", europe_url, timeout=timeout, max_attempts=2
+            )
+        )
+
+    def _from_europe_pmc(wait: float) -> dict | None:
+        try:
+            resp = europe.result(timeout=wait)
+        except (requests.RequestException, FutureTimeout) as error:
+            if not pmcid_digits and isinstance(error, requests.RequestException):
+                raise  # There is nowhere else to ask.
+            _record(
+                "europe_pmc_fulltextxml",
+                europe_url,
+                None,
+                note=f"no answer within {wait:g} s"
+                if isinstance(error, FutureTimeout)
+                else type(error).__name__,
+            )
+            return None
+        _record("europe_pmc_fulltextxml", getattr(resp, "url", europe_url), resp)
+        if resp.status_code != 200 or not (resp.text or "").strip():
+            return None
+        headers = getattr(resp, "headers", {}) or {}
+        return {
+            "ok": True,
+            "url": getattr(resp, "url", europe_url),
+            "source": "Europe PMC fullTextXML",
+            "format": "xml",
+            "content_type": headers.get("content-type"),
+            "status_code": resp.status_code,
+            "content": resp.text,
+            "trace": trace,
+        }
+
+    if europe:
+        found = _from_europe_pmc(
+            _EUROPE_PMC_PATIENCE_S if pmcid_digits else max(timeout, 60)
+        )
+        if found:
+            return found
+
+    ncbi_down = False
+
+    def _from_ncbi(attempt: str, url: str):
+        """NCBI's response, or None once NCBI has failed to answer."""
+        nonlocal ncbi_down
+        if ncbi_down:
+            return None
+        if attempt == "ncbi_pmc_efetch":
+            wait_for_ncbi()  # The rate limit of eutils, not of the PMC hosts.
+        try:
+            return request_with_retry(
+                session, "GET", url, timeout=timeout, max_attempts=2
+            )
+        except requests.RequestException as error:
+            # Europe PMC may still be sending the article.
+            ncbi_down = True
+            _record(attempt, url, None, note=type(error).__name__)
+            return None
 
     # 2) NCBI PMC OAI-PMH (JATS XML)
     oai_url = _build_ncbi_pmc_oai_url(pmcid_digits)
-    if oai_url:
-        resp = request_with_retry(
-            session, "GET", oai_url, timeout=timeout, max_attempts=2
-        )
+    resp = _from_ncbi("ncbi_pmc_oai", oai_url) if oai_url else None
+    if resp is not None:
         oai_err = None
         if resp.status_code == 200 and (resp.text or "").strip():
             oai_err = _detect_ncbi_oai_error(resp.text)
@@ -271,16 +360,14 @@ def _fetch_fulltext_with_trace(
                 "format": "xml",
                 "content_type": headers.get("content-type"),
                 "status_code": resp.status_code,
-                "content": resp.text,
+                "content": _plain_jats(resp.text),
                 "trace": trace,
             }
 
     # 3) NCBI PMC efetch (XML) - may return a restricted stub.
     efetch_url = _build_ncbi_pmc_efetch_url(pmcid_digits)
-    if efetch_url:
-        resp = request_with_retry(
-            session, "GET", efetch_url, timeout=timeout, max_attempts=2
-        )
+    resp = _from_ncbi("ncbi_pmc_efetch", efetch_url) if efetch_url else None
+    if resp is not None:
         note = None
         if resp.status_code == 200 and (resp.text or "").strip():
             # Some publishers return a stub like: "does not allow download".
@@ -303,10 +390,8 @@ def _fetch_fulltext_with_trace(
 
     # 4) NCBI PMC HTML (last resort)
     html_url = _build_ncbi_pmc_html_url(pmcid_norm)
-    if html_url:
-        resp = request_with_retry(
-            session, "GET", html_url, timeout=timeout, max_attempts=2
-        )
+    resp = _from_ncbi("ncbi_pmc_html", html_url) if html_url else None
+    if resp is not None:
         note = "forbidden" if resp.status_code == 403 else None
         _record("ncbi_pmc_html", getattr(resp, "url", html_url), resp, note=note)
         if resp.status_code == 200 and (resp.text or "").strip():
@@ -322,9 +407,20 @@ def _fetch_fulltext_with_trace(
                 "trace": trace,
             }
 
+    late = bool(europe) and str(trace[0]["note"]).startswith("no answer")
+    if late:
+        found = _from_europe_pmc(timeout)
+        if found:
+            return found
+
     last = trace[-1] if trace else {}
     return {
         "ok": False,
+        # A source that failed to answer may have the article.
+        "unanswered": any(
+            step["status_code"] in (None, 408, 429, 500, 502, 503, 504)
+            for step in trace[1 if late else 0 :]
+        ),
         "url": last.get("url"),
         "source": None,
         "format": None,
@@ -531,7 +627,7 @@ class EuropePMCTool(BaseTool):
         known. The caller needs the total to tell a truncated page apart from
         a complete result set.
         """
-        # First try core mode to get abstracts
+        # The core answer has the abstract and the journal.
         core_params = {
             "query": query,
             "resultType": "core",
@@ -543,22 +639,6 @@ class EuropePMCTool(BaseTool):
             "GET",
             self.base_url,
             params=core_params,
-            timeout=20,
-            max_attempts=3,
-        )
-
-        # Then try lite mode to get journal information
-        lite_params = {
-            "query": query,
-            "resultType": "lite",
-            "pageSize": limit,
-            "format": "json",
-        }
-        lite_response = request_with_retry(
-            self.session,
-            "GET",
-            self.base_url,
-            params=lite_params,
             timeout=20,
             max_attempts=3,
         )
@@ -651,19 +731,6 @@ class EuropePMCTool(BaseTool):
             hit_count = None
 
         core_results = core_payload.get("resultList", {}).get("result", [])
-        lite_results = []
-
-        # If lite mode also succeeds, get journal information
-        if lite_response.status_code == 200:
-            try:
-                lite_payload = lite_response.json()
-            except ValueError:
-                lite_payload = {}
-            lite_results = lite_payload.get("resultList", {}).get("result", [])
-
-        # Create ID to record mapping
-        lite_map = {rec.get("id"): rec for rec in lite_results}
-
         articles = []
         for rec in core_results:
             # Extract basic information
@@ -690,11 +757,10 @@ class EuropePMCTool(BaseTool):
                 if full_name:
                     authors.append(full_name)
 
-            # Get journal information from lite mode
-            journal = None
-            if rec.get("id") in lite_map:
-                lite_rec = lite_map[rec["id"]]
-                journal = lite_rec.get("journalTitle")
+            journal_info = (rec.get("journalInfo") or {}).get("journal") or {}
+            journal = journal_info.get("medlineAbbreviation") or journal_info.get(
+                "title"
+            )
 
             # If still no journal information, use source field
             if not journal:
@@ -1187,10 +1253,12 @@ class EuropePMCFullTextSnippetsTool(BaseTool):
         if not isinstance(content, str) or not content.strip():
             return {
                 "status": "error",
-                "error": "Full text fetch failed",
+                "error": "Full text fetch failed"
+                + (_UNANSWERED if fetch.get("unanswered") else ""),
                 "url": fetch.get("url") or fulltext_url,
                 "status_code": fetch.get("status_code"),
-                "retryable": fetch.get("status_code") in (408, 429, 500, 502, 503, 504),
+                "retryable": bool(fetch.get("unanswered"))
+                or fetch.get("status_code") in (408, 429, 500, 502, 503, 504),
                 "retrieval_trace": fetch.get("trace") or [],
             }
 
@@ -1342,10 +1410,12 @@ class EuropePMCFullTextFetchTool(BaseTool):
         if not isinstance(content, str) or not content.strip():
             return {
                 "status": "error",
-                "error": "Full text fetch failed",
+                "error": "Full text fetch failed"
+                + (_UNANSWERED if fetch.get("unanswered") else ""),
                 "url": fetch.get("url") or fulltext_url,
                 "status_code": fetch.get("status_code"),
-                "retryable": fetch.get("status_code") in (408, 429, 500, 502, 503, 504),
+                "retryable": bool(fetch.get("unanswered"))
+                or fetch.get("status_code") in (408, 429, 500, 502, 503, 504),
                 "retrieval_trace": fetch.get("trace") or [],
             }
 
@@ -1668,25 +1738,36 @@ class EuropePMCStructuredFullTextTool(BaseTool):
         # --- body sections ---
         sections: dict[str, list[dict]] = {}
         body = root.find(".//body")
-        if body is not None:
-            for sec in body.findall("sec"):
-                sec_type_attr = sec.attrib.get("sec-type", "")
-                title_el = sec.find("title")
-                sec_title = self._itertext(title_el) if title_el is not None else ""
+        blocks = [] if body is None else body.findall("sec")
+        # NCBI keeps acknowledgements, data availability and competing interests
+        # in the back matter; Europe PMC moves them into the body.
+        back = root.find("back")
+        if back is None:
+            back = root.find("article/back")
+        if back is not None:
+            blocks += [el for el in back if el.tag in ("ack", "notes", "sec")]
+        for sec in blocks:
+            sec_type_attr = sec.attrib.get("sec-type", "")
+            title_el = sec.find("title")
+            sec_title = self._itertext(title_el) if title_el is not None else ""
 
-                # Classify
-                canonical = self._classify_section(sec_title)
-                if canonical == "other" and sec_type_attr:
-                    # Fallback to sec-type attribute
-                    canonical = self._classify_section(sec_type_attr)
+            # Classify
+            canonical = (
+                "acknowledgments"
+                if sec.tag == "ack"
+                else self._classify_section(sec_title)
+            )
+            if canonical == "other" and sec_type_attr:
+                # Fallback to sec-type attribute
+                canonical = self._classify_section(sec_type_attr)
 
-                # Skip reference-list and footnote sections
-                if sec_type_attr in ("ref-list", "fn-group"):
-                    continue
+            # Skip reference-list and footnote sections
+            if sec_type_attr in ("ref-list", "fn-group"):
+                continue
 
-                text = self._itertext(sec)
-                entry = {"title": sec_title, "text": text}
-                sections.setdefault(canonical, []).append(entry)
+            text = self._itertext(sec)
+            entry = {"title": sec_title, "text": text}
+            sections.setdefault(canonical, []).append(entry)
 
         # Flatten single-entry sections into strings for common ones
         structured_body: dict[str, str | list[dict]] = {}
@@ -1805,7 +1886,9 @@ class EuropePMCStructuredFullTextTool(BaseTool):
         if not isinstance(content, str) or not content.strip():
             return {
                 "status": "error",
-                "error": (
+                "error": f"Full text fetch failed for {pmcid_norm}{_UNANSWERED}"
+                if fetch.get("unanswered")
+                else (
                     f"Full text not available for {pmcid_norm}. "
                     "The article may not be open access."
                 ),

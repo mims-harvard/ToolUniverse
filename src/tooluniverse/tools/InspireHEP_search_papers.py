@@ -13,7 +13,9 @@ def InspireHEP_search_papers(
     sort: Optional[str] = None,
     size: Optional[int] = 10,
     page: Optional[int] = 1,
-    fields: Optional[str] = None,
+    fields: Optional[
+        str
+    ] = "titles,first_author,author_count,collaborations,arxiv_eprints,publication_info,citation_count,abstracts,dois,document_type,earliest_date,texkeys,number_of_pages",
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -33,7 +35,7 @@ def InspireHEP_search_papers(
     page : int
         One-based result page. Continue with metadata.next_page.
     fields : str
-        Comma-separated fields to return. Default includes titles, authors, abstract,...
+        Comma-separated INSPIRE metadata fields to return. The default leaves out `au...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False

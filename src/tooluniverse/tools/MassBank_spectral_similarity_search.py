@@ -11,6 +11,8 @@ from ._shared_client import get_shared_client
 def MassBank_spectral_similarity_search(
     peak_list: str,
     peak_list_threshold: Optional[float] = None,
+    limit: Optional[int] = 100,
+    offset: Optional[int] = 0,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -25,6 +27,10 @@ def MassBank_spectral_similarity_search(
         Query MS/MS peak list as comma-separated 'mz;intensity' pairs. Format: 'mz1;i...
     peak_list_threshold : float
         Minimum cosine similarity score (0-1) for a record to be returned. Higher = s...
+    limit : int
+        Records to return in this page (default 100).
+    offset : int
+        First record to return. Continue with metadata.next_offset while metadata.has...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -44,6 +50,8 @@ def MassBank_spectral_similarity_search(
         for k, v in {
             "peak_list": peak_list,
             "peak_list_threshold": peak_list_threshold,
+            "limit": limit,
+            "offset": offset,
         }.items()
         if v is not None
     }

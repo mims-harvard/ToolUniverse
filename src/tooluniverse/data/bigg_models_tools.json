@@ -439,7 +439,7 @@
         },
         "metabolite_id": {
           "type": "string",
-          "description": "Required: BiGG metabolite ID (e.g., 'g3p_c' with compartment, or 'g3p' without)"
+          "description": "Required: BiGG metabolite ID: 'g3p' in the universal database, 'g3p_c' (with its compartment) in a model"
         },
         "model_id": {
           "type": "string",

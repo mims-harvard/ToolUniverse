@@ -15,13 +15,16 @@ def _response(n=5, total=932):
     return response
 
 
-def test_documented_first_offset_is_forwarded_as_ebi_start():
+def test_documented_first_offset_selects_the_rows_after_it():
     tool = IntActRESTTool({"name": "intact_search_interactions", "fields": {}})
-    tool.session.get = MagicMock(return_value=_response())
+    tool.session.get = MagicMock(return_value=_response(n=15))
 
     result = tool.run({"query": "P04637", "max": 5, "first": 10})
 
-    assert tool.session.get.call_args.kwargs["params"]["start"] == 10
+    # EBI Search does not honour its own `start` here: rows 10-14 are cut locally.
+    params = tool.session.get.call_args.kwargs["params"]
+    assert (params["start"], params["size"]) == (0, 15)
+    assert len(result["data"]) == 5
     assert result["metadata"]["start"] == 10
     assert result["metadata"]["next_start"] == 15
 

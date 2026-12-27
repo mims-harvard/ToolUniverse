@@ -299,7 +299,10 @@ def test_all_configs_are_valid_and_sdk_derived():
         assert config["required_packages"] == ["boltz_api"]
         assert config["fields"]["sdk_version"] == "0.46.0"
         assert config["parameter"].get("additionalProperties") is False
-        if "$defs" in config["parameter"] or config["fields"]["resource"] == "experiments":
+        if (
+            "$defs" in config["parameter"]
+            or config["fields"]["resource"] == "experiments"
+        ):
             assert config["mcp_schema_mode"] == "passthrough"
         else:
             assert "mcp_schema_mode" not in config
@@ -655,3 +658,18 @@ def test_boltz_api_tools_register_without_network(monkeypatch, tmp_path):
     assert registered_names == expected_names
     for name in expected_names:
         assert hasattr(tu.tools, name)
+
+
+def test_operation_filled_in_by_tooluniverse_is_not_sent_to_the_sdk():
+    config = next(c for c in _configs() if c["name"] == "Boltz_get_auth_context")
+    tool, resource = _tool_with_fake_client(config, _success_payload(config))
+    tu = ToolUniverse()
+    tu.all_tool_dict[config["name"]] = config
+    arguments = {}
+    tu._apply_operation_default(config["name"], arguments)
+    assert "operation" in arguments
+
+    result = tool.run(arguments)
+
+    assert result["status"] == "success"
+    assert resource.calls == [(config["fields"]["operation"], (), {})]

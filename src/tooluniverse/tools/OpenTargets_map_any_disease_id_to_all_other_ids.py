@@ -1,7 +1,7 @@
 """
 OpenTargets_map_any_disease_id_to_all_other_ids
 
-Given any known disease or phenotype ID (EFO, OMIM, MONDO, UMLS, ICD10, MedDRA, etc.), return all...
+Given a disease or phenotype ID from any common vocabulary (OMIM, UMLS, MeSH, ICD-10, DOID, NCIt,...
 """
 
 from typing import Any, Optional, Callable
@@ -16,12 +16,12 @@ def OpenTargets_map_any_disease_id_to_all_other_ids(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Given any known disease or phenotype ID (EFO, OMIM, MONDO, UMLS, ICD10, MedDRA, etc.), return all...
+    Given a disease or phenotype ID from any common vocabulary (OMIM, UMLS, MeSH, ICD-10, DOID, NCIt,...
 
     Parameters
     ----------
     inputId : str
-        Any known disease ID (e.g. OMIM:604302, UMLS:C0003873, ICD10:M05, MONDO_00083...
+        A disease ID, e.g. 'OMIM:180300', 'UMLS:C0003873', 'MESH:D001172', 'ICD10:E84...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False

@@ -322,8 +322,8 @@ class TestWorkspaceAutoDiscovery:
 
         assert "workspace_json_tool" in tu.all_tool_dict
 
-    def test_workspace_json_without_description_raises(self, tmp_path):
-        """JSON config missing 'description' causes KeyError in refresh_tool_name_desc."""
+    def test_workspace_json_without_description_is_skipped(self, tmp_path):
+        """JSON config missing 'description' is left out; the other tools still load."""
         ws = tmp_path / ".tooluniverse"
         ws.mkdir()
         (ws / "nodesc.json").write_text(json.dumps([{
@@ -331,11 +331,18 @@ class TestWorkspaceAutoDiscovery:
             # no "description" field
             "type": "SomeType",
             "parameter": {"type": "object", "properties": {}, "required": []},
+        }, {
+            "name": "described_tool",
+            "description": "Has one",
+            "type": "SomeType",
+            "parameter": {"type": "object", "properties": {}, "required": []},
         }]))
 
         tu = _make_tu(workspace=str(ws))
-        with pytest.raises(KeyError):
-            tu.load_tools()
+        tu.load_tools()
+
+        assert "nodesc_tool" not in tu.all_tool_dict
+        assert "described_tool" in tu.all_tool_dict
 
     def test_workspace_json_without_type_appears_in_dict_but_fails_execution(self, tmp_path):
         """JSON config missing 'type' loads into all_tool_dict but tu.run() returns error."""

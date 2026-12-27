@@ -14,6 +14,7 @@ def EBI_translate_sequence(
     frame: Optional[str] = None,
     codon_table: Optional[str] = None,
     min_orf_size: Optional[int] = None,
+    email: Optional[str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -34,6 +35,8 @@ def EBI_translate_sequence(
         Genetic code, e.g. '0' standard, '2' vertebrate mitochondrial, '11' bacterial.
     min_orf_size : int
         Minimum ORF size in nucleotides for six_frame mode.
+    email : str
+        Email address of the person running the job, which EMBL-EBI requires. Default...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -56,6 +59,7 @@ def EBI_translate_sequence(
             "frame": frame,
             "codon_table": codon_table,
             "min_orf_size": min_orf_size,
+            "email": email,
         }.items()
         if v is not None
     }

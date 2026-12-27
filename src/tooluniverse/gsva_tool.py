@@ -103,7 +103,8 @@ class GSVATool(BaseTool):
         scores: Dict[str, Dict[str, float]] = {}
         skipped = []
         for name, idx in set_idx.items():
-            if len(idx) < 2:
+            # A set holding every gene leaves nothing to compare it with.
+            if len(idx) < 2 or len(idx) == len(genes):
                 skipped.append(name)
                 continue
             mask = np.zeros(len(genes), dtype=bool)
@@ -115,7 +116,8 @@ class GSVATool(BaseTool):
 
         if not scores:
             return self._err(
-                "No gene set has >= 2 genes present in the expression matrix."
+                "No gene set has >= 2 genes present in the expression matrix "
+                "(a set holding every gene cannot be scored either)."
             )
         return {
             "status": "success",
@@ -192,6 +194,9 @@ class GSVATool(BaseTool):
         step_hit = np.where(hits, weights / hit_sum, 0.0)
         step_miss = np.where(hits, 0.0, 1.0 / (n - n_set))
         running = np.cumsum(step_hit - step_miss)
+        # Tied genes have no order among themselves: read the walk only where a
+        # tied group ends, so the score does not depend on the row order.
+        running = running[np.r_[rs[1:] != rs[:-1], True]]
         es_pos = float(running.max())
         es_neg = float(running.min())
         if mx_diff:
@@ -229,8 +234,15 @@ class GSVATool(BaseTool):
         if len(genes) < 10:
             return self._err("At least 10 genes are required.")
         samples = [str(s) for s in (args.get("samples") or [])]
-        if len(samples) != n_samples:
+        if not samples:
             samples = [f"sample_{j + 1}" for j in range(n_samples)]
+        if len(samples) != n_samples or len(set(samples)) != n_samples:
+            return self._err(
+                f"samples must be {n_samples} different names, one per value "
+                f"of each gene (got {len(samples)}, {len(set(samples))} different)."
+            )
+        if not np.all(np.isfinite(matrix)):
+            return self._err("expression contains a missing or infinite value.")
         return genes, samples, matrix
 
     def _parse_gene_sets(self, args: Dict[str, Any]):

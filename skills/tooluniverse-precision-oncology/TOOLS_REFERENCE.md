@@ -180,8 +180,7 @@ Aggregate genomic data across cancer studies.
 | `cBioPortal_get_cancer_studies` | List available studies | `limit` |
 | `cBioPortal_get_mutations` | Mutations for genes | `study_id`, `gene_list` |
 | `cBioPortal_get_molecular_profiles` | Study molecular profiles | `study_id` |
-| `cBioPortal_get_clinical_data` | Clinical data | `study_id`, `sample_ids` |
-| `cBioPortal_get_clinical_data` | Patient clinical data | `study_id`, `patient_ids` |
+| `cBioPortal_get_clinical_data` | Clinical data, one attribute for all patients or samples | `study_id`, `clinical_attribute_id` (e.g. `OS_STATUS`) |
 
 **Example - Query mutations across studies**:
 ```python
@@ -368,7 +367,7 @@ cells = tu.tools.DepMap_get_cell_lines(
 
 | Tool | Purpose | Key Parameters |
 |------|---------|----------------|
-| `NvidiaNIM_alphafold2` | Predict structure | `sequence` |
+| `NvidiaNIM_openfold2` | Predict structure | `sequence` |
 | `NvidiaNIM_esmfold` | Fast structure prediction | `sequence` |
 
 ### Molecular Docking
@@ -600,5 +599,5 @@ ClinicalTrials.gov (primary) → WHO ICTRP → EudraCT
 
 ### Structure Prediction
 ```
-AlphaFold DB (precomputed) → NvidiaNIM_alphafold2 → NvidiaNIM_esmfold
+AlphaFold DB (precomputed) → NvidiaNIM_openfold2 → NvidiaNIM_esmfold
 ```

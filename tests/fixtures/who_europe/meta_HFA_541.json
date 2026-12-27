@@ -1,0 +1,142 @@
+{
+ "code": "HFA_541",
+ "short_name": "Average length of stay, acute care hospitals only",
+ "full_name": "Average length of stay, acute care hospitals only",
+ "data_updated_on": "2026-10-23T05:42:35.27",
+ "metadata": [
+  {
+   "code": "UNIT_TYPE",
+   "value": {
+    "code": "NUM_DAYS",
+    "label": "number of days"
+   }
+  }
+ ],
+ "notes": [
+  {
+   "note_type": "MEASURE",
+   "values": [
+    {
+     "code": "HFA_541",
+     "value": "Average length of stay, acute care hospitals only<br/>Indicator code: E992911.T<br/><br/>Same as WHO indicator no. 992901, except that only  short-stay hospitals are taken into account (see also WHO indicator no. 992763).<br/><br/>Bed-days of newborns are excluded in the calculation.<br/><br/><br/><br/>For countries participating in the Joint Eurostat / OECD / WHO Europe data collection on health care activities (for year 2012 those were: Austria, Belgium, Bulgaria, Croatia, Cyprus, Czech   Republic, Denmark,  Estonia,  Finland, France,    Germany, Greece, Hungary,  Iceland, Ireland,  Israel, Italy, Latvia, Lithuania, Luxembourg, Malta,  Netherlands,  Norway, Poland,  Portugal,    Romania,,  Slovak Republic,  Slovenia,  Spain, Sweden, Switzerland, The former  Yugoslav Republic of Macedonia, Turkey and United Kingdom), following definition was used:<br/><br/>Hospital aggregates: Curative (acute) care<br/><br/>Curative  care  comprises  health care   contacts during which  the principal intent is  to  relieve symptoms of illness or injury, to reduce the severity of an illness or injury, or to protect against exacerbation and/or complication of an illness or injury that could threaten life or normal function (HC.1 in the SHA classification).<br/><br/><br/><br/>Inclusion<br/><br/>-  All components   of curative  care of illness (including both  physical   and  mental/psychiatric illnesses) or treatment of injury <br/><br/>- Diagnostic, therapeutic and surgical procedures<br/><br/>- Obstetric services<br/><br/><br/><br/>Exclusion<br/><br/>- Other functions of care (such as rehabilitative care, long-term care and palliative care)\\\"<br/><br/><br/><br/>Data are collected for:<br/><br/>c)  Curative (acute) care average   length  of stay (ALOS): See definitions  of hospital ALOS    and curative care._"
+    }
+   ]
+  },
+  {
+   "note_type": "COUNTRY",
+   "values": [
+    {
+     "code": "ARM",
+     "value": "Source  of data: National Health  Information Analytic Center, Ministry of Health of the Republic of<br/>Armenia http://moh.am/?section=static_pages/index&id=625&subID=824,29.<br/>Data collected annually, reference period: 31 December."
+    }
+   ]
+  }
+ ],
+ "data_sets": [
+  {
+   "code": "HFA",
+   "full_name": "European Health for All database (WHO)"
+  }
+ ],
+ "dimensions": [
+  {
+   "code": "COUNTRY",
+   "label": "Country",
+   "is_obsolete": false,
+   "values": [
+    {
+     "code": "ALB",
+     "short_name": "Albania",
+     "present": false
+    },
+    {
+     "code": "AND",
+     "short_name": "Andorra",
+     "present": true
+    },
+    {
+     "code": "KAZ",
+     "short_name": "Kazakhstan",
+     "present": true
+    },
+    {
+     "code": "KGZ",
+     "short_name": "Kyrgyzstan",
+     "present": true
+    },
+    {
+     "code": "UZB",
+     "short_name": "Uzbekistan",
+     "present": true
+    }
+   ]
+  },
+  {
+   "code": "COUNTRY_GRP",
+   "label": "Supranational group of countries",
+   "is_obsolete": false,
+   "values": [
+    {
+     "code": "WHO_EURO",
+     "short_name": "WHO European Region",
+     "present": true
+    },
+    {
+     "code": "EU_MEMBERS",
+     "short_name": "Members of the European Union",
+     "present": true
+    },
+    {
+     "code": "CARINFONET",
+     "short_name": "Central Asian Republics Information Network members (CARINFONET)",
+     "present": true
+    }
+   ]
+  },
+  {
+   "code": "SEX",
+   "label": "Sex",
+   "is_obsolete": false,
+   "values": [
+    {
+     "code": "FEMALE",
+     "label": "Female",
+     "present": false
+    },
+    {
+     "code": "MALE",
+     "label": "Male",
+     "present": false
+    },
+    {
+     "code": "ALL",
+     "label": "All",
+     "present": true
+    }
+   ]
+  },
+  {
+   "code": "YEAR",
+   "label": "Year of measure",
+   "is_obsolete": false,
+   "lower_bound": 1960,
+   "upper_bound": 2025
+  }
+ ],
+ "classifications": [
+  {
+   "values": [
+    {
+     "label": "Health care utilization and expenditure"
+    }
+   ]
+  },
+  {
+   "values": [
+    {
+     "label": "Health care utilization and expenditure"
+    }
+   ]
+  }
+ ]
+}

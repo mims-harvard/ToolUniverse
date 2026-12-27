@@ -76,6 +76,11 @@
         "disease_id": {
           "type": "string",
           "description": "KEGG disease ID in H##### format (e.g., 'H00001' for B-cell ALL, 'H00408' for type 1 diabetes, 'H00409' for type 2 diabetes, 'H00031' for breast cancer)."
+        },
+        "compact": {
+          "type": "boolean",
+          "default": false,
+          "description": "true sends the record once and short: without raw_data (KEGG's original text), and in a record over 60,000 characters with only the first 100 lines of longer raw_fields sections, counted in raw_fields_cut. Use it for large records, such as enzymes and modules that list genes of thousands of organisms."
         }
       },
       "required": [
@@ -166,6 +171,10 @@
         "raw_data": {
           "type": "string",
           "description": "The unparsed KEGG flat-file record."
+        },
+        "raw_fields_cut": {
+          "type": "object",
+          "description": "Only with compact=true: the sections of raw_fields that were cut, with the number of lines in the record and shown"
         }
       }
     },
@@ -291,6 +300,11 @@
         "drug_id": {
           "type": "string",
           "description": "KEGG drug ID in D##### format (e.g., 'D00109' for aspirin, 'D01441' for imatinib, 'D04966' for metformin)."
+        },
+        "compact": {
+          "type": "boolean",
+          "default": false,
+          "description": "true sends the record once and short: without raw_data (KEGG's original text), and in a record over 60,000 characters with only the first 100 lines of longer raw_fields sections, counted in raw_fields_cut. Use it for large records, such as enzymes and modules that list genes of thousands of organisms."
         }
       },
       "required": [
@@ -423,6 +437,10 @@
         "raw_data": {
           "type": "string",
           "description": "The unparsed KEGG flat-file record."
+        },
+        "raw_fields_cut": {
+          "type": "object",
+          "description": "Only with compact=true: the sections of raw_fields that were cut, with the number of lines in the record and shown"
         }
       }
     },

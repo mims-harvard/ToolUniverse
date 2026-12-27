@@ -1,7 +1,7 @@
 """
 DBLP_search_venues
 
-Search DBLP venues by acronym or full name with offset pagination. Each response includes metadat...
+Search DBLP venues (conferences, journals, series) by acronym or name, former names included, thr...
 """
 
 from typing import Any, Optional, Callable
@@ -18,7 +18,7 @@ def DBLP_search_venues(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Search DBLP venues by acronym or full name with offset pagination. Each response includes metadat...
+    Search DBLP venues (conferences, journals, series) by acronym or name, former names included, thr...
 
     Parameters
     ----------
@@ -27,7 +27,7 @@ def DBLP_search_venues(
     limit : int
         Maximum number of venue hits to return (default 10, max 1000).
     offset : int
-        Zero-based first hit (DBLP f parameter). Continue with metadata.next_offset.
+        Zero-based first hit. Continue with metadata.next_offset.
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False

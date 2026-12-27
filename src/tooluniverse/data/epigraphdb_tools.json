@@ -200,7 +200,7 @@
   },
   {
     "name": "EpiGraphDB_get_genetic_correlations",
-    "description": "Get strong genetic correlations (|rg| > 0.8) between a GWAS trait and other traits with recoverable offset pagination. total_count, has_more, and next_offset expose the complete result set. NOTE: the graph is sparse and exact-label sensitive; an empty result means no strong-rg edge in this graph, not no shared genetics. Genetic correlation is NOT causal evidence. Example traits with data: 'Waist circumference', 'Hip circumference', 'Body fat percentage'.",
+    "description": "Get genetic correlations between a GWAS trait and other traits: those with |rg| > 0.8, or a lower cut-off given as min_abs_rg ('Waist circumference' has 152 pairs above 0.8 and over 3,600 in all, negative ones included). total_count, has_more and next_offset expose the complete result set. NOTE: the graph is sparse and label sensitive; an empty result does not mean no shared genetics. Genetic correlation is NOT causal evidence. Example traits with data: 'Waist circumference', 'Hip circumference', 'Body fat percentage'.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -210,7 +210,7 @@
         },
         "pval_threshold": {
           "type": "number",
-          "description": "Accepted for compatibility but NOT applied — the endpoint always returns the fixed |rg| > 0.8 set.",
+          "description": "Keep correlations with p at or below this value (default 0.05).",
           "default": 0.05
         },
         "limit": {
@@ -225,6 +225,13 @@
           "minimum": 0,
           "default": 0,
           "description": "Zero-based correlation offset. Continue with next_offset while has_more is true."
+        },
+        "min_abs_rg": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 0.8,
+          "description": "Smallest absolute genetic correlation to return (default 0.8). Use e.g. 0.3 for moderate correlations."
         }
       },
       "required": [
@@ -754,6 +761,33 @@
                       "number",
                       "null"
                     ]
+                  },
+                  "gwas_studies": {
+                    "type": "array",
+                    "description": "Every GWAS mapped to this EFO term; gwas_id and gwas_trait are the first of them.",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "gwas_id": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "gwas_trait": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "score": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        }
+                      }
+                    }
                   }
                 }
               }
@@ -987,7 +1021,7 @@
         },
         "pval_threshold": {
           "type": "number",
-          "description": "P-value threshold (default 0.05).",
+          "description": "Accepted for compatibility but not applied: these associations carry evidence levels, not p-values.",
           "default": 0.05
         }
       }
@@ -1118,6 +1152,13 @@
         "query": {
           "type": "string",
           "description": "Trait or phenotype name to search for in OpenGWAS (e.g., 'body mass index', 'coronary heart disease', 'type 2 diabetes', 'blood pressure')."
+        },
+        "top_n": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200,
+          "default": 10,
+          "description": "Number of studies to return, best match first (default 10, maximum 200)."
         }
       },
       "required": [

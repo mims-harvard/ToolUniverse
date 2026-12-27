@@ -6,8 +6,9 @@ Use cases:
 - Infer model dimension automatically for build pipelines.
 """
 
-from typing import List, Optional
-import numpy as np
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, List, Optional
 
 from tooluniverse.database_setup.embedder import Embedder
 from tooluniverse.database_setup.provider_resolver import (
@@ -15,8 +16,13 @@ from tooluniverse.database_setup.provider_resolver import (
     resolve_model,
 )
 
+if TYPE_CHECKING:
+    import numpy as np
+
 
 def _l2(x: np.ndarray) -> np.ndarray:
+    import numpy as np
+
     return x / (np.linalg.norm(x, axis=1, keepdims=True) + 1e-12)
 
 

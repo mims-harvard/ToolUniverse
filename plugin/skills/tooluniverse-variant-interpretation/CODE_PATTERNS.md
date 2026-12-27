@@ -375,7 +375,7 @@ def comprehensive_pathogenicity_assessment(tu, variant_info):
 
 ---
 
-## Phase 4: Structural Analysis (AlphaFold2)
+## Phase 4: Structural Analysis (OpenFold2)
 
 ```python
 # 1. Get protein sequence
@@ -386,9 +386,8 @@ try:
     pdb_hits = tu.tools.PDBeSIFTS_get_best_structures(uniprot_accession=uniprot_id, limit=5)
     structure = tu.tools.RCSBData_get_entry(pdb_id=pdb_hits['data']['structures'][0]['pdb_id'])
 except:
-    structure = tu.tools.NvidiaNIM_alphafold2(
-        sequence=protein_seq['sequence'],
-        algorithm="mmseqs2"
+    structure = tu.tools.NvidiaNIM_openfold2(
+        sequence=protein_seq['sequence']
     )
 
 # 3. Analyze variant position

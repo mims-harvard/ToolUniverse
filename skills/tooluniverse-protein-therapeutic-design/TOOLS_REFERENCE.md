@@ -103,19 +103,17 @@ result = tu.tools.NvidiaNIM_esmfold(sequence=designed_sequence)
 
 ---
 
-### AlphaFold2 - High-Accuracy Validation
+### OpenFold2 - High-Accuracy Validation
 
 | Tool | Purpose | Key Parameters |
 |------|---------|----------------|
-| `NvidiaNIM_alphafold2` | High-accuracy structure | `sequence`, `algorithm` |
+| `NvidiaNIM_openfold2` | High-accuracy structure | `sequence`, `alignments` |
 
 **Example - High-accuracy prediction**:
 ```python
 # High-accuracy structure prediction
-result = tu.tools.NvidiaNIM_alphafold2(
-    sequence=designed_sequence,
-    algorithm="mmseqs2",
-    relax_prediction=False
+result = tu.tools.NvidiaNIM_openfold2(
+    sequence=designed_sequence
 )
 # Returns: {"structure": "<PDB content>", "plddt": [...]}
 ```
@@ -127,20 +125,24 @@ result = tu.tools.NvidiaNIM_alphafold2(
 
 ---
 
-### ESM2 - Sequence Embeddings
+### ESM - Sequence Embeddings
+
+NVIDIA's hosted ESM2-650M endpoint reached end of life on 2026-08-25 and answers
+410 Gone, so embeddings come from the ESM tools instead. They take one sequence
+per call rather than a batch.
 
 | Tool | Purpose | Key Parameters |
 |------|---------|----------------|
-| `NvidiaNIM_esm2_650m` | Sequence embeddings | `sequences`, `format` |
+| `ESM_get_protein_embedding` | Sequence embeddings | `sequence`, `model`, `return_per_residue` |
 
 **Example - Get embeddings**:
 ```python
 # Get sequence embeddings for similarity analysis
-result = tu.tools.NvidiaNIM_esm2_650m(
-    sequences=[seq1, seq2, seq3],
-    format="npz"
-)
-# Returns: Binary NPZ file with embeddings
+embeddings = [
+    tu.tools.ESM_get_protein_embedding(sequence=s)
+    for s in (seq1, seq2, seq3)
+]
+# Returns: one mean-pooled embedding vector per sequence
 ```
 
 **Use cases**:
@@ -238,9 +240,8 @@ def design_protein_binder(tu, target_uniprot):
     target_seq = tu.tools.UniProt_get_sequence_by_accession(
         accession=target_uniprot
     )
-    target_structure = tu.tools.NvidiaNIM_alphafold2(
-        sequence=target_seq['sequence'],
-        algorithm="mmseqs2"
+    target_structure = tu.tools.NvidiaNIM_openfold2(
+        sequence=target_seq['sequence']
     )
     
     # Phase 2: Generate backbones
@@ -391,18 +392,18 @@ def assess_developability(sequence):
 ### Structure Validation
 | Primary | Fallback 1 | Fallback 2 |
 |---------|------------|------------|
-| `NvidiaNIM_esmfold` | `NvidiaNIM_alphafold2` | AlphaFold DB homolog |
-| `NvidiaNIM_alphafold2` | `alphafold_get_prediction` | `NvidiaNIM_openfold2` |
+| `NvidiaNIM_esmfold` | `NvidiaNIM_openfold2` | AlphaFold DB homolog |
+| `NvidiaNIM_openfold2` | `alphafold_get_prediction` | `NvidiaNIM_esmfold` |
 
 ### Target Structure
 | Primary | Fallback 1 | Fallback 2 | Fallback 3 |
 |---------|------------|------------|------------|
-| PDB experimental | EMDB cryo-EM + PDB | `NvidiaNIM_alphafold2` | AlphaFold DB |
+| PDB experimental | EMDB cryo-EM + PDB | `NvidiaNIM_openfold2` | AlphaFold DB |
 
 ### Cryo-EM (Membrane Targets) (NEW)
 | Primary | Fallback 1 | Fallback 2 |
 |---------|------------|------------|
-| `EMDB_search_structures` + PDB model | PDB_search_similar_structures | `NvidiaNIM_alphafold2` |
+| `EMDB_search_structures` + PDB model | PDB_search_similar_structures | `NvidiaNIM_openfold2` |
 
 ---
 
@@ -413,7 +414,7 @@ def assess_developability(sequence):
 | `NvidiaNIM_rfdiffusion` | `num_steps=50` | `diffusion_steps=50` (plus required `contigs` and `input_pdb`) |
 | `NvidiaNIM_proteinmpnn` | `pdb=content`, `pdb_string=content`, `num_sequences=8`, `temperature=0.1` | `input_pdb=content`, `num_seq_per_target=8`, `sampling_temp=[0.1]` |
 | `NvidiaNIM_esmfold` | `seq="MVLS..."` | `sequence="MVLS..."` |
-| `NvidiaNIM_alphafold2` | `seq="MVLS..."` | `sequence="MVLS..."` |
+| `NvidiaNIM_openfold2` | `seq="MVLS..."` | `sequence="MVLS..."` |
 
 ---
 
@@ -433,7 +434,7 @@ if not nvidia_available:
 ```
 
 ### Async Operations
-- AlphaFold2 may return 202 (polling required)
+- OpenFold2 may return 202 (polling required)
 - RFdiffusion is typically synchronous
 - ESMFold is synchronous
 
