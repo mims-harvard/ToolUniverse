@@ -2,7 +2,7 @@
 
 import json
 from pathlib import Path
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 import pytest
 import requests
@@ -124,15 +124,6 @@ def test_an_answer_or_a_failure_costs_no_lookup(answer):
     lookup.assert_not_called()
 
 
-def test_rxnorm_being_down_changes_nothing():
-    """The empty answer is still an answer."""
-    source = _Source()
-    with patch.object(
-        generic, "ingredient_names", side_effect=requests.ConnectionError
-    ):
-        assert source.run({"drug": "Plavix"}) == source.empty
-
-
 def test_past_the_last_page_no_other_name_is_searched():
     """The name is listed; only this page of it is empty."""
 
@@ -158,65 +149,193 @@ def test_a_later_page_of_the_generic_name_is_reached():
     assert result["data"] == [{"gene": "CYP2C19"}]
 
 
-def _rxnorm(rxcui, **related):
-    """RxNorm's two replies: the id of a name, and what is related to it."""
-    groups = [
-        {"tty": tty, "conceptProperties": [{"rxcui": i, "name": n} for i, n in rows]}
-        for tty, rows in related.items()
-    ]
-    replies = [
-        {"idGroup": {"rxnormId": [rxcui]} if rxcui else {}},
-        {"relatedGroup": {"conceptGroup": groups}},
-    ]
-    responses = [MagicMock(json=MagicMock(return_value=reply)) for reply in replies]
-    return patch.object(generic, "request_with_retry", side_effect=responses)
+# What rxnav.nlm.nih.gov answered on 26 December 2026 (only the fields that are
+# read): first the id of the name, then what is related to it.
+RECORDED = json.loads(
+    (Path(__file__).parents[1] / "fixtures/rxnorm_drug_names.json").read_text()
+)
 
 
-TRASTUZUMAB = [("224905", "trastuzumab")]
+@pytest.fixture(autouse=True)
+def _nothing_remembered(monkeypatch):
+    monkeypatch.setattr(generic, "_known", {}, raising=False)
+    monkeypatch.setattr(generic, "_no_answer_until", 0.0, raising=False)
+
+
+def _reply(content, status=200):
+    response = requests.Response()
+    response.status_code = status
+    response._content = json.dumps(content).encode()
+    return response
+
+
+class _Web:
+    """Stands in for every request: RxNorm as recorded, and one database."""
+
+    def __init__(self, rxnorm=None, database=None):
+        self.asked = []
+        self.rxnorm = rxnorm
+        self.database = database
+
+    def request(self, session, method, url, params=None, **kwargs):
+        self.asked.append((url, params, kwargs.get("timeout")))
+        if "rxnav" not in url:
+            return self.database(params["name"])
+        if "name" in params:
+            self.name, self.left = params["name"], list(RECORDED[params["name"]])
+        if self.rxnorm is None:
+            return _reply(self.left.pop(0))
+        return self.rxnorm(self.name)
+
+
+@pytest.fixture
+def web(monkeypatch):
+    def use(**answers):
+        web = _Web(**answers)
+        monkeypatch.setattr(
+            requests.Session, "request", lambda *a, **k: web.request(*a, **k)
+        )
+        return web
+
+    return use
+
+
+SAME = """
+Plavix clopidogrel | Celexa citalopram | Benicar olmesartan | Diovan valsartan
+Vyvanse lisdexamfetamine | Kanjinti trastuzumab | Lantus insulin glargine
+Humalog insulin lispro | Synthroid levothyroxine | Valtrex valacyclovir
+Toprol metoprolol | Lipitor atorvastatin | Crestor rosuvastatin | Zocor simvastatin
+Norvasc amlodipine | Zestril lisinopril | Cozaar losartan | Lasix furosemide
+Coumadin warfarin | Eliquis apixaban | Xarelto rivaroxaban | Glucophage metformin
+Januvia sitagliptin | Farxiga dapagliflozin | Ozempic semaglutide
+Zoloft sertraline | Prozac fluoxetine | Paxil paroxetine | Lexapro escitalopram
+Effexor venlafaxine | Abilify aripiprazole | Seroquel quetiapine | Xanax alprazolam
+Neurontin gabapentin | Dilantin phenytoin | Nexium esomeprazole | Zantac ranitidine
+Singulair montelukast | Tylenol acetaminophen | Aleve naproxen | Gleevec imatinib
+Herceptin trastuzumab | Humira adalimumab | Fosamax alendronate | Boniva ibandronate
+Viread tenofovir disoproxil | Mekinist trametinib | Promacta eltrombopag
+Flonase fluticasone | Depo-Provera medroxyprogesterone | Genotropin somatropin
+Forteo teriparatide | Tricor fenofibrate | Eylea aflibercept | Depakote valproate
+Alli orlistat | paracetamol acetaminophen | salbutamol albuterol
+omeprazol omeprazole | 5-FU fluorouracil | dotatate dotatate
+trastuzumab trastuzumab | Adcetris brentuximab vedotin
+"""
+OTHER = """
+Kadcyla trastuzumab emtansine | Enhertu trastuzumab deruxtecan
+Padcev enfortumab vedotin | Trodelvy sacituzumab govitecan
+Lutathera lutetium Lu 177 dotatate | Azedra iobenguane I-131
+Quadramet samarium Sm153 | I-125 iodine-125 | strontium-89 strontium-89
+Recorlev levoketoconazole | Yorvipath palopegteriparatide
+Trilipix fenofibric acid | Horizant gabapentin enacarbil
+Doxil doxorubicin hydrochloride liposome | Botox onabotulinumtoxinA
+Kenalog triamcinolone acetonide | Granix tbo-filgrastim
+"""
+
+
+def _pairs(text):
+    names = [pair.split(None, 1) for pair in text.replace("\n", "|").split("|")]
+    return [tuple(part.strip() for part in name) for name in names if name]
+
+
+@pytest.mark.parametrize("name, drug", _pairs(SAME))
+def test_a_salt_or_a_biosimilar_is_searched_by_its_ingredient(web, name, drug):
+    web()
+    assert generic.ingredient_names(name) == [drug]
 
 
 @pytest.mark.parametrize(
-    "rxcui, related, expected",
-    [
-        ("174742", {"IN": [("32968", "clopidogrel")]}, ["clopidogrel"]),
-        # A salt is the same drug.
-        (
-            "2556",
-            {"IN": [("1", "citalopram")], "PIN": [("2", "citalopram hydrobromide")]},
-            ["citalopram"],
-        ),
-        # Kadcyla and Enhertu are not Herceptin.
-        (
-            "1371046",
-            {"IN": TRASTUZUMAB, "PIN": [("1371041", "ado-trastuzumab emtansine")]},
-            ["trastuzumab emtansine"],
-        ),
-        (
-            "2267577",
-            {"IN": TRASTUZUMAB, "PIN": [("3", "fam-trastuzumab deruxtecan-nxki")]},
-            ["trastuzumab deruxtecan"],
-        ),
-        # Lutathera is not the peptide without its isotope.
-        (
-            "4",
-            {"IN": [("5", "dotatate")], "PIN": [("6", "lutetium Lu 177 dotatate")]},
-            ["lutetium Lu 177 dotatate"],
-        ),
-        # A biosimilar keeps the name of the drug it copies.
-        ("7", {"IN": TRASTUZUMAB, "PIN": [("8", "trastuzumab-anns")]}, ["trastuzumab"]),
-        # Asked for the antibody itself, its conjugates are listed as well.
-        (
-            "224905",
-            {"IN": TRASTUZUMAB, "PIN": [("1371041", "ado-trastuzumab emtansine")]},
-            ["trastuzumab"],
-        ),
-        (None, {}, []),
+    "name, drug",
+    _pairs(OTHER)
+    + [
+        ("gallium Ga-68 dotatate", "dotatate gallium ga-68"),
+        ("copper Cu 64 dotatate", "copper oxodotreotide CU-64"),
+        ("technetium Tc 99m medronate", "technetium Tc 99m medronate"),
+        ("Bicillin L-A", "penicillin G benzathine"),
     ],
 )
-def test_the_name_searched_is_the_same_drug(rxcui, related, expected):
-    """Replies as rxnav.nlm.nih.gov gives them (shortened)."""
-    with _rxnorm(rxcui, **related):
-        assert generic.ingredient_names("name") == expected
+def test_what_is_made_from_an_ingredient_is_not_that_ingredient(web, name, drug):
+    """Recorlev is not ketoconazole, nor a Ga-68 tracer the therapy Lutathera."""
+    web()
+    assert generic.ingredient_names(name) == [drug]
+
+
+@pytest.mark.parametrize("name", ["Augmentin", "Bactrim", "Breztri", "Vyalev"])
+def test_a_combination_stays_one(web, name):
+    """Breztri has one ingredient under another name (glycopyrrolate)."""
+    web()
+    assert len(generic.ingredient_names(name)) > 1
+
+
+@pytest.mark.parametrize("name", ["MET", "Met", "HGF", "SHH", "TMP", "MAL", "Plavx"])
+def test_a_gene_symbol_or_an_ambiguous_name_is_not_a_drug(web, name):
+    """RxNorm takes MET for methionine, HGF for interleukin-6, SHH for vorinostat."""
+    web()
+    assert generic.ingredient_names(name) == []
+
+
+@pytest.mark.parametrize("reply", [None, [], {}, "text", {"idGroup": None}])
+def test_a_reply_of_another_shape_gives_no_other_name(web, reply):
+    """It must not turn 'nothing found' into a failure of the tool."""
+    web(rxnorm=lambda name: _reply(reply))
+    source = _Source()
+    assert source.run({"drug": "Plavix"}) == source.empty
+
+
+def _hangs(name):
+    raise requests.ReadTimeout("no answer")
+
+
+@pytest.mark.parametrize("rxnorm", [_hangs, lambda name: _reply({}, status=503)])
+def test_an_unanswered_check_is_said_and_not_repeated(web, rxnorm):
+    """The empty answer stands, but not as proof that nothing is listed."""
+    net = web(rxnorm=rxnorm)
+    result = _Source().run({"drug": "Plavix"})
+    assert result["status"] == "success" and result["data"] == []
+    assert result["name_resolution"]["searched_for"] == "Plavix"
+    assert "could not be checked" in result["name_resolution"]["note"]
+    assert "could not be checked" in str(_Source().run({"drug": "Celexa"}))
+    assert len(net.asked) == 1  # neither tried again nor asked for the next name
+
+
+def test_the_check_has_a_limit_of_a_few_seconds(web):
+    """Connecting and reading, for both questions."""
+    net = web()
+    generic.ingredient_names("Plavix")
+    assert len(net.asked) == 2
+    assert all(sum(timeout) <= 6 for _, _, timeout in net.asked)
+
+
+def test_a_name_is_asked_once(web):
+    """The next tool that finds nothing for it uses the same answer."""
+    net = web()
+    for _ in range(3):
+        assert generic.ingredient_names("Plavix") == ["clopidogrel"]
+    assert len(net.asked) == 2
+
+
+@pytest.mark.parametrize(
+    "asked, listed, found",
+    [
+        ("Plavix", "clopidogrel", True),
+        ("Kadcyla", "trastuzumab emtansine", True),
+        ("Recorlev", "ketoconazole", False),
+        ("MET", "methionine", False),
+    ],
+)
+def test_through_a_real_tool(web, asked, listed, found):
+    """PharmGKB answers 404 for a name it does not list."""
+    web(
+        database=lambda name: _reply({"data": [{"id": "PA1", "name": name}]})
+        if name == listed
+        else _reply({}, status=404)
+    )
+    config = next(tool for tool in TOOLS if tool["name"] == "PharmGKB_search_drugs")
+    result = get_tool_class_lazy(config["type"])(config).run({"query": asked})
+    assert result["status"] == "success"
+    assert result["data"] == ([{"id": "PA1", "name": listed}] if found else [])
+    assert ("name_resolution" in result) is found
+    if found:
+        assert result["name_resolution"]["searched_for"] == listed
 
 
 @pytest.mark.parametrize("tool", TOOLS, ids=lambda tool: tool["name"])
