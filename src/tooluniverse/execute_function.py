@@ -78,7 +78,7 @@ from .logging_config import (
 from .cache.result_cache_manager import ResultCacheManager
 from .output_hook import HookManager
 from .default_config import default_tool_files, get_default_hook_config
-from .tool_record import pack_records, snapshot
+from .tool_record import copy_fields, pack_records, peek, snapshot
 from .credentials import (
     ContextThreadPoolExecutor,
     credential_context,
@@ -1906,8 +1906,6 @@ class ToolUniverse:
         - Flat: ``*.py`` / ``*.json`` directly in the workspace root
         - Organised: ``tools/*.py`` and ``data/`` or ``configs/*.json``
         """
-        from .profile.loader import ProfileLoader
-
         python_files = []
         json_files = []
 
@@ -1928,6 +1926,9 @@ class ToolUniverse:
         for base in search_roots:
             if not base.exists():
                 continue
+            # Imported here: most processes have no workspace folder.
+            from .profile.loader import ProfileLoader
+
             # Read profile.yaml if present — log pack name, warn on missing env vars
             from .tool_registry import _read_profile_yaml
 
@@ -2813,7 +2814,7 @@ class ToolUniverse:
             # Use shortened name throughout (it's now the primary identifier)
             tool_name_list.append(shortened_name)
             if enable_full_desc:
-                tool_desc_list.append(json.dumps(tool))
+                tool_desc_list.append(json.dumps(snapshot(tool)))
             else:
                 tool_desc_list.append(shortened_name + ": " + tool["description"])
 
@@ -2877,7 +2878,7 @@ class ToolUniverse:
         # deleting the rest: the discarded keys (return_schema, test_examples,
         # settings and so on) are the larger part of a tool config, and this runs on
         # every tool the finders return.
-        return {key: copy.deepcopy(tool[key]) for key in valid_keys if key in tool}
+        return copy_fields(tool, valid_keys)
 
     def prepare_tool_prompts(self, tool_list, mode="prompt", valid_keys=None):
         """
@@ -2919,10 +2920,7 @@ class ToolUniverse:
         # Copy only the keys that survive the filter. Deep-copying each tool and
         # then deleting most of its keys spends the bulk of the work on data that is
         # thrown away.
-        return [
-            {key: copy.deepcopy(tool[key]) for key in valid_keys if key in tool}
-            for tool in tool_list
-        ]
+        return [copy_fields(tool, valid_keys) for tool in tool_list]
 
     def get_tool_specification_by_names(self, tool_names, format="default"):
         """
@@ -3095,12 +3093,15 @@ class ToolUniverse:
         # the whole configuration also copied the return schema, the test examples
         # and everything else, on every call, to change one key per property. The
         # remaining fields are shared with the loaded configuration, as they already
-        # were on the path below that returns ``tool_config`` unchanged. A return
-        # schema that is still packed is unpacked for the caller only, so that a
-        # search does not leave one unpacked schema behind per result.
-        if "parameter" in tool_config and isinstance(tool_config["parameter"], dict):
-            parameter_schema = tool_config["parameter"]
-
+        # were on the path below that returns ``tool_config`` unchanged. Values that are
+        # still packed are unpacked for the caller only, so that a search does not
+        # leave the unpacked ones of every result behind.
+        if format == "openai":
+            parameter_schema = peek(tool_config, "parameter")
+        else:
+            answer = snapshot(tool_config)
+            parameter_schema = answer.get("parameter")
+        if isinstance(parameter_schema, dict):
             if format == "openai":
                 # Recursively sanitize for OpenAI: removes legacy required:bool flags
                 # from nested property schemas, rebuilds required arrays, and strips
@@ -3125,13 +3126,11 @@ class ToolUniverse:
                     )
                     for prop_name, prop_config in properties.items()
                 }
-                return {
-                    **snapshot(tool_config),
-                    "parameter": {
-                        **parameter_schema,
-                        "properties": processed_properties,
-                    },
+                answer["parameter"] = {
+                    **parameter_schema,
+                    "properties": processed_properties,
                 }
+                return answer
 
         if format == "openai":
             # Tool has no structured parameter schema — return a valid empty spec
@@ -3321,7 +3320,7 @@ class ToolUniverse:
             tool_instance = self._ensure_tool_instance(job)
             if (
                 not tool_instance
-                or not getattr(tool_instance, "supports_caching", lambda: True)()
+                or not getattr(tool_instance, "supports_caching", lambda: False)()
             ):
                 continue
 
@@ -3422,11 +3421,7 @@ class ToolUniverse:
     ) -> Optional[threading.Semaphore]:
         if job.function_name not in tool_semaphores:
             tool_instance = self._ensure_tool_instance(job)
-            limit = (
-                tool_instance.get_batch_concurrency_limit()
-                if tool_instance is not None
-                else 0
-            )
+            limit = getattr(tool_instance, "get_batch_concurrency_limit", lambda: 0)()
             self.logger.debug("Batch concurrency for %s: %s", job.function_name, limit)
             if limit and limit > 0:
                 tool_semaphores[job.function_name] = threading.Semaphore(limit)
@@ -3853,7 +3848,7 @@ class ToolUniverse:
             tool_instance = self._get_tool_instance(function_name, cache=True)
             if (
                 tool_instance
-                and getattr(tool_instance, "supports_caching", lambda: True)()
+                and getattr(tool_instance, "supports_caching", lambda: False)()
             ):
                 cache_namespace = tool_instance.get_cache_namespace()
                 cache_version = tool_instance.get_cache_version()
@@ -4008,7 +4003,7 @@ class ToolUniverse:
             if (
                 cache_enabled
                 and tool_instance
-                and getattr(tool_instance, "supports_caching", lambda: True)()
+                and getattr(tool_instance, "supports_caching", lambda: False)()
                 and not self._is_error_result(result)
             ):
                 if cache_key is None:
@@ -4120,7 +4115,7 @@ class ToolUniverse:
             tool_instance = self._get_tool_instance(function_name, cache=True)
             if (
                 tool_instance
-                and getattr(tool_instance, "supports_caching", lambda: True)()
+                and getattr(tool_instance, "supports_caching", lambda: False)()
             ):
                 cache_namespace = tool_instance.get_cache_namespace()
                 cache_version = tool_instance.get_cache_version()
@@ -4259,7 +4254,7 @@ class ToolUniverse:
         if (
             cache_enabled
             and tool_instance
-            and getattr(tool_instance, "supports_caching", lambda: True)()
+            and getattr(tool_instance, "supports_caching", lambda: False)()
             and not self._is_error_result(result)
         ):
             if cache_key is None:
@@ -5175,7 +5170,9 @@ class ToolUniverse:
 
     def __del__(self):
         try:
-            self.close()
+            self._credential_instance_cache.clear()
+            if self.cache_manager:
+                self.cache_manager.close_without_waiting()
         except Exception:
             pass
 
@@ -5848,7 +5845,15 @@ class ToolUniverse:
             enabled = cache_config.get("enabled", current.enabled)
             memory_size = cache_config.get("memory_size", current.memory.max_size)
             ttl = cache_config.get("ttl", current.default_ttl)
+            ttl = ttl if ttl != 0 else None
             persist = cache_config.get("persist", current.persistent is not None)
+            if (enabled, memory_size, ttl, persist) == (
+                current.enabled,
+                current.memory.max_size,
+                current.default_ttl,
+                current.persistent is not None,
+            ):
+                return
 
             # Determine persistent path — reuse existing path if persist stays on
             if persist:
@@ -5864,8 +5869,9 @@ class ToolUniverse:
                 enabled=enabled,
                 persistence_enabled=persist,
                 singleflight=current.singleflight is not None,
-                default_ttl=ttl if ttl != 0 else None,
+                default_ttl=ttl,
             )
+            current.close()
             self.logger.debug(
                 f"Cache reconfigured: enabled={enabled}, memory_size={memory_size}, "
                 f"ttl={ttl}, persist={persist}"

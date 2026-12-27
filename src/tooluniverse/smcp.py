@@ -100,6 +100,7 @@ import copy
 import functools
 import json
 import os
+import re
 import sys
 from typing import Any, Dict, List, Optional, Union, Callable, Literal
 
@@ -136,7 +137,23 @@ def _json_default(value: Any) -> Any:
     return str(value)
 
 
+_SURROGATE = re.compile("[\ud800-\udfff]")
+
+
+def _sendable(text: str) -> str:
+    """``text`` with each half of a surrogate pair written as its JSON escape.
+
+    Web services sometimes cut a text in the middle of an emoji, and json.loads accepts the
+    half that is left. It has no UTF-8 form, so a reply holding one stopped the stdio server,
+    and with it the user's whole session. In JSON text the escape means the same value.
+    """
+    if text.isascii():
+        return text
+    return _SURROGATE.sub(lambda half: f"\\u{ord(half[0]):04x}", text)
+
+
 from .execute_function import ToolUniverse
+from .tool_record import is_filled, peek
 from .agentic_tool import render_agentic_instruction
 from .credentials import ContextThreadPoolExecutor
 from .logging_config import (
@@ -151,7 +168,7 @@ def _save_full_response(serialized: str) -> str:
     fd, path = tempfile.mkstemp(suffix=".json", prefix="tooluniverse_result_")
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
-            f.write(serialized)
+            f.write(_sendable(serialized))
     except Exception:
         os.close(fd)
         raise
@@ -1114,7 +1131,7 @@ class SMCP(FastMCP):
             "content": [
                 {
                     "type": "text",
-                    "text": json.dumps(result, ensure_ascii=False),
+                    "text": _sendable(json.dumps(result, ensure_ascii=False)),
                 }
             ],
             "_meta": {
@@ -1207,21 +1224,23 @@ class SMCP(FastMCP):
                     max_chars,
                     persist_full_result=self.persist_oversized_results,
                 )
-            return serialized
+            return _sendable(serialized)
 
         except Exception as e:
             error_msg = f"Search error: {str(e)}"
             self.logger.error(
                 f"_perform_tool_search failed: {error_msg}", exc_info=True
             )
-            return json.dumps(
-                {
-                    "error": error_msg,
-                    "error_type": type(e).__name__,
-                    "query": query,
-                    "tools": [],
-                },
-                ensure_ascii=False,
+            return _sendable(
+                json.dumps(
+                    {
+                        "error": error_msg,
+                        "error_type": type(e).__name__,
+                        "query": query,
+                        "tools": [],
+                    },
+                    ensure_ascii=False,
+                )
             )
 
     def _select_search_tool(self, search_method: str, use_advanced_search: bool) -> str:
@@ -1428,7 +1447,9 @@ class SMCP(FastMCP):
                 continue
             if tool_type in exclude_types:
                 continue
-            if not tool_config.get("prompt") or not tool_config.get("input_arguments"):
+            if not tool_config.get("prompt") or not is_filled(
+                tool_config, "input_arguments"
+            ):
                 self.logger.warning(
                     f"Skipping invalid AgenticTool prompt config: {tool_name}"
                 )
@@ -1470,9 +1491,9 @@ class SMCP(FastMCP):
             "Host-executed instruction derived from the ToolUniverse AgenticTool "
             f"'{tool_name}'. {tool_description}"
         ).strip()
-        parameters = tool_config.get("parameter", {}) or {}
+        parameters = peek(tool_config, "parameter", {}) or {}
         properties = parameters.get("properties", {}) or {}
-        input_arguments = tool_config.get("input_arguments", []) or []
+        input_arguments = peek(tool_config, "input_arguments", []) or []
         required_params = parameters.get("required", []) or []
 
         func_params = []
@@ -1779,7 +1800,7 @@ class SMCP(FastMCP):
         """
         # Check if annotations are already in tool_config (preferred)
         if "mcp_annotations" in tool_config:
-            return tool_config["mcp_annotations"]
+            return peek(tool_config, "mcp_annotations")
 
         # Fallback: compute annotations if not present (backward compatibility)
         from .tool_defaults import get_annotations_for_tool
@@ -2257,7 +2278,7 @@ class SMCP(FastMCP):
             description = tool_config.get(
                 "description", f"ToolUniverse tool: {tool_name}"
             )
-            parameters = tool_config.get("parameter", {})
+            parameters = peek(tool_config, "parameter", {})
 
             # Extract parameter information from the schema
             # Handle case where properties might be None (like in Finish tool)
@@ -2488,7 +2509,7 @@ class SMCP(FastMCP):
                                 return
                             try:
                                 future = asyncio.run_coroutine_threadsafe(
-                                    ctx.info(chunk), loop
+                                    ctx.info(_sendable(chunk)), loop
                                 )
 
                                 def _log_future_result(fut) -> None:
@@ -2587,16 +2608,18 @@ class SMCP(FastMCP):
                             max_chars,
                             persist_full_result=self.persist_oversized_results,
                         )
-                    return serialized
+                    return _sendable(serialized)
 
                 except Exception as e:
                     error_msg = f"Error executing {tool_name}: {str(e)}"
                     self.logger.error(
                         f"{tool_name} execution failed: {error_msg}", exc_info=True
                     )
-                    return json.dumps(
-                        {"error": error_msg, "error_type": type(e).__name__},
-                        ensure_ascii=False,
+                    return _sendable(
+                        json.dumps(
+                            {"error": error_msg, "error_type": type(e).__name__},
+                            ensure_ascii=False,
+                        )
                     )
 
             # Set function metadata (use exposed_name for MCP registration)

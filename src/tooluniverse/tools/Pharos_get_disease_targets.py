@@ -1,7 +1,7 @@
 """
 Pharos_get_disease_targets
 
-Get Pharos targets associated with a disease, with a real optional TDL facet filter. Pharos curre...
+Get the Pharos targets associated with a disease, strongest association first, with an optional T...
 """
 
 from typing import Any, Optional, Callable
@@ -12,22 +12,25 @@ def Pharos_get_disease_targets(
     disease: str,
     tdl: Optional[str] = None,
     top: Optional[int] = 10,
+    skip: Optional[int] = 0,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Get Pharos targets associated with a disease, with a real optional TDL facet filter. Pharos curre...
+    Get the Pharos targets associated with a disease, strongest association first, with an optional T...
 
     Parameters
     ----------
     disease : str
-        Disease name (e.g., 'breast cancer', 'Alzheimer disease', 'diabetes mellitus')
+        Disease name as Pharos spells it (e.g., 'breast cancer', 'Alzheimer disease',...
     tdl : str
         Optional filter by Target Development Level
     top : int
-        Number of records to return from Pharos' fixed first-10 ranked window (1-10);...
+        Targets per page (1-100). data.count gives the total.
+    skip : int
+        Zero-based offset into the matching targets. Continue with metadata.next_skip...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -44,7 +47,7 @@ def Pharos_get_disease_targets(
     # Strip None values so optional parameters don't trigger schema validation errors
     _args = {
         k: v
-        for k, v in {"disease": disease, "tdl": tdl, "top": top}.items()
+        for k, v in {"disease": disease, "tdl": tdl, "top": top, "skip": skip}.items()
         if v is not None
     }
     return get_shared_client().run_one_function(
