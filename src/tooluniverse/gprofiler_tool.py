@@ -355,5 +355,15 @@ class GProfilerTool(BaseTool):
                 "organism": organism,
                 "total_snps_queried": len(snps),
                 "total_results": len(annotations),
+                **(
+                    {}
+                    if organism == "hsapiens"
+                    else {
+                        "species_note": (
+                            "g:SNPense holds human variants only and ignores the "
+                            f"organism: these are human genes, not {organism}."
+                        )
+                    }
+                ),
             },
         }

@@ -100,6 +100,12 @@ _STRAIN_OF = {
 }
 
 
+ACCEPTED = (
+    "Accepted: the common name ('human') or scientific name ('Homo sapiens') of a "
+    "usual species, or an NCBI taxon id (9606)."
+)
+
+
 def _key(value: Any) -> str:
     text = re.sub(r"[\s_]+", " ", str(value).strip().lower())
     return re.sub(r"^(ncbitaxon|taxon|taxid|tax id|txid|ox)\s*:?\s*(?=\d+$)", "", text)
@@ -144,11 +150,10 @@ class Form:
     """How one service spells a species.
 
     write   spells a species of the table (None: the service does not have it)
-    accept  spells any other value, or returns None to refuse it
+    accept  spells any other value. A word goes on to the service, which may know
+            it; None refuses it, for a service that takes a number or a fixed list
     needs   ends the error text: what to give for a species outside the table
     """
-
-    checked = False  # True: every value ``accept`` lets through is a real one
 
     def __init__(
         self,
@@ -165,20 +170,29 @@ class Form:
         form.write = lambda s: special[s.taxid] if s.taxid in special else self.write(s)
         return form
 
+    def known(self, value: Any) -> bool:
+        """False: the value is sent without knowing that it names a species."""
+        return bool(
+            find_species(value)
+            or _key(value) in _STRAIN_OF
+            or str(value) in {str(self.write(s)) for s in SPECIES}
+        )
+
     def convert(self, value: Any, name: str = "species") -> Tuple[Any, Optional[str]]:
         """(value in this form, None), or (value, error text)."""
         if value is None or isinstance(value, bool) or not str(value).strip():
             return value, None
         species = find_species(value)
         spelt = self.write(species) if species else self.accept(str(value).strip())
-        if spelt is None and _key(value) in _STRAIN_OF:
-            spelt = self.write(_INDEX[_STRAIN_OF[_key(value)]])
+        if spelt in (None, _key(value)) and _key(value) in _STRAIN_OF:
+            # A strain's id says nothing to a service that takes names.
+            by_name = self.write(_INDEX[_STRAIN_OF[_key(value)]])
+            spelt = spelt if re.search(r"\d", str(by_name)) else by_name
         if spelt is not None:
             return spelt, None
         return value, (
-            f"{name}={value!r} is not a species this tool can look up. Give a common "
-            "name ('human'), a scientific name ('Homo sapiens') or an NCBI taxon id "
-            f"(9606). {self.needs}"
+            f"{name}={value!r} is not a species this tool knows by name. {ACCEPTED} "
+            f"{self.needs}"
         )
 
 
@@ -205,6 +219,9 @@ class EachOf(Form):
     def __init__(self, one: Form):
         super().__init__(one.write, one.accept, one.needs)
 
+    def known(self, value: Any) -> bool:
+        return all(super(EachOf, self).known(part) for part in str(value).split(","))
+
     def convert(self, value: Any, name: str = "species") -> Tuple[Any, Optional[str]]:
         spelt = []
         for part in [] if value is None else str(value).split(","):
@@ -221,8 +238,6 @@ class OneOf(Form):
     The values after the dictionary are no species but are allowed too.
     """
 
-    checked = True
-
     def __init__(self, values: Dict[str, Any], *also: str):
         by_taxid = {_INDEX[_key(k)].taxid: v for k, v in values.items()}
         own = {str(v).lower(): v for v in (*values.values(), *also)}
@@ -233,22 +248,22 @@ class OneOf(Form):
             f"It covers only: {listed}.",
         )
 
+    def known(self, value: Any) -> bool:
+        return True
+
 
 def _number(text: str) -> Optional[str]:
     text = _key(text)
     return text if text.isdigit() else None
 
 
-def _name(text: str) -> Optional[str]:
-    """A name of several words or with a digit ('SARS-CoV-2'). A lone word is a typo
-    or a common name that the table lacks, and a bare number is a taxon id."""
-    good = re.search(r"[A-Za-z]", text) and re.search(r"[\s\d_]", text)
-    # A capital marks a genus or a higher taxon ('Drosophila', 'Primates').
-    return text if good or re.fullmatch(r"[A-Z][a-z]{3,}", text) else None
+def _word(text: str) -> Optional[str]:
+    """Any word. A number is a taxon id, which a service of names cannot look up."""
+    return None if text.isdigit() else text
 
 
-def _slug(text: str) -> Optional[str]:
-    return re.sub(r"[\s_]+", "_", text.lower()) if _name(text) else None
+def _slug(text: str) -> str:
+    return re.sub(r"[\s_]+", "_", text.lower())
 
 
 _KNOWN = "Common names known here: " + ", ".join(s.common for s in SPECIES) + "."
@@ -259,6 +274,8 @@ _NEEDS_ID = (
 _NEEDS_NAME = f"For other species give the scientific name. {_KNOWN}"
 
 TAXID = Form(lambda s: s.taxid, _number, _NEEDS_ID)
+# For services that also look a name up.
+TAXID_OR_NAME = Form(lambda s: s.taxid, lambda t: _number(t) or t, _NEEDS_ID)
 TAXID_INT = Form(
     lambda s: int(s.taxid),
     lambda t: int(_number(t)) if _number(t) else None,
@@ -266,27 +283,27 @@ TAXID_INT = Form(
 )
 TAXON_CURIE = Form(
     lambda s: f"NCBITaxon:{s.taxid}",
-    lambda t: f"NCBITaxon:{_number(t)}" if _number(t) else None,
+    lambda t: f"NCBITaxon:{_number(t)}" if _number(t) else t,
     _NEEDS_ID,
 )
-SCIENTIFIC = Form(lambda s: s.scientific, _name, _NEEDS_NAME)
-# For services that also match a higher taxon or a part of a name.
-SCIENTIFIC_OR_TEXT = Form(
-    lambda s: s.scientific, lambda t: None if t.isdigit() else t, _NEEDS_NAME
-)
-COMMON_OR_SCIENTIFIC = KeepsCommonNames(
-    lambda s: s.scientific, lambda t: None if t.isdigit() else t, _NEEDS_NAME
-)
-COMMON = Form(lambda s: s.common, lambda t: None if t.isdigit() else t, _NEEDS_NAME)
+SCIENTIFIC = Form(lambda s: s.scientific, _word, _NEEDS_NAME)
+COMMON_OR_SCIENTIFIC = KeepsCommonNames(lambda s: s.scientific, _word, _NEEDS_NAME)
+COMMON = Form(lambda s: s.common, _word, _NEEDS_NAME)
 SLUG = Form(lambda s: s.scientific.lower().replace(" ", "_"), _slug, _NEEDS_NAME)
 SHORT = Form(
     lambda s: _short(s.scientific),
-    lambda t: _short(t) if " " in t else (t if t.isalpha() else None),
+    lambda t: _short(t) if " " in t else t,
     _NEEDS_NAME,
 )
+
+
+def _initial(name: "re.Match[str]") -> str:
+    return f"{name[1].lower()}_{name[2]}"
+
+
 INITIAL = Form(  # h_sapiens
     lambda s: s.scientific[0].lower() + "_" + s.scientific.lower().split()[-1],
-    lambda t: t if re.fullmatch(r"[a-z]_[a-z]+", t) else None,
+    lambda t: re.sub(r"^([A-Z])[a-z]+ ([a-z]+)$", _initial, t),
     _NEEDS_NAME,
 )
 # NCBI's [Organism] field takes txid<id>, a name of any rank and most common names:
@@ -302,12 +319,13 @@ ENTREZ = KeepsCommonNames(
 )
 KEGG = Form(
     lambda s: s.kegg,
-    lambda t: t.lower() if re.fullmatch(r"[A-Za-z]{3,4}|[Tt]\d{5}", t) else None,
+    # 'ko' and 'map' are KEGG's reference pathways.
+    lambda t: t.lower() if re.fullmatch(r"[A-Za-z]{2,4}|[Tt]\d{5}", t) else t,
     f"For other species give the KEGG organism code (hsa is human). {_KNOWN}",
 )
 UNIPROT_CODE = Form(
     lambda s: s.uniprot,
-    lambda t: t.upper() if re.fullmatch(r"[A-Za-z0-9]{3,5}|\d+", t) else None,
+    lambda t: t.upper() if re.fullmatch(r"[A-Za-z0-9]{3,5}|\d+", t) else t,
     f"For other species give the taxon id or the UniProt code (HUMAN). {_KNOWN}",
 )
 
@@ -319,11 +337,27 @@ FORMS = {
 }
 
 
-def _is_empty(data: Any) -> bool:
-    if isinstance(data, dict):
-        parts = [v for v in data.values() if isinstance(v, (list, dict))]
-        return not data or (bool(parts) and not any(parts))
-    return data is None or data == [] or data == ""
+_ENVELOPE = {"status", "success", "metadata", "note", "query", "endpoint", "url"}
+_TOTAL = re.compile(r"total|totalHits|count|total_\w+|\w+_count")
+
+
+def _has_no_records(result: Dict[str, Any]) -> bool:
+    """True when a success holds no record.
+
+    The records are in ``data`` or beside ``status``, as a list or as a dictionary
+    with its totals. A dictionary without a total is itself one record, however many
+    of its lists are empty.
+    """
+    data = result.get("data", {k: v for k, v in result.items() if k not in _ENVELOPE})
+    if not isinstance(data, dict):
+        return not data
+    totals = [
+        str(value)
+        for part in (data, *(v for v in data.values() if isinstance(v, dict)))
+        for key, value in part.items()
+        if _TOTAL.fullmatch(key) and str(value).isdigit()
+    ]
+    return not data or (bool(totals) and not any(map(int, totals)))
 
 
 def run_with_species(
@@ -331,37 +365,36 @@ def run_with_species(
 ) -> Any:
     """Call ``run`` with each species in the service's form, or return the error.
 
-    A name outside the table goes to the service as given. When nothing comes
-    back, the answer says so: the name may be misspelt.
+    A name outside the table goes to the service as given. When no record comes
+    back, ``species_note`` names the accepted forms.
     """
     if not isinstance(arguments, dict):
         return run(arguments)
-    changed, unknown = {}, []
+    changed, notes = {}, []
     for name, form in forms.items():
         value = arguments.get(name)
-        if value is None:
+        if not isinstance(value, (str, int, float)):  # the tool checks its types
             continue
         changed[name], error = form.convert(value, name)
         if error:
             return {"status": "error", "error": error, "parameter": name}
-        if str(value).strip() and not (form.checked or find_species(value)):
-            unknown.append(f"{name}={value!r}")
+        if str(value).strip() and not form.known(value):
+            notes.append(
+                f"{name}={value!r} is outside ToolUniverse's own species table and was "
+                "sent as given, so check it before reading this as 'no data'. "
+                f"{ACCEPTED} {form.needs}"
+            )
     result = run({**arguments, **changed} if changed else arguments)
-    if (
-        unknown
-        and isinstance(result, dict)
-        and result.get("status") == "success"
-        and _is_empty(result.get("data"))
-    ):
-        note = (
-            f"Nothing found. {', '.join(unknown)} is outside ToolUniverse's own species "
-            "table and was sent as given, so check its spelling before reading this as "
-            "'no data'."
-        )
-        if isinstance(result.get("metadata"), dict):
-            return {**result, "metadata": {**result["metadata"], "species_note": note}}
-        return {**result, "species_note": note}
-    return result
+    if not notes or not isinstance(result, dict):
+        return result
+    if result.get("status") == "error":
+        return {"species_note": " ".join(notes), **result}
+    if result.get("status") != "success" or not _has_no_records(result):
+        return result
+    note = " ".join(["No records came back.", *notes])
+    if isinstance(result.get("metadata"), dict):
+        return {**result, "metadata": {"species_note": note, **result["metadata"]}}
+    return {"species_note": note, **result}
 
 
 def species_params(**forms: Form):

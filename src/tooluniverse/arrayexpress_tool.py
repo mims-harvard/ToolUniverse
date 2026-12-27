@@ -13,16 +13,16 @@ interface and data structure.
 import requests
 from typing import Any, Dict, Optional
 from .base_tool import BaseTool
-from .species_forms import KeepsCommonNames, SCIENTIFIC_OR_TEXT, species_params
+from .species_forms import KeepsCommonNames, SCIENTIFIC, species_params
 from .tool_registry import register_tool
 
 
 # BioStudies searches the species as free words and adds the synonyms it knows:
 # 'human' finds 18,510 experiments, 'Homo sapiens' 4,253.
 _SPECIES_WORDS = KeepsCommonNames(
-    SCIENTIFIC_OR_TEXT.write,
-    SCIENTIFIC_OR_TEXT.accept,
-    SCIENTIFIC_OR_TEXT.needs,
+    SCIENTIFIC.write,
+    SCIENTIFIC.accept,
+    SCIENTIFIC.needs,
     unknown=("fly", "fruit fly", "fruitfly", "worm", "ecoli", "chimp", "thale cress"),
 )
 

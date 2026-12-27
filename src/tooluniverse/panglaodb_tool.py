@@ -122,7 +122,9 @@ class PanglaoDBMarkerTool(BaseTool):
         PanglaoDBMarkerTool._MARKER_ROWS = rows
         return rows
 
-    @species_params(species=OneOf({"human": "human", "mouse": "mouse"}, "Hs", "Mm"))
+    @species_params(
+        species=OneOf({"human": "human", "mouse": "mouse"}, "Hs", "Mm", "all", "both")
+    )
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the requested PanglaoDB lookup."""
         if arguments is None:

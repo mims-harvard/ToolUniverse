@@ -13,7 +13,7 @@ No authentication required. Free public access.
 import requests
 from typing import Dict, Any
 from .base_tool import BaseTool
-from .species_forms import SCIENTIFIC_OR_TEXT, species_params
+from .species_forms import SCIENTIFIC, species_params
 
 
 GXA_BASE_URL = "https://www.ebi.ac.uk/gxa/json"
@@ -69,7 +69,7 @@ class GxATool(BaseTool):
         fields = tool_config.get("fields", {})
         self.endpoint = fields.get("endpoint", "list_experiments")
 
-    @species_params(species=SCIENTIFIC_OR_TEXT)
+    @species_params(species=SCIENTIFIC)
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the GxA API call."""
         try:

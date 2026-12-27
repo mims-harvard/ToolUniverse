@@ -7,6 +7,7 @@ from unittest.mock import MagicMock, patch
 
 import jsonschema
 import pytest
+import requests
 
 from tooluniverse._lazy_registry_static import STATIC_LAZY_REGISTRY
 from tooluniverse.tool_registry import get_tool_class_lazy
@@ -63,16 +64,17 @@ def test_every_form_sends_the_same_request(name, param, others, sent):
 
 
 @pytest.mark.parametrize(
-    "name,param,others,sent",
-    # The other three also look a word up themselves.
+    "name,param,others",
     [
-        s
-        for s in SENT
-        if s[0]
-        not in ("Dfam_search_families", "MassIVE_search_datasets", "SCXA_search_gene")
+        ("AllenCellTypes_search_specimens", "species", {}),  # human and mouse only
+        ("Pfam_get_family_proteins", "tax_id", {"pfam_accession": "PF00125"}),
+        ("PANTHER_gene_info", "organism", {"gene_id": "TP53", "gene_list": "TP53"}),
+        ("STRING_map_identifiers", "species", {"protein_ids": ["TP53"]}),
     ],
 )
-def test_an_unknown_species_is_an_error_that_names_the_forms(name, param, others, sent):
+def test_a_word_is_refused_where_the_service_takes_a_number_or_a_list(
+    name, param, others
+):
     with patch("requests.sessions.Session.request") as request:
         result = _tool(name).run({**others, param: "blorptail"})
     assert not request.called
@@ -150,19 +152,106 @@ def test_forms_keep_what_only_the_service_knows():
     assert sf.TAXID.convert(None) == (None, None)
 
 
-def test_nothing_found_for_a_name_outside_the_table_says_it_was_not_checked():
-    from tooluniverse.species_forms import SCIENTIFIC, species_params
+def _noted(answer, asked):
+    """The species_note that ``answer`` gets when the caller asked for ``asked``."""
+    from tooluniverse.species_forms import SCIENTIFIC, run_with_species
 
-    class T:
-        @species_params(species=SCIENTIFIC)
-        def run(self, arguments):
-            return {"status": "success", "data": [], "metadata": {"total": 0}}
-
-    assert (
-        "Equus asinsu"
-        in T().run({"species": "Equus asinsu"})["metadata"]["species_note"]
+    result = run_with_species(
+        lambda _: answer, {"species": asked}, {"species": SCIENTIFIC}
     )
-    assert "species_note" not in T().run({"species": "human"})["metadata"]
+    return {**result, **(result.get("metadata") or {})}.get("species_note")
+
+
+def _ok(**rest):
+    return {"status": "success", **rest}
+
+
+# The shapes the tools answer in.
+EMPTY = [
+    _ok(data=[], metadata={"total_matches": 0}),
+    _ok(data={"count": 0, "next": None, "results": []}, url="https://jaspar"),
+    _ok(data={"@graph": [], "@type": ["Search"], "total": 0}),
+    _ok(data={"filters_applied": {"organism": "x"}, "structures": [], "count": 0}),
+    _ok(data={"header": {"version": "0.3"}, "esearchresult": {"count": "0"}}),
+    _ok(data={"total_matching": 0, "datasets": []}, metadata={"searched": 2311}),
+    _ok(matched_by=None, match_count=0, records=[]),
+]
+HOLDS = [
+    _ok(data=[{"id": 1}]),
+    _ok(data={"tax_id": "559292", "rank": "strain", "other_names": []}),
+    _ok(data={"esearchresult": {"count": "3", "idlist": []}}),
+    _ok(data={"experiments": [1], "total_count": 11, "gene_specific_count": 0}),
+    _ok(matched_by="common_name", match_count=1, records=[{"Genus": "Mus"}]),
+]
+
+
+@pytest.mark.parametrize("answer", EMPTY)
+def test_an_answer_without_records_names_the_accepted_forms(answer):
+    note = _noted(answer, "blorptail")
+    for form in ("No records", "'blorptail'", "'human'", "'Homo sapiens'", "9606"):
+        assert form in note
+    for known in ("human", "homo_sapiens", 9606, "559292"):
+        assert _noted(answer, known) is None
+
+
+@pytest.mark.parametrize("answer", HOLDS)
+def test_an_answer_with_records_is_not_called_empty(answer):
+    assert _noted(answer, "blorptail") is None
+
+
+def test_the_answers_of_anage_and_ebi_taxonomy_are_not_called_empty():
+    """'naked mole-rat' is the example of AnAge's own description."""
+    row = {"Common name": "Naked mole-rat", "Genus": "Heterocephalus"}
+    with patch("tooluniverse.hagr_tool._load_dataset", return_value=[row]):
+        found = _tool("HAGR_AnAge_get_species").run({"species": "naked mole-rat"})
+    assert found["match_count"] == 1 and "species_note" not in found
+    body = {"taxId": "284590", "scientificName": "Kluyveromyces lactis NRRL Y-1140"}
+    with patch("requests.sessions.Session.request", return_value=_response(body)):
+        found = _tool("EBITaxonomy_get_by_id").run({"tax_id": "284590"})
+    assert found["data"]["scientific_name"].startswith("Kluyveromyces")
+    assert "species_note" not in found["metadata"]
+
+
+def test_an_error_of_the_service_stays_and_the_note_does_not_blame_the_species():
+    failed = {"status": "error", "error": "Request timed out"}
+    assert _noted(failed, "human") is None
+    assert "No records" not in _noted(failed, "blorptail")
+    from tooluniverse.species_forms import SCIENTIFIC, run_with_species
+
+    result = run_with_species(
+        lambda _: failed, {"species": "blorptail"}, {"species": SCIENTIFIC}
+    )
+    assert result["error"] == "Request timed out"
+
+
+@pytest.mark.parametrize(
+    "name,param,word",
+    [
+        *[
+            (tool, param, word)
+            for tool, param in (
+                ("RCSBAdvSearch_search_structures", "organism"),
+                ("PDBeSearch_search_by_organism", "organism"),
+                ("OSDR_search_studies", "organism"),
+                ("IMGT_get_germline_gene_fasta", "species"),
+                ("ExpressionAtlas_search_experiments", "species"),
+            )
+            for word in ("Mus", "Zea", "metagenome", "unidentified", "HIV")
+        ],
+        ("OSDR_search_studies", "organism", "microbiota"),
+        ("OSDR_search_studies", "organism", "drosophila"),
+        ("MetaboAnalyst_get_pathway_library", "organism", "ko"),
+        ("PanglaoDB_cell_types_for_gene", "species", "all"),
+        ("PathwayCommons_search", "organism", "Mycobacterium tuberculosis"),
+        ("intact_get_interactions_by_organism", "taxid", "Plasmodium falciparum"),
+        ("jaspar_search_matrices", "species", "Equus asinus"),
+        ("gProfiler_convert_ids", "organism", "gp__abcd_1234_xyz"),
+    ],
+)
+def test_a_word_outside_the_table_goes_on_to_the_service(name, param, word):
+    """'Mus' finds 199 studies in OSDR, 'metagenome' 178 structures in RCSB."""
+    form = get_tool_class_lazy(CONFIGS[name]["type"]).run.species_forms[param]
+    assert form.convert(word) == (word, None)
 
 
 def test_encode_biosamples_filters_on_the_fields_a_biosample_has():
@@ -195,29 +284,60 @@ def test_a_species_goes_out_under_the_strain_the_service_files_it_under(
         assert str(form.convert(species)[0]).split(":")[-1] == taxid
 
 
-def test_dfam_takes_a_clade_of_any_rank_and_refuses_an_unknown_one():
+# What Dfam answers for taxa?name=Mus, =Gorilla%20gorilla, =Primates.
+DFAM_TAXA = {
+    "Mus": [(10088, "Mus <genus>"), (862507, "Mus <subgenus>"), (10108, "Mus abbotti")],
+    "Gorilla%20gorilla": [(9593, "Gorilla gorilla")],
+    "primates": [(9443, "Primates"), (976298, "Primates sp. BOLD:AAA0001")],
+    "abbotti": [],
+    "blorptail": [],
+}
+
+
+@pytest.mark.parametrize(
+    "clade,sent",
+    [
+        ("Mus", "Mus"),  # 220 families; Dfam itself takes the genus
+        ("Gorilla gorilla", "Gorilla%20gorilla"),  # Dfam refuses '+' for a space
+        ("primates", "primates"),
+        ("mouse", "10090"),
+        ("40674", "40674"),
+        ("blorptail", None),
+        ("abbotti", None),
+    ],
+)
+def test_dfam_takes_a_clade_of_any_rank_and_refuses_an_unknown_one(clade, sent):
     """Dfam ignores a clade it does not know and returns every family."""
     asked = []
 
-    def get(url, params=None, **_kwargs):
-        asked.append((url.rsplit("/", 1)[1], params))
-        taxa = [{"id": 9443, "name": "Primates"}, {"id": 1, "name": "Primates sp."}]
-        body = {"taxa": taxa} if url.endswith("/taxa") else {"results": []}
-        return _response(body)
+    def send(_self, request, **_kwargs):
+        path, query = request.url.split("?")
+        asked.append((path.rsplit("/", 1)[1], query))
+        if path.endswith("/taxa"):
+            taxa = DFAM_TAXA[query.partition("=")[2]]
+            return _response({"taxa": [{"id": i, "name": n} for i, n in taxa]})
+        return _response({"total_count": 1, "results": [{"name": "B1_Mm"}]})
 
-    with patch("tooluniverse.dfam_tool.requests.get", side_effect=get):
-        _tool("Dfam_search_families").run({"clade": "primates"})
-        assert asked[-1][0] == "families" and asked[-1][1]["clade"] == "9443"
-        refused = _tool("Dfam_search_families").run({"clade": "blorptail"})
-    assert refused["status"] == "error" and "blorptail" in refused["error"]
-    assert asked[-1][0] == "taxa"
+    with patch("requests.sessions.Session.send", send):
+        result = _tool("Dfam_search_families").run({"clade": clade})
+    if sent:
+        assert asked[-1][0] == "families" and f"clade={sent}&" in asked[-1][1] + "&"
+        assert result["status"] == "success"
+    else:
+        assert [path for path, _ in asked] == ["taxa"]
+        assert result["status"] == "error" and clade in result["error"]
+
+
+def test_a_value_that_is_no_name_is_left_to_the_checks_of_the_tool():
+    result = _tool("WikiPathways_search").run({"query": "cancer", "organism": []})
+    assert result["status"] == "error" and "organism" in result["error"]
+    assert "species_note" not in result
 
 
 def test_a_genus_and_a_list_of_ids_still_reach_the_service():
     from tooluniverse import species_forms as sf
 
     assert sf.SCIENTIFIC.convert("Drosophila") == ("Drosophila", None)
-    assert sf.SCIENTIFIC.convert("drosofila")[1]
     form = get_tool_class_lazy(CONFIGS["jaspar_search_matrices"]["type"]).run
     assert form.species_forms["species"].convert("9606,10090")[0] == "9606,10090"
 
@@ -316,13 +436,105 @@ def test_the_dog_is_spelt_as_each_service_files_it():
             assert form.convert(asked) == (sent, None), name
 
 
-@pytest.mark.parametrize("species,status", [("human", "success"), ("maize", "error")])
-def test_reactome_does_not_pass_off_human_entries_as_another_species(species, status):
-    """Reactome ignores a species it does not hold and answers for all."""
-    entry = {"stId": "R-HSA-109581", "name": "Apoptosis", "species": ["Homo sapiens"]}
-    body = {"results": [{"typeName": "Pathway", "entries": [entry]}]}
-    with patch("requests.sessions.Session.request", return_value=_response(body)):
-        result = _tool("ReactomeContent_search").run(
-            {"query": "apoptosis", "species": species}
+def test_reactome_lists_the_pathways_of_a_species_given_by_name():
+    """Reactome has 26 top pathways of Plasmodium falciparum."""
+    top = [{"stId": "R-PFA-9612973", "displayName": "Autophagy"}]
+    with patch("requests.sessions.Session.request", return_value=_response(top)) as get:
+        result = _tool("Reactome_list_top_pathways").run(
+            {"species": "Plasmodium falciparum"}
         )
-    assert result["status"] == status
+    assert "Plasmodium falciparum" in str(get.call_args)
+    assert result["status"] == "success" and result["data"][0]["stId"] == top[0]["stId"]
+
+
+# Hits per species that Reactome counts for 'infection' among pathways.
+SARS2 = "Severe acute respiratory syndrome coronavirus 2"
+FACET = {
+    "speciesFacet": {
+        "available": [
+            {"name": "Homo sapiens", "count": 232},
+            {"name": "Human immunodeficiency virus 1", "count": 51},
+            {"name": SARS2, "count": 26},
+            {"name": "Escherichia coli", "count": 6},
+        ]
+    }
+}
+
+
+def _search_reactome(name, arguments, facet=FACET):
+    """Reactome filters by a species that has hits and drops any other. It labels
+    the pathways of a microbe only 'Homo sapiens'."""
+    hits = {one["name"] for one in FACET["speciesFacet"]["available"]}
+    asked = []
+
+    def request(_self, url, params=None, **_kwargs):
+        asked.append((url.rsplit("/", 1)[1], params.get("species")))
+        if url.endswith("facet_query"):
+            if facet is None:
+                raise requests.exceptions.ReadTimeout("slow")
+            return _response(facet)
+        kept = params["species"] in hits
+        names = ["Homo sapiens"] if kept else ["Homo sapiens", "Bos taurus"]
+        entries = [{"stId": n, "name": "Infection", "species": [n]} for n in names]
+        group = {"typeName": "Pathway", "entries": entries, "entriesCount": 26}
+        return _response({"results": [group], "numberOfMatches": 26 if kept else 2553})
+
+    with patch("requests.sessions.Session.request", request):
+        result = _tool(name).run({"query": "infection", **arguments})
+    return result, asked
+
+
+@pytest.mark.parametrize(
+    "name", ["ReactomeContent_search", "ReactomeInteractors_search_entity"]
+)
+@pytest.mark.parametrize(
+    "species,sent",
+    [
+        (SARS2, [SARS2]),
+        ("E. coli", ["Escherichia coli"]),
+        (
+            "human immunodeficiency virus 1",
+            ["human immunodeficiency virus 1", "Human immunodeficiency virus 1"],
+        ),
+    ],
+)
+def test_reactome_finds_the_pathways_of_a_microbe(name, species, sent):
+    result, asked = _search_reactome(name, {"species": species})
+    assert result["status"] == "success" and "species_note" not in result["metadata"]
+    assert [s for path, s in asked if path == "query"] == sent
+    assert "Bos taurus" not in json.dumps(result)
+
+
+@pytest.mark.parametrize(
+    "name", ["ReactomeContent_search", "ReactomeInteractors_search_entity"]
+)
+def test_reactome_does_not_pass_off_other_entries_as_the_species(name):
+    """Reactome drops a species without a hit and answers for all."""
+    result, _ = _search_reactome(name, {"species": "maize"})
+    assert result["status"] == "error"
+    assert "'Zea mays'" in result["error"] and SARS2 in result["error"]
+
+
+def test_reactome_is_asked_once_when_the_labels_show_the_species():
+    for arguments in ({"species": "human"}, {}):
+        result, asked = _search_reactome("ReactomeContent_search", arguments)
+        assert result["status"] == "success"
+        assert asked == [("query", "Homo sapiens")]
+
+
+def test_reactome_failing_to_count_is_not_an_unknown_species():
+    result, _ = _search_reactome(
+        "ReactomeContent_search", {"species": SARS2}, facet=None
+    )
+    assert result["status"] == "success"
+    assert "did not answer" in result["metadata"]["species_note"]
+
+
+def test_snpense_says_that_it_answers_for_human():
+    body = {"result": [{"rs_id": "rs11540652", "gene_names": ["TP53"]}]}
+    for organism, noted in (("human", False), ("mouse", True)):
+        with patch("requests.sessions.Session.request", return_value=_response(body)):
+            result = _tool("gProfiler_annotate_snps").run(
+                {"snp_list": "rs11540652", "organism": organism}
+            )
+        assert ("species_note" in result["metadata"]) is noted
