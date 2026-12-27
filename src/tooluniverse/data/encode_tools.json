@@ -8,7 +8,7 @@
       "properties": {
         "assay_title": {
           "type": "string",
-          "description": "Assay name filter (e.g., 'TF ChIP-seq', 'Histone ChIP-seq', 'ATAC-seq', 'RNA-seq', 'Hi-C'). Leave empty to search all assays. Use 'TF ChIP-seq' for transcription factor binding experiments."
+          "description": "Assay name. ENCODE's own assay_title values are narrow ('TF ChIP-seq', 'Histone ChIP-seq', 'total RNA-seq', 'polyA plus RNA-seq', 'ATAC-seq', 'DNase-seq', 'intact Hi-C'). A family name such as 'ChIP-seq' or 'RNA-seq' is read as ENCODE's assay_term_name instead, and the answer's `note` says so. ENCODE's 'RNA-seq' family is total RNA-seq only: ask for 'polyA plus RNA-seq' separately. 'Hi-C' names a few experiments; most are 'intact Hi-C' or 'in situ Hi-C'. Leave empty to search all assays."
         },
         "target": {
           "type": "string",
@@ -320,11 +320,11 @@
       "properties": {
         "file_type": {
           "type": "string",
-          "description": "File format filter (e.g., 'fastq', 'bam', 'bigWig', 'bed'). Common formats: fastq (raw reads), bam (alignments), bigWig (coverage), bed (peaks/regions)."
+          "description": "File format filter: 'fastq' (raw reads), 'bam' (alignments), 'bigWig' (coverage), 'bed' (peaks/regions), 'bigBed', 'tsv', 'hic'. A detailed subtype such as 'bed narrowPeak' or 'bed bed12' is also accepted and is matched against ENCODE's file_type."
         },
         "assay_title": {
           "type": "string",
-          "description": "Assay filter (e.g., 'ChIP-seq', 'RNA-seq'). Filters files by the experimental assay that generated them."
+          "description": "Assay name. ENCODE's own assay_title values are narrow ('TF ChIP-seq', 'Histone ChIP-seq', 'total RNA-seq', 'polyA plus RNA-seq', 'ATAC-seq', 'DNase-seq', 'intact Hi-C'). A family name such as 'ChIP-seq' or 'RNA-seq' is read as ENCODE's assay_term_name instead, and the answer's `note` says so. ENCODE's 'RNA-seq' family is total RNA-seq only: ask for 'polyA plus RNA-seq' separately. 'Hi-C' names a few experiments; most are 'intact Hi-C' or 'in situ Hi-C'. Leave empty to search all assays."
         },
         "limit": {
           "type": "integer",
@@ -1103,7 +1103,7 @@
       "properties": {
         "organism": {
           "type": "string",
-          "description": "Organism filter (e.g., 'Homo sapiens', 'Mus musculus')."
+          "description": "Organism filter, matched on the biosample's own organism: 'Homo sapiens', 'Mus musculus', 'Drosophila melanogaster', 'Caenorhabditis elegans'."
         },
         "biosample_type": {
           "type": "string",
@@ -1111,7 +1111,7 @@
         },
         "treatment": {
           "type": "string",
-          "description": "Treatment filter (e.g., 'interferon gamma', 'ethanol'). Use '*' to find any treated samples."
+          "description": "Treatment filter, matched on the biosample's treatment term name (e.g. 'dexamethasone', 'ethanol', 'Interleukin-2', '17β-estradiol'). Use '*' to find any treated sample."
         },
         "limit": {
           "type": "integer",

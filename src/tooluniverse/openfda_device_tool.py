@@ -256,32 +256,51 @@ class OpenFDADeviceTool(BaseTool):
         if search is None:
             raise _NoSearchWords(text)
         payload = self._get(url, search, limit, offset, arguments, date_field)
+        # Past the last page openFDA answers as for no match at all. Ask for
+        # the total, or the singular below would page through another search.
+        past_end = None
+        if payload is None and offset:
+            past_end = self._get(url, search, 1, 0, arguments, date_field)
         plural = _words_query(text, fields, singular=True)
-        if payload is None and plural != search:
-            found = self._get(url, plural, limit, offset, arguments, date_field)
-            if found is not None:
-                payload, search = found, plural
+        if payload is None and past_end is None and plural != search:
+            payload = self._get(url, plural, limit, offset, arguments, date_field)
+            if payload is None and offset:
+                past_end = self._get(url, plural, 1, 0, arguments, date_field)
+            if payload is not None or past_end is not None:
+                search = plural
 
         results = (payload or {}).get("results") or []
-        total = ((payload or {}).get("meta") or {}).get("results", {}).get("total")
-        if payload is None:
+        counted = payload or past_end
+        total = ((counted or {}).get("meta") or {}).get("results", {}).get("total")
+        if counted is None:
             total = 0
         page: Dict[str, Any] = {
             "search": search,
             "total_matching": total,
             "returned": len(results),
             "offset": offset,
-            "has_more": isinstance(total, int) and offset + len(results) < total,
+            "has_more": payload is not None
+            and isinstance(total, int)
+            and offset + len(results) < total,
         }
-        if payload is None:
+        if past_end is not None:
+            page["past_end_note"] = (
+                f"offset {offset} is past the last of the {total} matching {what}."
+            )
+        elif payload is None:
             page["no_match_note"] = (
-                f"openFDA has no {what} matching all the words of '{text}'"
-                + (f" at offset {offset}" if offset else "")
-                + ". Try fewer or more general words; device names there are "
+                f"openFDA has no {what} matching all the words of '{text}'. "
+                "Try fewer or more general words; device names there are "
                 "often singular and inverted ('Pump, Infusion')."
             )
         elif page["has_more"]:
-            page["next_offset"] = offset + len(results)
+            if offset + len(results) <= MAX_OFFSET:
+                page["next_offset"] = offset + len(results)
+            else:
+                page["paging_limit_note"] = (
+                    f"openFDA serves no offset above {MAX_OFFSET}. Narrow the "
+                    "search to reach the remaining records."
+                )
         return results, page
 
     def _get(

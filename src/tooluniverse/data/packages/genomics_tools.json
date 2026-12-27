@@ -32,7 +32,7 @@
       "repository": "https://github.com/pysam-developers/pysam",
       "installation": {
         "pip": "pip install pysam",
-        "conda": "conda install -c bioconda pysam"
+        "conda": "conda install -c conda-forge -c bioconda pysam"
       },
       "usage_example": "import pysam\n\n# Read BAM file\nbamfile = pysam.AlignmentFile('example.bam', 'rb')\n\n# Iterate through reads\nfor read in bamfile.fetch('chr1', 1000, 2000):\n    print(f'{read.query_name}: {read.reference_start}-{read.reference_end}')\n    \n# Get coverage\nfor pileupcolumn in bamfile.pileup('chr1', 1000, 2000):\n    print(f'Position {pileupcolumn.pos}: coverage {pileupcolumn.n}')\n    \nbamfile.close()",
       "quick_start": [
@@ -163,7 +163,7 @@
       "repository": "https://github.com/mdshw5/pyfaidx",
       "installation": {
         "pip": "pip install pyfaidx",
-        "conda": "conda install -c bioconda pyfaidx"
+        "conda": "conda install -c conda-forge -c bioconda pyfaidx"
       },
       "usage_example": "from pyfaidx import Fasta\n\n# Open FASTA file\nfa = Fasta('genome.fa')\n\n# Extract sequences\nseq = fa['chr1'][1000:2000]  # Get bases 1000-2000\nprint(seq)\n\n# Get chromosome names\nprint(list(fa.keys()))\n\n# Get sequence length\nprint(len(fa['chr1']))",
       "quick_start": [
@@ -294,7 +294,7 @@
       "repository": "https://github.com/pyranges/pyranges",
       "installation": {
         "pip": "pip install pyranges",
-        "conda": "conda install -c bioconda pyranges"
+        "conda": "conda install -c conda-forge -c bioconda pyranges"
       },
       "usage_example": "import pyranges as pr\n\n# Read BED file\nbedfile = pr.read_bed('genes.bed')\n\n# Create intervals\nintervals = pr.PyRanges(chromosomes=['chr1', 'chr2'],\n                       starts=[100, 200],\n                       ends=[200, 300])\n\n# Intersection\noverlaps = bedfile.intersect(intervals)\nprint(overlaps)\n\n# Nearest features\nnearest = bedfile.nearest(intervals)\nprint(nearest)",
       "quick_start": [
@@ -425,7 +425,7 @@
       "repository": "https://github.com/daler/pybedtools",
       "installation": {
         "pip": "pip install pybedtools",
-        "conda": "conda install -c bioconda pybedtools"
+        "conda": "conda install -c conda-forge -c bioconda pybedtools"
       },
       "usage_example": "import pybedtools\n\n# Create BedTool objects\na = pybedtools.BedTool('a.bed')\nb = pybedtools.BedTool('b.bed')\n\n# Intersection\nintersection = a.intersect(b)\n\n# Subtract\nsubtracted = a.subtract(b)\n\n# Closest features\nclosest = a.closest(b)\n\n# Save results\nintersection.saveas('intersection.bed')",
       "quick_start": [
@@ -556,7 +556,7 @@
       "repository": "https://github.com/konstantint/pyliftover",
       "installation": {
         "pip": "pip install pyliftover",
-        "conda": "conda install -c bioconda pyliftover"
+        "conda": "conda install -c conda-forge -c bioconda pyliftover"
       },
       "usage_example": "from pyliftover import LiftOver\n\n# Initialize liftover from hg19 to hg38\nlo = LiftOver('hg19', 'hg38')\n\n# Convert coordinates\nresult = lo.convert_coordinate('chr1', 1000000)\nif result:\n    new_chr, new_pos, new_strand = result[0]\n    print(f'hg19 chr1:1000000 -> hg38 {new_chr}:{new_pos}')\nelse:\n    print('Coordinate could not be lifted over')",
       "quick_start": [
@@ -694,9 +694,9 @@
       "repository": "https://github.com/deeptools/deepTools",
       "installation": {
         "pip": "pip install deeptools",
-        "conda": "conda install -c conda-forge deeptools"
+        "conda": "conda install -c conda-forge -c bioconda deeptools"
       },
-      "usage_example": "# Command line tools:\n# Convert BAM to bigWig\nbamCoverage -b input.bam -o output.bw\n\n# Compute correlation matrix\nmultiBigwigSummary bins -b file1.bw file2.bw -o matrix.npz\nplotCorrelation -in matrix.npz -o correlation.png\n\n# Create heatmap around TSS\ncomputeMatrix reference-point -S signals.bw -R genes.bed -o matrix.gz\nplotHeatmap -m matrix.gz -o heatmap.png",
+      "usage_example": "# deepTools is a command-line program; these are shell commands, not Python.\n# Command line tools:\n# Convert BAM to bigWig\n# bamCoverage -b input.bam -o output.bw\n\n# Compute correlation matrix\n# multiBigwigSummary bins -b file1.bw file2.bw -o matrix.npz\n# plotCorrelation -in matrix.npz -o correlation.png\n\n# Create heatmap around TSS\n# computeMatrix reference-point -S signals.bw -R genes.bed -o matrix.gz\n# plotHeatmap -m matrix.gz -o heatmap.png",
       "quick_start": [
         "Install: pip install deeptools",
         "BAM to bigWig: bamCoverage -b file.bam -o file.bw",
@@ -831,10 +831,10 @@
       "documentation": "https://github.com/HKU-BAL/Clair3",
       "repository": "https://github.com/HKU-BAL/Clair3",
       "installation": {
-        "pip": "pip install clair3",
-        "conda": "conda install -c conda-forge clair3"
+        "pip": "# not on PyPI; use the conda command or the Docker image hkubal/clair3",
+        "conda": "conda install -c conda-forge -c bioconda clair3"
       },
-      "usage_example": "# Command line usage:\n# Run Clair3 for variant calling\nrun_clair3.sh \\\n  --bam_fn=input.bam \\\n  --ref_fn=reference.fa \\\n  --threads=8 \\\n  --platform=ont \\\n  --model_path=ont_guppy5 \\\n  --output=output_dir\n\n# For PacBio data:\nrun_clair3.sh \\\n  --bam_fn=input.bam \\\n  --ref_fn=reference.fa \\\n  --threads=8 \\\n  --platform=hifi \\\n  --model_path=hifi \\\n  --output=output_dir",
+      "usage_example": "# Clair3 is a command-line program; these are shell commands, not Python.\n# Command line usage:\n# Run Clair3 for variant calling\n# run_clair3.sh \\\n#   --bam_fn=input.bam \\\n#   --ref_fn=reference.fa \\\n#   --threads=8 \\\n#   --platform=ont \\\n#   --model_path=ont_guppy5 \\\n#   --output=output_dir\n\n# For PacBio data:\n# run_clair3.sh \\\n#   --bam_fn=input.bam \\\n#   --ref_fn=reference.fa \\\n#   --threads=8 \\\n#   --platform=hifi \\\n#   --model_path=hifi \\\n#   --output=output_dir",
       "quick_start": [
         "Install: conda install -c conda-forge clair3",
         "Prepare: BAM file, reference genome, choose platform",
@@ -969,7 +969,7 @@
       "repository": "https://github.com/aertslab/arboreto",
       "installation": {
         "pip": "pip install arboreto",
-        "conda": "conda install -c bioconda arboreto"
+        "conda": "conda install -c conda-forge -c bioconda arboreto"
       },
       "usage_example": "import pandas as pd\nimport numpy as np\nfrom arboreto.algo import grnboost2, genie3\nfrom arboreto.utils import load_tf_names\n\n# Create sample expression data (genes x samples)\nnp.random.seed(42)\ngenes = [f'Gene_{i}' for i in range(100)]\nsamples = [f'Sample_{i}' for i in range(50)]\nexpression_data = pd.DataFrame(\n    np.random.lognormal(1, 1, (100, 50)),\n    index=genes,\n    columns=samples\n)\n\nprint(f'Expression data shape: {expression_data.shape}')\n\n# Define transcription factors (subset of genes)\ntf_names = genes[:20]  # First 20 genes as TFs\nprint(f'Number of TFs: {len(tf_names)}')\n\n# Run GRNBoost2 algorithm\nnetwork = grnboost2(\n    expression_data=expression_data,\n    tf_names=tf_names,\n    verbose=True\n)\n\nprint(f'Inferred network shape: {network.shape}')\nprint('Top 10 regulatory interactions:')\nprint(network.head(10))\n\n# Filter network by importance threshold\nthreshold = network['importance'].quantile(0.95)\nfiltered_network = network[network['importance'] >= threshold]\nprint(f'High-confidence interactions: {len(filtered_network)}')\n\n# Alternative: Use GENIE3 algorithm\n# network_genie3 = genie3(\n#     expression_data=expression_data,\n#     tf_names=tf_names\n# )",
       "quick_start": [
@@ -1101,7 +1101,7 @@
       "repository": "https://github.com/brentp/cyvcf2",
       "installation": {
         "pip": "pip install cyvcf2",
-        "conda": "conda install -c bioconda cyvcf2"
+        "conda": "conda install -c conda-forge -c bioconda cyvcf2"
       },
       "usage_example": "from cyvcf2 import VCF\n\n# Open VCF file\nvcf = VCF('variants.vcf.gz')\n\n# Iterate through variants\nfor variant in vcf:\n    print(f'Position: {variant.CHROM}:{variant.POS}')\n    print(f'REF: {variant.REF}, ALT: {variant.ALT}')\n    print(f'Quality: {variant.QUAL}')\n    print(f'Genotypes: {variant.gt_types}')\n    \n    # Access INFO fields\n    if 'AF' in variant.INFO:\n        print(f'Allele frequency: {variant.INFO.get(\"AF\")}')\n    \n    # Filter by quality\n    if variant.QUAL > 30:\n        print('High quality variant')\n    \n    break  # Just show first variant",
       "quick_start": [
@@ -1232,7 +1232,7 @@
       "repository": "https://github.com/zqfang/GSEApy",
       "installation": {
         "pip": "pip install gseapy",
-        "conda": "conda install -c bioconda gseapy"
+        "conda": "conda install -c conda-forge -c bioconda gseapy"
       },
       "usage_example": "import gseapy as gp\nimport pandas as pd\n\n# Gene list enrichment analysis\ngene_list = ['TP53', 'BRCA1', 'BRCA2', 'ATM', 'CHEK2']\nenr = gp.enrichr(gene_list=gene_list,\n                 gene_sets='GO_Biological_Process_2021',\n                 organism='Human')\nprint(enr.results.head())\n\n# GSEA preranked analysis\nranked_genes = pd.Series([3.2, 2.1, -1.5, -2.3], \n                        index=['GENE1', 'GENE2', 'GENE3', 'GENE4'])\ngsea_res = gp.prerank(rnk=ranked_genes, gene_sets='KEGG_2021_Human')",
       "quick_start": [
@@ -1369,9 +1369,9 @@
       "repository": "https://github.com/tanghaibao/jcvi",
       "installation": {
         "pip": "pip install jcvi",
-        "conda": "conda install -c conda-forge jcvi"
+        "conda": "conda install -c conda-forge -c bioconda jcvi"
       },
-      "usage_example": "# JCVI is primarily a command-line tool suite\n# Here's how to use it programmatically\n\nimport tempfile\nimport os\nfrom jcvi.formats.fasta import Fasta\nfrom jcvi.formats.bed import Bed\nfrom jcvi.compara.synteny import quota_align\nimport subprocess\n\n# Create sample data for demonstration\nwith tempfile.TemporaryDirectory() as temp_dir:\n    print(f'Working in temporary directory: {temp_dir}')\n    \n    # Create sample FASTA files\n    fasta1_file = os.path.join(temp_dir, 'genome1.fasta')\n    fasta2_file = os.path.join(temp_dir, 'genome2.fasta')\n    \n    # Sample sequences (simplified for demo)\n    sequences1 = {\n        'chr1': 'ATCGATCGATCGATCGATCGATCGATCGAAAAATTTTTGGGGCCCCATCGATCGATCG',\n        'chr2': 'GCTAGCTAGCTAGCTAGCTAGCTAGCTTTTTAAAAACCCCGGGGCTAGCTAGCTAGCT',\n        'chr3': 'TTTTAAAACCCCGGGGTTTTAAAACCCCGGGGAAAAATTTTCCCCGGGGAAAAATTTT'\n    }\n    \n    sequences2 = {\n        'chr1': 'ATCGATCGATCGATCGATCGATCGATCGAAAAATTTTTGGGGCCCCATCGATCGATCG',\n        'chr2': 'GCTAGCTAGCTAGCTAGCTAGCTAGCTTTTTAAAAACCCCGGGGCTAGCTAGCTAGCT',\n        'chr3': 'TTTTAAAACCCCGGGGTTTTAAAACCCCGGGGAAAAATTTTCCCCGGGGAAAAATTTT'\n    }\n    \n    with open(fasta1_file, 'w') as f:\n        for name, seq in sequences1.items():\n            f.write(f'>{name}\\n{seq}\\n')\n    \n    with open(fasta2_file, 'w') as f:\n        for name, seq in sequences2.items():\n            f.write(f'>{name}\\n{seq}\\n')\n    \n    print('Created sample genome FASTA files')\n    \n    # Load FASTA files using JCVI\n    print('\\n=== FASTA Analysis ===')\n    fasta1 = Fasta(fasta1_file)\n    fasta2 = Fasta(fasta2_file)\n    \n    print(f'Genome 1: {len(fasta1)} sequences')\n    print(f'Genome 2: {len(fasta2)} sequences')\n    \n    # Analyze sequence statistics\n    for name in ['genome1', 'genome2']:\n        fasta = fasta1 if name == 'genome1' else fasta2\n        total_length = sum(len(seq) for seq in fasta.values())\n        avg_length = total_length / len(fasta) if fasta else 0\n        \n        print(f'\\n{name.capitalize()} statistics:')\n        print(f'  Total length: {total_length} bp')\n        print(f'  Average sequence length: {avg_length:.1f} bp')\n        print(f'  Sequences: {list(fasta.keys())}')\n    \n    # Create sample BED files for features\n    bed1_file = os.path.join(temp_dir, 'features1.bed')\n    bed2_file = os.path.join(temp_dir, 'features2.bed')\n    \n    # Sample features (genes/annotations)\n    features1 = [\n        ['chr1', '10', '30', 'gene1', '0', '+'],\n        ['chr1', '40', '55', 'gene2', '0', '-'],\n        ['chr2', '15', '35', 'gene3', '0', '+'],\n        ['chr3', '5', '25', 'gene4', '0', '+']\n    ]\n    \n    features2 = [\n        ['chr1', '12', '32', 'gene1_ortho', '0', '+'],\n        ['chr1', '42', '57', 'gene2_ortho', '0', '-'],\n        ['chr2', '17', '37', 'gene3_ortho', '0', '+'],\n        ['chr3', '7', '27', 'gene4_ortho', '0', '+']\n    ]\n    \n    with open(bed1_file, 'w') as f:\n        for feature in features1:\n            f.write('\\t'.join(feature) + '\\n')\n    \n    with open(bed2_file, 'w') as f:\n        for feature in features2:\n            f.write('\\t'.join(feature) + '\\n')\n    \n    print('\\n=== BED Analysis ===')\n    bed1 = Bed(bed1_file)\n    bed2 = Bed(bed2_file)\n    \n    print(f'Features in genome1: {len(bed1)}')\n    print(f'Features in genome2: {len(bed2)}')\n    \n    # Analyze feature distribution\n    for name, bed in [('genome1', bed1), ('genome2', bed2)]:\n        chr_counts = {}\n        for feature in bed:\n            chr_name = feature.seqid\n            chr_counts[chr_name] = chr_counts.get(chr_name, 0) + 1\n        \n        print(f'\\n{name.capitalize()} feature distribution:')\n        for chr_name, count in chr_counts.items():\n            print(f'  {chr_name}: {count} features')\n    \n    # Compare sequences\n    print('\\n=== Sequence Comparison ===')\n    common_sequences = set(fasta1.keys()) & set(fasta2.keys())\n    print(f'Common sequences: {len(common_sequences)}')\n    \n    for seq_name in common_sequences:\n        seq1 = fasta1[seq_name]\n        seq2 = fasta2[seq_name]\n        \n        # Simple similarity calculation\n        matches = sum(1 for a, b in zip(seq1, seq2) if a == b)\n        similarity = matches / min(len(seq1), len(seq2)) * 100\n        \n        print(f'  {seq_name}: {similarity:.1f}% similarity')\n    \n    # Feature comparison\n    print('\\n=== Feature Comparison ===')\n    total_features1 = len(bed1)\n    total_features2 = len(bed2)\n    \n    print(f'Genome1 features: {total_features1}')\n    print(f'Genome2 features: {total_features2}')\n    \n    # Check for overlapping regions (simplified)\n    overlaps = 0\n    for f1 in bed1:\n        for f2 in bed2:\n            if (f1.seqid == f2.seqid and \n                not (f1.end < f2.start or f2.end < f1.start)):\n                overlaps += 1\n                break\n    \n    print(f'Features with overlapping regions: {overlaps}')\n\nprint('\\nJCVI provides:')\nprint('- Genome assembly tools')\nprint('- Comparative genomics analysis')\nprint('- Synteny detection and visualization')\nprint('- Phylogenetic analysis')\nprint('- Format conversion utilities')\nprint('- Integration with common genomics formats')\n\nprint('\\nCommon JCVI command-line tools:')\nprint('- python -m jcvi.graphics.synteny: synteny plots')\nprint('- python -m jcvi.compara.catalog: ortholog identification')\nprint('- python -m jcvi.assembly.allmaps: genetic map integration')\nprint('- python -m jcvi.formats.fasta: FASTA utilities')",
+      "usage_example": "# JCVI is primarily a command-line tool suite\n# Here's how to use it programmatically\n\nimport tempfile\nimport os\nfrom jcvi.formats.fasta import Fasta\nfrom jcvi.formats.bed import Bed\nimport subprocess\n\n# Create sample data for demonstration\nwith tempfile.TemporaryDirectory() as temp_dir:\n    print(f'Working in temporary directory: {temp_dir}')\n    \n    # Create sample FASTA files\n    fasta1_file = os.path.join(temp_dir, 'genome1.fasta')\n    fasta2_file = os.path.join(temp_dir, 'genome2.fasta')\n    \n    # Sample sequences (simplified for demo)\n    sequences1 = {\n        'chr1': 'ATCGATCGATCGATCGATCGATCGATCGAAAAATTTTTGGGGCCCCATCGATCGATCG',\n        'chr2': 'GCTAGCTAGCTAGCTAGCTAGCTAGCTTTTTAAAAACCCCGGGGCTAGCTAGCTAGCT',\n        'chr3': 'TTTTAAAACCCCGGGGTTTTAAAACCCCGGGGAAAAATTTTCCCCGGGGAAAAATTTT'\n    }\n    \n    sequences2 = {\n        'chr1': 'ATCGATCGATCGATCGATCGATCGATCGAAAAATTTTTGGGGCCCCATCGATCGATCG',\n        'chr2': 'GCTAGCTAGCTAGCTAGCTAGCTAGCTTTTTAAAAACCCCGGGGCTAGCTAGCTAGCT',\n        'chr3': 'TTTTAAAACCCCGGGGTTTTAAAACCCCGGGGAAAAATTTTCCCCGGGGAAAAATTTT'\n    }\n    \n    with open(fasta1_file, 'w') as f:\n        for name, seq in sequences1.items():\n            f.write(f'>{name}\\n{seq}\\n')\n    \n    with open(fasta2_file, 'w') as f:\n        for name, seq in sequences2.items():\n            f.write(f'>{name}\\n{seq}\\n')\n    \n    print('Created sample genome FASTA files')\n    \n    # Load FASTA files using JCVI\n    print('\\n=== FASTA Analysis ===')\n    fasta1 = Fasta(fasta1_file)\n    fasta2 = Fasta(fasta2_file)\n    \n    print(f'Genome 1: {len(fasta1)} sequences')\n    print(f'Genome 2: {len(fasta2)} sequences')\n    \n    # Analyze sequence statistics\n    for name in ['genome1', 'genome2']:\n        fasta = fasta1 if name == 'genome1' else fasta2\n        total_length = sum(len(seq) for seq in fasta.values())\n        avg_length = total_length / len(fasta) if fasta else 0\n        \n        print(f'\\n{name.capitalize()} statistics:')\n        print(f'  Total length: {total_length} bp')\n        print(f'  Average sequence length: {avg_length:.1f} bp')\n        print(f'  Sequences: {list(fasta.keys())}')\n    \n    # Create sample BED files for features\n    bed1_file = os.path.join(temp_dir, 'features1.bed')\n    bed2_file = os.path.join(temp_dir, 'features2.bed')\n    \n    # Sample features (genes/annotations)\n    features1 = [\n        ['chr1', '10', '30', 'gene1', '0', '+'],\n        ['chr1', '40', '55', 'gene2', '0', '-'],\n        ['chr2', '15', '35', 'gene3', '0', '+'],\n        ['chr3', '5', '25', 'gene4', '0', '+']\n    ]\n    \n    features2 = [\n        ['chr1', '12', '32', 'gene1_ortho', '0', '+'],\n        ['chr1', '42', '57', 'gene2_ortho', '0', '-'],\n        ['chr2', '17', '37', 'gene3_ortho', '0', '+'],\n        ['chr3', '7', '27', 'gene4_ortho', '0', '+']\n    ]\n    \n    with open(bed1_file, 'w') as f:\n        for feature in features1:\n            f.write('\\t'.join(feature) + '\\n')\n    \n    with open(bed2_file, 'w') as f:\n        for feature in features2:\n            f.write('\\t'.join(feature) + '\\n')\n    \n    print('\\n=== BED Analysis ===')\n    bed1 = Bed(bed1_file)\n    bed2 = Bed(bed2_file)\n    \n    print(f'Features in genome1: {len(bed1)}')\n    print(f'Features in genome2: {len(bed2)}')\n    \n    # Analyze feature distribution\n    for name, bed in [('genome1', bed1), ('genome2', bed2)]:\n        chr_counts = {}\n        for feature in bed:\n            chr_name = feature.seqid\n            chr_counts[chr_name] = chr_counts.get(chr_name, 0) + 1\n        \n        print(f'\\n{name.capitalize()} feature distribution:')\n        for chr_name, count in chr_counts.items():\n            print(f'  {chr_name}: {count} features')\n    \n    # Compare sequences\n    print('\\n=== Sequence Comparison ===')\n    common_sequences = set(fasta1.keys()) & set(fasta2.keys())\n    print(f'Common sequences: {len(common_sequences)}')\n    \n    for seq_name in common_sequences:\n        seq1 = fasta1[seq_name]\n        seq2 = fasta2[seq_name]\n        \n        # Simple similarity calculation\n        matches = sum(1 for a, b in zip(seq1, seq2) if a == b)\n        similarity = matches / min(len(seq1), len(seq2)) * 100\n        \n        print(f'  {seq_name}: {similarity:.1f}% similarity')\n    \n    # Feature comparison\n    print('\\n=== Feature Comparison ===')\n    total_features1 = len(bed1)\n    total_features2 = len(bed2)\n    \n    print(f'Genome1 features: {total_features1}')\n    print(f'Genome2 features: {total_features2}')\n    \n    # Check for overlapping regions (simplified)\n    overlaps = 0\n    for f1 in bed1:\n        for f2 in bed2:\n            if (f1.seqid == f2.seqid and \n                not (f1.end < f2.start or f2.end < f1.start)):\n                overlaps += 1\n                break\n    \n    print(f'Features with overlapping regions: {overlaps}')\n\nprint('\\nJCVI provides:')\nprint('- Genome assembly tools')\nprint('- Comparative genomics analysis')\nprint('- Synteny detection and visualization')\nprint('- Phylogenetic analysis')\nprint('- Format conversion utilities')\nprint('- Integration with common genomics formats')\n\nprint('\\nCommon JCVI command-line tools:')\nprint('- python -m jcvi.graphics.synteny: synteny plots')\nprint('- python -m jcvi.compara.catalog: ortholog identification')\nprint('- python -m jcvi.assembly.allmaps: genetic map integration')\nprint('- python -m jcvi.formats.fasta: FASTA utilities')",
       "quick_start": [
         "Install: pip install jcvi",
         "Load FASTA: from jcvi.formats.fasta import Fasta",
@@ -1507,7 +1507,7 @@
       "repository": "https://github.com/owkin/PyDESeq2",
       "installation": {
         "pip": "pip install pydeseq2",
-        "conda": "conda install -c conda-forge pydeseq2"
+        "conda": "conda install -c conda-forge -c bioconda pydeseq2"
       },
       "usage_example": "import pandas as pd\nimport numpy as np\nfrom pydeseq2 import DeseqDataSet\nfrom pydeseq2.dds import DeseqStats\nfrom pydeseq2.default_inference import DefaultInference\nimport matplotlib.pyplot as plt\nimport seaborn as sns\n\nprint('PyDESeq2 - RNA-seq Differential Expression Analysis')\nprint('=' * 55)\n\n# Create synthetic RNA-seq count data\nprint('Creating synthetic RNA-seq count data...')\n\n# Set random seed for reproducibility\nnp.random.seed(42)\n\n# Parameters\nn_genes = 1000\nn_samples_per_condition = 6\nconditions = ['control', 'treatment']\ntotal_samples = n_samples_per_condition * len(conditions)\n\n# Generate gene names\ngene_names = [f'Gene_{i:04d}' for i in range(1, n_genes + 1)]\n\n# Generate sample names and metadata\nsample_names = []\ncondition_labels = []\nfor condition in conditions:\n    for i in range(n_samples_per_condition):\n        sample_names.append(f'{condition}_rep{i+1}')\n        condition_labels.append(condition)\n\n# Create metadata DataFrame\nmetadata = pd.DataFrame({\n    'sample_id': sample_names,\n    'condition': condition_labels\n})\nmetadata.set_index('sample_id', inplace=True)\n\nprint(f'Created metadata for {len(sample_names)} samples:')\nprint(metadata.groupby('condition').size())\n\n# Generate count matrix\nprint('\\nGenerating count matrix...')\n\n# Base expression levels (log scale)\nbase_expression = np.random.negative_binomial(n=5, p=0.3, size=n_genes)\n\n# Create count matrix\ncounts = np.zeros((n_genes, total_samples))\n\n# Generate counts for each sample\nfor i, condition in enumerate(condition_labels):\n    # Add some noise and condition-specific effects\n    if condition == 'control':\n        # Control condition - use base expression\n        sample_counts = np.random.negative_binomial(\n            n=base_expression, \n            p=0.1,  # Dispersion parameter\n            size=n_genes\n        )\n    else:\n        # Treatment condition - add differential expression\n        # Select ~10% of genes to be differentially expressed\n        de_genes = np.random.choice(n_genes, size=int(0.1 * n_genes), replace=False)\n        \n        modified_expression = base_expression.copy()\n        \n        # Half upregulated, half downregulated\n        up_genes = de_genes[:len(de_genes)//2]\n        down_genes = de_genes[len(de_genes)//2:]\n        \n        # Upregulate (2-4 fold)\n        modified_expression[up_genes] *= np.random.uniform(2, 4, len(up_genes))\n        \n        # Downregulate (0.25-0.5 fold)\n        modified_expression[down_genes] *= np.random.uniform(0.25, 0.5, len(down_genes))\n        \n        sample_counts = np.random.negative_binomial(\n            n=modified_expression.astype(int), \n            p=0.1,\n            size=n_genes\n        )\n    \n    counts[:, i] = sample_counts\n\n# Create count DataFrame\ncount_df = pd.DataFrame(counts, index=gene_names, columns=sample_names)\ncount_df = count_df.astype(int)\n\nprint(f'Count matrix shape: {count_df.shape}')\nprint(f'Total reads per sample:')\nfor sample in count_df.columns:\n    total_reads = count_df[sample].sum()\n    print(f'  {sample}: {total_reads:} reads')\n\nprint(f'\\nCount statistics:')\nprint(f'  Mean counts per gene: {count_df.mean(axis=1).mean():.1f}')\nprint(f'  Median counts per gene: {count_df.median(axis=1).median():.1f}')\nprint(f'  Genes with zero counts: {(count_df.sum(axis=1) == 0).sum()}')\n\n# Filter low-count genes\nprint('\\nFiltering low-count genes...')\nmin_count = 10\nmin_samples = 3\n\n# Keep genes with at least min_count reads in at least min_samples samples\nkeep_genes = (count_df >= min_count).sum(axis=1) >= min_samples\nfiltered_counts = count_df[keep_genes]\n\nprint(f'Genes before filtering: {len(count_df)}')\nprint(f'Genes after filtering: {len(filtered_counts)}')\nprint(f'Genes removed: {len(count_df) - len(filtered_counts)}')\n\n# Create DESeq2 dataset\nprint('\\n=== DESeq2 Analysis ===')\nprint('Creating DESeq2 dataset...')\n\n# Prepare data for PyDESeq2\ninference = DefaultInference(n_cpus=1)\n\n# Create DESeq2 dataset\ndds = DeseqDataSet(\n    counts=filtered_counts,\n    metadata=metadata,\n    design_factors=['condition'],\n    refit_cooks=True,\n    inference=inference\n)\n\nprint(f'DESeq2 dataset created with {dds.n_obs} genes and {dds.n_vars} samples')\n\n# Run DESeq2 analysis\nprint('\\nRunning DESeq2 analysis...')\nprint('1. Estimating size factors...')\ndds.fit_size_factors()\n\nprint('2. Estimating dispersions...')\ndds.fit_genewise_dispersions()\ndds.fit_dispersion_trend()\ndds.fit_dispersion_prior()\ndds.fit_MAP_dispersions()\n\nprint('3. Fitting generalized linear model...')\ndds.fit_LFC()\n\nprint('4. Running statistical tests...')\nstat_res = DeseqStats(dds, inference=inference)\nstat_res.summary()\n\n# Get results\nprint('\\n=== Results Analysis ===')\nresults_df = stat_res.results_df\n\nprint(f'Results shape: {results_df.shape}')\nprint(f'Columns: {list(results_df.columns)}')\n\n# Filter for significant genes\nalpha = 0.05\nlog2fc_threshold = 1.0\n\nsignificant = (\n    (results_df['padj'] < alpha) & \n    (np.abs(results_df['log2FoldChange']) > log2fc_threshold)\n)\n\nupregulated = (\n    (results_df['padj'] < alpha) & \n    (results_df['log2FoldChange'] > log2fc_threshold)\n)\n\ndownregulated = (\n    (results_df['padj'] < alpha) & \n    (results_df['log2FoldChange'] < -log2fc_threshold)\n)\n\nprint(f'\\nDifferential expression results:')\nprint(f'  Total genes tested: {len(results_df)}')\nprint(f'  Significant genes (padj < {alpha}, |log2FC| > {log2fc_threshold}): {significant.sum()}')\nprint(f'  Upregulated genes: {upregulated.sum()}')\nprint(f'  Downregulated genes: {downregulated.sum()}')\n\n# Show top differentially expressed genes\nprint('\\nTop 10 upregulated genes:')\ntop_up = results_df[upregulated].nlargest(10, 'log2FoldChange')\nfor gene, row in top_up.iterrows():\n    print(f'  {gene}: log2FC={row[\"log2FoldChange\"]:.2f}, padj={row[\"padj\"]:.2e}')\n\nprint('\\nTop 10 downregulated genes:')\ntop_down = results_df[downregulated].nsmallest(10, 'log2FoldChange')\nfor gene, row in top_down.iterrows():\n    print(f'  {gene}: log2FC={row[\"log2FoldChange\"]:.2f}, padj={row[\"padj\"]:.2e}')\n\n# Quality control plots\nprint('\\n=== Quality Control Plots ===')\n\nfig, axes = plt.subplots(2, 2, figsize=(12, 10))\n\n# 1. MA plot\naxes[0, 0].scatter(results_df['baseMean'], results_df['log2FoldChange'], \n                  alpha=0.5, s=1, color='gray')\naxes[0, 0].scatter(results_df.loc[significant, 'baseMean'], \n                  results_df.loc[significant, 'log2FoldChange'], \n                  alpha=0.7, s=2, color='red')\naxes[0, 0].axhline(y=0, color='blue', linestyle='--', alpha=0.7)\naxes[0, 0].axhline(y=log2fc_threshold, color='green', linestyle='--', alpha=0.7)\naxes[0, 0].axhline(y=-log2fc_threshold, color='green', linestyle='--', alpha=0.7)\naxes[0, 0].set_xlabel('Mean Expression')\naxes[0, 0].set_ylabel('Log2 Fold Change')\naxes[0, 0].set_title('MA Plot')\naxes[0, 0].set_xscale('log')\n\n# 2. Volcano plot\np_values = -np.log10(results_df['padj'].fillna(1))\naxes[0, 1].scatter(results_df['log2FoldChange'], p_values, \n                  alpha=0.5, s=1, color='gray')\naxes[0, 1].scatter(results_df.loc[significant, 'log2FoldChange'], \n                  p_values[significant], \n                  alpha=0.7, s=2, color='red')\naxes[0, 1].axhline(y=-np.log10(alpha), color='green', linestyle='--', alpha=0.7)\naxes[0, 1].axvline(x=log2fc_threshold, color='green', linestyle='--', alpha=0.7)\naxes[0, 1].axvline(x=-log2fc_threshold, color='green', linestyle='--', alpha=0.7)\naxes[0, 1].set_xlabel('Log2 Fold Change')\naxes[0, 1].set_ylabel('-Log10 Adjusted P-value')\naxes[0, 1].set_title('Volcano Plot')\n\n# 3. P-value histogram\naxes[1, 0].hist(results_df['pvalue'].dropna(), bins=50, alpha=0.7, color='skyblue')\naxes[1, 0].set_xlabel('P-value')\naxes[1, 0].set_ylabel('Frequency')\naxes[1, 0].set_title('P-value Distribution')\n\n# 4. Dispersion plot\naxes[1, 1].scatter(dds.layers['normed_counts'].mean(axis=1), \n                  dds.varm['dispersions'], \n                  alpha=0.5, s=1, color='gray')\naxes[1, 1].set_xlabel('Mean Normalized Counts')\naxes[1, 1].set_ylabel('Dispersion')\naxes[1, 1].set_title('Dispersion Estimates')\naxes[1, 1].set_xscale('log')\naxes[1, 1].set_yscale('log')\n\nplt.tight_layout()\n\n# Save plots\nimport tempfile\nwith tempfile.NamedTemporaryFile(suffix='.png', delete=False) as tmp:\n    plt.savefig(tmp.name, dpi=150, bbox_inches='tight')\n    plot_file = tmp.name\n\nplt.close()\nprint(f'QC plots saved to: {plot_file}')\n\n# Summary statistics\nprint('\\n' + '=' * 55)\nprint('DIFFERENTIAL EXPRESSION ANALYSIS SUMMARY')\nprint('=' * 55)\nprint(f'Total genes analyzed: {len(results_df):}')\nprint(f'Significant DE genes: {significant.sum():} ({significant.sum()/len(results_df)*100:.1f}%)')\nprint(f'Upregulated genes: {upregulated.sum():}')\nprint(f'Downregulated genes: {downregulated.sum():}')\nprint(f'Significance threshold: padj < {alpha}')\nprint(f'Fold change threshold: |log2FC| > {log2fc_threshold}')\n\n# Effect size distribution\nif significant.sum() > 0:\n    sig_lfc = results_df.loc[significant, 'log2FoldChange']\n    print(f'\\nEffect size statistics (significant genes):')\n    print(f'  Mean |log2FC|: {np.abs(sig_lfc).mean():.2f}')\n    print(f'  Max upregulation: {sig_lfc.max():.2f} log2FC')\n    print(f'  Max downregulation: {sig_lfc.min():.2f} log2FC')\n\n# Cleanup\nimport os\nos.unlink(plot_file)\nprint('\\nDemo complete - temporary files cleaned up')\n\nprint('\\nPyDESeq2 provides:')\nprint('\u2022 Python implementation of DESeq2')\nprint('\u2022 Differential expression analysis')\nprint('\u2022 Size factor normalization')\nprint('\u2022 Dispersion estimation')\nprint('\u2022 Statistical testing with multiple correction')\nprint('\u2022 Integration with pandas and numpy')\nprint('\u2022 Visualization and quality control')",
       "quick_start": [
@@ -1777,7 +1777,7 @@
       "repository": "https://github.com/ViennaRNA/ViennaRNA",
       "installation": {
         "pip": "pip install viennarna",
-        "conda": "conda install -c bioconda viennarna"
+        "conda": "conda install -c conda-forge -c bioconda viennarna"
       },
       "usage_example": "import RNA\n\n# RNA sequence\nsequence = 'GGGAAAUCC'\n\n# Predict minimum free energy structure\nstructure, mfe = RNA.fold(sequence)\nprint(f'Sequence: {sequence}')\nprint(f'Structure: {structure}')\nprint(f'MFE: {mfe:.2f} kcal/mol')\n\n# Calculate partition function\npf_structure, fe = RNA.pf_fold(sequence)\nprint(f'Partition function structure: {pf_structure}')\nprint(f'Free energy: {fe:.2f} kcal/mol')\n\n# Base pair probabilities\nprobs = RNA.pf_fold(sequence)[1]\nprint(f'Base pair probabilities computed')",
       "quick_start": [
@@ -2011,6 +2011,13 @@
     "name": "get_pyvcf_info",
     "description": "Get information about the pyvcf package. Python library for parsing and manipulating VCF files",
     "package_name": "pyvcf",
+    "local_info": {
+      "import_name": "vcf",
+      "installation": {
+        "pip": "pip install pyvcf",
+        "conda": "conda install -c conda-forge pyvcf"
+      }
+    },
     "parameter": {
       "type": "object",
       "properties": {},
@@ -2107,6 +2114,12 @@
     "name": "get_kipoiseq_info",
     "description": "Get information about the kipoiseq package. Kipoi sequence utilities for genomics deep learning",
     "package_name": "kipoiseq",
+    "local_info": {
+      "installation": {
+        "pip": "pip install kipoiseq",
+        "conda": "conda install -c conda-forge -c bioconda kipoiseq"
+      }
+    },
     "parameter": {
       "type": "object",
       "properties": {},
@@ -2203,6 +2216,12 @@
     "name": "get_pyfasta_info",
     "description": "Get information about the pyfasta package. Python library for efficient random access to fasta subsequences",
     "package_name": "pyfasta",
+    "local_info": {
+      "installation": {
+        "pip": "pip install pyfasta",
+        "conda": "conda install -c conda-forge -c bioconda pyfasta"
+      }
+    },
     "parameter": {
       "type": "object",
       "properties": {},
@@ -2299,6 +2318,12 @@
     "name": "get_pyensembl_info",
     "description": "Get information about the pyensembl package. Python interface to Ensembl reference genome metadata",
     "package_name": "pyensembl",
+    "local_info": {
+      "installation": {
+        "pip": "pip install pyensembl",
+        "conda": "conda install -c conda-forge -c bioconda pyensembl"
+      }
+    },
     "parameter": {
       "type": "object",
       "properties": {},
@@ -2395,6 +2420,12 @@
     "name": "get_poretools_info",
     "description": "Get information about the poretools package. Python package: poretools",
     "package_name": "poretools",
+    "local_info": {
+      "installation": {
+        "pip": "pip install poretools",
+        "conda": "conda install -c conda-forge -c bioconda poretools"
+      }
+    },
     "parameter": {
       "type": "object",
       "properties": {},
