@@ -7,7 +7,8 @@ INSTRUCTIONS:
 1. Replace [DOMAIN] with your domain name
 2. Replace [domain] with lowercase domain name
 3. Update test cases based on your skill's inputs
-4. Add assertions to verify report sections
+4. Assert values you know, not labels: "**Formula**: " is printed also
+   when the value is N/A
 5. Test error handling scenarios
 6. Ensure 100% pass rate before documenting
 """
@@ -37,6 +38,7 @@ def test_basic_analysis():
     # Verify report has expected sections
     with open(output, 'r') as f:
         content = f.read()
+        assert "N/A" not in content, "The report has a field without a value"
         assert "[DOMAIN] Analysis Report" in content, "Missing report header"
         assert "Phase 1" in content or "no data" in content.lower(), "Missing Phase 1 section"
 
@@ -59,6 +61,7 @@ def test_multiple_inputs():
     # Verify multiple sections present
     with open(output, 'r') as f:
         content = f.read()
+        assert "N/A" not in content, "The report has a field without a value"
         # Check that multiple phases are present
         phase_count = sum([
             "## 1." in content,
@@ -88,6 +91,7 @@ def test_comprehensive_analysis():
     # Check report contains all expected sections
     with open(output, 'r') as f:
         content = f.read()
+        assert "N/A" not in content, "The report has a field without a value"
 
         # Required sections
         assert "# [DOMAIN] Analysis Report" in content, "Missing report title"

@@ -162,7 +162,7 @@ Output: cell line, lineage, primary disease, Chronos score (most negative = most
 
 ## Phase 5: Target Druggability and Recommendations
 
-**5A Druggability**: `DGIdb_get_drug_gene_interactions(genes=["EGFR", "KRAS"])` + `MyGene_query_genes(query="EGFR")` → `OpenTargets_get_associated_drugs_by_target_ensemblID(ensemblId="...", size=10)` + `STRING_get_network(protein_ids=["EGFR"], species=9606)`.
+**5A Druggability**: `DGIdb_get_drug_gene_interactions(genes=["EGFR", "KRAS"])` + `MyGene_query_genes(query="EGFR")` → `OpenTargets_get_associated_drugs_by_target_ensemblID(ensemblId="...")` + `STRING_get_network(identifiers="EGFR", species=9606)`.
 
 **5B Final Recommendation**: Synthesize all phases. **Explain WHY one line is better for this specific use case.**
 

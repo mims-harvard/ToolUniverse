@@ -162,9 +162,9 @@ Once configured, you can use natural language:
 ```
 User: "What is the HMDB ID and chemical formula for glucose?"
 
-Claude: Let me search the HMDB database for glucose.
-[Uses HMDB_search and HMDB_get_metabolite tools]
-Glucose has HMDB ID: HMDB0000122 and formula: C6H12O6
+Claude: Let me look glucose up.
+[Uses HMDB_search, then MetabolomicsWorkbench_get_compound_by_pubchem_cid with the CID]
+D-Glucose (PubChem CID 5793) has formula C6H12O6; Metabolomics Workbench gives HMDB0304632.
 ```
 
 **Example 2: Study search**
@@ -185,7 +185,7 @@ User: "Analyze these metabolites: glucose, lactate, pyruvate.
        Create a comprehensive report."
 
 Claude: I'll execute a 4-phase analysis:
-1. Identifying metabolites in HMDB
+1. Identifying the metabolites
 2. Retrieving MTBLS1 study details
 3. Searching for diabetes studies
 4. Compiling database overview
@@ -362,7 +362,7 @@ print(f"HMDB tools available: {hmdb_tools}")
 # Expected: ['HMDB_search', 'HMDB_get_metabolite', ...]
 ```
 
-### Problem: SOAP tool parameter errors
+### Problem: Missing `operation` parameter
 
 **Symptoms:**
 ```
@@ -376,19 +376,14 @@ result = tu.tools.HMDB_search(query="glucose")
 
 # ✅ CORRECT - Include operation parameter
 result = tu.tools.HMDB_search(
-    operation="search",  # REQUIRED for SOAP tools
+    operation="search",  # required
     query="glucose"
 )
 ```
 
-### Problem: Empty results or "Error querying HMDB: 0"
+### Problem: Empty results
 
-**Symptoms:**
-```
-*Error querying HMDB: 0*
-```
-
-**Cause:** HMDB search returned no results, or result list is empty
+**Cause:** PubChem, which answers `HMDB_search`, does not know the name
 
 **Solution:**
 ```python
@@ -485,10 +480,10 @@ Expected output:
 ================================================================================
 METABOLOMICS SKILL TEST SUITE
 ================================================================================
-✅ Test 1 PASSED: test1_metabolites.md
-✅ Test 2 PASSED: test2_study.md
-✅ Test 3 PASSED: test3_search.md
-✅ Test 4 PASSED: test4_comprehensive.md
+✅ Test 1 PASSED
+✅ Test 2 PASSED
+✅ Test 3 PASSED
+✅ Test 4 PASSED
 
 PASS RATE: 4/4 (100%)
 ✅ ALL TESTS PASSED - Skill is ready to use!

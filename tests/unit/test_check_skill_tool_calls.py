@@ -173,10 +173,10 @@ def test_the_marker_counts_inside_a_multi_line_call():
     assert checker.check_python(code, SCHEMAS) == []
 
 
-def _page(tmp_path, text):
+def _page(tmp_path, text, schemas=TYPED):
     page = tmp_path / "page.md"
     page.write_text(text, encoding="utf-8")
-    return checker.check_file(page, TYPED)
+    return checker.check_file(page, schemas)
 
 
 def test_a_table_listing_an_undeclared_parameter_is_reported(tmp_path):
@@ -294,3 +294,48 @@ def test_retired_configs_are_not_loaded():
     loaded = checker._config_files(checker.DATA_DIR)
     assert loaded, "no configs loaded at all"
     assert not [path for path in loaded if retired_dir in path.parents]
+
+
+def test_a_table_naming_a_tool_that_does_not_exist_is_reported(tmp_path):
+    """No parameters stand beside it; the name alone was never looked at."""
+    page = """
+| Tool | Returns |
+|------|---------|
+| `Foo_delete` | nothing |
+| Foo_remove | nothing |
+| `Foo_get(foo_id)` | a foo |
+| `Zzz_delete` | the prefix belongs to no tool |
+
+| Primary tool | Library |
+|---|---|
+| `Foo_get` | `Foo_2024` |
+"""
+    assert _page(tmp_path, page, SCHEMAS) == [
+        (4, "Foo_delete: no such tool"),
+        (5, "Foo_remove: no such tool"),
+    ]
+
+
+def test_a_heading_naming_a_tool_that_does_not_exist_is_reported(tmp_path):
+    page = "### Foo_delete\n\n### `Foo_get`\n\n### Foo_delete in words\n"
+    assert _page(tmp_path, page, SCHEMAS) == [(1, "Foo_delete: no such tool")]
+
+
+def test_a_call_in_running_text_is_checked(tmp_path):
+    """A sketch may leave arguments out, but not give one the tool lacks."""
+    ((line, problem),) = _page(
+        tmp_path,
+        "Ask `Foo_search(limit=3)` or `Foo_get(...)`,\n"
+        'then `Foo_search(query="x", size=3)`.\n',
+        SCHEMAS,
+    )
+    assert line == 2 and "'size'" in problem and "Foo_search" in problem
+
+
+def test_a_column_of_wrong_calls_is_not_reported(tmp_path):
+    page = "| Wrong | Correct |\n|---|---|\n| `Foo_get(id=1)` | `Foo_get(foo_id=1)` |\n"
+    assert _page(tmp_path, page, SCHEMAS) == []
+
+
+def test_a_placeholder_is_no_value():
+    assert _typed("tu.tools.Foo_search(query=..., limit=...)") == []

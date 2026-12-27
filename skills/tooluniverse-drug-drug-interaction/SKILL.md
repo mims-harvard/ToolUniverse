@@ -284,19 +284,30 @@ nothing. **You read every sentence**, in this order:
 1. **The first line.** If it says INCOMPLETE, a source failed. Say so in your
    answer and run again later; do not answer as if the source were empty.
 2. **"No source knows the name".** Check the spelling, or ask again with one of
-   the DrugBank names the report offers.
+   the DrugBank names the report offers. **"X and Y are one drug"** (aspirin and
+   acetylsalicylic acid) or "both contain X": the question is then a double dose,
+   not an interaction. Say so.
 3. **Sentences that name the other drug.** The heading says where the sentence
    stands ("Named in the Contraindications section of the X label"), not what
    it means. It may be about an allergy to both drugs, about a table of many
-   drugs, or it may deny an interaction ("did not alter the mean AUC"). A table
-   comes as one line of text: a recommendation such as "Avoid with lovastatin" can
-   stand before or after the drugs it is about, so check the label itself.
+   drugs, or it may deny an interaction ("did not alter the mean AUC").
+   - **A table printed as one line.** The source line says so. "Atorvastatin
+     Pravastatin Fluvastatin Contraindicated Use With Caution" puts the strongest
+     word beside a drug whose row says "Use With Caution". Do not quote such a line
+     as a statement on the drug: read the table field that the source line names.
+   - **Drugs given together on purpose.** Carbidopa is taken with levodopa, so its
+     label names levodopa in nearly every sentence, and those sentences are about
+     the therapy as a whole ("contraindicated in patients with narrow-angle
+     glaucoma"). Ask of each sentence whether it is about the two drugs acting on
+     each other. A line "A product with both drugs exists" is the hint.
 4. **Sentences that name a class.** RxClass puts the drug in that class; check
    that the sentence means it. "Tricyclic antidepressants" is not about an SSRI,
    and "gemfibrozil with simvastatin is contraindicated" is not about
    lovastatin.
    Mind a restriction in brackets: "statins that are extensively metabolized by
    CYP3A4 (lovastatin or simvastatin)" does not name atorvastatin.
+   "This sentence also names X" in the source line means that the statement may be
+   on X alone. It lists only names that ATC has.
 5. **Open questions.** The sentence names a class ("strong CYP3A4 inhibitors")
    and RxClass does not say whether the drug belongs to it. The report quotes what
    the drug's own label says of it ("Posaconazole is a strong CYP3A4 inhibitor").

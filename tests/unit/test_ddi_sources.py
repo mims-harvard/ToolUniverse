@@ -388,6 +388,101 @@ def test_nothing_found_is_said_to_be_no_finding_of_safety():
     assert "not a finding of safety" in report
 
 
+# --- what the reader is told beside a sentence -------------------------------
+
+
+@pytest.mark.parametrize(
+    "pair",
+    [
+        ("aspirin", "acetylsalicylic acid"),
+        ("acetylsalicylic acid", "aspirin"),
+        ("Tylenol", "paracetamol"),
+    ],
+)
+def test_two_names_of_one_drug_are_said_to_be_one(pair):
+    finding = ddi.collect(recorded, *pair)
+    assert finding["same_drug"]
+    report = ddi.to_markdown(finding)
+    assert f"{pair[0]} and {pair[1]} are one drug" in report
+    assert "not a finding of safety" in report.replace("\n", " ")
+    assert "None of the sources read" not in report, "no label was read"
+
+
+def test_a_brand_that_holds_the_other_drug_is_said_to():
+    finding = ddi.collect(recorded, "Entresto", "valsartan")
+    assert not finding["same_drug"]
+    assert finding["in_both"] == ["valsartan"]
+    assert "Entresto and valsartan both contain valsartan" in ddi.to_markdown(finding)
+    assert finding["products_with_both"] == []
+
+
+def test_two_unknown_names_are_not_one_drug():
+    def call(name, arguments):
+        return {"status": "error", "error": "No RXCUI found for drug name: x"}
+
+    assert not ddi.collect(call, "zzfakedrug", "zzfakedrug")["same_drug"]
+
+
+def test_a_class_sentence_tells_which_other_drug_it_names():
+    finding = ddi.collect(recorded, "lovastatin", "gemfibrozil")
+    (item,) = [i for i in finding["class"] if "with simvastatin is" in i["sentence"]]
+    assert item["also_names"] == ["simvastatin"]
+    assert "; this sentence also names simvastatin" in ddi.to_markdown(finding)
+    # The pair itself is no other drug.
+    assert not {"lovastatin", "gemfibrozil"} & {
+        name for i in finding["class"] for name in i["also_names"]
+    }
+
+
+# After a table of the clarithromycin label (openFDA, December 2026), shortened.
+STATINS = (
+    "Lipid-lowering agents: Lovastatin Simvastatin Atorvastatin Pravastatin"
+    " Fluvastatin Contraindicated Use With Caution No Dose Adjustment"
+)
+STATINS_HTML = (
+    "<table><tr><td>Lipid-lowering agents:</td></tr><tr>"
+    '<td align="left"><paragraph>Lovastatin</paragraph>\n'
+    "<paragraph>Simvastatin</paragraph></td><td>Atorvastatin\n  Pravastatin</td>"
+    "<td>Fluvastatin</td></tr><tr><td>Contraindicated</td>"
+    "<td>Use With Caution</td><td>No Dose Adjustment</td></tr></table>"
+)
+STATINS_ROWS = (
+    "Lipid-lowering agents:\nLovastatin Simvastatin | Atorvastatin Pravastatin |"
+    " Fluvastatin\nContraindicated | Use With Caution | No Dose Adjustment"
+)
+
+
+@pytest.mark.parametrize("table", [STATINS_HTML, STATINS_ROWS])
+def test_a_table_printed_as_one_line_is_marked(table):
+    answer = label(
+        generic_name="CLARITHROMYCIN",
+        drug_interactions=f"{STATINS} . Atorvastatin was studied with clarithromycin.",
+        drug_interactions_table=table,
+    )
+    flat, prose = read(
+        answer, "drug_interactions", drug("clarithromycin"), drug("atorvastatin")
+    )["statements"]
+    assert "Contraindicated Use With Caution" in flat["sentence"]
+    assert flat["table"] == (
+        "drug_interactions_table in the answer of FDA_get_drug_interactions_by_drug_name"
+    )
+    assert not prose["table"]
+
+
+def test_text_that_stays_in_one_cell_is_not_marked():
+    """'Intervention:' and the cell beside it read the same on one line."""
+    row = (
+        "Intervention: | Concomitant use of pimozide and sertraline is contraindicated."
+    )
+    said = (
+        "Intervention: Concomitant use of pimozide and sertraline is contraindicated."
+    )
+    assert not ddi.across_table_cells(said, [row])
+    assert ddi.across_table_cells(
+        "Digoxin 70% NA Measure levels", "Digoxin | 70% | NA | Measure levels"
+    )
+
+
 # --- no verdict anywhere -----------------------------------------------------
 
 VERDICTS = (

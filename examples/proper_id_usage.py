@@ -57,9 +57,11 @@ def demonstrate_id_conversion():
             
             if isinstance(result, dict) and result.get('data'):
                 print("✓ Success! AlphaFold returned data:")
-                data = result.get('data', {})
-                print(f"  - Model Count: {data.get('modelCount', 'N/A')}")
-                print(f"  - Structure URL: {data.get('modelUrl', 'N/A')[:60]}...")
+                structures = result['data'].get('structures', [])
+                print(f"  - Models: {len(structures)}")
+                for structure in structures:
+                    summary = structure['summary']
+                    print(f"  - {summary['model_identifier']}: {summary['model_url']}")
             else:
                 print(f"✗ Error: {result.get('error') if isinstance(result, dict) else result}")
         else:
@@ -84,12 +86,13 @@ def demonstrate_id_conversion():
     })
     
     if isinstance(result, dict) and result.get('status') == 'success':
-        data = result.get('data', [])
-        if isinstance(data, list) and data:
+        # One sequence comes back as a dictionary, several as a list.
+        data = result.get('data')
+        if data:
             print(f"✓ Success! Got sequence data:")
-            print(f"  - Sequence ID: {data[0].get('id')}")
-            print(f"  - Length: {data[0].get('length')} bp")
-            print(f"  - Description: {data[0].get('desc', '')[:60]}...")
+            print(f"  - Sequence ID: {data.get('id')}")
+            print(f"  - Length: {len(data.get('seq', ''))} bp")
+            print(f"  - Description: {data.get('desc')}")
         else:
             print(f"  No sequence data")
     else:

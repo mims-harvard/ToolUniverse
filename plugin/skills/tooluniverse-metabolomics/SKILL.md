@@ -26,11 +26,11 @@ Comprehensive metabolomics research skill that identifies metabolites, analyzes 
 ## Databases Covered
 
 **Primary metabolite databases:**
-- **HMDB** (Human Metabolome Database): 220,000+ metabolites with structures, pathways, and biological roles
+- **HMDB** (Human Metabolome Database): has no open API. The `HMDB_*` tools take names and HMDB IDs and answer from PubChem (compound data) and CTD (diseases); `metadata.source` says which. They return no HMDB ID and no pathways
 - **MetaboLights**: Public metabolomics repository with thousands of studies
-- **Metabolomics Workbench**: NIH Common Fund metabolomics data repository
+- **Metabolomics Workbench**: NIH Common Fund metabolomics data repository; also gives the HMDB, KEGG and ChEBI IDs of a compound
 - **FooDB**: Food chemical-constituent database — use `FooDB_get_compound` (param `fdb_id`, e.g. `"FDB000004"`) for a food compound's structure plus HMDB/KEGG/PubChem/ChEBI cross-references; ideal for food-metabolomics annotation
-- **PubChem**: Chemical properties and bioactivity data (fallback)
+- **PubChem**: Chemical properties and bioactivity data
 
 ## Research Workflow
 
@@ -38,28 +38,25 @@ The skill executes a 4-phase analysis pipeline:
 
 ### Phase 1: Metabolite Identification & Annotation
 For each metabolite in the input list:
-1. Search HMDB by metabolite name
-2. Retrieve HMDB ID, chemical formula, molecular weight
-3. Get detailed metabolite information (description, pathways)
-4. Fallback to PubChem for CID and chemical properties if HMDB unavailable
+1. Look the name up with `HMDB_search`: PubChem CID, formula, molecular weight, SMILES
+2. Take the HMDB and KEGG IDs from `MetabolomicsWorkbench_get_compound_by_pubchem_cid`
+3. For pathways, pass the KEGG ID to `KEGG_get_compound` (not done by the script)
 
 ### Phase 2: Study Details Retrieval
 For provided study IDs:
 1. Detect database type (MTBLS = MetaboLights, ST = Metabolomics Workbench)
-2. Retrieve study metadata (title, description, organism, status)
-3. Extract experimental design and data availability
+2. Retrieve study metadata (title, status, release date)
 
 ### Phase 3: Study Search
 For keyword searches:
 1. Search MetaboLights studies by query term
-2. Return matching study IDs with preview information
+2. Return the matching study IDs
 3. Report total number of results
 
 ### Phase 4: Database Overview
 Always included in reports:
-1. Sample recent studies from MetaboLights
-2. Database statistics and availability
-3. Integration information for all databases
+1. Number of public studies in MetaboLights
+2. The databases the report can use
 
 ## Usage Patterns
 
@@ -68,9 +65,8 @@ Always included in reports:
 - Metabolite list: ["glucose", "lactate", "pyruvate"]
 
 **Output report includes:**
-- HMDB IDs for each metabolite
+- HMDB and KEGG IDs for each metabolite
 - Chemical formulas and molecular weights
-- Biological pathways
 - PubChem CIDs
 - SMILES representations
 
@@ -79,10 +75,9 @@ Always included in reports:
 - Study ID: "MTBLS1" or "ST000001"
 
 **Output report includes:**
-- Study title and description
-- Organism information
+- Study title
 - Study status and release date
-- Data availability
+- Link to the data
 
 ### Pattern 3: Study Search
 **Input:**
@@ -91,7 +86,6 @@ Always included in reports:
 
 **Output report includes:**
 - Matching study IDs
-- Study titles and previews
 - Total result count
 
 ### Pattern 4: Comprehensive Analysis
@@ -111,7 +105,7 @@ Always included in reports:
 List of metabolite names to identify and annotate.
 - **Format**: List of strings
 - **Examples**: `["glucose"]`, `["lactate", "pyruvate", "acetate"]`
-- **Note**: Common names accepted; HMDB will find standard identifiers
+- **Note**: Common names accepted; the first match is used, so check the name in the report
 
 ### study_id (optional)
 MetaboLights or Metabolomics Workbench study identifier.
@@ -161,11 +155,10 @@ All analyses generate a structured markdown report with:
 
 ## Implementation Notes
 
-### SOAP Tool Handling
-**HMDB tools are SOAP-based** and require special parameter handling:
-- `HMDB_search`: Requires `operation="search"` parameter
-- `HMDB_get_metabolite`: Requires `operation="get_metabolite"` parameter
-- Do not use `endpoint` or `method` parameters (not applicable to SOAP)
+### The `operation` parameter
+The HMDB tools need it:
+- `HMDB_search`: `operation="search"`
+- `HMDB_get_metabolite`: `operation="get_info"`
 
 ### Response Format Variations
 Tools return different response formats - handle all three:
@@ -177,9 +170,9 @@ Always check response type with `isinstance()` before accessing fields.
 
 ### Fallback Strategy
 Follow this hierarchy for robustness:
-1. **Primary source**: Try main database first (HMDB for metabolites, MetaboLights for studies)
-2. **Fallback source**: Use alternative database if primary fails (PubChem for chemical properties)
-3. **Default behavior**: Show error message with context, continue with remaining phases
+1. **Primary source**: `HMDB_search` for metabolites, MetaboLights for studies
+2. **Fallback source**: `MetabolomicsWorkbench_search_compound_by_name`, which does not depend on PubChem
+3. **Default behavior**: Show the error message, continue with remaining phases
 
 ### Progressive Report Writing
 Write report incrementally to avoid memory issues:
@@ -204,6 +197,8 @@ The skill automatically discovers and uses these tools from ToolUniverse:
 **Metabolomics Workbench Tools:**
 - `MetabolomicsWorkbench_get_study`: Get study information
 - `MetabolomicsWorkbench_search_compound_by_name`: Search compounds
+- `MetabolomicsWorkbench_get_compound_by_pubchem_cid`: HMDB, KEGG and ChEBI IDs
+- `MetabolomicsWorkbench_search_by_mz`, `MetabolomicsWorkbench_search_by_exact_mass`: Search by mass
 
 **PubChem Tools:**
 - `PubChem_get_CID_by_compound_name`: Get PubChem CID
@@ -213,13 +208,17 @@ No manual tool configuration required - all tools loaded automatically.
 
 ## Common Issues
 
-### Issue: HMDB returns "Error querying HMDB: 0"
-**Cause**: HMDB search returned empty results or index error accessing first result
-**Solution**: This is expected for uncommon metabolites; PubChem fallback will be attempted
+### Issue: "No results found" for a metabolite
+**Cause**: PubChem does not know the name
+**Solution**: Try a synonym, or search by mass or formula with `KEGG_find_compound`
 
-### Issue: Study details show "N/A" for all fields
-**Cause**: Study ID not found or API unavailable
+### Issue: "MetaboLights gave no study"
+**Cause**: The report prints what the tool said: an unknown or private study, or an outage
 **Solution**: Verify study ID format (MTBLS* or ST*), check if study is public
+
+### Issue: A field shows "N/A"
+**Cause**: The answer of the tool has no such field, so the script and the tool no longer agree
+**Solution**: Run `test_skill.py`; it fails on every "N/A" in a report
 
 ### Issue: Tool not found errors
 **Cause**: Missing API keys for some databases
@@ -233,15 +232,12 @@ No manual tool configuration required - all tools loaded automatically.
 
 The Metabolomics Research skill provides comprehensive metabolomics analysis through a 4-phase pipeline that:
 
-1. **Identifies metabolites** using HMDB (primary) and PubChem (fallback) databases
+1. **Identifies metabolites** using PubChem, and Metabolomics Workbench for HMDB and KEGG IDs
 2. **Retrieves study details** from MetaboLights and Metabolomics Workbench repositories
 3. **Searches studies** by keywords across metabolomics databases
 4. **Generates structured reports** with all findings in readable markdown format
 
 **Key Features:**
-- ✅ 100% test coverage with working pipeline
-- ✅ Handles SOAP tools correctly (HMDB requires `operation` parameter)
-- ✅ Implements fallback strategies (HMDB → PubChem)
 - ✅ Graceful error handling (continues if one phase fails)
 - ✅ Progressive report writing (memory-efficient)
 - ✅ Implementation-agnostic documentation (works with Python SDK and MCP)
@@ -256,26 +252,26 @@ The Metabolomics Research skill provides comprehensive metabolomics analysis thr
 
 ### Starting Point: Mass Spectrum Analysis
 
-Metabolite identification starts with the mass spectrum. LOOK UP DON'T GUESS — always search HMDB/PubChem with the calculated neutral mass rather than guessing identity from m/z alone.
+Metabolite identification starts with the mass spectrum. LOOK UP DON'T GUESS — always search with the calculated neutral mass rather than guessing identity from m/z alone.
 
 - **Step 1 — Calculate neutral mass**: Determine ionization mode. Positive: subtract adduct mass ([M+H]+ = -1.0073, [M+Na]+ = -22.9892, [M+NH4]+ = -18.0344). Negative: add back ([M-H]- = +1.0073, [M+Cl]- = +34.9694, [M+HCOO]- = +44.9977).
-- **Step 2 — Search databases**: Query HMDB by mass (±5 ppm for Orbitrap/Q-TOF, ±0.5 Da for unit-resolution). Multiple adduct hypotheses yield different neutral masses — check all plausible adducts before concluding.
+- **Step 2 — Search databases**: Query `MetabolomicsWorkbench_search_by_mz` (takes m/z and adduct), `MetabolomicsWorkbench_search_by_exact_mass` or `KEGG_find_compound` (`exact_mass`); the `HMDB_*` tools cannot search by mass. Use ±5 ppm for Orbitrap/Q-TOF, ±0.5 Da for unit-resolution. Multiple adduct hypotheses yield different neutral masses — check all plausible adducts before concluding.
 - **Step 3 — Resolve ambiguity**: Exact mass alone often matches 5-20 candidates. Use isotope pattern (M+1/M+2 ratios indicate element composition — e.g., high M+2 suggests S or Cl), retention time, and MS/MS fragmentation to narrow down. A single mass match is L3 confidence; MS/MS match to reference spectrum is required for L2/L1.
 
 ### Evidence Grading (Metabolite Identification Confidence)
 
 - **L1 - Confirmed**: HMDB ID + retention time + MS/MS match to reference standard
-- **L2 - Probable**: HMDB match by exact mass + MS/MS similarity (cosine > 0.7), no standard
+- **L2 - Probable**: Database match by exact mass + MS/MS similarity (cosine > 0.7), no standard
 - **L3 - Tentative**: Matched by exact mass and molecular formula only; structural isomers unresolved
-- **L4 - Unknown**: Detected m/z with no database match; PubChem fallback may provide candidates
+- **L4 - Unknown**: Detected m/z with no database match
 
 ### Interpretation Guidance
 
-**Metabolite identification**: HMDB IDs provide the strongest annotation when paired with experimental validation. A PubChem-only match (fallback) indicates the metabolite is chemically characterized but may lack biological context (pathways, disease associations). Always report the identification confidence level.
+**Metabolite identification**: HMDB IDs provide the strongest annotation when paired with experimental validation. A PubChem match without an HMDB ID indicates the metabolite is chemically characterized but may lack biological context (pathways, disease associations). Always report the identification confidence level.
 
-**Pathway enrichment strategy**: When multiple metabolites map to the same KEGG or HMDB pathway, enrichment is meaningful only if the input list is unbiased (not pre-selected for that pathway). Report hits vs. pathway size (3/5 detected is more informative than 3/500). LOOK UP DON'T GUESS — use `HMDB_get_metabolite` to get pathway annotations for each metabolite rather than assuming pathway membership from names alone.
+**Pathway enrichment strategy**: When multiple metabolites map to the same KEGG or HMDB pathway, enrichment is meaningful only if the input list is unbiased (not pre-selected for that pathway). Report hits vs. pathway size (3/5 detected is more informative than 3/500). LOOK UP DON'T GUESS — use `KEGG_get_compound` to get pathway annotations for each metabolite rather than assuming pathway membership from names alone.
 
-**Biomarker discovery reasoning**: A candidate biomarker should show: (1) consistent direction of change across samples (fold-change > 1.5), (2) statistical significance (FDR-adjusted p < 0.05), (3) biological plausibility — LOOK UP the metabolite's known disease associations via HMDB, and (4) reproducibility in an independent cohort. Single-study HMDB associations are hypothesis-generating, not confirmatory. Check MetaboLights/Metabolomics Workbench for independent validation datasets.
+**Biomarker discovery reasoning**: A candidate biomarker should show: (1) consistent direction of change across samples (fold-change > 1.5), (2) statistical significance (FDR-adjusted p < 0.05), (3) biological plausibility — LOOK UP the metabolite's known disease associations via `HMDB_get_diseases` (from CTD), and (4) reproducibility in an independent cohort. Single-study associations are hypothesis-generating, not confirmatory. Check MetaboLights/Metabolomics Workbench for independent validation datasets.
 
 ### Synthesis Questions
 
@@ -284,10 +280,10 @@ A complete metabolomics report should answer:
 2. Which biological pathways are enriched among the identified metabolites?
 3. Do any metabolites meet biomarker criteria (fold-change, significance, plausibility)?
 4. Are there relevant metabolomics studies (MTBLS/ST) for the disease or condition of interest?
-5. What cross-database evidence supports the biological relevance of key findings (HMDB pathways, PubChem bioactivity)?
+5. What cross-database evidence supports the biological relevance of key findings (KEGG pathways, PubChem bioactivity)?
 
 **Limitations:**
-- HMDB may not have all metabolites (fallback to PubChem)
+- Metabolomics Workbench has no HMDB ID for some compounds, and one name can match another form of the compound (D-glucose, beta-D-glucose)
 - Some studies require authentication or are not public
 - Large metabolite lists (>10) auto-limited in reports
 - API rate limits may affect large-scale queries

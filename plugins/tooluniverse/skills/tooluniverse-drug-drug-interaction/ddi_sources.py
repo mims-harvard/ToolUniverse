@@ -42,6 +42,12 @@ SECTIONS = {
 DRUGBANK = "drugbank_get_drug_interactions_by_drug_name_or_id"
 LABELS_ASKED = 25
 LABELS_READ = 5
+# ATC names nearly 3000 drugs. In the label sentences read, these names stand for
+# something else: a transmitter, a hormone, a laboratory value, a food, a salt.
+NOT_A_DRUG = set(
+    "glucose alcohol ethanol water oxygen air norepinephrine dopamine aldosterone"
+    " galactose lactase caffeine methionine tromethamine".split()
+) | {"nitric oxide", "angiotensin ii"}
 
 # Other spellings of a class name. That a drug belongs to the class always
 # comes from RxClass, never from here.
@@ -161,6 +167,39 @@ def sentences(text):
             start = end
     tail = text[start:].strip()
     return [part for part in [*found, tail] if part]
+
+
+def _words(text):
+    return re.findall(r"[^\W_]+", text.lower())
+
+
+def across_table_cells(sentence, table):
+    """Whether a sentence runs through several cells of the section's table.
+
+    openFDA prints a table in the section's text as one line, so the row and
+    the column a word stood in are lost. The table itself is another field, as
+    HTML or as rows with " | " between the cells.
+    """
+    words, cells, number = [], [], 0
+    text = "\n".join(table) if isinstance(table, list) else str(table or "")
+    if re.search(r"<t[dr]\b", text):
+        text = re.sub(r"\s*\n\s*", " ", text)
+        text = re.sub(r"<(?:td|th|tr|caption)\b[^>]*>", "\n", text)
+        text = re.sub(r"<[^>]*>|&#?\w+;", " ", text)
+    for cell in re.split(r"\||\n", text):
+        found = _words(cell)
+        words += found
+        cells += [number] * len(found)
+        # "Intervention:" and the text beside it read the same on one line.
+        number += not cell.rstrip().endswith(":")
+    size = 4
+    runs = {
+        tuple(words[k : k + size])
+        for k in range(len(words) - size + 1)
+        if cells[k] != cells[k + size - 1]
+    }
+    said = _words(sentence)
+    return any(tuple(said[k : k + size]) in runs for k in range(len(said) - size + 1))
 
 
 # --- who the drug is ---------------------------------------------------------
@@ -382,6 +421,8 @@ def read_section(answer, field, drug, info, partner, partner_info):
                         "labels": 1,
                         "drug": drug,
                         "role": role,
+                        "table": across_table_cells(sentence, row.get(f"{field}_table"))
+                        and f"{field}_table in the answer of {SECTIONS[field][0]}",
                     }
                 )
     return result
@@ -532,6 +573,10 @@ def _identify(sources, drug):
     )
     names, ingredients = drug_names(drug, answer)
     known = line["status"] == "answered"
+    # For an ingredient (paracetamol) RxNorm lists brands, its own name first.
+    contains = ingredients
+    if ingredients == [drug] and answer.get("names"):
+        contains = answer["names"][:1]
     if not known:
         tool, section = SECTIONS["contraindications"]
         answer, _ = sources.ask(
@@ -541,7 +586,7 @@ def _identify(sources, drug):
         )
         found = ingredients_of_brand(drug, answer)
         if found:
-            known, ingredients = True, found
+            known, ingredients, contains = True, found, found
             names += [name for name in found if name not in names]
 
     rows = []
@@ -602,6 +647,7 @@ def _identify(sources, drug):
     return {
         "names": names,
         "ingredients": ingredients,
+        "contains": contains,
         "records": records,
         "recognised": known or bool(records),
         "similar": similar,
@@ -641,6 +687,35 @@ def _ask_drugbank(sources, drug, info, partner, partner_info):
     return found
 
 
+def _name_other_drugs(sources, statements, drugs):
+    """Adds to each sentence on a class the drugs it names besides the pair.
+
+    "Avoid ketoconazole and other strong CYP3A4 inhibitors" may be about the
+    class or only about ketoconazole; the reader has to see that.
+    """
+    known = {}
+    if statements:
+        answer, _ = sources.ask(
+            "RxClass, names of all drugs in ATC",
+            "RxClass_get_class_members",
+            {"class_id": "0", "rela_source": "ATC", "limit": 5000},
+        )
+        for member in answer.get("data") or []:
+            known[normalise(member["name"])] = member["name"]
+    pair = {normalise(name) for info in drugs.values() for name in info["names"]}
+    longest = max((len(name.split()) for name in known), default=0)
+    for item in statements:
+        words = normalise(item["sentence"]).split()
+        found = {
+            known[name]: None
+            for start in range(len(words))
+            for size in range(1, longest + 1)
+            if (name := " ".join(words[start : start + size])) in known
+            and name not in pair | NOT_A_DRUG
+        }
+        item["also_names"] = list(found)
+
+
 def collect(call, drug_a, drug_b):
     """Ask every source about the pair, in both directions.
 
@@ -650,6 +725,16 @@ def collect(call, drug_a, drug_b):
     sources = _Sources(call)
     drugs = {drug: _identify(sources, drug) for drug in (drug_a, drug_b)}
     pairs = ((drug_a, drug_b), (drug_b, drug_a))
+    contents = [
+        {normalise(name): name for name in drugs[drug]["contains"]}
+        if drugs[drug]["recognised"]
+        else {}
+        for drug in (drug_a, drug_b)
+    ]
+    in_both = [contents[0][name] for name in contents[0] if name in contents[1]]
+    same_drug = bool(in_both) and contents[0].keys() == contents[1].keys()
+    if same_drug:
+        pairs = ()  # one drug under two names: there is no pair to ask about
 
     statements, left_out, both, unlisted, shared = [], [], [], [], []
     own_role = {drug_a: [], drug_b: []}
@@ -682,9 +767,12 @@ def collect(call, drug_a, drug_b):
         statements += _ask_drugbank(sources, drug, drugs[drug], partner, drugs[partner])
 
     statements = merge_repeats(statements, drugs)
+    _name_other_drugs(sources, [s for s in statements if s["group"] == "class"], drugs)
     return {
         "pair": [drug_a, drug_b],
         "drugs": drugs,
+        "same_drug": same_drug,
+        "in_both": in_both,
         **{
             group: [s for s in statements if s["group"] == group]
             for group in ("named", "class", "open")
@@ -696,7 +784,8 @@ def collect(call, drug_a, drug_b):
             drug: [item["sentence"] for item in merge_repeats(said, drugs)]
             for drug, said in own_role.items()
         },
-        "products_with_both": both,
+        # With an ingredient in common each product would seem to hold both.
+        "products_with_both": [] if in_both else both,
         "sources": sources.lines,
         "failed": [s for s in sources.lines if s["status"] == "failed"],
     }
@@ -723,7 +812,22 @@ def to_markdown(finding):
         failed = "; ".join(s["source"] for s in finding["failed"])
         lines += [f"**INCOMPLETE. These sources failed: {failed}.**", ""]
     lines += [f"## What the sources say about {drug_a} + {drug_b}", ""]
-    lines += ["These are quotations, not a verdict. Read each one.", ""]
+    shared = ", ".join(finding["in_both"])
+    if finding["same_drug"]:
+        lines += [
+            f"**{drug_a} and {drug_b} are one drug: {shared}.** The sources were"
+            " not asked for an interaction of a drug with itself. That is not a"
+            " finding of safety: taking both is taking the same drug twice.",
+            "",
+        ]
+    else:
+        lines += ["These are quotations, not a verdict. Read each one.", ""]
+        if shared:
+            lines += [
+                f"**{drug_a} and {drug_b} both contain {shared}**, so taking both is"
+                " taking it twice.",
+                "",
+            ]
     for drug, info in finding["drugs"].items():
         if not info["recognised"]:
             text = f"**No source knows the name {drug}.** Check the spelling."
@@ -735,7 +839,7 @@ def to_markdown(finding):
             text = f"RxClass gives no class for {drug}, so every class of drugs"
             text += " that the other label names is an open question."
             lines += [text, ""]
-    if not finding["named"] and not finding["class"]:
+    if not (finding["named"] or finding["class"] or finding["same_drug"]):
         lines += [NOTHING_FOUND, ""]
     if finding["products_with_both"]:
         names = "; ".join(finding["products_with_both"])
@@ -760,6 +864,11 @@ def to_markdown(finding):
                 source += f"; the first sentence there on a {item['role']}"
             if item["labels"] > 1:
                 source += f"; printed {item['labels']} times in the labels read"
+            if item.get("also_names"):
+                source += f"; this sentence also names {', '.join(item['also_names'])}"
+            if item.get("table"):
+                source += "; a table printed as one line, so it does not show which"
+                source += f" row or column a word stood in: read {item['table']}"
             lines += [f"> {item['sentence']}", ">", f"> -- {source}", ""]
     for drug, said in finding["own_role"].items():
         if said:

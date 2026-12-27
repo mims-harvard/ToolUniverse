@@ -21,6 +21,7 @@ PHARMACOLOGY = "drugbank_get_pharmacology_by_drug_name_or_drugbank_id"
 TOOLS = [
     "RxNorm_get_drug_names",
     "RxClass_get_drug_classes",
+    "RxClass_get_class_members",
     ddi_sources.DRUGBANK,
     *(tool for tool, _ in ddi_sources.SECTIONS.values()),
     PHARMACOLOGY,
