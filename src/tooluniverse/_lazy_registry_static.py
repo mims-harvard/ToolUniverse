@@ -638,6 +638,7 @@ STATIC_LAZY_REGISTRY = {
     "PEPlife2SearchPeptidesTool": "peplife2_tool",
     "PGSCatalogTool": "pgs_catalog_tool",
     "PHIbaseTool": "phibase_tool",
+    "PMCFullTextSearchTool": "pmc_fulltext_search_tool",
     "PMCTool": "pmc_tool",
     "PMIDRESTTool": "pmid_rest_tool",
     "PRIDERESTTool": "pride_tool",
