@@ -14,6 +14,7 @@ from tooluniverse.openfda_tool import (
     _class_name_error,
     _compact_label_tables,
     _fix5_dedup_rows,
+    _g7_names,
     _g7_plan,
     _html_table_to_text,
 )
@@ -407,3 +408,109 @@ def test_every_field_of_an_answer_is_in_the_schema():
     assert set(out["labels_searched"][0]) <= set(
         schema["labels_searched"]["items"]["properties"]
     )
+
+
+def _unnamed(blob, **sections):
+    """A label to which openFDA has given no names, as many have."""
+    return {
+        "set_id": blob[:20],
+        "spl_product_data_elements": [blob],
+        **{k: [v] for k, v in sections.items()},
+    }
+
+
+LACOSAMIDE = (
+    "Lacosamide Lacosamide LACOSAMIDE LACOSAMIDE POTASSIUM CHLORIDE SODIUM CHLORIDE "
+    "MANNITOL LACTOSE LACTOSE MONOHYDRATE GLYCERIN WATER"
+)
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "name, blob, named",
+    [
+        ("lacosamide", LACOSAMIDE, True),
+        ("potassium chloride", LACOSAMIDE, False),
+        ("sodium chloride", LACOSAMIDE, False),
+        ("mannitol", LACOSAMIDE, False),
+        ("lactose", LACOSAMIDE, False),
+        ("glycerin", LACOSAMIDE, False),
+        ("sodium chloride", "Fluconazole Fluconazole " * 2 + "SODIUM CHLORIDE", False),
+        ("mannitol", "Osmitrol Mannitol MANNITOL MANNITOL WATER", True),
+        ("lanoxin", "LANOXIN digoxin STARCH, CORN DIGOXIN DIGOXIN TABLET", True),
+        ("digoxin", "LANOXIN digoxin STARCH, CORN DIGOXIN DIGOXIN TABLET", True),
+        (
+            "potassium chloride",
+            "KLOR-CON M potassium chloride POTASSIUM CHLORIDE POTASSIUM CATION TALC",
+            True,
+        ),
+        (
+            "calcium gluconate",
+            "X CALCIUM GLUCONATE MONOHYDRATE CALCIUM CATION HYDROCHLORIC ACID",
+            True,
+        ),
+        ("heparin", "Bebulin COAGULATION FACTOR IX HUMAN SODIUM CHLORIDE HEPARIN", 0),
+        ("heparin", "Hep-Lock HEPARIN SODIUM HEPARIN WATER", True),
+        (
+            "clopidogrel",
+            "Plavix clopidogrel bisulfate CLOPIDOGREL BISULFATE CLOPIDOGREL MANNITOL",
+            True,
+        ),
+        (
+            "amoxicillin clavulanate",
+            "Amoxicillin and Clavulanate Potassium AMOXICILLIN AMOXICILLIN ANHYDROUS",
+            True,
+        ),
+    ],
+)
+def test_a_label_is_named_by_active_ingredients_only(name, blob, named):
+    assert _g7_names(_unnamed(blob), name) is bool(named)
+
+
+@pytest.mark.unit
+def test_openfda_names_need_the_words_of_a_salt_together():
+    losartan = _raw("X", "LOSARTAN POTASSIUM")
+    losartan["openfda"]["substance_name"] = ["LOSARTAN POTASSIUM", "ZINC CHLORIDE"]
+    assert not _g7_names(losartan, "potassium chloride")
+    assert _g7_names(losartan, "losartan potassium")
+    both = _raw("Y", "POTASSIUM CHLORIDE AND SODIUM CHLORIDE")
+    assert _g7_names(both, "sodium chloride and potassium chloride")
+    assert not _g7_names(losartan, "losartan and hydrochlorothiazide")
+
+
+@pytest.mark.unit
+def test_products_with_the_name_as_inactive_ingredient_are_left_out_and_counted():
+    klor = _raw("Klor-Con", "POTASSIUM CHLORIDE", dosage="The maximum dose is 40 mEq.")
+    lacosamide = _unnamed(LACOSAMIDE, dosage="The maximum dose is 200 mg twice daily.")
+    out = _search("potassium chloride", "maximum dose", klor, lacosamide)
+    assert [p["product"] for p in out["passages"]] == ["Klor-Con"]
+    assert out["label_counts"]["left_out"] == 1
+    assert "1 label was read and left out" in out["note"]
+    out = _search("potassium chloride", "maximum dose", lacosamide)
+    assert out["status"] == "no_match" and "left out" in out["note"]
+
+
+@pytest.mark.unit
+def test_the_ingredient_list_is_searched_apart_from_the_names():
+    """openFDA counts every product with the salt in it, thousands for each."""
+    urls = []
+
+    def answer(url):
+        urls.append(url)
+        return NOT_FOUND
+
+    _search("potassium chloride", "dose", answer=answer)
+    blob = [u for u in urls if "spl_product_data_elements" in u]
+    assert len(blob) == 1 and "NOT+_exists_:openfda.generic_name" in blob[0]
+    assert "openfda.brand_name" not in blob[0]
+
+
+@pytest.mark.unit
+def test_a_combination_is_not_found_in_the_inactive_ingredients():
+    """The section tools look a combination up with the same rule."""
+    name = "potassium chloride/mannitol"
+    half = {"potassium chloride": {"results": [_label("K", "POTASSIUM CHLORIDE")]}}
+    only_inactive = {"results": [_unnamed(LACOSAMIDE, dosage="200 mg")]}
+    out = _ask_sections(name, half, combination=only_inactive)
+    assert out["name_resolution"]["rule"] == "separate_drugs"
+    assert "No label is named 'mannitol'" in out["note"]

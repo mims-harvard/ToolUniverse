@@ -5140,27 +5140,99 @@ def _g7_plan(name):
     }
 
 
-def _g7_identity_words(row):
-    """The words a returned label is named by: its openFDA names and the head of its product blob (product name,
-    generic name and active ingredients come first there; excipients follow and are not counted)."""
-    words = set()
+# Names made only of these ("potassium chloride") must stand together: their words
+# also occur one by one in other names ("losartan potassium", "... chloride").
+_G7_ION_WORDS = frozenset(
+    "sodium potassium calcium magnesium zinc aluminum ammonium iron ferrous ferric "
+    "titanium copper chloride sulfate phosphate carbonate bicarbonate gluconate "
+    "acetate citrate lactate oxide dioxide hydroxide bromide iodide acid".split()
+)
+_G7_VARIANTS = frozenset(
+    "monobasic dibasic tribasic unspecified form anhydrous hemihydrate monohydrate "
+    "dihydrate trihydrate pentahydrate hexahydrate heptahydrate".split()
+)
+_G7_FORMS = (
+    _FIX5_SALT_AND_FORM_WORDS
+    | _G7_VARIANTS
+    | {"bisulfate", "bitartrate", "saccharate", "mesylate"}
+)
+
+
+def _g7_phrase_at(words, tokens):
+    """Where `words` stand together in `tokens`."""
+    n = len(words)
+    return [i for i in range(len(tokens) - n + 1) if tokens[i : i + n] == words]
+
+
+def _g7_active_in_blob(words, tokens):
+    """Whether a product blob surely has `words` as the product or an active
+    ingredient.
+
+    openFDA writes the blob as product name, generic name, then the ingredients in
+    any order. Each active one is followed by its moiety ("MANNITOL MANNITOL",
+    "HEPARIN SODIUM HEPARIN", "POTASSIUM CHLORIDE POTASSIUM CATION"), the inactive
+    ones are not, and nothing else tells them apart."""
+    ions = set(words) <= _G7_ION_WORDS
+    name = [t for t in tokens if t in words or t not in _G7_FORMS][: len(words)]
+    if name == words or (not ions and set(name) == set(words)):
+        return True
+    for k in range(1, 9):  # the generic name repeats the product name
+        if len(tokens) >= 2 * k and tokens[:k] == tokens[k : 2 * k]:
+            if set(words) <= set(tokens[:k]) and (
+                not ions or _g7_phrase_at(words, tokens[:k])
+            ):
+                return True
+            break
+
+    def paired(part):
+        for i in _g7_phrase_at(part, tokens):
+            rest = tokens[i + len(part) : i + len(part) + 10]
+            if rest[: len(part)] == part:
+                rest = rest[len(part) :]
+                # "LACTOSE LACTOSE MONOHYDRATE" are two forms of an inactive one
+                if not rest or not rest[0].endswith("hydrate"):
+                    return True
+                continue
+            only_ions = set(part) <= _G7_ION_WORDS
+            forms = _G7_VARIANTS if only_ions else _G7_FORMS
+            while rest and rest[0] in forms and rest[0] not in part:
+                rest = rest[1:]
+            if only_ions:
+                if len(rest) > 1 and rest[0] in part and rest[1] in ("cation", "ion"):
+                    return True
+            elif rest and rest[0] == part[0]:
+                return True
+        return False
+
+    return paired(words) or (not ions and all(paired([w]) for w in words))
+
+
+def _g7_names(row, name):
+    """Whether a label is of a product named `name` or with `name` as an active
+    ingredient: every drug in it by openFDA's names, or surely by the product blob.
+    A product that only holds it as an inactive ingredient is not."""
+    known = []
+    nested = row.get("openfda") if isinstance(row.get("openfda"), dict) else {}
     for field in ("brand_name", "generic_name", "substance_name"):
-        for value in (
-            row.get("openfda.%s" % field),
-            (row.get("openfda") or {}).get(field)
-            if isinstance(row.get("openfda"), dict)
-            else None,
-        ):
-            if isinstance(value, list):
-                value = " ".join(str(v) for v in value if v)
-            if value:
-                words.update(_g7_words(value))
+        for value in (row.get("openfda.%s" % field), nested.get(field)):
+            values = value if isinstance(value, list) else [value]
+            known += [_g7_words(v) for v in values if v]
     blob = row.get("spl_product_data_elements")
-    if isinstance(blob, list):
-        blob = " ".join(str(v) for v in blob if v)
-    if blob:
-        words.update(_g7_words(blob)[:24])
-    return words
+    blob = " ".join(str(v) for v in blob if v) if isinstance(blob, list) else blob
+    tokens = _g7_words(blob or "")
+    every = {w for value in known for w in value}
+    parts = [_g7_words(p) for p in _G7_SEPARATORS.split(str(name))]
+    parts = [p for p in parts if p]
+
+    def named(words):
+        if set(words) <= _G7_ION_WORDS:
+            if any(_g7_phrase_at(words, value) for value in known):
+                return True
+        elif set(words) <= every:
+            return True
+        return _g7_active_in_blob(words, tokens)
+
+    return bool(parts) and all(named(p) for p in parts)
 
 
 def _g7_rows(result):
@@ -5175,8 +5247,7 @@ def _g7_rows(result):
 
 def _g7_named(result, name):
     """Returned labels named by every word of `name`."""
-    need = set(_g7_words(name))
-    return [r for r in _g7_rows(result) if need and need <= _g7_identity_words(r)]
+    return [r for r in _g7_rows(result) if _g7_names(r, name)]
 
 
 def _g7_total(result):
@@ -5325,10 +5396,8 @@ def _g8_combination_labels(self, parts):
     if _g7_failure(payload):
         raise _G7RequestFailed(payload)
     rows = payload.get("results") if isinstance(payload, dict) else None
-    need = set(words)
-    return [
-        r for r in rows or [] if isinstance(r, dict) and need <= _g7_identity_words(r)
-    ]
+    name = " and ".join(parts)
+    return [r for r in rows or [] if isinstance(r, dict) and _g7_names(r, name)]
 
 
 def _g8_identity(row):
@@ -5543,8 +5612,8 @@ FDADrugLabelTool.run = _g7_resolving_run
 # pharmacokinetics section the agent asked. This tool reads whole labels and returns the best-matching sentences.
 #   * the drug name goes through the same resolution as the section tools (abbreviation table, separators, fixed
 #     combinations named by all their drugs, alternatives searched separately, form-word retry);
-#   * labels: one request for prescription-type labels and one for any label, both named by the drug (openFDA names
-#     or the head of the product blob, as the section tools test), then up to LABELS labels chosen to cover different
+#   * labels: one request for prescription-type labels and one for any label, both named by the drug (openFDA names,
+#     or without them the product blob where it surely names an active ingredient), then up to LABELS labels chosen to cover different
 #     (prescription/OTC, route) groups and distinct products, single-ingredient products before combinations;
 #   * every text section is split into sentences; a sentence scores by the summed rarity (over the sentences
 #     searched) of the query words it contains, after joining hyphens ("ultra-rapid" = "ultrarapid") and light
@@ -5775,7 +5844,7 @@ def _g10_label_info(row):
         "product_type": ptype,
         "effective_time": row.get("effective_time"),
         "set_id": row.get("set_id"),
-        "_combination": " and " in head or "," in head,
+        "_combination": bool(re.search(r",|\b(?:and|in)\b", head)),
         "_names": [
             str(v)
             for f in ("brand_name", "generic_name")
@@ -5797,13 +5866,22 @@ class FDALabelTextSearchTool(FDATool):
         super().__init__(tool_config, "https://api.fda.gov/drug/label.json", api_key)
 
     # ---- fetching -------------------------------------------------------------------------------------------------
-    def _query(self, words, extra=None, limit=_G10_FETCH):
+    def _query(self, name, extra=None, limit=_G10_FETCH, unnamed=False):
+        """(labels of the product, how many openFDA counts, labels left out)."""
+        words = _g7_words(name)
         fields = (self.search_fields or {}).get("drug_name") or [
             "openfda.brand_name",
             "openfda.generic_name",
             "spl_product_data_elements",
         ]
         fields = fields if isinstance(fields, list) else [fields]
+        # The product blob lists the inactive ingredients too. It is searched
+        # apart, and only for labels that openFDA gives no names.
+        blob = "spl_product_data_elements"
+        if unnamed:
+            fields, extra = [blob], "NOT+_exists_:openfda.generic_name"
+        else:
+            fields = [f for f in fields if f != blob]
 
         def clause(field):
             return "+AND+".join(
@@ -5824,7 +5902,7 @@ class FDALabelTextSearchTool(FDATool):
         if isinstance(payload, dict) and isinstance(payload.get("error"), dict):
             code = payload["error"].get("code")
             if code == "NOT_FOUND":
-                return [], 0
+                return [], 0, []
             raise _G10LabelSearchError(
                 "%s: %s" % (code, payload["error"].get("message"))
             )
@@ -5834,41 +5912,44 @@ class FDALabelTextSearchTool(FDATool):
             if isinstance(payload, dict)
             else None
         )
-        need = set(words)
+        rows = [r for r in rows or [] if isinstance(r, dict)]
         named = [
-            r
-            for r in rows or []
-            if isinstance(r, dict)
-            and need <= _g7_identity_words(r)
-            and not _g10_is_antidote(r, words)
+            r for r in rows if _g7_names(r, name) and not _g10_is_antidote(r, words)
         ]
-        return named, total
+        return named, total, [r for r in rows if r not in named]
 
     def _labels(self, name):
         """Named labels for `name`: prescription-type ones first, then any; deduplicated by set_id."""
-        words = _g7_words(name)
-        if not words:
+        if not _g7_words(name):
             return [], {}
         exact = []
         if " and " not in name.lower():
             # single-ingredient prescription labels (e.g. an injection) are often outnumbered by combination and OTC
             # products in the name search; ask for them by exact generic name first
             # (generic_name only: substance_name lists every ingredient, so it matches combinations too)
-            exact, _t = self._query(
-                words,
+            exact, _t, _out = self._query(
+                name,
                 'openfda.generic_name.exact:"%s"+AND+%s'
                 % (urllib.parse.quote(name.upper()), _G10_RX_CLAUSE),
                 limit=10,
             )
-        rx, rx_total = self._query(words, _G10_RX_CLAUSE)
-        anyl, any_total = self._query(words)
-        out, seen = [], set()
-        for row in exact + rx + anyl:
-            key = row.get("set_id") or row.get("id") or id(row)
-            if key not in seen:
-                seen.add(key)
-                out.append(row)
-        return out, {"prescription_type_matches": rx_total, "all_matches": any_total}
+        rx, rx_total, rx_out = self._query(name, _G10_RX_CLAUSE)
+        anyl, any_total, any_out = self._query(name)
+        plain, plain_total, plain_out = self._query(name, unnamed=True)
+
+        def unique(rows):
+            seen = {}
+            for row in rows:
+                seen.setdefault(row.get("set_id") or row.get("id") or id(row), row)
+            return list(seen.values())
+
+        left_out = unique(rx_out + any_out + plain_out)
+        return unique(exact + rx + anyl + plain), {
+            "prescription_type_matches": rx_total,
+            "all_matches": any_total,
+            "without_openfda_names": plain_total,
+            "left_out": len(left_out),
+        }
 
     @staticmethod
     def _choose(rows, n=_G10_LABELS):
@@ -6083,10 +6164,7 @@ class FDALabelTextSearchTool(FDATool):
             chosen = []
             per = max(1, _G10_LABELS // len(drugs))
             for d in drugs:
-                need = set(_g7_words(d))
-                own = self._choose(
-                    [r for r in rows if need <= _g7_identity_words(r)], per
-                )
+                own = self._choose([r for r in rows if _g7_names(r, d)], per)
                 for info, _r in own:
                     info["_drug"] = d
                 if not own:
@@ -6098,6 +6176,17 @@ class FDALabelTextSearchTool(FDATool):
             {k: v for k, v in info.items() if not k.startswith("_")}
             for info, _r in chosen
         ]
+        left_out = sum(
+            c.get("left_out", 0)
+            for c in ([counts] if "left_out" in counts else counts.values())
+        )
+        left_note = (
+            " %d label%s read and left out: as far as can be told, the product holds "
+            "the name only as an inactive ingredient."
+            % (left_out, " was" if left_out == 1 else "s were")
+            if left_out
+            else ""
+        )
         base = {
             "drug_name": asked,
             "query": query,
@@ -6117,7 +6206,9 @@ class FDALabelTextSearchTool(FDATool):
                 sections_with_matches={},
                 passages=[],
                 note="No FDA label is named '%s' (searched as %s). Check the spelling or "
-                "try the generic name." % (asked, ", ".join(repr(s) for s in searched)),
+                "try the generic name."
+                % (asked, ", ".join(repr(s) for s in searched))
+                + left_note,
             )
         q, passages, sections, seen, more = self._search(chosen, query)
         out = dict(
@@ -6151,6 +6242,7 @@ class FDALabelTextSearchTool(FDATool):
                     else ""
                 ),
             )
+        out["note"] += left_note
         if missing:
             out["name_resolution"]["not_found"] = missing
             out["note"] += _g7_missing_note([(d, None) for d in missing])
