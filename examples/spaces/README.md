@@ -1,209 +1,55 @@
 # ToolUniverse Profile Configurations
 
-This directory contains pre-configured Profile configurations for various research domains. Profiles allow you to easily load, share, and manage tool configurations for ToolUniverse.
+A profile is a YAML file that says which tools to load and, if you want, sets the language model and output hooks. This directory has one ready-made profile and explains how to write your own.
 
 ## Quick Start
 
-All Profile configurations can be loaded directly from GitHub:
-
-```python
-from tooluniverse import ToolUniverse
-
-tu = ToolUniverse()
-# Load from GitHub raw URL
-config = tu.load_profile("https://raw.githubusercontent.com/mims-harvard/ToolUniverse/blob/main/examples/spaces/protein-research.yaml")
-
-# Or load from local file
-config = tu.load_profile("./examples/spaces/protein-research.yaml")
-```
-
-## Available Profile Configurations
-
-### Drug Discovery & Pharmaceutical Research
-
-#### `drug-discovery.yaml`
-- **Description**: Essential tools for drug discovery research
-- **Tools**: ~200 tools from ChEMBL, Clinical Trials, OpenTargets, FDA, PubChem, DrugBank, ADMET AI
-- **Use Cases**: 
-  - Chemical compound analysis
-  - Clinical trial search
-  - Drug safety assessment
-  - ADMET property prediction
-- **GitHub**: https://github.com/mims-harvard/ToolUniverse/blob/main/examples/spaces/drug-discovery.yaml
-
-### Clinical Research
-
-#### `clinical-research.yaml`
-- **Description**: Comprehensive tools for clinical research and regulatory affairs
-- **Tools**: ~100 tools from Clinical Trials, FDA, Clinical Guidelines, Monarch, EFO, HPA
-- **Use Cases**:
-  - Trial design and monitoring
-  - Safety monitoring
-  - Regulatory submissions
-  - Clinical guideline access
-- **GitHub**: https://github.com/mims-harvard/ToolUniverse/blob/main/examples/spaces/clinical-research.yaml
-
-### Literature & Publications
-
-#### `literature-search.yaml`
-- **Description**: Scientific literature search and analysis tools
-- **Tools**: ~40 tools from EuropePMC, Semantic Scholar, PubTator, arXiv, Crossref, PubMed
-- **Use Cases**:
-  - Paper search and discovery
-  - Citation analysis
-  - Systematic reviews
-  - Literature annotation
-- **GitHub**: https://github.com/mims-harvard/ToolUniverse/blob/main/examples/spaces/literature-search.yaml
-
-### Protein Research
-
-#### `protein-research.yaml`
-- **Description**: Comprehensive tools for protein structure, function, and interaction research
-- **Tools**: ~60 tools from UniProt, RCSB PDB, AlphaFold, HPA, InterPro
-- **Use Cases**:
-  - Protein structure analysis
-  - Functional annotation
-  - Protein-protein interactions
-  - Domain analysis
-  - Subcellular localization
-- **GitHub**: https://github.com/mims-harvard/ToolUniverse/blob/main/examples/spaces/protein-research.yaml
-
-### Genomics
-
-#### `genomics.yaml`
-- **Description**: Comprehensive tools for genomics research
-- **Tools**: ~25 tools from GWAS, Ensembl, ClinVar, dbSNP, gnomAD, GTEx, ENCODE, GDC
-- **Use Cases**:
-  - Genome-wide association studies
-  - Variant analysis
-  - Gene expression analysis
-  - Genomic data access
-  - Clinical variant interpretation
-- **GitHub**: https://github.com/mims-harvard/ToolUniverse/blob/main/examples/spaces/genomics.yaml
-
-### Bioinformatics
-
-#### `bioinformatics.yaml`
-- **Description**: Bioinformatics analysis and pathway research tools
-- **Tools**: ~15 tools from BLAST, Gene Ontology, KEGG, Reactome, Enrichr, HumanBase, WikiPathways
-- **Use Cases**:
-  - Pathway analysis
-  - Functional annotation
-  - Enrichment analysis
-  - Sequence similarity search
-  - Protein-protein interaction analysis
-- **GitHub**: https://github.com/mims-harvard/ToolUniverse/blob/main/examples/spaces/bioinformatics.yaml
-
-### Structural Biology
-
-#### `structural-biology.yaml`
-- **Description**: Protein and molecular structure analysis tools
-- **Tools**: ~35 tools from RCSB PDB, AlphaFold, EMDB, 3D visualization
-- **Use Cases**:
-  - Protein structure analysis
-  - Structure prediction
-  - Electron microscopy data
-  - Molecular visualization
-  - Structure validation
-- **GitHub**: https://github.com/mims-harvard/ToolUniverse/blob/main/examples/spaces/structural-biology.yaml
-
-### Cheminformatics
-
-#### `cheminformatics.yaml`
-- **Description**: Chemical compound research and ADMET prediction tools
-- **Tools**: ~20 tools from PubChem, ChEMBL, ADMET AI, molecular visualization
-- **Use Cases**:
-  - Compound search and discovery
-  - ADMET property prediction
-  - Molecular similarity
-  - Chemical database queries
-  - Molecular visualization
-- **GitHub**: https://github.com/mims-harvard/ToolUniverse/blob/main/examples/spaces/cheminformatics.yaml
-
-### Disease Research
-
-#### `disease-research.yaml`
-- **Description**: Disease research and target-disease association tools
-- **Tools**: ~30 tools from OpenTargets, Monarch, disease target scoring, GWAS, HPA
-- **Use Cases**:
-  - Disease-target associations
-  - Phenotype analysis
-  - Disease scoring
-  - Genetic associations
-  - Disease ontology queries
-- **GitHub**: https://github.com/mims-harvard/ToolUniverse/blob/main/examples/spaces/disease-research.yaml
-
-### Comprehensive Workspace
-
-#### `full-workspace.yaml`
-- **Description**: Complete research environment with all major domains
-- **Tools**: 449 tools from 32 categories
-- **Features**: 
-  - LLM configuration
-  - Hooks for output processing
-  - Comprehensive tool coverage
-- **Use Cases**:
-  - End-to-end research workflows
-  - Multi-domain research
-  - AI-powered analysis
-- **GitHub**: https://github.com/mims-harvard/ToolUniverse/blob/main/examples/spaces/full-workspace.yaml
-
-## Usage Examples
-
-### Loading a Profile from GitHub
-
 ```python
 from tooluniverse import ToolUniverse
 
 tu = ToolUniverse()
 
-# Load protein research toolkit from GitHub
+# Load from a local file
+config = tu.load_profile("./examples/spaces/life-science.yaml")
+
+# Or load from GitHub
 config = tu.load_profile(
-    "https://raw.githubusercontent.com/mims-harvard/ToolUniverse/main/examples/spaces/protein-research.yaml"
+    "https://raw.githubusercontent.com/mims-harvard/ToolUniverse/main/examples/spaces/life-science.yaml"
 )
 
-# Use the loaded tools
 print(f"Loaded {len(tu.all_tools)} tools from {config.get('name')}")
 ```
 
-### Loading a Profile from Local File
-
-```python
-from tooluniverse import ToolUniverse
-
-tu = ToolUniverse()
-
-# Load from local file
-config = tu.load_profile("./examples/spaces/protein-research.yaml")
-
-# Use the loaded tools
-print(f"Loaded {len(tu.all_tools)} tools")
-```
-
-### Using with MCP Server
+With the MCP server:
 
 ```bash
-# Load from GitHub URL
-tooluniverse-smcp-stdio --load "https://raw.githubusercontent.com/mims-harvard/ToolUniverse/main/examples/spaces/protein-research.yaml"
-
-# Load from local file
-tooluniverse-smcp-stdio --load "./examples/spaces/protein-research.yaml"
+tooluniverse-smcp-stdio --load "./examples/spaces/life-science.yaml"
+tooluniverse-smcp-stdio --load "https://raw.githubusercontent.com/mims-harvard/ToolUniverse/main/examples/spaces/life-science.yaml"
 ```
 
-## Profile Selection Guide
+## Available Profile
 
-Choose a Profile based on your research needs:
+- `life-science.yaml`: all life science and general-purpose tools in ToolUniverse, grouped by category with comments. For a smaller profile, copy it and keep only the categories you need.
 
-- **Drug Discovery**: Use `drug-discovery.yaml` for pharmaceutical research
-- **Protein Research**: Use `protein-research.yaml` for protein structure and function studies
-- **Genomics**: Use `genomics.yaml` for genetic and genomic analysis
-- **Bioinformatics**: Use `bioinformatics.yaml` for pathway and functional analysis
-- **Structural Biology**: Use `structural-biology.yaml` for structure-focused research
-- **Cheminformatics**: Use `cheminformatics.yaml` for chemical compound research
-- **Disease Research**: Use `disease-research.yaml` for disease-related studies
-- **Literature**: Use `literature-search.yaml` for paper search and analysis
-- **Clinical Research**: Use `clinical-research.yaml` for clinical and regulatory work
-- **Comprehensive**: Use `full-workspace.yaml` for multi-domain research
+`example_usage.py` loads it and prints some of its tools.
+
+## Write a Profile for Your Field
+
+Save this as `drug-discovery.yaml` and load it the same way:
+
+```yaml
+name: "Drug Discovery"
+version: "1.0.0"
+tools:
+  categories:
+    - "ChEMBL"
+    - "opentarget"
+    - "clinical_trials"
+    - "fda_drug_label"
+    - "pubchem"
+```
+
+`tooluniverse-smcp-stdio --list-categories` prints every category.
 
 ## Tool Configuration
 
@@ -244,15 +90,14 @@ Remove specific tools:
 tools:
   categories: ["ChEMBL"]
   exclude_tools:
-    - "ChEMBL_old_version"
+    - "ChEMBL_search_molecule"
 ```
 
 **Rarely needed**, only when excluding problematic tools.
 
 ## LLM Configuration
 
-**Note**: LLM configuration is only needed for complete workspace files (like `full-workspace.yaml`). 
-Simple tool collections (like `literature-search.yaml`, `drug-discovery.yaml`) don't need LLM config.
+**Note**: LLM configuration is only needed for tools and hooks that ask a language model.
 
 ### Default Mode (Recommended)
 Profile LLM config provides defaults for AgenticTools:

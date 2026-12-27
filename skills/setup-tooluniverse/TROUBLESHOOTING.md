@@ -170,12 +170,12 @@ If that works, update your MCP config to use the pinned version:
 **Step 1 — force a fresh install:**
 ```bash
 uv cache clean tooluniverse
-uvx tooluniverse --version   # should pull the latest
+uvx --from tooluniverse tu --version   # should pull the latest
 ```
 
 **Step 2 — check what version is running:**
 ```bash
-uvx tooluniverse --version
+uvx --from tooluniverse tu --version
 ```
 
 **Step 3 — pin to latest stable if auto-update pulls a broken release:**

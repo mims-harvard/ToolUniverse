@@ -144,11 +144,13 @@ For Claude Desktop or other MCP clients:
 {
   "mcpServers": {
     "tooluniverse": {
-      "command": "python",
-      "args": ["-m", "tooluniverse.mcp"],
-      "env": {
-        "TOOLUNIVERSE_TOOLS": "gwas_get_snp_by_id,gwas_get_associations_for_snp,OpenTargets_get_variant_credible_sets"
-      }
+      "command": "tooluniverse-smcp-stdio",
+      "args": [
+        "--include-tools",
+        "gwas_get_snp_by_id",
+        "gwas_get_associations_for_snp",
+        "OpenTargets_get_variant_credible_sets"
+      ]
     }
   }
 }
