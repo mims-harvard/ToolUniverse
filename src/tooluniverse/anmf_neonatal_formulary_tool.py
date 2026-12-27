@@ -12,15 +12,16 @@ from __future__ import annotations
 
 import difflib
 import hashlib
+import html
 import io
 import json
 import os
 import re
-import subprocess
 import tempfile
+import threading
 import time
 from datetime import date
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 from urllib.parse import unquote
 
 import requests
@@ -43,6 +44,8 @@ _PDF_URL = re.compile(
 )
 _MIN_REQ_INTERVAL = 10.0  # the Crawl-delay of its robots.txt
 _LAST_REQ_TS = 0.0
+# Held while the site is asked, so that threads keep the delay between them.
+_SITE_LOCK = threading.RLock()
 
 _ALIASES = {
     "pip-tazo": "piperacillin-tazobactam",
@@ -61,12 +64,12 @@ _ALIASES = {
     "albuterol": "salbutamol",
     "magnesium sulfate": "magnesium",
     "magnesium sulphate": "magnesium",
-    "indomethacin": "indometacin",
+    "ambisome": "amphotericin b liposomal",
+    "colecalciferol": "cholecalciferol",
+    "vitamin d3": "cholecalciferol",
     "frusemide": "furosemide",
-    "lignocaine": "lidocaine",
     "cephalexin": "cefalexin",
     "cephazolin": "cefazolin",
-    "acyclovir": "aciclovir",
     "isoproterenol": "isoprenaline",
     "nitroglycerin": "glyceryl trinitrate",
     "penicillin g": "benzylpenicillin",
@@ -83,18 +86,28 @@ _SALTS = frozenset(
     "sulfate sulphate hydrochloride hcl phosphate succinate citrate maleate mesylate".split()
 )
 _MINERALS = frozenset("sodium potassium calcium magnesium".split())
-# Companion sheets of a medicine (infusion strengths, local forms): never the
-# newer edition of its main monograph.
-_COMPANION = re.compile(
-    r"standard concentration|fixed concentration|topical|eye ?drops|ointment|cream"
-)
+# A medicine whose monograph has another name than the one asked for.
+_SEE_ALSO = {
+    "phosphate": "phosphorus",
+    "sodium phosphate": "phosphorus",
+    "potassium phosphate": "phosphorus",
+}
+# Words of a name that do not make another monograph of it.
+_TRIVIAL = frozenset("and solution formulation formulations".split())
+# States of an edition, as told by the ANMF page.
+_CURRENT = "current"
+_SUPERSEDED = "superseded"
+_DISCONTINUED = "discontinued"
+_ARCHIVED = "archived"
+_NO_STATE = "not stated"
 
 # Known left-column monograph section labels in ANMF two-column PDFs.
-# Matched ONLY when unindented (<= 2 leading spaces) at column 0 in pdftotext -layout
-# output, so indented table column headers (e.g. "Route", "Dosing interval", "Dose")
+# Matched ONLY when unindented (<= 2 leading spaces) at column 0,
+# so indented table column headers (e.g. "Route", "Dosing interval", "Dose")
 # inside dosing tables are NEVER misclassified as section breaks.
 _LEFT_COL_HEADERS = (
     "Alert",
+    "Key Points",
     "Indication",
     "Indications",
     "Action",
@@ -103,12 +116,15 @@ _LEFT_COL_HEADERS = (
     "Presentation",
     "Dose",
     "Dosage",
+    "Dosage/Interval",
+    "Dosage / Interval",
     "Dose Adjustment",
     "Dose adjustment",
     "Maximum dose",
     "Maximum daily dose",
     "Route",
     "Preparation",
+    "Preparation/Dilution",
     "Administration",
     "Monitoring",
     "Therapeutic Drug Monitoring",
@@ -116,6 +132,7 @@ _LEFT_COL_HEADERS = (
     "Precautions",
     "Drug Interactions",
     "Adverse Reactions",
+    "Overdose",
     "Total cumulative dose",
     "Compatibility",
     "Incompatibility",
@@ -125,6 +142,7 @@ _LEFT_COL_HEADERS = (
     "Special Comments",
     "Special comments",
     "Evidence",
+    "Evidence summary",
     "Practice Points",
     "Practice points",
     "References",
@@ -132,10 +150,23 @@ _LEFT_COL_HEADERS = (
 
 
 _AFTER_EVIDENCE = ("practice points", "references")
+# Labels of one section -> its name here.
+_SAME_SECTION = {
+    "indications": "Indication",
+    "dosage": "Dose",
+    "dosage/interval": "Dose",
+    "dosage / interval": "Dose",
+    "dose adjustment": "Dose Adjustment",
+    "preparation/dilution": "Preparation",
+    "special comments": "Special Comments",
+    "practice points": "Practice Points",
+    "evidence summary": "Evidence",
+}
 # Labels printed over two lines: the first line as printed -> the section.
 _WRAPPED_HEADERS = {
     "adverse": "Adverse Reactions",
     "drug": "Drug Interactions",
+    "special": "Special Comments",
     "maximum daily": "Maximum daily dose",
     "total cumulative": "Total cumulative dose",
 }
@@ -148,40 +179,60 @@ def _cache_dir() -> str:
 
 
 def _polite_get(url: str, timeout: int = 25, retries: int = 1) -> requests.Response:
-    """HTTP GET with polite rate limit and exponential backoff on 429/5xx/transient errors."""
+    """HTTP GET with the site's crawl delay, also between threads, and one more
+    try after a 429, a 5xx or a dropped connection."""
     global _LAST_REQ_TS
-    last_err: Optional[BaseException] = None
-    for attempt in range(retries + 1):
-        wait = _MIN_REQ_INTERVAL - (time.time() - _LAST_REQ_TS)
-        if wait > 0:
-            time.sleep(wait)
+    with _SITE_LOCK:
+        for attempt in range(retries + 1):
+            wait = _MIN_REQ_INTERVAL - (time.monotonic() - _LAST_REQ_TS)
+            if _LAST_REQ_TS and wait > 0:
+                time.sleep(wait)
+            try:
+                resp = requests.get(url, headers={"User-Agent": _UA}, timeout=timeout)
+            except requests.exceptions.RequestException:
+                if attempt == retries:
+                    raise
+                continue
+            finally:
+                _LAST_REQ_TS = time.monotonic()
+            if resp.status_code not in (429, 500, 502, 503, 504) or attempt == retries:
+                break
+    resp.raise_for_status()
+    if not _ANMF_URL.match(resp.url):
+        raise requests.exceptions.InvalidURL(
+            f"redirected away from anmfonline.org to {resp.url}"
+        )
+    return resp
+
+
+def _cached(path: str, ttl: float, make: Callable[[], Any]) -> Any:
+    """The value kept at ``path``, or a new one; threads asking for the same
+    page fetch it once."""
+
+    def kept() -> Any:
         try:
-            resp = requests.get(url, headers={"User-Agent": _UA}, timeout=timeout)
-            _LAST_REQ_TS = time.time()
-            if resp.status_code in (429, 500, 502, 503, 504) and attempt < retries:
-                time.sleep(1.0 * (2**attempt))
-                continue
-            resp.raise_for_status()
-            if not _ANMF_URL.match(resp.url):
-                raise requests.exceptions.InvalidURL(
-                    f"redirected away from anmfonline.org to {resp.url}"
-                )
-            return resp
-        except requests.exceptions.InvalidURL:
-            raise
-        except requests.exceptions.RequestException as e:
-            _LAST_REQ_TS = time.time()
-            last_err = e
-            if attempt < retries:
-                time.sleep(1.0 * (2**attempt))
-                continue
-            raise
-    assert last_err is not None
-    raise last_err
+            if time.time() - os.path.getmtime(path) < ttl:
+                with open(path, encoding="utf-8") as f:
+                    return json.load(f)
+        except (OSError, ValueError):
+            pass
+        return None
+
+    value = kept()
+    if value:
+        return value
+    with _SITE_LOCK:
+        value = kept()
+        if not value:
+            value = make()
+            _write_cache(path, value)
+    return value
 
 
 def _norm(text: str) -> str:
-    return re.sub(r"[^a-z0-9]+", " ", (text or "").lower()).strip()
+    """Lower-case words; British and American spellings become one."""
+    text = re.sub(r"[^a-z0-9]+", " ", (text or "").lower()).strip()
+    return text.replace("aemi", "emi").replace("haem", "hem").replace("sulph", "sulf")
 
 
 def _file_date(name: str) -> Optional[date]:
@@ -202,23 +253,22 @@ def _file_date(name: str) -> Optional[date]:
 
 
 def _parse_monograph_meta(url: str) -> Dict[str, Any]:
+    """What the file name tells: medicine, version, date."""
     fname = unquote(url.rsplit("/", 1)[-1])
     stem = re.sub(r"\.pdf$", "", fname, flags=re.I)
-    vm = re.search(r"ANMF[\s_]*v?\.?(\d+(?:\.\d+)?)", stem, re.I) or re.search(
+    vm = re.search(r"(?:ANMF|NMF)[\s_]*v?\.?(\d+(?:\.\d+)?)", stem, re.I) or re.search(
         r"\d{8}-(\d+\.\d+)", stem
     )
     file_date = _file_date(stem)
-    drug = re.sub(r"[_\-\s]+(?:ANMF[\s_]*v?\.?|v)\d.*$", "", stem, flags=re.I)
+    drug = re.sub(r"[_\-\s]+(?:A?NMF[\s_]*v?\.?|v)\d.*$", "", stem, flags=re.I)
     drug = re.sub(r"[_\-\s]+\d{6,8}.*$", "", drug)
     drug = re.sub(r"[_\-\s]+ANMF$", "", drug, flags=re.I)
     drug = re.sub(r"[_\s]+", " ", drug).strip(" -") or stem
     return {
         "drug": drug,
-        "drug_norm": _norm(drug),
         "version": vm.group(1) if vm else None,
         "year": file_date.year if file_date else None,
         "file_date": file_date.isoformat() if file_date else None,
-        "filename": fname,
         "url": url,
     }
 
@@ -235,50 +285,113 @@ def _version_tuple(v: Optional[str]) -> Tuple[int, ...]:
 def _edition(meta: Dict[str, Any]) -> Tuple[Any, ...]:
     """Sort key: the newest edition is the largest. One whose file name gives no
     usable date may be the newest, so it is never passed over in silence."""
-    return (meta["file_date"] or "9999", _version_tuple(meta["version"]), meta["url"])
+    return (_version_tuple(meta["version"]), meta["file_date"] or "9999", meta["url"])
 
 
-def _load_index(force_refresh: bool = False) -> List[Dict[str, Any]]:
-    cpath = os.path.join(_cache_dir(), "index_v4.json")
-    if not force_refresh and os.path.isfile(cpath):
-        if (time.time() - os.path.getmtime(cpath)) < _INDEX_TTL_SECS:
-            try:
-                data = json.load(open(cpath, "r", encoding="utf-8"))
-                if isinstance(data, list) and data:
-                    return data
-            except Exception:
-                pass
+def _whole_names(title: str) -> List[str]:
+    """The names a monograph can be asked by: "Vitamin K1 (Phytomenadione)" is
+    "vitamin k1" and "phytomenadione"; "Adrenaline (Epinephrine) Nebulised" is
+    "adrenaline nebulised" and "epinephrine nebulised"."""
+    names = [title, re.sub(r"\([^)]*\)", " ", title)]
+    names += [
+        inside + " " + after
+        for inside, after in re.findall(r"^[^(]*\(([^)]*)\)([^(]*)", title)
+        if not re.search(r"\d%|consensus|discontinued", inside, re.I)
+    ]
+    out = []
+    for name in names:
+        out.append(" ".join(_plain_words(name)))
+    return list(dict.fromkeys(n for n in out if n))
 
-    resp = _polite_get(ANMF_INDEX_URL, timeout=25)
-    urls = sorted(
-        set(
-            re.findall(
-                r"https?://(?:www\.)?anmfonline\.org/wp-content/uploads/[^\s\"'<>]+\.pdf",
-                resp.text,
-                re.I,
-            )
-        )
+
+def _plain_words(name: str) -> List[str]:
+    """The words of a name once each, with one spelling for each medicine."""
+    words = " ".join(_ALIASES_NORM.get(w, w) for w in _norm(name).split()).split()
+    words = list(dict.fromkeys(words))
+    return [w for w in words if w not in _TRIVIAL] or words
+
+
+def _page_links(page: str) -> List[Tuple[str, str, str]]:
+    """(state, title, url) of every monograph linked on the page. The state is
+    told by the heading of its list and by the link's own words."""
+    links, state = [], _NO_STATE
+    for m in re.finditer(
+        r"<h[1-6]\b[^>]*>(?P<head>.*?)</h[1-6]>"
+        r"|<a\b[^>]*?href=[\"'](?P<url>[^\"']+?\.pdf)[\"'][^>]*>(?P<title>.*?)</a>",
+        page,
+        re.S | re.I,
+    ):
+        text = html.unescape(re.sub(r"<[^>]+>", " ", m["head"] or m["title"] or ""))
+        text = re.sub(r"\s+", " ", text).strip()
+        if m["url"] is None:
+            if re.search(r"archiv|previous", text, re.I):
+                state = _ARCHIVED
+            elif re.search(r"(?:current|new) .*monograph|new monograph", text, re.I):
+                state = _CURRENT
+            elif text:
+                state = _NO_STATE
+        elif _PDF_URL.match(m["url"]):
+            of_link = state
+            if state == _CURRENT and re.search(r"supers?eded", text, re.I):
+                of_link = _SUPERSEDED
+            elif state == _CURRENT and re.search(r"discontinued", text, re.I):
+                of_link = _DISCONTINUED
+            text = re.sub(r"\s*\([^()]*supers?eded[^()]*\)", "", text, flags=re.I)
+            links.append((of_link, text, m["url"]))
+    return links
+
+
+def _load_index() -> List[Dict[str, Any]]:
+    """Every edition on the page with its names and whether it is current."""
+    return _cached(
+        os.path.join(_cache_dir(), "index_v5.json"),
+        _INDEX_TTL_SECS,
+        lambda: _build_index(_polite_get(ANMF_INDEX_URL).text),
     )
-    best: Dict[str, Dict[str, Any]] = {}
-    for u in urls:
-        meta = _parse_monograph_meta(u)
-        key = meta["drug_norm"]
-        if not key:
-            continue
-        prev = best.get(key)
-        if prev is None or (_version_tuple(meta["version"]), _edition(meta)) > (
-            _version_tuple(prev["version"]),
-            _edition(prev),
-        ):
-            best[key] = meta
 
-    items = sorted(best.values(), key=lambda x: x["drug_norm"])
-    if not items:
+
+def _build_index(page: str) -> List[Dict[str, Any]]:
+    links = _page_links(page)
+    seen = {url for _s, _t, url in links}
+    for url in re.findall(r"https?://[^\s\"'<>]+?\.pdf", page, re.I):
+        if _PDF_URL.match(url) and url not in seen:
+            links.append((_NO_STATE, "", url))
+    if not any(state == _CURRENT for state, _t, _u in links):
         raise ValueError(
-            f"no monograph links found on {ANMF_INDEX_URL}; the page may have changed"
+            f"no list of current monographs was found on {ANMF_INDEX_URL}; "
+            "the page may have changed"
         )
-    _write_cache(cpath, items)
-    return items
+
+    items: Dict[str, Dict[str, Any]] = {}
+    for state, title, url in links:
+        # one file may be linked twice, also from two folders
+        meta = items.setdefault(
+            url.rsplit("/", 1)[-1],
+            {**_parse_monograph_meta(url), "title": title, "names": [], "states": []},
+        )
+        meta["states"].append(state)
+        meta["names"] += _whole_names(title)
+    for meta in items.values():
+        states = meta.pop("states")
+        meta["state"] = next(
+            s
+            for s in (_SUPERSEDED, _DISCONTINUED, _CURRENT, _ARCHIVED, _NO_STATE)
+            if s in states
+        )
+        # the name in the file is one more; the page's own spelling is shown
+        meta["names"] = list(dict.fromkeys(meta["names"] + _whole_names(meta["drug"])))
+        meta["drug"] = meta.pop("title") or meta["drug"]
+
+    # The lists overlap: "current" and "new" may each hold an edition.
+    for meta in items.values():
+        if meta["state"] == _CURRENT and any(
+            other["state"] == _CURRENT
+            and _norm(other["drug"]) == _norm(meta["drug"])
+            and _edition(other) > _edition(meta)
+            for other in items.values()
+        ):
+            meta["state"] = _SUPERSEDED
+    return sorted(items.values(), key=lambda x: (_norm(x["drug"]), x["url"]))
 
 
 def _write_cache(path: str, value: Any) -> None:
@@ -293,11 +406,37 @@ def _write_cache(path: str, value: Any) -> None:
         pass
 
 
+def _mark_raised(words: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Joins small raised characters to the word before them with "^":
+    10^9/L, 30^+0 weeks, "as follows:^2-5" (references)."""
+    out: List[Dict[str, Any]] = []
+    for w in words:
+        last = out[-1] if out else None
+        gap = w["x0"] - last["x1"] if last is not None else 99
+        if last is not None and -1.5 < gap < 3:
+            up = last["base"] - w["bottom"]
+            small = w["size"] < 0.8 * last["size"]
+            if small and 0.15 * last["size"] < up < last["size"]:
+                last["text"] += "^" + w["text"]
+                last["x1"] = w["x1"]
+                continue
+            # a lowered character, or the word going on after a raised one
+            goes_on = small or "^" in last["text"]
+            if goes_on and gap < 0.08 * last["size"] and abs(up) < 0.4 * last["size"]:
+                last["text"] += w["text"]
+                last["x1"] = w["x1"]
+                continue
+        out.append({**w, "base": w["bottom"]})
+    for w in out:
+        w["text"] = re.sub(r"\^[0oO°º](?=C\b|[-–]\d+\^?[0oO°º]C\b)", "°", w["text"])
+    return out
+
+
 def _page_layout(words: List[Dict[str, Any]]) -> str:
     """Lines of whole words at their place across the page. (pdfplumber's own
     layout mode tears words: "10 mg/mL" came out as "1 0 mg/mL".)"""
     rows: List[List[Dict[str, Any]]] = []
-    for w in sorted(words, key=lambda w: (w["bottom"], w["x0"])):
+    for w in sorted(_mark_raised(words), key=lambda w: (w["bottom"], w["x0"])):
         if rows and abs(w["bottom"] - rows[-1][0]["bottom"]) <= 3:
             rows[-1].append(w)
         else:
@@ -310,7 +449,7 @@ def _page_layout(words: List[Dict[str, Any]]) -> str:
                 line = line.ljust(int(w["x0"] / 5))
                 if end is not None and not line.endswith("  "):
                     line = line.rstrip() + "  "
-            else:
+            elif w["x0"] - end > 1:
                 line += " "
             line += w["text"]
             end = w["x1"]
@@ -319,33 +458,21 @@ def _page_layout(words: List[Dict[str, Any]]) -> str:
 
 
 def _extract_pdf_text(pdf_bytes: bytes) -> Tuple[str, int]:
-    """Text that keeps the page's columns: pdftotext -layout where it is
-    installed, else pdfplumber."""
-    with tempfile.TemporaryDirectory() as folder:
-        path = os.path.join(folder, "monograph.pdf")
-        with open(path, "wb") as f:
-            f.write(pdf_bytes)
-        try:
-            out = subprocess.check_output(
-                ["pdftotext", "-layout", path, "-"],
-                stderr=subprocess.DEVNULL,
-                timeout=25,
-            ).decode("utf-8", "ignore")
-            if len(out.strip()) > 200:
-                return out, max(1, out.count("\x0c"))
-        except (OSError, subprocess.SubprocessError):
-            pass
-
+    """Text that keeps the page's columns and marks superscripts."""
     import pdfplumber
 
     with pdfplumber.open(io.BytesIO(pdf_bytes)) as pdf:
-        pages = [_page_layout(p.extract_words(use_text_flow=True)) for p in pdf.pages]
+        pages = [
+            _page_layout(p.extract_words(use_text_flow=True, extra_attrs=["size"]))
+            for p in pdf.pages
+        ]
     return "\x0c".join(pages), len(pages)
 
 
 def _monograph_dates(text: str) -> Dict[str, Optional[str]]:
     """Version, date and next review date from the version table that ends a
-    monograph; the date in the file name is often another one."""
+    monograph; the date in the file name is often another one. What cannot be
+    read there stays None."""
     out: Dict[str, Optional[str]] = {"version": None, "dated": None, "review": None}
 
     def iso(day: str) -> Optional[str]:
@@ -355,37 +482,41 @@ def _monograph_dates(text: str) -> Dict[str, Optional[str]]:
         except ValueError:
             return None
 
-    review = re.search(r"^ *REVIEW\b[^\n]*?(\d{1,2}/\d{1,2}/20\d\d)", text, re.M | re.I)
-    if not review:
+    day = r"(\d{1,2}/\d{1,2}/20\d\d)"
+    review = re.search(rf"^ *REVIEW\b[^\n]*?{day}", text, re.M | re.I)
+    if not review:  # the form used until 2018
+        old = re.search(
+            rf"Current Version number: *(\d+(?:\.\d+)?)\s+Version Date: *{day}", text
+        )
+        review = re.search(rf"Due for Review: *{day}", text)
+        if old and review:
+            out["version"], out["dated"] = old.group(1), iso(old.group(2))
+            out["review"] = iso(review.group(1))
         return out
     out["review"] = iso(review.group(1))
-    rows = re.findall(
-        r"^ *(?:Original|Version|Current)?(?: version)? *(\d+(?:\.\d+)?)\b[^\n/]*?"
-        r"(\d{1,2}/\d{1,2}/20\d\d)",
-        text[max(0, review.start() - 2500) : review.start()],
-        re.M | re.I,
+    # The rows right above it: "Original 1.0   8/08/2015", "Revised 3.0 (minor
+    # errata)  14/10/2021". The last one is this edition; a page may end between.
+    above = text[: review.start()].splitlines()[-6:]
+    last = next((x for x in reversed(above) if re.search(day, x)), "")
+    row = re.match(
+        rf" *(?:[A-Za-z]+[ :.]+){{0,3}}(?:v?(\d+(?:\.\d+)?)\b)?[^\d/]*{day} *$", last
     )
-    if rows:
-        out["version"], out["dated"] = rows[-1][0], iso(rows[-1][1])
+    if row:
+        out["version"], out["dated"] = row.group(1), iso(row.group(2))
     return out
 
 
 def _fetch_monograph(url: str) -> Dict[str, Any]:
     """{text without the references, pages, version, dated, review} of one PDF."""
     h = hashlib.sha256(url.encode("utf-8")).hexdigest()[:16]
-    cpath = os.path.join(_cache_dir(), f"monograph_v3_{h}.json")
-    if (
-        os.path.isfile(cpath)
-        and (time.time() - os.path.getmtime(cpath)) < _PDF_TTL_SECS
-    ):
-        try:
-            with open(cpath, encoding="utf-8") as f:
-                cached = json.load(f)
-            if cached.get("text"):
-                return cached
-        except (OSError, ValueError, AttributeError):
-            pass
+    return _cached(
+        os.path.join(_cache_dir(), f"monograph_v4_{h}.json"),
+        _PDF_TTL_SECS,
+        lambda: _read_monograph(url),
+    )
 
+
+def _read_monograph(url: str) -> Dict[str, Any]:
     resp = _polite_get(url, timeout=30)
     if not resp.content.startswith(b"%PDF"):
         raise ValueError(f"{url} did not return a PDF")
@@ -398,7 +529,6 @@ def _fetch_monograph(url: str) -> Dict[str, Any]:
     if ref_m and ref_m.start() > 400:
         text = text[: ref_m.start()].rstrip()
     out["text"] = text
-    _write_cache(cpath, out)
     return out
 
 
@@ -428,6 +558,8 @@ def _parse_sections(layout_text: str) -> Dict[str, str]:
     for page in layout_text.split("\x0c"):
         page_lines = [x for x in page.splitlines() if x.strip()]
         margin = min((len(x) - len(x.lstrip()) for x in page_lines), default=0)
+        if page_lines and re.match(r"\s*\S.{2,90}?\s+20\d\d\s*$", page_lines[0]):
+            page_lines.pop(0)  # the page's title: medicine and year
         lines += [x[margin:] for x in page_lines]
 
     wrapped = False  # the label of the last line goes on in the next one
@@ -435,7 +567,7 @@ def _parse_sections(layout_text: str) -> Dict[str, str]:
         stripped = re.sub(r"[ \t]{2,}", " ", raw_line.strip())
         # Skip repetitive page footers / titles
         if re.match(
-            r"^(?:ANMF consensus group.*|Page \d+ of \d+|Newborn use only|\d{4}|This is a printed copy.*|[^|]{3,70}\s20\d\d)$",
+            r"^(?:ANMF consensus group.*|Page \d+ of \d+|Newborn use only|\d{4}|This is a printed copy.*)$",
             stripped,
             re.I,
         ):
@@ -443,7 +575,7 @@ def _parse_sections(layout_text: str) -> Dict[str, str]:
         if wrapped:
             wrapped = False
             raw_line = re.sub(
-                r"(?i)^[ ]{0,2}(?:reactions|interactions|dose)(?=[ ]{2}|\s*$)",
+                r"(?i)^[ ]{0,2}(?:reactions|interactions|comments|dose)(?=[ ]{2}|\s*$)",
                 "  ",
                 raw_line,
             )
@@ -460,16 +592,7 @@ def _parse_sections(layout_text: str) -> Dict[str, str]:
                 (h for h in _LEFT_COL_HEADERS if h.lower() == lbl.lower()),
                 lbl,
             )
-            if canon.lower() == "indications":
-                canon = "Indication"
-            elif canon.lower() == "dosage":
-                canon = "Dose"
-            elif canon.lower() == "dose adjustment":
-                canon = "Dose Adjustment"
-            elif canon.lower() == "special comments":
-                canon = "Special Comments"
-            elif canon.lower() == "practice points":
-                canon = "Practice Points"
+            canon = _SAME_SECTION.get(canon.lower(), canon)
             cur = _WRAPPED_HEADERS.get(canon.lower(), canon)
             sections.setdefault(cur, [])
             rest = re.sub(r"[ \t]{2,}", " ", (m.group(2) or "").strip())
@@ -517,15 +640,21 @@ def _select_relevant_content(
     sections: Dict[str, str],
     query: Optional[str] = None,
     max_chars: int = 6200,
+    state: str = _CURRENT,
 ) -> Tuple[str, List[str]]:
     """Build a compact, tagged neonatal dosing & monitoring excerpt where every chunk
     carries the [ANMF neonatal monograph: ...] provenance tag. Also returns the
     sections shown in full."""
     yr_str = year or "date not stated"
+    if state != _CURRENT:
+        yr_str += (
+            f", {'state not known' if state == _NO_STATE else state.upper()} EDITION"
+        )
     tag = f"[ANMF neonatal monograph: {drug}, {yr_str}, AU/NZ newborn/preterm]"
 
     core_keys = [
         "Alert",
+        "Key Points",
         "Indication",
         "Dose",
         "Dose Adjustment",
@@ -544,7 +673,15 @@ def _select_relevant_content(
         "Practice Points",
         "Special Comments",
     ]
-    never_cut = ("Dose", "Dose Adjustment", "Maximum dose", "Maximum daily dose")
+    never_cut = [
+        "Alert",
+        "Key Points",
+        "Dose",
+        "Dose Adjustment",
+        "Maximum dose",
+        "Maximum daily dose",
+        "Total cumulative dose",
+    ]
     included: set = set()
     complete: List[str] = []
     blocks: List[str] = []
@@ -557,7 +694,7 @@ def _select_relevant_content(
         sec_blocks = _chunk_tagged_section(tag, k, sections[k])
         added_any = False
         for blk in sec_blocks:
-            if used + len(blk) + 2 > max_chars and k not in never_cut:
+            if used + len(blk) + 2 > max_chars and k not in never_cut + named:
                 rem = max_chars - used - 20
                 if rem >= 260:  # end at a whole line: half a line may be half a dose
                     blocks.append(blk[:rem].rsplit("\n", 1)[0] + "\n[...]")
@@ -573,11 +710,12 @@ def _select_relevant_content(
             included.add(k)
         return added_any
 
-    # A section the caller names comes right after the dose.
-    named = [
-        k for k in sections if query and _norm(k) in _norm(query) and k not in core_keys
-    ]
-    core_keys[core_keys.index("Route") : core_keys.index("Route")] = named
+    # A section the caller names comes right after the dose, whole.
+    asked = f" {_norm(query or '')} "
+    named = [k for k in sections if f" {_norm(k)} " in asked and k not in never_cut]
+    core_keys = [k for k in core_keys if k not in named]
+    at = core_keys.index("Total cumulative dose")
+    core_keys[at:at] = named
 
     # 1. Core dosing, alert, indication, and TDM sections first (never crowded out)
     for k in core_keys:
@@ -619,44 +757,59 @@ def _select_relevant_content(
 
 def _query_words(query: str) -> List[str]:
     text = _norm(query)
-    text = _ALIASES_NORM.get(text, text)
-    words = [_ALIASES_NORM.get(w, w) for w in text.split() if w != "and"]
+    words = _plain_words(_ALIASES_NORM.get(text, text))
     bare = [w for w in words if w not in _SALTS]
     if set(bare) & _MINERALS:  # potassium phosphate is not potassium chloride
         bare = words
-    return " ".join(bare or words).split()
+    return bare or words
 
 
-def _rank_monographs(items: List[Dict[str, Any]], query: str) -> List[Dict[str, Any]]:
-    """Monographs whose name holds every word of the query, the exact name first,
-    then by edition. A name sharing only some words is another medicine:
-    "potassium phosphate" must not bring the potassium chloride dose."""
+def _find(
+    items: List[Dict[str, Any]], query: str
+) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
+    """(editions with exactly this name, editions whose name holds it as a
+    part). A name sharing only some words is left out: "potassium phosphate"
+    must not bring the potassium chloride dose."""
     words = _query_words(query)
-    if not words:
-        return []
     joined = "".join(words)
-    exact, others = [], []
+    with_salt = _norm(query).replace(" ", "")
+    exact, part = [], []
+    if not words:
+        return exact, part
+    also = _SEE_ALSO.get(" ".join(words))
     for it in items:
-        name = it["drug_norm"]
         # some file names run the words together ("Tranexamicacid")
-        if name.replace(" ", "") == joined or name == " ".join(words):
-            exact.append(it)
-        elif set(words) <= set(name.split()) or (
-            len(joined) >= 8 and name.replace(" ", "").startswith(joined)
+        if any(
+            n.replace(" ", "") in (joined, with_salt) or set(n.split()) == set(words)
+            for n in it["names"]
         ):
-            others.append(it)
-    others.sort(key=_edition, reverse=True)
-    others.sort(key=lambda it: bool(_COMPANION.search(it["drug_norm"])))
-    return sorted(exact, key=_edition, reverse=True) + others
+            exact.append(it)
+        elif any(
+            set(words) <= set(n.split())
+            or (len(joined) >= 8 and n.replace(" ", "").startswith(joined))
+            or n == also
+            for n in it["names"]
+        ):
+            part.append(it)
+    for found in (exact, part):
+        found.sort(key=lambda it: it["state"] != _CURRENT)
+    return exact, part
+
+
+def _current(items: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    return [it for it in items if it["state"] == _CURRENT]
 
 
 def _similar(items: List[Dict[str, Any]], query: str) -> List[str]:
-    words = set(_query_words(query))
-    names = {it["drug_norm"]: it["drug"] for it in items}
-    near = [n for k, n in names.items() if words & set(k.split())]
+    """Names of current monographs with a word or the spelling in common."""
+    words = set(_query_words(query)) - {"sodium", "acid", "vitamin", "b", "d", "e"}
+    names = {n: it["drug"] for it in _current(items) for n in it["names"]}
+    near = [drug for n, drug in names.items() if words & set(n.split())]
     near += [
-        names[k]
-        for k in difflib.get_close_matches(" ".join(words), names, n=5, cutoff=0.7)
+        names[n]
+        for n in difflib.get_close_matches(
+            " ".join(_query_words(query)), names, n=5, cutoff=0.7
+        )
     ]
     return list(dict.fromkeys(near))[:10]
 
@@ -686,26 +839,39 @@ class ANMFNeonatalFormularyTool(BaseTool):
 
     def _search(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         query = str(arguments.get("query") or "").strip()
-        limit = max(1, min(int(arguments.get("limit") or 10), 300))
+        limit = max(1, min(int(arguments.get("limit") or 10), 400))
         items = _load_index()
-        found = _rank_monographs(items, query) if query else items
+        if query:
+            exact, part = _find(items, query)
+            found = exact + part
+            found.sort(key=lambda it: it["state"] != _CURRENT)
+        else:
+            found = sorted(items, key=lambda it: it["state"] != _CURRENT)
         matches = found[:limit]
         out = {
-            "source": "Australasian Neonatal Medicines Formulary (ANMF)",
-            "jurisdiction": "Australia / New Zealand",
-            "population": "Newborns and preterm neonates",
-            "attribution": ANMF_ATTRIBUTION,
+            **_SOURCE,
             "query": query,
-            "total_monographs_indexed": len(items),
+            "total_monographs_indexed": len(_current(items)),
             "total_matches": len(found),
             "matches": [_listing(m) for m in matches],
         }
+        notes = []
         if len(found) > len(matches):
-            out["note"] = (
+            notes.append(
                 f"Showing {len(matches)} of {len(found)}; pass a larger limit for all."
             )
-        elif query and not found:
+        old = len(found) - len(_current(found))
+        if old:
+            notes.append(
+                f"{old} of them are not current editions (see state); current ones come first."
+            )
+        if query and not found:
             out["similar_names"] = _similar(items, query)
+            notes.append(
+                "The names in similar_names are other medicines or other spellings."
+            )
+        if notes:
+            out["note"] = " ".join(notes)
         return out
 
     def _get_monograph(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
@@ -715,70 +881,96 @@ class ANMFNeonatalFormularyTool(BaseTool):
         if not drug and not url:
             return {
                 "status": "error",
-                "error": "Either 'drug' (e.g., 'gentamicin', 'piperacillin-tazobactam', 'vancomycin') or 'url' is required.",
+                "error": "Either 'drug' (e.g., 'gentamicin', 'piperacillin-tazobactam', 'caffeine') or 'url' is required.",
+            }
+        if url and not _PDF_URL.match(url):
+            return {
+                "status": "error",
+                "error": "url must be a monograph PDF on anmfonline.org, as returned by ANMF_search_monographs",
             }
 
+        items = _load_index()
         also: List[Dict[str, Any]] = []
         if url:
-            if not _PDF_URL.match(url):
-                return {
-                    "status": "error",
-                    "error": "url must be a monograph PDF on anmfonline.org, as returned by ANMF_search_monographs",
-                }
-            meta = _parse_monograph_meta(url)
+            fname = url.rsplit("/", 1)[-1]
+            meta = next((it for it in items if it["url"].endswith("/" + fname)), None)
+            if meta is None:
+                meta = {**_parse_monograph_meta(url), "state": _NO_STATE}
         else:
-            items = _load_index()
-            ranked = _rank_monographs(items, drug)
-            if not ranked:
-                return {
-                    "status": "not_found",
-                    "source": "Australasian Neonatal Medicines Formulary (ANMF)",
-                    "drug_requested": drug,
-                    "similar_names": _similar(items, drug),
-                    "error": f"No ANMF neonatal monograph is named '{drug}'. The names in similar_names are other medicines or other spellings; check before using one.",
-                }
-            meta, rest = ranked[0], ranked[1:]
-            is_exact = meta["drug_norm"].replace(" ", "") == "".join(_query_words(drug))
-            newer = [
-                r
-                for r in rest
-                if _edition(r)[0] > _edition(meta)[0]
-                and not _COMPANION.search(r["drug_norm"])
-            ]
-            if rest and (newer or not is_exact):
+            exact, part = _find(items, drug)
+            found = _current(exact) or _current(part)
+            if not found:
+                return self._no_current(items, drug, exact + part)
+            if len(_current(exact)) != 1:
+                named = "are named" if _current(exact) else "have a name with"
                 return {
                     "status": "choose_monograph",
-                    "source": "Australasian Neonatal Medicines Formulary (ANMF)",
+                    **_SOURCE,
                     "drug_requested": drug,
-                    "monographs": [_listing(r) for r in ranked[:15]],
-                    "note": f"ANMF has {len(ranked)} monographs for '{drug}', for different routes, regimens or editions with different doses. Call again with 'drug' or 'url' of the one that fits; prefer the newest edition.",
+                    "monographs": [_listing(r) for r in found[:15]],
+                    "note": f"{len(found)} current ANMF monograph(s) {named} '{drug}'. They may be other medicines, forms, routes or regimens, with other doses. Call again with the 'drug' name or 'url' of the one that fits.",
                 }
-            also = [_listing(r) for r in rest[:5]]
+            meta = found[0]
+            also = [_listing(r) for r in _current(part)[:8]]
 
         got = _fetch_monograph(meta["url"])
         sections = _parse_sections(got["text"])
-        dated = got["dated"] or meta["file_date"]
         summary_text, shown = _select_relevant_content(
-            meta["drug"], (dated or "")[:4], got["text"], sections, query=query
+            meta["drug"],
+            (got["dated"] or meta["file_date"] or "")[:4],
+            got["text"],
+            sections,
+            query=query,
+            state=meta["state"],
         )
         res: Dict[str, Any] = {
-            "source": "Australasian Neonatal Medicines Formulary (ANMF)",
-            "jurisdiction": "Australia / New Zealand",
-            "population": "Newborns and preterm neonates",
-            "attribution": ANMF_ATTRIBUTION,
+            **_SOURCE,
             "drug": meta["drug"],
-            "version": got["version"] or meta["version"],
-            "dated": dated,
+            "state": meta["state"],
+            "version": got["version"] or "not stated",
+            "dated": got["dated"] or "not stated",
             "review_due": got["review"],
             "pages": got["pages"],
             "url": meta["url"],
             "available_sections": list(sections.keys()),
         }
-        remarks = [
-            "Text read from the PDF: reference numbers may follow a word or value "
-            "directly ('5 mg/kg as follows:2-5'), and cells of a table row may be on "
+        remarks = []
+        if meta["state"] == _NO_STATE:
+            remarks.append(
+                "NOT KNOWN TO BE CURRENT: this PDF is in none of the lists on the ANMF page."
+            )
+        elif meta["state"] != _CURRENT:
+            newer = [
+                it["drug"] + " " + it["url"]
+                for it in _current(items)
+                if set(it["names"]) & set(meta["names"])
+            ]
+            remarks.append(
+                f"NOT CURRENT: ANMF lists this edition as {meta['state']}. "
+                + (
+                    "Current: " + "; ".join(newer) + "."
+                    if newer
+                    else "No current edition has the same name; search for the medicine."
+                )
+            )
+        if not got["version"]:
+            remarks.append(
+                f"The version could not be read in the document; its file name says {meta['version'] or 'none'}"
+                f" ({meta['file_date'] or 'no date'})."
+            )
+        if "Dose" not in sections:
+            remarks.append(
+                "No section headed Dose was found; read the PDF itself for doses."
+            )
+        if re.search("[\U0001d400-\U0001d7ff]", got["text"]):  # a formula's font
+            remarks.append(
+                "A formula of this monograph is unreadable here; see the PDF."
+            )
+        remarks.append(
+            "Text read from the PDF: ^ marks raised characters (30^+0 weeks; after a "
+            "word they are reference numbers), and cells of a table row may be on "
             "neighbouring lines. Check a dose against the PDF at url before use."
-        ]
+        )
         if got["review"] and got["review"] < date.today().isoformat():
             remarks.append(f"This monograph was due for review on {got['review']}.")
         hidden = [k for k in sections if k not in shown]
@@ -794,6 +986,34 @@ class ANMFNeonatalFormularyTool(BaseTool):
         res["summary_text"] = summary_text
         return res
 
+    @staticmethod
+    def _no_current(
+        items: List[Dict[str, Any]], drug: str, old: List[Dict[str, Any]]
+    ) -> Dict[str, Any]:
+        """The answer when no current monograph has the name: never an old one."""
+        out = {
+            "status": "not_found",
+            **_SOURCE,
+            "drug_requested": drug,
+            "similar_names": _similar(items, drug),
+            "error": f"No current ANMF neonatal monograph is named '{drug}'. The names in similar_names are other medicines or other spellings; check before using one.",
+        }
+        if old:
+            out["archived_monographs"] = [_listing(r) for r in old[:10]]
+            out["error"] += (
+                " archived_monographs are editions that ANMF no longer lists as "
+                "current; pass a url from there only to read an old edition."
+            )
+        return out
+
+
+_SOURCE = {
+    "source": "Australasian Neonatal Medicines Formulary (ANMF)",
+    "jurisdiction": "Australia / New Zealand",
+    "population": "Newborns and preterm neonates",
+    "attribution": ANMF_ATTRIBUTION,
+}
+
 
 def _listing(meta: Dict[str, Any]) -> Dict[str, Any]:
-    return {k: meta[k] for k in ("drug", "version", "year", "url")}
+    return {k: meta[k] for k in ("drug", "state", "version", "year", "url")}
