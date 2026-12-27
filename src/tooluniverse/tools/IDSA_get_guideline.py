@@ -1,7 +1,7 @@
 """
 IDSA_get_guideline
 
-Fetch abstract and open-access full-text recommendation passages from an IDSA (Infectious Disease...
+Read an IDSA (Infectious Diseases Society of America) guideline: abstract and open-access full te...
 """
 
 from typing import Any, Optional, Callable
@@ -16,18 +16,18 @@ def IDSA_get_guideline(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
-    Fetch abstract and open-access full-text recommendation passages from an IDSA (Infectious Disease...
+    Read an IDSA (Infectious Diseases Society of America) guideline: abstract and open-access full te...
 
     Parameters
     ----------
     pmid : str
-        PubMed ID (PMID) returned by IDSA_search_guidelines.
+        PubMed ID (PMID) from IDSA_search_guidelines.
     url : str
-        Optional open idsociety.org/practice-guideline/ URL.
+        A guideline page: https://www.idsociety.org/practice-guideline/...
     query : str
-        Optional keywords to filter full-text passages (e.g., 'CKD renal dosing loadi...
+        Optional words to look for in the full text (e.g., 'cefiderocol CRAB'): retur...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -37,7 +37,7 @@ def IDSA_get_guideline(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

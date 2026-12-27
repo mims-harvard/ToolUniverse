@@ -208,6 +208,10 @@
         "pmid": {
           "type": "string",
           "description": "PubMed ID (PMID) of the ADA Standards section to retrieve (e.g., '41358900' for Section 9 Pharmacologic Approaches 2026)"
+        },
+        "query": {
+          "type": "string",
+          "description": "Optional words to look for in the full text (e.g., 'apixaban renal dose'): returns the passages that hold them, whole and in document order, instead of the beginning of the text."
         }
       },
       "required": [
@@ -929,7 +933,11 @@
       "properties": {
         "pmid": {
           "type": "string",
-          "description": "PubMed ID (PMID) of the AHA/ACC guideline to retrieve (e.g., '37952199' for 2023 ACC/AHA Atrial Fibrillation Guideline)"
+          "description": "PubMed ID (PMID) of the AHA/ACC guideline to retrieve (e.g., '38033089' for 2023 ACC/AHA Atrial Fibrillation Guideline)"
+        },
+        "query": {
+          "type": "string",
+          "description": "Optional words to look for in the full text (e.g., 'apixaban renal dose'): returns the passages that hold them, whole and in document order, instead of the beginning of the text."
         }
       },
       "required": [
@@ -942,10 +950,11 @@
     "type": "AHAACCGuidelineTool",
     "test_examples": [
       {
-        "pmid": "37952199"
+        "pmid": "38033089"
       },
       {
-        "pmid": "36636024"
+        "pmid": "38033089",
+        "query": "apixaban"
       }
     ],
     "return_schema": {
@@ -1010,6 +1019,270 @@
         {
           "type": "object",
           "properties": {
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "error"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "IDSA_search_guidelines",
+    "description": "Search PubMed for practice guidelines and guidance documents of the Infectious Diseases Society of America (IDSA), alone or with other societies (vancomycin monitoring, resistant Gram-negative infections, prosthetic joint infection, candidiasis, tuberculosis, Lyme disease and others). Returns title, date, PMID, abstract and PMC link, best match first. All words must match, so use few: the infection or the medicine. Older editions are listed too: check the year.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "description": "Infection, organism or medicine (e.g., 'vancomycin monitoring', 'prosthetic joint infection', 'candidiasis')."
+        },
+        "limit": {
+          "type": "integer",
+          "description": "Maximum number of guidelines to return (default: 5, max: 15).",
+          "default": 5
+        },
+        "year_from": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Optional earliest publication year (e.g., 2018)."
+        }
+      },
+      "required": [
+        "query"
+      ]
+    },
+    "fields": {
+      "operation": "search"
+    },
+    "type": "IDSAGuidelineTool",
+    "test_examples": [
+      {
+        "query": "vancomycin monitoring",
+        "limit": 5
+      },
+      {
+        "query": "prosthetic joint infection",
+        "limit": 5
+      }
+    ],
+    "return_schema": {
+      "oneOf": [
+        {
+          "not": {
+            "required": [
+              "error"
+            ]
+          },
+          "type": "object",
+          "properties": {
+            "source": {
+              "type": "string"
+            },
+            "jurisdiction": {
+              "type": "string"
+            },
+            "query": {
+              "type": "string"
+            },
+            "guidelines": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string"
+                  },
+                  "abstract": {
+                    "type": "string"
+                  },
+                  "abstract_truncated": {
+                    "type": "boolean"
+                  },
+                  "authors": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "publication_types": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "year": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "pmid": {
+                    "type": "string"
+                  },
+                  "url": {
+                    "type": "string"
+                  },
+                  "pmc_url": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "doi": {
+                    "type": "string"
+                  },
+                  "journal": {
+                    "type": "string"
+                  },
+                  "publication_date": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "note": {
+              "type": "string",
+              "description": "What to try when nothing was found"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string"
+            },
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "error"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "IDSA_get_guideline",
+    "description": "Read an IDSA (Infectious Diseases Society of America) guideline: abstract and open-access full text by PMID (from IDSA_search_guidelines), or the text of a guideline page on idsociety.org by url (e.g. the current guidance on resistant Gram-negative infections). With 'query' it returns the passages holding those words, else the beginning, up to 6000 characters; full_text_truncated says whether there is more. The website's dosing tables are not part of its text.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "pmid": {
+          "type": "string",
+          "description": "PubMed ID (PMID) from IDSA_search_guidelines."
+        },
+        "url": {
+          "type": "string",
+          "description": "A guideline page: https://www.idsociety.org/practice-guideline/..."
+        },
+        "query": {
+          "type": "string",
+          "description": "Optional words to look for in the full text (e.g., 'cefiderocol CRAB'): returns the passages that hold them, whole and in document order, instead of the beginning of the text."
+        }
+      },
+      "required": []
+    },
+    "fields": {
+      "operation": "get_guideline"
+    },
+    "type": "IDSAGuidelineTool",
+    "test_examples": [
+      {
+        "url": "https://www.idsociety.org/practice-guideline/amr-guidance/",
+        "query": "cefiderocol"
+      },
+      {
+        "pmid": "31573350",
+        "query": "corticosteroids"
+      }
+    ],
+    "return_schema": {
+      "oneOf": [
+        {
+          "not": {
+            "required": [
+              "error"
+            ]
+          },
+          "type": "object",
+          "properties": {
+            "source": {
+              "type": "string"
+            },
+            "jurisdiction": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            },
+            "pmid": {
+              "type": "string"
+            },
+            "abstract": {
+              "type": "string"
+            },
+            "journal": {
+              "type": "string"
+            },
+            "publication_date": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "url": {
+              "type": "string"
+            },
+            "pmc_url": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "is_open_access": {
+              "type": "boolean"
+            },
+            "full_text_snippet": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "full_text_chars": {
+              "type": "integer",
+              "description": "Characters of full text returned"
+            },
+            "full_text_total_chars": {
+              "type": "integer",
+              "description": "Characters in the whole PMC text"
+            },
+            "full_text_truncated": {
+              "type": "boolean",
+              "description": "True when the text was cut"
+            },
+            "full_text_error": {
+              "type": "string",
+              "description": "Why the PMC full text could not be read"
+            },
+            "note": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string"
+            },
             "error": {
               "type": "string"
             }

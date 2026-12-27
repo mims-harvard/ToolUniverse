@@ -1,7 +1,7 @@
 """
 IDSA_search_guidelines
 
-Search Infectious Diseases Society of America (IDSA) and joint ASHP/IDSA/PIDS/SIDP clinical pract...
+Search PubMed for practice guidelines and guidance documents of the Infectious Diseases Society o...
 """
 
 from typing import Any, Optional, Callable
@@ -16,18 +16,18 @@ def IDSA_search_guidelines(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
-    Search Infectious Diseases Society of America (IDSA) and joint ASHP/IDSA/PIDS/SIDP clinical pract...
+    Search PubMed for practice guidelines and guidance documents of the Infectious Diseases Society o...
 
     Parameters
     ----------
     query : str
-        Infectious-disease topic or drug monitoring keywords (e.g., 'vancomycin thera...
+        Infection, organism or medicine (e.g., 'vancomycin monitoring', 'prosthetic j...
     limit : int
         Maximum number of guidelines to return (default: 5, max: 15).
     year_from : int
-        Optional earliest publication year filter (e.g., 2018).
+        Optional earliest publication year (e.g., 2018).
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -37,7 +37,7 @@ def IDSA_search_guidelines(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

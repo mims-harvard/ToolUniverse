@@ -14,18 +14,17 @@ pytestmark = pytest.mark.unit
 _DATA = Path(__file__).resolve().parents[2] / "src/tooluniverse/data"
 
 
-def _bioc(chars):
-    return {
-        "documents": [
-            {"passages": [{"text": "x" * chars, "infons": {"section_type": "INTRO"}}]}
-        ]
-    }
+def _article(chars):
+    text = "x" * chars
+    return (
+        f"<pmc-articleset><article><body><p>{text}</p></body></article>"
+        "</pmc-articleset>"
+    ).encode()
 
 
 @pytest.mark.parametrize("chars, truncated", [(12000, True), (120, False)])
 def test_a_shortened_full_text_says_how_long_it_really_is(chars, truncated):
-    response = MagicMock(status_code=200)
-    response.json.return_value = _bioc(chars)
+    response = MagicMock(status_code=200, content=_article(chars))
     with patch.object(clinical_society_tools.requests, "get", return_value=response):
         snippet, total, error = clinical_society_tools._pmc_full_text("PMC1", 6000)
     assert error is None
@@ -37,7 +36,7 @@ def test_a_refused_full_text_request_is_reported_not_swallowed():
     """A 429 used to leave full_text_snippet null, like an article with no text."""
     calls = []
 
-    def get(url, timeout=None):
+    def get(url, params=None, timeout=None):
         calls.append(url)
         return MagicMock(status_code=429)
 
