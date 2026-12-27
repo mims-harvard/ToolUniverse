@@ -289,10 +289,34 @@ class GProfilerTool(BaseTool):
                 }
             )
 
+        # g:Orth answers "N/A" for a target it does not have, just as for a gene
+        # without an ortholog; an unknown source it refuses.
+        missing = [
+            r.get("incoming")
+            for r in results
+            if r.get("ortholog_ensg") in (None, "N/A")
+        ]
+        if results and len(missing) == len(results):
+            listed = requests.get(
+                f"{GPROFILER_BASE_URL}/util/organisms_list/", timeout=self.timeout
+            )
+            listed.raise_for_status()
+            organisms = {one.get("id") for one in listed.json()}
+            if target_organism not in organisms:
+                return {
+                    "status": "error",
+                    "error": (
+                        f"g:Profiler has no organism {target_organism!r} among its "
+                        f"{len(organisms)}. Its ids are made from the scientific name: "
+                        "'mmusculus' for Mus musculus, 'clfamiliaris' for the dog."
+                    ),
+                }
+
         return {
             "status": "success",
             "data": orthologs,
             "metadata": {
+                **({"genes_without_ortholog": missing} if missing else {}),
                 "source": "g:Profiler g:Orth (biit.cs.ut.ee/gprofiler)",
                 "source_organism": source_organism,
                 "target_organism": target_organism,

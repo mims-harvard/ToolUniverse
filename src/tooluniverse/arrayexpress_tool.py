@@ -13,18 +13,25 @@ interface and data structure.
 import requests
 from typing import Any, Dict, Optional
 from .base_tool import BaseTool
-from .species_forms import KeepsCommonNames, SCIENTIFIC, species_params
+from .species_forms import SCIENTIFIC, find_species, species_params
 from .tool_registry import register_tool
 
 
-# BioStudies searches the species as free words and adds the synonyms it knows:
-# 'human' finds 18,510 experiments, 'Homo sapiens' 4,253.
-_SPECIES_WORDS = KeepsCommonNames(
-    SCIENTIFIC.write,
-    SCIENTIFIC.accept,
-    SCIENTIFIC.needs,
-    unknown=("fly", "fruit fly", "fruitfly", "worm", "ecoli", "chimp", "thale cress"),
-)
+# The dog is filed under both names.
+_ALSO_FILED_AS = {"Canis lupus familiaris": "Canis familiaris"}
+
+
+def _all_words(text: Any) -> str:
+    """BioStudies joins plain words with OR; this asks for all of them."""
+    words = str(text).replace('"', " ").replace("\\", " ").split()
+    return "({})".format(" AND ".join(f'"{word}"' for word in words))
+
+
+def _filed_under(species: Any) -> str:
+    """The query for experiments whose organism is ``species``."""
+    name = " ".join(str(species).replace('"', " ").replace("\\", " ").split())
+    names = [name, _ALSO_FILED_AS.get(name)]
+    return "({})".format(" OR ".join(f'organism:"{n}"' for n in names if n))
 
 
 @register_tool("ArrayExpressRESTTool")
@@ -80,26 +87,27 @@ class ArrayExpressRESTTool(BaseTool):
 
         return f"{self.base_url}/search"
 
+    @staticmethod
+    def _search_query(args: Dict[str, Any], species_query) -> str:
+        """Keywords, species and array platform, all of which must match."""
+        parts = []
+        if args.get("keywords"):
+            parts.append(args["keywords"])
+        if args.get("species"):
+            parts.append(species_query(args["species"]))
+        if args.get("array"):
+            parts.append(_all_words(args["array"]))
+        return parts[0] if len(parts) == 1 else " AND ".join(f"({p})" for p in parts)
+
     def _build_params(self, args: Dict[str, Any]) -> Dict[str, Any]:
         """Build query parameters for BioStudies API"""
         params = {}
         tool_name = self.tool_config.get("name", "")
 
         if tool_name == "arrayexpress_search_experiments":
-            # Build search query for BioStudies
-            query_parts = []
-
-            if "keywords" in args:
-                query_parts.append(args["keywords"])
-            if "species" in args:
-                query_parts.append(args["species"])
-            if "array" in args:
-                query_parts.append(args["array"])
-
-            if query_parts:
-                params["query"] = " ".join(query_parts)
-            else:
-                params["query"] = "*"  # Default to all
+            query = self._search_query(args, _filed_under)
+            if query:  # '*' finds nothing, no query finds everything
+                params["query"] = query
 
             # CRITICAL: Always filter to ArrayExpress collection
             # This ensures we query the ORIGINAL ArrayExpress database only,
@@ -119,7 +127,7 @@ class ArrayExpressRESTTool(BaseTool):
 
         return params
 
-    @species_params(species=_SPECIES_WORDS)
+    @species_params(species=SCIENTIFIC)
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the BioStudies API call for ArrayExpress data"""
         try:
@@ -162,6 +170,26 @@ class ArrayExpressRESTTool(BaseTool):
                 }
 
             data = response.json()
+
+            # A name such as 'axolotl' is no organism there, but may be a word.
+            species = arguments.get("species")
+            as_word = False
+            if (
+                tool_name == "arrayexpress_search_experiments"
+                and species
+                and not data.get("totalHits")
+                and find_species(species) is None
+            ):
+                word_params = dict(
+                    params, query=self._search_query(arguments, _all_words)
+                )
+                response = self.session.get(
+                    url, params=word_params, timeout=self.timeout
+                )
+                response.raise_for_status()
+                data = response.json()
+                if data.get("totalHits"):
+                    params, as_word = word_params, True
 
             # Transform BioStudies response to match expected ArrayExpress format
             if tool_name == "arrayexpress_search_experiments":
@@ -234,12 +262,19 @@ class ArrayExpressRESTTool(BaseTool):
                         "lower bound that can increase on later pages. Continue "
                         "with next_offset while has_more is true."
                     )
-                return {
+                found = {
                     "status": "success",
                     "data": transformed_data,
                     "count": len(selected_hits),
                     "url": response.url,
                 }
+                if as_word:
+                    found["species_note"] = (
+                        f"No experiment is filed under the organism {species!r}. "
+                        "These only mention the word and may be of other species; "
+                        "a scientific name ('Mus musculus') filters by organism."
+                    )
+                return found
 
             elif tool_name == "arrayexpress_get_experiment":
                 # BioStudies study response

@@ -7,6 +7,7 @@ API: https://www.gsea-msigdb.org/gsea/msigdb/ (no authentication required)
 """
 
 import json
+import urllib.error
 import urllib.parse
 import urllib.request
 from typing import Any, Dict, List
@@ -25,6 +26,7 @@ class MSigDBTool(BaseTool):
 
     def __init__(self, tool_config: Dict[str, Any], **kwargs):
         super().__init__(tool_config)
+        self.name_prefix = tool_config.get("fields", {}).get("name_prefix", "")
         self.operation = tool_config.get("fields", {}).get("operation", "get_gene_set")
 
     @species_params(species=OneOf({"human": "human", "mouse": "mouse"}, "auto"))
@@ -33,6 +35,8 @@ class MSigDBTool(BaseTool):
 
         if operation == "get_gene_set":
             return self._get_gene_set(arguments)
+        elif operation == "get_record":
+            return self._get_record(arguments)
         elif operation == "check_gene_in_set":
             return self._check_gene_in_set(arguments)
         elif operation == "search_gene_sets":
@@ -44,22 +48,49 @@ class MSigDBTool(BaseTool):
         """Fetch one gene set from a species-specific MSigDB endpoint.
 
         Returns the parsed ``{name: info}`` payload, or None when that endpoint
-        does not serve the set. MSigDB answers an unknown name with an HTML
-        error page rather than a 404, so a JSON decode failure means "not here"
-        — not a transport error.
+        does not serve the set. MSigDB answers an unknown name with HTTP 400 or an
+        HTML error page, so both mean "not here" — not a transport error.
         """
         url = (
             f"{MSIGDB_BASE}/{species}/download_geneset.jsp"
             f"?geneSetName={urllib.parse.quote(gene_set_name)}&fileType=json"
         )
         req = urllib.request.Request(url, headers={"User-Agent": "ToolUniverse/1.0"})
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            body = resp.read().decode("utf-8", "replace")
+        try:
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                body = resp.read().decode("utf-8", "replace")
+        except urllib.error.HTTPError as e:
+            if e.code in (400, 404):  # redirected to an error page: not here
+                return None
+            raise
         try:
             data = json.loads(body)
         except json.JSONDecodeError:
             return None
         return data or None
+
+    def _get_record(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
+        """MSigDB's own record of a gene set, from the collection of the species."""
+        name = arguments.get("geneSetName") or arguments.get("pathway_name") or ""
+        name = self.name_prefix + str(name).strip().removeprefix(self.name_prefix)
+        species = arguments.get("species") or "auto"
+        tried = ["human", "mouse"] if species == "auto" else [species]
+        try:
+            for one in tried:
+                data = self._fetch_geneset(name, one)
+                if data:
+                    return {
+                        "status": "success",
+                        "data": data,
+                        "metadata": {"species": one},
+                        "url": f"{MSIGDB_BASE}/{one}/geneset/{name}.html",
+                    }
+        except Exception as e:
+            return {"status": "error", "error": f"MSigDB: {str(e)[:200]}"}
+        return {
+            "status": "error",
+            "error": f"Gene set {name!r} not found in MSigDB ({'/'.join(tried)})",
+        }
 
     def _get_gene_set(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Fetch a gene set by exact name.

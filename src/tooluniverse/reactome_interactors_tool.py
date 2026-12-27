@@ -14,7 +14,7 @@ import requests
 from typing import Dict, Any
 from .base_tool import BaseTool
 from .reactome_content_tool import check_species
-from .species_forms import SCIENTIFIC, TAXID_INT, species_params
+from .species_forms import SCIENTIFIC, TAXID_INT, find_species, species_params
 from .tool_registry import register_tool
 
 REACTOME_BASE_URL = "https://reactome.org/ContentService"
@@ -219,6 +219,18 @@ class ReactomeInteractorsTool(BaseTool):
             },
         }
 
+    def _holds_species(self, taxon_id: int) -> bool:
+        response = requests.get(
+            f"{REACTOME_BASE_URL}/data/species/all", timeout=self.timeout
+        )
+        response.raise_for_status()
+        known = find_species(taxon_id)
+        return any(
+            str(one.get("taxId")) == str(taxon_id)
+            or (known and one.get("displayName") == known.scientific)
+            for one in response.json()
+        )
+
     @species_params(species=TAXID_INT)
     def _get_entity_pathways(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Get Reactome pathways associated with a specific entity."""
@@ -250,6 +262,16 @@ class ReactomeInteractorsTool(BaseTool):
                         "has_diagram": p.get("hasDiagram", False),
                     }
                 )
+
+        # Reactome drops a species it does not hold and answers for the entity's own.
+        if pathways and species != 9606 and not self._holds_species(species):
+            return {
+                "status": "error",
+                "error": (
+                    f"Reactome has no species with taxon id {species}. "
+                    "Reactome_list_species lists the ones it has."
+                ),
+            }
 
         return {
             "status": "success",
@@ -318,6 +340,7 @@ class ReactomeInteractorsTool(BaseTool):
                     "returned": len(entries),
                 }
             )
+
             def _unhighlight(text):
                 return (
                     (text or "")

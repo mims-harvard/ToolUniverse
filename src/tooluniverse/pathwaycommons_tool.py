@@ -22,6 +22,8 @@ from .tool_registry import register_tool
 
 
 PC2_BASE_URL = "https://www.pathwaycommons.org/pc2"
+HUMAN = "9606"
+NO_ORGANISM = "0"  # a taxon id that nothing is filed under
 
 SIF_PATTERNS = {
     "controls-state-change-of",
@@ -165,6 +167,39 @@ class PathwayCommonsTool(BaseTool):
             params["direction"] = normalized_direction
 
         return params, None
+
+    def _rows_without_organism(self, params: Dict[str, Any], timeout: int) -> set:
+        """The rows the graph service returns for any organism at all.
+
+        Its filter keeps what is filed under the organism and also everything
+        that is filed under none, mostly complexes of human proteins: 5,230 of
+        the interactions of CDK2, for mouse, fly and an id that does not exist.
+        Human answers are left as they are.
+        """
+        if params.get("organism") in (None, HUMAN):
+            return set()
+        response = self.session.get(
+            "{}/graph".format(PC2_BASE_URL),
+            params={**params, "organism": NO_ORGANISM},
+            timeout=timeout,
+        )
+        response.raise_for_status()
+        return {line.strip() for line in response.text.splitlines()}
+
+    @staticmethod
+    def _organism_report(organism: Any, kept: int, left_out: int) -> Dict[str, Any]:
+        if not left_out:
+            return {}
+        return {
+            "interactions_without_organism": left_out,
+            "organism_note": (
+                "{} interactions are filed under organism {}. {} more carry no "
+                "organism in Pathway Commons, come back for any organism and are "
+                "left out; call without organism to get them.".format(
+                    kept, organism, left_out
+                )
+            ),
+        }
 
     def _search(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Search PathwayCommons for pathways/interactions by gene or keyword."""
@@ -494,10 +529,15 @@ class PathwayCommonsTool(BaseTool):
                 "error": "PathwayCommons returned an unexpected TXT graph format",
             }
         interactions = []
+        unfiled = self._rows_without_organism(params, self.timeout)
+        left_out = 0
 
         for line in lines[1:]:
             if not line.strip():
                 break
+            if line.strip() in unfiled:
+                left_out += 1
+                continue
             fields = line.split("\t")
             if len(fields) >= 3:
                 interaction = {
@@ -545,6 +585,9 @@ class PathwayCommonsTool(BaseTool):
                 "limit": limit,
                 "complete_graph_retrieved": True,
                 "source_resolution": self._source_resolution(gene),
+                **self._organism_report(
+                    params.get("organism"), len(interactions), left_out
+                ),
             },
         }
 
@@ -669,7 +712,11 @@ class PathwayCommonsTool(BaseTool):
                 "status": "error",
                 "error": "PathwayCommons returned a web page instead of the graph",
             }
-        edges = self._parse_sif_edges(text)
+        unfiled = self._rows_without_organism(params, 30)
+        rows = text.splitlines()
+        filed = [row for row in rows if row.strip() not in unfiled]
+        edges = self._parse_sif_edges("\n".join(filed))
+        left_out = len(rows) - len(filed)
 
         relation_counts = {}
         entities = set()
@@ -712,5 +759,6 @@ class PathwayCommonsTool(BaseTool):
                 "source_resolution": [
                     self._source_resolution(gene) for gene in clean_genes
                 ],
+                **self._organism_report(params.get("organism"), len(edges), left_out),
             },
         }

@@ -2,7 +2,7 @@
   {
     "type": "ArrayExpressRESTTool",
     "name": "arrayexpress_search_experiments",
-    "description": "Search ArrayExpress experiments - the original functional genomics database from EMBL-EBI. Searches microarray and RNA-seq experiments by keywords, species, or array platform. Returns experiment metadata including accession IDs (E-GEOD, E-MTAB), titles, descriptions, and study information. Note: Some newer ArrayExpress data is now hosted in BioStudies - use BioStudies tools if an accession is not found here.",
+    "description": "Search ArrayExpress experiments - the original functional genomics database from EMBL-EBI. Searches microarray and RNA-seq experiments by keywords, species and array platform; what is given must all match. Returns experiment metadata including accession IDs (E-GEOD, E-MTAB), titles, descriptions, and study information. Note: Some newer ArrayExpress data is now hosted in BioStudies - use BioStudies tools if an accession is not found here.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -15,11 +15,11 @@
             "string",
             "integer"
           ],
-          "description": "Species: common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606). Searched as free words; a common name finds the most, because its synonyms are searched too."
+          "description": "Species: common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606). Filters by the organism the experiment is filed under. A name nothing is filed under ('axolotl') is searched as a word, and species_note says so."
         },
         "array": {
           "type": "string",
-          "description": "Array platform name"
+          "description": "Array platform: its accession ('A-AFFY-44') or words of its name, all of which must occur"
         },
         "limit": {
           "type": "integer",

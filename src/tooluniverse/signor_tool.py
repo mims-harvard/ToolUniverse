@@ -246,6 +246,16 @@ class SIGNORTool(BaseTool):
                     "error": f"No interactions found for '{entity_id}' in organism {organism}. SIGNOR requires UniProt accessions (e.g., P04637 for TP53).",
                 }
 
+        if resp.text.lstrip().startswith("<"):
+            # SIGNOR fails with a PHP message for an organism it does not hold.
+            return {
+                "status": "error",
+                "error": (
+                    f"SIGNOR has no data for organism {organism}. It holds human "
+                    "(9606), mouse (10090) and rat (10116)."
+                ),
+            }
+
         rows = _parse_tsv(resp.text, DATA_COLUMNS, has_header=False)
         page, pagination = _paginate(rows, params, 50)
         interactions = [_format_interaction(row) for row in page]

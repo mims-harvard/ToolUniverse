@@ -22,6 +22,7 @@ Reference: Fisher et al., Nucl. Acids Res. 2023 (Xenbase)
 import requests
 from typing import Dict, Any
 from .base_tool import BaseTool
+from .species_forms import OneOf, species_params
 from .tool_registry import register_tool
 
 
@@ -46,6 +47,13 @@ class XenbaseTool(BaseTool):
             "endpoint_type", "search_genes"
         )
 
+    @species_params(
+        species=OneOf(
+            {"Xenopus tropicalis": "tropicalis", "Xenopus laevis": "laevis"},
+            "tropicalis",
+            "laevis",
+        )
+    )
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the Xenbase/Alliance API call."""
         try:
