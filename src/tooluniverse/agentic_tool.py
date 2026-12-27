@@ -15,7 +15,9 @@ from .llm_clients import (
     GeminiClient,
     OpenAICompatibleClient,
     OpenRouterClient,
+    NoModelAnswer,
     VLLMClient,
+    last_failure,
 )
 
 
@@ -474,7 +476,12 @@ class AgenticTool(BaseTool):
                     },
                 }
             else:
-                return f"error: {error_msg} error_type: ToolUnavailable"
+                # As for every other failure below. A plain text would be taken, and
+                # cached, for an answer.
+                from .utils import format_error_response
+
+                error = format_error_response(RuntimeError(error_msg), self.name)
+                return {**error, "error_type": "ToolUnavailable"}
 
         try:
             # Validate required args
@@ -499,6 +506,7 @@ class AgenticTool(BaseTool):
 
             # Delegate to client; client handles provider-specific logic
             response = None
+            last_failure.set(None)
 
             streaming_permitted = (
                 streaming_requested and not self._return_json and custom_format is None
@@ -543,6 +551,12 @@ class AgenticTool(BaseTool):
                 if streaming_requested and response:
                     for chunk in self._iter_chunks(response):
                         self._emit_stream_chunk(chunk, stream_callback)
+
+            if response is None or (isinstance(response, str) and not response.strip()):
+                raise NoModelAnswer(
+                    f"{self._current_api_type} model {self._current_model_id} gave no "
+                    f"answer: {last_failure.get() or 'its reply had no text'}"
+                )
 
             end_time = datetime.now()
             execution_time = (end_time - start_time).total_seconds()

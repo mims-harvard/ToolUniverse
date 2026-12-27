@@ -8,7 +8,7 @@ EXPECTED_HASHES = {
         "d1965634634fd93b11439b88b2d8e5cdbbade46b567e8fb2993cf3b3faf9321f"
     ),
     "web_fetch_exa": (
-        "1a062f7f399a77b9c0dda7fe9351ac002c86d680464f967ff41d4f850f0fc346"
+        "209fd4f86932ffd03278672e297b4539e4529696410f55dc498d4d1772fded46"
     ),
 }
 

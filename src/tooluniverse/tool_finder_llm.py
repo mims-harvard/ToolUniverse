@@ -365,6 +365,17 @@ Requirements:
             # Call the LLM through AgenticTool
             result = self.agentic_tool.run(agentic_args)
 
+            if (
+                isinstance(result, dict)
+                and "error" in result
+                and "result" not in result
+            ):
+                return {
+                    "success": False,
+                    "error": f"Tool selection failed: {result['error']}",
+                    "selected_tools": [],
+                }
+
             # Parse the LLM response
             if isinstance(result, dict) and "result" in result:
                 llm_response = result["result"]
