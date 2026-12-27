@@ -348,7 +348,7 @@
             "string",
             "integer"
           ],
-          "description": "Organism identifier. Default: 'hsapiens'. Examples: 'hsapiens' (human), 'mmusculus' (mouse). Also a common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
+          "description": "Default: 'hsapiens'. g:SNPense holds human variants only and ignores any other organism; the answer then says so. Also a common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         }
       },
       "required": [

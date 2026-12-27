@@ -263,7 +263,7 @@
             "integer",
             "string"
           ],
-          "description": "NCBI Taxonomy ID restricting the species searched. Optional; when omitted it defaults to 9606 (human), so a non-human query MUST pass this explicitly or it will silently return human proteins. Examples: 9606 = human, 10090 = mouse, 10116 = rat, 7227 = fruit fly, 6239 = C. elegans. There is no species-name parameter -- give the numeric taxonomy ID. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606).",
+          "description": "NCBI Taxonomy ID restricting the species searched. Optional; when omitted it defaults to 9606 (human), so a non-human query MUST pass this explicitly or it will silently return human proteins. Examples: 9606 = human, 10090 = mouse, 10116 = rat, 7227 = fruit fly, 6239 = C. elegans. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606).",
           "default": 9606
         },
         "reviewed_only": {
