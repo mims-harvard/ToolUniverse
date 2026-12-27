@@ -18,7 +18,7 @@ from bs4 import BeautifulSoup
 
 from .base_tool import BaseTool
 from .credentials import get_credential
-from .jats_text import article_passages, render, select
+from .jats_text import article_passages, render, search_words, select
 from .ncbi_eutils_tool import wait_for_ncbi
 from .tool_registry import register_tool
 
@@ -205,13 +205,17 @@ def _build_article_result(pmid, summary, abstract=""):
     return result
 
 
+_WITHHELD = "The publisher does not let programs fetch this full text; it can be read at pmc_url"
+
+
 def _pmc_full_text(pmc_id, max_chars, query=None):
     """Fetch an open-access full text from PMC.
 
-    Returns (snippet, total_chars, error). The snippet is cut to max_chars, or
-    with ``query`` holds the passages about it; the caller discloses the cut, so
-    that a text which simply ends is not confused with one that was shortened,
-    and a failed fetch is not confused with an article that has no full text.
+    Returns (snippet, total_chars, error, more). The snippet is cut to max_chars,
+    or with ``query`` holds the passages about it, and ``more`` is the number of
+    further ones; the caller discloses the cut, so that a text which simply ends
+    is not confused with one that was shortened, and a failed fetch is not
+    confused with an article that has no full text.
     """
     params = _eutils_params(
         {"db": "pmc", "id": str(pmc_id).removeprefix("PMC"), "retmode": "xml"}
@@ -228,38 +232,50 @@ def _pmc_full_text(pmc_id, max_chars, query=None):
         except Exception as exc:  # network, time-out, or an error as the answer
             # NCBI refuses requests under load; one wait is enough in practice.
             if attempt == 2:
-                return None, 0, f"PMC full text could not be fetched: {exc}"
+                return None, 0, f"PMC full text could not be fetched: {exc}", 0
             time.sleep(2)
     passages = article_passages(articles[0]) if articles else []
     if not passages:
         if b"does not allow downloading" in content:
-            return (
-                None,
-                0,
-                (
-                    "The publisher does not let programs fetch this full text; "
-                    "it can be read at pmc_url"
-                ),
-            )
-        return None, 0, "PMC returned no body text for this article"
+            return None, 0, _WITHHELD, 0
+        return None, 0, "PMC returned no body text for this article", 0
     text = render(passages)
-    if query:
-        found = select(passages, query, max_chars)
-        if not found:
-            return None, len(text), f"No passage of the full text holds '{query}'"
-        return found, len(text), None
-    return text[:max_chars], len(text), None
+    if not query:
+        return text[:max_chars], len(text), None, 0
+    if not search_words(query):
+        error = f"'{query}' holds only common words; name the drug, disease or test"
+        return None, len(text), error, 0
+    found, more = select(passages, query, max_chars)
+    if not found:
+        return None, len(text), f"No passage of the full text holds '{query}'", 0
+    return found, len(text), None, more
 
 
 def _add_full_text(result, pmc_id, max_chars, query=None):
     """Add the PMC full text, or its passages about ``query``, to a result."""
-    snippet, total, error = _pmc_full_text(pmc_id, max_chars, query)
+    snippet, total, error, more = _pmc_full_text(pmc_id, max_chars, query)
     result["full_text_snippet"] = snippet
     result["full_text_chars"] = len(snippet) if snippet else 0
     result["full_text_total_chars"] = total
     result["full_text_truncated"] = bool(snippet) and total > len(snippet)
+    if query and snippet:
+        result["full_text_more_matches"] = more
     if error:
         result["full_text_error"] = error
+
+
+def _note_other_society(result, summary, society, names, journals):
+    """Say so when nothing in the PubMed record ties the article to the society."""
+    record = " ".join(
+        [summary.get("title", ""), result.get("abstract") or ""]
+        + [a.get("name", "") for a in summary.get("authors", []) if a.get("name")]
+    )
+    if re.search(names, record) or re.match(journals, summary.get("source", "")):
+        return
+    result["note"] = (
+        f"Neither title, authors, abstract nor journal of this article name the "
+        f"{society}: it is probably not one of its guidelines."
+    )
 
 
 def _search_and_fetch(query, limit=5, sort="relevance"):
@@ -417,6 +433,13 @@ class ADAStandardsTool(BaseTool):
             pmc_id = pmc_ids[0]
             result["pmc_url"] = f"https://www.ncbi.nlm.nih.gov/pmc/articles/{pmc_id}/"
             _add_full_text(result, pmc_id, 5000, arguments.get("query"))
+        _note_other_society(
+            result,
+            summary,
+            "American Diabetes Association",
+            r"American Diabetes Association|\bADA\b",
+            r"Diabetes Care|Diabetes$|Clin Diabetes|Diabetes Spectr",
+        )
 
         return result
 
@@ -523,6 +546,17 @@ class AHAACCGuidelineTool(BaseTool):
             pmc_id = pmc_ids[0]
             result["pmc_url"] = f"https://www.ncbi.nlm.nih.gov/pmc/articles/{pmc_id}/"
             _add_full_text(result, pmc_id, 6000, arguments.get("query"))
+            if result.get("full_text_error") == _WITHHELD:
+                result["is_open_access"] = False
+        _note_other_society(
+            result,
+            summary,
+            "AHA or ACC",
+            r"American (?:Heart|Stroke) Association|American College of Cardiology"
+            r"|\b(?:AHA|ACC|ACCF|ASA)\b",
+            r"Circulation|Circ |Hypertension$|Stroke|J Am Coll Cardiol|JACC"
+            r"|J Am Heart Assoc|Arterioscler Thromb",
+        )
 
         return result
 

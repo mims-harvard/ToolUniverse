@@ -26,7 +26,7 @@ def _article(chars):
 def test_a_shortened_full_text_says_how_long_it_really_is(chars, truncated):
     response = MagicMock(status_code=200, content=_article(chars))
     with patch.object(clinical_society_tools.requests, "get", return_value=response):
-        snippet, total, error = clinical_society_tools._pmc_full_text("PMC1", 6000)
+        snippet, total, error, _ = clinical_society_tools._pmc_full_text("PMC1", 6000)
     assert error is None
     assert total == chars
     assert (len(snippet) < total) is truncated
@@ -44,7 +44,9 @@ def test_a_refused_full_text_request_is_reported_not_swallowed():
 
     with patch.object(clinical_society_tools.requests, "get", get):
         with patch.object(clinical_society_tools.time, "sleep"):
-            snippet, total, error = clinical_society_tools._pmc_full_text("PMC1", 6000)
+            snippet, total, error, _ = clinical_society_tools._pmc_full_text(
+                "PMC1", 6000
+            )
     assert snippet is None and total == 0
     assert "429" in error
     assert len(calls) == 2  # one retry, because the service answers 429 under load
@@ -55,7 +57,7 @@ def test_an_unreachable_full_text_service_is_reported():
         clinical_society_tools.requests, "get", side_effect=OSError("no route")
     ):
         with patch.object(clinical_society_tools.time, "sleep"):
-            snippet, _, error = clinical_society_tools._pmc_full_text("PMC1", 100)
+            snippet, _, error, _ = clinical_society_tools._pmc_full_text("PMC1", 100)
     assert snippet is None
     assert "no route" in error
 

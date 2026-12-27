@@ -5,16 +5,19 @@ reference 22 raised behind it reads "0 to 122", and 10 with a raised -8 reads
 "10-8". Here a reference is written ``[22]``, a footnote mark ``[note a]`` and
 any other raised text ``^-8``. Tables become one line per row, with merged cells
 repeated in every row and column they cover, under the table's name and column
-headings and above its footnotes.
+headings and above its footnotes. What cannot be written, a table printed as a
+picture for example, is named in its place, and "[…]" stands where text or rows
+are left out.
 """
 
 import math
 import re
-from typing import Dict, Iterator, List, NamedTuple, Optional, Tuple
+from collections import Counter
+from typing import Dict, Iterator, List, NamedTuple, Optional, Set, Tuple
 
 _SKIPPED = frozenset(
-    "ref-list graphic media inline-graphic object-id tex-math annotation "
-    "annotation-xml permissions alt-text long-desc processing-meta".split()
+    "ref-list media object-id tex-math annotation annotation-xml "
+    "permissions alt-text long-desc processing-meta".split()
 )
 _BLOCKS = frozenset(
     "p title list list-item def-list def-item def term table-wrap table-wrap-group "
@@ -22,22 +25,37 @@ _BLOCKS = frozenset(
     "statement speech supplementary-material caption fn fn-group verse-group "
     "verse-line array table table-wrap-foot attrib preformat code subtitle".split()
 )
+_PICTURES = frozenset(["graphic", "inline-graphic"])
 _NOTE_TYPES = frozenset(["fn", "table-fn"])
 # Raised signs that are no exponent and no footnote mark.
 _PLAIN_RAISED = frozenset(["®", "™", "©", "°", "º", "℃"])
 
 
-class Table(NamedTuple):
-    """What the rows of a table need beside them to be understood."""
+_PICTURE = "[picture]"
+_GAP = "[…]"
 
+
+class Row(NamedTuple):
+    text: str
+    # Rows this one cannot be understood without: rows across the table or with
+    # only their first cell filled, and column headings inside the body.
+    context: Tuple[int, ...]
+    block: int  # the same for all rows beside one merged first cell
+
+
+class Table(NamedTuple):
     head: List[str]  # name, caption and column headings
     notes: List[Tuple[Optional[str], str]]  # (mark, text); mark None: always shown
+    rows: List[Row]
 
 
 class Passage(NamedTuple):
+    """A heading, paragraph or list item, or one row of a table."""
+
     text: str
     table: Optional[Table] = None
-    group: str = ""  # the row across the whole table that stands above this row
+    row: int = 0
+    intro: Tuple[int, ...] = ()  # passages a list item continues ("we advise:")
 
 
 def _name(element) -> str:
@@ -80,15 +98,27 @@ def article_passages(article) -> List[Passage]:
         if _name(xref) == "xref" and xref.get("ref-type") in _NOTE_TYPES:
             for rid in (xref.get("rid") or "").split():
                 marks.setdefault(rid, _mark(_raw(xref)))
-    reader = _Reader(marks)
+    reader = _Reader(marks, _page(article))
     for part in article:
         if _name(part) in ("body", "floats-group"):
+            reader.section = ""
             reader.block(part)
     return reader.passages
 
 
+def _page(article) -> str:
+    for number in article.iterfind("front/article-meta/article-id"):
+        if number.get("pub-id-type") in ("pmcid", "pmc") and number.text:
+            pmc_id = "PMC" + number.text.strip().upper().removeprefix("PMC")
+            return f"https://www.ncbi.nlm.nih.gov/pmc/articles/{pmc_id}/"
+    return ""
+
+
 class _Reader:
-    def __init__(self, marks: Dict[str, str]):
+    def __init__(self, marks: Dict[str, str], page: str = ""):
+        self.page = page
+        self.section = ""  # the last heading
+        self.intro: Tuple[int, ...] = ()
         self.marks = marks  # footnote id -> the mark that points to it
         self.passages: List[Passage] = []
         self.label = ""  # "2.1" or "3." of the heading or list item that follows
@@ -100,19 +130,23 @@ class _Reader:
         if name == "table-wrap":
             return self._table_wrap(element)
         if name in ("table", "array"):
-            return self._rows(element, Table([], []))
+            return self._rows(element, Table([], [], []), element.get("id"))
         parts: List[str] = []
         if name == "fn":
             mark, text = self._note(element)
             self._add(f"[note {mark}] {text}" if mark else text)
             return None
         self._walk(element, parts, split=True)
-        self._add(_join(parts))
+        text = _join(parts)
+        if name == "title" and text:
+            self.section = text
+        self._add(text)
         return None
 
     def _add(self, text: str) -> None:
         if text:
-            self.passages.append(Passage(f"{self.label} {text}".strip()))
+            text = f"{self.label} {text}".strip()
+            self.passages.append(Passage(text, intro=self.intro))
             self.label = ""
 
     def _walk(self, element, parts: List[str], split: bool = False) -> None:
@@ -121,12 +155,20 @@ class _Reader:
         parts.append(element.text or "")
         for child in element:
             name = _name(child)
-            if name in _SKIPPED or not name:
+            if name == "tex-math":
+                parts.append(" [formula] ")
+            elif name in _SKIPPED or not name:
                 pass
+            elif name in _PICTURES and _name(element) == "fig":
+                pass  # "Figure 1" says it
             elif split and name in _BLOCKS:
                 self._add(_join(parts))
                 parts.clear()
+                outer = self.intro
+                if name in ("list", "def-list"):
+                    self.intro += self._introduction(_name(element))
                 self.block(child)
+                self.intro = outer
             elif name == "label" and split and not _join(parts):
                 self.label = self.inline(child)
             elif name == "label":
@@ -134,6 +176,16 @@ class _Reader:
             else:
                 self._inline(child, name, parts)
             parts.append(child.tail or "")
+
+    def _introduction(self, around: str) -> Tuple[int, ...]:
+        """The passage a list goes on from: "we advise:", or the item around it."""
+        last = self.passages[-1] if self.passages else None
+        if last is None or last.table is not None or len(last.text) > 600:
+            return ()
+        if not (last.text.endswith(":") or around == "list-item"):
+            return ()
+        index = len(self.passages) - 1
+        return () if index in self.intro else (index,)
 
     # -------------------------------------------------------------- inline
     def inline(self, element) -> str:
@@ -154,12 +206,16 @@ class _Reader:
             )
         elif name in ("break", "br"):
             parts.append(" ")
+        elif name in _PICTURES:
+            parts.append(f" {_PICTURE} ")
         elif name == "alternatives":
             # The same formula or table several times over: the first readable.
             for option in child:
                 if _name(option) not in _SKIPPED and _raw(option):
                     self._inline(option, _name(option), parts)
                     break
+            else:
+                parts.append(f" {_PICTURE} ")
         elif name in ("msup", "msub", "msubsup", "mfrac"):
             self._formula(child, name, parts)
         elif name in _BLOCKS or name in ("tr", "td", "th"):
@@ -254,33 +310,54 @@ class _Reader:
                             notes.append(self._note(part))
                         elif inner and inner not in _SKIPPED:
                             notes.append((None, self.inline(part)))
-                elif name and name not in _SKIPPED:
+                elif name and name not in _SKIPPED and name not in _PICTURES:
                     notes.append((None, self.inline(child)))
 
         visit(wrap)
         notes = [note for note in notes if note[1]]
         head = [". ".join(n.rstrip(".") for n in names if n)] if any(names) else []
-        if not tables:  # printed as a picture
-            self.passages.extend(Passage(t) for t in head)
-            self.passages.extend(
-                Passage(f"[note {m}] {t}" if m else t) for m, t in notes
-            )
         for table in tables:
-            self._rows(table, Table(list(head), notes))
+            self._rows(table, Table(list(head), notes, []), wrap.get("id"))
+        if not tables:
+            self._picture(head, notes, wrap.get("id"))
 
-    def _rows(self, table, about: Table) -> None:
+    def _picture(self, head, notes, anchor) -> None:
+        """What is known of a table printed as a picture, and where to see it."""
+        where = f": {self.page}{'#' + anchor if anchor else ''}" if self.page else ""
+        name = "A table without a name"
+        if self.section:
+            name += f' in the section "{self.section}"'
+        name = "\n".join(head) or name
+        text = (
+            f"{name}\n[This table is a picture, its content is not in this text{where}]"
+        )
+        about = Table([], [], [Row(text, (), 0)])
+        about.rows.extend(
+            Row(f"[note {m}] {t}" if m else t, (0,), k)
+            for k, (m, t) in enumerate(notes, 1)
+        )
+        for k, row in enumerate(about.rows):
+            self.passages.append(Passage(row.text, about, k))
+
+    def _rows(self, table, about: Table, anchor: Optional[str]) -> None:
+        rows = [row for row in table.iter() if _name(row) == "tr"]
         in_head = {
             id(row)
             for part in table.iter()
             if _name(part) == "thead"
             for row in part.iter()
-            if _name(row) == "tr"
         }
-        rows = [row for row in table.iter() if _name(row) == "tr"]
         if rows and not in_head:
             in_head = {id(rows[0])}
-        group = ""
-        for row, cells in zip(rows, self._grid(rows)):
+        grid = list(self._grid(rows))
+        filled = [text for cells in grid for text, _ in cells if text]
+        if filled and all(set(text.split()) == {_PICTURE} for text in filled):
+            return self._picture(about.head, about.notes, anchor)
+        covers = Counter(cells[0][1] for cells in grid if cells)
+        groups: List[int] = []  # rows across the table, headings inside the body
+        heads: List[int] = []
+        lead = False  # whether the row before was one of them
+        for row, cells in zip(rows, grid):
             texts = [text for text, _ in cells]
             if not any(texts):
                 continue
@@ -288,13 +365,30 @@ class _Reader:
             line = texts[0] if across else " | ".join(texts)
             if id(row) in in_head:
                 about.head.append(line)
-            elif across:
-                group = line
-                self.passages.append(Passage(line, about))
-            else:
-                self.passages.append(Passage(line, about, group))
-        if rows and all(id(row) in in_head for row in rows):
+                continue
+            alone = (
+                len(cells) > 1
+                and bool(texts[0])
+                and not any(texts[1:])
+                and covers[cells[0][1]] == 1
+            )
+            is_head = not across and not alone and _is_heading(row)
+            if (across or alone or is_head) and not lead:
+                groups = []
+                if is_head:
+                    heads = []
+            context = tuple(sorted({*groups, *heads}))
+            index = len(about.rows)
+            if is_head:
+                heads.append(index)
+            elif across or alone:
+                groups.append(index)
+            lead = across or alone or is_head
+            about.rows.append(Row(line, context, cells[0][1]))
+            self.passages.append(Passage(line, about, index))
+        if rows and not about.rows:
             self.passages.append(Passage("", about))
+        return None
 
     def _grid(self, rows) -> Iterator[List[Tuple[str, int]]]:
         """Rows of (text, cell number); a merged cell is in every place it covers."""
@@ -326,6 +420,16 @@ class _Reader:
             yield [line.get(k, ("", -k - 1)) for k in range(width)]
 
 
+def _is_heading(row) -> bool:
+    """Column headings inside the body: every filled cell is one, or is bold."""
+    filled = [c for c in row if _name(c) in ("td", "th") and _raw(c)]
+    return len(filled) > 1 and all(
+        _name(cell) == "th"
+        or any(_name(e) == "bold" and _raw(e) == _raw(cell) for e in cell.iter())
+        for cell in filled
+    )
+
+
 def _span(cell, name: str) -> int:
     try:
         return max(1, min(int(cell.get(name) or 1), 1000))
@@ -352,51 +456,86 @@ def _touches_text(parts: List[str]) -> bool:
 
 
 # ------------------------------------------------------------------ output
-def render(passages: List[Passage]) -> str:
-    """Passages as text: every table with its name, headings, and the footnotes
-    its shown lines point to."""
+def render(passages: List[Passage], shown: Optional[Set[int]] = None) -> str:
+    """Passages as text, all or the ``shown`` ones with a mark at every gap; each
+    table with its name, headings and the footnotes its shown rows point to."""
     out: List[str] = []
+    following = 0  # the passage after the last one shown
     i = 0
     while i < len(passages):
-        table = passages[i].table
-        if table is None:
-            out.append(passages[i].text)
-            i += 1
-            continue
-        lines, group = list(table.head), ""
-        while i < len(passages) and passages[i].table is table:
-            row = passages[i]
-            if row.group and row.group != group:
-                lines.append(row.group)
-            group = row.group or row.text
-            if row.text:
-                lines.append(row.text)
-            i += 1
-        shown = "\n".join(lines)
-        for mark, note in table.notes:
-            if mark is None:
-                lines.append(note)
-            elif re.search(rf"\[note [^\]]*{re.escape(mark)}[^\]]*\]", shown):
-                lines.append(f"[note {mark}] {note}")
-        out.append("\n".join(lines))
+        table, end = passages[i].table, i + 1
+        while table is not None and end < len(passages):
+            if passages[end].table is not table:
+                break
+            end += 1
+        here = [k for k in range(i, end) if shown is None or k in shown]
+        if here:
+            if out and following < i:
+                out.append(_GAP)
+            following = end
+            if table is None:
+                out.append(passages[i].text)
+            else:
+                out.append(_table_text(table, [passages[k].row for k in here]))
+        i = end
+    if out and following < len(passages) and out[-1].endswith(":"):
+        out.append(_GAP)
     return "\n\n".join(out)
 
 
+def _table_text(table: Table, shown: List[int]) -> str:
+    lines, following = list(table.head), 0
+    if table.rows:
+        for k in shown:
+            if k > following:
+                lines.append(_GAP)
+            lines.append(table.rows[k].text)
+            following = k + 1
+        if following < len(table.rows):
+            lines.append(_GAP)
+    text = "\n".join(lines)
+    for mark, note in table.notes:
+        if mark is None:
+            lines.append(note)
+        elif re.search(rf"\[note [^\]]*{re.escape(mark)}[^\]]*\]", text):
+            lines.append(f"[note {mark}] {note}")
+    return "\n".join(lines)
+
+
 _STOP_WORDS = frozenset(
-    "a an and are as at be by for from in is of on or the to use using with".split()
+    "a an and are as at be by for from how in is it of on or that the this to use "
+    "using was what when which with".split()
 )
 _CANDIDATES = 200
 
 
-def select(passages: List[Passage], query: str, max_chars: int) -> str:
-    """The passages that hold most of the query's words, in document order.
+def search_words(query: str) -> Set[str]:
+    """The words of a query that are looked for; common ones are not."""
+    return {w for w in re.findall(r"\w+", query.lower()) if w not in _STOP_WORDS}
 
-    A word counts more the rarer it is in the article. A table row is judged
-    with its headings, but one of the words must stand in the row or its group.
-    Returns "" when no passage holds any.
+
+def _pattern(word: str):
+    """The word, its beginning, and its simple forms: dose, doses, dosing."""
+    ending = re.search(r"(?:ing|ed|es|s|e)$", word)
+    stem = word[: ending.start()] if ending else word
+    if not ending or len(stem) < 3 or word.endswith("ss"):
+        return re.compile(rf"\b{re.escape(word)}")
+    forms = (
+        r"(?:e|es|ed|ing|ings|age|ages)" if word[-1] == "e" else r"(?:e|es|ed|ing|s)?"
+    )
+    return re.compile(rf"\b(?:{re.escape(word)}|{re.escape(stem)}{forms}\b)")
+
+
+def select(passages: List[Passage], query: str, max_chars: int) -> Tuple[str, int]:
+    """The passages that hold most of the query's words, in document order, and
+    the number of further ones there was no room for.
+
+    A word counts more the rarer it is in the article. A table row is judged with
+    its headings, but one of the words must stand in the row or the rows it
+    depends on. A table comes whole if there is room, otherwise the row with the
+    rows it depends on and its neighbours. Returns ("", 0) when nothing is found.
     """
-    words = {w for w in re.findall(r"\w+", query.lower()) if w not in _STOP_WORDS}
-    patterns = {w: re.compile(rf"\b{re.escape(w)}") for w in words}
+    patterns = {w: _pattern(w) for w in search_words(query)}
     heads: Dict[int, set] = {}
 
     def held(text: str) -> set:
@@ -405,16 +544,20 @@ def select(passages: List[Passage], query: str, max_chars: int) -> str:
 
     found = []
     for passage in passages:
-        own = held(f"{passage.text} {passage.group}")
-        if own and passage.table is not None:
-            key = id(passage.table)
-            if key not in heads:
-                heads[key] = held(" ".join(passage.table.head))
-            own |= heads[key]
+        table = passage.table
+        if table is None or not table.rows:
+            found.append(held(passage.text))
+            continue
+        context = [table.rows[k].text for k in table.rows[passage.row].context]
+        own = held(" ".join([passage.text, *context]))
+        if own:
+            if id(table) not in heads:
+                heads[id(table)] = held(" ".join(table.head))
+            own |= heads[id(table)]
         found.append(own)
     weight = {
         w: math.log((len(passages) + 1) / (sum(w in f for f in found) + 1)) + 0.5
-        for w in words
+        for w in patterns
     }
     # A long passage holds more words by chance and takes the room of others.
     score = [
@@ -426,11 +569,33 @@ def select(passages: List[Passage], query: str, max_chars: int) -> str:
         (i for i, value in enumerate(score) if value and value >= least),
         key=lambda i: (-score[i], i),
     )
-    chosen: List[int] = []
+    chosen: Set[int] = set()
     for i in order[:_CANDIDATES]:
-        trial = sorted([*chosen, i])
-        if len(render([passages[k] for k in trial])) <= max_chars:
-            chosen = trial
-    if not chosen and order:
-        return render([passages[order[0]]])[:max_chars]
-    return render([passages[k] for k in chosen])
+        if i in chosen:
+            continue
+        for more in _with_company(passages[i], i):
+            if len(render(passages, chosen | more)) <= max_chars:
+                chosen |= more
+                break
+    if order and not chosen:
+        text = render(passages, _with_company(passages[order[0]], order[0])[-1])
+        return f"{text[: max_chars - len(_GAP) - 1]} {_GAP}", len(order) - 1
+    return render(passages, chosen), sum(i not in chosen for i in order)
+
+
+def _with_company(passage: Passage, index: int) -> List[Set[int]]:
+    """What to show for a passage that was found, the fullest first."""
+    if passage.table is None:
+        return [{index, *passage.intro}, {index}]
+    rows = passage.table.rows
+    if not rows:
+        return [{index}]
+    row, first = passage.row, index - passage.row
+
+    def places(wanted) -> Set[int]:
+        needed = {k for r in wanted for k in (r, *rows[r].context)}
+        return {first + k for k in needed}
+
+    beside = [k for k, other in enumerate(rows) if other.block == rows[row].block]
+    around = range(max(0, row - 1), min(len(rows), row + 2))
+    return [places(range(len(rows))), places({*beside, *around}), places([row])]

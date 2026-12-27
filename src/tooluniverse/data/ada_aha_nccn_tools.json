@@ -201,7 +201,7 @@
   },
   {
     "name": "ADA_get_standards_section",
-    "description": "Fetch detailed content from a specific ADA Standards of Care section by PMID. Retrieves the abstract and, when available via PubMed Central (PMC), a full-text snippet. Use ADA_list_standards_sections first to get PMIDs for each section. All ADA Standards sections can be read in PMC, but for most of them the publisher does not let programs fetch the full text; `full_text_error` says so and `pmc_url` leads to the page. Returns title, abstract, full text snippet, and links. The open-access full text is shortened: `full_text_chars` is what was returned, `full_text_total_chars` the length of the whole text, `full_text_truncated` says whether it was cut, and `full_text_error` names the reason when PMC could not be read (the article may still have a full text). In the full text a reference is written [22], a footnote mark [note a], other raised text ^2; tables are given row by row with their headings and footnotes.",
+    "description": "Fetch detailed content from a specific ADA Standards of Care section by PMID. Retrieves the abstract and, when available via PubMed Central (PMC), a full-text snippet. Use ADA_list_standards_sections first to get PMIDs for each section. All ADA Standards sections can be read in PMC, but for most of them the publisher does not let programs fetch the full text; `full_text_error` says so and `pmc_url` leads to the page. Returns title, abstract, full text snippet, and links. The open-access full text is shortened: `full_text_chars` is what was returned, `full_text_total_chars` the length of the whole text, `full_text_truncated` says whether it was cut, and `full_text_error` names the reason when PMC could not be read (the article may still have a full text). In the full text a reference is written [22], a footnote mark [note a], other raised text ^2; tables are given row by row with their headings and footnotes. '[…]' stands where passages or table rows are left out; a table printed as a picture is named with a link.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -282,7 +282,15 @@
             },
             "full_text_error": {
               "type": "string",
-              "description": "Why the PMC full text could not be read"
+              "description": "Why the PMC full text could not be read, or that no passage holds the query"
+            },
+            "full_text_more_matches": {
+              "type": "integer",
+              "description": "With query: how many more passages or table rows match as well and had no room; ask with more exact words"
+            },
+            "note": {
+              "type": "string",
+              "description": "Present when nothing in the article's PubMed record names the society"
             }
           }
         },
@@ -927,7 +935,7 @@
   },
   {
     "name": "AHA_ACC_get_guideline",
-    "description": "Fetch the full text (or a detailed snippet) of a specific AHA (American Heart Association) or ACC (American College of Cardiology) guideline from PubMed Central using its PMID. Returns the abstract and, when the article is open-access in PMC, the full guideline text up to 6000 characters covering recommendations, evidence tables, and rationale. Use AHA_list_guidelines or ACC_list_guidelines first to obtain PMIDs. Many recent AHA/ACC guidelines are open-access in PMC. The open-access full text is shortened: `full_text_chars` is what was returned, `full_text_total_chars` the length of the whole text, `full_text_truncated` says whether it was cut, and `full_text_error` names the reason when PMC could not be read (the article may still have a full text). In the full text a reference is written [22], a footnote mark [note a], other raised text ^2; tables are given row by row with their headings and footnotes.",
+    "description": "Fetch the full text (or a detailed snippet) of a specific AHA (American Heart Association) or ACC (American College of Cardiology) guideline from PubMed Central using its PMID. Returns the abstract and, when the article is open-access in PMC, the full guideline text up to 6000 characters covering recommendations, evidence tables, and rationale. Use AHA_list_guidelines or ACC_list_guidelines first to obtain PMIDs. Many recent AHA/ACC guidelines are open-access in PMC. The open-access full text is shortened: `full_text_chars` is what was returned, `full_text_total_chars` the length of the whole text, `full_text_truncated` says whether it was cut, and `full_text_error` names the reason when PMC could not be read (the article may still have a full text). In the full text a reference is written [22], a footnote mark [note a], other raised text ^2; tables are given row by row with their headings and footnotes. '[…]' stands where passages or table rows are left out; a table printed as a picture is named with a link.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -996,7 +1004,8 @@
               ]
             },
             "is_open_access": {
-              "type": "boolean"
+              "type": "boolean",
+              "description": "True when PMC holds the full text for programs too; false also when the publisher withholds it from them (it can then be read at pmc_url)"
             },
             "full_text_chars": {
               "type": "integer",
@@ -1012,7 +1021,15 @@
             },
             "full_text_error": {
               "type": "string",
-              "description": "Why the PMC full text could not be read"
+              "description": "Why the PMC full text could not be read, or that no passage holds the query"
+            },
+            "full_text_more_matches": {
+              "type": "integer",
+              "description": "With query: how many more passages or table rows match as well and had no room; ask with more exact words"
+            },
+            "note": {
+              "type": "string",
+              "description": "Present when nothing in the article's PubMed record names the society"
             }
           }
         },

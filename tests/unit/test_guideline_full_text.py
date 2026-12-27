@@ -93,16 +93,149 @@ def test_a_row_found_by_a_query_comes_with_all_it_needs():
     passages = jats_text.article_passages(
         _article(f"<p>Apart from this, nothing.</p>{TABLE}<p>The end.</p>")
     )
-    assert jats_text.select(passages, "levofloxacin dose", 6000).splitlines() == [
+    text, more = jats_text.select(passages, "levofloxacin", 6000)
+    assert (text, more) == (_text(TABLE), 0)  # whole, as there is room
+    text, more = jats_text.select(passages, "levofloxacin", len(text) - 1)
+    assert text.splitlines() == [
         "Table 3. Doses by renal function",
         "Drug | CrCl (mL/min) | CrCl (mL/min)",
         "Drug | >50 | ≤50",
         "Adults",
+        "[…]",
+        "Apixaban [note *] | 5 mg | 2.5 mg",
         "Levofloxacin [note ‖] | 750 mg | ",
         "CrCl = creatinine clearance.",
+        "[note *] 2.5 mg if two of three criteria are met.",
         "[note ‖] Every 48 h below 20.",
     ]
-    assert jats_text.select(passages, "zebra", 6000) == ""
+    assert jats_text.select(passages, "zebra", 6000) == ("", 0)
+
+
+def _table(*rows):
+    cells = "".join(
+        "<tr>" + "".join(c if c[:1] == "<" else f"<td>{c}</td>" for c in row) + "</tr>"
+        for row in rows
+    )
+    return (
+        "<table-wrap><table><thead><tr><th>Drug</th><th>Dose</th></tr></thead>"
+        f"<tbody>{cells}</tbody></table></table-wrap>"
+    )
+
+
+def _select(body, query, room):
+    text, more = jats_text.select(
+        jats_text.article_passages(_article(body)), query, room
+    )
+    return text.splitlines(), more
+
+
+def test_a_regimen_is_not_torn_apart():
+    """Pneumonia guideline 2019, Table 3: the macrolide is half of a combination."""
+    rows = [["filler", "x"]] * 9 + [
+        ["<td rowspan='4'>With comorbidities</td>", "Combination therapy with"],
+        ["amoxicillin/clavulanate or cephalosporin"],
+        ["AND"],
+        ["macrolide or doxycycline"],
+        ["Without", "amoxicillin"],
+        ["filler", "y"],
+    ]
+    lines, _ = _select(_table(*rows), "doxycycline", 260)
+    assert lines == [
+        "Drug | Dose",
+        "[…]",
+        "With comorbidities | Combination therapy with",
+        "With comorbidities | amoxicillin/clavulanate or cephalosporin",
+        "With comorbidities | AND",
+        "With comorbidities | macrolide or doxycycline",
+        "Without | amoxicillin",
+        "[…]",
+    ]
+
+
+def test_group_rows_and_headings_inside_the_body_come_along():
+    filler = [["filler", "x"]] * 9
+    rows = [
+        *filler,
+        ["Children", ""],
+        ["Below 40 kg", ""],
+        ["<th>Drug</th>", "<th>mg per kg</th>"],
+        *filler,
+        ["Amoxicillin", "90"],
+        *filler,
+    ]
+    lines, more = _select(_table(*rows), "amoxicillin", 120)
+    assert lines == [
+        "Drug | Dose",
+        "[…]",
+        "Children | ",
+        "Below 40 kg | ",
+        "Drug | mg per kg",
+        "[…]",
+        "filler | x",
+        "Amoxicillin | 90",
+        "filler | x",
+        "[…]",
+    ]
+    assert more == 0
+
+
+def test_gaps_introductions_and_further_matches_are_told():
+    body = (
+        "<p>For adults with kidney disease we advise:</p><list>"
+        "<list-item><p>insulin</p></list-item>"
+        "<list-item><p>metformin 500 mg</p></list-item></list>"
+        "<p>Unrelated.</p><p>Metformin was also studied.</p>"
+        f"<p>Metformin again. {'word ' * 40}</p>"
+    )
+    lines, more = _select(body, "metformin", 130)
+    assert [line for line in lines if line] == [
+        "For adults with kidney disease we advise:",
+        "[…]",
+        "metformin 500 mg",
+        "[…]",
+        "Metformin was also studied.",
+    ]
+    assert more == 1
+
+
+def test_a_query_finds_the_simple_forms_of_its_words():
+    for query, text in (
+        ("dose", "Dosing is by weight."),
+        ("dosing", "The doses differ."),
+        ("statins", "One statin is enough."),
+        ("treated", "Treat early."),
+        ("apixa", "Apixaban is given."),
+    ):
+        assert _select(f"<p>{text}</p>", query, 999)[0] == [text]
+    assert _select("<p>A rat was studied.</p>", "rate", 999)[0] == []
+
+
+@pytest.mark.parametrize("cell", [True, False])
+def test_a_table_printed_as_a_picture_is_named_with_its_footnotes(cell):
+    picture = "<graphic href='x.jpg'/>"
+    if cell:  # 2018 cholesterol guideline: the picture is the table's only cell
+        picture = f"<table><tbody><tr><td>{picture}</td></tr></tbody></table>"
+    front = (
+        '<article-meta><article-id pub-id-type="pmcid">PMC7</article-id></article-meta>'
+    )
+    foot = "<table-wrap-foot><p>*ASCVD includes stroke.</p></table-wrap-foot>"
+
+    def text(name):
+        wrap = f'<table-wrap id="T1">{name}{picture}{foot}</table-wrap>'
+        body = f"<sec><title>Secondary prevention</title>{wrap}</sec>"
+        return jats_text.render(jats_text.article_passages(_article(body, front)))
+
+    says = (
+        "[This table is a picture, its content is not in this text: "
+        "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7/#T1]\n*ASCVD includes stroke."
+    )
+    assert text("<label>Table 1</label><caption><p>Doses</p></caption>") == (
+        f"Secondary prevention\n\nTable 1. Doses\n{says}"
+    )
+    assert text("") == (
+        "Secondary prevention\n\nA table without a name in the section "
+        f'"Secondary prevention"\n{says}'
+    )
 
 
 def test_labels_nested_lists_and_references():
@@ -162,6 +295,9 @@ def test_full_text_arrives_with_the_disclosure_of_its_length(ncbi, call):
     out = call({"pmid": PMID, "query": "apixaban"})
     assert out["full_text_snippet"] == "Apixaban 5 mg."
     assert out["full_text_truncated"] is True
+    assert out["full_text_more_matches"] == 0
+    out = call({"pmid": PMID, "query": "what is the"})
+    assert "only common words" in out["full_text_error"]
     out = call({"pmid": PMID, "query": "zebra"})
     assert out["full_text_snippet"] is None and "zebra" in out["full_text_error"]
 
@@ -191,7 +327,17 @@ def test_what_the_publisher_does_not_allow_is_said(ncbi, call):
         b"<pmc-articleset><article><!--The publisher of this article does not allow "
         b"downloading of the full text in XML form.--><front/></article></pmc-articleset>"
     )
-    assert "publisher" in call({"pmid": PMID})["full_text_error"]
+    out = call({"pmid": PMID})
+    assert "publisher" in out["full_text_error"]
+    assert out.get("is_open_access") is not True
+
+
+def test_an_article_of_another_society_gets_a_remark(ncbi, call):
+    ncbi["pmc"] = _pmc("<p>First.</p>")
+    assert "probably not one of its guidelines" in call({"pmid": PMID})["note"]
+    record = {"title": "A Report of the AHA and the ADA", "articleids": []}
+    ncbi["summary"] = {"result": {PMID: record}}
+    assert "note" not in call({"pmid": PMID})
 
 
 def test_a_pmid_that_does_not_exist_is_an_error(ncbi, call):
