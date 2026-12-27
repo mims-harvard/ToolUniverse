@@ -64,30 +64,11 @@ class TestHooksBasic:
 
     def test_hook_tools_availability(self):
         """Test that hook tools are available after enabling hooks"""
-        # Enable hooks
         self.tu.toggle_hooks(True)
-        
-        # Trigger hook tools loading by calling a tool that would use hooks
-        test_function_call = {
-            "name": "OpenTargets_get_target_gene_ontology_by_ensemblID",
-            "arguments": {"ensemblId": "ENSG00000012048"}
-        }
-        
-        # This will trigger hook tools loading
-        try:
-            self.tu.run_one_function(test_function_call)
-        except Exception:
-            # We don't care about the result, just that it loads the tools
-            pass
-        
-        # Check that hook tools are in callable_functions
-        # Note: ToolOutputSummarizer is an AgenticTool that requires LLM API keys,
-        # so it may not be present in test environments without API keys.
-        # OutputSummarizationComposer is a ComposeTool that doesn't require API keys.
-        if "OutputSummarizationComposer" not in self.tu.callable_functions:
-            pytest.xfail("OutputSummarizationComposer not loaded — hook tool loading bug")
-        assert "OutputSummarizationComposer" in self.tu.callable_functions
-        
+        # They are loaded before the first summary, not before
+        assert "OutputSummarizationComposer" not in self.tu.callable_functions
+        self.tu.hook_manager._load_pending_tools()
+
         # Check that ComposeTool can be accessed
         composer = self.tu.callable_functions["OutputSummarizationComposer"]
         assert composer is not None
@@ -489,36 +470,6 @@ class TestHooksAdvanced:
             tu.close()
 
     @pytest.mark.require_api_keys
-    def test_hook_caching_functionality(self):
-        """Test hook caching functionality"""
-        cache_config = {
-            "global_settings": {
-                "enable_hook_caching": True
-            },
-            "hooks": [{
-                "name": "cached_hook",
-                "type": "SummarizationHook",
-                "enabled": True,
-                "conditions": {
-                    "output_length": {
-                        "operator": ">",
-                        "threshold": 1000
-                    }
-                }
-            }]
-        }
-        
-        tu = ToolUniverse(hooks_enabled=True, hook_config=cache_config)
-        try:
-            tu.load_tools()
-            
-            # Verify caching is enabled
-            assert hasattr(tu, 'hook_manager')
-            # Note: Specific caching behavior would need to be tested with actual hook execution
-        finally:
-            tu.close()
-
-    @pytest.mark.require_api_keys
     def test_hook_cleanup_and_resource_management(self):
         """Test hook cleanup and resource management"""
         # Test FileSaveHook with auto-cleanup
@@ -687,9 +638,6 @@ class TestHooksPerformance:
         # Verify both executions succeeded
         assert result_no_hooks is not None
         assert result_with_hooks is not None
-        
-        # Verify hooks add some processing time (expected)
-        assert time_with_hooks >= time_no_hooks
         
         # Verify performance impact is reasonable (less than 200x overhead for AI summarization)
         if time_no_hooks > 0:

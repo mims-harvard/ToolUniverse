@@ -61,9 +61,9 @@ def test_exclude_tools_configuration():
             "Tool_RAG should be identified as hook tool"
         print("✅ Tool_RAG is correctly excluded")
         
-        assert tu.hook_manager._is_hook_tool("ToolFinderEmbedding"), \
-            "ToolFinderEmbedding should be identified as hook tool"
-        print("✅ ToolFinderEmbedding is correctly excluded")
+        assert tu.hook_manager._is_hook_tool("Tool_Finder", "ToolFinderEmbedding"), \
+            "Tool_Finder should be identified as hook tool by its type"
+        print("✅ Tool_Finder is correctly excluded by its type")
         
         # Test non-excluded tools
         assert not tu.hook_manager._is_hook_tool("OpenTargets_get_target_info"), \

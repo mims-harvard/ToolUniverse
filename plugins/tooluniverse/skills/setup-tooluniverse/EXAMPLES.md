@@ -128,6 +128,8 @@ Real-world examples of using the setup-tooluniverse skill.
          "args": [
            "-m",
            "tooluniverse.smcp_server",
+           "--transport",
+           "stdio",
            "--compact-mode",
            "--verbose"
          ],
@@ -168,7 +170,7 @@ Real-world examples of using the setup-tooluniverse skill.
      "mcpServers": {
        "tooluniverse": {
          "command": "tooluniverse-smcp-stdio",
-         "args": ["--compact-mode"]  // ← Add this
+         "args": ["--compact-mode"]
        }
      }
    }
@@ -193,9 +195,9 @@ Real-world examples of using the setup-tooluniverse skill.
    ```
    
    Shows categories like:
-   - UniProt (45 tools)
-   - ChEMBL (38 tools)
-   - PDB (25 tools)
+   - uniprot
+   - ChEMBL
+   - rcsb_pdb
    - etc.
 
 2. **Configure Specific Categories**
@@ -208,9 +210,9 @@ Real-world examples of using the setup-tooluniverse skill.
          "command": "tooluniverse-smcp-stdio",
          "args": [
            "--categories",
-           "UniProt",
+           "uniprot",
            "ChEMBL",
-           "PDB"
+           "rcsb_pdb"
          ]
        }
      }
@@ -306,6 +308,8 @@ Real-world examples of using the setup-tooluniverse skill.
          "args": [
            "-m",
            "tooluniverse.smcp_server",
+           "--transport",
+           "stdio",
            "--compact-mode"
          ]
        }

@@ -125,9 +125,7 @@ def test_main_dispatches_full_scientific_server_configuration(monkeypatch, tmp_p
         "compact_mode": True,
         "expose_agentic_prompts": False,
     }
-    assert server.run_calls == [
-        {"transport": "sse", "host": "127.0.0.1", "port": 8123}
-    ]
+    assert server.run_calls == [{"transport": "sse", "host": "127.0.0.1", "port": 8123}]
 
 
 def test_stdio_entrypoint_keeps_protocol_on_stdio(monkeypatch):
@@ -239,12 +237,8 @@ def test_network_entrypoints_reject_invalid_ports(
 @pytest.mark.parametrize(
     "entrypoint", [smcp_server.run_stdio_server, smcp_server.run_smcp_server]
 )
-def test_worker_entrypoints_reject_nonpositive_counts(
-    monkeypatch, entrypoint, workers
-):
-    monkeypatch.setattr(
-        sys, "argv", ["tooluniverse-test", "--max-workers", workers]
-    )
+def test_worker_entrypoints_reject_nonpositive_counts(monkeypatch, entrypoint, workers):
+    monkeypatch.setattr(sys, "argv", ["tooluniverse-test", "--max-workers", workers])
 
     with pytest.raises(SystemExit) as exc:
         entrypoint()
@@ -357,3 +351,27 @@ def test_default_stdio_entrypoint_adds_compact_mode_once(monkeypatch):
 
     assert sys.argv.count("--compact-mode") == 1
     delegate.assert_called_once_with()
+
+
+@pytest.mark.parametrize("transport", ["stdio", "http"])
+def test_nothing_but_the_protocol_goes_to_stdout_in_stdio_mode(
+    monkeypatch, capsys, transport
+):
+    """A client reads stdout as JSON-RPC, so the start-up lines belong on stderr."""
+    monkeypatch.setenv("TOOLUNIVERSE_STDIO_MODE", "0")
+    monkeypatch.setattr(
+        "tooluniverse.logging_config.reconfigure_for_stdio", lambda: None
+    )
+    streams = []
+    server = SimpleNamespace(run_simple=lambda **kwargs: streams.append(sys.stdout))
+    monkeypatch.setattr(smcp_server, "SMCP", lambda **kwargs: server)
+    monkeypatch.setattr(sys, "argv", ["tooluniverse-smcp", "--transport", transport])
+    stdout = sys.stdout
+
+    smcp_server.run_smcp_server()
+
+    assert streams == [stdout] and sys.stdout is stdout
+    out, err = capsys.readouterr()
+    shown = {"stdio": err, "http": out}[transport]
+    assert "Starting" in shown
+    assert transport == "http" or out == ""

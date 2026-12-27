@@ -196,9 +196,8 @@ Report created: comprehensive_analysis.md
 
 ### MCP with Other Clients
 
-**Cursor IDE:**
+**Cursor IDE** (`.cursor/mcp.json`):
 ```json
-// .cursor/mcp_config.json
 {
   "mcpServers": {
     "tooluniverse": {
@@ -209,11 +208,10 @@ Report created: comprehensive_analysis.md
 }
 ```
 
-**Windsurf:**
+**Windsurf** (`~/.codeium/windsurf/mcp_config.json`):
 ```json
-// settings.json
 {
-  "mcp.servers": {
+  "mcpServers": {
     "tooluniverse": {
       "command": "uvx",
       "args": ["tooluniverse"]

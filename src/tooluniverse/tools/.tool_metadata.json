@@ -864,6 +864,7 @@
   "FDA_retrieve_drug_names_by_patient_medication_info": "d9c70ad0e8fdc2024d751e49f16060ff",
   "FDA_retrieve_patient_medication_info_by_drug_name": "373261122af5f909330fbc1923d4f199",
   "FDA_search_drug_labels": "9d02de2c69508c47045c04172f3ecc9d",
+  "FDA_search_label_text": "57a5c33a673adf58111dbf1737ef96c5",
   "FHIRTerminology_expand_valueset": "ca430b2d80c9eba184d66486e7b512dc",
   "FHIRTerminology_lookup_code": "fedd8d7522b7e11827d72568b2cef4fd",
   "FPbase_get_protein": "fa467821b423ebb8e15955a518f98990",
@@ -1752,6 +1753,7 @@
   "PHIbase_search_by_gene": "9e41ac22acf32af3b089749eeaed4aeb",
   "PHIbase_search_by_pathogen": "1aa8fbe5d250c40d8e89f0b9334eef2e",
   "PKAI_predict_sidechain_pka": "cef371ef6b5d36e5b53120d4233d1a0a",
+  "PMC_search_fulltext": "dc6e731176d1d1e00c5c892ff1f0ee02",
   "PMC_search_papers": "f4bc91489577bbb5ceb8258a3cb834b6",
   "POWO_get_taxon": "f59990829108bb41453ffe553251c998",
   "POWO_search_plants": "dc3aff2a9e3eb0072568e84343a375cd",
@@ -2936,6 +2938,6 @@
   "visualize_molecule_2d": "95b7abcecb36ffb0d2225face5f12a24",
   "visualize_molecule_3d": "fe40d0dda4632812024a8aab6810acb1",
   "visualize_protein_structure_3d": "0f97a911d077239ec49107b1722ef658",
-  "web_api_documentation_search": "7ff7122196c4e4b6622834f47e9f6f49",
-  "web_search": "5013586ad57c5c2f55913046e98d0ba7"
+  "web_api_documentation_search": "091166c12fabdaf571cb756f97318dd8",
+  "web_search": "fbca3a8777c6c9276351f8eda2398352"
 }

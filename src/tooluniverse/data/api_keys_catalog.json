@@ -523,6 +523,18 @@
     ]
   },
   {
+    "name": "MYMOL_MCP_URL",
+    "requirement": "required",
+    "type": "endpoint",
+    "domain": "Drugs & Chemistry",
+    "register_url": "https://chemillusion.com/docs/mymol-chemistry-mcp.html",
+    "purpose": "Endpoint URL for the opt-in MyMol Chemistry MCP connection (SPR/BLI/ITC biophysical fitting, deterministic NMR candidate ranking, and editable CDXML export).",
+    "without": "Leave blank to keep this third-party MCP connection disabled. The public read-only endpoint is https://chemillusion.com/mcp/marketplace/mcp and requires no authentication.",
+    "used_by": [
+      "mcp_auto_loader_mymol.json"
+    ]
+  },
+  {
     "name": "NCBI_API_KEY",
     "requirement": "optional",
     "type": "secret",
@@ -769,6 +781,18 @@
     ]
   },
   {
+    "name": "SEARCHAPI_API_KEY",
+    "requirement": "optional",
+    "type": "secret",
+    "domain": "Other",
+    "register_url": "https://www.searchapi.io",
+    "purpose": "Authenticate the backend='searchapi' option (Google results from SearchApi, https://www.searchapi.io/api/v1/search).",
+    "without": "web_search still works via DDGS/Parallel/DuckDuckGo-HTML/Wikipedia; backend='searchapi' falls back to the normal DDGS chain without it.",
+    "used_by": [
+      "web_search_tools.json"
+    ]
+  },
+  {
     "name": "SEMANTIC_SCHOLAR_API_KEY",
     "requirement": "optional",
     "type": "secret",
@@ -815,6 +839,30 @@
     "without": "web_search still works via DDGS/Parallel/DuckDuckGo-HTML/Wikipedia; backend='specstream' falls back to the normal DDGS chain without it.",
     "used_by": [
       "web_search_tools.json"
+    ]
+  },
+  {
+    "name": "TINYFISH_API_KEY",
+    "requirement": "required",
+    "type": "secret",
+    "domain": "Literature & Patents",
+    "register_url": "https://agent.tinyfish.ai/api-keys",
+    "purpose": "Sent as a Bearer token to the TinyFish MCP server for web search and page fetch.",
+    "without": "The TinyFish MCP connection stays disabled; the server refuses calls without a key.",
+    "used_by": [
+      "mcp_auto_loader_tinyfish.json"
+    ]
+  },
+  {
+    "name": "TINYFISH_MCP_URL",
+    "requirement": "required",
+    "type": "endpoint",
+    "domain": "Literature & Patents",
+    "register_url": "https://docs.tinyfish.ai/mcp-integration",
+    "purpose": "Endpoint URL for the opt-in TinyFish web search and fetch MCP connection.",
+    "without": "Leave blank to keep this third-party MCP connection disabled. To enable, set this to https://agent.tinyfish.ai/mcp and set TINYFISH_API_KEY.",
+    "used_by": [
+      "mcp_auto_loader_tinyfish.json"
     ]
   },
   {

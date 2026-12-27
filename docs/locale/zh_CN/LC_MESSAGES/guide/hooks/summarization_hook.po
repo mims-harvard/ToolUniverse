@@ -179,20 +179,6 @@ msgstr ""
 "**摘要质量差** - 调整关注区域：使用更具体的关注区域 - 修改分块大小：较小的分块可能提供更好的上下文 - "
 "增加最大摘要长度：允许更详细的摘要 - 检查查询上下文：确保捕捉到原始查询"
 
-#: ../../guide/hooks/summarization_hook.rst:221
-#: 77eb84af140b48c4a7d432d63c6c4ab3
-msgid ""
-"**Performance Issues** - Increase thresholds: Process fewer outputs - "
-"Optimize chunk sizes: Balance processing time and quality - Use tool-"
-"specific hooks: More efficient than global hooks - Enable caching: Reduce"
-" redundant processing"
-msgstr ""
-"**性能问题**  \n"
-"- 提高阈值：减少处理的输出数量  \n"
-"- 优化分块大小：平衡处理时间与质量  \n"
-"- 使用特定工具钩子：比全局钩子更高效  \n"
-"- 启用缓存：减少重复处理"
-
 #: ../../guide/hooks/summarization_hook.rst:227
 #: b276fc932fbe418a9350e8fd697544ad
 msgid "**Debugging**"
@@ -264,3 +250,105 @@ msgstr "**最佳实践** → :doc:`../best_practices` - 性能优化技巧"
 msgid "**Examples** → :doc:`../examples` - More usage examples"
 msgstr "**示例** → :doc:`../examples` - 更多使用示例"
 
+#: ../../guide/hooks/summarization_hook.rst:78
+msgid "What it Costs"
+msgstr "费用说明"
+
+#: ../../guide/hooks/summarization_hook.rst:80
+msgid ""
+"Hooks are off unless you ask for them, and without them no output goes to a"
+" model. With `hooks_enabled=True`, long outputs do, on your key:"
+msgstr ""
+"除非您主动启用，否则钩子是关闭的，此时不会有任何输出发送给模型。设置 `hooks_enabled=True` "
+"后，过长的输出会使用您的密钥发送给模型："
+
+#: ../../guide/hooks/summarization_hook.rst:82
+msgid ""
+"**Which model.** The first of these whose key is set, in the environment or"
+" in the workspace ``.env``:"
+msgstr "**使用哪个模型。** 使用以下列表中第一个已设置密钥的模型，密钥可在环境变量或工作区的 ``.env`` 中设置："
+
+#: ../../guide/hooks/summarization_hook.rst:84
+msgid ""
+"Azure OpenAI, ``gpt-5`` and then ``gpt-4o-1120`` (``AZURE_OPENAI_API_KEY`` "
+"and ``AZURE_OPENAI_ENDPOINT``)"
+msgstr ""
+"Azure OpenAI，先 ``gpt-5`` ，后 ``gpt-4o-1120`` （ ``AZURE_OPENAI_API_KEY`` 和 "
+"``AZURE_OPENAI_ENDPOINT`` ）"
+
+#: ../../guide/hooks/summarization_hook.rst:85
+msgid "OpenRouter, ``openai/gpt-4o`` (``OPENROUTER_API_KEY``)"
+msgstr "OpenRouter， ``openai/gpt-4o`` （ ``OPENROUTER_API_KEY`` ）"
+
+#: ../../guide/hooks/summarization_hook.rst:86
+msgid "Gemini, ``gemini-3.6-flash`` (``GEMINI_API_KEY``)"
+msgstr "Gemini， ``gemini-3.6-flash`` （ ``GEMINI_API_KEY`` ）"
+
+#: ../../guide/hooks/summarization_hook.rst:88
+msgid ""
+"To choose another one, set ``TOOLUNIVERSE_LLM_DEFAULT_PROVIDER`` and "
+"``TOOLUNIVERSE_LLM_MODEL_DEFAULT``. A key for OpenAI itself "
+"(``OPENAI_API_KEY``) or a vLLM server is used only this way. See "
+":doc:`../api_keys`."
+msgstr ""
+"如需选择其他模型，请设置 ``TOOLUNIVERSE_LLM_DEFAULT_PROVIDER`` 和 "
+"``TOOLUNIVERSE_LLM_MODEL_DEFAULT`` 。OpenAI 自身的密钥（ ``OPENAI_API_KEY`` ）或 "
+"vLLM 服务器只有通过这种方式才会被使用。请参阅 :doc:`../api_keys` 。"
+
+#: ../../guide/hooks/summarization_hook.rst:90
+msgid ""
+"**How many calls.** None for an output below the threshold (5,000 "
+"characters in the default configuration; 3,000 for UniProt entries and "
+"Europe PMC searches). Above it:"
+msgstr ""
+"**调用次数。** 低于阈值的输出不调用模型（默认配置为 5,000 个字符；UniProt 条目和 Europe PMC 搜索为 3,000 "
+"个字符）。超过阈值时："
+
+#: ../../guide/hooks/summarization_hook.rst:92
+msgid ""
+"one call for an output of up to one chunk: 96,000 characters in the default"
+" configuration, 32,000 with `hook_type='SummarizationHook'`"
+msgstr ""
+"不超过一个分块的输出调用一次：默认配置下为 96,000 个字符，使用 `hook_type='SummarizationHook'` 时为 "
+"32,000 个字符"
+
+#: ../../guide/hooks/summarization_hook.rst:93
+msgid ""
+"for a longer output, one call for each chunk and usually one more to merge "
+"them; an output of 200,000 characters takes 4 calls with the default "
+"configuration"
+msgstr "更长的输出：每个分块调用一次，通常还需再调用一次进行合并；在默认配置下，200,000 个字符的输出需要 4 次调用"
+
+#: ../../guide/hooks/summarization_hook.rst:94
+msgid ""
+"once in a session, before the first summary, a call of one word that checks"
+" the key"
+msgstr "每个会话在首次总结之前，会有一次仅含一个单词的调用，用于检查密钥"
+
+#: ../../guide/hooks/summarization_hook.rst:96
+msgid ""
+"The whole output is sent to the model. Without a key the output comes back "
+"unchanged, and a warning in the log says so."
+msgstr "完整的输出会发送给模型。没有密钥时，输出原样返回，日志中会有相应警告。"
+
+#: ../../guide/hooks/summarization_hook.rst:98
+msgid ""
+"**How to switch it off.** Leave out `hooks_enabled=True`, or call "
+"`tu.toggle_hooks(False)` in a running session. `hooks_enabled=True` with "
+"`hook_type='FileSaveHook'` saves long outputs to files and never calls a "
+"model."
+msgstr ""
+"**如何关闭。** 不要设置 `hooks_enabled=True` ，或在运行中的会话里调用 `tu.toggle_hooks(False)` "
+"。同时设置 `hooks_enabled=True` 和 `hook_type='FileSaveHook'` "
+"会将过长的输出保存到文件，并且从不调用模型。"
+
+#: ../../guide/hooks/summarization_hook.rst:130
+msgid "The tool finders are always excluded."
+msgstr "工具查找器始终被排除。"
+
+#: ../../guide/hooks/summarization_hook.rst:264
+msgid ""
+"**Performance Issues** - Increase thresholds: Process fewer outputs - "
+"Optimize chunk sizes: Balance processing time and quality - Use tool-"
+"specific hooks: More efficient than global hooks"
+msgstr "**性能问题** - 提高阈值：处理更少的输出 - 优化分块大小：平衡处理时间与质量 - 使用特定工具的钩子：比全局钩子更高效"
