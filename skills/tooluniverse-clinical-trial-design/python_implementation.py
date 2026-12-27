@@ -228,18 +228,21 @@ class TrialFeasibilityAnalyzer:
                 max_results=10
             )
 
-            if result.get('data', {}).get('trials'):
-                trials = result['data']['trials']
+            # The studies are under data.studies, and a study carries
+            # "NCT ID", brief_title, overall_status and phase.
+            trials = (result.get('data') or {}).get('studies') or []
+            if trials:
                 precedents = [
                     {
-                        "nct_id": trial.get("nct_id", "N/A"),
-                        "title": trial.get("title", "N/A")[:80],
-                        "status": trial.get("status", "N/A"),
+                        "nct_id": trial.get("NCT ID", "N/A"),
+                        "title": trial.get("brief_title", "N/A")[:80],
+                        "status": trial.get("overall_status", "N/A"),
                         "phase": trial.get("phase", "N/A"),
                     }
                     for trial in trials[:5]
                 ]
-                print(f"   ✅ Found {len(trials)} precedent trials")
+                total = (result.get('data') or {}).get('total_count', len(trials))
+                print(f"   ✅ Found {len(trials)} precedent trials of {total} matches")
             else:
                 print(f"   ℹ️ No precedent trials found")
         except Exception as e:
@@ -262,8 +265,8 @@ class TrialFeasibilityAnalyzer:
                 limit=1,
             )
 
-            if result.get('data', {}).get('drugs'):
-                safety_data = result['data']['drugs'][0]
+            if result.get('data', {}).get('results'):
+                safety_data = result['data']['results'][0]
                 safety['toxicity'] = safety_data.get('toxicity', 'N/A')[:150]
                 print(f"   ✅ Retrieved safety data")
         except Exception as e:
@@ -276,10 +279,18 @@ class TrialFeasibilityAnalyzer:
                 drug_name=drug_name
             )
 
-            if result.get('data'):
-                warnings = result['data'].get('warnings', [])
-                safety['fda_warnings_count'] = len(warnings)
-                print(f"   ✅ Found {len(warnings)} FDA warnings")
+            # openFDA answers with meta/results and no status/data wrapper;
+            # the text of the section is in warnings_and_cautions.
+            labels = result.get('results') if isinstance(result, dict) else None
+            if labels:
+                sections = [
+                    text
+                    for label in labels
+                    for text in label.get('warnings_and_cautions', [])
+                ]
+                safety['fda_warnings_count'] = len(sections)
+                safety['fda_warnings'] = [text[:300] for text in sections[:2]]
+                print(f"   ✅ Found {len(sections)} label warning sections")
         except Exception as e:
             print(f"   ⚠️ Error: {e}")
             safety['fda_warnings_count'] = 0
