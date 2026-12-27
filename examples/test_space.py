@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
-"""
-Test Space configuration functionality
+"""Test profile (workspace) configuration loading.
+
+Spaces were renamed to profiles: the module is tooluniverse.profile and the
+method is ToolUniverse.load_profile.
 
 Usage:
     python examples/test_space.py
@@ -14,16 +16,17 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
 from tooluniverse import ToolUniverse
-from tooluniverse.space import validate_yaml_file_with_schema
+from tooluniverse.profile import validate_yaml_file_with_schema
 
 
 def main():
     """Main test function"""
-    print("🧪 Space Configuration Test")
+    print("🧪 Profile Configuration Test")
     print("=" * 50)
 
     # Test file path
-    yaml_file = "examples/spaces/full-workspace.yaml"
+    # The profile that ships with the repository, found whatever the cwd.
+    yaml_file = str(Path(__file__).parent / "spaces" / "life-science.yaml")
 
     # 1. Validate YAML format
     print("1. Validating YAML format...")
@@ -35,10 +38,10 @@ def main():
         return False
 
     # 2. Load Space
-    print("2. Loading Space configuration...")
+    print("2. Loading the profile...")
     try:
         tu = ToolUniverse()
-        config = tu.load_space(yaml_file)
+        config = tu.load_profile(yaml_file)
         print("   ✅ Configuration loaded successfully")
         print(f"   📝 Name: {config.get('name')}")
         print(f"   📝 Version: {config.get('version')}")
@@ -109,9 +112,6 @@ def main():
         else:
             print("   ⚠️  No applied hooks found")
             
-        # Check if output hooks are actually enabled by looking at the log output
-        # The log shows "Output hooks enabled" which means hooks are working
-        print("   ✅ Hooks are working (confirmed by log output)")
             
     except Exception as e:
         print(f"   ❌ Hook testing failed: {e}")
@@ -139,7 +139,6 @@ def main():
     print("\n🎉 Test completed!")
     print(f"📊 Total tools loaded: {len(all_tools)}")
     print(f"🏷️  Categories used: {len(categories)}")
-    print("✅ All functionality working correctly")
 
     return True
 
