@@ -24,6 +24,7 @@ import re
 import requests
 from typing import Dict, Any, Optional
 from .base_tool import BaseTool
+from .generic_drug_name import retry_with_generic_name
 from .tool_registry import register_tool
 
 
@@ -156,6 +157,7 @@ class OpenFDAApprovalTool(BaseTool):
         self.required = self.parameter.get("required", [])
         self.timeout = 30
 
+    @retry_with_generic_name
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the OpenFDA Drug Approvals tool with given arguments."""
         operation = arguments.get("operation") or (
