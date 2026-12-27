@@ -201,7 +201,7 @@
   },
   {
     "name": "ADA_get_standards_section",
-    "description": "Fetch detailed content from a specific ADA Standards of Care section by PMID. Retrieves the abstract and, when available via PubMed Central (PMC), a full-text snippet. Use ADA_list_standards_sections first to get PMIDs for each section. All ADA Standards sections are freely available in PMC. Returns title, abstract, full text snippet, and links. The open-access full text is shortened: `full_text_chars` is what was returned, `full_text_total_chars` the length of the whole text, `full_text_truncated` says whether it was cut, and `full_text_error` names the reason when PMC could not be read (the article may still have a full text).",
+    "description": "Fetch detailed content from a specific ADA Standards of Care section by PMID. Retrieves the abstract and, when available via PubMed Central (PMC), a full-text snippet. Use ADA_list_standards_sections first to get PMIDs for each section. All ADA Standards sections can be read in PMC, but for most of them the publisher does not let programs fetch the full text; `full_text_error` says so and `pmc_url` leads to the page. Returns title, abstract, full text snippet, and links. The open-access full text is shortened: `full_text_chars` is what was returned, `full_text_total_chars` the length of the whole text, `full_text_truncated` says whether it was cut, and `full_text_error` names the reason when PMC could not be read (the article may still have a full text). In the full text a reference is written [22], a footnote mark [note a], other raised text ^2; tables are given row by row with their headings and footnotes.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -211,7 +211,7 @@
         },
         "query": {
           "type": "string",
-          "description": "Optional words to look for in the full text (e.g., 'apixaban renal dose'): returns the passages that hold them, whole and in document order, instead of the beginning of the text."
+          "description": "Optional words to look for in the full text (e.g., 'metformin eGFR'): returns the passages and table rows that hold most of them, in document order, instead of the beginning of the text. Needed for anything beyond the introduction of a long guideline."
         }
       },
       "required": [
@@ -927,7 +927,7 @@
   },
   {
     "name": "AHA_ACC_get_guideline",
-    "description": "Fetch the full text (or a detailed snippet) of a specific AHA (American Heart Association) or ACC (American College of Cardiology) guideline from PubMed Central using its PMID. Returns the abstract and, when the article is open-access in PMC, the full guideline text up to 6000 characters covering recommendations, evidence tables, and rationale. Use AHA_list_guidelines or ACC_list_guidelines first to obtain PMIDs. Many recent AHA/ACC guidelines are open-access in PMC. The open-access full text is shortened: `full_text_chars` is what was returned, `full_text_total_chars` the length of the whole text, `full_text_truncated` says whether it was cut, and `full_text_error` names the reason when PMC could not be read (the article may still have a full text).",
+    "description": "Fetch the full text (or a detailed snippet) of a specific AHA (American Heart Association) or ACC (American College of Cardiology) guideline from PubMed Central using its PMID. Returns the abstract and, when the article is open-access in PMC, the full guideline text up to 6000 characters covering recommendations, evidence tables, and rationale. Use AHA_list_guidelines or ACC_list_guidelines first to obtain PMIDs. Many recent AHA/ACC guidelines are open-access in PMC. The open-access full text is shortened: `full_text_chars` is what was returned, `full_text_total_chars` the length of the whole text, `full_text_truncated` says whether it was cut, and `full_text_error` names the reason when PMC could not be read (the article may still have a full text). In the full text a reference is written [22], a footnote mark [note a], other raised text ^2; tables are given row by row with their headings and footnotes.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -937,7 +937,7 @@
         },
         "query": {
           "type": "string",
-          "description": "Optional words to look for in the full text (e.g., 'apixaban renal dose'): returns the passages that hold them, whole and in document order, instead of the beginning of the text."
+          "description": "Optional words to look for in the full text (e.g., 'apixaban renal dose'): returns the passages and table rows that hold most of them, in document order, instead of the beginning of the text. Needed for anything beyond the introduction of a long guideline."
         }
       },
       "required": [
@@ -1032,7 +1032,7 @@
   },
   {
     "name": "IDSA_search_guidelines",
-    "description": "Search PubMed for practice guidelines and guidance documents of the Infectious Diseases Society of America (IDSA), alone or with other societies (vancomycin monitoring, resistant Gram-negative infections, prosthetic joint infection, candidiasis, tuberculosis, Lyme disease and others). Returns title, date, PMID, abstract and PMC link, best match first. All words must match, so use few: the infection or the medicine. Older editions are listed too: check the year.",
+    "description": "Search PubMed for practice guidelines and guidance documents of the Infectious Diseases Society of America (IDSA), alone or with other societies (vancomycin monitoring, resistant Gram-negative infections, prosthetic joint infection, candidiasis, tuberculosis, Lyme disease and others). Returns title, date, PMID, abstract and PMC link, best match first. All words must match, so use few: the infection or the medicine. Papers by others about these guidelines are left out. Older editions are listed too: check the year.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -1171,7 +1171,7 @@
   },
   {
     "name": "IDSA_get_guideline",
-    "description": "Read an IDSA (Infectious Diseases Society of America) guideline: abstract and open-access full text by PMID (from IDSA_search_guidelines), or the text of a guideline page on idsociety.org by url (e.g. the current guidance on resistant Gram-negative infections). With 'query' it returns the passages holding those words, else the beginning, up to 6000 characters; full_text_truncated says whether there is more. The website's dosing tables are not part of its text.",
+    "description": "Read an IDSA (Infectious Diseases Society of America) guideline: abstract and open-access full text by PMID (from IDSA_search_guidelines), or the text of a guideline page on idsociety.org by url (e.g. the current guidance on resistant Gram-negative infections). With 'query' it returns the passages holding those words, else the beginning, up to 6000 characters; full_text_truncated says whether there is more. A passage that ends with a colon goes on in the next lines of the guideline: search for their words too. The website's dosing tables are not part of its text.",
     "parameter": {
       "type": "object",
       "properties": {

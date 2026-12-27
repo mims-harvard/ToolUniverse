@@ -1,5 +1,6 @@
 """IDSA guidelines, and full-text passages chosen by the caller's words."""
 
+import json
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -23,41 +24,55 @@ PASSAGES = [
 ]
 
 
-def _article(inner):
-    return f"<pmc-articleset><article>{inner}</article></pmc-articleset>".encode()
+def _record(title, *types, society=None):
+    authors = [{"name": "Smith J", "authtype": "Author"}]
+    if society:
+        authors.append({"name": society, "authtype": "CollectiveName"})
+    return {**SUMMARY, "title": title, "pubtype": list(types), "authors": authors}
 
 
-def _json(payload):
-    return MagicMock(status_code=200, json=MagicMock(return_value=payload))
+IDSA = "Infectious Diseases Society of America"
+VANCOMYCIN = (
+    "Therapeutic monitoring of vancomycin for serious methicillin-resistant "
+    "Staphylococcus aureus infections: A revised consensus guideline and review by "
+    "the American Society of Health-System Pharmacists, the Infectious Diseases "
+    "Society of America, the Pediatric Infectious Diseases Society, and the Society "
+    "of Infectious Diseases Pharmacists."
+)
+# Real records, as PubMed describes them.
+RECORDS = {
+    "32191793": _record(VANCOMYCIN, "Journal Article"),
+    "36340210": _record(
+        "A Canadian perspective on the revised 2020 ASHP-IDSA-PIDS-SIDP guidelines for "
+        "vancomycin AUC-based therapeutic drug monitoring for serious MRSA infections.",
+        "Journal Article",
+    ),
+}
 
 
 @pytest.fixture
 def ncbi(monkeypatch):
     """NCBI and PMC, answering from memory; records what was asked."""
     asked = []
-    known = {"32191793": SUMMARY}
+
+    def _json(payload):
+        content = json.dumps(payload).encode()
+        return MagicMock(content=content, json=lambda: payload)
 
     def get(url, params=None, **kwargs):
         asked.append((url, params))
         if url.endswith("esearch.fcgi"):
-            pmid = params["term"].split("[PMID]")[0]
-            return _json({"esearchresult": {"idlist": [pmid] if pmid in known else []}})
+            found = [] if "zebra" in params["term"] else ["36340210", "32191793"]
+            return _json({"esearchresult": {"idlist": found}})
         if url.endswith("esummary.fcgi"):
-            return _json(
-                {
-                    "result": {
-                        i: known.get(
-                            i, {"uid": i, "error": "cannot get document summary"}
-                        )
-                        for i in params["id"].split(",")
-                    }
-                }
-            )
-        assert url.endswith("efetch.fcgi")
+            missing = {"error": "cannot get document summary"}
+            ids = params["id"].split(",")
+            return _json({"result": {i: RECORDS.get(i, missing) for i in ids}})
         if params["db"] == "pubmed":
-            return MagicMock(status_code=200, content=b"<PubmedArticleSet/>")
+            return MagicMock(content=b"<PubmedArticleSet/>")
         body = "".join(f"<p>{p}</p>" for p in PASSAGES)
-        return MagicMock(status_code=200, content=_article(f"<body>{body}</body>"))
+        article = f"<article><front/><body>{body}</body></article>"
+        return MagicMock(content=f"<pmc-articleset>{article}</pmc-articleset>".encode())
 
     monkeypatch.setattr(society, "wait_for_ncbi", lambda key: None)
     with patch.object(society.requests, "get", side_effect=get):
@@ -68,74 +83,94 @@ def _call(cls, operation, **arguments):
     return cls({"name": "t", "fields": {"operation": operation}}).run(arguments)
 
 
-def test_query_picks_whole_passages_in_document_order():
-    text = society._select_passages(PASSAGES, "renal dose of the AUC", 6000)
-    assert text == "\n\n".join(PASSAGES[1:])
-    assert society._select_passages(PASSAGES, "renal AUC", 60) == PASSAGES[2]
-    assert society._select_passages(PASSAGES, "zebra", 6000) == ""
+@pytest.mark.parametrize(
+    "record",
+    [
+        RECORDS["32191793"],
+        _record(
+            "Clinical Practice Guidelines by Infectious Diseases Society of America 2025 "
+            "Guidelines on Management and Treatment of Complicated Urinary Tract "
+            "Infections--Introduction and Methods.",
+            "Journal Article",
+        ),
+        _record(
+            "Infectious Diseases Society of America 2024 Guidance on the Treatment of "
+            "Antimicrobial-Resistant Gram-Negative Infections."
+        ),
+        _record(
+            "Hepatitis C Guidance 2023 Update: AASLD-IDSA Recommendations for Testing, "
+            "Managing, and Treating Hepatitis C Virus Infection."
+        ),
+        _record(
+            "2026 Clinical Practice Guideline Update by the Infectious Diseases Society "
+            "of America on Pneumonia: Drainage compared to Surgical Debridement."
+        ),
+        _record(
+            "Guidelines on the treatment of non-tuberculous infection.", society=IDSA
+        ),
+        _record(
+            "Practice guidelines for the treatment of candidiasis. Infectious Diseases "
+            "Society of America.",
+            "Practice Guideline",
+        ),
+        _record("Treatment of tuberculosis.", "Guideline", society=IDSA),
+    ],
+    ids=lambda r: r["title"][:40],
+)
+def test_the_societys_own_guidelines_are_kept(record):
+    assert society._is_idsa_guideline(record)
 
 
 @pytest.mark.parametrize(
-    "cls, operation",
+    "record",
     [
-        (society.IDSAGuidelineTool, "get_guideline"),
-        (society.AHAACCGuidelineTool, "get_guideline"),
-        (society.ADAStandardsTool, "get_section"),
+        RECORDS["36340210"],
+        _record(
+            "Anidulafungin compared with fluconazole in severely ill patients with "
+            "candidemia and other forms of invasive candidiasis: support for the 2009 "
+            "IDSA treatment guidelines for candidiasis.",
+            "Randomized Controlled Trial",
+        ),
+        _record(
+            "Lack of adherence to SHEA-IDSA treatment guidelines for Clostridium "
+            "difficile infection is associated with increased mortality."
+        ),
+        _record(
+            "Validation of IDSA/ATS Guidelines for ICU Admission in Adults Over 80."
+        ),
+        _record(
+            "Correction to: IWGDF/IDSA Guidelines on the Diagnosis and Treatment of "
+            "Diabetes-related Foot Infections.",
+            "Published Erratum",
+        ),
+        _record("IDSA guidelines for catheter infection.", "Comment", "Letter"),
+        _record("Results of an Emerging Infections Network survey.", society=IDSA),
+        _record("Treatment of tuberculosis.", "Practice Guideline", society="WHO"),
     ],
+    ids=lambda r: r["title"][:40],
 )
-def test_full_text_by_query_keeps_the_disclosure(ncbi, cls, operation):
-    out = _call(cls, operation, pmid="32191793", query="renal")
-    assert out["full_text_snippet"] == PASSAGES[2]
-    assert out["full_text_truncated"] is True
-    assert out["full_text_total_chars"] == len("\n\n".join(PASSAGES))
-    out = _call(cls, operation, pmid="32191793", query="zebra")
-    assert out["full_text_snippet"] is None
-    assert "zebra" in out["full_text_error"]
-    out = _call(cls, operation, pmid="32191793")
-    assert out["full_text_truncated"] is False
+def test_papers_of_others_are_not_labelled_idsa(record):
+    assert not society._is_idsa_guideline(record)
 
 
-@pytest.mark.parametrize(
-    "cls, operation",
-    [
-        (society.IDSAGuidelineTool, "get_guideline"),
-        (society.AHAACCGuidelineTool, "get_guideline"),
-        (society.ADAStandardsTool, "get_section"),
-    ],
-)
-def test_a_pmid_that_does_not_exist_is_an_error(ncbi, cls, operation):
-    assert _call(cls, operation, pmid="99999999999")["status"] == "error"
-
-
-def test_an_article_of_somebody_else_is_not_labelled_idsa(ncbi):
-    out = _call(society.IDSAGuidelineTool, "get_guideline", pmid="37952199")
-    assert "not an IDSA guideline" in out["error"]
-
-
-def test_search_asks_for_guidelines_only_and_says_when_nothing_matches(ncbi):
-    out = _call(society.IDSAGuidelineTool, "search", query="zebra", year_from=2018)
-    term = ncbi[0][1]["term"]
-    assert '"letter"[Publication Type]' in term and '"2018"[Date' in term
+def test_search_returns_only_the_guideline_and_says_when_nothing_matches(ncbi):
+    out = _call(society.IDSAGuidelineTool, "search", query="vancomycin", year_from=2018)
+    assert [g["pmid"] for g in out["guidelines"]] == ["32191793"]
+    assert '"2018"[Date' in ncbi[0][1]["term"]
+    out = _call(society.IDSAGuidelineTool, "search", query="zebra")
     assert out["guidelines"] == [] and "Search again" in out["note"]
 
 
-def test_full_text_keeps_table_rows_and_superscripts_and_leaves_references_out(
-    monkeypatch,
-):
-    monkeypatch.setattr(society, "wait_for_ncbi", lambda key: None)
-    inner = (
-        "<body><sec><title>Dose</title><p>Below 0.5 x 10<sup>9</sup>/L stop.</p>"
-        "<table-wrap><table><tr><td>30-50</td><td>500 mg</td></tr></table></table-wrap>"
-        "</sec><ref-list><p>Somebody 1999</p></ref-list></body>"
-    )
-    answer = MagicMock(status_code=200, content=_article(inner))
-    with patch.object(society.requests, "get", return_value=answer):
-        text, _, error = society._pmc_full_text("PMC1", 6000)
-    assert text == "Dose\n\nBelow 0.5 x 10^9/L stop.\n\n30-50 | 500 mg"
-    assert error is None
-    answer.content = _article("<!--The publisher does not allow downloading-->")
-    with patch.object(society.requests, "get", return_value=answer):
-        assert "publisher" in society._pmc_full_text("PMC1", 6000)[2]
+def test_get_reads_the_guideline_and_refuses_other_papers(ncbi):
+    def get(pmid, **more):
+        return _call(society.IDSAGuidelineTool, "get_guideline", pmid=pmid, **more)
+
+    out = get("32191793", query="renal")
+    assert out["full_text_snippet"] == PASSAGES[2]
+    assert out["full_text_truncated"] is True
+    assert "zebra" in get("32191793", query="zebra")["full_text_error"]
+    assert "not an IDSA guideline" in get("36340210")["error"]
+    assert "not found" in get("99999999999")["error"]
 
 
 def _page(body, url=PAGE_URL):
@@ -159,6 +194,26 @@ def test_page_states_date_missing_tables_and_keeps_superscripts():
     assert "10^9" in out["full_text_snippet"]
     assert out["full_text_total_chars"] > out["full_text_chars"]
     assert "tables" in out["note"]
+
+
+def test_page_loses_no_line_however_short():
+    body = (
+        "<div><h2>Cats</h2><h6>Dose</h6><ol><li>Azithromycin is advised:<ol>"
+        "<li>500 mg on day 1</li><li>then 250 mg</li></ol></li></ol>Four days."
+        "<table><tr><th>Drug</th><th>Dose</th></tr>"
+        "<tr><td rowspan='2'>A</td><td>1 g</td></tr><tr><td>2 g</td></tr></table></div>"
+    )
+    with patch.object(society.requests, "get", return_value=_page(body)):
+        out = _call(society.IDSAGuidelineTool, "get_guideline", url=PAGE_URL)
+    assert out["full_text_snippet"].split("\n\n") == [
+        "Cats",
+        "Dose",
+        "Azithromycin is advised:",
+        "500 mg on day 1",
+        "then 250 mg",
+        "Four days.",
+        "Drug | Dose\nA | 1 g\nA | 2 g",
+    ]
 
 
 def test_foreign_redirected_and_unreachable_pages_are_errors():

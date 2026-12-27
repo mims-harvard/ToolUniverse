@@ -129,17 +129,16 @@ class TrialFeasibilityAnalyzer:
         print(f"   Searching disease database for: {indication}")
         try:
             result = self.tu.tools.OpenTargets_get_disease_id_description_by_name(
-                disease_name=indication
+                diseaseName=indication
             )
 
-            if result.get('data', {}).get('diseases'):
-                diseases = result['data']['diseases']
-                if diseases:
-                    disease = diseases[0]
-                    population['disease_id'] = disease.get('id', 'N/A')
-                    population['disease_name'] = disease.get('name', indication)
-                    population['description'] = disease.get('description', 'N/A')[:200]
-                    print(f"   ✅ Found disease: {disease.get('name')}")
+            hits = ((result.get('data') or {}).get('search') or {}).get('hits') or []
+            if hits:
+                disease = hits[0]
+                population['disease_id'] = disease.get('id', 'N/A')
+                population['disease_name'] = disease.get('name', indication)
+                population['description'] = (disease.get('description') or 'N/A')[:200]
+                print(f"   ✅ Found disease: {disease.get('name')}")
         except Exception as e:
             print(f"   ⚠️ Error: {e}")
             population['disease_name'] = indication

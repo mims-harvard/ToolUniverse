@@ -5,6 +5,7 @@ from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
+import requests
 
 from tooluniverse import clinical_society_tools
 from tooluniverse.compound_disease_tool import CompoundDiseaseProfileTool
@@ -15,10 +16,9 @@ _DATA = Path(__file__).resolve().parents[2] / "src/tooluniverse/data"
 
 
 def _article(chars):
-    text = "x" * chars
     return (
-        f"<pmc-articleset><article><body><p>{text}</p></body></article>"
-        "</pmc-articleset>"
+        f"<pmc-articleset><article><front/><body><p>{'x' * chars}</p></body>"
+        "</article></pmc-articleset>"
     ).encode()
 
 
@@ -38,7 +38,9 @@ def test_a_refused_full_text_request_is_reported_not_swallowed():
 
     def get(url, params=None, timeout=None):
         calls.append(url)
-        return MagicMock(status_code=429)
+        response = requests.Response()
+        response.status_code = 429
+        return response
 
     with patch.object(clinical_society_tools.requests, "get", get):
         with patch.object(clinical_society_tools.time, "sleep"):
@@ -52,7 +54,8 @@ def test_an_unreachable_full_text_service_is_reported():
     with patch.object(
         clinical_society_tools.requests, "get", side_effect=OSError("no route")
     ):
-        snippet, _, error = clinical_society_tools._pmc_full_text("PMC1", 100)
+        with patch.object(clinical_society_tools.time, "sleep"):
+            snippet, _, error = clinical_society_tools._pmc_full_text("PMC1", 100)
     assert snippet is None
     assert "no route" in error
 
