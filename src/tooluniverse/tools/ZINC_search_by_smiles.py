@@ -1,7 +1,7 @@
 """
 ZINC_search_by_smiles
 
-Structure-search the ZINC22 (and legacy ZINC20) database by SMILES via the CartBlanche22 async st...
+Structure-search the ZINC22 database by SMILES via the CartBlanche22 async structure-search API. ...
 """
 
 from typing import Any, Optional, Callable
@@ -21,7 +21,7 @@ def ZINC_search_by_smiles(
     validate: bool = True,
 ) -> list[Any] | dict[str, Any]:
     """
-    Structure-search the ZINC22 (and legacy ZINC20) database by SMILES via the CartBlanche22 async st...
+    Structure-search the ZINC22 database by SMILES via the CartBlanche22 async structure-search API. ...
 
     Parameters
     ----------
@@ -34,7 +34,7 @@ def ZINC_search_by_smiles(
     adist : int
         Anonymized (atom-type-agnostic) graph-edit-distance. 0 = exact on the anonymi...
     database : str
-        Comma-separated databases to search: zinc20, zinc22, or both (default).
+        Comma-separated databases to search: zinc20, zinc22, or both (default). The e...
     count : int
         Maximum number of results to return (default: 10, max: 100)
     stream_callback : Callable, optional

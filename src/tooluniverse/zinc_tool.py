@@ -38,7 +38,7 @@ class ZincTool(BaseTool):
     Supported operations:
     - get_compound: Get details for a ZINC ID (structure + computed properties)
     - get_purchasable: Get the vendor/catalog (purchasability + price) list for a ZINC ID
-    - search_by_smiles: Structure search by SMILES (exact or similarity)
+    - search_by_smiles: Structure search by SMILES (upstream returns no hits)
     - search_compounds: NOT supported by CartBlanche22 (no free-text/name search)
     - search_by_properties: NOT supported by CartBlanche22 (no property-range search)
     """
@@ -230,7 +230,7 @@ class ZincTool(BaseTool):
         }
 
     def _search_by_smiles(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
-        """Structure-search ZINC22/ZINC20 by SMILES (exact or similarity).
+        """Structure-search ZINC22 by SMILES (exact or similarity).
 
         CartBlanche structure search is asynchronous: submit the SMILES to
         /smiles.json (multipart form) to get a task id, then poll
@@ -319,6 +319,32 @@ class ZincTool(BaseTool):
             }
 
         matches = self._collect_matches(result_payload, count)
+        if not matches:
+            # Not "no match": CartBlanche's structure search answers
+            # status SUCCESS with an empty hit list for EVERY query. Measured
+            # 2026-12-27 for benzene, aspirin, paracetamol, ibuprofen and the
+            # service's own example SMILES, at dist 0 to 4, against zinc20,
+            # zinc22 and both, with the SMILES sent as a form field and as an
+            # uploaded file -- including the exact SMILES of compounds it
+            # serves (CC(=O)Oc1ccccc1C(=O)O is ZINC000000000053 and c1ccccc1
+            # is ZINC6m0000002gSu). Its hit list names the query itself as
+            # missing. Reporting that as a successful empty search let an
+            # agent conclude a compound is not purchasable.
+            return {
+                "status": "error",
+                "error": (
+                    "The CartBlanche22 structure search returned no hits. It "
+                    "returns none for every SMILES tried, including those of "
+                    "compounds ZINC itself serves, so this is the search "
+                    "service failing rather than evidence that no such "
+                    "compound exists. Look the compound up by ZINC ID with "
+                    "ZINC_get_compound / ZINC_get_purchasable, or search "
+                    "structures at https://sw.docking.org (SmallWorld), which "
+                    "does answer and is linked from CartBlanche's own pages."
+                ),
+                "task_id": task_id,
+                "query_smiles": smiles,
+            }
 
         return {
             "status": "success",
@@ -340,6 +366,8 @@ class ZincTool(BaseTool):
         matches: List[Dict[str, Any]] = []
         if not isinstance(result_payload, dict):
             return matches
+        # zinc22 is the only key the service has ever answered with, whatever
+        # `database` asks for; zinc20 is read in case that changes.
         for db_key in ("zinc22", "zinc20"):
             rows = result_payload.get(db_key)
             if not isinstance(rows, list):

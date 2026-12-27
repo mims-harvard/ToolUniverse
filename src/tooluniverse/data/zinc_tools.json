@@ -271,7 +271,7 @@
   {
     "name": "ZINC_search_by_smiles",
     "type": "ZincTool",
-    "description": "Structure-search the ZINC22 (and legacy ZINC20) database by SMILES via the CartBlanche22 async structure-search API. Submits the query, polls for completion (within 30s), and returns matching compounds with zinc_id, SMILES, the matched substructure SMILES, formula, MW, LogP, InChIKey, source database, and vendor-catalog count. Use dist=0 (default) for exact matches and a small positive dist (e.g. 1-4) for graph-edit-distance similarity; adist is the anonymized (atom-type-agnostic) distance. Returns the ZINC IDs you then feed to ZINC_get_compound / ZINC_get_purchasable. Replaces the retired zinc15.docking.org service. NOTE (checked 2026-09-20): the CartBlanche structure-search job now submits and completes, but the upstream returned zero hits for every SMILES tried (benzene, aspirin, paracetamol, ibuprofen; zinc20 and zinc22), including when queried directly, so an empty result currently reflects the service rather than the query.",
+    "description": "Structure-search the ZINC22 database by SMILES via the CartBlanche22 async structure-search API. Submits the query, polls for completion (within 30s), and returns matching compounds with zinc_id, SMILES, the matched substructure SMILES, formula, MW, LogP, InChIKey, source database and vendor-catalog count. Use dist=0 (default) for exact matches and a small positive dist (e.g. 1-4) for graph-edit-distance similarity; adist is the anonymized (atom-type-agnostic) distance. WHAT IS ACTUALLY SEARCHED, measured 2026-12-27: the upstream search answers with an empty hit list for every SMILES tried -- benzene, aspirin, paracetamol, ibuprofen and CartBlanche's own example structures, at dist 0 to 4, with the query sent as a form field and as a file -- including the SMILES of compounds ZINC itself serves, and its answer never carries a zinc20 hit list whatever `database` asks for. An empty search is therefore reported as an error, not as 'no such compound'. To get a ZINC ID today use a known identifier with ZINC_get_compound / ZINC_get_purchasable, or SmallWorld (https://sw.docking.org), which does answer for ZINC20-All and the in-stock sets.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -304,7 +304,7 @@
         "database": {
           "type": "string",
           "default": "zinc20,zinc22",
-          "description": "Comma-separated databases to search: zinc20, zinc22, or both (default)."
+          "description": "Comma-separated databases to search: zinc20, zinc22, or both (default). The endpoint accepts zinc20 but has only ever answered with a zinc22 hit list, so asking for zinc20 alone searches nothing."
         },
         "count": {
           "type": "integer",
@@ -393,6 +393,20 @@
           "properties": {
             "error": {
               "type": "string"
+            },
+            "query_smiles": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "The SMILES that was searched."
+            },
+            "task_id": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "CartBlanche's task id for the search that found nothing, for a report upstream."
             }
           },
           "required": [
