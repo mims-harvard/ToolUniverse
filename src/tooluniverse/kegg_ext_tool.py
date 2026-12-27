@@ -123,7 +123,8 @@ _LARGE_TEXT = 40_000
 
 def _large_record_note(reply: Dict[str, Any]) -> Dict[str, Any]:
     """Name compact=true in a reply that will be cut, and before the record itself."""
-    text = (reply.get("data") or {}).get("raw_data") or ""
+    data = reply.get("data")
+    text = data.get("raw_data", "") if isinstance(data, dict) else ""
     if len(text) <= _LARGE_TEXT:
         return reply
     note = (
@@ -131,7 +132,7 @@ def _large_record_note(reply: Dict[str, Any]) -> Dict[str, Any]:
         "leaves it out and shortens very long sections."
     )
     metadata = {**reply.get("metadata", {}), "note": note}
-    return {"status": reply["status"], "metadata": metadata, "data": reply["data"]}
+    return {"status": reply["status"], "metadata": metadata, "data": data}
 
 
 def _compact_record(reply: Dict[str, Any]) -> Dict[str, Any]:
