@@ -119,7 +119,7 @@
       "properties": {
         "chem_id": {
           "type": "string",
-          "description": "Drug identifier. InChIKey recommended (e.g., 'XZWYZXLIPXDOLR-UHFFFAOYSA-N' for metformin, 'BSYNRYMUTXBXSQ-UHFFFAOYSA-N' for aspirin). Also accepts ChEMBL ID (e.g., 'CHEMBL1431')."
+          "description": "Drug identifier. InChIKey recommended (e.g., 'XZWYZXLIPXDOLR-UHFFFAOYSA-N' for metformin, 'BSYNRYMUTXBXSQ-UHFFFAOYSA-N' for aspirin). Also accepts ChEMBL ID (e.g., 'CHEMBL1431') or a drug name. A name must be the full name or a synonym of one DrugCentral drug; otherwise the error lists the drugs whose names contain it."
         }
       },
       "required": ["chem_id"]
@@ -314,7 +314,7 @@
       "properties": {
         "chem_id": {
           "type": "string",
-          "description": "Drug identifier. InChIKey recommended (e.g., 'XZWYZXLIPXDOLR-UHFFFAOYSA-N' for metformin, 'KTUFNOKKBVMGRW-UHFFFAOYSA-N' for imatinib). Also accepts ChEMBL ID (e.g., 'CHEMBL1431')."
+          "description": "Drug identifier. InChIKey recommended (e.g., 'XZWYZXLIPXDOLR-UHFFFAOYSA-N' for metformin, 'KTUFNOKKBVMGRW-UHFFFAOYSA-N' for imatinib). Also accepts ChEMBL ID (e.g., 'CHEMBL1431') or a drug name. A name must be the full name or a synonym of one DrugCentral drug; otherwise the error lists the drugs whose names contain it."
         }
       },
       "required": ["chem_id"]

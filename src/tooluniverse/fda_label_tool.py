@@ -17,7 +17,9 @@ import requests
 from typing import Any
 
 from .base_tool import BaseTool
+from .exact_match import NotOneRecord, the_one_named
 from .fda_label_routes import normalise_route, route_clause
+from .generic_drug_name import _is_same_drug
 from .http_utils import request_with_retry
 from .tool_registry import register_tool
 
@@ -399,6 +401,61 @@ class _RetryableGet:
         return requests.get(url, **{k: v for k, v in kwargs.items() if v is not None})
 
 
+def _label_of(drug_name: str, labels: list[dict]) -> dict:
+    """The first label of the drug asked for; the search only matches words.
+
+    It answers "insulin" with Admelog (insulin lispro) and "interferon" with a
+    homeopathic mixture. Raises ``NotOneRecord`` naming the drugs found instead.
+    """
+
+    def brand(label):
+        return label.get("brand_name") or ""
+
+    def generic(label):
+        return label.get("generic_name") or ""
+
+    # openFDA linked these to no name; the search checked their own text.
+    if not any(brand(label) or generic(label) for label in labels):
+        return labels[0]
+
+    asked = drug_name.strip().lower()
+    plain = re.sub(r"\b(and|with)\b", " ", asked)
+
+    def same_drug(label):
+        filed = re.sub(r"\b(and|with)\b", " ", generic(label).lower())
+        return bool(filed.strip()) and (
+            _is_same_drug(filed, plain) or _is_same_drug(plain, filed)
+        )
+
+    # A brand with an addition (Basaglar KwikPen) is that brand while every
+    # product found under it holds the same drug; Tylenol is several.
+    family = {
+        generic(label).lower()
+        for label in labels
+        if brand(label).lower().startswith(f"{asked} ")
+    }
+    one_drug = len(family) == 1 and not min(family).startswith(asked)
+
+    # Any label of the drug will do, so the drug is what must be one.
+    return the_one_named(
+        drug_name,
+        labels,
+        (
+            lambda label: [brand(label), generic(label)],
+            lambda label: [drug_name] if same_drug(label) else [],
+            lambda label: (
+                [drug_name]
+                if one_drug and brand(label).lower().startswith(f"{asked} ")
+                else []
+            ),
+        ),
+        id_of=lambda label: asked,
+        describe=lambda label: f"{brand(label)} ({generic(label)[:80]})",
+        what="drugs whose FDA labels were",
+        pass_instead="Pass the full brand or generic name of the one you mean.",
+    )[0]
+
+
 @register_tool("FDALabelTool")
 class FDALabelTool(BaseTool):
     """
@@ -678,17 +735,11 @@ class FDALabelTool(BaseTool):
                 "suggestion": _no_match_suggestion(route),
             }
 
-        dn_upper = drug_name.upper()
-
-        def _match_score(r):
-            brand = (r.get("brand_name") or "").upper()
-            generic = (r.get("generic_name") or "").upper()
-            if brand == dn_upper or generic == dn_upper:
-                return 0
-            return len(brand) or 999
-
-        results.sort(key=_match_score)
-        label, truncated = _apply_section_limit(results[0], max_chars)
+        try:
+            chosen = _label_of(drug_name, results)
+        except NotOneRecord as error:
+            return {"status": "error", "error": str(error)}
+        label, truncated = _apply_section_limit(chosen, max_chars)
         return _disclose_truncation(
             _ok(
                 label,

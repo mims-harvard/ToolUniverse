@@ -19,7 +19,7 @@
         },
         "model_name": {
           "type": ["string", "null"],
-          "description": "Cell-line / organoid name to resolve via the API name search, e.g. 'HeLa', 'HCT-116'. Alternative to model_id."
+          "description": "Cell-line / organoid name to resolve via the API name search, e.g. 'HeLa', 'HCT-116'. Must be one of the full names of the model; for part of a name the error lists the models found. Alternative to model_id."
         }
       }
     },
@@ -69,7 +69,7 @@
         },
         "model_name": {
           "type": ["string", "null"],
-          "description": "Cell-line / organoid name to resolve via the API name search, e.g. 'MEC-1'. Alternative to model_id."
+          "description": "Cell-line / organoid name to resolve via the API name search, e.g. 'MEC-1'. Must be one of the full names of the model; for part of a name the error lists the models found. Alternative to model_id."
         }
       }
     },

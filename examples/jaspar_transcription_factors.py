@@ -22,73 +22,56 @@ def main():
     print("🧬 JASPAR Transcription Factor Analysis Examples")
     print("=" * 55)
     
-    # Example 1: Query p53 transcription factor matrices
-    print("\n1. Querying p53 transcription factor matrices")
+    # Example 1: Find the matrices of one transcription factor
+    print("\n1. Finding the matrices of p53 (gene symbol TP53)")
     print("-" * 45)
-    
-    result = tu.run({"name": "JASPAR_get_transcription_factors", "arguments": {
-        "collection": "CORE",
-        "page_size": 5
-    }})
-    
-    if result and result.get("status") == "success":
-        data = result.get("data", {})
-        results = data.get("results", [])
-        print(f"✅ Found {len(results)} transcription factor matrices")
-        
-        for i, tf in enumerate(results[:3], 1):
-            name = tf.get("name", "Unknown")
-            tf_id = tf.get("matrix_id", "Unknown")
-            print(f"   {i}. {name} (ID: {tf_id})")
-    else:
-        print(f"❌ Error: {result.get('error')}")
-    
-    # Example 2: Query specific transcription factors
-    print("\n2. Querying specific transcription factors")
+
+    result = tu.run({
+        "name": "jaspar_search_matrices",
+        "arguments": {"name": "TP53", "collection": "CORE"},
+    })
+    if result["status"] != "success":
+        sys.exit(f"❌ Error: {result['error']}")
+    matrices = result["data"]["results"]
+    print(f"✅ Found {result['data']['count']} matrices")
+    for matrix in matrices:
+        print(f"   - {matrix['name']} (ID: {matrix['matrix_id']})")
+
+    # Example 2: Read one matrix, with its species and base counts
+    matrix_id = matrices[-1]["matrix_id"]
+    print(f"\n2. Reading matrix {matrix_id}")
     print("-" * 40)
-    
-    result = tu.run({"name": "JASPAR_get_transcription_factors", "arguments": {
-        "collection": "CORE",
-        "page_size": 8
-    }})
-    
-    if result and result.get("status") == "success":
-        data = result.get("data", {})
-        results = data.get("results", [])
-        print(f"✅ Found {len(results)} transcription factor matrices")
-        
-        # Show different types of transcription factors
-        for i, tf in enumerate(results[:4], 1):
-            name = tf.get("name", "Unknown")
-            tf_id = tf.get("matrix_id", "Unknown")
-            species = tf.get("species", ["Unknown"])[0] if tf.get("species") else "Unknown"
-            print(f"   {i}. {name} ({species}) - {tf_id}")
-    else:
-        print(f"❌ Error: {result.get('error')}")
-    
-    # Example 3: Query transcription factors by species
-    print("\n3. Querying transcription factors by species")
+
+    result = tu.run({
+        "name": "jaspar_get_matrix",
+        "arguments": {"matrix_id": matrix_id},
+    })
+    if result["status"] != "success":
+        sys.exit(f"❌ Error: {result['error']}")
+    matrix = result["data"]
+    counts = matrix["pfm"]
+    consensus = "".join(
+        max("ACGT", key=lambda base: counts[base][position])
+        for position in range(len(counts["A"]))
+    )
+    print(f"   Species: {', '.join(s['name'] for s in matrix['species'])}")
+    print(f"   Family: {', '.join(matrix['family'])}")
+    print(f"   Most frequent bases: {consensus}")
+
+    # Example 3: List the matrices of one species
+    print("\n3. Listing human matrices")
     print("-" * 40)
-    
-    result = tu.run({"name": "JASPAR_get_transcription_factors", "arguments": {
-        "collection": "CORE",
-        "page_size": 6
-    }})
-    
-    if result and result.get("status") == "success":
-        data = result.get("data", {})
-        results = data.get("results", [])
-        print(f"✅ Found {len(results)} transcription factor matrices")
-        
-        # Group by species
-        species_count = {}
-        for tf in results:
-            species = tf.get("species", ["Unknown"])[0] if tf.get("species") else "Unknown"
-            species_count[species] = species_count.get(species, 0) + 1
-        
-        print("   Species distribution:")
-        for species, count in list(species_count.items())[:3]:
-            print(f"     • {species}: {count} matrices")
+
+    result = tu.run({
+        "name": "jaspar_search_matrices",
+        "arguments": {"species": "Homo sapiens", "collection": "CORE", "page_size": 5},
+    })
+    if result["status"] != "success":
+        sys.exit(f"❌ Error: {result['error']}")
+    print(f"✅ Found {result['data']['count']} matrices, the first ones:")
+    for matrix in result["data"]["results"]:
+        print(f"   - {matrix['name']} (ID: {matrix['matrix_id']})")
+
 
 if __name__ == "__main__":
     main()

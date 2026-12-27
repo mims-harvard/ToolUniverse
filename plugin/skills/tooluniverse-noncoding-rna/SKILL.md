@@ -146,7 +146,7 @@ for a specific ID — say so rather than fabricating those fields.
 
 Supporting/fallback approaches:
 3. **Literature** (for mechanism/validation context): `PubMed_search_articles(query="miR-21 target validation luciferase")`
-4. **Cross-references**: `miRBase_get_mirna_xrefs(accession="MIMAT0000076")`
+4. **Cross-references**: `miRBase_get_mirna_xrefs(rnacentral_id="URS000039ED8D")`
 5. **For novel miRNAs** not in ENCORI: search PubMed for "[miRNA] target".
 
 Well-studied miRNA targets (for common oncomiRs/tumor suppressors):

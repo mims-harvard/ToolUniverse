@@ -1,4 +1,22 @@
 {
+"[\"FDA_get_boxed_warning_info_by_drug_name\", {\"drug_name\": \"Entresto\", \"limit\": 25}]": {
+"meta": {
+"total": 4
+},
+"results": [
+{
+"boxed_warning": [
+"WARNING: FETAL TOXICITY When pregnancy is detected, discontinue ENTRESTO as soon as possible (5.1) Drugs that act directly on the renin-angiotensin system can cause injury and death to the developing fetus (5.1) WARNING: FETAL TOXICITY See full prescribing information for complete boxed warning. When pregnancy is detected, discontinue ENTRESTO as soon as possible. ( 5.1 ) Drugs that act directly on the renin-angiotensin system can cause injury and death to the developing fetus. ( 5.1 )"
+],
+"openfda.brand_name": [
+"ENTRESTO"
+],
+"openfda.generic_name": [
+"SACUBITRIL AND VALSARTAN"
+]
+}
+]
+},
 "[\"FDA_get_boxed_warning_info_by_drug_name\", {\"drug_name\": \"citalopram\", \"limit\": 25}]": {
 "meta": {
 "total": 316
@@ -238,6 +256,42 @@
 ],
 "openfda.generic_name": [
 "TRIAZOLAM"
+]
+}
+]
+},
+"[\"FDA_get_boxed_warning_info_by_drug_name\", {\"drug_name\": \"valsartan\", \"limit\": 25}]": {
+"meta": {
+"total": 378
+},
+"results": [
+{
+"boxed_warning": [
+"WARNING: FETAL TOXICITY When pregnancy is detected, discontinue valsartan as soon as possible. ( 5.1 ) Drugs that act directly on the renin-angiotensin system can cause injury and death to the developing fetus. ( 5.1 ) WARNING: FETAL TOXICITY See full prescribing information for complete boxed warning. When pregnancy is detected, discontinue valsartan as soon as possible. ( 5.1 ) Drugs that act directly on the renin-angiotensin system can cause injury and death to the developing fetus. ( 5.1 )"
+],
+"openfda.brand_name": [
+"Valsartan"
+],
+"openfda.generic_name": [
+"VALSARTAN"
+]
+}
+]
+},
+"[\"FDA_get_contraindications_by_drug_name\", {\"drug_name\": \"Entresto\", \"limit\": 25}]": {
+"meta": {
+"total": 4
+},
+"results": [
+{
+"contraindications": [
+"4 CONTRAINDICATIONS ENTRESTO is contraindicated: in patients with hypersensitivity to any component in patients with a history of angioedema related to previous ACE inhibitor or ARB therapy [see Warnings and Precautions (5.2)] with concomitant use of ACE inhibitors. Do not administer within 36 hours of switching from or to an ACE inhibitor [see Drug Interactions (7.1)] with concomitant use of aliskiren in patients with diabetes [see Drug Interactions (7.1)] Hypersensitivity to any component. ( 4 ) History of angioedema related to previous ACEi or ARB therapy. ( 4 ) Concomitant use with ACE inhibitors. ( 4 , 7.1 ) Concomitant use with aliskiren in patients with diabetes. ( 4 , 7.1 )"
+],
+"openfda.brand_name": [
+"ENTRESTO"
+],
+"openfda.generic_name": [
+"SACUBITRIL AND VALSARTAN"
 ]
 }
 ]
@@ -527,6 +581,42 @@
 }
 ]
 },
+"[\"FDA_get_contraindications_by_drug_name\", {\"drug_name\": \"valsartan\", \"limit\": 25}]": {
+"meta": {
+"total": 386
+},
+"results": [
+{
+"contraindications": [
+"4 CONTRAINDICATIONS Do not use in patients with known hypersensitivity to any component. Do not coadminister aliskiren with valsartan in patients with diabetes [ see Drug Interactions (7.3) ]. Known hypersensitivity to any component. Do not coadminister aliskiren with valsartan in patients with diabetes ( 4 )"
+],
+"openfda.brand_name": [
+"Valsartan"
+],
+"openfda.generic_name": [
+"VALSARTAN"
+]
+}
+]
+},
+"[\"FDA_get_do_not_use_info_by_drug_name\", {\"drug_name\": \"Entresto\", \"limit\": 25}]": {
+"meta": {
+"total": 4
+},
+"results": [
+{
+"do_not_use": [
+"4 CONTRAINDICATIONS ENTRESTO is contraindicated: in patients with hypersensitivity to any component in patients with a history of angioedema related to previous ACE inhibitor or ARB therapy [see Warnings and Precautions (5.2)] with concomitant use of ACE inhibitors. Do not administer within 36 hours of switching from or to an ACE inhibitor [see Drug Interactions (7.1)] with concomitant use of aliskiren in patients with diabetes [see Drug Interactions (7.1)] Hypersensitivity to any component. ( 4 ) History of angioedema related to previous ACEi or ARB therapy. ( 4 ) Concomitant use with ACE inhibitors. ( 4 , 7.1 ) Concomitant use with aliskiren in patients with diabetes. ( 4 , 7.1 )"
+],
+"openfda.brand_name": [
+"ENTRESTO"
+],
+"openfda.generic_name": [
+"SACUBITRIL AND VALSARTAN"
+]
+}
+]
+},
 "[\"FDA_get_do_not_use_info_by_drug_name\", {\"drug_name\": \"citalopram\", \"limit\": 25}]": {
 "meta": {
 "total": 318
@@ -804,6 +894,42 @@
 ],
 "openfda.generic_name": [
 "TRIAZOLAM"
+]
+}
+]
+},
+"[\"FDA_get_do_not_use_info_by_drug_name\", {\"drug_name\": \"valsartan\", \"limit\": 25}]": {
+"meta": {
+"total": 386
+},
+"results": [
+{
+"do_not_use": [
+"4 CONTRAINDICATIONS Do not use in patients with known hypersensitivity to any component. Do not coadminister aliskiren with valsartan in patients with diabetes [ see Drug Interactions (7.3) ]. Known hypersensitivity to any component. Do not coadminister aliskiren with valsartan in patients with diabetes ( 4 )"
+],
+"openfda.brand_name": [
+"Valsartan"
+],
+"openfda.generic_name": [
+"VALSARTAN"
+]
+}
+]
+},
+"[\"FDA_get_drug_interactions_by_drug_name\", {\"drug_name\": \"Entresto\", \"limit\": 25}]": {
+"meta": {
+"total": 4
+},
+"results": [
+{
+"drug_interactions": [
+"7 DRUG INTERACTIONS Avoid concomitant use with aliskiren in patients with estimated glomerular filtration rate (eGFR) less than 60. ( 7.1 ) Potassium-sparing diuretics: May lead to increased serum potassium. ( 7.2 ) Nonsteroidal Anti-Inflammatory Drugs (NSAIDs): May lead to increased risk of renal impairment. ( 7.3 ) Lithium: Increased risk of lithium toxicity. ( 7.4 ) 7.1 Dual Blockade of the Renin-Angiotensin-Aldosterone System Concomitant use of ENTRESTO with an ACE inhibitor is contraindicated because of the increased risk of angioedema [see Contraindications (4)] . Avoid use of ENTRESTO with an ARB, because ENTRESTO contains the angiotensin II receptor blocker valsartan. The concomitant use of ENTRESTO with aliskiren is contraindicated in patients with diabetes [see Contraindications (4)] . Avoid use with aliskiren in patients with renal impairment (eGFR less than 60 mL/min/1.73 m 2 ). 7.2 Potassium-Sparing Diuretics As with other drugs that block angiotensin II or its effects, concomitant use of potassium-sparing diuretics (e.g., spironolactone, triamterene, amiloride), potassium supplements, or salt substitutes containing potassium may lead to increases in serum potassium [see Warnings and Precautions (5.5)] . 7.3 Nonsteroidal Anti-Inflammatory Drugs (NSAIDs) Including Selective Cyclooxygenase-2 Inhibitors (COX-2 Inhibitors) In patients who are elderly, volume-depleted (including those on diuretic therapy), or with compromised renal function, concomitant use of NSAIDs, including COX-2 inhibitors, with ENTRESTO may result in worsening of renal function, including possible acute renal failure. These effects are usually reversible. Monitor renal function periodically. 7.4 Lithium Increases in serum lithium concentrations and lithium toxicity have been reported during concomitant administration of lithium with angiotensin II receptor antagonists. Monitor serum lithium levels during concomitant use with ENTRESTO."
+],
+"openfda.brand_name": [
+"ENTRESTO"
+],
+"openfda.generic_name": [
+"SACUBITRIL AND VALSARTAN"
 ]
 }
 ]
@@ -1096,6 +1222,40 @@
 }
 ]
 },
+"[\"FDA_get_drug_interactions_by_drug_name\", {\"drug_name\": \"valsartan\", \"limit\": 25}]": {
+"meta": {
+"total": 385
+},
+"results": [
+{
+"drug_interactions": [
+"7 DRUG INTERACTIONS Potassium-sparing diuretics, potassium supplements or salt substitutes may lead to increases in serum potassium, and in heart failure patients, increases in serum creatinine ( 7.1 ) Non-Steroidal Anti-Inflammatory Drug (NSAID) use may lead to increased risk of renal impairment and loss of antihypertensive effect ( 7.2) Dual inhibition of the Renin-Angiotensin System (RAS): Increased risk of renal impairment, hypotension, and hyperkalemia ( 7.3 ) Lithium: Increases in serum lithium level and lithium toxicity ( 7.4 ) 7.1 Agents Increasing Serum Potassium Concomitant use of valsartan with other agents that block the renin-angiotensin system, potassium-sparing diuretics (e.g., spironolactone, triamterene, amiloride), potassium supplements, salt substitutes containing potassium or other drugs that may increase potassium levels (e.g., heparin) may lead to increases in serum potassium and in heart failure patients to increases in serum creatinine. If co-medication is considered necessary, monitoring of serum potassium is advisable. 7.2 Non-Steroidal Anti-Inflammatory Agents Including Selective Cyclooxygenase-2 Inhibitors (COX-2 Inhibitors) In patients who are elderly, volume-depleted (including those on diuretic therapy), or with compromised renal function, coadministration of NSAIDs, including selective COX-2 inhibitors, with angiotensin II receptor antagonists, including valsartan, may result in deterioration of renal function, including possible acute renal failure. These effects are usually reversible. Monitor renal function periodically in patients receiving valsartan and NSAID therapy. The antihypertensive effect of angiotensin II receptor antagonists, including valsartan, may be attenuated by NSAIDs, including selective COX-2 inhibitors. 7.3 Dual Blockade of the Renin-Angiotensin System (RAS) Dual blockade of the RAS with angiotensin receptor blockers, ACE inhibitors, or aliskiren is associated with increased risks of hypotension, hyperkalemia, and changes in renal function (including acute renal failure) compared to monotherapy. Most patients receiving the combination of two RAS inhibitors do not obtain any additional benefit compared to monotherapy [ see Clinical Studies (14.3 )] . In general, avoid combined use of RAS inhibitors. Closely monitor blood pressure, renal function and electrolytes in patients on valsartan and other agents that affect the RAS. Do not coadminister aliskiren with valsartan in patients with diabetes. Avoid us"
+],
+"openfda.brand_name": [
+"Valsartan"
+],
+"openfda.generic_name": [
+"VALSARTAN"
+]
+}
+]
+},
+"[\"FDA_get_warnings_by_drug_name\", {\"drug_name\": \"Entresto\", \"limit\": 25}]": {
+"meta": {
+"total": 4
+},
+"results": [
+{
+"openfda.brand_name": [
+"ENTRESTO"
+],
+"openfda.generic_name": [
+"SACUBITRIL AND VALSARTAN"
+],
+"warnings": null
+}
+]
+},
 "[\"FDA_get_warnings_by_drug_name\", {\"drug_name\": \"citalopram\", \"limit\": 25}]": {
 "meta": {
 "total": 319
@@ -1349,6 +1509,249 @@
 "warnings": null
 }
 ]
+},
+"[\"FDA_get_warnings_by_drug_name\", {\"drug_name\": \"valsartan\", \"limit\": 25}]": {
+"meta": {
+"total": 378
+},
+"results": [
+{
+"openfda.brand_name": [
+"Valsartan"
+],
+"openfda.generic_name": [
+"VALSARTAN"
+],
+"warnings": null
+}
+]
+},
+"[\"RxClass_get_class_members\", {\"class_id\": \"0\", \"limit\": 5000, \"rela_source\": \"ATC\"}]": {
+"data": [
+{
+"name": "itraconazole"
+},
+{
+"name": "cyclosporine"
+},
+{
+"name": "dextromethorphan"
+},
+{
+"name": "simvastatin"
+},
+{
+"name": "erythromycin"
+},
+{
+"name": "gemfibrozil"
+},
+{
+"name": "nitroglycerin"
+},
+{
+"name": "ketoconazole"
+},
+{
+"name": "lovastatin"
+},
+{
+"name": "niacin"
+},
+{
+"name": "norepinephrine"
+},
+{
+"name": "pimozide"
+}
+],
+"status": "success"
+},
+"[\"RxClass_get_drug_classes\", {\"drug_name\": \"acetaminophen\", \"limit\": 200, \"offset\": 0, \"rela_source\": \"ALL\"}]": {
+"data": [
+{
+"className": "NON-OPIOID ANALGESICS",
+"drugName": "acetaminophen 32 MG/ML Oral Solution [Bactimicina]",
+"rela": "has_VAClass_extended",
+"relaSource": "VA"
+},
+{
+"className": "Anilides",
+"drugName": "acetaminophen 32 MG/ML Oral Solution [Bactimicina]",
+"rela": "",
+"relaSource": "ATCPROD"
+},
+{
+"className": "NON-OPIOID ANALGESICS",
+"drugName": "8 HR acetaminophen 650 MG Extended Release Oral Tablet",
+"rela": "has_VAClass",
+"relaSource": "VA"
+}
+],
+"metadata": {
+"next_offset": null
+},
+"status": "success"
+},
+"[\"RxClass_get_drug_classes\", {\"drug_name\": \"acetylsalicylic acid\", \"limit\": 200, \"offset\": 0, \"rela_source\": \"ALL\"}]": {
+"data": [
+{
+"className": "NON-OPIOID ANALGESICS",
+"drugName": "aspirin 150 MG Rectal Suppository",
+"rela": "has_VAClass_extended",
+"relaSource": "VA"
+},
+{
+"className": "Salicylic acid and derivatives",
+"drugName": "aspirin 150 MG Rectal Suppository",
+"rela": "",
+"relaSource": "ATCPROD"
+},
+{
+"className": "Platelet aggregation inhibitors excl. heparin",
+"drugName": "aspirin 75 MG Delayed Release Oral Tablet",
+"rela": "",
+"relaSource": "ATCPROD"
+},
+{
+"className": "SODIUM BICARBONATE CONTAINING ANTACIDS",
+"drugName": "aspirin 75 MG Delayed Release Oral Tablet",
+"rela": "has_VAClass_extended",
+"relaSource": "VA"
+},
+{
+"className": "Platelet aggregation inhibitor-containing product",
+"drugName": "aspirin",
+"rela": "isa_disposition",
+"relaSource": "SNOMEDCT"
+},
+{
+"className": "Other agents for local oral treatment",
+"drugName": "aspirin",
+"rela": "",
+"relaSource": "ATC"
+},
+{
+"className": "Platelet aggregation inhibitors excl. heparin",
+"drugName": "aspirin",
+"rela": "",
+"relaSource": "ATC"
+},
+{
+"className": "Cyclooxygenase Inhibitors",
+"drugName": "aspirin",
+"rela": "has_moa",
+"relaSource": "MEDRT"
+},
+{
+"className": "Platelet Aggregation Inhibitor",
+"drugName": "aspirin",
+"rela": "has_epc",
+"relaSource": "FDASPL"
+},
+{
+"className": "Nonsteroidal Anti-inflammatory Drug",
+"drugName": "aspirin",
+"rela": "has_epc",
+"relaSource": "FDASPL"
+},
+{
+"className": "Salicylic acid and derivatives",
+"drugName": "aspirin",
+"rela": "",
+"relaSource": "ATC"
+},
+{
+"className": "NON-OPIOID ANALGESICS",
+"drugName": "aspirin 300 MG Rectal Suppository",
+"rela": "has_VAClass",
+"relaSource": "VA"
+}
+],
+"metadata": {
+"next_offset": null
+},
+"status": "success"
+},
+"[\"RxClass_get_drug_classes\", {\"drug_name\": \"aspirin\", \"limit\": 200, \"offset\": 0, \"rela_source\": \"ALL\"}]": {
+"data": [
+{
+"className": "NON-OPIOID ANALGESICS",
+"drugName": "aspirin 150 MG Rectal Suppository",
+"rela": "has_VAClass_extended",
+"relaSource": "VA"
+},
+{
+"className": "Salicylic acid and derivatives",
+"drugName": "aspirin 150 MG Rectal Suppository",
+"rela": "",
+"relaSource": "ATCPROD"
+},
+{
+"className": "Platelet aggregation inhibitors excl. heparin",
+"drugName": "aspirin 75 MG Delayed Release Oral Tablet",
+"rela": "",
+"relaSource": "ATCPROD"
+},
+{
+"className": "SODIUM BICARBONATE CONTAINING ANTACIDS",
+"drugName": "aspirin 75 MG Delayed Release Oral Tablet",
+"rela": "has_VAClass_extended",
+"relaSource": "VA"
+},
+{
+"className": "Platelet aggregation inhibitor-containing product",
+"drugName": "aspirin",
+"rela": "isa_disposition",
+"relaSource": "SNOMEDCT"
+},
+{
+"className": "Other agents for local oral treatment",
+"drugName": "aspirin",
+"rela": "",
+"relaSource": "ATC"
+},
+{
+"className": "Platelet aggregation inhibitors excl. heparin",
+"drugName": "aspirin",
+"rela": "",
+"relaSource": "ATC"
+},
+{
+"className": "Cyclooxygenase Inhibitors",
+"drugName": "aspirin",
+"rela": "has_moa",
+"relaSource": "MEDRT"
+},
+{
+"className": "Platelet Aggregation Inhibitor",
+"drugName": "aspirin",
+"rela": "has_epc",
+"relaSource": "FDASPL"
+},
+{
+"className": "Nonsteroidal Anti-inflammatory Drug",
+"drugName": "aspirin",
+"rela": "has_epc",
+"relaSource": "FDASPL"
+},
+{
+"className": "Salicylic acid and derivatives",
+"drugName": "aspirin",
+"rela": "",
+"relaSource": "ATC"
+},
+{
+"className": "NON-OPIOID ANALGESICS",
+"drugName": "aspirin 300 MG Rectal Suppository",
+"rela": "has_VAClass",
+"relaSource": "VA"
+}
+],
+"metadata": {
+"next_offset": null
+},
+"status": "success"
 },
 "[\"RxClass_get_drug_classes\", {\"drug_name\": \"citalopram\", \"limit\": 200, \"offset\": 0, \"rela_source\": \"ALL\"}]": {
 "data": [
@@ -1830,6 +2233,32 @@
 },
 "status": "success"
 },
+"[\"RxClass_get_drug_classes\", {\"drug_name\": \"paracetamol\", \"limit\": 200, \"offset\": 0, \"rela_source\": \"ALL\"}]": {
+"data": [
+{
+"className": "NON-OPIOID ANALGESICS",
+"drugName": "acetaminophen 32 MG/ML Oral Solution [Bactimicina]",
+"rela": "has_VAClass_extended",
+"relaSource": "VA"
+},
+{
+"className": "Anilides",
+"drugName": "acetaminophen 32 MG/ML Oral Solution [Bactimicina]",
+"rela": "",
+"relaSource": "ATCPROD"
+},
+{
+"className": "NON-OPIOID ANALGESICS",
+"drugName": "8 HR acetaminophen 650 MG Extended Release Oral Tablet",
+"rela": "has_VAClass",
+"relaSource": "VA"
+}
+],
+"metadata": {
+"next_offset": null
+},
+"status": "success"
+},
 "[\"RxClass_get_drug_classes\", {\"drug_name\": \"phenelzine\", \"limit\": 200, \"offset\": 0, \"rela_source\": \"ALL\"}]": {
 "data": [
 {
@@ -2290,6 +2719,20 @@
 },
 "status": "success"
 },
+"[\"RxClass_get_drug_classes\", {\"drug_name\": \"sacubitril\", \"limit\": 200, \"offset\": 0, \"rela_source\": \"ALL\"}]": {
+"data": [
+{
+"className": "Neprilysin Inhibitors",
+"drugName": "sacubitril",
+"rela": "has_moa",
+"relaSource": "MEDRT"
+}
+],
+"metadata": {
+"next_offset": null
+},
+"status": "success"
+},
 "[\"RxClass_get_drug_classes\", {\"drug_name\": \"sildenafil\", \"limit\": 200, \"offset\": 0, \"rela_source\": \"ALL\"}]": {
 "data": [
 {
@@ -2602,6 +3045,171 @@
 },
 "status": "success"
 },
+"[\"RxClass_get_drug_classes\", {\"drug_name\": \"valsartan\", \"limit\": 200, \"offset\": 0, \"rela_source\": \"ALL\"}]": {
+"data": [
+{
+"className": "Angiotensin II receptor blockers (ARBs), plain",
+"drugName": "valsartan 40 MG Oral Capsule",
+"rela": "",
+"relaSource": "ATCPROD"
+},
+{
+"className": "ANGIOTENSIN II INHIBITOR",
+"drugName": "valsartan 4 MG/ML Oral Solution",
+"rela": "has_VAClass",
+"relaSource": "VA"
+},
+{
+"className": "ANGIOTENSIN II INHIBITOR",
+"drugName": "valsartan 80 MG Oral Tablet [Diovan]",
+"rela": "has_VAClass_extended",
+"relaSource": "VA"
+},
+{
+"className": "Angiotensin II receptor antagonist-containing product",
+"drugName": "valsartan",
+"rela": "isa_disposition",
+"relaSource": "SNOMEDCT"
+},
+{
+"className": "Angiotensin II receptor blockers (ARBs), plain",
+"drugName": "valsartan",
+"rela": "",
+"relaSource": "ATC"
+},
+{
+"className": "Angiotensin 2 Receptor Antagonists",
+"drugName": "valsartan",
+"rela": "has_moa",
+"relaSource": "MEDRT"
+},
+{
+"className": "Renal Arterial Vasoconstriction",
+"drugName": "valsartan",
+"rela": "ci_pe",
+"relaSource": "MEDRT"
+},
+{
+"className": "Angiotensin 2 Receptor Blocker",
+"drugName": "valsartan",
+"rela": "has_epc",
+"relaSource": "FDASPL"
+}
+],
+"metadata": {
+"next_offset": null
+},
+"status": "success"
+},
+"[\"RxNorm_get_drug_names\", {\"drug_name\": \"Entresto\"}]": {
+"concepts": [
+{
+"name": "sacubitril",
+"tty": "IN"
+},
+{
+"name": "valsartan",
+"tty": "IN"
+}
+],
+"drug_name": "Entresto",
+"names": [
+"Entresto",
+"sacubitril",
+"valsartan"
+],
+"rxcui": "1656341"
+},
+"[\"RxNorm_get_drug_names\", {\"drug_name\": \"Tylenol\"}]": {
+"concepts": [
+{
+"name": "acetaminophen",
+"tty": "IN"
+}
+],
+"drug_name": "Tylenol",
+"names": [
+"Tylenol",
+"acetaminophen"
+],
+"rxcui": "202433"
+},
+"[\"RxNorm_get_drug_names\", {\"drug_name\": \"acetylsalicylic acid\"}]": {
+"concepts": [
+{
+"name": "Pamprin Max Formula",
+"tty": "BN"
+},
+{
+"name": "Stanback Headache Powder Reformulated Jan 2011",
+"tty": "BN"
+},
+{
+"name": "BC Arthritis",
+"tty": "BN"
+},
+{
+"name": "BC Original Formula",
+"tty": "BN"
+},
+{
+"name": "Arthriten Inflammatory Pain",
+"tty": "BN"
+},
+{
+"name": "Bromo Seltzer Antacid Pain Reliever",
+"tty": "BN"
+}
+],
+"drug_name": "acetylsalicylic acid",
+"names": [
+"aspirin",
+"Pamprin Max Formula",
+"Stanback Headache Powder Reformulated Jan 2011",
+"BC Arthritis",
+"BC Original Formula",
+"Arthriten Inflammatory Pain"
+],
+"rxcui": "1191"
+},
+"[\"RxNorm_get_drug_names\", {\"drug_name\": \"aspirin\"}]": {
+"concepts": [
+{
+"name": "Pamprin Max Formula",
+"tty": "BN"
+},
+{
+"name": "Stanback Headache Powder Reformulated Jan 2011",
+"tty": "BN"
+},
+{
+"name": "BC Arthritis",
+"tty": "BN"
+},
+{
+"name": "BC Original Formula",
+"tty": "BN"
+},
+{
+"name": "Arthriten Inflammatory Pain",
+"tty": "BN"
+},
+{
+"name": "Bromo Seltzer Antacid Pain Reliever",
+"tty": "BN"
+}
+],
+"drug_name": "aspirin",
+"names": [
+"aspirin",
+"Pamprin Max Formula",
+"Stanback Headache Powder Reformulated Jan 2011",
+"BC Arthritis",
+"BC Original Formula",
+"Arthriten Inflammatory Pain"
+],
+"rxcui": "1191"
+},
 "[\"RxNorm_get_drug_names\", {\"drug_name\": \"citalopram\"}]": {
 "concepts": [
 {
@@ -2734,6 +3342,44 @@
 "Nitro-Dur"
 ],
 "rxcui": "4917"
+},
+"[\"RxNorm_get_drug_names\", {\"drug_name\": \"paracetamol\"}]": {
+"concepts": [
+{
+"name": "Little Fevers",
+"tty": "BN"
+},
+{
+"name": "Bactimicina",
+"tty": "BN"
+},
+{
+"name": "Pamprin Max Formula",
+"tty": "BN"
+},
+{
+"name": "Pamprin Multi-Symptom",
+"tty": "BN"
+},
+{
+"name": "Pamprin Cramp Formula",
+"tty": "BN"
+},
+{
+"name": "Percogesic Reformulated Jan 2011",
+"tty": "BN"
+}
+],
+"drug_name": "paracetamol",
+"names": [
+"acetaminophen",
+"Little Fevers",
+"Bactimicina",
+"Pamprin Max Formula",
+"Pamprin Multi-Symptom",
+"Pamprin Cramp Formula"
+],
+"rxcui": "161"
 },
 "[\"RxNorm_get_drug_names\", {\"drug_name\": \"phenelzine\"}]": {
 "concepts": [
@@ -2923,6 +3569,44 @@
 "Halcion"
 ],
 "rxcui": "10767"
+},
+"[\"RxNorm_get_drug_names\", {\"drug_name\": \"valsartan\"}]": {
+"concepts": [
+{
+"name": "Exforge HCT",
+"tty": "BN"
+},
+{
+"name": "Entresto",
+"tty": "BN"
+},
+{
+"name": "Byvalson",
+"tty": "BN"
+},
+{
+"name": "Diovan",
+"tty": "BN"
+},
+{
+"name": "Diovan HCT",
+"tty": "BN"
+},
+{
+"name": "Exforge",
+"tty": "BN"
+}
+],
+"drug_name": "valsartan",
+"names": [
+"valsartan",
+"Exforge HCT",
+"Entresto",
+"Byvalson",
+"Diovan",
+"Diovan HCT"
+],
+"rxcui": "69749"
 },
 "[\"drugbank_get_drug_interactions_by_drug_name_or_id\", {\"exact_match\": true, \"limit\": 1, \"nested_contains\": \"Citalopram\", \"nested_offset\": 0, \"query\": \"Pimozide\"}]": {
 "data": {
@@ -3286,6 +3970,33 @@
 },
 "status": "success"
 },
+"[\"drugbank_get_drug_interactions_by_drug_name_or_id\", {\"exact_match\": true, \"limit\": 1, \"nested_contains\": \"Sacubitril\", \"nested_offset\": 0, \"query\": \"Valsartan\"}]": {
+"data": {
+"query": "Valsartan",
+"results": [
+{
+"drug_name": "Valsartan",
+"drugbank_id": "DB00177",
+"interacting_drugs": [],
+"interacting_drugs_matching_count": 0,
+"interacting_drugs_offset": 0,
+"interacting_drugs_shown_count": 0,
+"interacting_drugs_total_count": 1129,
+"interacting_drugs_truncated": false
+}
+],
+"search_parameters": {
+"case_sensitive": false,
+"exact_match": true,
+"limit": 1,
+"nested_contains": "Sacubitril",
+"nested_offset": 0
+},
+"total_matches": 1,
+"total_returned_results": 1
+},
+"status": "success"
+},
 "[\"drugbank_get_drug_interactions_by_drug_name_or_id\", {\"exact_match\": true, \"limit\": 1, \"nested_contains\": \"Sildenafil\", \"nested_offset\": 0, \"query\": \"Nitroglycerin\"}]": {
 "data": {
 "query": "Nitroglycerin",
@@ -3372,6 +4083,247 @@
 "exact_match": true,
 "limit": 1,
 "nested_contains": "Triazolam",
+"nested_offset": 0
+},
+"total_matches": 1,
+"total_returned_results": 1
+},
+"status": "success"
+},
+"[\"drugbank_get_drug_interactions_by_drug_name_or_id\", {\"exact_match\": true, \"limit\": 1, \"nested_contains\": \"Valsartan\", \"nested_offset\": 0, \"query\": \"Sacubitril\"}]": {
+"data": {
+"query": "Sacubitril",
+"results": [
+{
+"drug_name": "Sacubitril",
+"drugbank_id": "DB09292",
+"interacting_drugs": [],
+"interacting_drugs_matching_count": 0,
+"interacting_drugs_offset": 0,
+"interacting_drugs_shown_count": 0,
+"interacting_drugs_total_count": 1014,
+"interacting_drugs_truncated": false
+}
+],
+"search_parameters": {
+"case_sensitive": false,
+"exact_match": true,
+"limit": 1,
+"nested_contains": "Valsartan",
+"nested_offset": 0
+},
+"total_matches": 1,
+"total_returned_results": 1
+},
+"status": "success"
+},
+"[\"drugbank_get_drug_interactions_by_drug_name_or_id\", {\"exact_match\": true, \"limit\": 1, \"nested_contains\": \"Valsartan\", \"nested_offset\": 0, \"query\": \"Valsartan\"}]": {
+"data": {
+"query": "Valsartan",
+"results": [
+{
+"drug_name": "Valsartan",
+"drugbank_id": "DB00177",
+"interacting_drugs": [
+{
+"description": "The risk or severity of orthostatic hypotension and syncope can be increased when Valsartan is combined with Duloxetine.",
+"id": "DB00476",
+"name": "Duloxetine"
+},
+{
+"description": "The risk or severity of hypotension and orthostatic hypotension can be increased when Valsartan is combined with Levodopa.",
+"id": "DB01235",
+"name": "Levodopa"
+},
+{
+"description": "Valsartan may increase the hypotensive activities of Risperidone.",
+"id": "DB00734",
+"name": "Risperidone"
+},
+{
+"description": "Alfuzosin may increase the hypotensive activities of Valsartan.",
+"id": "DB00346",
+"name": "Alfuzosin"
+},
+{
+"description": "Valsartan may increase the hypotensive activities of Amifostine.",
+"id": "DB01143",
+"name": "Amifostine"
+},
+{
+"description": "The risk or severity of hypotension, hyperkalemia, and reduced intravascular volume can be increased when Canagliflozin is combined with Valsartan.",
+"id": "DB08907",
+"name": "Canagliflozin"
+},
+{
+"description": "Diazoxide may increase the hypotensive activities of Valsartan.",
+"id": "DB01119",
+"name": "Diazoxide"
+},
+{
+"description": "The risk or severity of hyperkalemia can be increased when Valsartan is combined with Drospirenone.",
+"id": "DB01395",
+"name": "Drospirenone"
+},
+{
+"description": "The risk or severity of hyperkalemia can be increased when Eplerenone is combined with Valsartan.",
+"id": "DB00700",
+"name": "Eplerenone"
+},
+{
+"description": "The risk or severity of hyperkalemia can be increased when Semuloparin is combined with Valsartan.",
+"id": "DB06294",
+"name": "Semuloparin"
+},
+{
+"description": "The serum concentration of Lithium citrate can be increased when it is combined with Valsartan.",
+"id": "DB14507",
+"name": "Lithium citrate"
+},
+{
+"description": "The serum concentration of Lithium carbonate can be increased when it is combined with Valsartan.",
+"id": "DB14509",
+"name": "Lithium carbonate"
+}
+],
+"interacting_drugs_matching_count": 1129,
+"interacting_drugs_offset": 0,
+"interacting_drugs_shown_count": 25,
+"interacting_drugs_total_count": 1129,
+"interacting_drugs_truncated": true
+}
+],
+"search_parameters": {
+"case_sensitive": false,
+"exact_match": true,
+"limit": 1,
+"nested_contains": "Valsartan",
+"nested_offset": 0
+},
+"total_matches": 1,
+"total_returned_results": 1
+},
+"status": "success"
+},
+"[\"drugbank_get_drug_interactions_by_drug_name_or_id\", {\"exact_match\": true, \"limit\": 1, \"query\": \"acetaminophen\"}]": {
+"data": {
+"query": "acetaminophen",
+"results": [
+{
+"drug_name": "Acetaminophen",
+"drugbank_id": "DB00316",
+"interacting_drugs": [
+{
+"description": "The metabolism of Lomitapide can be decreased when combined with Acetaminophen.",
+"id": "DB08827",
+"name": "Lomitapide"
+},
+{
+"description": "The metabolism of Aripiprazole can be increased when combined with Acetaminophen.",
+"id": "DB01238",
+"name": "Aripiprazole"
+},
+{
+"description": "The metabolism of Aripiprazole lauroxil can be increased when combined with Acetaminophen.",
+"id": "DB14185",
+"name": "Aripiprazole lauroxil"
+}
+],
+"interacting_drugs_offset": 0,
+"interacting_drugs_shown_count": 25,
+"interacting_drugs_total_count": 1432,
+"interacting_drugs_truncated": true
+}
+],
+"search_parameters": {
+"case_sensitive": false,
+"exact_match": true,
+"limit": 1,
+"nested_contains": null,
+"nested_offset": 0
+},
+"total_matches": 2,
+"total_returned_results": 1
+},
+"status": "success"
+},
+"[\"drugbank_get_drug_interactions_by_drug_name_or_id\", {\"exact_match\": true, \"limit\": 1, \"query\": \"acetylsalicylic acid\"}]": {
+"data": {
+"query": "acetylsalicylic acid",
+"results": [
+{
+"drug_name": "Acetylsalicylic acid",
+"drugbank_id": "DB00945",
+"interacting_drugs": [
+{
+"description": "The risk or severity of adverse effects can be increased when Acetylsalicylic acid is combined with Apixaban.",
+"id": "DB06605",
+"name": "Apixaban"
+},
+{
+"description": "Dasatinib may increase the anticoagulant activities of Acetylsalicylic acid.",
+"id": "DB01254",
+"name": "Dasatinib"
+},
+{
+"description": "The risk or severity of adverse effects can be increased when Acetylsalicylic acid is combined with Ursodeoxycholic acid.",
+"id": "DB01586",
+"name": "Ursodeoxycholic acid"
+}
+],
+"interacting_drugs_offset": 0,
+"interacting_drugs_shown_count": 25,
+"interacting_drugs_total_count": 1777,
+"interacting_drugs_truncated": true
+}
+],
+"search_parameters": {
+"case_sensitive": false,
+"exact_match": true,
+"limit": 1,
+"nested_contains": null,
+"nested_offset": 0
+},
+"total_matches": 1,
+"total_returned_results": 1
+},
+"status": "success"
+},
+"[\"drugbank_get_drug_interactions_by_drug_name_or_id\", {\"exact_match\": true, \"limit\": 1, \"query\": \"aspirin\"}]": {
+"data": {
+"query": "aspirin",
+"results": [
+{
+"drug_name": "Acetylsalicylic acid",
+"drugbank_id": "DB00945",
+"interacting_drugs": [
+{
+"description": "The risk or severity of adverse effects can be increased when Acetylsalicylic acid is combined with Apixaban.",
+"id": "DB06605",
+"name": "Apixaban"
+},
+{
+"description": "Dasatinib may increase the anticoagulant activities of Acetylsalicylic acid.",
+"id": "DB01254",
+"name": "Dasatinib"
+},
+{
+"description": "The risk or severity of adverse effects can be increased when Acetylsalicylic acid is combined with Ursodeoxycholic acid.",
+"id": "DB01586",
+"name": "Ursodeoxycholic acid"
+}
+],
+"interacting_drugs_offset": 0,
+"interacting_drugs_shown_count": 25,
+"interacting_drugs_total_count": 1777,
+"interacting_drugs_truncated": true
+}
+],
+"search_parameters": {
+"case_sensitive": false,
+"exact_match": true,
+"limit": 1,
+"nested_contains": null,
 "nested_offset": 0
 },
 "total_matches": 1,
@@ -3631,6 +4583,22 @@
 },
 "status": "success"
 },
+"[\"drugbank_get_drug_interactions_by_drug_name_or_id\", {\"exact_match\": true, \"limit\": 1, \"query\": \"paracetamol\"}]": {
+"data": {
+"query": "paracetamol",
+"results": [],
+"search_parameters": {
+"case_sensitive": false,
+"exact_match": true,
+"limit": 1,
+"nested_contains": null,
+"nested_offset": 0
+},
+"total_matches": 0,
+"total_returned_results": 0
+},
+"status": "success"
+},
 "[\"drugbank_get_drug_interactions_by_drug_name_or_id\", {\"exact_match\": true, \"limit\": 1, \"query\": \"phenelzine\"}]": {
 "data": {
 "query": "phenelzine",
@@ -3841,6 +4809,48 @@
 },
 "status": "success"
 },
+"[\"drugbank_get_drug_interactions_by_drug_name_or_id\", {\"exact_match\": true, \"limit\": 1, \"query\": \"sacubitril\"}]": {
+"data": {
+"query": "sacubitril",
+"results": [
+{
+"drug_name": "Sacubitril",
+"drugbank_id": "DB09292",
+"interacting_drugs": [
+{
+"description": "The risk or severity of orthostatic hypotension and syncope can be increased when Sacubitril is combined with Duloxetine.",
+"id": "DB00476",
+"name": "Duloxetine"
+},
+{
+"description": "The risk or severity of hypotension and orthostatic hypotension can be increased when Sacubitril is combined with Levodopa.",
+"id": "DB01235",
+"name": "Levodopa"
+},
+{
+"description": "Sacubitril may increase the hypotensive activities of Risperidone.",
+"id": "DB00734",
+"name": "Risperidone"
+}
+],
+"interacting_drugs_offset": 0,
+"interacting_drugs_shown_count": 25,
+"interacting_drugs_total_count": 1014,
+"interacting_drugs_truncated": true
+}
+],
+"search_parameters": {
+"case_sensitive": false,
+"exact_match": true,
+"limit": 1,
+"nested_contains": null,
+"nested_offset": 0
+},
+"total_matches": 1,
+"total_returned_results": 1
+},
+"status": "success"
+},
 "[\"drugbank_get_drug_interactions_by_drug_name_or_id\", {\"exact_match\": true, \"limit\": 1, \"query\": \"sildenafil\"}]": {
 "data": {
 "query": "sildenafil",
@@ -3952,6 +4962,48 @@
 "interacting_drugs_offset": 0,
 "interacting_drugs_shown_count": 25,
 "interacting_drugs_total_count": 1633,
+"interacting_drugs_truncated": true
+}
+],
+"search_parameters": {
+"case_sensitive": false,
+"exact_match": true,
+"limit": 1,
+"nested_contains": null,
+"nested_offset": 0
+},
+"total_matches": 1,
+"total_returned_results": 1
+},
+"status": "success"
+},
+"[\"drugbank_get_drug_interactions_by_drug_name_or_id\", {\"exact_match\": true, \"limit\": 1, \"query\": \"valsartan\"}]": {
+"data": {
+"query": "valsartan",
+"results": [
+{
+"drug_name": "Valsartan",
+"drugbank_id": "DB00177",
+"interacting_drugs": [
+{
+"description": "The risk or severity of orthostatic hypotension and syncope can be increased when Valsartan is combined with Duloxetine.",
+"id": "DB00476",
+"name": "Duloxetine"
+},
+{
+"description": "The risk or severity of hypotension and orthostatic hypotension can be increased when Valsartan is combined with Levodopa.",
+"id": "DB01235",
+"name": "Levodopa"
+},
+{
+"description": "Valsartan may increase the hypotensive activities of Risperidone.",
+"id": "DB00734",
+"name": "Risperidone"
+}
+],
+"interacting_drugs_offset": 0,
+"interacting_drugs_shown_count": 25,
+"interacting_drugs_total_count": 1129,
 "interacting_drugs_truncated": true
 }
 ],

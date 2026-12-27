@@ -13,6 +13,7 @@ Prerequisites:
 
 import json
 import os
+import sys
 import warnings
 from typing import Any, Dict, List
 from tooluniverse import ToolUniverse
@@ -32,6 +33,14 @@ tool_names = [tool.get('name') for tool in tu.all_tools if isinstance(tool, dict
 viz_tools = [tool for tool in tool_names if 'visualize' in tool]
 print(f"📊 Available visualization tools: {viz_tools}")
 print()
+
+
+def run(call: Dict[str, Any]) -> Dict[str, Any]:
+    """The data of a tool answer; for a failed call, its error."""
+    answer = tu.run(call)
+    if answer.get("status") == "success":
+        return answer["data"]
+    return {"success": False, "error": answer["error"]}
 
 
 def save_visualization(result: Dict[str, Any], filename: str):
@@ -58,7 +67,7 @@ def example_1_protein_structure_3d():
     
     # Example 1a: Basic protein visualization with PDB ID
     print("\n1a. Basic protein visualization (PDB ID: 1CRN - Crambin)")
-    result = tu.run({
+    result = run({
         "name": "visualize_protein_structure_3d",
         "arguments": {
             "pdb_id": "1CRN",
@@ -82,7 +91,7 @@ def example_1_protein_structure_3d():
     
     for style in styles:
         print(f"   Creating {style} style visualization...")
-        result = tu.run({
+        result = run({
             "name": "visualize_protein_structure_3d",
             "arguments": {
                 "pdb_id": "1CRN",
@@ -100,7 +109,7 @@ def example_1_protein_structure_3d():
     
     # Example 1c: Advanced features
     print("\n1c. Advanced features (sidechains + surface)")
-    result = tu.run({
+    result = run({
         "name": "visualize_protein_structure_3d",
         "arguments": {
             "pdb_id": "1CRN",
@@ -145,7 +154,7 @@ def example_2_molecule_2d():
     
     for smiles, name in molecules:
         print(f"   Visualizing {name} ({smiles})...")
-        result = tu.run({
+        result = run({
             "name": "visualize_molecule_2d",
             "arguments": {
                 "smiles": smiles,
@@ -167,7 +176,7 @@ def example_2_molecule_2d():
     
     for fmt in formats:
         print(f"   Creating {fmt.upper()} format...")
-        result = tu.run({
+        result = run({
             "name": "visualize_molecule_2d",
             "arguments": {
                 "smiles": "CCO",
@@ -190,7 +199,7 @@ def example_2_molecule_2d():
     
     for name in molecule_names:
         print(f"   Resolving and visualizing {name}...")
-        result = tu.run({
+        result = run({
             "name": "visualize_molecule_2d",
             "arguments": {
                 "molecule_name": name,
@@ -230,7 +239,7 @@ def example_3_molecule_3d():
     
     for smiles, name in molecules_3d:
         print(f"   Creating 3D visualization for {name}...")
-        result = tu.run({
+        result = run({
             "name": "visualize_molecule_3d",
             "arguments": {
                 "smiles": smiles,
@@ -254,7 +263,7 @@ def example_3_molecule_3d():
     
     for style in styles_3d:
         print(f"   Creating {style} style 3D visualization...")
-        result = tu.run({
+        result = run({
             "name": "visualize_molecule_3d",
             "arguments": {
                 "smiles": "CCO",
@@ -273,7 +282,7 @@ def example_3_molecule_3d():
     
     # Example 3c: Advanced 3D features
     print("\n3c. Advanced 3D features (surface + conformers)")
-    result = tu.run({
+    result = run({
         "name": "visualize_molecule_3d",
         "arguments": {
             "smiles": "CCO",
@@ -313,22 +322,30 @@ def example_4_integration_with_other_tools():
     print("\n4a. Protein structure visualization from UniProt data")
     try:
         # First, get protein information from UniProt
-        uniprot_result = tu.run({
-            "name": "uniprot_search",
+        uniprot_result = run({
+            "name": "UniProt_search",
             "arguments": {
-                "query": "hemoglobin",
+                "query": "gene:HBA1 AND organism_id:9606 AND reviewed:true",
                 "limit": 1
             }
         })
         
-        if uniprot_result.get("success") and uniprot_result.get("results"):
+        if uniprot_result.get("results"):
             protein_data = uniprot_result["results"][0]
-            protein_id = protein_data.get("accession")
+            accession = protein_data["accession"]
             
-            print(f"   Found protein: {protein_data.get('protein_name')} ({protein_id})")
+            print(f"   Found protein: {protein_data['protein_name']} ({accession})")
+            
+            # The viewer takes a PDB ID, not a UniProt accession
+            structures = run({
+                "name": "PDBeSIFTS_get_best_structures",
+                "arguments": {"uniprot_accession": accession, "limit": 1}
+            })["structures"]
+            protein_id = structures[0]["pdb_id"]
+            print(f"   Best structure: {protein_id}")
             
             # Now visualize the protein structure
-            result = tu.run({
+            result = run({
                 "name": "visualize_protein_structure_3d",
                 "arguments": {
                     "pdb_id": protein_id,
@@ -354,23 +371,23 @@ def example_4_integration_with_other_tools():
     print("\n4b. Drug molecule visualization")
     try:
         # Get drug information from ChEMBL
-        chembl_result = tu.run({
-            "name": "chembl_search",
+        chembl_result = run({
+            "name": "ChEMBL_search_molecules",
             "arguments": {
                 "query": "aspirin",
                 "limit": 1
             }
         })
         
-        if chembl_result.get("success") and chembl_result.get("results"):
-            drug_data = chembl_result["results"][0]
-            smiles = drug_data.get("smiles")
+        if chembl_result.get("molecules"):
+            drug_data = chembl_result["molecules"][0]
+            smiles = drug_data["molecule_structures"]["canonical_smiles"]
             
             if smiles:
                 print(f"   Found drug: {drug_data.get('pref_name')} ({smiles})")
                 
                 # Visualize the drug molecule
-                result = tu.run({
+                result = run({
                     "name": "visualize_molecule_2d",
                     "arguments": {
                         "smiles": smiles,
@@ -417,7 +434,7 @@ def example_5_batch_processing():
         ("C1=CC=C(C=C1)O", "Phenol"),
         ("CC(C)CO", "Isobutanol"),
         ("CC(=O)Nc1ccc(O)cc1", "Acetaminophen"),
-        ("CC(C)(C)OC(=O)Nc1ccc(O)cc1", "Ibuprofen")
+        ("CC(C)Cc1ccc(cc1)C(C)C(=O)O", "Ibuprofen")
     ]
     
     successful_visualizations = 0
@@ -425,7 +442,7 @@ def example_5_batch_processing():
     
     for smiles, name in batch_molecules:
         print(f"   Processing {name}...")
-        result = tu.run({
+        result = run({
             "name": "visualize_molecule_2d",
             "arguments": {
                 "smiles": smiles,
@@ -486,7 +503,7 @@ def example_6_error_handling():
     
     for i, case in enumerate(error_cases, 1):
         print(f"   Error case {i}: {case['name']}")
-        result = tu.run(case)
+        result = run(case)
         
         if result["success"]:
             print(f"   ✅ Handled gracefully: {result.get('visualization', {}).get('type', 'unknown')}")
@@ -534,6 +551,7 @@ def main():
     except Exception as e:
         print(f"❌ Example execution failed: {str(e)}")
         print("   Please check your ToolUniverse installation and dependencies")
+        sys.exit(1)
 
 
 if __name__ == "__main__":

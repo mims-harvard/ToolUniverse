@@ -1,8 +1,6 @@
 # ToolUniverse Profile Configurations
 
-A profile is a YAML file that says which tools to load, and optionally how to
-configure the LLM-backed ones. This directory holds the profile that ships with
-the repository and the format for writing your own.
+A profile is a YAML file that says which tools to load and, if you want, sets the language model and output hooks. This directory has one ready-made profile and explains how to write your own.
 
 ## Quick Start
 
@@ -11,72 +9,47 @@ from tooluniverse import ToolUniverse
 
 tu = ToolUniverse()
 
-# From a local file
+# Load from a local file
 config = tu.load_profile("./examples/spaces/life-science.yaml")
 
-# Or from a URL
+# Or load from GitHub
 config = tu.load_profile(
     "https://raw.githubusercontent.com/mims-harvard/ToolUniverse/main/examples/spaces/life-science.yaml"
 )
+
+print(f"Loaded {len(tu.all_tools)} tools from {config.get('name')}")
 ```
 
-`examples/spaces/example_usage.py` runs that, and `examples/test_space.py`
-validates the file before loading it.
-
-## The profile in this directory
-
-### `life-science.yaml`
-
-- **Description**: all life science and general-purpose tools in ToolUniverse
-- **Tools**: about 2,000, by category -- proteins and structure, genomics and
-  variants, chemistry and compounds, clinical and regulatory, literature,
-  pathways, metabolomics, imaging and the rest
-- **Use when**: you want the whole life-science surface rather than a narrow
-  set, or as the starting point for your own profile
-
-Earlier releases carried a profile per domain (`drug-discovery.yaml`,
-`protein-research.yaml`, `genomics.yaml` and seven more). Those files are no
-longer in the repository; write the one you need with the format below, which
-is less work than it sounds -- a profile can be ten lines.
-
-## Usage Examples
-
-### Loading a profile
-
-```python
-from tooluniverse import ToolUniverse
-
-tu = ToolUniverse()
-config = tu.load_profile("./examples/spaces/life-science.yaml")
-
-# Use the loaded tools
-result = tu.run({"name": "UniProt_get_entry_by_accession", "arguments": {"accession": "P05067"}})
-```
-
-### Using with the MCP server
+With the MCP server:
 
 ```bash
-# From a local file
 tooluniverse-smcp-stdio --load "./examples/spaces/life-science.yaml"
-
-# Or from a URL
 tooluniverse-smcp-stdio --load "https://raw.githubusercontent.com/mims-harvard/ToolUniverse/main/examples/spaces/life-science.yaml"
 ```
 
-### Writing your own
+## Available Profile
 
-Start from the smallest thing that works, and grow it:
+- `life-science.yaml`: all life science and general-purpose tools in ToolUniverse, grouped by category with comments. For a smaller profile, copy it and keep only the categories you need.
+
+`example_usage.py` loads it and prints some of its tools.
+
+## Write a Profile for Your Field
+
+Save this as `drug-discovery.yaml` and load it the same way:
 
 ```yaml
-name: "My protein toolkit"
+name: "Drug Discovery"
 version: "1.0.0"
-description: "Structures and sequences for one project"
 tools:
-  include_tools:
-    - "UniProt_get_entry_by_accession"
-    - "RCSBGraphQL_get_structure_summary"
-    - "alphafold_get_prediction"
+  categories:
+    - "ChEMBL"
+    - "opentarget"
+    - "clinical_trials"
+    - "fda_drug_label"
+    - "pubchem"
 ```
+
+`tooluniverse-smcp-stdio --list-categories` prints every category.
 
 ## Tool Configuration
 
@@ -86,7 +59,7 @@ List specific tools for clarity and transparency:
 ```yaml
 tools:
   include_tools:
-    - "ChEMBL_search_molecules"
+    - "ChEMBL_search_molecule"
     - "ClinicalTrials_search_studies"
 ```
 
@@ -117,16 +90,14 @@ Remove specific tools:
 tools:
   categories: ["ChEMBL"]
   exclude_tools:
-    - "ChEMBL_old_version"
+    - "ChEMBL_search_molecule"
 ```
 
 **Rarely needed**, only when excluding problematic tools.
 
 ## LLM Configuration
 
-**Note**: LLM configuration is only needed for profiles that drive the
-LLM-backed tools. A profile that only lists database tools, like
-`life-science.yaml`, does not need it.
+**Note**: LLM configuration is only needed for tools and hooks that ask a language model.
 
 ### Default Mode (Recommended)
 Profile LLM config provides defaults for AgenticTools:
@@ -213,7 +184,7 @@ description: "Description"
 tools:
   # Recommended: explicit tool list
   include_tools:
-    - "ChEMBL_search_molecules"
+    - "ChEMBL_search_molecule"
     - "ClinicalTrials_search_studies"
   # Optional: exclude problematic tools
   exclude_tools:
@@ -247,12 +218,12 @@ hooks:
   - type: "SummarizationHook"
     enabled: true
     config:
-      max_length: 500
-      include_key_points: true
+      max_summary_length: 500
+      focus_areas: "key_findings_and_results"
   - type: "FileSaveHook"
     enabled: true
     config:
-      output_dir: "./outputs"
+      temp_dir: "./outputs"
       file_prefix: "analysis"
 ```
 

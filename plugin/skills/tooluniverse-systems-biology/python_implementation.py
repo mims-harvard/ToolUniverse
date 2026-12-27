@@ -8,6 +8,12 @@ from tooluniverse import ToolUniverse
 from datetime import datetime
 import json
 
+
+def _error(result):
+    """What a tool says when it fails: an error is a value, not an exception."""
+    return result.get('error') if isinstance(result, dict) else result
+
+
 def systems_biology_pipeline(
     gene_list=None,
     protein_id=None,
@@ -100,7 +106,7 @@ def systems_biology_pipeline(
                 else:
                     report.append("\n*No significant KEGG pathway enrichment found.*\n")
             else:
-                report.append("\n*KEGG enrichment analysis unavailable.*\n")
+                report.append(f"\n*KEGG enrichment failed: {_error(result)}*\n")
         except Exception as e:
             report.append(f"\n*Error in enrichment analysis: {str(e)}*\n")
 
@@ -147,8 +153,10 @@ def systems_biology_pipeline(
                                             ev_name = event.get('displayName', 'N/A')
                                             ev_type = event.get('schemaClass', 'N/A')
                                             report.append(f"| {ev_name} | {ev_type} |\n")
-                        except Exception:
-                            pass
+                            else:
+                                report.append(f"\n*No reactions: {_error(answer)}*\n")
+                        except Exception as e:
+                            report.append(f"\n*Error retrieving reactions: {str(e)}*\n")
             else:
                 report.append(f"\n*No Reactome pathways found for {protein_id}.*\n")
         except Exception as e:
@@ -173,6 +181,8 @@ def systems_biology_pipeline(
                         report.append(f"| {pid} | {desc} |\n")
                 else:
                     report.append("\n*No KEGG pathways found.*\n")
+            else:
+                report.append(f"\n*KEGG search failed: {_error(result)}*\n")
         except Exception as e:
             report.append(f"\n*Error searching KEGG: {str(e)}*\n")
 
@@ -192,6 +202,8 @@ def systems_biology_pipeline(
                         report.append(f"| {wpid} | {name} | {species} |\n")
                 else:
                     report.append("\n*No WikiPathways found.*\n")
+            else:
+                report.append(f"\n*WikiPathways search failed: {_error(result)}*\n")
         except Exception as e:
             report.append(f"\n*Error searching WikiPathways: {str(e)}*\n")
 
@@ -218,6 +230,8 @@ def systems_biology_pipeline(
                         report.append(f"| {name} | {source} |\n")
                 else:
                     report.append("\n*No Pathway Commons results found.*\n")
+            else:
+                report.append(f"\n*Pathway Commons search failed: {_error(result)}*\n")
         except Exception as e:
             report.append(f"\n*Error searching Pathway Commons: {str(e)}*\n")
 
@@ -238,6 +252,8 @@ def systems_biology_pipeline(
                         report.append(f"| {mid} | {name} |\n")
                 else:
                     report.append("\n*No BioModels found.*\n")
+            else:
+                report.append(f"\n*BioModels search failed: {_error(result)}*\n")
         except Exception as e:
             report.append(f"\n*Error searching BioModels: {str(e)}*\n")
 
@@ -284,7 +300,7 @@ if __name__ == "__main__":
     # Example 2: Protein-specific pathways
     print("\n[Example 2] Protein-specific pathway analysis...")
     systems_biology_pipeline(
-        protein_id="P53350",  # TP53 tumor suppressor
+        protein_id="P04637",  # TP53 tumor suppressor
         output_file="example2_protein.md",
     )
 

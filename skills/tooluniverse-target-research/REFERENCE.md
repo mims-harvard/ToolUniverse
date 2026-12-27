@@ -1,6 +1,6 @@
 # Target Intelligence Tool Reference
 
-Complete reference of 225+ ToolUniverse tools for target research, organized by category.
+Reference of ToolUniverse tools for target research, organized by category.
 
 ## 1. Core Protein Information (UniProt)
 
@@ -334,7 +334,6 @@ actives = tu.tools.PubChem_get_assay_active_compounds(aid=504526)
 | `OpenTargets_get_target_genomic_location_by_ensemblID` | `ensemblId` | Genomic location |
 | `OpenTargets_get_target_subcell_locations_by_ensembl_ID` | `ensemblId` | Subcellular location |
 | `OpenTargets_get_target_homologues_by_ensemblID` | `ensemblId` | Homologs |
-| `OpenTargets_get_target_enabling_packages_by_ensemblID` | `ensemblID` | TEP info |
 | `OpenTargets_get_chemical_probes_by_target_ensemblID` | `ensemblId` | Chemical probes |
 | `OpenTargets_get_biological_mouse_models_by_ensemblID` | `ensemblId` | Mouse models |
 | `OpenTargets_get_publications_by_target_ensemblID` | `entityId` (Ensembl ID) | Publications |
@@ -642,8 +641,6 @@ actives = tu.tools.PubChem_get_assay_active_compounds(aid=504526)
 | `gwas_get_studies_for_trait` | `disease_trait` | Studies for trait |
 | `gwas_search_associations` | `query` | GWAS associations |
 | `gwas_get_associations_for_trait` | `disease_trait` | Associations for trait |
-| `GtoPdb_search_diseases` | - | GtoPdb diseases |
-| `GtoPdb_search_diseases` | `disease_id` | Disease details |
 | `Reactome_get_diseases` | - | Reactome diseases |
 | `OSL_get_efo_id_by_disease_name` | `disease` | EFO ID lookup |
 

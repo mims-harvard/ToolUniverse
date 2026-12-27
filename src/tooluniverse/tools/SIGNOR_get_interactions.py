@@ -33,7 +33,7 @@ def SIGNOR_get_interactions(
     offset : int
         Zero-based interaction offset. Continue with metadata.next_offset.
     protein : str
-        Gene symbol or protein name (alias for entity_id; prefer UniProt accession li...
+        Gene symbol (alias for entity_id; prefer UniProt accession like P04637 for TP...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False

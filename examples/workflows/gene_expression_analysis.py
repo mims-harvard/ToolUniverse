@@ -18,6 +18,13 @@ from tooluniverse.tools import (
 )
 
 
+def answer_data(answer):
+    """The data of a tool answer. A tool reports an error as a value."""
+    if answer.get("status") != "success":
+        raise RuntimeError(answer.get("error"))
+    return answer["data"]
+
+
 def gene_expression_analysis_workflow(gene_list: list, cancer_type: str = "breast cancer"):
     """
     Comprehensive gene expression analysis workflow.
@@ -47,10 +54,10 @@ def gene_expression_analysis_workflow(gene_list: list, cancer_type: str = "breas
         print(f"   Analyzing {gene}...")
         
         # Search for gene
-        gene_search = HPA_search_genes_by_query(search_query=gene)
-        
-        if gene_search and 'genes' in gene_search and gene_search['genes']:
-            gene_info = gene_search['genes'][0]
+        genes = answer_data(HPA_search_genes_by_query(search_query=gene))['genes']
+
+        if genes:
+            gene_info = genes[0]
             ensembl_id = gene_info['ensembl_id']
             gene_symbol = gene_info['gene_name']
             
@@ -73,9 +80,9 @@ def gene_expression_analysis_workflow(gene_list: list, cancer_type: str = "breas
         print(f"   Getting details for {symbol}...")
         
         try:
-            details = HPA_get_comprehensive_gene_details_by_ensembl_id(
+            details = answer_data(HPA_get_comprehensive_gene_details_by_ensembl_id(
                 ensembl_id=ensembl_id
-            )
+            ))
             if details:
                 print(f"     Retrieved comprehensive details")
                 results["expression_data"][symbol] = details
@@ -92,9 +99,9 @@ def gene_expression_analysis_workflow(gene_list: list, cancer_type: str = "breas
         
         try:
             # Get expression in different cell lines
-            expression = HPA_get_comparative_expression_by_gene_and_cellline(
-                gene_name=symbol, cell_line="A-431"
-            )
+            expression = answer_data(HPA_get_comparative_expression_by_gene_and_cellline(
+                gene_name=symbol, cell_line="MCF-7"
+            ))
             if expression:
                 print(f"     Found expression data")
                 results["expression_data"][symbol]["comparative"] = expression
@@ -110,7 +117,9 @@ def gene_expression_analysis_workflow(gene_list: list, cancer_type: str = "breas
         print(f"   Analyzing cancer prognosis for {symbol}...")
         
         try:
-            prognostics = HPA_get_cancer_prognostics_by_gene(ensembl_id=ensembl_id)
+            prognostics = answer_data(
+                HPA_get_cancer_prognostics_by_gene(ensembl_id=ensembl_id)
+            )
             if prognostics:
                 print(f"     Found prognostic data")
                 results["cancer_prognostics"][symbol] = prognostics
@@ -126,9 +135,10 @@ def gene_expression_analysis_workflow(gene_list: list, cancer_type: str = "breas
         print(f"   Analyzing biological processes for {symbol}...")
         
         try:
-            processes = HPA_get_biological_processes_by_gene(
+            answer = HPA_get_biological_processes_by_gene(
                 gene_name=symbol, filter_processes=True
             )
+            processes = answer_data(answer)['biological_processes']
             if processes:
                 print(f"     Found {len(processes)} biological processes")
                 results["biological_processes"][symbol] = processes
@@ -144,11 +154,11 @@ def gene_expression_analysis_workflow(gene_list: list, cancer_type: str = "breas
         print(f"   Analyzing disease expression for {symbol}...")
         
         try:
-            disease_expr = HPA_get_disease_expression_by_gene_tissue_disease(
+            disease_expr = answer_data(HPA_get_disease_expression_by_gene_tissue_disease(
                 gene_name=symbol,
-                tissue_type=cancer_type.lower().replace(' ', '_'),
+                tissue_type=cancer_type.lower().replace(' cancer', ''),
                 disease_name=cancer_type
-            )
+            ))
             if disease_expr:
                 print(f"     Found disease expression data")
                 results["disease_expression"][symbol] = disease_expr
@@ -168,10 +178,10 @@ def gene_expression_analysis_workflow(gene_list: list, cancer_type: str = "breas
         ]
         
         try:
-            pathway_analysis = enrichr_gene_enrichment_analysis(
+            pathway_analysis = answer_data(enrichr_gene_enrichment_analysis(
                 gene_list=gene_symbols,
                 libs=enrichment_libs
-            )
+            ))['enriched_terms']
             
             if pathway_analysis:
                 print("   Pathway enrichment completed")

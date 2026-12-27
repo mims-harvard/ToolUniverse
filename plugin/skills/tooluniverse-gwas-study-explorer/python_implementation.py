@@ -417,10 +417,13 @@ def meta_analyze_locus(
     """
     print(f"Meta-analyzing {rs_id} for {trait}...")
 
-    # Get all associations for this SNP
+    # The strongest associations of this SNP. A well-studied SNP has hundreds,
+    # and an unsorted page may hold none with this trait.
     assoc_result = tu.run({
         "name": "gwas_get_associations_for_snp",
-        "arguments": {"rs_id": rs_id, "size": 50}
+        "arguments": {
+            "rs_id": rs_id, "size": 200, "sort": "p_value", "direction": "asc"
+        }
     })
 
     if not assoc_result.get("data"):
@@ -441,7 +444,9 @@ def meta_analyze_locus(
     for assoc_data in assoc_result["data"]:
         # Check if trait matches
         efo_traits = assoc_data.get('efo_traits', [])
-        trait_match = any(trait.lower() in t.get('efo_trait', '').lower() for t in efo_traits)
+        names = [t.get('efo_trait', '') for t in efo_traits]
+        names += assoc_data.get('reported_trait', [])
+        trait_match = any(trait.lower() in name.lower() for name in names)
 
         if trait_match:
             relevant_assocs.append(assoc_data)

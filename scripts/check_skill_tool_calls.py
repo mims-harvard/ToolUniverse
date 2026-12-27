@@ -3,7 +3,8 @@
 
 For every call written as ``tools.NAME(kw=...)``, ``tu run NAME '{json}'``,
 ``call("NAME", {...})`` or ``{"name": "NAME", "arguments": {...}}``, in markdown,
-reStructuredText and Python files, it reports:
+reStructuredText and Python files, and for ```NAME(kw=...)``` in running text
+(where only undeclared arguments and refused values count), it reports:
 
 * an argument the tool does not declare (ToolUniverse rejects these, or silently
   drops them when they are mixed with valid ones);
@@ -12,6 +13,8 @@ reStructuredText and Python files, it reports:
   expected) or not one of the listed choices;
 * a tool name that does not exist (only when its prefix is shared by other real
   tools, so made-up example names and ordinary identifiers are not flagged);
+* a heading, or a name in the "Tool" column of a table, that names a tool that
+  does not exist, under the same rule (names in running text are not looked at);
 * a method called on ``tu`` that ``ToolUniverse`` does not have;
 * a parameter that a table or a "Parameters:" line lists for a tool and the tool
   does not declare. Only names in backticks count, and not those in brackets or
@@ -190,7 +193,7 @@ def _refused_value(node, schema):
         given = "array"
     elif isinstance(node, (ast.Dict, ast.DictComp)):
         given = "object"
-    elif isinstance(node, ast.Constant) and node.value is not None:
+    elif isinstance(node, ast.Constant) and node.value not in (None, ...):
         value = node.value
         given = {bool: "boolean", int: "integer", float: "number"}.get(
             type(value), "string"
@@ -384,6 +387,7 @@ _PARAMETER_HEADER = re.compile(
     r"(?:param(?:eter)?s?|inputs?|required)$",
     re.I,
 )
+_TOOL_HEADER = re.compile(r"^(?:[\w/-]+ )*tools?(?: names?)?(?: \(.*\))?$", re.I)
 _PARAMETER_LINE = re.compile(
     r"^\s*(?:[-*] )?\*{0,2}(?:Input|Param(?:eter)?s?|Required)\*{0,2}:\*{0,2}(.*)", re.I
 )
@@ -405,33 +409,95 @@ def _cells(line):
     return [c.strip() for c in re.split(r"(?<!\\)\|", line.strip().strip("|"))]
 
 
-def iter_documented_parameters(markdown, schemas):
-    """Yield (line, tool name, parameter names) from tables and "Parameters:" lines."""
-    header = previous = tool = None
+def iter_tables(markdown):
+    """Yield (line, titles, cells) for every row of a table outside a code block."""
+    header = previous = None
     fenced = False
     for number, line in enumerate(markdown.splitlines(), 1):
-        if line.lstrip().startswith("```"):
-            fenced = not fenced
-        if fenced:
-            continue
-        if line.lstrip().startswith("|"):
-            if re.match(r"^\s*\|[\s:|-]+$", line):
-                header = _cells(previous) if previous else None
+        fenced ^= line.lstrip().startswith("```")
+        if fenced or not line.lstrip().startswith("|"):
+            header = previous = None
+        elif re.match(r"^\s*\|[\s:|-]+$", line):
+            header = previous
+        else:
+            previous = _cells(line)
+            if header and len(previous) == len(header):
+                yield number, header, previous
+
+
+def check_inline_calls(markdown, schemas):
+    """[(line, problem)] for calls such as `TOOL(query="x")` outside code blocks.
+
+    They are sketches, so a missing argument is no problem. A cell under a
+    title such as "Wrong" shows what not to write.
+    """
+    text = _FENCE.sub(lambda block: "\n" * block.group().count("\n"), markdown)
+    lines = dict(enumerate(text.splitlines(), 1))
+    for number, titles, cells in iter_tables(markdown):
+        lines[number] = " ".join(
+            cell
+            for title, cell in zip(titles, cells)
+            if not re.search(r"wrong|incorrect|instead of", title, re.I)
+        )
+    found = []
+    for number, line in lines.items():
+        for match in re.finditer(r"`(?:tu\.)?(?:tools\.)?(\w+)\(([^`]*)\)`", line):
+            name, arguments = match.groups()
+            if name not in schemas:
                 continue
-            previous, cells = line, _cells(line)
-            if not header or len(cells) != len(header):
+            try:
+                call = ast.parse(f"f({arguments})", mode="eval").body
+            except SyntaxError:
                 continue
-            named = {w for c in cells for w in re.findall(r"\w+", c) if w in schemas}
-            if len(named) == 1:
-                listed = [
-                    name
-                    for title, cell in zip(header, cells)
-                    if _PARAMETER_HEADER.match(title.strip("* "))
-                    for name in _listed_parameters(cell)
-                ]
-                yield number, named.pop(), listed
+            given = {k.arg: k.value for k in call.keywords if k.arg}
+            problem = _problem(name, given, True, schemas, {})
+            if problem:
+                found.append((number, problem))
+    return found
+
+
+def documented_tools_that_do_not_exist(markdown, schemas):
+    """[(line, problem)] for "Tool" columns and headings such as "### TOOL_NAME"."""
+    families = _families(schemas)
+    text = _FENCE.sub(lambda block: "\n" * block.group().count("\n"), markdown)
+    named = [
+        (number, match.group(1))
+        for number, line in enumerate(text.splitlines(), 1)
+        if (match := re.match(r"#+ +`?([A-Za-z]\w*)`?(?:\(.*\))? *$", line))
+    ]
+    named += [
+        (number, name)
+        for number, titles, cells in iter_tables(markdown)
+        for title, cell in zip(titles, cells)
+        if _TOOL_HEADER.match(title.strip("* "))
+        for name in re.findall(r"(?:`|^)([A-Za-z]\w*)(?=[`(]|$)", cell)
+    ]
+    return [
+        (number, problem)
+        for number, name in named
+        if name not in schemas
+        and (problem := _problem(name, {}, True, schemas, families))
+    ]
+
+
+def iter_documented_parameters(markdown, schemas):
+    """Yield (line, tool name, parameter names) from tables and "Parameters:" lines."""
+    for number, header, cells in iter_tables(markdown):
+        named = {w for c in cells for w in re.findall(r"\w+", c) if w in schemas}
+        if len(named) == 1:
+            listed = [
+                name
+                for title, cell in zip(header, cells)
+                if _PARAMETER_HEADER.match(title.strip("* "))
+                for name in _listed_parameters(cell)
+            ]
+            yield number, named.pop(), listed
+    tool = None
+    fenced = False
+    for number, line in enumerate(markdown.splitlines(), 1):
+        fenced ^= line.lstrip().startswith("```")
+        if fenced or line.lstrip().startswith("|"):
             continue
-        header = previous = None
         stated = _PARAMETER_LINE.match(line)
         if stated:
             if tool:
@@ -464,6 +530,12 @@ def check_file(path, schemas, methods=()):
     seen = {problem for _, problem in problems}
     problems += [(0, p) for p in check_markdown(text, schemas) if p not in seen]
     lines = text.splitlines()
+    problems += [
+        (number, problem)
+        for number, problem in documented_tools_that_do_not_exist(text, schemas)
+        + check_inline_calls(text, schemas)
+        if problem not in seen and not SUPPRESS.search(lines[number - 1])
+    ]
     for number, tool, names in iter_documented_parameters(text, schemas):
         unknown = sorted(set(names) - set(schemas[tool][0]) - {"operation"})
         if unknown and schemas[tool][0] and not SUPPRESS.search(lines[number - 1]):

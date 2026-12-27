@@ -31,7 +31,7 @@
         },
         "protein": {
           "type": "string",
-          "description": "Gene symbol or protein name (alias for entity_id; prefer UniProt accession like P04637 for TP53)"
+          "description": "Gene symbol (alias for entity_id; prefer UniProt accession like P04637 for TP53). A synonym that UniProt or NCBI gives to different genes is an error naming them."
         }
       },
       "required": []

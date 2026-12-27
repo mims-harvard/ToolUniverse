@@ -31,6 +31,7 @@ from typing import Any, Dict, List, Optional
 import requests
 
 from .base_tool import BaseTool
+from .exact_match import NotOneRecord, the_one_named
 from .tool_registry import register_tool
 
 CMP_BASE_URL = "https://api.cellmodelpassports.sanger.ac.uk"
@@ -90,8 +91,8 @@ class CellModelPassportsTool(BaseTool):
         """Return {"model_id": ...} or {"error": ...} / {"not_found": ...}.
 
         Accepts an explicit ``model_id`` (a Sanger SIDM accession, used as-is)
-        or a ``model_name`` resolved via the API's /search/models endpoint
-        (exact name matches preferred, then shortest name).
+        or a ``model_name`` that is exactly one of the names of one model found
+        by the API's /search/models endpoint.
         """
         model_id = arguments.get("model_id")
         model_name = arguments.get("model_name")
@@ -106,18 +107,29 @@ class CellModelPassportsTool(BaseTool):
         resp.raise_for_status()
         hits = resp.json().get("data", []) or []
         if not hits:
-            return {"not_found": f"No model matched name '{model_name}'."}
+            return {
+                "not_found": (
+                    f"No model matched name '{model_name}'. Punctuation counts in "
+                    "this search: K562 is listed as K-562."
+                )
+            }
 
-        query_upper = str(model_name).upper()
+        def names(item: Dict[str, Any]) -> List[str]:
+            return (item.get("attributes") or {}).get("names") or []
 
-        def _rank(item: Dict[str, Any]):
-            names = item.get("attributes", {}).get("names") or []
-            exact = any(str(n).upper() == query_upper for n in names)
-            first = names[0] if names else ""
-            return (not exact, len(first), first)
-
-        best = sorted(hits, key=_rank)[0]
-        return {"model_id": best.get("id")}
+        try:
+            model, _ = the_one_named(
+                model_name,
+                hits,
+                (lambda m: names(m)[:1], names),
+                id_of=lambda m: m.get("id"),
+                describe=lambda m: f"{(names(m) or ['unnamed'])[0]} ({m.get('id')})",
+                what="models",
+                pass_instead="Pass the full name or the model_id of one of them.",
+            )
+        except NotOneRecord as error:
+            return {"error": str(error)}
+        return {"model_id": model.get("id")}
 
     @staticmethod
     def _indexed(included: List[Dict[str, Any]]) -> Dict[Any, Dict[str, Any]]:
