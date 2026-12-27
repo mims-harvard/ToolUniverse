@@ -234,9 +234,7 @@
         "group_id": "727649at7742"
       },
       {
-        "group_id": "59506at9443",
-        "species": "9606",
-        "limit": 5
+        "group_id": "59506at9443"
       }
     ],
     "return_schema": {

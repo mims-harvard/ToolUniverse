@@ -19,6 +19,7 @@ from itertools import accumulate
 from typing import Dict, Iterable, Iterator, List, Optional
 from ._term_postings import TermPostings
 from .base_tool import BaseTool
+from .tool_record import peek
 from .tool_registry import register_tool
 
 # A whole run of word characters. ``_Stems`` drops those that are no index words, once
@@ -431,7 +432,7 @@ class ToolFinderKeyword(BaseTool):
                     tool.get("type", ""),
                     tool.get("category", ""),
                     # Include parameter names and descriptions
-                    " ".join(self._extract_parameter_text(tool.get("parameter", {}))),
+                    " ".join(self._extract_parameter_text(peek(tool, "parameter", {}))),
                 ]
             )
 
@@ -1050,7 +1051,7 @@ class ToolFinderKeyword(BaseTool):
                     "description": tool.get("description", ""),
                     "type": tool.get("type", ""),
                     "category": tool.get("category", "unknown"),
-                    "parameters": tool.get("parameter", {}),
+                    "parameters": peek(tool, "parameter", {}),
                     # Feature-R12B-03/R13B-04: removed top-level "required" field —
                     # it was always [] (the real list lives inside parameters.required).
                     "relevance_score": relevance_score,

@@ -32,7 +32,7 @@
       "repository": "https://github.com/scikit-learn/scikit-learn",
       "installation": {
         "pip": "pip install scikit-learn",
-        "conda": "conda install scikit-learn"
+        "conda": "conda install -c conda-forge scikit-learn"
       },
       "usage_example": "from sklearn import datasets\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.ensemble import RandomForestClassifier\nfrom sklearn.metrics import accuracy_score\n\n# Load dataset\niris = datasets.load_iris()\nX, y = iris.data, iris.target\n\n# Split data\nX_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.3)\n\n# Train model\nclf = RandomForestClassifier()\nclf.fit(X_train, y_train)\n\n# Make predictions\ny_pred = clf.predict(X_test)\nprint(f'Accuracy: {accuracy_score(y_test, y_pred)}')",
       "quick_start": [
@@ -172,7 +172,7 @@
       "repository": "https://github.com/pytorch/pytorch",
       "installation": {
         "pip": "pip install torch torchvision torchaudio",
-        "conda": "conda install pytorch torchvision torchaudio -c pytorch"
+        "conda": "conda install -c pytorch pytorch torchvision torchaudio"
       },
       "usage_example": "import torch\nimport torch.nn as nn\nimport torch.optim as optim\n\n# Create a simple neural network\nclass SimpleNet(nn.Module):\n    def __init__(self):\n        super(SimpleNet, self).__init__()\n        self.fc1 = nn.Linear(784, 128)\n        self.fc2 = nn.Linear(128, 10)\n        self.relu = nn.ReLU()\n    \n    def forward(self, x):\n        x = self.relu(self.fc1(x))\n        x = self.fc2(x)\n        return x\n\n# Create model instance\nmodel = SimpleNet()\nprint(model)",
       "quick_start": [
@@ -312,7 +312,7 @@
       "repository": "https://github.com/pyg-team/pytorch_geometric",
       "installation": {
         "pip": "pip install torch-geometric",
-        "conda": "conda install pyg -c pyg -c conda-forge"
+        "conda": "conda install -c pyg -c conda-forge pyg"
       },
       "usage_example": "from torch_geometric.datasets import QM9\nfrom torch_geometric.nn import GCNConv, global_mean_pool\nimport torch\n\ndataset = QM9(root='data/QM9')\n\nclass GCN(torch.nn.Module):\n    def __init__(self):\n        super().__init__()\n        self.conv1 = GCNConv(dataset.num_node_features, 128)\n        self.conv2 = GCNConv(128, 64)\n        self.lin = torch.nn.Linear(64, 1)\n    def forward(self, x, edge_index, batch):\n        x = torch.relu(self.conv1(x, edge_index))\n        x = torch.relu(self.conv2(x, edge_index))\n        x = global_mean_pool(x, batch)\n        return self.lin(x)\n\nmodel = GCN()",
       "quick_start": [
@@ -879,7 +879,7 @@
       "repository": "https://github.com/lilab-bcb/harmony-pytorch",
       "installation": {
         "pip": "pip install harmony-pytorch",
-        "conda": "conda install -c conda-forge harmony-pytorch"
+        "conda": "conda install -c conda-forge -c bioconda harmony-pytorch"
       },
       "usage_example": "import numpy as np\nimport pandas as pd\nfrom harmony import harmonize\nimport matplotlib.pyplot as plt\nfrom sklearn.decomposition import PCA\nfrom sklearn.datasets import make_blobs\n\n# Create sample data with batch effects\nnp.random.seed(42)\n\n# Generate two batches of data\nbatch1_data, _ = make_blobs(n_samples=200, centers=3, n_features=50, \n                           cluster_std=1.0, center_box=(0.0, 5.0))\nbatch2_data, _ = make_blobs(n_samples=200, centers=3, n_features=50, \n                           cluster_std=1.0, center_box=(3.0, 8.0))  # Shifted\n\n# Combine data\nX = np.vstack([batch1_data, batch2_data])\nbatch_labels = ['Batch1'] * 200 + ['Batch2'] * 200\n\nprint(f'Combined data shape: {X.shape}')\nprint(f'Batch distribution: {pd.Series(batch_labels).value_counts().to_dict()}')\n\n# Apply PCA for visualization\npca = PCA(n_components=50)\nX_pca = pca.fit_transform(X)\n\nprint(f'PCA data shape: {X_pca.shape}')\nprint(f'Explained variance ratio (first 5 PCs): {pca.explained_variance_ratio_[:5]}')\n\n# Apply Harmony for batch correction\nprint('\\nApplying Harmony batch correction...')\n\n# Create batch array (required format)\nbatch_array = np.array([0 if b == 'Batch1' else 1 for b in batch_labels])\n\n# Run Harmony\nX_harmony = harmonize(\n    X_pca,  # PCA coordinates\n    batch_array,  # Batch assignments\n    batch_key='batch',\n    max_iter_harmony=20,\n    random_state=42\n)\n\nprint(f'Harmony corrected data shape: {X_harmony.shape}')\n\n# Visualize results\nfig, (ax1, ax2) = plt.subplots(1, 2, figsize=(15, 6))\n\n# Plot before Harmony\ncolors = ['red' if b == 'Batch1' else 'blue' for b in batch_labels]\nax1.scatter(X_pca[:, 0], X_pca[:, 1], c=colors, alpha=0.6)\nax1.set_title('Before Harmony Correction')\nax1.set_xlabel('PC1')\nax1.set_ylabel('PC2')\nax1.legend(['Batch1', 'Batch2'])\n\n# Plot after Harmony\nax2.scatter(X_harmony[:, 0], X_harmony[:, 1], c=colors, alpha=0.6)\nax2.set_title('After Harmony Correction')\nax2.set_xlabel('Harmony PC1')\nax2.set_ylabel('Harmony PC2')\nax2.legend(['Batch1', 'Batch2'])\n\nplt.tight_layout()\nplt.show()\n\nprint('\\nHarmony integration complete!')\nprint('Use the corrected coordinates for downstream analysis')",
       "quick_start": [
@@ -1022,7 +1022,7 @@
         "biochemical networks",
         "model exchange"
       ],
-      "documentation": "http://sbml.org/Software/libSBML/docs/python-api/",
+      "documentation": "https://sbml.org/software/libsbml/libsbml-docs/",
       "repository": "https://github.com/sbmlteam/python-libsbml",
       "installation": {
         "pip": "pip install python-libsbml",
@@ -1610,7 +1610,7 @@
         "pip": "pip install cobra",
         "conda": "conda install -c conda-forge cobra"
       },
-      "usage_example": "import cobra\nimport cobra.test\nfrom cobra.flux_analysis import flux_variability_analysis\nimport pandas as pd\n\n# Load example E. coli model\nprint('Loading E. coli metabolic model...')\nmodel = cobra.test.create_test_model('textbook')\n\nprint(f'Model: {model.id}')\nprint(f'Reactions: {len(model.reactions)}')\nprint(f'Metabolites: {len(model.metabolites)}')\nprint(f'Genes: {len(model.genes)}')\n\n# Perform flux balance analysis\nprint('\\nPerforming flux balance analysis...')\nsolution = model.optimize()\n\nprint(f'Optimization status: {solution.status}')\nprint(f'Objective value: {solution.objective_value:.3f}')\nprint(f'Growth rate: {solution.fluxes[\"BIOMASS_Ecoli_core\"]:.3f} h\u207b\u00b9')\n\n# Show top fluxes\nprint('\\nTop active fluxes:')\nactive_fluxes = solution.fluxes[abs(solution.fluxes) > 0.01].sort_values(key=abs, ascending=False)\nfor rxn_id, flux in active_fluxes.head(10).items():\n    rxn = model.reactions.get_by_id(rxn_id)\n    print(f'{rxn_id:15s}: {flux:8.3f} {rxn.name}')\n\n# Gene essentiality analysis\nprint('\\nAnalyzing gene essentiality...')\ngene_results = []\nfor gene in list(model.genes)[:10]:  # Test first 10 genes\n    with model:\n        gene.knock_out()\n        ko_solution = model.optimize()\n        growth_rate = ko_solution.objective_value if ko_solution.status == 'optimal' else 0\n        essential = growth_rate < 0.01\n        gene_results.append({\n            'gene': gene.id,\n            'growth_rate': growth_rate,\n            'essential': essential\n        })\n\nessential_genes = [g for g in gene_results if g['essential']]\nprint(f'Essential genes found: {len(essential_genes)}/{len(gene_results)}')\nfor gene in essential_genes:\n    print(f'  {gene[\"gene\"]}: growth rate {gene[\"growth_rate\"]:.3f}')\n\n# Flux variability analysis\nprint('\\nPerforming flux variability analysis...')\nfva_result = flux_variability_analysis(model, model.reactions[:5])  # First 5 reactions\nprint(fva_result)\n\n# Medium composition analysis\nprint(f'\\nCurrent medium ({len(model.medium)} components):')\nfor metabolite, flux in model.medium.items():\n    met = model.metabolites.get_by_id(metabolite)\n    print(f'  {metabolite:15s}: {flux:8.3f} ({met.name})')\n\n# Test different carbon sources\nprint('\\nTesting different carbon sources...')\ncarbon_sources = ['EX_glc__D_e', 'EX_fru_e', 'EX_xyl__D_e']\nfor carbon in carbon_sources:\n    if carbon in [r.id for r in model.exchanges]:\n        with model:\n            # Close all carbon sources\n            for ex in model.exchanges:\n                if 'EX_' in ex.id and any(c in ex.id for c in ['glc', 'fru', 'xyl', 'ac']):\n                    ex.lower_bound = 0\n            # Open specific carbon source\n            model.reactions.get_by_id(carbon).lower_bound = -10\n            solution = model.optimize()\n            growth = solution.objective_value if solution.status == 'optimal' else 0\n            carbon_name = carbon.replace('EX_', '').replace('_e', '')\n            print(f'  {carbon_name:10s}: growth rate {growth:.3f}')\n\nprint('\\nCOBRApy enables:')\nprint('- Constraint-based metabolic modeling')\nprint('- Flux balance analysis (FBA)')\nprint('- Gene essentiality prediction')\nprint('- Flux variability analysis')\nprint('- SBML model import/export')\nprint('- Integration with experimental data')",
+      "usage_example": "import cobra\nfrom cobra.io import load_model\nfrom cobra.flux_analysis import flux_variability_analysis\nimport pandas as pd\n\n# Load example E. coli model\nprint('Loading E. coli metabolic model...')\nmodel = load_model('textbook')\n\nprint(f'Model: {model.id}')\nprint(f'Reactions: {len(model.reactions)}')\nprint(f'Metabolites: {len(model.metabolites)}')\nprint(f'Genes: {len(model.genes)}')\n\n# Perform flux balance analysis\nprint('\\nPerforming flux balance analysis...')\nsolution = model.optimize()\n\nprint(f'Optimization status: {solution.status}')\nprint(f'Objective value: {solution.objective_value:.3f}')\nprint(f'Growth rate: {solution.fluxes[\"BIOMASS_Ecoli_core\"]:.3f} h\u207b\u00b9')\n\n# Show top fluxes\nprint('\\nTop active fluxes:')\nactive_fluxes = solution.fluxes[abs(solution.fluxes) > 0.01].sort_values(key=abs, ascending=False)\nfor rxn_id, flux in active_fluxes.head(10).items():\n    rxn = model.reactions.get_by_id(rxn_id)\n    print(f'{rxn_id:15s}: {flux:8.3f} {rxn.name}')\n\n# Gene essentiality analysis\nprint('\\nAnalyzing gene essentiality...')\ngene_results = []\nfor gene in list(model.genes)[:10]:  # Test first 10 genes\n    with model:\n        gene.knock_out()\n        ko_solution = model.optimize()\n        growth_rate = ko_solution.objective_value if ko_solution.status == 'optimal' else 0\n        essential = growth_rate < 0.01\n        gene_results.append({\n            'gene': gene.id,\n            'growth_rate': growth_rate,\n            'essential': essential\n        })\n\nessential_genes = [g for g in gene_results if g['essential']]\nprint(f'Essential genes found: {len(essential_genes)}/{len(gene_results)}')\nfor gene in essential_genes:\n    print(f'  {gene[\"gene\"]}: growth rate {gene[\"growth_rate\"]:.3f}')\n\n# Flux variability analysis\nprint('\\nPerforming flux variability analysis...')\nfva_result = flux_variability_analysis(model, model.reactions[:5])  # First 5 reactions\nprint(fva_result)\n\n# Medium composition analysis\nprint(f'\\nCurrent medium ({len(model.medium)} components):')\nfor metabolite, flux in model.medium.items():\n    exchange = model.reactions.get_by_id(metabolite)\n    print(f'  {metabolite:15s}: {flux:8.3f} ({exchange.name})')\n\n# Test different carbon sources\nprint('\\nTesting different carbon sources...')\ncarbon_sources = ['EX_glc__D_e', 'EX_fru_e', 'EX_xyl__D_e']\nfor carbon in carbon_sources:\n    if carbon in [r.id for r in model.exchanges]:\n        with model:\n            # Close all carbon sources\n            for ex in model.exchanges:\n                if 'EX_' in ex.id and any(c in ex.id for c in ['glc', 'fru', 'xyl', 'ac']):\n                    ex.lower_bound = 0\n            # Open specific carbon source\n            model.reactions.get_by_id(carbon).lower_bound = -10\n            solution = model.optimize()\n            growth = solution.objective_value if solution.status == 'optimal' else 0\n            carbon_name = carbon.replace('EX_', '').replace('_e', '')\n            print(f'  {carbon_name:10s}: growth rate {growth:.3f}')\n\nprint('\\nCOBRApy enables:')\nprint('- Constraint-based metabolic modeling')\nprint('- Flux balance analysis (FBA)')\nprint('- Gene essentiality prediction')\nprint('- Flux variability analysis')\nprint('- SBML model import/export')\nprint('- Integration with experimental data')",
       "quick_start": [
         "Install: pip install cobra",
         "Load model: model = cobra.test.create_test_model()",
@@ -2007,6 +2007,12 @@
     "name": "get_xgboost_info",
     "description": "Get information about the xgboost package. Optimized gradient boosting framework",
     "package_name": "xgboost",
+    "local_info": {
+      "installation": {
+        "pip": "pip install xgboost",
+        "conda": "conda install -c conda-forge xgboost"
+      }
+    },
     "parameter": {
       "type": "object",
       "properties": {},
@@ -2112,6 +2118,12 @@
     "name": "get_lightgbm_info",
     "description": "Get information about the lightgbm package. Fast gradient boosting framework",
     "package_name": "lightgbm",
+    "local_info": {
+      "installation": {
+        "pip": "pip install lightgbm",
+        "conda": "conda install -c conda-forge lightgbm"
+      }
+    },
     "parameter": {
       "type": "object",
       "properties": {},
@@ -2217,6 +2229,12 @@
     "name": "get_catboost_info",
     "description": "Get information about the catboost package. High-performance gradient boosting library",
     "package_name": "catboost",
+    "local_info": {
+      "installation": {
+        "pip": "pip install catboost",
+        "conda": "conda install -c conda-forge catboost"
+      }
+    },
     "parameter": {
       "type": "object",
       "properties": {},
@@ -2322,6 +2340,12 @@
     "name": "get_optuna_info",
     "description": "Get information about the optuna package. Hyperparameter optimization framework",
     "package_name": "optuna",
+    "local_info": {
+      "installation": {
+        "pip": "pip install optuna",
+        "conda": "conda install -c conda-forge optuna"
+      }
+    },
     "parameter": {
       "type": "object",
       "properties": {},
@@ -2527,7 +2551,11 @@
       }
     },
     "local_info": {
-      "import_name": "skopt"
+      "import_name": "skopt",
+      "installation": {
+        "pip": "pip install scikit-optimize",
+        "conda": "conda install -c conda-forge scikit-optimize"
+      }
     }
   },
   {
@@ -2535,6 +2563,13 @@
     "name": "get_imbalanced_learn_info",
     "description": "Get information about the imbalanced-learn package. Python toolbox for imbalanced dataset learning",
     "package_name": "imbalanced-learn",
+    "local_info": {
+      "import_name": "imblearn",
+      "installation": {
+        "pip": "pip install imbalanced-learn",
+        "conda": "conda install -c conda-forge imbalanced-learn"
+      }
+    },
     "parameter": {
       "type": "object",
       "properties": {},
