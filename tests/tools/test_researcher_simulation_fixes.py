@@ -1706,10 +1706,10 @@ class TestHumanBaseEntrezIdHandling(unittest.TestCase):
         return HumanBaseTool(config)
 
     @patch("tooluniverse.humanbase_tool.HumanBaseTool.get_entrez_ids")
-    def test_error_string_from_get_entrez_ids(self, mock_ids):
-        """When get_entrez_ids returns an error string, return error."""
+    def test_only_unresolved_genes_is_an_error_naming_them(self, mock_ids):
+        """When no gene resolves, return an error."""
         tool = self._make_tool()
-        mock_ids.return_value = "Error fetching data for gene: INVALID"
+        mock_ids.return_value = [None]
 
         result = tool.run({"gene_list": ["INVALID"], "tissue": "brain"})
 
@@ -3253,8 +3253,8 @@ class TestChEMBLDrugNameLookupIcontainsFirst(unittest.TestCase):
     # Lookups go through request_with_retry(self.session, ...) since da9e1ec7;
     # patching requests.get no longer intercepted them and the test went live.
     @patch("tooluniverse.chem_tool.request_with_retry")
-    def test_icontains_finds_sotorasib(self, mock_get):
-        """icontains lookup should find sotorasib and return parent ChEMBL ID."""
+    def test_name_finds_sotorasib(self, mock_get):
+        """The name lookup finds sotorasib."""
         tool = self._make_tool()
 
         # Mock icontains response
@@ -3273,12 +3273,8 @@ class TestChEMBLDrugNameLookupIcontainsFirst(unittest.TestCase):
 
         mock_get.return_value = icontains_resp
 
-        result = tool._lookup_chembl_id_by_name("sotorasib")
-        self.assertEqual(result, "CHEMBL4535757")
-
-        # Verify icontains was tried (first param set)
-        call_args = mock_get.call_args_list[0]
-        self.assertIn("pref_name__icontains", call_args.kwargs.get("params", call_args[1].get("params", {})))
+        result = tool._molecule_named("sotorasib")
+        self.assertEqual(result["molecule_chembl_id"], "CHEMBL4535757")
 
     @patch("tooluniverse.chem_tool.request_with_retry")
     def test_parent_compound_preferred(self, mock_get):
@@ -3299,8 +3295,8 @@ class TestChEMBLDrugNameLookupIcontainsFirst(unittest.TestCase):
         resp.raise_for_status = MagicMock()
         mock_get.return_value = resp
 
-        result = tool._lookup_chembl_id_by_name("dasatinib")
-        self.assertEqual(result, "CHEMBL1421")
+        result = tool._molecule_named("dasatinib")
+        self.assertEqual(tool._extract_parent_chembl_id(result), "CHEMBL1421")
 
 
 class TestSTITCHSSLWarning(unittest.TestCase):

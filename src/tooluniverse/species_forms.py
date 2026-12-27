@@ -100,6 +100,11 @@ _STRAIN_OF = {
 }
 
 
+def with_strains(taxid: Any) -> Tuple[str, ...]:
+    """The taxon id and its reference strains', for a database that files by strain."""
+    return (str(taxid), *(s for s, of in _STRAIN_OF.items() if of == str(taxid)))
+
+
 ACCEPTED = (
     "Accepted: the common name ('human') or scientific name ('Homo sapiens') of a "
     "usual species, or an NCBI taxon id (9606)."
