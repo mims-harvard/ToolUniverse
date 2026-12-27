@@ -18,6 +18,7 @@ leveraging AgenticTool and ComposeTool for intelligent output processing.
 import copy
 import json
 import operator
+import os
 import re
 import stat
 import threading
@@ -72,17 +73,90 @@ def _is_number(value: Any) -> bool:
     return isinstance(value, (int, float)) and not isinstance(value, bool)
 
 
+def _is_text(value: Any) -> bool:
+    return isinstance(value, str)
+
+
+def _is_text_or_null(value: Any) -> bool:
+    return value is None or isinstance(value, str)
+
+
+def _is_path_or_empty(value: Any) -> bool:
+    return not value or isinstance(value, (str, os.PathLike))
+
+
+def _is_list_of_text(value: Any) -> bool:
+    return isinstance(value, list) and all(isinstance(item, str) for item in value)
+
+
+# The settings of each hook type that its hook cannot do without: what they must be,
+# and how to check it. Settings that fall back to a default are not listed.
+_SETTINGS = {
+    "SummarizationHook": {
+        "composer_tool": ("the name of a tool", _is_text_or_null),
+    },
+    "FileSaveHook": {
+        "temp_dir": ("the path of a folder", _is_path_or_empty),
+        "file_prefix": ("text", _is_text_or_null),
+    },
+    "FilteringHook": {
+        "filter_patterns": ("a list of regular expressions", _is_list_of_text),
+        "replacement_text": ("text", _is_text),
+    },
+    "FormattingHook": {
+        "max_line_length": ("a number", _is_number),
+    },
+    "ValidationHook": {
+        "error_action": (
+            '"warn", "fix" or "fail"',
+            lambda value: value in ("warn", "fix", "fail"),
+        ),
+        "strict_mode": ("true or false", lambda value: isinstance(value, bool)),
+        "required_fields": (
+            "a list of field names",
+            lambda value: _is_list_of_text(value) and all(value),
+        ),
+        "validation_schema": (
+            "a JSON schema",
+            lambda value: value is None or isinstance(value, dict),
+        ),
+    },
+    "LoggingHook": {
+        "log_file": ("the path of a file", _is_path_or_empty),
+        "max_log_size": (
+            "a whole number",
+            lambda value: value is None or isinstance(value, int),
+        ),
+    },
+}
+
+
+def _setting_faults(
+    where: str, hook_type: str, settings: Dict[str, Any], prefix: str = ""
+) -> List[str]:
+    """Describe the settings of a hook that have a wrong type."""
+    return [
+        f"{prefix + key!r} of {where} must be {expected}"
+        for key, (expected, fits) in _SETTINGS.get(hook_type, {}).items()
+        if prefix + key in settings and not fits(settings[prefix + key])
+    ]
+
+
 def _hook_faults(where: str, hook: Any) -> List[str]:
     """Describe what is wrong with the definition of one hook."""
     if not isinstance(hook, dict):
         return [f"{where} must be an object"]
     faults = []
-    if not isinstance(hook.get("type", ""), str):
+    hook_type = hook.get("type", "SummarizationHook")
+    if not isinstance(hook_type, str):
         faults.append(f"'type' of {where} must be the name of a hook type")
+        hook_type = ""
     if not _is_number(hook.get("priority", 1)):
         faults.append(f"'priority' of {where} must be a number")
     if not isinstance(hook.get("hook_config", {}), dict):
         faults.append(f"'hook_config' of {where} must be an object")
+    else:
+        faults += _setting_faults(where, hook_type, hook.get("hook_config", {}))
     conditions = hook.get("conditions", {})
     if not isinstance(conditions, dict):
         # null included: it must not turn into "every output"
@@ -113,11 +187,22 @@ def _hook_faults(where: str, hook: Any) -> List[str]:
     return faults
 
 
+def _label(number: int, hook: Any) -> str:
+    """Name a hook for a message."""
+    name = hook.get("name") if isinstance(hook, dict) else None
+    return f"hook {name!r}" if name else f"hook {number}"
+
+
+def _is_off(hook: Any) -> bool:
+    return isinstance(hook, dict) and not hook.get("enabled", True)
+
+
 def hook_config_faults(config: Any) -> List[str]:
     """
     Describe everything in a hook configuration that HookManager cannot use.
 
-    Hooks that are switched off are not looked at.
+    A hook that is switched off cannot keep the others from starting, so it is not
+    looked at here; HookManager leaves it out if it has a fault.
 
     Args:
         config (Any): Hook configuration
@@ -143,16 +228,17 @@ def hook_config_faults(config: Any) -> List[str]:
                 faults.append(
                     f'{where} must have the form {{"enabled": true, "hooks": [...]}}'
                 )
+    used_types = set()
     for where, hooks in groups:
         if not isinstance(hooks, list):
             faults.append(f"{where!r} must be a list of hooks")
             continue
         for number, hook in enumerate(hooks, 1):
-            if isinstance(hook, dict) and not hook.get("enabled", True):
+            if _is_off(hook):
                 continue
-            name = hook.get("name") if isinstance(hook, dict) else None
-            label = f"hook {name!r}" if name else f"hook {number}"
-            faults += _hook_faults(f"{label} in {where}", hook)
+            faults += _hook_faults(f"{_label(number, hook)} in {where}", hook)
+            if isinstance(hook, dict):
+                used_types.add(str(hook.get("type", "SummarizationHook")))
 
     excluded = config.get("exclude_tools") or []
     if not isinstance(excluded, str) and not (
@@ -164,6 +250,14 @@ def hook_config_faults(config: Any) -> List[str]:
         isinstance(value, dict) for value in defaults.values()
     ):
         faults.append("'hook_type_defaults' must be an object of objects")
+    else:
+        for hook_type in sorted(used_types & set(defaults)):
+            faults += _setting_faults(
+                f"hook_type_defaults[{hook_type!r}]",
+                hook_type,
+                defaults[hook_type],
+                prefix="default_",
+            )
     return faults
 
 
@@ -853,7 +947,7 @@ class HookManager:
                 If None, reads the current config_path again. A configuration that
                 was given as a dict, without a path, is kept.
         """
-        before = self.config, self.config_path, self.hooks
+        before = dict(vars(self))
         try:
             if config_path:
                 self.config_path = str(config_path)
@@ -861,13 +955,13 @@ class HookManager:
                 self.config = {}
             self._load_hook_config()
             self._refuse_faults()
+            self._excluded_patterns_cache = None  # Clear cache on reload
+            if self._waits_for_llm:  # off for want of a model, not by the user
+                self.enabled = True
+            self._start()
         except Exception:
-            self.config, self.config_path, self.hooks = before
+            vars(self).update(before)
             raise
-        self._excluded_patterns_cache = None  # Clear cache on reload
-        if self._waits_for_llm:  # off for want of a model, not by the user
-            self.enabled = True
-        self._start()
         _logger.info("Reloaded hook configuration")
 
     def get_hook(self, hook_name: str) -> Optional[OutputHook]:
@@ -953,7 +1047,13 @@ class HookManager:
         self.hooks = []
 
         # Work on copies because hook metadata and defaults are added while loading.
-        all_hook_configs = self._collect_hook_configs()
+        all_hook_configs = []
+        for hook_config in self._collect_hook_configs():
+            faults = _is_off(hook_config) and _hook_faults("the hook", hook_config)
+            if faults:
+                self._leave_out(hook_config, "; ".join(faults))
+            else:
+                all_hook_configs.append(hook_config)
 
         # Do not initialize LLM-backed tools when only local hooks can run.
         loadable_hook_configs = all_hook_configs
@@ -969,10 +1069,27 @@ class HookManager:
         # This is handled in the _load_pending_tools method
 
         # Create hook instances
-        for hook_config in all_hook_configs:
-            hook = self._create_hook_instance(hook_config)
+        for number, hook_config in enumerate(all_hook_configs, 1):
+            try:
+                hook = self._create_hook_instance(hook_config)
+            except Exception as error:
+                if _is_off(hook_config):
+                    self._leave_out(hook_config, str(error))
+                    continue
+                raise ValueError(
+                    f"Hook config: {_label(number, hook_config)} cannot start: {error}"
+                ) from error
             if hook:
                 self.hooks.append(hook)
+
+    @staticmethod
+    def _leave_out(hook_config: Dict[str, Any], fault: str):
+        """Say that a hook that is switched off cannot be switched on later."""
+        _logger.warning(
+            "Hook %r is switched off and left out, because it cannot be used: %s",
+            hook_config.get("name", "unnamed_hook"),
+            fault,
+        )
 
     def _collect_hook_configs(self) -> List[Dict[str, Any]]:
         """Collect enabled hook definitions without mutating user configuration."""
