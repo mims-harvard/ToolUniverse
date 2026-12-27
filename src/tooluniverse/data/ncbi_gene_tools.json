@@ -1,7 +1,7 @@
 [
   {
     "name": "NCBIGene_search",
-    "description": "Search NCBI Gene using ESearch with explicit offset pagination and normalized exact metadata. Continue with metadata.next_retstart while metadata.has_more is true. Raw ESearch count/retstart/retmax values remain available as strings in data.esearchresult; metadata exposes their validated integer form.",
+    "description": "Search NCBI Gene. Returns NCBI Gene IDs, best match first; NCBIGene_get_summary gives their symbols, names and species. Continue with metadata.next_retstart while metadata.has_more is true. Raw ESearch count/retstart/retmax values remain available as strings in data.esearchresult; metadata exposes their validated integer form.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -31,7 +31,8 @@
       "endpoint": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi",
       "params": {
         "db": "gene",
-        "retmode": "json"
+        "retmode": "json",
+        "sort": "relevance"
       },
       "pagination": "ncbi_esearch"
     },
