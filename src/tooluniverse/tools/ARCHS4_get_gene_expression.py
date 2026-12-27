@@ -10,7 +10,7 @@ from ._shared_client import get_shared_client
 
 def ARCHS4_get_gene_expression(
     gene: str,
-    species: Optional[str] = "human",
+    species: Optional[str | int] = "human",
     type_: Optional[str] = "tissue",
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
@@ -24,8 +24,8 @@ def ARCHS4_get_gene_expression(
     ----------
     gene : str
         Gene symbol (e.g., TP53, BRCA1, EGFR, MYC)
-    species : str
-        Species: human or mouse (default: human)
+    species : str | int
+        Species: human or mouse (default: human). Common name ('human'), scientific n...
     type_ : str
         Expression type: tissue (organs/tissues) or cellline (cell lines). Default: t...
     stream_callback : Callable, optional

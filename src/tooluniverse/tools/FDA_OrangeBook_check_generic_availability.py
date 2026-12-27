@@ -1,7 +1,7 @@
 """
 FDA_OrangeBook_check_generic_availability
 
-Check whether FDA-approved generic applications exist for a brand or ingredient. Scans every matc...
+Check whether generic versions of a brand or ingredient are approved by FDA and marketed. Scans e...
 """
 
 from typing import Any, Optional, Callable
@@ -18,7 +18,7 @@ def FDA_OrangeBook_check_generic_availability(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Check whether FDA-approved generic applications exist for a brand or ingredient. Scans every matc...
+    Check whether generic versions of a brand or ingredient are approved by FDA and marketed. Scans e...
 
     Parameters
     ----------

@@ -1,7 +1,7 @@
 """
 get_refinement_resolution_by_pdb_id
 
-Retrieve the reported resolution from refinement data for X-ray structures.
+Retrieve the resolution of a structure in angstroms: refine.ls_d_res_high from the refinement of ...
 """
 
 from typing import Any, Optional, Callable
@@ -16,7 +16,7 @@ def get_refinement_resolution_by_pdb_id(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Retrieve the reported resolution from refinement data for X-ray structures.
+    Retrieve the resolution of a structure in angstroms: refine.ls_d_res_high from the refinement of ...
 
     Parameters
     ----------

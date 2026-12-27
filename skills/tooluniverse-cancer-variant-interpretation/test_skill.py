@@ -219,14 +219,15 @@ def run_tests():
     # 4a: OpenTargets drugs for EGFR
     try:
         result = tu.tools.OpenTargets_get_associated_drugs_by_target_ensemblID(
-            ensemblId='ENSG00000146648', size=20
+            ensemblId='ENSG00000146648'
         )
-        drugs = result.get('data', {}).get('target', {}).get('knownDrugs', {})
+        drugs = result.get('data', {}).get('target', {}).get('drugAndClinicalCandidates', {})
         total = drugs.get('count', 0)
         rows = drugs.get('rows', [])
-        approved = [r for r in rows if r.get('drug', {}).get('isApproved')]
+        # approved for at least one disease; the row's own stage is for this target only
+        approved = [r for r in rows if r.get('drug', {}).get('maximumClinicalStage') == 'APPROVAL']
         has_osimertinib = any('OSIMERTINIB' in str(r.get('drug', {}).get('name', '')).upper() for r in rows)
-        record_result("4a: OpenTargets EGFR drugs", total > 0 and has_osimertinib,
+        record_result("4a: OpenTargets EGFR drugs", total > 0 and len(approved) > 0 and has_osimertinib,
                        f"Total: {total}, approved: {len(approved)}, osimertinib found: {has_osimertinib}")
     except Exception as e:
         record_result("4a: OpenTargets EGFR drugs", False, str(e))
@@ -278,9 +279,9 @@ def run_tests():
     # 4f: OpenTargets BRAF drugs (different target)
     try:
         result = tu.tools.OpenTargets_get_associated_drugs_by_target_ensemblID(
-            ensemblId='ENSG00000157764', size=20
+            ensemblId='ENSG00000157764'
         )
-        drugs = result.get('data', {}).get('target', {}).get('knownDrugs', {})
+        drugs = result.get('data', {}).get('target', {}).get('drugAndClinicalCandidates', {})
         total = drugs.get('count', 0)
         rows = drugs.get('rows', [])
         has_vemurafenib = any('VEMURAFENIB' in str(r.get('drug', {}).get('name', '')).upper() for r in rows)
@@ -424,9 +425,9 @@ def run_tests():
     # 8b: KRAS drugs from OpenTargets
     try:
         result = tu.tools.OpenTargets_get_associated_drugs_by_target_ensemblID(
-            ensemblId='ENSG00000133703', size=20
+            ensemblId='ENSG00000133703'
         )
-        drugs = result.get('data', {}).get('target', {}).get('knownDrugs', {})
+        drugs = result.get('data', {}).get('target', {}).get('drugAndClinicalCandidates', {})
         total = drugs.get('count', 0)
         rows = drugs.get('rows', [])
         has_sotorasib = any('SOTORASIB' in str(r.get('drug', {}).get('name', '')).upper() for r in rows)
@@ -479,9 +480,9 @@ def run_tests():
     # 9b: TP53 drugs (should have fewer targeted therapies)
     try:
         result = tu.tools.OpenTargets_get_associated_drugs_by_target_ensemblID(
-            ensemblId='ENSG00000141510', size=20
+            ensemblId='ENSG00000141510'
         )
-        drugs = result.get('data', {}).get('target', {}).get('knownDrugs', {})
+        drugs = result.get('data', {}).get('target', {}).get('drugAndClinicalCandidates', {})
         total = drugs.get('count', 0)
         record_result("9b: TP53 drug landscape", True,  # Pass regardless - TP53 has limited targeted options
                        f"Total drug entries: {total} (TP53 has limited direct targets)")

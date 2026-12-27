@@ -22,6 +22,7 @@ trailing slash and ``?format=json``.
 import requests
 from typing import Any, Dict, List
 from .base_tool import BaseTool
+from .species_forms import SCIENTIFIC, species_params
 from .tool_registry import register_tool
 
 UNIBIND_BASE = "https://unibind.uio.no/api/v1"
@@ -50,6 +51,7 @@ class UniBindRESTTool(BaseTool):
     # ------------------------------------------------------------------ #
     # Dispatch
     # ------------------------------------------------------------------ #
+    @species_params(species=SCIENTIFIC)
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         operation = arguments.get("operation", self.operation)
         try:

@@ -13,7 +13,7 @@ def SAbDab_search_structures(
     query: Optional[str] = None,
     antigen: Optional[str] = None,
     limit: Optional[int] = 20,
-    species: Optional[str] = None,
+    species: Optional[str | int] = None,
     method: Optional[str] = None,
     resolution_max: Optional[float] = None,
     antigen_type: Optional[str] = None,
@@ -38,7 +38,7 @@ def SAbDab_search_structures(
         Alias for query.
     limit : int
         Rows per page (1-100, default 20).
-    species : str
+    species : str | int
         Substring of the antibody's source organism scientific name (e.g. 'Homo sapie...
     method : str
         Experimental method of the structure (case-insensitive).

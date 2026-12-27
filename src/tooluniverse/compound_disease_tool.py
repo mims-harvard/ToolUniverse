@@ -172,6 +172,7 @@ class CompoundDiseaseProfileTool(BaseTool):
         entries = []
         if isinstance(data, dict):
             data = data.get("results", data.get("entries", []))
+        total = len(data) if isinstance(data, list) else 0
         if isinstance(data, list):
             for entry in data[:5]:
                 if isinstance(entry, dict):
@@ -186,7 +187,10 @@ class CompoundDiseaseProfileTool(BaseTool):
                             "type": entry.get("type", entry.get("entryType", "")),
                         }
                     )
-        return {"entries": entries}
+        out = {"entries": entries, "entries_total": total}
+        if total > len(entries):
+            out["entries_truncated"] = True
+        return out
 
     def _parse_disgenet(self, result: Any) -> Dict[str, Any]:
         if not isinstance(result, dict):
@@ -200,6 +204,7 @@ class CompoundDiseaseProfileTool(BaseTool):
             if isinstance(data, dict)
             else []
         )
+        total = len(items) if isinstance(items, list) else 0
         if isinstance(items, list):
             for item in items[:20]:
                 if isinstance(item, dict):
@@ -209,7 +214,10 @@ class CompoundDiseaseProfileTool(BaseTool):
                     score = item.get("score", item.get("gda_score", None))
                     if symbol:
                         genes.append({"gene": str(symbol), "score": score})
-        return {"associated_genes": genes}
+        out = {"associated_genes": genes, "associated_genes_total": total}
+        if total > len(genes):
+            out["associated_genes_truncated"] = True
+        return out
 
     def _parse_opentargets(self, result: Any) -> Dict[str, Any]:
         if not isinstance(result, dict) or result.get("status") == "error":
@@ -247,6 +255,7 @@ class CompoundDiseaseProfileTool(BaseTool):
             elif isinstance(data, list):
                 terms_raw = data
         terms = []
+        total = len(terms_raw) if isinstance(terms_raw, list) else 0
         if isinstance(terms_raw, list):
             for doc in terms_raw[:5]:
                 if isinstance(doc, dict):
@@ -265,7 +274,10 @@ class CompoundDiseaseProfileTool(BaseTool):
                             ),
                         }
                     )
-        return {"terms": terms}
+        out = {"terms": terms, "terms_total": total}
+        if total > len(terms):
+            out["terms_truncated"] = True
+        return out
 
     def _build_profile(self, disease: str, sections: Dict[str, Any]) -> Dict[str, Any]:
         """Build a unified disease profile from all sources.
@@ -314,8 +326,12 @@ class CompoundDiseaseProfileTool(BaseTool):
 
         disgenet = sections.get("disgenet", {})
         if disgenet.get("associated_genes"):
-            profile["top_genes"] = [
-                g["gene"] for g in disgenet["associated_genes"][:10]
-            ]
+            all_genes = disgenet["associated_genes"]
+            profile["top_genes"] = [g["gene"] for g in all_genes[:10]]
+            # The DisGeNET section itself reports how many genes it returned;
+            # say here that top_genes is only the head of that list.
+            profile["top_genes_of"] = disgenet.get(
+                "associated_genes_total", len(all_genes)
+            )
 
         return profile

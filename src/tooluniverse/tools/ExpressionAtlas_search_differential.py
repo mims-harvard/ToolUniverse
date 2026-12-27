@@ -1,7 +1,7 @@
 """
 ExpressionAtlas_search_differential
 
-Search differential-expression EXPERIMENTS from EBI Expression Atlas with recoverable offset pagi...
+Find where a gene is differentially expressed in EBI Expression Atlas. With `gene`, returns the e...
 """
 
 from typing import Any, Optional, Callable
@@ -11,7 +11,7 @@ from ._shared_client import get_shared_client
 def ExpressionAtlas_search_differential(
     gene: Optional[str] = None,
     condition: Optional[str] = None,
-    species: Optional[str] = "homo sapiens",
+    species: Optional[str | int] = "homo sapiens",
     limit: Optional[int] = 50,
     offset: Optional[int] = 0,
     *,
@@ -20,16 +20,16 @@ def ExpressionAtlas_search_differential(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Search differential-expression EXPERIMENTS from EBI Expression Atlas with recoverable offset pagi...
+    Find where a gene is differentially expressed in EBI Expression Atlas. With `gene`, returns the e...
 
     Parameters
     ----------
     gene : str
         Gene symbol or Ensembl ID (e.g., 'TP53', 'ENSG00000141510')
     condition : str
-        Condition/disease to filter by (e.g., 'cancer', 'inflammation', 'breast')
-    species : str
-        Species name (default: 'homo sapiens')
+        Disease, tissue or treatment (e.g., 'breast cancer', 'inflammation')
+    species : str | int
+        Species name (default: 'homo sapiens'). Common name ('human'), scientific nam...
     limit : int
         Maximum number of experiments to return (default 50, max 500). Compare with t...
     offset : int

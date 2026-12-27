@@ -1186,24 +1186,26 @@ def test_28_opentargets_drugs_for_target():
 
     # EGFR - known drug target
     result = tu.tools.OpenTargets_get_associated_drugs_by_target_ensemblID(
-        ensemblId="ENSG00000146648",
-        size=10
+        ensemblId="ENSG00000146648"
     )
     assert_test(isinstance(result, dict), "Result should be dict")
 
     data = result.get("data", {})
     target = data.get("target", {})
-    drugs = target.get("knownDrugs", target.get("associatedDrugs", {}))
+    drugs = target.get("drugAndClinicalCandidates", {})
+    assert_test(drugs.get("count", 0) > 0, "EGFR should have drugs")
 
     if isinstance(drugs, dict):
         count = drugs.get("count", 0)
         rows = drugs.get("rows", [])
         print(f"  EGFR drugs: {count} total, {len(rows)} returned")
         for r in rows[:5]:
-            drug_name = r.get("drug", {}).get("name", r.get("drugName", "N/A"))
-            phase = r.get("phase", r.get("clinicalPhase", "N/A"))
-            moa = r.get("mechanismOfAction", "N/A")
-            print(f"    {drug_name} (Phase {phase}): {str(moa)[:50]}")
+            drug = r.get("drug", {})
+            # the furthest stage for any disease; r["maxClinicalStage"] is for this target only
+            stage = drug.get("maximumClinicalStage")
+            mechanisms = (drug.get("mechanismsOfAction") or {}).get("rows") or [{}]
+            moa = mechanisms[0].get("mechanismOfAction", "N/A")
+            print(f"    {drug.get('name')} ({stage}): {str(moa)[:50]}")
 
     record("28_opentargets_drugs", "PASS", "Drug lookup works")
     print(f"\n  PASS: OpenTargets drug lookup for spatial targets works")

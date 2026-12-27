@@ -106,7 +106,7 @@ Use the SDK over `tu run` in a Bash loop — registry loads once, avoiding per-c
 - **The router skill is the front door.** Just ask scientific questions in natural language; the router auto-routes to the specialized skill. No slash command needed for normal research.
 - **`tu run` is the fastest tool surface** when you know what you want.
 - **The slash commands earn their weight** only when they enforce a discipline the agent won't apply on its own — multi-source verification (`cross-validate`), namespace-complete ID resolution (`translate-id`), structured N-way comparison (`compare`), graded literature triage (`literature-sweep`). Wrappers around defaults don't earn a command.
-- **MCP** (`find_tools`, `get_tool_info`, `execute_tool`) is what the agent uses internally — exposed for direct use too, but `tu run` from Bash is usually simpler.
+- **MCP** (`find_tools`, then `execute_tool`; `get_tool_info` for a name from `list_tools` or `grep_tools`) is what the agent uses internally — exposed for direct use too, but `tu run` from Bash is usually simpler.
 
 ## API Keys (Optional)
 

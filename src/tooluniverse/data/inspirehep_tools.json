@@ -1,7 +1,7 @@
 [
   {
     "name": "InspireHEP_search_papers",
-    "description": "Search high-energy physics literature in INSPIRE-HEP. Results use exact one-based page pagination: begin with page=1 and continue with metadata.next_page while metadata.has_more is true; metadata.total_results is exact. Returns titles, authors, abstracts, citation counts, DOI and arXiv identifiers.",
+    "description": "Search high-energy physics literature in INSPIRE-HEP. Results use exact one-based page pagination: begin with page=1 and continue with metadata.next_page while metadata.has_more is true; metadata.total_results is exact. Each hit carries title, first author, author count, collaborations, arXiv id, publication info, citation count, abstract, DOI, document type, date, texkey and page count; the full author and reference lists are returned only when asked for through `fields`.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -37,7 +37,8 @@
             "string",
             "null"
           ],
-          "description": "Comma-separated fields to return. Default includes titles, authors, abstract, citations. Example: 'titles,authors,abstract,citation_count,arxiv_eprints,dois'"
+          "description": "Comma-separated INSPIRE metadata fields to return. The default leaves out `authors` and `references`, which carry almost the whole weight of a record (a single LHC paper with its author list is about 2 MB; the default fields are about 2.5 KB). Pass `authors` or `references` explicitly when the full lists are needed, and keep `size` small when doing so.",
+          "default": "titles,first_author,author_count,collaborations,arxiv_eprints,publication_info,citation_count,abstracts,dois,document_type,earliest_date,texkeys,number_of_pages"
         }
       },
       "required": [

@@ -1,7 +1,7 @@
 """
 ExpressionAtlas_get_baseline
 
-List baseline gene expression experiments in EBI Expression Atlas for a given species. The `gene`...
+Get the baseline (normal, untreated) expression of a gene per tissue, cell type or developmental ...
 """
 
 from typing import Any, Optional, Callable
@@ -10,7 +10,7 @@ from ._shared_client import get_shared_client
 
 def ExpressionAtlas_get_baseline(
     gene: str,
-    species: Optional[str] = "homo sapiens",
+    species: Optional[str | int] = "homo sapiens",
     limit: Optional[int] = 50,
     offset: Optional[int] = 0,
     *,
@@ -19,16 +19,16 @@ def ExpressionAtlas_get_baseline(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    List baseline gene expression experiments in EBI Expression Atlas for a given species. The `gene`...
+    Get the baseline (normal, untreated) expression of a gene per tissue, cell type or developmental ...
 
     Parameters
     ----------
     gene : str
         Gene symbol (e.g., 'TP53', 'WDR7') or Ensembl ID (e.g., 'ENSG00000141510')
-    species : str
+    species : str | int
         Species name (default: 'homo sapiens'). Also supports 'mus musculus', 'rattus...
     limit : int
-        Maximum number of experiments to return (default 50, max 500). Compare with t...
+        Maximum number of experiment rows to return (default 50, max 500). Compare wi...
     offset : int
         Zero-based index of the first experiment to return, for paging through result...
     stream_callback : Callable, optional

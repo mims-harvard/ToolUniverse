@@ -311,11 +311,11 @@ def test_disease_drugs_opentargets():
     """Test disease-associated drugs from OpenTargets."""
     disease_id = RESOLVED.get('alzheimer_id', 'MONDO_0004975')
     r = tu.tools.OpenTargets_get_associated_drugs_by_disease_efoId(
-        efoId=disease_id, size=10
+        efoId=disease_id
     )
     assert_not_none(r)
     assert_in('data', r)
-    drugs = r['data']['disease']['knownDrugs']
+    drugs = r['data']['disease']['drugAndClinicalCandidates']
     assert_gt(drugs['count'], 0, "No drugs investigated for Alzheimer")
     NETWORK_DATA['alzheimer_drugs'] = drugs['rows']
 
@@ -639,16 +639,19 @@ def test_repurposing_candidates_for_disease():
         ensembl = target['target']['id']
         # Find drugs for this target
         r = tu.tools.OpenTargets_get_associated_drugs_by_target_ensemblID(
-            ensemblId=ensembl, size=5
+            ensemblId=ensembl
         )
         if r and 'data' in r:
-            drugs_data = r['data']['target'].get('knownDrugs', {})
-            for drug_row in drugs_data.get('rows', []):
+            drugs_data = r['data']['target'].get('drugAndClinicalCandidates', {})
+            for drug_row in drugs_data.get('rows', [])[:5]:
+                drug = drug_row['drug']
+                mechanisms = (drug.get('mechanismsOfAction') or {}).get('rows') or [{}]
                 candidates.append({
-                    'drug': drug_row['drug']['name'],
+                    'drug': drug['name'],
                     'target': gene,
-                    'phase': drug_row.get('phase', 0),
-                    'mechanism': drug_row.get('mechanismOfAction', 'unknown')
+                    # furthest stage for any disease, not for the one asked about
+                    'stage': drug.get('maximumClinicalStage'),
+                    'mechanism': mechanisms[0].get('mechanismOfAction', 'unknown')
                 })
 
     assert_gt(len(candidates), 0, "No repurposing candidates found")
@@ -746,10 +749,10 @@ def test_aspirin_disease_coverage():
     """Test aspirin target coverage across diseases."""
     chembl_id = RESOLVED.get('aspirin_chembl', 'CHEMBL25')
     r = tu.tools.OpenTargets_get_associated_diseases_by_drug_chemblId(
-        chemblId=chembl_id, size=30
+        chemblId=chembl_id
     )
     assert_not_none(r)
-    diseases = r['data']['drug']['linkedDiseases']
+    diseases = r['data']['drug']['indications']
     assert_gt(diseases['count'], 10, "Aspirin should be linked to many diseases")
 
 
@@ -985,12 +988,12 @@ def test_statin_diseases():
     """Test statin associated diseases (looking for inflammation)."""
     chembl_id = RESOLVED.get('atorvastatin_chembl', 'CHEMBL1487')
     r = tu.tools.OpenTargets_get_associated_diseases_by_drug_chemblId(
-        chemblId=chembl_id, size=30
+        chemblId=chembl_id
     )
     assert_not_none(r)
-    diseases = r['data']['drug']['linkedDiseases']['rows']
+    diseases = r['data']['drug']['indications']['rows']
     assert_gt(len(diseases), 5, "Expected many diseases for atorvastatin")
-    disease_names = [d['name'].lower() for d in diseases]
+    disease_names = [d['disease']['name'].lower() for d in diseases]
     # Statins are investigated for many conditions beyond hypercholesterolemia
     assert_gt(len(disease_names), 5, "Atorvastatin should have diverse indications")
 
@@ -1077,11 +1080,11 @@ def test_target_centric_mode():
 
     # Get drugs targeting EGFR
     drugs = tu.tools.OpenTargets_get_associated_drugs_by_target_ensemblID(
-        ensemblId=egfr_id, size=10
+        ensemblId=egfr_id
     )
     assert_not_none(drugs)
     assert_gt(
-        drugs['data']['target']['knownDrugs']['count'], 10,
+        drugs['data']['target']['drugAndClinicalCandidates']['count'], 10,
         "EGFR should have many drugs"
     )
 
@@ -1209,12 +1212,12 @@ def test_scoring_safety():
     # Metformin is FDA-approved with known safety
     score = 7  # Known manageable AEs (lactic acidosis warning but rare)
 
-    # Check black box
+    # Check black box and withdrawal; drugWarnings is left out when there are none
     chembl_id = RESOLVED.get('metformin_chembl', 'CHEMBL1431')
     r = tu.tools.OpenTargets_get_drug_blackbox_status_by_chembl_ID(chemblId=chembl_id)
     if r and isinstance(r, dict):
-        has_bbox = r.get('data', {}).get('drug', {}).get('hasBeenWithdrawn', False)
-        if has_bbox:
+        warnings = r.get('data', {}).get('drug', {}).get('drugWarnings') or []
+        if any(w.get('warningType') in ('Black Box Warning', 'Withdrawn') for w in warnings):
             score = max(score - 3, 0)
 
     assert_true(0 <= score <= 10, f"Safety score out of range: {score}")

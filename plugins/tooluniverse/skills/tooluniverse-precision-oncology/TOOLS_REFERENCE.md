@@ -180,8 +180,7 @@ Aggregate genomic data across cancer studies.
 | `cBioPortal_get_cancer_studies` | List available studies | `limit` |
 | `cBioPortal_get_mutations` | Mutations for genes | `study_id`, `gene_list` |
 | `cBioPortal_get_molecular_profiles` | Study molecular profiles | `study_id` |
-| `cBioPortal_get_clinical_data` | Clinical data | `study_id`, `sample_ids` |
-| `cBioPortal_get_clinical_data` | Patient clinical data | `study_id`, `patient_ids` |
+| `cBioPortal_get_clinical_data` | Clinical data, one attribute for all patients or samples | `study_id`, `clinical_attribute_id` (e.g. `OS_STATUS`) |
 
 **Example - Query mutations across studies**:
 ```python
@@ -496,7 +495,7 @@ gene_ids = resolve_gene(tu, "EGFR")
 # 2. Get CIViC evidence for L858R
 civic_ev = get_civic_evidence(tu, "EGFR", "L858R")
 
-# 3. Get approved drugs
+# 3. Get drugs for the target; approved for some disease: drug.maximumClinicalStage == 'APPROVAL'
 drugs = tu.tools.OpenTargets_get_associated_drugs_by_target_ensemblID(
     ensemblId=gene_ids['ensembl']
 )

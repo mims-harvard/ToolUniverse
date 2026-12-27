@@ -11,8 +11,8 @@ reference library:
                    shifted by the precursor-mass difference, so related
                    compounds (analogues, adducts) score highly.
 - entropy:         spectral entropy similarity (Li et al., Nat. Methods 2021),
-                   which down-weights noise peaks and often separates true from
-                   false matches better than the dot product.
+                   with that paper's intensity weighting for spectra of entropy
+                   below 3; the unweighted score is returned beside it.
 
 This is the scoring primitive that library tools (MassBank, GNPS, MoNA) use
 internally but do not expose for arbitrary spectra: use it to compare an
@@ -70,7 +70,10 @@ class SpectralMatchTool(BaseTool):
         """Parse a peak list given as [[mz, intensity], ...] or [{mz, intensity}, ...]."""
         raw = arguments.get(key)
         if raw is None:
-            return None, {"status": "error", "error": f"Missing required parameter: {key}"}
+            return None, {
+                "status": "error",
+                "error": f"Missing required parameter: {key}",
+            }
         if not isinstance(raw, (list, tuple)) or len(raw) == 0:
             return None, {
                 "status": "error",
@@ -106,28 +109,44 @@ class SpectralMatchTool(BaseTool):
         return peaks, None
 
     @staticmethod
-    def _tolerance(arguments) -> Tuple[Optional[float], Optional[float], Optional[Dict[str, Any]]]:
+    def _tolerance(
+        arguments,
+    ) -> Tuple[Optional[float], Optional[float], Optional[Dict[str, Any]]]:
         """Return (tol_da, tol_ppm) with a default of 0.02 Da; one of them is None."""
         ppm = arguments.get("tolerance_ppm")
         if ppm is not None:
             try:
                 ppm = float(ppm)
             except (TypeError, ValueError):
-                return None, None, {"status": "error", "error": "tolerance_ppm must be a number."}
+                return (
+                    None,
+                    None,
+                    {"status": "error", "error": "tolerance_ppm must be a number."},
+                )
             if ppm <= 0:
-                return None, None, {"status": "error", "error": "tolerance_ppm must be > 0."}
+                return (
+                    None,
+                    None,
+                    {"status": "error", "error": "tolerance_ppm must be > 0."},
+                )
             return None, ppm, None
         tol = arguments.get("tolerance", 0.02)
         try:
             tol = float(tol)
         except (TypeError, ValueError):
-            return None, None, {"status": "error", "error": "tolerance must be a number (Da)."}
+            return (
+                None,
+                None,
+                {"status": "error", "error": "tolerance must be a number (Da)."},
+            )
         if tol <= 0:
             return None, None, {"status": "error", "error": "tolerance must be > 0."}
         return tol, None, None
 
     @staticmethod
-    def _within(mz1: float, mz2: float, tol_da: Optional[float], tol_ppm: Optional[float]) -> bool:
+    def _within(
+        mz1: float, mz2: float, tol_da: Optional[float], tol_ppm: Optional[float]
+    ) -> bool:
         if tol_ppm is not None:
             allowed = mz1 * tol_ppm / 1e6
         else:
@@ -153,7 +172,9 @@ class SpectralMatchTool(BaseTool):
         for i, (mz1, in1) in enumerate(peaks1):
             for j, (mz2, in2) in enumerate(peaks2):
                 direct = allow_direct and cls._within(mz1, mz2, tol_da, tol_ppm)
-                shifted = shift != 0.0 and cls._within(mz1, mz2 + shift, tol_da, tol_ppm)
+                shifted = shift != 0.0 and cls._within(
+                    mz1, mz2 + shift, tol_da, tol_ppm
+                )
                 if direct or shifted:
                     candidates.append((in1 * in2, i, j))
         candidates.sort(reverse=True)
@@ -187,13 +208,21 @@ class SpectralMatchTool(BaseTool):
     def _num(arguments, name):
         v = arguments.get(name)
         if v is None:
-            return None, {"status": "error", "error": f"Missing required parameter: {name}"}
+            return None, {
+                "status": "error",
+                "error": f"Missing required parameter: {name}",
+            }
         try:
             return float(v), None
         except (TypeError, ValueError):
-            return None, {"status": "error", "error": f"{name} must be a number (got {v!r})."}
+            return None, {
+                "status": "error",
+                "error": f"{name} must be a number (got {v!r}).",
+            }
 
-    def _cosine_like(self, arguments: Dict[str, Any], shift: float, modified: bool) -> Dict[str, Any]:
+    def _cosine_like(
+        self, arguments: Dict[str, Any], shift: float, modified: bool
+    ) -> Dict[str, Any]:
         peaks1, err = self._parse_peaks(arguments, "spectrum1")
         if err:
             return err
@@ -208,17 +237,23 @@ class SpectralMatchTool(BaseTool):
             mz_power = float(arguments.get("mz_power", 0.0))
             int_power = float(arguments.get("intensity_power", 1.0))
         except (TypeError, ValueError):
-            return {"status": "error", "error": "mz_power and intensity_power must be numbers."}
+            return {
+                "status": "error",
+                "error": "mz_power and intensity_power must be numbers.",
+            }
 
         def weight(mz, inten):
-            return (mz ** mz_power) * (inten ** int_power)
+            return (mz**mz_power) * (inten**int_power)
 
         w1 = [weight(mz, inten) for mz, inten in peaks1]
         w2 = [weight(mz, inten) for mz, inten in peaks2]
         norm1 = math.sqrt(sum(w * w for w in w1))
         norm2 = math.sqrt(sum(w * w for w in w2))
         if norm1 == 0 or norm2 == 0:
-            return {"status": "error", "error": "A spectrum has zero weighted intensity."}
+            return {
+                "status": "error",
+                "error": "A spectrum has zero weighted intensity.",
+            }
 
         matches = self._greedy_align(
             peaks1, peaks2, tol_da, tol_ppm, shift=shift, allow_direct=True
@@ -271,32 +306,62 @@ class SpectralMatchTool(BaseTool):
         h_a = self._shannon([p for _, p in p1])
         h_b = self._shannon([p for _, p in p2])
 
-        # Build the merged spectrum: matched peaks add their probabilities,
-        # unmatched peaks carry through; then renormalize (total was 2).
         matches = self._greedy_align(peaks1, peaks2, tol_da, tol_ppm)
-        matched1 = {i for i, _ in matches}
-        matched2 = {j for _, j in matches}
-        merged = [p1[i][1] + p2[j][1] for i, j in matches]
-        merged += [p1[i][1] for i in range(len(p1)) if i not in matched1]
-        merged += [p2[j][1] for j in range(len(p2)) if j not in matched2]
-        total = sum(merged)
-        merged = [m / total for m in merged]
-        h_ab = self._shannon(merged)
-
-        # Entropy similarity = 1 - (2*H_merged - H_A - H_B) / ln(4).
-        similarity = 1.0 - (2.0 * h_ab - h_a - h_b) / math.log(4.0)
+        h_ab, unweighted = self._entropy_similarity(
+            [p for _, p in p1], [p for _, p in p2], matches
+        )
+        w1 = self._entropy_weighted([p for _, p in p1], h_a)
+        w2 = self._entropy_weighted([p for _, p in p2], h_b)
+        _, weighted = self._entropy_similarity(w1, w2, matches)
         return {
             "status": "success",
             "data": {
-                "score": round(min(max(similarity, 0.0), 1.0), 6),
+                "score": round(min(max(weighted, 0.0), 1.0), 6),
+                "unweighted_score": round(min(max(unweighted, 0.0), 1.0), 6),
                 "entropy_spectrum1": round(h_a, 6),
                 "entropy_spectrum2": round(h_b, 6),
                 "entropy_merged": round(h_ab, 6),
                 "matched_peaks": len(matches),
                 "n_peaks_spectrum1": len(peaks1),
                 "n_peaks_spectrum2": len(peaks2),
+                "note": (
+                    "score uses the intensity weighting of Li et al. 2021 "
+                    "(intensity ** (0.25 + 0.25 * entropy) when a spectrum's "
+                    "entropy is below 3); unweighted_score does not. The three "
+                    "entropies are of the unweighted spectra. Peaks are used as "
+                    "given: the published pipeline also merges peaks within the "
+                    "tolerance and drops those under 1% of the base peak."
+                ),
             },
         }
+
+    @classmethod
+    def _entropy_weighted(cls, probs: List[float], entropy: float) -> List[float]:
+        """Li et al. 2021 intensity weighting; a spectrum of entropy >= 3 is unchanged."""
+        if entropy >= 3.0:
+            return probs
+        powered = [p ** (0.25 + 0.25 * entropy) for p in probs]
+        total = sum(powered)
+        return [p / total for p in powered]
+
+    @classmethod
+    def _entropy_similarity(
+        cls, p1: List[float], p2: List[float], matches: List[Tuple[int, int]]
+    ) -> Tuple[float, float]:
+        """(entropy of the merged spectrum, 1 - (2*H_merged - H_1 - H_2) / ln 4)."""
+        # Matched peaks add their probabilities, unmatched peaks carry through;
+        # then renormalize (total was 2).
+        matched1 = {i for i, _ in matches}
+        matched2 = {j for _, j in matches}
+        merged = [p1[i] + p2[j] for i, j in matches]
+        merged += [p1[i] for i in range(len(p1)) if i not in matched1]
+        merged += [p2[j] for j in range(len(p2)) if j not in matched2]
+        total = sum(merged)
+        merged = [m / total for m in merged]
+        h_ab = cls._shannon(merged)
+
+        spread = 2.0 * h_ab - cls._shannon(p1) - cls._shannon(p2)
+        return h_ab, 1.0 - spread / math.log(4.0)
 
     @staticmethod
     def _shannon(probs: List[float]) -> float:

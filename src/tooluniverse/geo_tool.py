@@ -11,6 +11,7 @@ import re
 import requests
 from typing import Dict, Any, List
 from .ncbi_eutils_tool import NCBIEUtilsTool
+from .species_forms import ENTREZ, species_params
 from .tool_registry import register_tool
 
 # Base of the NCBI GEO FTP-over-HTTPS supplementary file tree.
@@ -128,6 +129,7 @@ class GEORESTTool(NCBIEUtilsTool):
         }
         return self._make_request("/esearch.fcgi", search_params)
 
+    @species_params(organism=ENTREZ)
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the tool with given arguments."""
         # Validate required parameters
@@ -424,6 +426,7 @@ class GEOGetDatasetInfo(GEORESTTool):
         # This will be handled in the run method
         return {"db": db, "id": dataset_id, "retmode": "json"}
 
+    @species_params(organism=ENTREZ)
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the tool with given arguments."""
         # Validate required parameters
@@ -499,6 +502,7 @@ class GEOGetSampleInfo(GEORESTTool):
         # This will be handled in the run method
         return {"db": db, "id": dataset_id, "retmode": "json"}
 
+    @species_params(organism=ENTREZ)
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the tool with given arguments."""
         # Validate required parameters

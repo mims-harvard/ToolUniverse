@@ -10,7 +10,7 @@ from ._shared_client import get_shared_client
 
 def STRING_get_interaction_partners(
     identifiers: str,
-    species: Optional[int] = 9606,
+    species: Optional[int | str] = 9606,
     limit: Optional[int] = 10,
     offset: Optional[int] = 0,
     required_score: Optional[int] = None,
@@ -26,8 +26,8 @@ def STRING_get_interaction_partners(
     ----------
     identifiers : str
         Protein identifier (gene name or STRING ID). Examples: 'TP53', 'BRCA1', 'EGFR...
-    species : int
-        NCBI taxonomy ID (9606=human, 10090=mouse, 7227=fly, 6239=worm)
+    species : int | str
+        NCBI taxonomy ID (9606=human, 10090=mouse, 7227=fly, 6239=worm). Common name ...
     limit : int
         Number of ranked partners in this client-side page (default 10)
     offset : int

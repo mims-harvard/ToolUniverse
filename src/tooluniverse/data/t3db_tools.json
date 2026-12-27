@@ -52,6 +52,11 @@
         "query": {
           "type": "string",
           "description": "Toxin name or keyword (e.g., 'arsenic', 'lead', 'mercury', 'bisphenol')"
+        },
+        "page": {
+          "type": ["integer", "null"],
+          "minimum": 1,
+          "description": "Result page, starting at 1 (default). Continue with metadata.next_page."
         }
       },
       "required": [

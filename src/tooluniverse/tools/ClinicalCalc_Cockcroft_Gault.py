@@ -15,6 +15,7 @@ def ClinicalCalc_Cockcroft_Gault(
     sex: Optional[str] = None,
     female: Optional[bool] = None,
     height_cm: Optional[float] = None,
+    creatinine_unit: Optional[str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -37,6 +38,8 @@ def ClinicalCalc_Cockcroft_Gault(
         Female sex boolean (equivalent to sex='female').
     height_cm : float
         Optional height in cm to compute Devine ideal body weight (IBW) and adjusted ...
+    creatinine_unit : str
+        Unit of 'creatinine': 'mg/dL' (default) or 'umol/L'. The value is converted b...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -60,6 +63,7 @@ def ClinicalCalc_Cockcroft_Gault(
             "sex": sex,
             "female": female,
             "height_cm": height_cm,
+            "creatinine_unit": creatinine_unit,
         }.items()
         if v is not None
     }

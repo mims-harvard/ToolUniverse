@@ -270,10 +270,22 @@ class DepMapTool(BaseTool):
             else:
                 # Search by name first
                 search_result = self._search_cell_lines({"query": model_name})
-                if (
-                    search_result["status"] != "success"
-                    or not search_result["data"]["cell_lines"]
-                ):
+                # A name lookup that could not run is not a name that does not
+                # exist. The search returns status "error" when the API is
+                # unreachable or answers 500 -- which it does for about one
+                # request in seven (see _get) -- and folding that into "not
+                # found" told the caller that a real cell line is absent from
+                # DepMap.
+                if search_result["status"] != "success":
+                    return {
+                        "status": "error",
+                        "error": (
+                            f"Could not look up cell line '{model_name}': "
+                            f"{search_result.get('error', 'the search failed')}. "
+                            "This is not a 'not found'; retry, or pass model_id."
+                        ),
+                    }
+                if not search_result["data"]["cell_lines"]:
                     return {
                         "status": "success",
                         "data": None,
