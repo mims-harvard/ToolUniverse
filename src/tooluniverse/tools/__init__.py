@@ -1,7 +1,7 @@
 """
 ToolUniverse Tools
 
-Type-safe Python interface to 3088 scientific tools.
+Type-safe Python interface to 3094 scientific tools.
 Each tool is in its own module for minimal import overhead.
 
 Usage:
@@ -1926,6 +1926,12 @@ if TYPE_CHECKING:
     from .NEB_Tm_calculate import NEB_Tm_calculate
     from .NEB_Tm_list_polymerases import NEB_Tm_list_polymerases
     from .NHANES_download_and_parse import NHANES_download_and_parse
+    from .NIAGADS_get_gene import NIAGADS_get_gene
+    from .NIAGADS_get_gene_associations import NIAGADS_get_gene_associations
+    from .NIAGADS_get_region_associations import NIAGADS_get_region_associations
+    from .NIAGADS_get_tracks import NIAGADS_get_tracks
+    from .NIAGADS_get_variant import NIAGADS_get_variant
+    from .NIAGADS_get_variant_associations import NIAGADS_get_variant_associations
     from .NICE_Clinical_Guidelines_Search import NICE_Clinical_Guidelines_Search
     from .NICE_Guideline_Full_Text import NICE_Guideline_Full_Text
     from .NIEHS_ICE_search_chemical import NIEHS_ICE_search_chemical
@@ -5348,6 +5354,12 @@ __all__ = [
     "NEB_Tm_calculate",
     "NEB_Tm_list_polymerases",
     "NHANES_download_and_parse",
+    "NIAGADS_get_gene",
+    "NIAGADS_get_gene_associations",
+    "NIAGADS_get_region_associations",
+    "NIAGADS_get_tracks",
+    "NIAGADS_get_variant",
+    "NIAGADS_get_variant_associations",
     "NICE_Clinical_Guidelines_Search",
     "NICE_Guideline_Full_Text",
     "NIEHS_ICE_search_chemical",
