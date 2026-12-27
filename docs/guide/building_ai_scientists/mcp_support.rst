@@ -27,7 +27,7 @@ CLI Options
    --host TEXT                    Bind host. Default: 0.0.0.0
    --transport [http|stdio|sse]   Transport protocol. Default: http
    --name TEXT                    Server display name
-   --max-workers INT              Worker pool size
+   --max-workers INT              Tool calls that run at once. Default: 20
    --verbose                      Enable verbose logs
 
    # Tool selection

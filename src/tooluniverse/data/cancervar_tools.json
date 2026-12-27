@@ -33,7 +33,7 @@
     },
     "fields": {
       "operation": "classify",
-      "endpoint": "http://cancervar.wglab.org/api_new.php"
+      "endpoint": "https://cancervar.wglab.org/api_new.php"
     },
     "return_schema": {
       "type": "object",

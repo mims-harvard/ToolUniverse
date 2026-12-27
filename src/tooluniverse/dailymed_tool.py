@@ -2,7 +2,7 @@
 
 import json
 import requests
-from typing import Dict, Any, List
+from typing import Dict, Any, List, Optional
 from .base_tool import BaseTool
 from .tool_registry import register_tool
 from .http_utils import upstream_reason_suffix
@@ -272,7 +272,69 @@ class GetSPLBySetIDTool(BaseTool):
                 "detail": resp.text,
             }
 
+        refusal = spl_document_error(
+            resp.text, setid, url, resp.headers.get("content-type", "")
+        )
+        if refusal:
+            return refusal
+
         return {"status": "success", "xml": resp.text, "data": {"xml": resp.text}}
+
+
+def spl_document_error(
+    text: Any, setid: Any, url: str, content_type: str = ""
+) -> Optional[Dict[str, Any]]:
+    """Refuse an answer that is not an SPL document, before anything parses it.
+
+    DailyMed answers an outage, a maintenance notice or a bot check with an
+    HTML page under HTTP 200. The section parsers then find none of the LOINC
+    section codes they look for and report `status: success` with an empty list
+    and "No adverse reactions section found" -- a service failure worded as a
+    label that has no adverse reactions. `DailyMed_get_spl_by_setid` handed the
+    page itself back as `data.xml`.
+
+    An SPL is HL7 v3: the root element is `<document>` in the urn:hl7-org:v3
+    namespace. Returns an error dict when the body is not one, else None.
+    """
+    body = (text or "").strip()
+    head = body[:400].lower()
+    if not body:
+        return {
+            "status": "error",
+            "error": (
+                f"DailyMed returned an empty body for Set ID={setid}; no label "
+                "was read."
+            ),
+            "url": url,
+        }
+    looks_like_html = (
+        "text/html" in (content_type or "").lower()
+        or head.startswith("<!doctype html")
+        or head.startswith("<html")
+        or "<html" in head
+    )
+    if looks_like_html:
+        return {
+            "status": "error",
+            "error": (
+                f"DailyMed returned a web page, not the SPL document for Set "
+                f"ID={setid} -- the service is unavailable or redirected the "
+                "request. Nothing was parsed; this is not a label without that "
+                "section."
+            ),
+            "url": url,
+        }
+    if "<document" not in body[:4000].lower():
+        return {
+            "status": "error",
+            "error": (
+                f"DailyMed's answer for Set ID={setid} is not an SPL document "
+                f"(an SPL has an HL7 v3 <document> root; the answer begins "
+                f"{body[:80]!r}). Nothing was parsed."
+            ),
+            "url": url,
+        }
+    return None
 
 
 def _dedupe_items(items: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
@@ -464,6 +526,12 @@ class DailyMedSPLParserTool(BaseTool):
                 "status": "error",
                 "error": f"HTTP {resp.status_code}{upstream_reason_suffix(resp)}",
             }
+
+        refusal = spl_document_error(
+            resp.text, setid, url, resp.headers.get("content-type", "")
+        )
+        if refusal:
+            return refusal
 
         return {"status": "success", "xml": resp.text}
 

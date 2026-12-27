@@ -246,14 +246,10 @@ class MetaboliteTool(BaseTool):
     ) -> List[Dict[str, Any]]:
         """Query mydisease.info's cached CTD chemical-disease curation.
 
-        CTD's native batchQuery.go is altcha-CAPTCHA-blocked since early
-        2026, and the RENCI Automat mirror this method used as a fallback
-        has since been fully decommissioned (its registry no longer lists a
-        'ctd' backend at all -- see ctd_tool.py for the full history). This
-        queries the BioThings mydisease.info API instead, which still serves
-        CTD's chemical-disease edges under `ctd.chemical_related_to_disease`
-        on each disease document -- see ctd_tool.py's `_chemical_to_diseases`
-        for the same approach applied to the standalone CTD_* tools.
+        CTD's own batchQuery.go answers again (see ctd_tool.py), and the
+        standalone CTD_* tools query it directly; this method still reads the
+        BioThings mydisease.info cache of the same chemical-disease curation,
+        which needs no term resolution against CTD's chemical vocabulary.
         """
         safe = chemical_term.replace('"', "").replace("\\", "")
         # `_resolve_ctd_term` tries a CAS Registry Number candidate (from
