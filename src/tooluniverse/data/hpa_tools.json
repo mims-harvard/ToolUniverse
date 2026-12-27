@@ -473,7 +473,7 @@
   {
     "type": "HPAGetBiologicalProcessTool",
     "name": "HPA_get_biological_processes_by_gene",
-    "description": "Get biological process information for a gene, with special focus on key processes like apoptosis, cell cycle, etc.",
+    "description": "Get biological process information for a gene, with special focus on key processes like apoptosis, cell cycle, etc. A gene name HPA does not hold, as a symbol, synonym or Ensembl gene ID, is an error: it is never answered with another gene's record.",
     "fields": {
       "endpoint": "https://www.proteinatlas.org/api/search_download.php",
       "timeout": 30,
@@ -488,12 +488,12 @@
         },
         "filter_processes": {
           "type": "boolean",
-          "description": "Whether to filter and focus on specific biological processes (apoptosis, cell cycle, transcription regulation, etc.), defaults to true."
+          "description": "Whether to filter and focus on specific biological processes (apoptosis, cell cycle, transcription regulation, etc.), defaults to true.",
+          "default": true
         }
       },
       "required": [
-        "gene_name",
-        "filter_processes"
+        "gene_name"
       ]
     },
     "input_description": "Input gene name (e.g., TP53). Optionally choose whether to filter specific biological process categories. The tool will retrieve gene function annotation information from Human Protein Atlas.",
@@ -1197,7 +1197,7 @@
   {
     "type": "HPAGetRnaExpressionBySourceTool",
     "name": "HPA_get_rna_expression_by_source",
-    "description": "Get RNA expression for a gene in a specific biological source, read from HPA's dedicated per-source download columns (t_RNA_*, blood_RNA_*, brain_RNA_*, sc_RNA_*). Supports source_type 'tissue', 'blood', 'brain' and 'single_cell'. Units differ by source: single_cell values are nCPM, all others nTPM -- the returned expression_unit is read from HPA's own column header, never assumed.",
+    "description": "Get RNA expression for a gene in a specific biological source, read from HPA's dedicated per-source download columns (t_RNA_*, blood_RNA_*, brain_RNA_*, sc_RNA_*). Supports source_type 'tissue', 'blood', 'brain' and 'single_cell'. Units differ by source: single_cell values are nCPM, all others nTPM -- the returned expression_unit is read from HPA's own column header, never assumed. A gene name HPA does not hold, as a symbol, synonym or Ensembl gene ID, is an error: it is never answered with another gene's record.",
     "fields": {
       "endpoint": "https://www.proteinatlas.org/api/search_download.php",
       "timeout": 30,
@@ -1226,7 +1226,7 @@
       ]
     },
     "input_description": "Input gene name (e.g., GFAP), source type (tissue/blood/brain/single_cell), and specific source name (e.g., liver). The tool will directly query the specific column for highly efficient data retrieval.",
-    "output_description": "Returns the expression value, its unit taken from HPA's column header (nTPM, or nCPM for single_cell), an expression_level band, the exact HPA column header the number came from (column_queried), and a 'note' whenever the requested source name resolved to a differently-named HPA column. expression_level is computed by ToolUniverse from expression_value, NOT a classification published by HPA -- HPA supplies only the number. The accompanying 'expression_level_basis' field spells out the exact cut-offs applied (>50 very high, >10 high, >1 medium, >0.1 low, <=0.1 very low) so the banding can be reproduced or ignored.",
+    "output_description": "Returns the expression value, its unit taken from HPA's column header (nTPM, or nCPM for single_cell), an expression_level band, the exact HPA column header the number came from (column_queried), and a 'note' whenever the requested source name resolved to a differently-named HPA column. expression_level is computed by ToolUniverse from expression_value, NOT a classification published by HPA -- HPA supplies only the number. The accompanying 'expression_level_basis' field spells out the exact cut-offs applied (>50 very high, >10 high, >1 medium, >0.1 low, <=0.1 very low) so the banding can be reproduced or ignored. A gene HPA does not hold is an error, not a success carrying 'N/A'; 'N/A' with a note means HPA holds the gene but published no number for this source.",
     "test_examples": [
       {
         "gene_name": "TP53",
@@ -1301,7 +1301,7 @@
             "string",
             "null"
           ],
-          "description": "Whether the lookup succeeded, e.g. 'ok'. Separates a gene with no expression from a lookup that failed."
+          "description": "Whether the lookup succeeded: 'ok' when HPA published a number for this gene and source, 'no_expression_data_for_source' when the gene is held but the source has no value. A gene HPA does not hold is reported as an error instead."
         }
       }
     }
@@ -1309,7 +1309,7 @@
   {
     "type": "HPAGetSubcellularLocationTool",
     "name": "HPA_get_subcellular_location",
-    "description": "Get annotated subcellular locations for a protein using optimized columns parameter. Retrieves both main and additional subcellular locations efficiently.",
+    "description": "Get annotated subcellular locations for a protein using optimized columns parameter. Retrieves both main and additional subcellular locations efficiently. A gene name HPA does not hold, as a symbol, synonym or Ensembl gene ID, is an error: it is never answered with another gene's record.",
     "fields": {
       "endpoint": "https://www.proteinatlas.org/api/search_download.php",
       "timeout": 30,
