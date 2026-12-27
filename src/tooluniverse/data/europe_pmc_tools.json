@@ -1577,7 +1577,7 @@
   {
     "name": "PMC_search_fulltext",
     "type": "PMCFullTextSearchTool",
-    "description": "Finds what published articles say on a clinical question: dosing and dosing intervals in a patient group (neonates and preterm infants, children, pregnancy, older adults, kidney or liver impairment), treatment choice and alternatives, interactions, monitoring and adverse effects. Searches the full text, including tables, of open-access articles in PubMed Central (guidelines, reviews and primary studies such as dosing and pharmacokinetic studies) and returns the best-matching sentences and tables (as printed), best first, each with its article (PMCID, title, year, type). The text of methods sections is not searched. Write the query as a few words: the medicine, the patient group and what you need, e.g. 'gentamicin preterm neonate dosing interval' or 'levofloxacin renal impairment dose'. Several medicines in one query are searched separately; numbers are not needed.",
+    "description": "Finds what published articles say on a clinical question: dosing and dosing intervals in a patient group (neonates and preterm infants, children, pregnancy, older adults, kidney or liver impairment), treatment choice and alternatives, interactions, monitoring and adverse effects. Searches the full text, including tables, of open-access articles in PubMed Central (guidelines, reviews and primary studies such as dosing and pharmacokinetic studies) and returns the best-matching sentences and tables (as printed), best first, each with its article (PMCID, title, year, type). The text of methods sections is not searched. Write the query as a few words: the medicine, the patient group and what you need, e.g. 'gentamicin preterm neonate dosing interval' or 'levofloxacin renal impairment dose'. Several medicines in one query are searched together, for their interaction or combined use, and separately when little is found on them together; numbers are not needed.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -1590,7 +1590,7 @@
             "integer",
             "null"
           ],
-          "description": "How many articles to read in full (1-10; default 6, or 3 per medicine when the query names several)."
+          "description": "How many articles to read in full (1-10; default 6, or 3 per medicine when the query names several; up to 10 when little is found on them together)."
         }
       },
       "required": [
@@ -1624,7 +1624,7 @@
           "items": {
             "type": "string"
           },
-          "description": "Medicines recognised in the query, each searched separately"
+          "description": "Medicines recognised in the query; searched together, and each separately when little is found"
         },
         "topic_words": {
           "type": "array",
@@ -1762,7 +1762,8 @@
                 "description": "The table's footnotes"
               },
               "medicine": {
-                "type": "string"
+                "type": "string",
+                "description": "The medicine of the query that the passage or its neighbouring sentences name; 'A + B' for several"
               },
               "matched_terms": {
                 "type": "array",

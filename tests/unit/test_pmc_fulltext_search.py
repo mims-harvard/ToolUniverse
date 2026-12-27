@@ -324,10 +324,10 @@ def test_rows_of_one_table_come_together_and_methods_are_left_out():
     ]
     table = _table("D", "A | B", "---", *["n%d | %d mg" % (n, n) for n in range(300)])
     units = pmc._article_units(table, 0)
-    scored = [(1.0, k, None, []) for k in (250, 10, 11)]
+    scored = [(1.0, k, (), [], 0) for k in (250, 10, 11)]
     info = [dict.fromkeys(("pmcid", "title", "year", "type"))]
-    passages, shown = PMCFullTextSearchTool._select(
-        scored, units, [set()] * len(units), info, [None]
+    passages, _together, shown = PMCFullTextSearchTool._select(
+        scored, units, [set()] * len(units), info
     )
     assert (len(passages), shown) == (1, 3)
     assert passages[0]["text"].split("\n") == [
@@ -450,3 +450,93 @@ def test_the_registry_names_only_classes_that_exist():
     for name, module in STATIC_LAZY_REGISTRY.items():
         if module == "ncbi_bookshelf_reference_tool":
             assert "class %s(" % name in source
+
+
+NAMES = {
+    "tacrolimus": "tacrolimus",
+    "fluconazole": "fluconazole",
+    "rifampin": "rifampicin",
+    "rifampicin": "rifampicin",
+}
+
+
+def _two_medicines(query, together, apart=()):
+    """The reply for ``query`` and the searches made; the articles, each a text,
+    are found for both medicines or for one of them."""
+    texts = dict(enumerate([*together, *apart], 1))
+    searches = []
+
+    def answer(url, params=None, **_):
+        if "esearch" in url:
+            searches.append(params["term"])
+            both = " AND flucon" in params["term"] or " AND (rifam" in params["term"]
+            ids = [n for n in texts if (n <= len(together)) == both]
+            found = {"count": str(len(ids)), "idlist": list(map(str, ids))}
+            return _Answer(200, {"esearchresult": found})
+        if (params or {}).get("db") != "pmc" or "efetch" not in url:
+            return _Answer(200, {})
+        reply = _Answer(200, {})
+        reply.content = (
+            "<article><front><article-meta><title-group><article-title>A study"
+            "</article-title></title-group></article-meta></front><body>%s</body>"
+            "</article>" % texts[int(params["id"])]
+        ).encode()
+        return reply
+
+    with patch("tooluniverse.clinical_query_terms.drug_lexicon", return_value=NAMES):
+        return _run(answer, query=query), searches
+
+
+def _texts(sentence, n):
+    return ["<p>%s</p>" % sentence.format(k="abcdefgh"[k] * 5) for k in range(n)]
+
+
+def test_two_medicines_are_searched_together_and_not_apart_when_enough_is_found():
+    reply, searches = _two_medicines(
+        "tacrolimus fluconazole interaction",
+        [
+            "<p>Tacrolimus alone has an interaction %s.</p>%s" % (k * 5, text)
+            for k, text in zip(
+                "stuvwx",
+                _texts("The {k} interaction of fluconazole raised tacrolimus.", 6),
+            )
+        ],
+    )
+    assert all("tacrolimus" in s and "fluconazole" in s for s in searches)
+    assert len(reply["articles_read"]) == 6
+    first = reply["passages"][:6]
+    assert all("fluconazole raised tacrolimus" in p["text"] for p in first)
+    assert {p["medicine"] for p in first} == {"tacrolimus + fluconazole"}
+    assert "Articles on tacrolimus and fluconazole together" in reply["note"]
+
+
+@pytest.mark.parametrize("n_together", [0, 2])
+def test_too_little_on_two_medicines_together_is_filled_up_and_said(n_together):
+    reply, searches = _two_medicines(
+        "tacrolimus fluconazole interaction",
+        _texts("The {k} interaction of fluconazole raised tacrolimus.", n_together),
+        _texts("The {k} interaction of tacrolimus with food.", 3)
+        + _texts("The {k} interaction of fluconazole with food.", 3),
+    )
+    assert any("fluconazole" not in s for s in searches)
+    medicines = [p["medicine"] for p in reply["passages"]]
+    assert medicines[:n_together] == ["tacrolimus + fluconazole"] * n_together
+    assert set(medicines[n_together:]) == {"tacrolimus", "fluconazole"}
+    assert "tacrolimus and fluconazole together: %d." % n_together in reply["note"]
+    assert "also searched separately" in reply["note"]
+
+
+def test_a_list_of_names_does_not_answer_a_question_for_two_doses():
+    reply, _ = _two_medicines(
+        "tacrolimus fluconazole dose",
+        _texts("Drugs given were {k}, tacrolimus and fluconazole.", 6),
+        _texts("The {k} dose of tacrolimus was 5 mg.", 3)
+        + _texts("The {k} dose of fluconazole was 200 mg.", 3),
+    )
+    assert "mg" in reply["passages"][0]["text"]
+    assert "together with a dose: 0." in reply["note"]
+
+
+def test_two_names_of_a_medicine_are_one_word_of_the_query():
+    read = pmc._term_reader([("rifampin", ["rifampin", "rifampicin"])])
+    assert read("rifampin and rifampicin") == clinical_terms("rifampicin") * 2

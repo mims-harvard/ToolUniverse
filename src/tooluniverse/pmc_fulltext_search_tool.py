@@ -11,11 +11,12 @@ tool:
   * splits the query into medicines, topic words (patient group, condition)
     and aspect words (dose, interval, monitoring ...); numbers and units are
     not searched;
-  * searches PubMed Central (open-access subset) for each named medicine
-    separately (at most MAX_MEDICINES) with the topic words, first in
+  * searches PubMed Central (open-access subset) for the named medicines
+    (at most MAX_MEDICINES), all of them together, with the topic words, first in
     title/abstract, then relaxing step by step (topic words anywhere, fewer
     topic words, review/guideline articles only); without a medicine, the topic
-    words alone;
+    words alone. Only when fewer than ENOUGH_TOGETHER passages name all the
+    medicines, each is searched separately as well, and the answer says so;
   * ranks each medicine's candidates by BM25 of the query words over their
     PubMed title and abstract (an article not about a named patient group is
     ranked down; reviews and guidelines are raised), medicines taking turns;
@@ -31,8 +32,8 @@ tool:
     passage must name a searched medicine when the query names one, and be
     about the patient group the query names (the passage, its neighbours or
     its article title); a passage holding a dose is preferred for a dosing
-    question; at most PER_ARTICLE passages per article, MAX_PASSAGES in all,
-    medicines taking turns.
+    question; passages that name all the medicines come first; at most PER_ARTICLE
+    passages per article, MAX_PASSAGES in all, single medicines taking turns.
 
 NCBI's request rate is shared with every other NCBI tool of the process. No
 article, drug or condition is named in this code.
@@ -100,6 +101,7 @@ DEFAULT_ARTICLES = 6
 MAX_ARTICLES = 10
 MAX_PASSAGES = 10
 PER_ARTICLE = 3
+ENOUGH_TOGETHER = 5  # passages that name all medicines; below, search each one too
 TEXT_CHARS = 700
 TABLE_CHARS = 2000  # a table up to this size is one passage
 LINE_CHARS = 400  # of a table's caption, and of a row above the row found
@@ -122,6 +124,8 @@ _SEARCH_EQUIVALENTS = (
 _SEARCH_EQUIVALENT_OF = {
     word.rstrip("*"): group for group in _SEARCH_EQUIVALENTS for word in group
 }
+# The query is about medicines given together, not about each of them.
+_COMBINED = re.compile(r"\b(interact|combin|concomitant|together|co-?admin)", re.I)
 # A column heading with the unit of a dose: "Dose (mg/kg/dose)".
 _UNIT_HEADING = re.compile(
     r"\bdos\w+[^:|]{0,20}\((?:[mµμ]|mc)?(?:g|mol|iu|units?)\b[^)]*\)", re.I
@@ -316,6 +320,26 @@ def _counts(terms):
     for t in terms:
         tf[t] = tf.get(t, 0) + 1
     return tf
+
+
+def _names(medicine, terms):
+    """Whether one of the medicine's names is, as a whole, among the terms."""
+    return any(set(clinical_terms(name)) <= terms for name in medicine[1])
+
+
+def _asks_dose(query, aspect):
+    return bool(set(aspect) & DOSE_ASPECT_WORDS or DOSE_PATTERN.search(query))
+
+
+def _term_reader(medicines):
+    """clinical_terms, with the other names of a medicine read as its generic name
+    ("rifampin" as "rifampicin"), so that they do not count as two query words."""
+    generic = {}
+    for _name, names in medicines:
+        *others, last = [clinical_terms(name) for name in names]
+        if len(last) == 1:
+            generic.update({t[0]: last[0] for t in others if len(t) == 1})
+    return lambda text: [generic.get(t, t) for t in clinical_terms(text)]
 
 
 class _NCBIError(Exception):
@@ -517,9 +541,10 @@ class PMCFullTextSearchTool(BaseTool):
 
     # -- search -------------------------------------------------------------
 
-    def _search_plan(self, medicine, topic, aspect):
-        """The searches for one medicine (or none), most precise first."""
-        med = [_medicine_clause(medicine[1], "tiab")] if medicine else []
+    def _search_plan(self, medicines, topic, aspect):
+        """The searches for articles on all the ``medicines`` (or none), most
+        precise first."""
+        med = [_medicine_clause(m[1], "tiab") for m in medicines]
         populations = [w for w in topic if set(clinical_terms(w)) & POPULATION_STEMS]
         if med and populations:
             # the patient group must be in title/abstract; the other topic words
@@ -568,11 +593,20 @@ class PMCFullTextSearchTool(BaseTool):
             searches.append(tiab[:3])
         return searches
 
-    def _candidates(self, medicine, topic, aspect, searched, deadline):
-        """Candidate PMCIDs for one medicine, in search order, each search
-        reported in ``searched``."""
+    def _candidates(self, medicines, topic, aspect, searched, deadline):
+        """Candidate PMCIDs for all the ``medicines``, in search order, each
+        search reported in ``searched``."""
         found, terms_seen = [], set()
-        for clauses in self._search_plan(medicine, topic, aspect):
+        plan = self._search_plan(medicines, topic, aspect)
+        if len(medicines) > 1:  # few abstracts may name them all
+            plan.append([_medicine_clause(m[1], None) for m in medicines])
+        for clauses in plan:
+            if (
+                clauses is plan[-1]
+                and len(medicines) > 1
+                and len(found) >= MAX_ARTICLES
+            ):
+                continue
             if not clauses or time.time() > deadline:
                 continue
             term = " AND ".join(clauses + [FILTER_OPEN_ACCESS])
@@ -590,10 +624,11 @@ class PMCFullTextSearchTool(BaseTool):
                     found.append(i)
         return found
 
-    def _article_order(self, focus, pools, topic_terms, aspect_terms, failed):
-        """PMCIDs in reading order: each medicine's candidates ranked by BM25
-        of the query words over PubMed title (counted twice) and abstract,
-        medicines taking turns."""
+    def _article_order(self, groups, pools, topic_terms, aspect_terms, failed):
+        """PMCIDs in reading order: the candidates of each group of medicines
+        ranked by BM25 of the query words over PubMed title (counted twice) and
+        abstract, groups taking turns."""
+        read = _term_reader([m for group in groups for m in group])
         all_ids = list(dict.fromkeys(i for pool in pools for i in pool))
         meta = self._summaries(all_ids, failed)
         abstracts = self._abstracts(
@@ -606,9 +641,7 @@ class PMCFullTextSearchTool(BaseTool):
             abstract = abstracts.get(m.get("pmid"))
             title = m.get("title") or ""
             texts[i] = (
-                clinical_terms(
-                    title + " " + title + " " + (abstract[0] if abstract else "")
-                ),
+                read(title + " " + title + " " + (abstract[0] if abstract else "")),
                 abstract[1] if abstract else [],
             )
         n_docs = max(len(texts), 1)
@@ -620,21 +653,23 @@ class PMCFullTextSearchTool(BaseTool):
                 doc_freq[term] = sum(1 for v in texts.values() if term in v[0])
             return doc_freq[term]
 
-        def score(pmcid, medicine):
+        def score(pmcid, medicines):
             terms, types = texts[pmcid]
             present = set(terms)
-            if medicine and not any(
-                set(clinical_terms(n)) <= present for n in medicine[1]
-            ):
+            missing = sum(not _names(m, present) for m in medicines)
+            if missing and len(medicines) == 1:
                 return -1.0
+            wanted = topic_terms
+            if len(medicines) > 1:
+                wanted = topic_terms.union(*(read(m[1][-1]) for m in medicines))
             tf = _counts(terms)
             s = 0.0
-            for t in topic_terms | aspect_terms:
+            for t in wanted | aspect_terms:
                 f = tf.get(t, 0)
                 if f:
                     df = frequency(t)
                     weight = math.log(1 + (n_docs - df + 0.5) / (df + 0.5)) * (
-                        1.5 if t in topic_terms else 1.0
+                        1.5 if t in wanted else 1.0
                     )
                     s += (
                         weight
@@ -642,6 +677,7 @@ class PMCFullTextSearchTool(BaseTool):
                         * 2.2
                         / (f + 1.2 * (0.25 + 0.75 * len(terms) / average))
                     )
+            s *= 0.3**missing
             if topic_terms and not (topic_terms & present):
                 s *= 0.3
             if population and not (population & present):
@@ -651,7 +687,7 @@ class PMCFullTextSearchTool(BaseTool):
             return s
 
         ranked = [
-            sorted(pool, key=lambda p, m=focus[k]: -score(p, m))
+            sorted(pool, key=lambda p, m=groups[k]: -score(p, m))
             for k, pool in enumerate(pools)
         ]
         order, k = [], 0
@@ -693,9 +729,16 @@ class PMCFullTextSearchTool(BaseTool):
         if not topic and not medicines:
             topic, aspect = aspect, []
         searched = []
-        focus = medicines[:MAX_MEDICINES] or [None]
+        focus = medicines[:MAX_MEDICINES]
+        groups = [focus]  # all medicines in one article first
         deadline = t0 + SEARCH_SECONDS
-        pools = [self._candidates(m, topic, aspect, searched, deadline) for m in focus]
+        pools = [self._candidates(focus, topic, aspect, searched, deadline)]
+        apart = len(focus) > 1 and not pools[0]
+        if apart:
+            groups = [[m] for m in focus]
+            pools = [
+                self._candidates(g, topic, aspect, searched, deadline) for g in groups
+            ]
         if not any(pools):
             failed = any(s.get("error") for s in searched)
             return {
@@ -716,35 +759,58 @@ class PMCFullTextSearchTool(BaseTool):
             t for w in aspect for t in clinical_terms(w.replace("-", " "))
         )
         unranked = []  # requests for titles and abstracts that failed
-        order, meta = self._article_order(
-            focus, pools, topic_terms, aspect_terms, unranked
-        )
+        articles, units, skipped, order = [], [], [], []
 
-        articles, units, skipped = [], [], []
-        for pmcid in order:
-            if len(articles) >= n_articles or time.time() - t0 > BUDGET_SECONDS:
-                break
-            _pmcid, root, err = self._fetch(pmcid)
-            if root is None:
-                skipped.append({"pmcid": pmcid, "reason": err})
-                continue
-            article_meta = _article_meta(root)
-            article_el = root if root.tag == "article" else root.find(".//article")
-            info = meta.get(pmcid) or {}
-            article = {
-                "pmcid": pmcid,
-                "title": article_meta["title"] or info.get("title"),
-                "journal": article_meta["journal"] or info.get("journal"),
-                "year": info.get("year"),
-                "type": article_el.get("article-type")
-                if article_el is not None
-                else None,
-            }
-            index = len(articles)
-            articles.append(article)
-            units.append(_Unit(index, "title", "Title", article["title"] or ""))
-            if article_el is not None:
-                units += _article_units(article_el, index)
+        def read(groups, pools, limit):
+            """Fetch the best articles of the pools until ``limit`` are read."""
+            found, meta = self._article_order(
+                groups, pools, topic_terms, aspect_terms, unranked
+            )
+            found = [pmcid for pmcid in found if pmcid not in order]
+            order.extend(found)
+            for pmcid in found:
+                if len(articles) >= limit or time.time() - t0 > BUDGET_SECONDS:
+                    break
+                _pmcid, root, err = self._fetch(pmcid)
+                if root is None:
+                    skipped.append({"pmcid": pmcid, "reason": err})
+                    continue
+                article_meta = _article_meta(root)
+                article_el = root if root.tag == "article" else root.find(".//article")
+                info = meta.get(pmcid) or {}
+                index = len(articles)
+                articles.append(
+                    {
+                        "pmcid": pmcid,
+                        "title": article_meta["title"] or info.get("title"),
+                        "journal": article_meta["journal"] or info.get("journal"),
+                        "year": info.get("year"),
+                        "type": article_el.get("article-type")
+                        if article_el is not None
+                        else None,
+                    }
+                )
+                title = articles[-1]["title"] or ""
+                units.append(_Unit(index, "title", "Title", title))
+                if article_el is not None:
+                    units.extend(_article_units(article_el, index))
+
+        def rank():
+            return self._rank_passages(
+                query, focus, topic, aspect, topic_terms, articles, units
+            )
+
+        read(groups, pools, n_articles)
+        passages, n_together, n_matching, n_shown = rank()
+        if len(focus) > 1 and not apart and n_together < ENOUGH_TOGETHER:
+            apart, groups = True, [[m] for m in focus]
+            deadline = max(deadline, time.time() + SEARCH_SECONDS / 2)
+            pools = [
+                self._candidates(g, topic, aspect, searched, deadline) for g in groups
+            ]
+            n_articles = MAX_ARTICLES
+            read(groups, pools, n_articles)
+            passages, n_together, n_matching, n_shown = rank()
         if not units:
             note = "None of the matching articles' full text could be fetched."
             reply = {
@@ -758,12 +824,9 @@ class PMCFullTextSearchTool(BaseTool):
             if any(_SERVICE_FAILURE.search(x["reason"]) for x in skipped):
                 reply.update(status="error", error=note + " Try again later.")
             return reply
-        passages, named_medicine, n_matching, n_shown = self._rank_passages(
-            query, focus, topic, aspect, topic_terms, articles, units
-        )
         out = {
             "query": query,
-            "medicines_searched": [m[0] for m in focus if m],
+            "medicines_searched": [m[0] for m in focus],
             "topic_words": topic,
             "aspect_words": aspect,
             "searched": searched,
@@ -782,8 +845,7 @@ class PMCFullTextSearchTool(BaseTool):
                 status="no_match",
                 note="The %d article(s) read have no passage with the query words%s (the text of "
                 "methods sections was not searched). Try other words for the patient group or the "
-                "question."
-                % (len(articles), " and the medicine" if named_medicine else ""),
+                "question." % (len(articles), " and the medicine" if focus else ""),
             )
         else:
             out.update(
@@ -795,10 +857,26 @@ class PMCFullTextSearchTool(BaseTool):
                 "above it; which of them it belongs to is not stated by this tool. The text of "
                 "methods sections was not searched (their tables were). "
                 "Each names its article (PMCID, title, year, type: review, research or "
-                "guideline); check the population and setting before relying on it. Several "
-                "medicines in one query are searched separately and take turns in the list.",
+                "guideline); check the population and setting before relying on it.",
             )
         remarks = []
+        if apart:
+            remarks.append(
+                "Passages here that name %s together%s: %d. So each medicine was also searched "
+                "separately; 'medicine' says which one a passage is about."
+                % (
+                    " and ".join(m[0] for m in focus),
+                    " with a dose"
+                    if _asks_dose(query, aspect) and not _COMBINED.search(query)
+                    else "",
+                    n_together,
+                )
+            )
+        elif len(focus) > 1:
+            remarks.append(
+                "Articles on %s together were searched, and passages that name them all come "
+                "first." % " and ".join(m[0] for m in focus)
+            )
         failures = sum(1 for s in searched if s.get("error"))
         if failures:
             remarks.append(
@@ -830,7 +908,7 @@ class PMCFullTextSearchTool(BaseTool):
             remarks.append(
                 "Titles or abstracts could not be fetched, so the choice of articles is less exact."
             )
-        if not any(focus):
+        if not focus:
             remarks.append(
                 "No medicine name was recognised in the query, so passages were not "
                 "restricted to one: check which medicine each is about."
@@ -840,18 +918,16 @@ class PMCFullTextSearchTool(BaseTool):
         return out
 
     def _rank_passages(self, query, focus, topic, aspect, topic_terms, articles, units):
-        """(passages, whether a medicine was named, number of matching units, number
-        of them shown): BM25 over all units read."""
+        """(passages, how many of them name all of several medicines, number of
+        matching units, number of them shown): BM25 over all units read."""
+        read = _term_reader(focus)
         query_words = list(topic + aspect)
         for m in focus:
-            if m:
-                query_words += m[1]
+            query_words += m[1]
         query_terms = list(
-            dict.fromkeys(
-                t for w in query_words for t in clinical_terms(w.replace("-", " "))
-            )
+            dict.fromkeys(t for w in query_words for t in read(w.replace("-", " ")))
         )
-        docs = [clinical_terms(u.text + " " + u.extra) for u in units]
+        docs = [read(u.text + " " + u.extra) for u in units]
         n = len(docs)
         average = sum(len(d) for d in docs) / max(n, 1)
         doc_sets = [set(d) for d in docs]
@@ -859,14 +935,11 @@ class PMCFullTextSearchTool(BaseTool):
         idf = {t: math.log(1 + (n - df[t] + 0.5) / (df[t] + 0.5)) for t in query_terms}
         for t in topic_terms & set(idf):  # the patient group / condition weigh more
             idf[t] *= 1.5
-        medicine_terms = [
-            set(t for name in m[1] for t in clinical_terms(name)) for m in focus if m
-        ]
-        title_terms = [set(clinical_terms(a["title"] or "")) for a in articles]
+        medicine_terms = [{t for name in m[1] for t in read(name)} for m in focus]
+        title_terms = [set(read(a["title"] or "")) for a in articles]
         population = topic_terms & POPULATION_STEMS
-        dose_question = bool(set(aspect) & DOSE_ASPECT_WORDS) or bool(
-            DOSE_PATTERN.search(query)
-        )
+        dose_question = _asks_dose(query, aspect)
+        dose_each = dose_question and not _COMBINED.search(query)
         need = 2 if len(query_terms) >= 3 else 1
         scored = []
         for ui, (unit, doc) in enumerate(zip(units, docs)):
@@ -874,9 +947,7 @@ class PMCFullTextSearchTool(BaseTool):
             if kind == "title":
                 continue
             tf = _counts(doc)
-            context_terms = (
-                set(clinical_terms(" ".join(context))) if kind == "text" else set()
-            )
+            context_terms = set(read(" ".join(context))) if kind == "text" else set()
             b = BM25_B if kind == "text" else TABLE_BM25_B
             s = 0.0
             for t in query_terms:
@@ -893,12 +964,26 @@ class PMCFullTextSearchTool(BaseTool):
             if s <= 0:
                 continue
             present = doc_sets[ui] | context_terms
-            medicine_index = None
+            named, together = (), 0
             if medicine_terms:
                 hits = [k for k, mt in enumerate(medicine_terms) if mt & present]
                 if not hits:
                     continue
-                medicine_index = hits[0]
+                named = tuple(focus[k][0] for k in hits)
+            holds_dose = DOSE_PATTERN.search(text) or (
+                kind == "table" and _UNIT_HEADING.search(text)
+            )
+            # All medicines named: 2 in the passage itself, 1 around it. A mere list
+            # of names does not answer a question for doses.
+            if len(focus) > 1 and (holds_dose or not dose_each):
+                own = doc_sets[ui]
+                if all(_names(m, own) for m in focus):
+                    together = 2
+                elif any(_names(m, own) for m in focus) and any(
+                    all(_names(m, terms) for m in focus)
+                    for terms in (present, title_terms[ai])
+                ):
+                    together, named = 1, tuple(m[0] for m in focus)
             matched = [t for t in query_terms if t in present]
             if len(matched) < need:
                 continue
@@ -912,60 +997,63 @@ class PMCFullTextSearchTool(BaseTool):
                 s *= 0.6 + 0.8 * max(cover, 0.5 * title_cover)
             if population and has_population_sign(population, text):
                 s *= 1.3  # the passage itself is about the patient group
-            if dose_question and (
-                DOSE_PATTERN.search(text)
-                or (kind == "table" and _UNIT_HEADING.search(text))
-            ):
+            if dose_question and holds_dose:
                 s *= 1.5
-            scored.append((s, ui, medicine_index, matched))
+            scored.append((s, ui, named, matched, together))
         scored.sort(key=lambda x: -x[0])
-        chosen, n_shown = self._select(scored, units, doc_sets, articles, focus)
-        return chosen, bool(medicine_terms), len(scored), n_shown
+        chosen, n_together, n_shown = self._select(scored, units, doc_sets, articles)
+        return chosen, n_together, len(scored), n_shown
 
     @staticmethod
-    def _select(scored, units, doc_sets, articles, focus):
-        """(best passages, number of units in them), medicines taking turns; at most
-        PER_ARTICLE per article and no near-duplicate sentences. Rows of one table
-        come together, as long as there is room."""
-        queues = {}
+    def _select(scored, units, doc_sets, articles):
+        """(best passages, how many of them name all of several medicines, number of
+        units in them): those that name all first, then medicines taking turns; at
+        most PER_ARTICLE per article and no near-duplicate sentences. Rows of one
+        table come together, as long as there is room."""
+        rounds = {2: {}, 1: {}, 0: {}}
         for item in scored:
-            queues.setdefault(item[2], []).append(item)
-        passages, per_article, kept, n_shown = [], {}, [], 0
+            queues = rounds[item[4]]
+            queues.setdefault(None if item[4] else item[2][:1], []).append(item)
+        passages, per_article, kept, n_shown, n_together = [], {}, [], 0, 0
         rows_of = {}  # table -> (its passage, the rows of it that were found)
-        while len(passages) < MAX_PASSAGES and any(queues.values()):
-            for queue in queues.values():
-                while queue:
-                    _s, ui, medicine_index, matched = queue.pop(0)
-                    unit = units[ui]
-                    if id(unit.table) in rows_of:
-                        passage, found = rows_of[id(unit.table)]
-                        text, notes = _table_answer(unit.table, found | {unit.row})
-                        if len(text) <= TABLE_CHARS or text == passage["text"]:
-                            found.add(unit.row)
-                            _put_table(passage, text, notes)
-                            n_shown += 1
-                        continue
-                    if per_article.get(unit.article, 0) >= PER_ARTICLE:
-                        continue
-                    if unit.table is None:
-                        terms = doc_sets[ui]
-                        if any(len(terms & k) >= 0.8 * len(terms | k) for k in kept):
+        for queues in rounds.values():
+            while len(passages) < MAX_PASSAGES and any(queues.values()):
+                for queue in queues.values():
+                    while queue:
+                        _s, ui, named, matched, together = queue.pop(0)
+                        unit = units[ui]
+                        if id(unit.table) in rows_of:
+                            passage, found = rows_of[id(unit.table)]
+                            text, notes = _table_answer(unit.table, found | {unit.row})
+                            if len(text) <= TABLE_CHARS or text == passage["text"]:
+                                found.add(unit.row)
+                                _put_table(passage, text, notes)
+                                n_shown += 1
                             continue
-                        kept.append(terms)
-                    per_article[unit.article] = per_article.get(unit.article, 0) + 1
-                    passages.append(
-                        _passage(len(passages) + 1, articles[unit.article], unit)
-                    )
-                    n_shown += 1
-                    if unit.row is not None:
-                        rows_of[id(unit.table)] = passages[-1], {unit.row}
-                    if medicine_index is not None:
-                        passages[-1]["medicine"] = focus[medicine_index][0]
-                    passages[-1]["matched_terms"] = matched
-                    break
-                if len(passages) >= MAX_PASSAGES:
-                    break
-        return passages, n_shown
+                        if per_article.get(unit.article, 0) >= PER_ARTICLE:
+                            continue
+                        if unit.table is None:
+                            terms = doc_sets[ui]
+                            if any(
+                                len(terms & k) >= 0.8 * len(terms | k) for k in kept
+                            ):
+                                continue
+                            kept.append(terms)
+                        per_article[unit.article] = per_article.get(unit.article, 0) + 1
+                        passages.append(
+                            _passage(len(passages) + 1, articles[unit.article], unit)
+                        )
+                        n_shown += 1
+                        if unit.row is not None:
+                            rows_of[id(unit.table)] = passages[-1], {unit.row}
+                        n_together += together == 2
+                        if named:
+                            passages[-1]["medicine"] = " + ".join(named)
+                        passages[-1]["matched_terms"] = matched
+                        break
+                    if len(passages) >= MAX_PASSAGES:
+                        break
+        return passages, n_together, n_shown
 
 
 def _put_table(passage, text, notes):

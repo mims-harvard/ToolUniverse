@@ -93,6 +93,11 @@ def test_formulas_keep_powers_fractions_and_brackets(formula, text):
             "A; B",
         ),
         ("Dose<p>(mg)</p>", "Dose (mg)"),
+        (
+            "<p>(1)</p><p>The best</p><p>•</p><p>Penicillin</p>",
+            "(1) The best; • Penicillin",
+        ),
+        ("<p>2.</p><p>5 mg</p>", "2. 5 mg"),
         ("HBsAg (-), HIV (–)", "HBsAg (-), HIV (–)"),
         ("1<sup>1</sup>/<sub>2</sub> tablets", "1 1/2 tablets"),
         ("50 × 10 <sup>9</sup>/L", "50 × 10^9/L"),

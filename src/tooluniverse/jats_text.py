@@ -35,6 +35,10 @@ _PICTURE = "[picture]"
 _GAP = "[…]"
 # Borders inside a table cell: of a paragraph or list item, and of a line.
 _PART, _LINE = "\ue001", "\ue002"
+# A bullet or number that stands alone in its paragraph or line.
+_LABEL = re.compile(
+    rf"(?:^|[{_PART}{_LINE}])\s*(?:[•·■□●○▪‣]|\((?:\d+|[a-z]|[ivx]+)\)|(?:\d+|[a-z])[.)])$"
+)
 
 
 class Row(NamedTuple):
@@ -432,6 +436,8 @@ class _Reader:
             before, after = text[: found.start()][-1:], text[found.end() :][:1]
             if not before or not after:
                 return ""
+            if after.isalpha() and _LABEL.search(text[: found.start()]):
+                return " "
             if _PART in found[0]:
                 parted = before not in ".;:,!?(/-–" and after not in ";,.:)/("
             else:  # a line may end anywhere, but then a number begins no new line
