@@ -737,20 +737,20 @@ def test_phase7_disease_drugs(tu):
     print("\n=== Phase 7: Disease Drug Landscape ===")
 
     diseases = [
-        {'efo': 'EFO_0000305', 'name': 'Breast cancer'},
-        {'efo': 'EFO_0003060', 'name': 'NSCLC'},
+        {'efo': 'MONDO_0007254', 'name': 'Breast cancer'},
+        {'efo': 'MONDO_0005233', 'name': 'NSCLC'},
         {'efo': 'MONDO_0005148', 'name': 'Type 2 diabetes'},  # MONDO not EFO
     ]
 
     for disease in diseases:
         try:
             result = tu.tools.OpenTargets_get_associated_drugs_by_disease_efoId(
-                efoId=disease['efo'], size=20
+                efoId=disease['efo']
             )
             if result is None:
                 log_test(f"Disease drugs: {disease['name']}", False, "None returned")
             else:
-                data = result.get('data', {}).get('disease', {}).get('knownDrugs', {})
+                data = result.get('data', {}).get('disease', {}).get('drugAndClinicalCandidates', {})
                 count = data.get('count', 0)
                 log_test(f"Disease drugs: {disease['name']}", count > 0,
                         f"Found {count} drug associations")
@@ -873,12 +873,12 @@ def test_integration_breast_cancer_brca1(tu):
         result = tu.tools.OpenTargets_get_disease_id_description_by_name(diseaseName='breast carcinoma')
         hits = result.get('data', {}).get('search', {}).get('hits', [])
         efo_id = hits[0]['id'] if hits else None
-        is_breast = efo_id == 'EFO_0000305' if efo_id else False
+        is_breast = efo_id == 'MONDO_0007254' if efo_id else False
         log_test("Integration BC: Disease resolution", is_breast, f"EFO={efo_id}")
         if not efo_id:
-            efo_id = 'EFO_0000305'
+            efo_id = 'MONDO_0007254'
     except Exception as e:
-        efo_id = 'EFO_0000305'
+        efo_id = 'MONDO_0007254'
         log_test("Integration BC: Disease resolution", False, str(e)[:80])
 
     # Step 2: Gene resolution
@@ -914,9 +914,9 @@ def test_integration_breast_cancer_brca1(tu):
     # Step 5: Treatment options
     try:
         result = tu.tools.OpenTargets_get_associated_drugs_by_disease_efoId(
-            efoId=efo_id, size=10
+            efoId=efo_id
         )
-        drugs = result.get('data', {}).get('disease', {}).get('knownDrugs', {}).get('rows', [])
+        drugs = result.get('data', {}).get('disease', {}).get('drugAndClinicalCandidates', {}).get('rows', [])
         log_test("Integration BC: Treatment landscape", len(drugs) > 0,
                 f"Found {len(drugs)} drugs")
     except Exception as e:
@@ -985,10 +985,10 @@ def test_integration_t2d_pgx(tu):
     # Step 5: Drug landscape for T2D
     try:
         result = tu.tools.OpenTargets_get_associated_drugs_by_disease_efoId(
-            efoId='MONDO_0005148', size=10
+            efoId='MONDO_0005148'
         )
         if result is not None:
-            drugs = result.get('data', {}).get('disease', {}).get('knownDrugs', {})
+            drugs = result.get('data', {}).get('disease', {}).get('drugAndClinicalCandidates', {})
             log_test("Integration T2D: Drug landscape", drugs.get('count', 0) > 0,
                     f"Found {drugs.get('count', 0)} drugs")
         else:
@@ -1153,10 +1153,10 @@ def test_edge_limited_data(tu):
     # Can still get drug landscape without genomic data
     try:
         result = tu.tools.OpenTargets_get_associated_drugs_by_disease_efoId(
-            efoId='EFO_1000044', size=10
+            efoId='MONDO_0006047'  # pancreatic adenocarcinoma
         )
         if result is not None:
-            drugs = result.get('data', {}).get('disease', {}).get('knownDrugs', {})
+            drugs = result.get('data', {}).get('disease', {}).get('drugAndClinicalCandidates', {})
             log_test("Edge: Drug landscape without genomic data", drugs.get('count', 0) > 0)
         else:
             log_test("Edge: Drug landscape without genomic data", False, "None returned")

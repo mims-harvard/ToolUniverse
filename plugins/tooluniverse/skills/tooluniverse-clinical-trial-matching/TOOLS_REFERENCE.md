@@ -30,8 +30,8 @@ This skill uses **40+ ToolUniverse tools** across 10 categories to perform compr
 | `OpenTargets_get_target_id_description_by_name` | Resolve target | `targetName` |
 | `OpenTargets_get_drug_id_description_by_name` | Resolve drug | `drugName` |
 | `OpenTargets_get_drug_mechanisms_of_action_by_chemblId` | Drug MoA | `chemblId` |
-| `OpenTargets_get_associated_drugs_by_target_ensemblID` | Drugs for target | `ensemblId`, `size` |
-| `OpenTargets_get_associated_drugs_by_disease_efoId` | Drugs for disease | `efoId`, `size` |
+| `OpenTargets_get_associated_drugs_by_target_ensemblID` | Drugs for target | `ensemblId` |
+| `OpenTargets_get_associated_drugs_by_disease_efoId` | Drugs for disease | `efoId` |
 | `OpenTargets_get_approved_indications_by_drug_chemblId` | Approved indications | `chemblId` |
 | `OpenTargets_get_drug_approval_status_by_chemblId` | Approval status | `chemblId` |
 | `OpenTargets_target_disease_evidence` | Target-disease evidence | `ensemblId`, `efoId`, `size` |
@@ -127,7 +127,9 @@ OpenTargets_get_drug_mechanisms_of_action_by_chemblId:
   {data: {drug: {id, name, mechanismsOfAction: {rows: [{mechanismOfAction, actionType, targetName, targets: [{id, approvedSymbol}]}]}}}}
 
 OpenTargets_get_associated_drugs_by_target_ensemblID:
-  {data: {target: {id, approvedSymbol, knownDrugs: {count, rows: [{drug: {id, name, isApproved}, phase, mechanismOfAction, disease: {id, name}}]}}}}
+  {data: {target: {id, approvedSymbol, drugAndClinicalCandidates: {count, rows: [{maxClinicalStage, diseases: [{disease: {id, name}}], drug: {id, name, drugType, maximumClinicalStage, mechanismsOfAction: {rows: [{mechanismOfAction, actionType, targets: [{id, approvedSymbol}]}]}}}]}}}}
+  # drug.maximumClinicalStage == "APPROVAL": approved for at least one disease, not said which.
+  # The row's own maxClinicalStage covers this target only and misses approved drugs (osimertinib on EGFR: PHASE_4).
 
 fda_pharmacogenomic_biomarkers:
   {count, shown, results: [{Drug, TherapeuticArea, Biomarker, LabelingSection}]}

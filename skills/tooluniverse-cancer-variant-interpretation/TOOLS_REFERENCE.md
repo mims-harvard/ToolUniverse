@@ -147,9 +147,12 @@ result = tu.tools.MyGene_query_genes(query='EGFR', species='human')
 **Purpose**: Get ALL drugs targeting a gene (approved + clinical trials)
 **Parameters**:
 - `ensemblId` (string, REQUIRED): NOTE camelCase
-- `size` (integer): Number of drug entries
 
-**Response**: `{data: {target: {id, approvedSymbol, knownDrugs: {count, rows: [{drug: {id, name, tradeNames, maximumClinicalTrialPhase, isApproved, hasBeenWithdrawn}, phase, mechanismOfAction, disease: {id, name}}]}}}}`
+Every row comes back in one call; there is no size or page parameter.
+
+**Response**: `{data: {target: {id, approvedSymbol, drugAndClinicalCandidates: {count, rows: [{maxClinicalStage, diseases: [{disease: {id, name}}], drug: {id, name, drugType, maximumClinicalStage, mechanismsOfAction: {rows: [{mechanismOfAction, actionType, targets: [{id, approvedSymbol}]}]}}}]}}}}`
+
+`drug.maximumClinicalStage == "APPROVAL"`: approved for at least one disease, not said which (`OpenTargets_get_approved_indications_by_drug_chemblId` lists them). Do not count approved drugs by the row's own `maxClinicalStage`: it covers only the records that link the drug to this target, so osimertinib on EGFR reads PHASE_4.
 
 ### OpenTargets_get_drug_chembId_by_generic_name
 **Purpose**: Resolve drug name to ChEMBL ID

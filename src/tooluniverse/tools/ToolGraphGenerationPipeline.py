@@ -11,7 +11,7 @@ from ._shared_client import get_shared_client
 def ToolGraphGenerationPipeline(
     tool_configs: list[Any],
     max_tools: Optional[int] = None,
-    output_path: Optional[str] = "./tool_relationship_graph.json",
+    output_path: Optional[str] = None,
     save_intermediate_every: Optional[int] = 5000,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
@@ -28,7 +28,7 @@ def ToolGraphGenerationPipeline(
     max_tools : int
         Optional max number of tools to process (debug)
     output_path : str
-        Path for output graph JSON
+        Optional path to write the graph JSON to. Leave it out and nothing is written...
     save_intermediate_every : int
         Checkpoint every N processed pairs
     stream_callback : Callable, optional
