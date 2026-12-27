@@ -69,13 +69,13 @@ For specific use cases, query tools directly:
 
 ```python
 # Get detailed population frequencies from dbSNP
-dbsnp_result = tu.execute_tool("dbsnp_get_variant_by_rsid", rsid="rs699")
+dbsnp_result = tu.tools.dbsnp_get_variant_by_rsid(rsid="rs699")
 
 # Get gnomAD-specific data
-gnomad_result = tu.execute_tool("gnomad_get_variant", variant_id="1-55039974-G-A")
+gnomad_result = tu.tools.gnomad_get_variant(variant_id="1-55039974-G-A")
 
 # Get VEP consequence prediction
-vep_result = tu.execute_tool("EnsemblVEP_annotate_rsid", variant_id="rs699")
+vep_result = tu.tools.EnsemblVEP_annotate_rsid(variant_id="rs699")
 ```
 
 ## MyVariant.info Annotation
@@ -86,10 +86,10 @@ vep_result = tu.execute_tool("EnsemblVEP_annotate_rsid", variant_id="rs699")
 
 ```python
 # Query by rsID
-result = tu.execute_tool("MyVariant_query_variants", query="rs699 rs334")
+result = tu.tools.MyVariant_query_variants(query="rs699 rs334")
 
 # Query by HGVS
-result = tu.execute_tool("MyVariant_query_variants", query="chr7:g.140753336A>T")
+result = tu.tools.MyVariant_query_variants(query="chr7:g.140753336A>T")
 ```
 
 **Response structure**:
@@ -126,7 +126,7 @@ result = tu.execute_tool("MyVariant_query_variants", query="chr7:g.140753336A>T"
 **Best for**: Detailed information on one variant
 
 ```python
-result = tu.execute_tool("MyVariant_get_variant_annotation", variant_id="chr7:g.140753336A>T")
+result = tu.tools.MyVariant_get_variant_annotation(variant_id="chr7:g.140753336A>T")
 ```
 
 ### Extracted Fields
@@ -152,7 +152,7 @@ From MyVariant.info response, we extract:
 **Best for**: Detailed population frequencies
 
 ```python
-result = tu.execute_tool("dbsnp_get_variant_by_rsid", rsid="rs699")
+result = tu.tools.dbsnp_get_variant_by_rsid(rsid="rs699")
 ```
 
 **Response structure**:
@@ -191,7 +191,7 @@ result = tu.execute_tool("dbsnp_get_variant_by_rsid", rsid="rs699")
 **Best for**: gnomAD-specific metadata
 
 ```python
-result = tu.execute_tool("gnomad_get_variant", variant_id="1-55039974-G-A")
+result = tu.tools.gnomad_get_variant(variant_id="1-55039974-G-A")
 ```
 
 **Note**: This tool returns basic metadata only. For allele frequencies, use MyVariant.info instead.
@@ -221,7 +221,7 @@ result = tu.execute_tool("gnomad_get_variant", variant_id="1-55039974-G-A")
 **Best for**: Consequence prediction
 
 ```python
-result = tu.execute_tool("EnsemblVEP_annotate_rsid", variant_id="rs699")
+result = tu.tools.EnsemblVEP_annotate_rsid(variant_id="rs699")
 ```
 
 **Response format varies**:
@@ -245,9 +245,9 @@ else:
 **Best for**: Annotating all variants in a genomic region
 
 ```python
-result = tu.execute_tool(
-    "ensembl_vep_region",
+result = tu.tools.ensembl_vep_region(
     region="7:140753336-140753336",
+    allele="T",
     species="human"
 )
 ```
@@ -478,7 +478,7 @@ def annotate_variant_full(variant):
 
     # MyVariant.info (primary)
     if variant.vid and variant.vid.startswith('rs'):
-        myvariant = tu.execute_tool("MyVariant_query_variants", query=variant.vid)
+        myvariant = tu.tools.MyVariant_query_variants(query=variant.vid)
         if myvariant.get('data', {}).get('hits'):
             hit = myvariant['data']['hits'][0]
             annotation['clinvar'] = hit.get('clinvar', {})
@@ -487,7 +487,7 @@ def annotate_variant_full(variant):
 
     # dbSNP (supplemental)
     if variant.vid and variant.vid.startswith('rs'):
-        dbsnp = tu.execute_tool("dbsnp_get_variant_by_rsid", rsid=variant.vid)
+        dbsnp = tu.tools.dbsnp_get_variant_by_rsid(rsid=variant.vid)
         if dbsnp.get('status') == 'success':
             annotation['allele_frequencies'] = dbsnp['data'].get('allele_frequencies', {})
 

@@ -156,8 +156,7 @@ tu = ToolUniverse()
 tu.load_tools()
 
 # Step 1: Get ligand-receptor pairs from OmniPath
-result = tu.run_tool(
-    "OmniPath_get_ligand_receptor_interactions",
+result = tu.tools.OmniPath_get_ligand_receptor_interactions(
     databases="CellPhoneDB,CellChatDB"
 )
 lr_pairs = pd.DataFrame(result['data']['interactions'])

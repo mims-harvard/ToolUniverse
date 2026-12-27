@@ -89,7 +89,7 @@ Phase 6: Integrated Safety Report
 
 **Tools**:
 - `DailyMed_search_spls` -- search Structured Product Labels
-  - Input: `query` (drug name)
+  - Input: `drug_name`
   - Output: SPL list with set IDs, titles, labeler names
 - `OpenFDA_get_approval_history` -- get approval dates and supplements
   - Input: `drug_name` (generic or brand name)

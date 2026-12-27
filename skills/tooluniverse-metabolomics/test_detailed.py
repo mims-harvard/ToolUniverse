@@ -26,5 +26,6 @@ print("\n" + "="*80)
 print("TEST 3: PubChem correct parameter")
 print("="*80)
 # Check tool config
+# all_tool_dict holds the configuration dicts, not tool objects.
 tool = tu.all_tool_dict['PubChem_get_CID_by_compound_name']
-print(f"Tool parameters: {tool.parameters}")
+print(f"Tool parameters: {sorted(tool['parameter']['properties'])}")

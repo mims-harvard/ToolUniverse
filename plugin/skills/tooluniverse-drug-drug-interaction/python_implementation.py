@@ -42,16 +42,17 @@ class DDIAnalyzer:
 
         # Create report structure
         report = {
-            'drug_a': drug_a,
-            'drug_b': drug_b,
-            'timestamp': datetime.now().isoformat(),
-            'identifiers': {},
-            'mechanisms': [],
-            'fda_labels': [],
-            'clinical_evidence': {},
-            'risk_score': 0,
-            'severity': 'Unknown',
-            'recommendations': []
+            "drug_a": drug_a,
+            "drug_b": drug_b,
+            "timestamp": datetime.now().isoformat(),
+            "identifiers": {},
+            "mechanisms": [],
+            "fda_labels": [],
+            "literature": {},
+            "clinical_evidence": {},
+            "risk_score": 0,
+            "severity": "Unknown",
+            "recommendations": [],
         }
 
         # Create markdown report file first (report-first approach)
@@ -78,8 +79,8 @@ class DDIAnalyzer:
         self._update_report(output_file, "## 4. FDA Label Warnings", report['fda_labels'])
 
         # STEP 5: Literature Evidence (PubMed)
-        literature = self._search_literature(drug_a, drug_b)
-        self._update_report(output_file, "## 5. Literature Evidence", literature)
+        report['literature'] = self._search_literature(drug_a, drug_b)
+        self._update_report(output_file, "## 5. Literature Evidence", report['literature'])
 
         # STEP 6: Adverse Events (FAERS)
         report['clinical_evidence'] = self._query_adverse_events(drug_a, drug_b)
@@ -134,14 +135,16 @@ class DDIAnalyzer:
         print(f"   Searching RxNorm for {drug_a}...")
         try:
             result = self.tu.tools.RxNorm_get_drug_names(drug_name=drug_a)
-            if result.get('data', {}).get('names'):
-                names = result['data']['names']
+            # RxNorm answers with the record itself: no status/data wrapper, and
+            # names is a list of strings.
+            if isinstance(result, dict) and result.get("names"):
                 identifiers[drug_a] = {
-                    'rxcui': names[0].get('rxcui', 'N/A'),
-                    'name': names[0].get('name', drug_a),
-                    'source': 'RxNorm'
+                    "rxcui": result.get("rxcui", "N/A"),
+                    "name": result.get("drug_name", drug_a),
+                    "synonyms": result["names"][:5],
+                    "source": "RxNorm",
                 }
-                print(f"   ✅ Found: {names[0].get('name')}")
+                print(f"   ✅ Found: {result.get('drug_name', drug_a)}")
         except Exception as e:
             print(f"   ⚠️ RxNorm failed: {e}")
 
@@ -154,8 +157,8 @@ class DDIAnalyzer:
                 exact_match=False,
                 limit=1
             )
-            if result.get('data', {}).get('drugs'):
-                drug_info = result['data']['drugs'][0]
+            if result.get("data", {}).get("results"):
+                drug_info = result["data"]["results"][0]
                 if drug_a not in identifiers:
                     identifiers[drug_a] = {}
                 identifiers[drug_a].update({
@@ -170,14 +173,14 @@ class DDIAnalyzer:
         print(f"   Searching for {drug_b}...")
         try:
             result = self.tu.tools.RxNorm_get_drug_names(drug_name=drug_b)
-            if result.get('data', {}).get('names'):
-                names = result['data']['names']
+            if isinstance(result, dict) and result.get("names"):
                 identifiers[drug_b] = {
-                    'rxcui': names[0].get('rxcui', 'N/A'),
-                    'name': names[0].get('name', drug_b),
-                    'source': 'RxNorm'
+                    "rxcui": result.get("rxcui", "N/A"),
+                    "name": result.get("drug_name", drug_b),
+                    "synonyms": result["names"][:5],
+                    "source": "RxNorm",
                 }
-                print(f"   ✅ Found: {names[0].get('name')}")
+                print(f"   ✅ Found: {result.get('drug_name', drug_b)}")
         except Exception as e:
             print(f"   ⚠️ RxNorm failed: {e}")
 
@@ -191,23 +194,33 @@ class DDIAnalyzer:
         # Check A → B interactions
         print(f"   Checking {drug_a} → {drug_b}...")
         try:
+            # exact_match keeps results[0] the drug asked about: with
+            # exact_match=False the first match can be another drug entirely.
             result = self.tu.tools.drugbank_get_drug_interactions_by_drug_name_or_id(
                 query=drug_a,
                 case_sensitive=False,
-                exact_match=False,
-                limit=50
+                exact_match=True,
+                limit=1
             )
 
-            if result.get('data', {}).get('interactions'):
-                interactions = result['data']['interactions']
+            results = (result.get("data") or {}).get("results") or []
+            if results:
+                interactions = results[0].get("interacting_drugs") or []
                 for interaction in interactions:
-                    interacting_drug = interaction.get('name', '').lower()
-                    if drug_b.lower() in interacting_drug or interacting_drug in drug_b.lower():
-                        mechanisms.append({
-                            'direction': f"{drug_a} → {drug_b}",
-                            'description': interaction.get('description', 'No description'),
-                            'source': 'DrugBank'
-                        })
+                    interacting_drug = interaction.get("name", "").lower()
+                    if (
+                        drug_b.lower() in interacting_drug
+                        or interacting_drug in drug_b.lower()
+                    ):
+                        mechanisms.append(
+                            {
+                                "direction": f"{drug_a} → {drug_b}",
+                                "description": interaction.get(
+                                    "description", "No description"
+                                ),
+                                "source": "DrugBank",
+                            }
+                        )
                         print(f"   ✅ Found interaction!")
                         break
         except Exception as e:
@@ -219,30 +232,41 @@ class DDIAnalyzer:
             result = self.tu.tools.drugbank_get_drug_interactions_by_drug_name_or_id(
                 query=drug_b,
                 case_sensitive=False,
-                exact_match=False,
-                limit=50
+                exact_match=True,
+                limit=1
             )
 
-            if result.get('data', {}).get('interactions'):
-                interactions = result['data']['interactions']
+            results = (result.get("data") or {}).get("results") or []
+            if results:
+                interactions = results[0].get("interacting_drugs") or []
                 for interaction in interactions:
-                    interacting_drug = interaction.get('name', '').lower()
-                    if drug_a.lower() in interacting_drug or interacting_drug in drug_a.lower():
-                        mechanisms.append({
-                            'direction': f"{drug_b} → {drug_a}",
-                            'description': interaction.get('description', 'No description'),
-                            'source': 'DrugBank'
-                        })
+                    interacting_drug = interaction.get("name", "").lower()
+                    if (
+                        drug_a.lower() in interacting_drug
+                        or interacting_drug in drug_a.lower()
+                    ):
+                        mechanisms.append(
+                            {
+                                "direction": f"{drug_b} → {drug_a}",
+                                "description": interaction.get(
+                                    "description", "No description"
+                                ),
+                                "source": "DrugBank",
+                            }
+                        )
                         print(f"   ✅ Found interaction!")
                         break
         except Exception as e:
             print(f"   ⚠️ Error: {e}")
 
         if not mechanisms:
-            print(f"   ℹ️ No direct interactions found in DrugBank")
+            print("   ℹ️ No direct interactions found in DrugBank")
             mechanisms.append({
                 'direction': 'N/A',
-                'description': 'No documented interaction in DrugBank',
+                'description': (
+                    "Not listed in DrugBank's interaction list for either drug. "
+                    "This is the absence of an entry, not evidence of safety."
+                ),
                 'source': 'DrugBank'
             })
 
@@ -256,18 +280,17 @@ class DDIAnalyzer:
         for drug in [drug_a, drug_b]:
             print(f"   Getting pharmacology for {drug}...")
             try:
-                result = self.tu.tools.drugbank_get_pharmacology_by_drug_name_or_drugbank_id(
-                    query=drug,
-                    case_sensitive=False,
-                    exact_match=False,
-                    limit=1
+                result = (
+                    self.tu.tools.drugbank_get_pharmacology_by_drug_name_or_drugbank_id(
+                        query=drug, case_sensitive=False, exact_match=False, limit=1
+                    )
                 )
 
-                if result.get('data', {}).get('drugs'):
-                    pharm = result['data']['drugs'][0]
+                if result.get("data", {}).get("results"):
+                    pharm = result["data"]["results"][0]
                     pharmacology[drug] = {
-                        'mechanism': pharm.get('mechanism_of_action', 'N/A')[:200],
-                        'absorption': pharm.get('absorption', 'N/A')[:100]
+                        "mechanism": pharm.get("mechanism_of_action", "N/A")[:200],
+                        "absorption": pharm.get("absorption", "N/A")[:100],
                     }
                     print(f"   ✅ Retrieved")
             except Exception as e:
@@ -285,18 +308,35 @@ class DDIAnalyzer:
             print(f"   Searching labels for {drug}...")
             try:
                 # Search for SPLs
-                result = self.tu.tools.DailyMed_search_spls(query=drug)
+                result = self.tu.tools.DailyMed_search_spls(drug_name=drug, pagesize=5)
 
-                if result.get('data', {}).get('spls'):
-                    spls = result['data']['spls']
-                    if spls:
-                        spl = spls[0]
-                        labels.append({
-                            'drug': drug,
-                            'setid': spl.get('setid', 'N/A'),
-                            'title': spl.get('title', 'N/A')
-                        })
-                        print(f"   ✅ Found label: {spl.get('title', 'N/A')[:50]}...")
+                # data is the list of labels itself.
+                spls = result.get("data") or []
+                if spls:
+                    spl = spls[0]
+                    label = {
+                        "drug": drug,
+                        "setid": spl.get("setid", "N/A"),
+                        "title": spl.get("title", "N/A"),
+                    }
+                    # Does the label's own interaction section name the other drug?
+                    other = drug_b if drug == drug_a else drug_a
+                    try:
+                        sections = self.tu.tools.DailyMed_parse_drug_interactions(
+                            setid=spl.get("setid", "")
+                        )
+                        text = " ".join(
+                            section.get("content", "")
+                            for section in (sections.get("data") or {}).get(
+                                "interactions", []
+                            )
+                        )
+                        label["names_other_drug"] = other.lower() in text.lower()
+                    except Exception as error:
+                        print(f"   ⚠️ Label text unavailable: {error}")
+                        label["names_other_drug"] = None
+                    labels.append(label)
+                    print(f"   ✅ Found label: {spl.get('title', 'N/A')[:50]}...")
             except Exception as e:
                 print(f"   ⚠️ Error: {e}")
 
@@ -316,13 +356,13 @@ class DDIAnalyzer:
                 max_results=10
             )
 
-            if result.get('data', {}).get('articles'):
-                articles = result['data']['articles']
-                literature['count'] = len(articles)
-                literature['top_articles'] = [
+            if result.get("data"):
+                articles = result["data"]
+                literature["count"] = len(articles)
+                literature["top_articles"] = [
                     {
-                        'title': art.get('title', 'N/A')[:100],
-                        'pmid': art.get('pmid', 'N/A')
+                        "title": art.get("title", "N/A")[:100],
+                        "pmid": art.get("pmid", "N/A"),
                     }
                     for art in articles[:3]
                 ]
@@ -346,16 +386,33 @@ class DDIAnalyzer:
             try:
                 result = self.tu.tools.FAERS_count_reactions_by_drug_event(
                     medicinalproduct=drug,
-                    event_name="drug interaction"
                 )
 
-                if result.get('data'):
-                    count = result['data'].get('count', 0)
-                    adverse_events[drug] = count
-                    print(f"   ✅ Found {count} reports")
+                # The answer is {"results": [{"term": ..., "count": ...}, ...]}
+                # with no status/data wrapper.
+                rows = result.get("results") if isinstance(result, dict) else None
+                count = sum(row.get("count", 0) for row in rows or [])
+                adverse_events[drug] = count
+                print(f"   ✅ {count} reports over {len(rows or [])} reactions")
             except Exception as e:
                 print(f"   ⚠️ Error: {e}")
                 adverse_events[drug] = 0
+
+        # Reports naming BOTH drugs: single-drug counts say nothing about a pair.
+        print(f"   Querying FAERS for {drug_a} + {drug_b} together...")
+        try:
+            search = (
+                f'patient.drug.medicinalproduct:"{drug_a}"'
+                f' AND patient.drug.medicinalproduct:"{drug_b}"'
+                ' AND patient.reaction.reactionmeddrapt:"drug interaction"'
+            )
+            result = self.tu.tools.OpenFDA_search_drug_events(search=search, limit=1)
+            meta = ((result.get("data") or {}).get("meta") or {}).get("results") or {}
+            adverse_events["pair_reports"] = meta.get("total", 0)
+            print(f"   ✅ {adverse_events['pair_reports']} reports name both drugs")
+        except Exception as e:
+            print(f"   ⚠️ Error: {e}")
+            adverse_events["pair_reports"] = 0
 
         return adverse_events
 
@@ -364,35 +421,39 @@ class DDIAnalyzer:
         print("\n7️⃣ Risk Scoring")
         score = 0
 
-        # Mechanisms found: +40 points
-        if any('No documented' not in m.get('description', '') for m in report['mechanisms']):
+        # An interaction DrugBank lists for this pair: +40 points
+        documented = [m for m in report['mechanisms'] if m.get('direction') != 'N/A']
+        if documented:
             score += 40
-            print(f"   ✅ Mechanisms identified: +40")
+            print("   ✅ Mechanisms identified: +40")
 
-        # FDA labels found: +20 points
-        if len(report['fda_labels']) >= 2:
+        # A label whose interaction section names the other drug: +20 points
+        naming = [label for label in report['fda_labels'] if label.get('names_other_drug')]
+        if naming:
             score += 20
-            print(f"   ✅ FDA labels found: +20")
+            print(f"   ✅ FDA label names the other drug: +20")
 
-        # Literature evidence: +20 points
-        lit_count = report.get('clinical_evidence', {}).get('count', 0)
+        # Literature on the pair: +20 points
+        lit_count = report.get('literature', {}).get('count', 0)
         if lit_count > 0:
             score += 20
-            print(f"   ✅ Literature evidence: +20")
+            print(f"   ✅ Literature evidence ({lit_count} articles): +20")
 
-        # FAERS reports: +20 points
-        faers_total = sum(report.get('clinical_evidence', {}).values())
-        if faers_total > 100:
+        # Reports that name both drugs: +20 points
+        pair_reports = report.get('clinical_evidence', {}).get('pair_reports', 0)
+        if pair_reports > 0:
             score += 20
-            print(f"   ✅ FAERS reports ({faers_total}): +20")
+            print(f"   ✅ FAERS reports naming both drugs ({pair_reports}): +20")
 
         # Determine severity
         if score >= 70:
             severity = "MAJOR"
         elif score >= 40:
             severity = "MODERATE"
-        else:
+        elif score > 0:
             severity = "MINOR"
+        else:
+            severity = "NOT ESTABLISHED"
 
         print(f"   📊 Total Score: {score}/100 ({severity})")
 
@@ -413,9 +474,18 @@ class DDIAnalyzer:
             recommendations.append("✓ Combination may be used with monitoring")
             recommendations.append("Watch for signs of interaction")
             recommendations.append("Consider dose adjustment if needed")
+        elif severity == "MINOR":
+            recommendations.append("Only one source carries evidence for this pair")
+            recommendations.append("Read that source before drawing a conclusion")
         else:
-            recommendations.append("✓ Low risk - routine monitoring sufficient")
-            recommendations.append("No special precautions required")
+            recommendations.append(
+                "None of the sources consulted carries evidence for this pair: "
+                "DrugBank, the FDA labels, PubMed and FAERS were all silent"
+            )
+            recommendations.append(
+                "That is not a finding of safety. Check a clinical reference, "
+                "and check whether a source was unreachable during this run"
+            )
 
         # Add mechanism-specific recommendations
         for mech in report['mechanisms']:

@@ -52,13 +52,13 @@ When analysis requires computation (statistics, data processing, scoring, enrich
 
 | Tool | Purpose | Key Params |
 |------|---------|-----------|
-| `jaspar_search_matrices` | Find TF binding motifs by TF name or organism | `name`, `species`, `collection`, `tax_id` |
+| `jaspar_search_matrices` | Find TF binding motifs by TF name or organism | `name`, `species` (tax ID, `9606`), `collection`, `tax_group` |
 | `jaspar_get_matrix` | Get full PWM/PFM for a specific JASPAR matrix | `matrix_id` (e.g., "MA0139.1") |
 | `JASPAR_get_transcription_factors` | List all TF matrices (paginated) | `page`, `page_size` |
 | `UniBind_search_datasets` | Find curated, experimentally-derived direct TF-DNA binding-site datasets | `tf_name`, `species`, `cell_line`, `collection` (Robust/Permissive) |
 | `UniBind_get_dataset` | Get binding-site detail for one UniBind dataset (JASPAR motifs, score/CentriMo thresholds, BED/FASTA URLs) | `dataset_id` |
 | `UniBind_list_tfs` | List/filter TFs profiled in UniBind | `search` (substring), `limit` |
-| `ENCODE_search_experiments` | Search ENCODE ChIP-seq/ATAC-seq/WGBS experiments | `assay_title`, `target`, `biosample_term_name`, `limit` |
+| `ENCODE_search_experiments` | Search ENCODE ChIP-seq/ATAC-seq/WGBS experiments | `assay_title`, `target`, `organism`, `limit` |
 | `ENCODE_search_histone_experiments` | Search histone mark ChIP-seq specifically | `histone_mark`, `biosample_term_name`, `limit` |
 | `ENCODE_search_chromatin_accessibility` | Search ATAC-seq/DNase-seq experiments | `biosample_term_name`, `limit` |
 | `ENCODE_get_experiment` | Get full metadata for a specific ENCODE experiment | `accession` (e.g., "ENCSR000EGM") |
@@ -66,7 +66,7 @@ When analysis requires computation (statistics, data processing, scoring, enrich
 | `ENCODE_get_chromatin_state` | Search ChromHMM segmentation data | `biosample_term_name`, `limit` |
 | `UCSC_get_encode_cCREs` | Get cCREs overlapping a genomic region | `chrom`, `start`, `end` |
 | `RegulomeDB_query_variant` | Score regulatory impact of a variant | `rsid` (e.g., "rs4994") |
-| `ENCODE_search_biosamples` | Find available cell lines/tissues in ENCODE | `term_name`, `biosample_type`, `limit` |
+| `ENCODE_search_biosamples` | Find available cell lines/tissues in ENCODE | `organism`, `biosample_type`, `limit` |
 | `EnsemblReg_get_motif_features` | TF binding motif instances in a region (Ensembl Regulatory Build) | `region`, `species` | motif instances with `binding_matrix_stable_id`, `transcription_factor_complex`, `score` |
 | `EnsemblReg_get_constrained_elements` | Evolutionarily constrained (purifying-selection) elements in a region — the conservation evidence type called out below | `region`, `species` | `constrained_elements[]` with `score`, `start`/`end` |
 | `EnsemblReg_get_binding_matrix` | Full PWM/PFM for an Ensembl binding-matrix stable ID | `binding_matrix_id` (e.g. `ENSPFM0320`) | nucleotide-frequency matrix, `associated_tfs[]`, `threshold` |
@@ -131,20 +131,18 @@ middle layer between JASPAR motifs and raw ChIP-seq peaks.
 
 ```
 # Find curated binding-site datasets for a TF (filters compose)
-tu.run_tool("UniBind_search_datasets",
-            {"tf_name": "CTCF", "species": "Homo sapiens",
-             "collection": "Robust", "page_size": 5})
+tu.run({"name": "UniBind_search_datasets", "arguments": {"tf_name": "CTCF", "species": "Homo sapiens",
+             "collection": "Robust", "page_size": 5}})
 #   -> list of {tf_name, total_peaks, dataset_id, dataset_url}
 
 # Full binding-site detail for one dataset
-tu.run_tool("UniBind_get_dataset",
-            {"dataset_id": "EXP030726.neural_stem_cells.SMAD3"})
+tu.run({"name": "UniBind_get_dataset", "arguments": {"dataset_id": "EXP030726.neural_stem_cells.SMAD3"}})
 #   -> tf_name, cell_line, jaspar_id[], tfbs_models[] each with
 #      jaspar_id, total_tfbs, score_threshold, adj_centrimo_pvalue,
 #      bed_url, fasta_url, summary_plot_url
 
 # Discover valid tf_name values (search is client-side substring)
-tu.run_tool("UniBind_list_tfs", {"search": "SMAD"})   # -> [SMAD2, SMAD3, SMAD4]
+tu.run({"name": "UniBind_list_tfs", "arguments": {"search": "SMAD"}})   # -> [SMAD2, SMAD3, SMAD4]
 ```
 
 Notes: `species` is the scientific name ('Homo sapiens', not a taxid);
@@ -164,18 +162,18 @@ two-or-more-evidence-types case this skill's reasoning already calls for.
 
 ```
 # TF binding motif instances in a region (species defaults to homo_sapiens)
-tu.run_tool("EnsemblReg_get_motif_features", {"region": "7:140424943-140524564"})
+tu.run({"name": "EnsemblReg_get_motif_features", "arguments": {"region": "7:140424943-140524564"}})
 #   -> motif_count, motif_features[] each with stable_id,
 #      transcription_factor_complex, binding_matrix_stable_id, score,
 #      start/end/strand
 
 # Evolutionary conservation evidence for the same region
-tu.run_tool("EnsemblReg_get_constrained_elements", {"region": "17:7661779-7687538"})
+tu.run({"name": "EnsemblReg_get_constrained_elements", "arguments": {"region": "17:7661779-7687538"}})
 #   -> element_count, constrained_elements[] each with score (higher =
 #      stronger conservation), start/end
 
 # Full PWM for a binding matrix found above (e.g. from motif_features)
-tu.run_tool("EnsemblReg_get_binding_matrix", {"binding_matrix_id": "ENSPFM0320"})
+tu.run({"name": "EnsemblReg_get_binding_matrix", "arguments": {"binding_matrix_id": "ENSPFM0320"}})
 #   -> associated_tfs[], nucleotide-frequency matrix, threshold, consensus
 ```
 
@@ -202,40 +200,40 @@ the same TF.
 ```
 # 1. Scan sequences for known motif occurrences (submits a job to
 #    meme-suite.org, polls ~10-30s)
-tu.run_tool("MEME_fimo_scan", {
+tu.run({"name": "MEME_fimo_scan", "arguments": {
     "sequences": ">promoter\nGGATCCGCGCGCTATAAAAGGATCC...",
     "motif_text": "MEME version 5\n\nALPHABET= ACGT\n...",  # full MEME-format motif
     "pvalue_threshold": 0.0001
-})
+}})
 #   -> hits[] with start/stop/strand/score/pvalue/qvalue/matched_sequence
 
 # 2. De novo motif discovery across >=2 related sequences (~30-120s)
-tu.run_tool("MEME_discover_motifs", {
+tu.run({"name": "MEME_discover_motifs", "arguments": {
     "sequences": ">seq1\n...\n>seq2\n...",  # co-regulated gene promoters, etc.
     "nmotifs": 3
-})
+}})
 #   -> motifs[] with consensus, width, sites, evalue, probability_matrix
 
 # 3. Identify which known TF a discovered (or any) motif resembles
 #    (~5-20s)
-tu.run_tool("MEME_tomtom_compare", {
+tu.run({"name": "MEME_tomtom_compare", "arguments": {
     "query_motif": "MEME version 5\n...",
     "target_db": "JASPAR2026_vertebrates"  # or "HOCOMOCO_v12"; see list_databases
-})
+}})
 #   -> matches[] ranked by evalue, with target_id (e.g. JASPAR MA0106.3)
 
 # 4. See available target databases for tomtom_compare (no remote call,
 #    cached metadata)
-tu.run_tool("MEME_list_databases", {"category_filter": "JASPAR"})
+tu.run({"name": "MEME_list_databases", "arguments": {"category_filter": "JASPAR"}})
 ```
 
 **HOCOMOCO as a curated cross-check** — given a TF name, get its curated
 consensus/PWM/quality grade directly, no discovery step needed:
 
 ```
-tu.run_tool("HOCOMOCO_search_motifs", {"query": "CTCF"})
+tu.run({"name": "HOCOMOCO_search_motifs", "arguments": {"query": "CTCF"}})
 #   -> [{motif_id: "CTCF.H14CORE.0.P.B", gene_name_human, quality, consensus, ...}]
-tu.run_tool("HOCOMOCO_get_motif", {"motif_id": "CTCF.H14CORE.0.P.B", "include_pwm": true})
+tu.run({"name": "HOCOMOCO_get_motif", "arguments": {"motif_id": "CTCF.H14CORE.0.P.B", "include_pwm": True}})
 #   -> real verified response: consensus "hbRCCRShAGRKGGCGShvn", quality "B",
 #      tfclass (superclass/class/family/subfamily), uniprot_ac_human "P49711",
 #      pwm (if include_pwm=true)
@@ -255,17 +253,17 @@ the four evidence types in Domain Reasoning above when a regulatory element
 sits inside or near a repeat-masked region.
 
 ```
-tu.run_tool("Dfam_search_families", {"name_prefix": "AluS"})
+tu.run({"name": "Dfam_search_families", "arguments": {"name_prefix": "AluS"}})
 #   -> [{accession: "DF000000003", name: "AluSc", repeat_type: "SINE", ...}]
-tu.run_tool("Dfam_get_family", {"accession": "DF000000003"})
+tu.run({"name": "Dfam_get_family", "arguments": {"accession": "DF000000003"}})
 #   -> consensus_sequence, classification, clades[], citations[]
 
 # Real example: TP53 locus (chr17:7,661,779-7,687,538, GRCh38) — the same
 # region used in the Ensembl Regulatory Build section above — carries two
 # real SVA retroposon insertions (SVA_E, SVA_A) and an AluSc SINE:
-tu.run_tool("Dfam_get_annotations", {
+tu.run({"name": "Dfam_get_annotations", "arguments": {
     "assembly": "hg38", "chrom": "chr17", "start": 7661779, "end": 7687538
-})
+}})
 #   -> [{accession: "DF000001071", query: "SVA_E", type: "Retroposon",
 #        bit_score: 180, e_value: "1.3e-50", seq_start: 7661463, ...}, ...]
 ```
@@ -383,17 +381,17 @@ Variants with rank 1a-2b are most likely to affect gene regulation.
 
 | Tool | Required Params | Optional Params | Notes |
 |------|----------------|-----------------|-------|
-| `jaspar_search_matrices` | (none — returns all if empty) | `name`, `species`, `collection`, `tax_id`, `page`, `page_size` | Use `name` for TF name search |
+| `jaspar_search_matrices` | (none — returns all if empty) | `name`, `species`, `collection`, `tax_group`, `page`, `page_size` | Use `name` for TF name search |
 | `jaspar_get_matrix` | `matrix_id` | — | Full version required: "MA0139.1" not "MA0139" |
 | `JASPAR_get_transcription_factors` | (none) | `page`, `page_size` | Paginated; default page_size=10 |
 | `jaspar_get_matrix_versions` | `base_id` | — | base_id is unversioned (e.g., "MA0139") |
-| `ENCODE_search_experiments` | (none — returns all if empty) | `assay_title`, `target`, `biosample_term_name`, `limit` | assay_title must match ENCODE vocabulary exactly |
+| `ENCODE_search_experiments` | (none — returns all if empty) | `assay_title`, `target`, `organism`, `limit` | assay_title must match ENCODE vocabulary exactly |
 | `ENCODE_search_histone_experiments` | (none) | `histone_mark`, `biosample_term_name`, `limit` | histone_mark: "H3K27ac", "H3K4me3", etc. |
 | `ENCODE_search_chromatin_accessibility` | (none) | `biosample_term_name`, `limit` | Returns ATAC-seq and DNase-seq |
 | `ENCODE_get_experiment` | `accession` | — | accession: "ENCSR..." format |
 | `ENCODE_search_annotations` | (none) | `annotation_type`, `biosample_term_name`, `limit` | annotation_type: "candidate Cis-Regulatory Elements" |
 | `ENCODE_get_chromatin_state` | (none) | `biosample_term_name`, `limit` | Returns ChromHMM segmentation |
-| `ENCODE_search_biosamples` | (none) | `term_name`, `biosample_type`, `limit` | biosample_type: "cell line", "tissue", "primary cell" |
+| `ENCODE_search_biosamples` | (none) | `organism`, `biosample_type`, `limit` | biosample_type: "cell line", "tissue", "primary cell" |
 | `UCSC_get_encode_cCREs` | `chrom`, `start`, `end` | — | Coordinates in GRCh38; chrom format: "chr1" |
 | `RegulomeDB_query_variant` | `rsid` | — | rsid format: "rs4994" (with rs prefix) |
 

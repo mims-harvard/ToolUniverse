@@ -9,7 +9,7 @@ def resolve_gene_ids(tu, gene_symbol):
     """Resolve gene symbol to Ensembl, Entrez, UniProt IDs."""
     result = tu.tools.MyGene_query_genes(query=gene_symbol, species='human')
 
-    hits = result.get('hits', [])
+    hits = result.get('data', {}).get('hits', [])
     # Take the top hit where symbol matches exactly
     gene_hit = None
     for hit in hits:
@@ -321,7 +321,7 @@ def search_resistance_literature(tu, gene_symbol, drug_name):
         query=f'"{gene_symbol}" AND "{drug_name}" AND resistance AND mechanism',
         limit=15, include_abstract=True
     )
-    articles = result if isinstance(result, list) else result.get('articles', []) if isinstance(result, dict) else []
+    articles = result.get('data', []) if isinstance(result, dict) else []
     return articles
 ```
 

@@ -105,9 +105,9 @@ are the separate tools for genomic *coordinates* and the raw *FASTA
 sequence* respectively — verified live:
 
 ```
-tu.run_tool("RNAcentral_get_genome_locations", {"urs_id": "URS00003B7674", "taxid": 9606})
+tu.run({"name": "RNAcentral_get_genome_locations", "arguments": {"urs_id": "URS00003B7674", "taxid": 9606}})
 #   -> locations[] with chromosome, strand, start, end, assembly_id (GRCh38), gca_accession
-tu.run_tool("RNAcentral_get_sequence", {"urs_id": "URS00003B7674"})
+tu.run({"name": "RNAcentral_get_sequence", "arguments": {"urs_id": "URS00003B7674"}})
 #   -> real verified response for let-7a-5p:
 #      {"fasta_header": "URS00003B7674 ncRNA from 61 species",
 #       "sequence": "UGAGGUAGUAGAUUGUAUAGUU", "length": 22}
@@ -118,10 +118,10 @@ tu.run_tool("RNAcentral_get_sequence", {"urs_id": "URS00003B7674"})
 modification and mass-spec-based modification identification:
 
 ```
-tu.run_tool("MODOMICS_search_modifications", {"query": "pseudouridine"})
+tu.run({"name": "MODOMICS_search_modifications", "arguments": {"query": "pseudouridine"}})
 #   -> matches by name/short-name/formula, e.g. id 8 "1-methyl-3-(3-amino-
 #      3-carboxypropyl)pseudouridine"
-tu.run_tool("MODOMICS_list_modifications", {"limit": 20})
+tu.run({"name": "MODOMICS_list_modifications", "arguments": {"limit": 20}})
 #   -> browse all 430+ known modifications with formula/mass/reference_moiety
 ```
 

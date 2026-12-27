@@ -40,7 +40,7 @@ print("\n[TEST 2] Testing gwas_get_snp_by_id...")
 for rs_id, desc in TEST_SNPS.items():
     print(f"\nTesting {rs_id} ({desc}):")
     try:
-        result_str = tu.run_one_function('gwas_get_snp_by_id', {'rs_id': rs_id})
+        result_str = tu.run({'name': 'gwas_get_snp_by_id', 'arguments': {'rs_id': rs_id}})
         result = json.loads(result_str) if isinstance(result_str, str) else result_str
         if 'error' in result:
             print(f"  ERROR: {result['error']}")
@@ -60,11 +60,14 @@ print("\n[TEST 3] Testing gwas_get_associations_for_snp...")
 for rs_id, desc in list(TEST_SNPS.items())[:1]:  # Test just one to save time
     print(f"\nTesting {rs_id}:")
     try:
-        result = tu.run_one_function('gwas_get_associations_for_snp', {
-            'rs_id': rs_id,
-            'size': 5,
-            'sort': 'p_value',
-            'direction': 'asc'
+        result = tu.run({
+            'name': 'gwas_get_associations_for_snp',
+            'arguments': {
+                'rs_id': rs_id,
+                'size': 5,
+                'sort': 'p_value',
+                'direction': 'asc',
+            },
         })
         if 'error' in result:
             print(f"  ERROR: {result['error']}")
@@ -90,7 +93,10 @@ test_variants = {
 for variant_id, desc in test_variants.items():
     print(f"\nTesting {variant_id} ({desc}):")
     try:
-        result = tu.run_one_function('OpenTargets_get_variant_info', {'variantId': variant_id})
+        result = tu.run({
+            'name': 'OpenTargets_get_variant_info',
+            'arguments': {'variantId': variant_id},
+        })
         if 'error' in result:
             print(f"  ERROR: {result['error']}")
         else:
@@ -110,9 +116,9 @@ print("\n[TEST 5] Testing OpenTargets_get_variant_credible_sets...")
 for variant_id, desc in list(test_variants.items())[:1]:
     print(f"\nTesting {variant_id}:")
     try:
-        result = tu.run_one_function('OpenTargets_get_variant_credible_sets', {
-            'variantId': variant_id,
-            'size': 3
+        result = tu.run({
+            'name': 'OpenTargets_get_variant_credible_sets',
+            'arguments': {'variantId': variant_id, 'size': 3},
         })
         if 'error' in result:
             print(f"  ERROR: {result['error']}")
@@ -136,7 +142,10 @@ for variant_id, desc in list(test_variants.items())[:1]:
 # Test 6: Search SNPs by gene
 print("\n[TEST 6] Testing gwas_search_snps (by mapped gene)...")
 try:
-    result = tu.run_one_function('gwas_search_snps', {'mapped_gene': 'APOE', 'size': 5})
+    result = tu.run({
+        'name': 'gwas_search_snps',
+        'arguments': {'mapped_gene': 'APOE', 'size': 5},
+    })
     if 'error' in result:
         print(f"  ERROR: {result['error']}")
     else:

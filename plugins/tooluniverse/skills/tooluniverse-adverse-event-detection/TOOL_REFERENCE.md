@@ -95,7 +95,7 @@ Verified parameter names, response formats, and fallback chains for all tools us
 |------|---------------|-------|
 | `PubMed_search_articles` | `query`, `limit` | Returns list of article dicts |
 | `openalex_search_works` | `query`, `limit` | Returns works with citation counts |
-| `EuropePMC_search_articles` | `query`, `source` ("PPR" for preprints), `pageSize` | Returns articles including preprints |
+| `EuropePMC_search_articles` | `query`, `page_size` | Returns articles including preprints |
 | `search_clinical_trials` | `query_term` (REQUIRED), `condition`, `intervention`, `pageSize` | Returns clinical trials |
 
 ---

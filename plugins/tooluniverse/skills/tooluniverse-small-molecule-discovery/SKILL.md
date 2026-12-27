@@ -59,9 +59,9 @@ When analysis requires computation (statistics, data processing, scoring, enrich
 | `ChEMBL_search_molecules` | Search ChEMBL by name or ID | `query` |
 | `ChEMBL_get_molecule` | Full ChEMBL molecule record | `chembl_id` |
 | `ChEMBL_search_similar_molecules` | Similarity search in ChEMBL | `query` (SMILES or ChEMBL ID) |
-| `ChEMBL_search_activities` | Binding affinities and assay data | `molecule_chembl_id`, `target_chembl_id`, `pchembl_value__gte` |
+| `ChEMBL_search_activities` | Binding affinities and assay data | `molecule_chembl_id`, `target_chembl_id`, `standard_type`, `standard_value__lte` (nM) |
 | `ChEMBL_get_drug_mechanisms` | MOA for approved drugs | `drug_chembl_id` or `drug_name` |
-| `ChEMBL_search_targets` | Find targets by name | `query`, `organism` |
+| `ChEMBL_search_targets` | Find targets by name | `pref_name__contains`, `organism` |
 | `ChEMBL_get_target_activities` | All ligands for a target | `target_chembl_id` |
 | `SwissADME_calculate_adme` | Physicochemical + ADMET properties | `operation="calculate_adme"`, `smiles` |
 | `SwissADME_check_druglikeness` | Lipinski, Veber, Egan rules | `operation="check_druglikeness"`, `smiles` |
@@ -73,7 +73,7 @@ When analysis requires computation (statistics, data processing, scoring, enrich
 | `SwissTargetPrediction_predict` | Predict protein targets for compound | `operation="predict"`, `smiles` |
 | `eMolecules_search` | Find commercially available compounds | `query` (name or keyword) |
 | `eMolecules_search_smiles` | Structure-based commercial search | `smiles` |
-| `eMolecules_get_vendors` | Find vendors for a specific compound | `compound_id` |
+| `eMolecules_get_vendors` | Find vendors for a specific compound | `smiles` |
 | `Enamine_search_catalog` | Search Enamine screening library | `query` |
 | `Enamine_search_smiles` | Search Enamine by structure | `smiles` |
 | `Enamine_get_libraries` | List Enamine compound libraries | (none required) |
@@ -256,9 +256,9 @@ Enamine_get_libraries()
 | `ChEMBL_search_molecules` | `query` | Name, ChEMBL ID, or InChIKey |
 | `ChEMBL_get_molecule` | `chembl_id` | Full format: "CHEMBL941" not "941" |
 | `ChEMBL_search_similar_molecules` | `query` | SMILES or ChEMBL ID |
-| `ChEMBL_search_activities` | `molecule_chembl_id` OR `target_chembl_id` | Use `pchembl_value__gte=6` to filter potent |
+| `ChEMBL_search_activities` | `molecule_chembl_id` OR `target_chembl_id` | `standard_type="IC50"`, `standard_value__lte=1000` (nM) keeps the potent ones |
 | `ChEMBL_get_drug_mechanisms` | `drug_chembl_id` or `drug_name` | For approved drugs only |
-| `ChEMBL_search_targets` | `query` | Add `organism="Homo sapiens"` to filter human |
+| `ChEMBL_search_targets` | `pref_name__contains` | Add `organism="Homo sapiens"` to filter human |
 | `ChEMBL_get_target_activities` | `target_chembl_id` | Returns all ligands for target |
 | `SwissADME_calculate_adme` | `operation="calculate_adme"`, `smiles` | SMILES as string (not list) |
 | `SwissADME_check_druglikeness` | `operation="check_druglikeness"`, `smiles` | SMILES as string |
@@ -266,7 +266,7 @@ Enamine_get_libraries()
 | `SwissTargetPrediction_predict` | `operation="predict"`, `smiles` | May time out |
 | `eMolecules_search` | `query` | Returns search URL (no live data) |
 | `eMolecules_search_smiles` | `smiles` | Canonical SMILES |
-| `eMolecules_get_vendors` | `compound_id` | eMolecules internal ID |
+| `eMolecules_get_vendors` | `smiles` | Returns a vendor search URL |
 | `Enamine_search_catalog` | `query` | Returns URL when API unavailable |
 | `Enamine_search_smiles` | `smiles` | `search_type`: "exact", "similarity", "substructure" |
 | `Enamine_get_compound` | `enamine_id` | Enamine-specific catalog ID |
