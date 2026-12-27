@@ -13,7 +13,7 @@ are left out.
 import math
 import re
 from collections import Counter
-from typing import Dict, Iterator, List, NamedTuple, Optional, Set, Tuple
+from typing import Dict, Iterable, Iterator, List, NamedTuple, Optional, Set, Tuple
 
 _SKIPPED = frozenset(
     "ref-list media object-id tex-math annotation annotation-xml "
@@ -33,6 +33,8 @@ _PLAIN_RAISED = frozenset(["®", "™", "©", "°", "º", "℃"])
 
 _PICTURE = "[picture]"
 _GAP = "[…]"
+# Borders inside a table cell: of a paragraph or list item, and of a line.
+_PART, _LINE = "\ue001", "\ue002"
 
 
 class Row(NamedTuple):
@@ -41,6 +43,9 @@ class Row(NamedTuple):
     # only their first cell filled, and column headings inside the body.
     context: Tuple[int, ...]
     block: int  # the same for all rows beside one merged first cell
+    # No value in it: a row across the table, one with only its first cell filled,
+    # or one that may be a second row of headings.
+    bare: bool = False
 
 
 class Table(NamedTuple):
@@ -56,6 +61,8 @@ class Passage(NamedTuple):
     table: Optional[Table] = None
     row: int = 0
     intro: Tuple[int, ...] = ()  # passages a list item continues ("we advise:")
+    path: Tuple[str, ...] = ()  # titles of the sections around it, the outer first
+    heading: bool = False
 
 
 def _name(element) -> str:
@@ -90,18 +97,32 @@ def _footnote(text: str) -> str:
     return f" [note {_mark(text)}]{_END}"
 
 
-def article_passages(article) -> List[Passage]:
+def element_text(element) -> str:
+    """The text of one element, an article's title for example, on one line."""
+    return _Reader({}).inline(element)
+
+
+def article_passages(article, everything: bool = False) -> List[Passage]:
     """Headings, paragraphs, list items, captions and table rows of an
-    ``<article>`` in document order; references and back matter are left out."""
+    ``<article>`` in document order; references and back matter are left out.
+    ``everything`` adds the abstract, first, and the appendices, last."""
     marks: Dict[str, str] = {}
     for xref in article.iter():
         if _name(xref) == "xref" and xref.get("ref-type") in _NOTE_TYPES:
             for rid in (xref.get("rid") or "").split():
                 marks.setdefault(rid, _mark(_raw(xref)))
     reader = _Reader(marks, _page(article))
+    if everything:
+        for part in article.iterfind("front/article-meta/abstract"):
+            reader.path = ("Abstract",)
+            reader.block(part)
     for part in article:
         if _name(part) in ("body", "floats-group"):
-            reader.section = ""
+            reader.section, reader.path = "", ()
+            reader.block(part)
+    if everything:
+        for part in article.iterfind("back//app"):
+            reader.section, reader.path = "", ()
             reader.block(part)
     return reader.passages
 
@@ -118,6 +139,8 @@ class _Reader:
     def __init__(self, marks: Dict[str, str], page: str = ""):
         self.page = page
         self.section = ""  # the last heading
+        self.path: Tuple[str, ...] = ()  # titles of the sections around
+        self.in_cell = False
         self.intro: Tuple[int, ...] = ()
         self.marks = marks  # footnote id -> the mark that points to it
         self.passages: List[Passage] = []
@@ -131,6 +154,9 @@ class _Reader:
             return self._table_wrap(element)
         if name in ("table", "array"):
             return self._rows(element, Table([], [], []), element.get("id"))
+        title = element.find("title") if name in ("sec", "app") else None
+        if title is not None:
+            self.path += (self.inline(title),)
         parts: List[str] = []
         if name == "fn":
             mark, text = self._note(element)
@@ -140,22 +166,25 @@ class _Reader:
         text = _join(parts)
         if name == "title" and text:
             self.section = text
-        self._add(text)
+        self._add(text, heading=name == "title")
         return None
 
-    def _add(self, text: str) -> None:
+    def _add(self, text: str, heading: bool = False) -> None:
         if text:
             text = f"{self.label} {text}".strip()
-            self.passages.append(Passage(text, intro=self.intro))
+            self.passages.append(Passage(text, None, 0, self.intro, self.path, heading))
             self.label = ""
 
     def _walk(self, element, parts: List[str], split: bool = False) -> None:
         """Append the element's text; with ``split`` a block inside ends the
         passage before it, without it is set off by a space."""
         parts.append(element.text or "")
-        for child in element:
+        children = list(element)
+        for place, child in enumerate(children):
             name = _name(child)
-            if name == "tex-math":
+            if name == "sup" and _is_fraction(children[place : place + 2]):
+                parts.append(f"{' ' if _last(parts).isdigit() else ''}{_raw(child)}")
+            elif name == "tex-math":
                 parts.append(" [formula] ")
             elif name in _SKIPPED or not name:
                 pass
@@ -164,11 +193,11 @@ class _Reader:
             elif split and name in _BLOCKS:
                 self._add(_join(parts))
                 parts.clear()
-                outer = self.intro
+                outer, path = self.intro, self.path
                 if name in ("list", "def-list"):
                     self.intro += self._introduction(_name(element))
                 self.block(child)
-                self.intro = outer
+                self.intro, self.path = outer, path
             elif name == "label" and split and not _join(parts):
                 self.label = self.inline(child)
             elif name == "label":
@@ -205,7 +234,7 @@ class _Reader:
                 f"_{text}" if before.isdigit() and text[:1].isdigit() else text
             )
         elif name in ("break", "br"):
-            parts.append(" ")
+            parts.append(f" {_LINE} " if self.in_cell else " ")
         elif name in _PICTURES:
             parts.append(f" {_PICTURE} ")
         elif name == "alternatives":
@@ -216,23 +245,15 @@ class _Reader:
                     break
             else:
                 parts.append(f" {_PICTURE} ")
-        elif name in ("msup", "msub", "msubsup", "mfrac"):
-            self._formula(child, name, parts)
+        elif name == "math":
+            text = _formula(child).strip()
+            apart = _last(parts).isdigit() and text[:1].isdigit()
+            parts.append(f" {text}" if apart else text)
         elif name in _BLOCKS or name in ("tr", "td", "th"):
-            parts.append(f" {self.inline(child)} ")
+            border = f" {_PART} " if self.in_cell else " "
+            parts.append(f"{border}{self.inline(child)}{border}")
         else:
             self._walk(child, parts)
-
-    def _formula(self, element, name: str, parts: List[str]) -> None:
-        terms = [self.inline(term) for term in element if _name(term)]
-        if name == "mfrac" and len(terms) == 2:
-            parts.append(f"({terms[0]})/({terms[1]})")
-        elif name == "msub":
-            parts.append("_".join(terms))
-        elif name == "msubsup" and len(terms) == 3:
-            parts.append(f"{terms[0]}_{terms[1]}^{terms[2]}")
-        else:
-            parts.append("^".join(terms))
 
     def _xref(self, xref, parts: List[str]) -> None:
         text = _raw(xref)
@@ -262,7 +283,15 @@ class _Reader:
         if text in _PLAIN_RAISED or between:  # "[1]" and ",", then "[2]"
             parts.append(text)
         elif not kinds & ({"bibr"} | _NOTE_TYPES):
-            parts.append("^" + self.inline(sup).lstrip("^") + _END)
+            text = self.inline(sup).lstrip("^")
+            if _last(parts).isdigit() and text.lower() in ("st", "nd", "rd", "th"):
+                parts.append(text)
+                return
+            if re.search(r"(?:\d|\b[A-Za-z])\s+$", "".join(parts[-4:])):
+                while parts and not parts[-1].strip():  # "10 <sup>9</sup>"
+                    parts.pop()
+                parts[-1] = parts[-1].rstrip()
+            parts.append("^" + text + _END)
         elif len(kinds) == 1 and not re.search(r"\w", sup.text or ""):
             parts.append(_reference(text) if "bibr" in kinds else _footnote(text))
         else:  # an exponent and a reference, or a reference and a footnote mark
@@ -337,7 +366,7 @@ class _Reader:
             for k, (m, t) in enumerate(notes, 1)
         )
         for k, row in enumerate(about.rows):
-            self.passages.append(Passage(row.text, about, k))
+            self.passages.append(Passage(row.text, about, k, path=self.path))
 
     def _rows(self, table, about: Table, anchor: Optional[str]) -> None:
         rows = [row for row in table.iter() if _name(row) == "tr"]
@@ -357,7 +386,9 @@ class _Reader:
         groups: List[int] = []  # rows across the table, headings inside the body
         heads: List[int] = []
         lead = False  # whether the row before was one of them
-        for row, cells in zip(rows, grid):
+        in_body = [id(row) not in in_head for row in rows]
+        bare = _without_values(grid, in_body)
+        for place, (row, cells) in enumerate(zip(rows, grid)):
             texts = [text for text, _ in cells]
             if not any(texts):
                 continue
@@ -384,11 +415,30 @@ class _Reader:
             elif across or alone:
                 groups.append(index)
             lead = across or alone or is_head
-            about.rows.append(Row(line, context, cells[0][1]))
-            self.passages.append(Passage(line, about, index))
+            own = across or alone or is_head or place in bare
+            about.rows.append(Row(line, context, cells[0][1], own))
+            self.passages.append(Passage(line, about, index, path=self.path))
         if rows and not about.rows:
-            self.passages.append(Passage("", about))
+            self.passages.append(Passage("", about, path=self.path))
         return None
+
+    def _cell(self, cell) -> str:
+        """A cell's text; "10" and "5" in two paragraphs or lines are not "10 5"."""
+        self.in_cell = True
+        text = self.inline(cell)
+        self.in_cell = False
+
+        def border(found) -> str:
+            before, after = text[: found.start()][-1:], text[found.end() :][:1]
+            if not before or not after:
+                return ""
+            if _PART in found[0]:
+                parted = before not in ".;:,!?(/-–" and after not in ";,.:)/("
+            else:  # a line may end anywhere, but then a number begins no new line
+                parted = bool(re.match(r"[\w%)]", before)) and after in "0123456789<>≤≥"
+            return "; " if parted else " "
+
+        return re.sub(f" *[{_PART}{_LINE}][{_PART}{_LINE} ]*", border, text)
 
     def _grid(self, rows) -> Iterator[List[Tuple[str, int]]]:
         """Rows of (text, cell number); a merged cell is in every place it covers."""
@@ -406,7 +456,7 @@ class _Reader:
                 if _name(cell) not in ("td", "th"):
                     continue
                 number += 1
-                text = self.inline(cell).replace("||", "‖").replace("|", "¦")
+                text = self._cell(cell).replace("||", "‖").replace("|", "¦")
                 while column in line:
                     column += 1
                 for _ in range(_span(cell, "colspan")):
@@ -430,6 +480,93 @@ def _is_heading(row) -> bool:
     )
 
 
+_VALUE = re.compile(r"[<>≤≥~≈±+−–-]*\s*[\d.]*\d")
+_BAND = re.compile(
+    r".*\d.*\b(?:years?|yrs?|months?|mo|weeks?|wks?|days?|kg|g|m[lL]/min\S*)\W*"
+)
+
+
+def _without_values(grid, in_body: List[bool]) -> Set[int]:
+    """Places of the body rows that hold no value, or that may be column headings
+    although they hold numbers ("n = 15", "0-7 days"). Meant to find too many
+    rather than too few: such rows are shown, never interpreted."""
+    headings = {c[0][0] for c, body in zip(grid, in_body) if c and not body}
+    quiet: Set[int] = set()
+    maybe: Set[int] = set()
+    filled = 0
+    for place, cells in enumerate(grid):
+        if not in_body[place] or not any(text for text, _ in cells):
+            continue
+        filled += 1
+        name, first = cells[0]
+        others = [text for text, cell in dict.fromkeys(cells) if cell != first]
+        others = [text for text in others if re.search(r"\w", text)]
+        if not others or (name and name in headings):
+            quiet.add(place)
+        elif not any(_VALUE.match(text) for text in others) or all(
+            _BAND.fullmatch(text) for text in others
+        ):
+            maybe.add(place)
+    # In a table of words, or of ages, such rows are the content itself.
+    return quiet | maybe if len(maybe) * 3 <= filled else quiet
+
+
+def _is_fraction(pair) -> bool:
+    """<sup>1</sup>/<sub>2</sub>"""
+    return (
+        len(pair) == 2
+        and _name(pair[1]) == "sub"
+        and (pair[0].tail or "").strip() in ("/", "⁄")
+        and _raw(pair[0]).isdigit()
+    )
+
+
+def _formula(node) -> str:
+    """A MathML formula on one line: 10^9, (a+b)/2, x_1, √(x)."""
+    name = _name(node)
+    if not name or name in _SKIPPED or name == "mphantom":
+        return ""
+    if name in ("mi", "mn", "mo", "mtext", "ms"):
+        text = "".join(node.itertext())
+        text = text.strip() if name in ("mn", "mo") else re.sub(r"\s+", " ", text)
+        return text.replace("\u2062", "·").replace("\u2061", "").replace("\u2063", ",")
+    if name == "mspace":
+        return " "
+    kids = [_formula(kid) for kid in node if _name(kid)]
+    if name.startswith(("msu", "munder", "mover")):
+        kids = [kid.strip() for kid in kids]
+
+    def one(text: str) -> str:
+        text = text.strip()
+        plain = re.fullmatch(r"[-−+]?[\w.%]*|\([^()]*\)", text)
+        return text if plain else f"({text})"
+
+    if name == "mfrac" and len(kids) == 2:
+        return f"{one(kids[0])}/{one(kids[1])}"
+    if name in ("msup", "mover") and len(kids) == 2:
+        accent = {"^": "\u0302", "ˆ": "\u0302", "¯": "\u0304", "‾": "\u0304"}
+        if name == "mover" and not re.search(r"\w", kids[1]):
+            return kids[0] + accent.get(kids[1].strip(), kids[1])
+        base = one(kids[0]) if len(node[0]) else kids[0]
+        return f"{base}^{one(kids[1])}"
+    if name in ("msub", "munder") and len(kids) == 2:
+        return f"{kids[0]}_{one(kids[1])}"
+    if name in ("msubsup", "munderover") and len(kids) == 3:
+        return f"{kids[0]}_{one(kids[1])}^{one(kids[2])}"
+    if name == "msqrt":
+        return f"√({''.join(kids)})"
+    if name == "mroot" and len(kids) == 2:
+        return f"({kids[0]})^(1/{kids[1]})"
+    if name == "mfenced":
+        return f"{node.get('open', '(')}{','.join(kids)}{node.get('close', ')')}"
+    if name == "mtr":
+        return " ".join(kids).strip() + "; "
+    out = ""
+    for kid in kids:  # two numbers side by side are not one number
+        out += f" {kid}" if out[-1:].isdigit() and kid[:1].isdigit() else kid
+    return out
+
+
 def _span(cell, name: str) -> int:
     try:
         return max(1, min(int(cell.get(name) or 1), 1000))
@@ -448,7 +585,7 @@ def _touches_text(parts: List[str]) -> bool:
     """True where a reference number would run into the text before it, as in
     "studies,20,23"; not in "(20,23)" and "refs. 20"."""
     before = "".join(parts[-90:]).rstrip(_END)[-400:]
-    if not before or before[-1].isspace() or before[-1] in "([–—-/":
+    if not before or before[-1].isspace() or before[-1] in f"([–—-/{_PART}{_LINE}":
         return False
     return before.rfind("(") <= before.rfind(")") and (
         before.rfind("[") <= before.rfind("]")
@@ -484,22 +621,66 @@ def render(passages: List[Passage], shown: Optional[Set[int]] = None) -> str:
 
 
 def _table_text(table: Table, shown: List[int]) -> str:
+    lines = table_lines(table, shown)
+    return "\n".join([*lines, *table_notes(table, lines)])
+
+
+def table_lines(table: Table, shown: Optional[Iterable[int]] = None) -> List[str]:
+    """A table's name, column headings and rows, all or the ``shown`` ones, in
+    their printed order with a mark at every gap."""
     lines, following = list(table.head), 0
-    if table.rows:
-        for k in shown:
-            if k > following:
-                lines.append(_GAP)
-            lines.append(table.rows[k].text)
-            following = k + 1
-        if following < len(table.rows):
+    for k in range(len(table.rows)) if shown is None else sorted(shown):
+        if k > following:
             lines.append(_GAP)
-    text = "\n".join(lines)
+        lines.append(table.rows[k].text)
+        following = k + 1
+    if following < len(table.rows):
+        lines.append(_GAP)
+    return lines
+
+
+def table_notes(table: Table, lines: List[str]) -> List[str]:
+    """The footnotes that ``lines`` of the table point to, and those without a mark."""
+    text, notes = "\n".join(lines), []
     for mark, note in table.notes:
         if mark is None:
-            lines.append(note)
+            notes.append(note)
         elif re.search(rf"\[note [^\]]*{re.escape(mark)}[^\]]*\]", text):
-            lines.append(f"[note {mark}] {note}")
-    return "\n".join(lines)
+            notes.append(f"[note {mark}] {note}")
+    return notes
+
+
+def rows_above(table: Table, row: int) -> Set[int]:
+    """The rows needed to read ``row``: every one above it that holds no value, and
+    the one that names it if its first cell is empty. Which of them it belongs to
+    is not said in the XML, so none is left out."""
+    needed = {k for k in range(row) if table.rows[k].bare}
+    k = row
+    while k and table.rows[k].text.startswith(" | "):
+        k -= 1
+        needed.add(k)
+    return needed
+
+
+def cut(text: str, limit: int, end: bool = True) -> str:
+    """``text`` cut to about ``limit`` characters, its beginning or with
+    ``end=False`` its end, and "[…]" for the rest. The cut never falls inside a
+    number or range, or between a number and its unit."""
+    if len(text) <= limit:
+        return text
+    spaces = [found.start() for found in re.finditer(r"\s", text)]
+    if end:
+        near = [k for k in reversed(spaces) if limit // 2 < k <= limit]
+    else:
+        near = [k for k in spaces if len(text) - limit <= k < len(text) - limit // 2]
+    good = (
+        k
+        for k in near
+        if not re.search(r"[\d<>≤≥=±×/^–−-]$", text[:k])
+        and not re.match(r"[<>≤≥=±×/^–−-]", text[k + 1 :])
+    )
+    at = next(good, near[0] if near else limit if end else len(text) - limit)
+    return f"{text[:at]} {_GAP}" if end else f"{_GAP} {text[at:].lstrip()}"
 
 
 _STOP_WORDS = frozenset(
@@ -579,7 +760,7 @@ def select(passages: List[Passage], query: str, max_chars: int) -> Tuple[str, in
                 break
     if order and not chosen:
         text = render(passages, _with_company(passages[order[0]], order[0])[-1])
-        return f"{text[: max_chars - len(_GAP) - 1]} {_GAP}", len(order) - 1
+        return cut(text, max_chars - len(_GAP) - 1), len(order) - 1
     return render(passages, chosen), sum(i not in chosen for i in order)
 
 

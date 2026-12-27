@@ -11,24 +11,9 @@ import requests
 
 from tooluniverse.clinical_query_terms import clinical_terms, parse_clinical_query
 from tooluniverse import pmc_fulltext_search_tool as pmc
-from tooluniverse.pmc_fulltext_search_tool import (
-    PMCFullTextSearchTool,
-    _element_text,
-    _table_passages,
-)
+from tooluniverse.pmc_fulltext_search_tool import PMCFullTextSearchTool
 
 pytestmark = pytest.mark.unit
-
-
-def _table(rows, caption="Dose"):
-    return ET.fromstring(
-        "<table-wrap><label>Table 1</label><caption><p>%s</p></caption>"
-        "<table>%s</table></table-wrap>" % (caption, rows)
-    )
-
-
-def _text(rows):
-    return _table_passages(_table(rows), None)[0][2]
 
 
 def test_query_is_split_into_topic_and_aspect_words():
@@ -45,237 +30,315 @@ def test_query_is_split_into_topic_and_aspect_words():
     assert clinical_terms("newborn kidney dosing") == ["neonat", "renal", "dose"]
 
 
-def test_a_dose_stays_under_its_own_column_heading():
-    """Two heading rows with colspan and rowspan: 500 mg belongs to 30-50, not to <30."""
-    text = _text(
-        '<thead><tr><th rowspan="2">Drug</th><th colspan="2">CrCl</th></tr>'
-        "<tr><th>30-50</th><th>&lt;30</th></tr></thead>"
-        "<tbody><tr><td>levofloxacin</td><td>500 mg</td><td>250 mg</td></tr></tbody>"
-    )
-    assert text == (
-        "Table 1. Dose | Drug: levofloxacin; CrCl (30-50): 500 mg; CrCl (<30): 250 mg"
-    )
+def _article(body):
+    return ET.fromstring("<article><body>%s</body></article>" % body)
 
 
-def test_a_cell_spanning_rows_is_repeated_and_nothing_shifts():
-    text = _text(
-        "<thead><tr><th>CrCl</th><th>Age</th><th>Dose</th></tr></thead><tbody>"
-        '<tr><td rowspan="2">&lt;30</td><td>adult</td><td>250 mg</td></tr>'
-        "<tr><td>child</td><td>5 mg/kg</td></tr></tbody>"
-    )
-    assert text.split(" | ")[1].split(" || ") == [
-        "CrCl: <30; Age: adult; Dose: 250 mg",
-        "CrCl: <30; Age: child; Dose: 5 mg/kg",
-    ]
-
-
-def test_a_row_across_the_table_names_the_group_of_the_rows_below():
-    text = _text(
-        "<thead><tr><th>Drug</th><th>Dose</th></tr></thead><tbody>"
-        '<tr><td colspan="2">Children</td></tr><tr><td>A</td><td>5 mg/kg</td></tr>'
-        '<tr><td colspan="2">Adults</td></tr><tr><td>A</td><td>500 mg</td></tr>'
-        '<tr><td colspan="2">Values are means</td></tr></tbody>'
-    )
-    assert text.split(" | ")[1].split(" || ") == [
-        "[Children] Drug: A; Dose: 5 mg/kg",
-        "[Adults] Drug: A; Dose: 500 mg",
-        "Values are means",
-    ]
-
-
-def test_superscripts_do_not_join_the_number_before_them():
-    """10<sup>9</sup>/L is not 109/L and 400<sup>2</sup> mg is not 4002 mg."""
-    p = ET.fromstring(
-        "<p>50 × 10 <sup>9</sup>/L, 400<sup>2</sup> mg, 75 mg/m<sup>2</sup>, the "
-        '2<sup>nd</sup> dose of X<sup>®</sup><sup><xref ref-type="bibr">12</xref></sup>.</p>'
-    )
-    assert _element_text(p) == "50 × 10^9/L, 400^2 mg, 75 mg/m^2, the 2nd dose of X®."
-
-
-HEAD = "<thead><tr><th>Age</th><th>PNA (days)</th><th>Dose</th></tr></thead>"
-
-
-def _rows(*rows):
-    return "".join(
-        "<tr>%s</tr>" % "".join("<td>%s</td>" % c for c in row) for row in rows
+def _table(name, *rows):
+    """An article with one table. A row is written "a | b", its cells followed by
+    ">2" (columns) or "v2" (rows) where merged; the first rows, down to "---",
+    are the heading rows."""
+    lines, part = {"thead": [], "tbody": []}, "thead"
+    for row in rows:
+        if row == "---":
+            part = "tbody"
+            continue
+        cells = ""
+        for cell in row.split("|"):
+            text, span = cell.strip(), ""
+            number = re.search(r" ([>v])(\d)$", text)
+            if number:
+                text = text[:-3].strip()
+                kind = "colspan" if number[1] == ">" else "rowspan"
+                span = ' %s="%s"' % (kind, number[2])
+            text = text.replace("&", "&amp;").replace("<", "&lt;")
+            cells += "<td%s>%s</td>" % (span, text)
+        lines[part].append("<tr>%s</tr>" % cells)
+    return _article(
+        "<table-wrap><label>Table 1</label><caption><p>%s</p></caption><table>"
+        "<thead>%s</thead><tbody>%s</tbody></table></table-wrap>"
+        % (name, "".join(lines["thead"]), "".join(lines["tbody"]))
     )
 
 
-@pytest.mark.parametrize(
-    "rows",
-    [
-        # a second row of headings inside the body (vancomycin, creatinine)
-        HEAD
-        + _rows(
-            ("&lt;29", "0-14", "10 mg/kg"),
-            ("30-36", "0-7", "15 mg/kg"),
-            ("GA (weeks)", "SCr (mg/dl)", "Dose (mg/kg)"),
-            ("29", "1.1-1.4", "12 mg/kg"),
-        ),
-        # the heading "before" stands above the rows "after" as well
-        '<thead><tr><th colspan="2">Before rifampicin</th></tr></thead>'
-        + _rows(("Warfarin", "5 mg"))
-        + '<tr><td colspan="2">After rifampicin</td></tr>'
-        + _rows(("Warfarin", "10 mg")),
-        # no headings, a column without one, a blank first cell, uneven rows
-        _rows(("Age", "Dose"), ("&lt;29", "10 mg/kg")),
-        "<thead><tr><th>Age</th><th>Dose</th><th/></tr></thead>"
-        + _rows(("&lt;29", "10 mg/kg", "12 h")),
-        HEAD + _rows(("&lt;29", "0-14", "10 mg/kg"), ("", "&gt;14", "15 mg/kg")),
-        HEAD + _rows(("&lt;29", "0-14"), ("30-36", "0-7", "15 mg/kg")),
-        # two lines across the table, one below the other
-        HEAD
-        + '<tr><td colspan="3">Children</td></tr><tr><td colspan="3">IV</td></tr>'
-        + _rows(("&lt;29", "0-14", "10 mg/kg")),
-        # a heading cell reaching into the body
-        '<thead><tr><th rowspan="2">Age</th><th>PNA</th></tr></thead>'
-        + _rows(("0-14",), ("29", "8")),
-    ],
-)
-def test_headings_are_not_assigned_when_the_layout_is_uncertain(rows):
-    text = _text(rows)
-    assert "Column headings were not assigned" in text
-    assert not re.search(r"\w: \S*\d", text.split("separated by |:)")[1])
+def _found(article, words, room=100):
+    """The lines given for the row with ``words``, of a table that is too long."""
+    with patch.object(pmc, "TABLE_CHARS", room):
+        units = [u for u in pmc._article_units(article, 0) if u.table is not None]
+        table = units[0].table
+        row = next(k for k, r in enumerate(table.rows) if words in r.text)
+        assert row in {u.row for u in units}
+        return pmc._table_answer(table, {row})[0].split("\n")
 
 
-def test_a_unit_in_the_second_heading_row_is_not_bracketed_twice():
-    text = _text(
-        "<thead><tr><th>Drug</th><th>Dose</th></tr><tr><th/><th>(mg/kg)</th></tr>"
-        "</thead>" + _rows(("A", "5"))
+def test_a_small_table_is_given_whole_and_as_printed():
+    article = _table(
+        "Dose",
+        "Drug v2 | CrCl >2",
+        "30-50 | <30",
+        "---",
+        "Adults >3",
+        "levofloxacin | 500 mg | 250 mg",
+        "aspirin | 100 mg >2",
     )
-    assert text == "Table 1. Dose | Drug: A; Dose (mg/kg): 5"
-
-
-def test_rows_as_printed_keep_their_order_groups_and_empty_cells():
-    text = _text(
-        _rows(("Drug", "Dose", "Interval"), ("Children", "", ""), ("A", "", "8 h"))
-        + '<tr><td colspan="3">Adults</td></tr>'
-        + _rows(("A", "500 mg", ""))
-    )
-    assert text.split("separated by |:) ")[1].split(" || ") == [
-        "Drug | Dose | Interval",
-        "Children |  |",
-        "A |  | 8 h",
+    (unit,) = pmc._article_units(article, 0)
+    assert pmc._table_answer(unit.table, None)[0].split("\n") == [
+        "Table 1. Dose",
+        "Drug | CrCl | CrCl",
+        "Drug | 30-50 | <30",
         "Adults",
-        "A | 500 mg |",
+        "levofloxacin | 500 mg | 250 mg",
+        "aspirin | 100 mg | 100 mg",
     ]
 
 
-def test_parts_of_a_long_uncertain_table_begin_with_what_heads_them():
-    rows = [("name %d" % n, "text " * 12, "%d mg" % n) for n in range(60)]
-    parts = _table_passages(
-        _table(_rows(("Age", "Remark", "Dose"), ("Neonates", "", ""), *rows)), None
+# Tables whose values an earlier version gave to a heading or group not theirs.
+def test_cefiderocol_second_cvvh_block_is_not_labelled_cvvhd():
+    """PMC9167810, Table 1: the filter stands in the middle of the line "CVVH"."""
+    article = _table(
+        "Cefiderocol during in vitro CRRT",
+        "CRRT modality | Cmax (mg/L) | t½ (h) | CLCRRT (L/h)",
+        "---",
+        "CVVH | | | HF1400",
+        "2 L/h, 50/50% | 87.7 ± 5.59 | 0.54 ± 0.04 | 1.98 ± 0.07",
+        "4 L/h, 50/50% | 96.7 ± 4.87 | 0.31 ± 0.01 | 3.11 ± 0.34",
+        "CVVHD | | | ",
+        "2 L/h | 88.0 ± 4.53 | 0.48 ± 0.03 | 1.88 ± 0.16",
+        "4 L/h | 86.9 ± 3.04 | 0.29 ± 0.02 | 3.36 ± 0.21",
+        "CVVH | | | M150",
+        "2 L/h, 50/50% | 93.2 ± 18.20 | 0.49 ± 0.02 | 1.68 ± 0.48",
+        "4 L/h, 50/50% | 90.6 ± 6.68 | 0.30 ± 0.02 | 3.13 ± 0.34",
+        "CVVHD | | | ",
+        "2 L/h | 85.8 ± 4.52 | 0.52 ± 0.04 | 1.77 ± 0.15",
+        "4 L/h | 97.2 ± 8.27 | 0.36 ± 0.03 | 2.50 ± 0.09",
     )
-    assert len(parts) > 2
-    for part in parts:
-        assert len(part[2]) <= pmc.TABLE_CHARS
-        assert "Age | Remark | Dose || Neonates" in part[2]
-    shown = " ".join(part[2] for part in parts)
-    assert all("| %d mg" % n in shown for n in range(60))
+    assert _found(article, "90.6") == [
+        "Table 1. Cefiderocol during in vitro CRRT",
+        "CRRT modality | Cmax (mg/L) | t½ (h) | CLCRRT (L/h)",
+        "CVVH |  |  | HF1400",
+        "[…]",
+        "CVVHD |  |  | ",
+        "[…]",
+        "CVVH |  |  | M150",
+        "[…]",
+        "4 L/h, 50/50% | 90.6 ± 6.68 | 0.30 ± 0.02 | 3.13 ± 0.34",
+        "[…]",
+    ]
 
 
-def test_a_group_named_in_the_first_column_only_stays_with_its_rows():
-    rows = [("row %d" % n, "1-2", "%d mg" % n) for n in range(60)]
-    parts = _table_passages(
-        _table(HEAD + _rows(("Neonates", "", "—"), *rows, ("Adults", "", ""), *rows)),
-        None,
+def test_lopinavir_mean_ratios_come_with_their_own_heading_row():
+    """PMC10501348, Table 1: "GMR" replaces "P" half-way down."""
+    article = _table(
+        "Lopinavir during and after rifampicin",
+        "Patient Characteristics | 8-hourly | 12-hourly | P",
+        "---",
+        "Number of patients | 15 | 12 | ",
+        "Sex, male | 10 | 7 | 0.66",
+        "WAZ, median (IQR) | –1.2 (–1.6 to –0.5) | –1.0 (–2.2 to –0.7) | 0.53",
+        "Pharmacokinetic Characteristics | n = 15 | n = 12 | GMR* (90% CI)",
+        "Cmax, mg/L | 3.04 | 9.45 | 0.39 (0.24–0.64)",
+        "AUC24, mg/h/L | 55.32 | 121.63 | 0.35 (0.21–0.61)",
     )
-    assert parts[0][2].endswith("[Neonates] Age: row 0; PNA (days): 1-2; Dose: 0 mg")
-    assert parts[119][2].endswith("[Adults] Age: row 59; PNA (days): 1-2; Dose: 59 mg")
+    assert _found(article, "AUC24")[1:] == [
+        "Patient Characteristics | 8-hourly | 12-hourly | P",
+        "[…]",
+        "Pharmacokinetic Characteristics | n = 15 | n = 12 | GMR* (90% CI)",
+        "[…]",
+        "AUC24, mg/h/L | 55.32 | 121.63 | 0.35 (0.21–0.61)",
+    ]
 
 
-@pytest.mark.parametrize(
-    "cell, text",
-    [
-        ("<p>10</p><p>5</p>", "10; 5"),
-        ("10<break/>5", "10; 5"),
-        (
-            "<list><list-item><p>10</p></list-item><list-item><p>5</p></list-item></list>",
-        )
-        + ("10; 5",),
-        ("HBsAg (-), HIV (–)", "HBsAg (-), HIV (–)"),
-        ('2017<xref ref-type="bibr">15</xref>', "2017 [15]"),
-        ('2017<sup><xref ref-type="bibr">15</xref></sup>', "2017 [15]"),
-        ('5 mg [<xref ref-type="bibr">1</xref>,<xref ref-type="bibr">2</xref>]',)
-        + ("5 mg [1,2]",),
-        ('10<xref ref-type="table-fn">1</xref>', "10^1"),
-        ("(kg)<sup>2</sup>", "(kg)^2"),
-        ("1<sup>1</sup>/<sub>2</sub> tablets", "1 1/2 tablets"),
-        ("10<sub>2</sub>", "10_2"),
-        ("C<sub>max</sub>", "Cmax"),
-        ("<inline-graphic/>", "[image]"),
-    ],
-)
-def test_parts_of_a_cell_stay_apart_and_keep_their_meaning(cell, text):
-    assert pmc._cell_text(ET.fromstring("<td>%s</td>" % cell)) == text
-
-
-@pytest.mark.parametrize(
-    "formula, text",
-    [
-        ("<m:msup><m:mn>10</m:mn><m:mn>9</m:mn></m:msup><m:mo>/</m:mo><m:mi>L</m:mi>",)
-        + ("10^9/L",),
-        ("<m:mfrac><m:mn>1</m:mn><m:mn>2</m:mn></m:mfrac>", "1/2"),
-        ("<m:mfrac><m:mrow><m:mi>a</m:mi><m:mo>+</m:mo><m:mi>b</m:mi></m:mrow>",)
-        + ("(a+b)/2",),
-        ("<m:mn>5</m:mn><m:mo>\u2062</m:mo><m:mn>3</m:mn>", "5·3"),
-        ("<m:msub><m:mi>C</m:mi><m:mn>0</m:mn></m:msub>", "C_0"),
-    ],
-)
-def test_a_formula_keeps_its_powers_and_fractions(formula, text):
-    if text == "(a+b)/2":
-        formula += "<m:mn>2</m:mn></m:mfrac>"
-    p = ET.fromstring(
-        '<p xmlns:m="http://www.w3.org/1998/Math/MathML">x <inline-formula>'
-        "<alternatives><tex-math>TeX</tex-math><m:math>%s</m:math></alternatives>"
-        "</inline-formula> y</p>" % formula
+def test_a_row_of_dashes_is_a_line_like_the_others():
+    """PMC13650489, Table 2: "Pharmacist" without a case is no group."""
+    article = _table(
+        "Caller settings",
+        "Setting | 2020 | 2021 | Total",
+        "---",
+        "Medical centre | 15 | 21 | 103",
+        "Nurse | 4 | 4 | 18",
+        "Pharmacist | — | — | —",
+        "Other health | — | 1 | 2",
+        "Other setting | 4 | 3 | 11",
+        "Doctor | 3 | 1 | 6",
     )
-    assert _element_text(p) == "x %s y" % text
+    assert _found(article, "Doctor")[1:] == [
+        "Setting | 2020 | 2021 | Total",
+        "[…]",
+        "Pharmacist | — | — | —",
+        "[…]",
+        "Doctor | 3 | 1 | 6",
+    ]
 
 
-def test_citations_leave_the_text_and_signs_stay():
-    p = ET.fromstring(
-        '<p>HBsAg (-) patients [<xref ref-type="bibr">3</xref>–<xref ref-type="bibr">5'
-        '</xref>] had 201 cells.<sup><xref ref-type="bibr">7</xref></sup> <xref ref-type="ref"><sup>8</sup></xref>, <xref ref-type="ref"><sup>9</sup>'
-        "</xref> <xref "
-        'ref-type="bibr">Smith et al. (2010)</xref> gave 10 mg.</p>'
+def test_amikacin_nomogram_keeps_all_age_lines_above_the_row():
+    """PMC12507653, Table 3: weight across, creatinine down, age between."""
+    ages = ("1–7", "8–14", "15–21")
+    rows = []
+    for n, age in enumerate(ages):
+        rows += ["PNA: %s days >4" % age]
+        rows += ["0.15–0.29 | %d q 24H | 15 q 21H | 12 q 18H" % (17 + n)]
+        rows += ["0.30–0.49 | %d q 30H | 13 q 24H | 12 q 24H" % (17 + n)]
+    article = _table(
+        "Amikacin in term neonates",
+        "WT | 2.00–2.49 v2 | 2.50–2.99 v2 | 3.00–3.49 v2",
+        "SCR",
+        "---",
+        *rows,
     )
-    assert _element_text(p) == (
-        "HBsAg (-) patients had 201 cells. Smith et al. (2010) gave 10 mg."
+    assert _found(article, "19 q 30H")[1:] == [
+        "WT | 2.00–2.49 | 2.50–2.99 | 3.00–3.49",
+        "SCR | 2.00–2.49 | 2.50–2.99 | 3.00–3.49",
+        "PNA: 1–7 days",
+        "[…]",
+        "PNA: 8–14 days",
+        "[…]",
+        "PNA: 15–21 days",
+        "[…]",
+        "0.30–0.49 | 19 q 30H | 13 q 24H | 12 q 24H",
+    ]
+
+
+def test_vancomycin_heading_rows_inside_the_body_come_along():
+    """PMC10101232, Table 1: age in the upper part, creatinine in the lower one."""
+    article = _table(
+        "Vancomycin dosing regimens",
+        "Reference | PMA (weeks) | PNA (days) | Dose (mg/kg/dose) | Interval (hours)",
+        "---",
+        "NeoFax v4 | ≤29 v2 | ≤14 | 10–15 | 18",
+        ">14 | 10–15 | 12",
+        "30–36 v2 | ≤14 | 10–15 | 12",
+        ">14 | 10–15 | 8",
+        "Lexicomp, age v3 | PMA (weeks) | PNA (days) | Dose (mg/kg/dose) | Interval (hours)",
+        "≤29 | ≤21 | 15 | 18",
+        "| > 21 | 15 | 12",
+        "Lexicomp, kidney v4 | GA (weeks) | Scr (mg/dl) | | ",
+        "≤28 v2 | <0.5 | 15 | 12",
+        "0.5–0.7 | 20 | 24",
+        ">28 | >1.6 | 15 | 48",
     )
+    assert _found(article, ">1.6")[1:] == [
+        "Reference | PMA (weeks) | PNA (days) | Dose (mg/kg/dose) | Interval (hours)",
+        "[…]",
+        "Lexicomp, age | PMA (weeks) | PNA (days) | Dose (mg/kg/dose) | Interval (hours)",
+        "[…]",
+        "Lexicomp, kidney | GA (weeks) | Scr (mg/dl) |  | ",
+        "[…]",
+        "Lexicomp, kidney | >28 | >1.6 | 15 | 48",
+    ]
 
 
-def test_text_after_a_table_inside_a_paragraph_is_kept():
-    article = ET.fromstring(
-        "<article><body><p>Doses are in <table-wrap><label>Table 1</label></table-wrap>"
-        " and 5 mg/kg is usual.</p></body></article>"
+def test_warfarin_after_rifampicin_shows_both_lines():
+    """PMC12324922, Table 2: "Before" is a heading row, "After" is in the body."""
+    article = _table(
+        "Warfarin and INR",
+        "Before initiation of rifampicin >2",
+        "---",
+        "Warfarin dose at baseline | 5 (5-6)",
+        "Baseline INR | 2 (1.4–2.5)",
+        "After initiation of rifampicin >2",
+        "INR level after starting rifampicin | 1.3 (1.1–1.6)",
+        "Warfarin dose once INR stabilized | 10 (5–14)",
+        "INR reached desired target | ",
+        "Yes | 57 (55.9%)",
     )
-    texts = [p[2] for p in pmc._article_passages(article) if p[0] == "text"]
-    assert texts == ["Doses are in and 5 mg/kg is usual."]
+    assert _found(article, "stabilized")[1:] == [
+        "Before initiation of rifampicin",
+        "[…]",
+        "After initiation of rifampicin",
+        "[…]",
+        "Warfarin dose once INR stabilized | 10 (5–14)",
+        "[…]",
+    ]
 
 
-def test_a_cut_is_named_and_never_falls_inside_a_number_or_range():
-    text = "dose of 10 000 mg or < 5 mg/kg or 10 – 20 mg every 12 hours " * 3
-    for limit in range(20, 120):
-        for end in (True, False):
-            cut = pmc._cut(text, limit, end)
-            assert "[cut: " in cut
-            kept = re.sub(r" ?\[cut: \d+ characters \w+\] ?", "", cut)
-            assert kept in text
-            left = text[: text.index(kept)] if not end else kept
-            assert not re.search(r"[\d<–]\s*$", left), (limit, cut)
-    assert pmc._cut("5 mg", 100) == "5 mg"
+def test_bands_as_second_headings_and_a_row_without_a_name():
+    article = _table(
+        "Amikacin",
+        "Drug | PNA 0-7 days | PNA 8-28 days",
+        "---",
+        "Amikacin | 15 mg/kg | 18 mg/kg",
+        "Gentamicin | 4 mg/kg | 5 mg/kg",
+        "Drug | CrCl 30-50 | CrCl 10-29",
+        "Amikacin | 7.5 mg/kg | 4 mg/kg",
+        "Gentamicin | 3 mg/kg | 2 mg/kg",
+        "| every 24 h | every 48 h",
+    )
+    lines = _found(article, "every 48 h")
+    assert "Drug | CrCl 30-50 | CrCl 10-29" in lines
+    assert lines[-2:] == [
+        "Gentamicin | 3 mg/kg | 2 mg/kg",
+        " | every 24 h | every 48 h",
+    ]
 
 
-def test_a_long_caption_and_several_footnotes_are_cut_with_a_note():
-    table = _table(HEAD + _rows(("&lt;29", "0-14", "10 mg")), caption="word " * 200)
-    for n in (1, 2):
-        foot = ET.SubElement(table, "table-wrap-foot")
-        ET.SubElement(foot, "label").text = "a"
-        ET.SubElement(foot, "p").text = "foot %d " % n + "note " * (60 * n)
-    text = _table_passages(table, None)[0][2]
-    assert text.count("[cut: ") == 2
-    assert "a foot 1" in text and "a foot 2" in text
+def test_long_lines_are_cut_with_a_mark_and_rows_come_with_their_neighbours():
+    article = _table(
+        "word " * 200,
+        "Drug | Dose",
+        "---",
+        "Children | ",
+        *["name %d | %d mg" % (n, n) for n in range(60)],
+        "remark " * 100 + "| ",
+        "last | 5 mg",
+    )
+    lines = _found(article, "last", room=600)
+    assert lines[0].endswith("word […]") and len(lines[0]) < 420
+    assert lines[3].startswith("remark") or "[…]" in lines
+    assert lines[-1] == "last | 5 mg"
+    lines = _found(
+        _table("D", "A | B", "---", *["n%d | %d mg" % (n, n) for n in range(99)]),
+        "n50 ",
+        600,
+    )
+    assert lines == [
+        "Table 1. D",
+        "A | B",
+        "[…]",
+        "n49 | 49 mg",
+        "n50 | 50 mg",
+        "n51 | 51 mg",
+        "[…]",
+    ]
+
+
+def test_sentences_are_not_split_behind_an_initial():
+    assert pmc._sentences("As J. V. Aranda said. [3] Give 5 mg.") == [
+        "As J. V. Aranda said. [3]",
+        "Give 5 mg.",
+    ]
+
+
+def test_rows_of_one_table_come_together_and_methods_are_left_out():
+    article = _article(
+        "<sec><title>Methods</title><p>Amikacin was given.</p><sec><title>Dose</title>"
+        "<p>Amikacin 99 mg/kg was measured.</p></sec></sec><sec><title>Results</title>"
+        "<p>We advise:</p><list><list-item><p>amikacin 15 mg/kg</p></list-item></list>"
+        '<p>First.<sup><xref ref-type="bibr">3</xref></sup> Amikacin is cleared.</p></sec>'
+    )
+    units = pmc._article_units(article, 0)
+    assert [(u.section, u.text, u.context) for u in units] == [
+        ("Results", "We advise:", ("", "")),
+        ("Results", "amikacin 15 mg/kg", ("We advise:", "")),
+        ("Results", "First. [3]", ("", "Amikacin is cleared.")),
+        ("Results", "Amikacin is cleared.", ("First. [3]", "")),
+    ]
+    table = _table("D", "A | B", "---", *["n%d | %d mg" % (n, n) for n in range(300)])
+    units = pmc._article_units(table, 0)
+    scored = [(1.0, k, None, []) for k in (250, 10, 11)]
+    info = [dict.fromkeys(("pmcid", "title", "year", "type"))]
+    passages, shown = PMCFullTextSearchTool._select(
+        scored, units, [set()] * len(units), info, [None]
+    )
+    assert (len(passages), shown) == (1, 3)
+    assert passages[0]["text"].split("\n") == [
+        "Table 1. D",
+        "A | B",
+        "[…]",
+        *["n%d | %d mg" % (n, n) for n in (9, 10, 11, 12)],
+        "[…]",
+        *["n%d | %d mg" % (n, n) for n in (249, 250, 251)],
+        "[…]",
+    ]
 
 
 class _Answer:
@@ -300,7 +363,7 @@ def _run(answer, query="gentamicin neonate dose"):
         return tool.run({"query": query})
 
 
-def _found(url, **_):
+def _hits(url, **_):
     if "esearch" in url:
         return _Answer(200, {"esearchresult": {"count": "2", "idlist": ["1", "2"]}})
     return None
@@ -314,14 +377,14 @@ def test_an_outage_is_an_error_and_not_an_empty_answer():
     """Search down, and search up but the article service down."""
     for answer in (
         lambda url, **k: _Answer(503),
-        lambda url, **k: _found(url) or _Answer(503),
+        lambda url, **k: _hits(url) or _Answer(503),
     ):
         reply = _run(answer)
         assert reply["status"] == "error" and reply["error"]
 
 
 def test_articles_without_open_text_and_no_hits_are_no_match():
-    assert _run(lambda url, **k: _found(url) or _Answer(200, {}))["status"] == (
+    assert _run(lambda url, **k: _hits(url) or _Answer(200, {}))["status"] == (
         "no_match"
     )
     nothing = _Answer(200, {"esearchresult": {"count": "0", "idlist": []}})
@@ -347,7 +410,7 @@ def test_an_error_in_place_of_an_article_is_an_error():
     broken.content = (
         b"<eFetchResult><ERROR>Unable to obtain query</ERROR></eFetchResult>"
     )
-    reply = _run(lambda url, **k: _found(url) or broken)
+    reply = _run(lambda url, **k: _hits(url) or broken)
     assert reply["status"] == "error"
     assert "Unable to obtain query" in reply["articles_skipped"][0]["reason"]
 
@@ -365,10 +428,11 @@ def test_further_passages_are_announced_and_the_answer_fits_its_schema():
             for n in range(12)
         )
     ).encode()
-    reply = _run(lambda url, **k: _found(url) or article)
+    reply = _run(lambda url, **k: _hits(url) or article)
     assert reply["status"] == "success"
     assert reply["passages_matching"] == 24 > len(reply["passages"])
-    assert "%d more passages" % (24 - len(reply["passages"])) in reply["note"]
+    assert "%d more sentences" % (24 - len(reply["passages"])) in reply["note"]
+    assert "The text of methods sections was not searched" in reply["note"]
     assert "Titles or abstracts could not be fetched" in reply["note"]
     data = Path(pmc.__file__).parent / "data" / "europe_pmc_tools.json"
     config = next(

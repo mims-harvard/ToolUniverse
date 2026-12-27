@@ -21,11 +21,12 @@ tool:
     ranked down; reviews and guidelines are raised), medicines taking turns;
   * reads the full text (JATS XML; NCBI efetch, then Europe PMC) of up to
     ``max_articles`` articles within a time budget and splits it into
-    sentences (with their neighbours) and table rows (each row with the
-    table's caption and column headings as "heading: cell" pairs, or as
-    printed when the layout leaves the headings uncertain; a small table is
-    kept whole; abbreviations the table footnote defines count as their
-    expansions);
+    sentences (with their neighbours) and tables, both read by jats_text.
+    A table is given as printed: whole when it is small, otherwise the rows
+    found, with the heading rows, every row above them that holds no value,
+    and "[…]" where rows are left out. No heading is ever assigned to a value:
+    which one it belongs to is not certain from the XML. Only the ranking looks
+    at headings, and counts abbreviations as what the footnotes say they mean;
   * ranks all passages together with BM25 over canonical word stems; a
     passage must name a searched medicine when the query names one, and be
     about the patient group the query names (the passage, its neighbours or
@@ -41,6 +42,7 @@ import math
 import re
 import time
 import xml.etree.ElementTree as ET
+from typing import NamedTuple, Optional, Tuple
 
 import requests
 
@@ -55,6 +57,15 @@ from .clinical_query_terms import (
     parse_clinical_query,
 )
 from .credentials import get_credential
+from .jats_text import (
+    Table,
+    article_passages,
+    cut,
+    element_text,
+    rows_above,
+    table_lines,
+    table_notes,
+)
 from .ncbi_eutils_tool import wait_for_ncbi
 from .tool_registry import register_tool
 
@@ -90,8 +101,8 @@ MAX_ARTICLES = 10
 MAX_PASSAGES = 10
 PER_ARTICLE = 3
 TEXT_CHARS = 700
-TABLE_CHARS = 1600  # a table up to this size is one passage
-TITLE_CHARS = 400
+TABLE_CHARS = 2000  # a table up to this size is one passage
+LINE_CHARS = 400  # of a table's caption, and of a row above the row found
 FOOT_CHARS = 600
 CONTEXT_CHARS = 300
 BM25_K1, BM25_B = 1.2, 0.75
@@ -123,7 +134,8 @@ _METHODS_HEADING = re.compile(
     r"acknowledg|disclosure|supplementary)",
     re.I,
 )
-_SENTENCE_BREAK = re.compile(r"(?<=[.!?;])\s+(?=[A-Z(\[])")
+# Behind the end of a sentence and its reference numbers; not behind an initial.
+_SENTENCE_END = re.compile(r"(?<!\b[A-Z])([.!?;](?: \[[\d ,;–-]+\])*)\s+(?=[A-Z(\[])")
 _TABLE_ABBREVIATION = re.compile(
     r"\b([A-Za-z][A-Za-z0-9/]{0,9})\s*[,=:]\s*([a-z][a-z \-]{3,60}?)(?=\s*[;.]|$)"
 )
@@ -182,232 +194,27 @@ def _any_of(forms, field):
 
 
 def _sentences(text):
-    return [s.strip() for s in _SENTENCE_BREAK.split(text) if s and len(s.strip()) > 2]
+    parts = _SENTENCE_END.sub(r"\1\n", text).split("\n")
+    return [part.strip() for part in parts if len(part.strip()) > 2]
 
 
-# Marks put into the raw text and resolved at its end: a block's border, a list
-# item's border, the end of a label, and the two ends of a citation.
-_BLOCK, _ITEM, _LABEL, _CITE, _CITED = "\x05", "\x06", "\x07", "\x02", "\x03"
-_BLOCK_TAGS = frozenset(("p", "break", "title", "label", "fn", "disp-formula", "tr"))
-_ITEM_TAGS = frozenset(("list", "list-item", "def-item"))
-_CITE_GROUP = re.compile(
-    r"\s*[\[(](?:[\s,;–-]*\x02[^\x02\x03]*\x03)+[\s,;–-]*[\])]"  # [1,2] (1-3)
-)
-_CITES = re.compile(r"\x02([^\x02\x03]*)\x03((?:\s*[,;–-]\s*\x02[^\x02\x03]*\x03)*)")
+class _Unit(NamedTuple):
+    """What is ranked: a sentence, a small table, or a row of a larger one."""
 
-
-def _element_text(el):
-    """An element's text without its citation numbers."""
-    return _plain_text(el, citations=False)
-
-
-def _cell_text(el, heading=False):
-    """A table cell's text; its paragraphs, lines and list items stay apart."""
-    return _plain_text(el, block=" " if heading else "; ")
-
-
-def _plain_text(el, citations=True, block=" "):
-    """An element's text on one line. A superscript is written with '^', since
-    10<sup>9</sup>/L would otherwise read "109/L" and a dose with footnote 1
-    ten times the dose; a citation number after a value is put in brackets, or
-    left out with ``citations=False``; formulas are written on one line."""
-    parts = []
-
-    def last():
-        return next((p for p in reversed(parts) if p.strip()), "").rstrip()[-1:]
-
-    def raise_text(text, start):
-        """``text`` as a superscript of what stands in parts[:start]."""
-        parts[start:] = []
-        if _CITE in text and not re.sub(r"\x02[^\x03]*\x03|[\s,;–\-\[\]()]", "", text):
-            parts.append(text)
-            return
-        text, before = text.lstrip("^"), last()
-        if (
-            not re.search(r"[A-Za-z0-9]", text)
-            or not before
-            or before in "([{\x05\x06"
-            or (before.isdigit() and text.lower() in ("st", "nd", "rd", "th"))
-        ):
-            parts.append(text)
-            return
-        said = "".join(parts[-4:]).rstrip()
-        if re.search(
-            r"(?:\d|\b[A-Za-z])$", said
-        ):  # "10 <sup>9</sup>", "R <sup>2</sup>"
-            while parts and not parts[-1].strip():
-                parts.pop()
-            parts[-1] = parts[-1].rstrip()
-        parts.append("^" + text)
-
-    def walk(node, following):
-        tag = node.tag
-        if not isinstance(tag, str):  # a comment
-            return
-        if tag.startswith(_MATHML):
-            text = _formula_text(node)
-            parts.append(
-                (" " if last().isdigit() and text[:1].isdigit() else "") + text
-            )
-            return
-        if tag == "tex-math":
-            parts.append(_tex_text(node))
-            return
-        if tag in ("graphic", "inline-graphic"):
-            if tag == "inline-graphic" or block == "; ":
-                parts.append("[image]")
-            return
-        if tag == "alternatives":  # the same thing in several forms
-            forms = sorted(node, key=_form_rank)
-            if forms:
-                walk(forms[0], "")
-            return
-        mark = _ITEM if tag in _ITEM_TAGS else _BLOCK if tag in _BLOCK_TAGS else ""
-        parts.append(mark)
-        start = len(parts)
-        if node.text:
-            parts.append(node.text)
-        children = list(node)
-        for k, child in enumerate(children):
-            after = children[k + 1] if k + 1 < len(children) else None
-            fraction = (
-                child.tag == "sup"
-                and after is not None
-                and after.tag == "sub"
-                and (child.tail or "").strip() in ("/", "⁄")
-            )
-            if fraction:  # <sup>1</sup>/<sub>2</sub>
-                parts.append(
-                    (" " if last().isdigit() else "") + "".join(child.itertext())
-                )
-            else:
-                walk(child, child.tail or "")
-            if child.tail:
-                parts.append(child.tail)
-        parts.append(_LABEL if tag == "label" else mark)
-        inner = "".join(parts[start:])
-        if tag == "xref":
-            kind = node.get("ref-type")
-            if kind in ("bibr", "ref"):
-                bare = inner.replace("^", "").strip().strip("[]()")
-                year = re.fullmatch(r"(?:1[89]|20)\d\d[a-z]?", bare)
-                if re.fullmatch(r"[\d\s,;–-]*\d[\d\s,;–-]*", bare) and not year:
-                    parts[start:] = [_CITE + bare + _CITED]
-            elif kind in ("table-fn", "fn") and "^" not in inner:
-                if not any(c.tag == "sup" for c in node.iter()):
-                    raise_text(inner.strip(), start)
-        elif tag == "sup":
-            raise_text(inner.strip(), start)
-            if re.fullmatch(r"\s*[a-z*†‡§¶]", inner) and following[:1].isalpha():
-                parts.append(" ")  # a footnote's own mark: "a Values are means"
-        elif tag == "sub" and inner[:1].isdigit():
-            before = "".join(parts[:start]).rstrip(_BLOCK + _ITEM)
-            if before[-1:].isdigit():
-                parts[start:] = ["_" + inner]
-
-    walk(el, "")
-    text = "".join(parts)
-    if citations:
-        text = _CITES.sub(
-            lambda m: (
-                m[0]
-                if text[: m.start()].rstrip()[-1:] in ("[", "(", ",", "–", "-")
-                else " [%s]" % m[0].strip()
-            ),
-            text,
-        )
-        text = re.sub(r"[\x02\x03]", "", text)
-    else:
-        text = _CITE_GROUP.sub("", text)
-        text = re.sub(r"\s+(?:%s)+(?=\s*[.,;:)\]])" % _CITES.pattern, "", text)
-        text = _CITES.sub("", text)
-    text = re.sub(r"[ \t\r\n\f\v\xa0\u2000-\u200b\u202f\u3000]+", " ", text).strip(
-        " " + _BLOCK + _ITEM + _LABEL
-    )
-
-    def border(m):
-        before, after = text[: m.start()][-1:], text[m.end() :][:1]
-        if _LABEL in m[0] or before in ".;:,!?(/" or after in "(;,.:)/":
-            return " "
-        return "; " if _ITEM in m[0] else block
-
-    return re.sub(r" ?[\x05-\x07][\x05-\x07 ]*", border, text)
-
-
-_MATHML = "{http://www.w3.org/1998/Math/MathML}"
-
-
-def _form_rank(node):
-    """The most readable of the forms of one formula or table comes first."""
-    tag = str(node.tag)
-    if tag.startswith(_MATHML) or tag in ("table", "textual-form"):
-        return 0
-    return 1 if tag == "tex-math" else 2
-
-
-def _tex_text(node):
-    """The formula of a TeX document, as written there."""
-    text = "".join(node.itertext())
-    m = re.search(r"\\begin\{document\}(.*?)\\end\{document\}", text, re.S)
-    return " " + re.sub(r"\s+", " ", (m[1] if m else text)).strip() + " "
-
-
-def _formula_text(node):
-    """A MathML formula on one line: 10^9, (a+b)/2, x_1."""
-    tag = str(node.tag).replace(_MATHML, "")
-    if tag in ("annotation", "annotation-xml", "mphantom") or not isinstance(
-        node.tag, str
-    ):
-        return ""
-    kids = [_formula_text(k) for k in node if isinstance(k.tag, str)]
-
-    def one(text):
-        text = text.strip()
-        return text if re.fullmatch(r"[-−+]?[\w.%]*|\(.*\)", text) else "(%s)" % text
-
-    if tag in ("mi", "mn", "mo", "mtext", "ms"):
-        text = "".join(node.itertext())
-        text = re.sub(r"\s+", " ", text) if tag == "mtext" else text.strip()
-        return text.replace("\u2062", "·").replace("\u2061", "").replace("\u2063", ",")
-    if tag == "mspace":
-        return " "
-    if tag == "mfrac" and len(kids) == 2:
-        return "%s/%s" % (one(kids[0]), one(kids[1]))
-    if tag in ("msup", "mover") and len(kids) == 2:
-        if tag == "mover" and not re.search(r"\w", kids[1]):  # an accent
-            accent = {"^": "\u0302", "ˆ": "\u0302", "¯": "\u0304", "‾": "\u0304"}
-            return kids[0] + accent.get(kids[1].strip(), kids[1])
-        return "%s^%s" % (one(kids[0]) if len(node[0]) else kids[0], one(kids[1]))
-    if tag in ("msub", "munder") and len(kids) == 2:
-        return "%s_%s" % (kids[0], one(kids[1]))
-    if tag in ("msubsup", "munderover") and len(kids) == 3:
-        return "%s_%s^%s" % (kids[0], one(kids[1]), one(kids[2]))
-    if tag == "msqrt":
-        return "√(%s)" % "".join(kids)
-    if tag == "mroot" and len(kids) == 2:
-        return "(%s)^(1/%s)" % (kids[0], kids[1])
-    if tag == "mfenced":
-        return "%s%s%s" % (
-            node.get("open", "("),
-            ",".join(kids),
-            node.get("close", ")"),
-        )
-    if tag == "mtd":
-        return "".join(kids) + " "
-    if tag == "mtr":
-        return "".join(kids).strip() + "; "
-    out = ""
-    for k in kids:  # two numbers side by side are not one number
-        out += (
-            " " if out[-1:].isdigit() and k[:1].isdigit() and tag != "mn" else ""
-        ) + k
-    return out
+    article: int
+    kind: str  # "title", "text" or "table"
+    section: str
+    text: str  # a sentence; of a table, what the ranking looks at
+    context: Tuple[str, str] = ("", "")  # the sentences before and after
+    extra: str = ""  # abbreviations of the text, written out
+    table: Optional[Table] = None
+    row: Optional[int] = None  # None: the whole table
 
 
 def _article_meta(root):
     def first(path):
         el = root.find(path)
-        return _plain_text(el) if el is not None else None
+        return element_text(el) if el is not None else None
 
     return {
         "title": first(".//article-meta//article-title"),
@@ -415,413 +222,93 @@ def _article_meta(root):
     }
 
 
-def _paragraphs(root):
-    """(section heading, paragraph text) of the abstract and body; methods-type
-    sections and keyword lists are skipped."""
-    out = []
-    for abstract in root.findall(".//article-meta/abstract"):
-        for p in abstract.iter("p"):
-            text = _element_text(p)
-            if text and not re.match(r"(?i)\s*(key ?words?|abbreviations?)\s*:", text):
-                out.append(("Abstract", text))
-
-    def walk(el, heading):
-        for child in el:
-            if child.tag == "sec":
-                title = child.find("title")
-                h = _plain_text(title) if title is not None else heading
-                if h and _METHODS_HEADING.search(h):
-                    continue
-                walk(child, h or heading)
-            elif child.tag == "p":
-                text = _element_text(child)
-                if text:
-                    out.append((heading, text))
-            elif child.tag == "list":
-                for item in child.iter("p"):
-                    text = _element_text(item)
-                    if text:
-                        out.append((heading, text))
-            elif child.tag in ("boxed-text", "disp-quote"):
-                walk(child, heading)
-
-    body = root.find(".//body")
-    if body is not None:
-        walk(body, None)
-    return out
-
-
-def _span(cell, name):
-    try:
-        return max(1, min(int(cell.get(name) or 1), 200))
-    except ValueError:
-        return 1
-
-
-class _Row:
-    """One table row: a cell (text, first column) in every column it spans."""
-
-    def __init__(self, kind, cells, bold, ruled):
-        self.kind = kind  # "head" (in <thead>), "th" (heading cells only), "body"
-        self.cells = cells
-        self.bold = bold
-        self.ruled = ruled  # a line is drawn below it
-        self.distinct = [c for c in dict.fromkeys(cells) if c[0]]
-        self.spans_all = len(cells) > 1 and bool(cells[0][0]) and len(set(cells)) == 1
-
-    @property
-    def is_group(self):
-        """One text across the table, or in the first column with no value
-        (or only dashes) in the others."""
-        others = [c for c in self.cells if c[1] > 0]
-        return self.spans_all or (
-            bool(self.cells[0][0])
-            and bool(others)
-            and all(re.fullmatch(r"[\s–—−-]*", c[0]) for c in others)
-        )
-
-    def plain(self):
-        if self.spans_all:
-            return self.cells[0][0]
-        return " | ".join(c[0] for c in self.cells).strip()
-
-
-def _table_grid(table):
-    """(rows of one <table>, whether its cells fit a regular grid). A cell is
-    repeated in every row and column it spans, so that a value stays in its own
-    column."""
-    parent_of = {child: parent for parent in table.iter() for child in parent}
-    regular = sum(1 for t in table.iter("table")) == 1
-    spans, rows, section = {}, [], None  # spans: column -> [rows left, cell]
-    for tr in table.iter("tr"):
-        parent = parent_of.get(tr)
-        if parent is not section:
-            regular = regular and not spans  # no cell may reach into another part
-            spans, section = {}, parent
-        cells = [c for c in tr if c.tag in ("td", "th")]
-        if not cells and not spans:
+def _article_units(article, index):
+    """The units of one article. Sentences of methods-type sections, headings and
+    keyword lists are left out; tables are read wherever they stand."""
+    units = []
+    passages = article_passages(article, everything=True)
+    for place, passage in enumerate(passages):
+        section = passage.path[-1] if passage.path else ""
+        table = passage.table
+        if table is not None:
+            if place == 0 or passages[place - 1].table is not table:
+                units += _table_units(table, index, section or "Table")
             continue
-        in_head = parent is not None and parent.tag == "thead"
-        only_th = bool(cells) and all(c.tag == "th" for c in cells)
-        row, column = {}, 0
-
-        def fill():
-            nonlocal column
-            while column in spans:
-                left, cell = spans[column]
-                row[column] = cell
-                spans[column] = [left - 1, cell]
-                if left <= 1:
-                    del spans[column]
-                column += 1
-
-        for c in cells:
-            fill()
-            cell, down = (
-                (_cell_text(c, in_head or only_th), column),
-                _span(c, "rowspan"),
-            )
-            for _ in range(_span(c, "colspan")):
-                if column in spans:  # two cells claim one place
-                    regular = False
-                row[column] = cell
-                if down > 1:
-                    spans[column] = [down - 1, cell]
-                column += 1
-        for column in sorted(k for k in spans if k not in row):
-            fill()
-        values = [row.get(k, ("", k)) for k in range(max(row, default=-1) + 1)]
-        if not any(v[0] for v in values):
-            if any(c.find(".//hr") is not None for c in cells) and rows:
-                rows[-1].ruled = True
+        if passage.path[:1] == ("Abstract",):
+            section = "Abstract"
+        elif any(_METHODS_HEADING.search(title) for title in passage.path):
             continue
-        filled = [c for c in cells if _cell_text(c)]
-        rows.append(
-            _Row(
-                "head" if in_head else "th" if only_th else "body",
-                values,
-                bool(filled) and all(_all_bold(c) for c in filled),
-                bool(filled)
-                and all("border-bottom" in (c.get("style") or "") for c in filled),
-            )
-        )
-    return rows, regular
-
-
-def _all_bold(cell):
-    bold = "".join("".join(b.itertext()) for b in cell.iter("bold"))
-    return bool(bold.strip()) and len(re.sub(r"\s", "", bold)) >= len(
-        re.sub(r"\s", "", "".join(cell.itertext()))
-    )
-
-
-# What stands for a value in a column of numbers.
-_NO_NUMBER = re.compile(
-    r"(?i)\W*|n\W?[adrsoc]\W*|yes|no|none|nil|not\b.*|no\b.*|un\w+|x|all|any|same\b.*|"
-    r"see\b.*|ref\w*\W*|[<>≤≥]?\s*(?:lo[qd]|b[ql]\w*)|(?:fe)?male|absent|present|missing|"
-    r"(?:in)?dependent|un(?:known|changed)|normal|\w?\^?\w?"
-)
-
-
-def _layout(rows, regular):
-    """(number of heading rows, whether every column's heading is certain,
-    rows of the body that look like headings themselves)."""
-    n = 0
-    kind = rows[0].kind if rows else "body"
-    if kind != "body":
-        while n < len(rows) and rows[n].kind == kind:
-            n += 1
-    head, body = rows[:n], rows[n:]
-    width = max((len(r.cells) for r in rows), default=0)
-    certain = (
-        regular
-        and bool(head)
-        and bool(body)
-        and not any(r.kind == "head" for r in body)
-        and not any(r.is_group and width > 1 for r in head)
-        and all(len(r.cells) == width or r.spans_all for r in rows)
-        and all(
-            any(r.cells[k][0] for r in head if k < len(r.cells))
-            for k in range(1, width)
-        )
-    )
-    data = [r for r in body if not r.is_group]
-    numeric = set()
-    for k in range(1, width):
-        texts = [r.cells[k][0] for r in data if k < len(r.cells) and r.cells[k][0]]
-        if texts and sum(bool(re.search(r"\d", t)) for t in texts) * 2 >= len(texts):
-            numeric.add(k)
-    names = {c[0].lower() for r in head for c in r.cells if c[0]}
-    many_bold = sum(r.bold for r in data) * 2 > len(data)
-    many_ruled = sum(r.ruled for r in data) * 2 > len(data)
-    inner = []
-    for i, r in enumerate(body):
-        if r.is_group:
-            continue
-        cells = [c for c in r.distinct if c[1] > 0]
-        spread = [c for c in cells if r.cells.count(c) > 1]
-        words = [
-            c[0]
-            for c in cells
-            if c[1] in numeric
-            and not re.search(r"\d", re.sub(r"\^\w+", "", c[0]))
-            and not _NO_NUMBER.fullmatch(c[0])
-        ]
-        in_numeric = [c for c in cells if c[1] in numeric]
-        above_ruled = i == 0 or body[i - 1].ruled
-        if (
-            r.kind == "th"
-            or not r.cells[0][0]  # belongs to the row above, or heads those below
-            or (len(numeric) > 1 and not in_numeric)  # heads rows, by its 2nd column
-            or (r.bold and not many_bold)
-            or sum(c[0].lower() in names for c in cells) >= min(2, len(cells) or 9)
-            or len(spread) > 1
-            or any(
-                not re.search(r"\d", c[0]) and not _NO_NUMBER.fullmatch(c[0])
-                for c in spread
-            )
-            or (in_numeric and len(words) == len(in_numeric))
-            or (
-                r.ruled
-                and above_ruled
-                and not many_ruled
-                and len(words) * 2 > len(cells)
-            )
+        if passage.heading or re.match(
+            r"(?i)\s*(key ?words?|abbreviations?)\s*:", passage.text
         ):
-            inner.append(r)
-    pairs = zip(body, body[1:])
-    nested = any(a.is_group and b.is_group for a, b in pairs)
-    return n, certain and not inner and not nested, inner
-
-
-def _table_rows(rows, n):
-    """The body rows under certain headings, as "column heading: cell" pairs.
-    A line across the table ("Children") is named before each row below it."""
-    headings = []
-    for k in range(len(rows[0].cells)):
-        names = list(dict.fromkeys(r.cells[k][0] for r in rows[:n] if r.cells[k][0]))
-        headings.append(
-            names[0]
-            + "".join(
-                (" %s" if re.fullmatch(r"\([^()]*\)", x) else " (%s)") % x
-                for x in names[1:]
-            )
-            if names
-            else ""
-        )
-    out, group, unused = [], "", False
-    for row in rows[n:]:
-        if row.is_group:
-            group, unused = row.cells[0][0], True
             continue
-        pairs = []
-        for cell in row.distinct:
-            over = " / ".join(
-                dict.fromkeys(h for h, c in zip(headings, row.cells) if c == cell and h)
+        sentences = _sentences(passage.text)
+        if passage.intro:  # a list item: "we advise:"
+            sentences.insert(0, _sentences(passages[passage.intro[-1]].text)[-1])
+        for i, sentence in enumerate(sentences):
+            if i == 0 and passage.intro:
+                continue
+            before = sentences[i - 1] if i else ""
+            after = sentences[i + 1] if i + 1 < len(sentences) else ""
+            units.append(
+                _Unit(index, "text", section or "Body", sentence, (before, after))
             )
-            pairs.append("%s: %s" % (over, cell[0]) if over else cell[0])
-        out.append(("[%s] " % group if group else "") + "; ".join(pairs))
-        unused = False
-    return out + ([group] if unused else [])
+    return units
 
 
-_AS_PRINTED = (
-    "(Column headings were not assigned, because the layout of this table is not "
-    "certain. Its rows as printed, cells separated by |:)"
-)
-
-
-def _printed_parts(rows, n, inner, size):
-    """The rows of a table as printed, in parts of about ``size`` characters.
-    Every part begins with the heading rows and with the rows above it that may
-    head it; "..." stands for rows left out."""
-    first = max(n, 1)
-    head, parts, start = rows[:first], [], first
-    while start < len(rows):
-        above = set()
-        if start > first:
-            runs, k = [], first
-            while k < start:  # lines across the table, and heading-like rows
-                if rows[k].is_group or (rows[k] in inner and rows[k].cells[0][0]):
-                    run = [k]
-                    while k + 1 < start and rows[k + 1].is_group:
-                        k += 1
-                        run.append(k)
-                    runs.append(run)
-                k += 1
-            above.update(*runs[-1:], *[r for r in runs if len(r) > 1][-1:])
-            above.update([i for i in range(first, start) if rows[i] in inner][-1:])
-            if not rows[start].cells[0][0]:  # goes on with the row that has a name
-                named = [i for i in range(first, start) if rows[i].cells[0][0]]
-                above.update(
-                    range(named[-1], start)
-                    if named and start - named[-1] < 6
-                    else named[-1:]
-                )
-        lines, at = [r.plain() for r in head], first - 1
-        for i in sorted(above):
-            lines += (["..."] if i > at + 1 else []) + [rows[i].plain()]
-            at = i
-        lines += ["..."] if start > at + 1 else []
-        used = sum(len(x) + 4 for x in lines)
-        end = start
-        while end < len(rows) and (
-            end == start or used + len(rows[end].plain()) + 4 <= size
-        ):
-            lines.append(rows[end].plain())
-            used += len(lines[-1]) + 4
-            end += 1
-        parts.append(" || ".join(lines))
-        start = end
-    return parts or [" || ".join(r.plain() for r in head)]
-
-
-def _table_passages(table, heading):
-    """Passages of one table: the whole table when small, else one per body
-    row (with caption and column headings), or parts of it when the headings of
-    its columns are not certain; and the caption itself."""
-    label = table.find("label")
-    caption = table.find("caption")
-    label = _plain_text(label) if label is not None else "Table"
-    caption = _element_text(caption) if caption is not None else ""
-    title = _cut(("%s. %s" % (label, caption)).strip(), TITLE_CHARS)
-    feet = [_plain_text(f, False, "; ") for f in table.iter("table-wrap-foot")]
-    foot = " ".join(f for f in feet if f)
-    # abbreviations the table defines ("PMA, postmenstrual age; ...")
+def _table_units(table, index, section):
+    notes = " ".join(note for _mark, note in table.notes)
     abbreviations = {
         a: e
-        for a, e in _TABLE_ABBREVIATION.findall(foot)
+        for a, e in _TABLE_ABBREVIATION.findall(notes)
         if a.upper() == a or len(a) <= 5
     }
-    foot = _cut(foot, FOOT_CHARS)
 
-    def expansions(text):
-        return " ".join(
+    def unit(text, row):
+        extra = " ".join(
             e
             for a, e in abbreviations.items()
             if re.search(r"(?<![A-Za-z])%s(?![A-Za-z])" % re.escape(a), text)
         )
+        return _Unit(index, "table", section, text, ("", ""), extra, table, row)
 
-    heading = heading or "Table"
-    nested = {
-        t for body in table.iter("table") for t in body.iter("table") if t is not body
-    }
-    tail = (" | " + foot) if foot else ""
-    printed = False  # a table is given as printed, in parts
-    pieces, whole = [], []  # row passages; the text of each <table> in one piece
-    for body in table.iter("table"):
-        if body in nested:
-            continue
-        rows, regular = _table_grid(body)
-        if not rows:
-            continue
-        n, certain, inner = _layout(rows, regular)
-        if certain:
-            texts = _table_rows(rows, n)
-            whole.append(" || ".join(texts))
-        else:
-            printed = True
-            room = TABLE_CHARS - len(title) - len(_AS_PRINTED) - 8
-            texts = [
-                "%s %s" % (_AS_PRINTED, part)
-                for part in _printed_parts(rows, n, inner, room)
-            ]
-            whole.append("%s %s" % (_AS_PRINTED, " || ".join(r.plain() for r in rows)))
-        pieces += texts
-    if not pieces:
-        image = " | (This table is an image; it cannot be read here.)"
-        return [("table", heading, title + image + tail, ("", ""), "")]
-    text = title + " | " + " | ".join(whole) + tail
-    if len(text) <= TABLE_CHARS:
-        return [("table", heading, text, ("", ""), expansions(text))]
+    whole = "\n".join(table_lines(table))
+    if len(whole) <= TABLE_CHARS or not table.rows:
+        return [unit(whole, None)]
+    head = "\n".join(table.head)
     return [
-        ("table", heading, "%s | %s" % (title, p), (foot, ""), expansions(p))
-        for p in pieces
-    ] + ([] if printed else [("table", heading, title + tail, ("", ""), "")])
+        unit("\n".join([head, *(table.rows[k].text for k in row.context), row.text]), n)
+        for n, row in enumerate(table.rows)
+    ]
 
 
-def _article_passages(root):
-    """Passages of one article: (kind, section, text, (before, after), extra
-    scoring text). Tables are taken out of the tree first, so that paragraph
-    text no longer contains them."""
-    parent_of = {child: parent for parent in root.iter() for child in parent}
-    section_of = {}
-
-    def mark(el, heading):
-        for child in el:
-            h = heading
-            if child.tag == "sec":
-                title = child.find("title")
-                h = _plain_text(title) if title is not None else heading
-            section_of[child] = h
-            mark(child, h)
-
-    body = root.find(".//body")
-    if body is not None:
-        mark(body, None)
-    tables = []
-    for table in list(root.iter("table-wrap")):
-        tables.append((table, section_of.get(table)))
-        parent = parent_of.get(table)
-        if parent is not None:
-            siblings = list(parent)
-            at = siblings.index(table)
-            if table.tail:  # the paragraph goes on after its table
-                if at:
-                    siblings[at - 1].tail = (siblings[at - 1].tail or "") + table.tail
-                else:
-                    parent.text = (parent.text or "") + table.tail
-            parent.remove(table)
-    out = []
-    for heading, paragraph in _paragraphs(root):
-        sentences = _sentences(paragraph)
-        for i, sentence in enumerate(sentences):
-            before = sentences[i - 1] if i else ""
-            after = sentences[i + 1] if i + 1 < len(sentences) else ""
-            out.append(("text", heading or "Body", sentence, (before, after), ""))
-    for table, heading in tables:
-        out += _table_passages(table, heading)
-    return out
+def _table_answer(table, found):
+    """(text, footnotes) of a table: whole, or with the rows ``found``, the
+    heading rows and every row above that holds no value, as printed."""
+    if found is None:
+        lines = [cut(line, TABLE_CHARS) for line in table_lines(table)]
+    else:
+        beside = {table.rows[k].block for k in found}
+        shown = set(found).union(*(rows_above(table, k) for k in found))
+        company = {k for k, row in enumerate(table.rows) if row.block in beside}
+        company |= {k + 1 for k in found} | {k - 1 for k in found}
+        company &= set(range(len(table.rows)))
+        more = shown.union(company, *(rows_above(table, k) for k in company))
+        if len("\n".join(table_lines(table, more))) <= TABLE_CHARS:
+            shown = more
+        short = table._replace(
+            head=[
+                cut(x, TABLE_CHARS if " | " in x else LINE_CHARS) for x in table.head
+            ],
+            rows=[
+                row._replace(
+                    text=cut(row.text, TABLE_CHARS if k in found else LINE_CHARS)
+                )
+                for k, row in enumerate(table.rows)
+            ],
+        )
+        lines = table_lines(short, shown)
+    return "\n".join(lines), cut("\n".join(table_notes(table, lines)), FOOT_CHARS)
 
 
 def _counts(terms):
@@ -1255,10 +742,9 @@ class PMCFullTextSearchTool(BaseTool):
             }
             index = len(articles)
             articles.append(article)
-            units.append(
-                (index, "title", "Title", article["title"] or "", ("", ""), "")
-            )
-            units += [(index,) + unit for unit in _article_passages(root)]
+            units.append(_Unit(index, "title", "Title", article["title"] or ""))
+            if article_el is not None:
+                units += _article_units(article_el, index)
         if not units:
             note = "None of the matching articles' full text could be fetched."
             reply = {
@@ -1272,7 +758,7 @@ class PMCFullTextSearchTool(BaseTool):
             if any(_SERVICE_FAILURE.search(x["reason"]) for x in skipped):
                 reply.update(status="error", error=note + " Try again later.")
             return reply
-        passages, named_medicine, n_matching = self._rank_passages(
+        passages, named_medicine, n_matching, n_shown = self._rank_passages(
             query, focus, topic, aspect, topic_terms, articles, units
         )
         out = {
@@ -1294,17 +780,20 @@ class PMCFullTextSearchTool(BaseTool):
         if not passages:
             out.update(
                 status="no_match",
-                note="The %d article(s) read have no passage with the query words%s. Try other "
-                "words for the patient group or the question."
+                note="The %d article(s) read have no passage with the query words%s (the text of "
+                "methods sections was not searched). Try other words for the patient group or the "
+                "question."
                 % (len(articles), " and the medicine" if named_medicine else ""),
             )
         else:
             out.update(
                 status="success",
-                note="Passages (sentences with their neighbours, and table rows written as "
-                "'column heading: cell', after the last line across the table above them in [ ]; or as "
-                "printed, where the headings could not be assigned with certainty) from the full "
-                "text of open-access articles, best first. "
+                note="Passages (sentences with their neighbours, and tables) from the full text of "
+                "open-access articles, best first. Tables are as printed: one line for a row, cells "
+                "separated by |, a merged cell repeated in every row and column it covers, '[…]' "
+                "where something is left out. Read each value against the heading rows and the lines "
+                "above it; which of them it belongs to is not stated by this tool. The text of "
+                "methods sections was not searched (their tables were). "
                 "Each names its article (PMCID, title, year, type: review, research or "
                 "guideline); check the population and setting before relying on it. Several "
                 "medicines in one query are searched separately and take turns in the list.",
@@ -1321,11 +810,11 @@ class PMCFullTextSearchTool(BaseTool):
                 "Reading stopped after %d articles because time ran out."
                 % len(articles)
             )
-        if n_matching > len(passages):
+        if n_matching > n_shown:
             remarks.append(
-                "%d more passages of these articles also match (at most %d are shown, %d of "
-                "one article); ask a narrower question, or read an article by its PMCID."
-                % (n_matching - len(passages), MAX_PASSAGES, PER_ARTICLE)
+                "%d more sentences or table rows of these articles also match (at most %d passages "
+                "are shown, %d of one article); ask a narrower question, or read an article by its "
+                "PMCID." % (n_matching - n_shown, MAX_PASSAGES, PER_ARTICLE)
             )
         unread = len(order) - len(articles) - len(skipped)
         if unread > 0:
@@ -1351,8 +840,8 @@ class PMCFullTextSearchTool(BaseTool):
         return out
 
     def _rank_passages(self, query, focus, topic, aspect, topic_terms, articles, units):
-        """(passages, whether a medicine was named, number of matching passages):
-        BM25 over all passages read."""
+        """(passages, whether a medicine was named, number of matching units, number
+        of them shown): BM25 over all units read."""
         query_words = list(topic + aspect)
         for m in focus:
             if m:
@@ -1362,7 +851,7 @@ class PMCFullTextSearchTool(BaseTool):
                 t for w in query_words for t in clinical_terms(w.replace("-", " "))
             )
         )
-        docs = [clinical_terms(u[3] + " " + u[5]) for u in units]
+        docs = [clinical_terms(u.text + " " + u.extra) for u in units]
         n = len(docs)
         average = sum(len(d) for d in docs) / max(n, 1)
         doc_sets = [set(d) for d in docs]
@@ -1381,7 +870,7 @@ class PMCFullTextSearchTool(BaseTool):
         need = 2 if len(query_terms) >= 3 else 1
         scored = []
         for ui, (unit, doc) in enumerate(zip(units, docs)):
-            ai, kind, section, text, context, _extra = unit
+            ai, kind, _section, text, context = unit[:5]
             if kind == "title":
                 continue
             tf = _counts(doc)
@@ -1428,94 +917,81 @@ class PMCFullTextSearchTool(BaseTool):
                 or (kind == "table" and _UNIT_HEADING.search(text))
             ):
                 s *= 1.5
-            if kind == "text" and section and _METHODS_HEADING.search(section):
-                s *= 0.7
             scored.append((s, ui, medicine_index, matched))
         scored.sort(key=lambda x: -x[0])
-        chosen = self._select(scored, units, doc_sets, articles, focus)
-        return chosen, bool(medicine_terms), len(scored)
+        chosen, n_shown = self._select(scored, units, doc_sets, articles, focus)
+        return chosen, bool(medicine_terms), len(scored), n_shown
 
     @staticmethod
     def _select(scored, units, doc_sets, articles, focus):
-        """Best passages, medicines taking turns; at most PER_ARTICLE per article
-        and no near-duplicates."""
+        """(best passages, number of units in them), medicines taking turns; at most
+        PER_ARTICLE per article and no near-duplicate sentences. Rows of one table
+        come together, as long as there is room."""
         queues = {}
         for item in scored:
             queues.setdefault(item[2], []).append(item)
-        passages, per_article, kept = [], {}, []
+        passages, per_article, kept, n_shown = [], {}, [], 0
+        rows_of = {}  # table -> (its passage, the rows of it that were found)
         while len(passages) < MAX_PASSAGES and any(queues.values()):
             for queue in queues.values():
                 while queue:
                     _s, ui, medicine_index, matched = queue.pop(0)
-                    ai, kind, section, text, context, _extra = units[ui]
-                    if per_article.get(ai, 0) >= PER_ARTICLE:
+                    unit = units[ui]
+                    if id(unit.table) in rows_of:
+                        passage, found = rows_of[id(unit.table)]
+                        text, notes = _table_answer(unit.table, found | {unit.row})
+                        if len(text) <= TABLE_CHARS or text == passage["text"]:
+                            found.add(unit.row)
+                            _put_table(passage, text, notes)
+                            n_shown += 1
                         continue
-                    terms = doc_sets[ui]
-                    if any(len(terms & k) >= 0.8 * len(terms | k) for k in kept):
+                    if per_article.get(unit.article, 0) >= PER_ARTICLE:
                         continue
-                    per_article[ai] = per_article.get(ai, 0) + 1
-                    kept.append(terms)
+                    if unit.table is None:
+                        terms = doc_sets[ui]
+                        if any(len(terms & k) >= 0.8 * len(terms | k) for k in kept):
+                            continue
+                        kept.append(terms)
+                    per_article[unit.article] = per_article.get(unit.article, 0) + 1
                     passages.append(
-                        _passage(
-                            len(passages) + 1,
-                            articles[ai],
-                            kind,
-                            section,
-                            text,
-                            context,
-                        )
+                        _passage(len(passages) + 1, articles[unit.article], unit)
                     )
+                    n_shown += 1
+                    if unit.row is not None:
+                        rows_of[id(unit.table)] = passages[-1], {unit.row}
                     if medicine_index is not None:
                         passages[-1]["medicine"] = focus[medicine_index][0]
                     passages[-1]["matched_terms"] = matched
                     break
                 if len(passages) >= MAX_PASSAGES:
                     break
-        return passages
+        return passages, n_shown
 
 
-def _cut(text, limit, end=True):
-    """``text`` cut to about ``limit`` characters (its beginning, or its end
-    with ``end=False``) with a note of what is left out. The cut never falls
-    inside a number or a range, or between a number and its unit."""
-    if len(text) <= limit:
-        return text
-    spaces = [m.start() for m in re.finditer(" ", text)]
-    if end:
-        near = [k for k in reversed(spaces) if limit // 2 < k <= limit]
-    else:
-        near = [k for k in spaces if len(text) - limit <= k < len(text) - limit // 2]
-    at = next(
-        (
-            k
-            for k in near
-            if not re.search(r"[\d<>≤≥=±×/^–−-]$", text[:k])
-            and not re.match(r"[<>≤≥=±×/^–−-]", text[k + 1 :])
-        ),
-        near[0] if near else limit if end else len(text) - limit,
-    )
-    if end:
-        return "%s [cut: %d characters more]" % (text[:at], len(text) - at)
-    return "[cut: %d characters before] %s" % (at, text[at:].lstrip())
+def _put_table(passage, text, notes):
+    passage["text"] = text
+    if notes:
+        passage["table_note"] = notes
 
 
-def _passage(rank, article, kind, section, text, context):
-    limit = TABLE_CHARS if kind == "table" else TEXT_CHARS
+def _passage(rank, article, unit):
     p = {
         "rank": rank,
         "pmcid": article["pmcid"],
         "article": article["title"],
         "year": article["year"],
         "article_type": article["type"],
-        "section": section,
-        "kind": kind,
-        "text": _cut(text, limit),
+        "section": unit.section,
+        "kind": unit.kind,
     }
-    if kind == "text":
-        if context[0]:
-            p["before"] = _cut(context[0], CONTEXT_CHARS, end=False)
-        if context[1]:
-            p["after"] = _cut(context[1], CONTEXT_CHARS)
-    elif context[0]:
-        p["table_note"] = context[0]
+    if unit.table is not None:
+        found = None if unit.row is None else {unit.row}
+        _put_table(p, *_table_answer(unit.table, found))
+        return p
+    p["text"] = cut(unit.text, TEXT_CHARS)
+    before, after = unit.context
+    if before:
+        p["before"] = cut(before, CONTEXT_CHARS, end=False)
+    if after:
+        p["after"] = cut(after, CONTEXT_CHARS)
     return p
