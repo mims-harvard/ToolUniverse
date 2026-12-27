@@ -407,7 +407,7 @@ def test_an_error_inside_a_200_answer_is_an_error(ncbi, call, answer, words):
     out = call({"pmid": PMID})
     assert out["full_text_snippet"] is None
     assert words in out["full_text_error"]
-    assert ncbi["asked"].count("pmc") == 2  # tried once more
+    assert ncbi["asked"].count("pmc") == 3  # tried twice more
     ncbi["summary"] = {"error": "Internal error"}
     out = call({"pmid": PMID})
     assert out["status"] == "error" and "Internal error" in out["error"]
