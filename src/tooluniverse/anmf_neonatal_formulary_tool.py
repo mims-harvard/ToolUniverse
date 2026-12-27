@@ -579,7 +579,6 @@ def _parse_sections(layout_text: str) -> Dict[str, str]:
 
     wrapped = False  # the label of the last line goes on in the next one
     for raw_line in lines:
-        re.sub(r"[ \t]{2,}", " ", raw_line.strip())
         if wrapped:
             wrapped = False
             raw_line = re.sub(
