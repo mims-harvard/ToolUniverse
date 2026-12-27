@@ -28,7 +28,7 @@ def DDBJ_search_entries(
     keywords : str
         Free-text search terms, e.g. 'daptomycin resistance'.
     organism_taxid : str | int
-        Optional NCBI taxonomy ID filter, e.g. 9606 (human).
+        Optional NCBI taxonomy ID filter, e.g. 9606 (human). Common name ('human'), s...
     limit : int
         Max entries to return, 1-100. Default 25.
     stream_callback : Callable, optional

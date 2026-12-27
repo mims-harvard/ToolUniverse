@@ -81,14 +81,14 @@ error_scenarios = [
         "call": lambda: tu.tools.NonExistentTool(param="test")
     },
     {
-        "name": "Invalid parameters",
+        "name": "Invalid parameters",  # noqa: skill-call
         "call": lambda: tu.run_one_function({
             "name": "UniProt_get_entry_by_accession",
             "arguments": {"invalid_param": "test"}
         })
     },
     {
-        "name": "Missing required parameter",
+        "name": "Missing required parameter",  # noqa: skill-call
         "call": lambda: tu.run_one_function({
             "name": "UniProt_get_entry_by_accession", 
             "arguments": {}

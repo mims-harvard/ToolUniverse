@@ -31,7 +31,9 @@ def test_documented_first_offset_selects_the_rows_after_it():
 
 def test_interactor_metadata_keeps_every_fetched_interaction_id():
     tool = IntActRESTTool({"name": "intact_get_interactor", "fields": {}})
-    tool.session.get = MagicMock(return_value=_response(n=25))
+    response = _response(n=25)
+    response.json.return_value["entries"][3]["fields"] = {"accession_b": ["P04637"]}
+    tool.session.get = MagicMock(return_value=response)
 
     result = tool._use_ebi_search(
         {"identifier": "P04637", "size": 25}, "intact_get_interactor"

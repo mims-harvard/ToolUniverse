@@ -9,7 +9,7 @@ def resolve_gene_ids(tu, gene_symbol):
     """Resolve gene symbol to Ensembl, Entrez, UniProt IDs."""
     result = tu.tools.MyGene_query_genes(query=gene_symbol, species='human')
 
-    hits = result.get('hits', [])
+    hits = result.get('data', {}).get('hits', [])
     # Take the top hit where symbol matches exactly
     gene_hit = None
     for hit in hits:
@@ -321,7 +321,7 @@ def search_resistance_literature(tu, gene_symbol, drug_name):
         query=f'"{gene_symbol}" AND "{drug_name}" AND resistance AND mechanism',
         limit=15, include_abstract=True
     )
-    articles = result if isinstance(result, list) else result.get('articles', []) if isinstance(result, dict) else []
+    articles = result.get('data', []) if isinstance(result, dict) else []
     return articles
 ```
 
@@ -364,7 +364,7 @@ def find_clinical_trials(tu, gene_symbol, variant_name, cancer_type=None):
     return {'variant_specific': result1, 'gene_level': result2}
 ```
 
-**Response structure**: `{studies: [{NCT ID, brief_title, brief_summary, overall_status, condition, phase}], nextPageToken, total_count}`
+**Response structure**: `{data: {studies: [{NCT ID, brief_title, brief_summary, overall_status, condition, phase}], nextPageToken, total_count}}`
 
 ### 6.2 Trial Filtering
 

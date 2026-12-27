@@ -9,21 +9,62 @@ ZINC22 contains billions of make-on-demand and in-stock purchasable compounds
 with SMILES, computed properties (MW, LogP, heavy atoms, rings, InChI/InChIKey),
 and vendor/catalog (purchasability + price) information.
 
-API base: https://cartblanche22.docking.org
+API base: https://cartblanche22.docking.org, plus https://sw.docking.org
+(SmallWorld, NextMove Software hosted by UCSF) for the structure search, which
+CartBlanche's own endpoint answers with an empty hit list for every SMILES.
 No authentication required. (Replaces the retired zinc15.docking.org service,
 which now serves a bot-verification HTML wall for every endpoint.)
 
 Reference: Tingle et al., ZINC-22, J. Chem. Inf. Model. 2023.
 """
 
+import json
+import re
 import time
 import requests
-from typing import Dict, Any, Optional, List
+from typing import Dict, Any, Optional
 from .base_tool import BaseTool
 from .tool_registry import register_tool
 
 
 ZINC_BASE_URL = "https://cartblanche22.docking.org"
+SMALLWORLD_BASE_URL = "https://sw.docking.org"
+
+# SmallWorld hosts ZINC beside vendor catalogues (Enamine, Mcule, WuXi,
+# ChemSpace); only the ZINC sets answer with ZINC ids, so only those are
+# offered here. Each is resolved through /search/maps by the start of its
+# display name, because the map files are renamed every release.
+SMALLWORLD_ZINC_DATABASES = {
+    "zinc20-all": ("zinc20-all", "every ZINC20 compound, purchasable or not"),
+    "zinc20-forsale": ("zinc20-forsale", "ZINC20 compounds offered for sale"),
+    "all-zinc": ("zinc-all", "ZINC's current all-compound set"),
+    "in-stock": ("in-stock", "a vendor has it on the shelf"),
+    "old-in-stock": ("old-in-stock", "the previous in-stock release"),
+    "wait-ok": ("wait-ok", "in stock or make-on-demand"),
+    "interesting": ("zinc-interesting", "drugs, bioactives, natural products"),
+    "informer-set": ("informer-set", "deliverable within about a week"),
+}
+SMALLWORLD_DATABASE_ALIASES = {
+    "zinc20": "zinc20-all",
+    "zinc20,zinc22": "zinc20-all",
+    "zinc22,zinc20": "zinc20-all",
+    "zinc": "zinc20-all",
+}
+# The per-edit-type budgets: terminal, ring and linker atoms down and up,
+# major and minor transmutation, substitution. All are set to `dist`, as the
+# search page does, so `dist` alone decides how far a hit may be.
+SMALLWORLD_EDIT_LIMITS = ("tdn", "tup", "rdn", "rup", "ldn", "lup", "maj", "min", "sub")
+SMALLWORLD_VIEW_COLUMNS = ("alignment", "dist", "ecfp4", "daylight")
+# END: the search ran to its end. MISS: nothing of this shape is in the map.
+SMALLWORLD_FINAL_STATUSES = ("END", "MISS")
+
+
+def _number(value: Any) -> Optional[float]:
+    """A float, or None when the field is absent or not a number."""
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
 
 
 @register_tool("ZincTool")
@@ -38,7 +79,7 @@ class ZincTool(BaseTool):
     Supported operations:
     - get_compound: Get details for a ZINC ID (structure + computed properties)
     - get_purchasable: Get the vendor/catalog (purchasability + price) list for a ZINC ID
-    - search_by_smiles: Structure search by SMILES (exact or similarity)
+    - search_by_smiles: Structure search by SMILES, on SmallWorld
     - search_compounds: NOT supported by CartBlanche22 (no free-text/name search)
     - search_by_properties: NOT supported by CartBlanche22 (no property-range search)
     """
@@ -230,140 +271,300 @@ class ZincTool(BaseTool):
         }
 
     def _search_by_smiles(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
-        """Structure-search ZINC22/ZINC20 by SMILES (exact or similarity).
+        """Structure-search ZINC by SMILES on SmallWorld.
 
-        CartBlanche structure search is asynchronous: submit the SMILES to
-        /smiles.json (multipart form) to get a task id, then poll
-        /search/result/{task} until status == SUCCESS.
+        CartBlanche's own structure search answers SUCCESS with an empty hit
+        list for every SMILES, including those of compounds it serves by id
+        (measured 2026-12-27: benzene, aspirin, paracetamol, ibuprofen and its
+        own example structure, dist 0 to 4, as a form field and as a file), so
+        the search runs on SmallWorld, which CartBlanche's own pages link to:
+
+            GET /search/submit   server-sent events, ending in END or MISS
+            GET /search/view     the hit list of that search, by its `hlid`
         """
-        smiles = arguments.get("smiles")
+        smiles = str(arguments.get("smiles") or "").strip()
         if not smiles:
             return {"status": "error", "error": "smiles parameter is required"}
 
-        dist = arguments.get("dist", 0)
-        adist = arguments.get("adist", 0)
-        database = arguments.get("database", "zinc20,zinc22")
-        count = arguments.get("count", 10)
-
-        # 1) Submit the search job.
-        submit_url = "{}/smiles.json".format(ZINC_BASE_URL)
-        form = {
-            "smiles": (None, str(smiles)),
-            "dist": (None, str(dist)),
-            "adist": (None, str(adist)),
-            "database": (None, str(database)),
-        }
         try:
-            # POST, not GET. requests will attach a multipart body to a GET,
-            # but CartBlanche does not read one: it answered
-            # 400 "No Valid SMILES, please try again" for aspirin, and 200 with
-            # a task id for the identical form sent as a POST.
-            submit_resp = self.session.post(submit_url, files=form, timeout=self.timeout)
-        except requests.exceptions.RequestException as e:
+            dist = int(arguments.get("dist", 0) or 0)
+            count = int(arguments.get("count", 10) or 10)
+        except (TypeError, ValueError):
+            return {"status": "error", "error": "dist and count must be whole numbers"}
+        dist = max(0, min(dist, 12))
+        count = max(1, min(count, 100))
+
+        database = self._smallworld_database(arguments.get("database"))
+        if "error" in database:
+            return database
+
+        search = self._smallworld_submit(smiles, database["map_file"], dist)
+        if "error" in search:
+            return search
+
+        hits = self._smallworld_hits(search["hlid"], count)
+        if "error" in hits:
+            return hits
+
+        # MISS: SmallWorld read no molecule of this shape in this database. It
+        # answers the same way for a SMILES it cannot parse, so the error says
+        # both rather than picking one.
+        if not hits["data"]:
+            if search["complete"]:
+                reason = (
+                    f"SmallWorld found nothing for '{smiles}' in "
+                    f"{database['name']} ({database['entries']:,} compounds). It "
+                    "answers the same way for a structure that is not there and "
+                    "for a SMILES it cannot read, so check the SMILES, then try "
+                    "a wider dist or another database."
+                )
+            else:
+                reason = (
+                    f"SmallWorld ended the search for '{smiles}' in "
+                    f"{database['name']} before it had finished, and had found "
+                    "nothing by then. This is not an answer about ZINC: try "
+                    "dist 0, which finishes on every set, or a smaller database."
+                )
             return {
                 "status": "error",
-                "error": "Failed to submit structure search: {}".format(str(e)),
+                "error": reason,
+                "query_smiles": smiles,
+                "database": database["name"],
+                # A MISS is a finished search; an empty hit list makes the view
+                # report state ERROR either way, so the stream has the answer.
+                "search_complete": search["complete"],
             }
 
-        if submit_resp.status_code != 200:
-            return {
-                "status": "error",
-                "error": "Structure search submission returned status {}".format(
-                    submit_resp.status_code
-                ),
-            }
-        try:
-            task_id = submit_resp.json().get("task")
-        except ValueError:
-            return {
-                "status": "error",
-                "error": "Structure search submission did not return a task id "
-                "(SMILES may be invalid)",
-                "response_snippet": submit_resp.text[:200],
-            }
-        if not task_id:
-            return {
-                "status": "error",
-                "error": "Structure search submission did not return a task id",
-            }
-
-        # 2) Poll for the result.
-        result_url = "{}/search/result/{}".format(ZINC_BASE_URL, task_id)
-        deadline = time.time() + self.timeout
-        result_payload = None
-        while time.time() < deadline:
-            poll = self._get_json(result_url)
-            if not poll["ok"]:
-                return {"status": "error", "error": poll["error"]}
-            payload = poll["data"]
-            poll_status = payload.get("status") if isinstance(payload, dict) else None
-            if poll_status == "SUCCESS":
-                result_payload = payload.get("result", {})
-                break
-            if poll_status == "FAILURE":
-                return {
-                    "status": "error",
-                    "error": "CartBlanche structure search failed (task {})".format(
-                        task_id
-                    ),
-                }
-            time.sleep(2)
-
-        if result_payload is None:
-            return {
-                "status": "error",
-                "error": "Structure search did not complete within {}s "
-                "(task {}). Try again or widen the distance.".format(
-                    self.timeout, task_id
-                ),
-            }
-
-        matches = self._collect_matches(result_payload, count)
-
-        return {
+        result = {
             "status": "success",
-            "data": matches,
-            "count": len(matches),
+            "data": hits["data"],
+            "count": len(hits["data"]),
             "query_smiles": smiles,
             "dist": dist,
-            "adist": adist,
+            "database": database["name"],
+            "database_entries": database["entries"],
+            "hits_found": hits["hits_found"],
+            "exact_matches": sum(1 for hit in hits["data"] if hit["match"] == "exact"),
+            "search_complete": search["complete"] and hits["complete"],
+            "match_basis": (
+                "distance is SmallWorld's graph edit distance from the query: 0 "
+                "is the same molecular graph ('exact'), more than 0 an analogue "
+                "('near'). That graph carries no stereochemistry, so every "
+                "stereoisomer of the query is reported as exact. At dist 0 "
+                "SmallWorld also lists the query's near neighbours; their own "
+                "distance is what separates them from the exact hits."
+            ),
+        }
+        if not result["search_complete"]:
+            # SmallWorld stops a long search of its own accord (after about
+            # 5 s on the 1.9-billion-compound set). The hits it has are real;
+            # what is unknown is what else it would have found.
+            result["note"] = (
+                f"SmallWorld ended this search before it finished, so these "
+                f"{len(hits['data'])} hit(s) are what it had found by then and "
+                "not the whole answer. A smaller database or a smaller dist "
+                "finishes; dist 0 finishes even on the largest."
+            )
+        elif hits["hits_found"] > len(hits["data"]):
+            result["note"] = (
+                f"{hits['hits_found']} hits were found; the {len(hits['data'])} "
+                "nearest are returned (raise `count` for more)."
+            )
+        return result
+
+    def _smallworld_database(self, requested: Any) -> Dict[str, Any]:
+        """Resolve a ZINC database name against SmallWorld's live map list.
+
+        The map files carry the release (``ZINC20-All-25Q2.smi.anon``) and are
+        renamed every release; an old name is refused with HTTP 400 "Could not
+        find database", so the name is looked up instead of pinned.
+        """
+        alias = str(requested or "zinc20-all").strip().lower()
+        alias = SMALLWORLD_DATABASE_ALIASES.get(alias, alias)
+        if alias not in SMALLWORLD_ZINC_DATABASES:
+            known = ", ".join(sorted(SMALLWORLD_ZINC_DATABASES))
+            error = (
+                f"'{requested}' is not one of the ZINC databases SmallWorld "
+                f"searches: {known}."
+            )
+            if "zinc22" in alias:
+                error += (
+                    " ZINC-22 itself is searchable only on swp.docking.org, "
+                    "which needs a login ToolUniverse does not have; "
+                    "'zinc20-all' covers 1.9 billion ZINC20 compounds."
+                )
+            return {"status": "error", "error": error}
+
+        prefix = SMALLWORLD_ZINC_DATABASES[alias][0]
+        try:
+            response = self.session.get(
+                f"{SMALLWORLD_BASE_URL}/search/maps", timeout=self.timeout
+            )
+            maps = response.json() if response.status_code == 200 else None
+        except (requests.exceptions.RequestException, ValueError):
+            maps = None
+        if not isinstance(maps, dict):
+            return {
+                "status": "error",
+                "error": "SmallWorld did not list its databases at "
+                f"{SMALLWORLD_BASE_URL}/search/maps, so no search was sent.",
+            }
+
+        for map_file, entry in sorted(maps.items()):
+            if not isinstance(entry, dict):
+                continue
+            name = str(entry.get("name") or "")
+            if not name.lower().startswith(prefix) or not entry.get("enabled", True):
+                continue
+            return {
+                "map_file": map_file,
+                "name": name,
+                "entries": int(entry.get("numEntries") or 0),
+            }
+        return {
+            "status": "error",
+            "error": f"SmallWorld is not serving the '{alias}' database at the "
+            f"moment; its current list is at {SMALLWORLD_BASE_URL}/search/maps.",
+        }
+
+    def _smallworld_submit(
+        self, smiles: str, map_file: str, dist: int, attempt: int = 0
+    ) -> Dict[str, Any]:
+        """Run one search; its hit-list id, and whether it ran to its end."""
+        params = {
+            "smi": smiles,
+            "db": map_file,
+            "dist": dist,
+            "scores": "Atom Alignment,ECFP4,Daylight",
+            **{key: dist for key in SMALLWORLD_EDIT_LIMITS},
+        }
+        deadline = time.time() + self.timeout
+        hlid = None
+        last_status = None
+        try:
+            response = self.session.get(
+                f"{SMALLWORLD_BASE_URL}/search/submit",
+                params=params,
+                stream=True,
+                timeout=self.timeout,
+            )
+            if response.status_code != 200:
+                response.close()
+                return {
+                    "status": "error",
+                    "error": "SmallWorld refused the search, HTTP "
+                    f"{response.status_code}",
+                    "detail": response.text[:200],
+                }
+            try:
+                for line in response.iter_lines(decode_unicode=True):
+                    if line and line.startswith("data:"):
+                        try:
+                            event = json.loads(line[len("data:") :])
+                        except ValueError:
+                            continue
+                        hlid = event.get("hlid", hlid)
+                        last_status = event.get("status", last_status)
+                        if last_status in SMALLWORLD_FINAL_STATUSES:
+                            break
+                    if time.time() > deadline:
+                        break
+            finally:
+                response.close()
+        except requests.exceptions.RequestException as e:
+            # The server closes a kept-alive connection after a search, so the
+            # next search on it can start with RemoteDisconnected. One retry on
+            # a fresh connection, rather than reporting a failure that is only
+            # this pool's.
+            if attempt == 0:
+                time.sleep(0.5)
+                self.session.close()
+                return self._smallworld_submit(smiles, map_file, dist, attempt + 1)
+            return {"status": "error", "error": f"SmallWorld search failed: {e}"}
+
+        if hlid is None:
+            return {
+                "status": "error",
+                "error": "SmallWorld accepted the request but reported no search "
+                f"(its last word was {last_status!r}).",
+            }
+        return {"hlid": hlid, "complete": last_status in SMALLWORLD_FINAL_STATUSES}
+
+    def _smallworld_hits(self, hlid: Any, count: int) -> Dict[str, Any]:
+        """Read a search's hit list, nearest first."""
+        params = {
+            "hlid": hlid,
+            "start": 0,
+            "length": count,
+            "draw": 1,
+            "order[0][column]": 0,
+            "order[0][dir]": "asc",
+        }
+        for index, name in enumerate(SMALLWORLD_VIEW_COLUMNS):
+            params[f"columns[{index}][data]"] = index
+            params[f"columns[{index}][name]"] = name
+        fetched = self._get_json(f"{SMALLWORLD_BASE_URL}/search/view", params)
+        if not fetched["ok"]:
+            return {"status": "error", "error": fetched["error"]}
+        payload = fetched["data"]
+        if not isinstance(payload, dict):
+            return {
+                "status": "error",
+                "error": "SmallWorld's hit list was not in the expected form.",
+            }
+        state = payload.get("status")
+        state = state.get("state") if isinstance(state, dict) else None
+        rows = payload.get("data")
+        hits = []
+        for row in rows if isinstance(rows, list) else []:
+            hit = self._smallworld_hit(row)
+            if hit:
+                hits.append(hit)
+        return {
+            "data": hits,
+            "hits_found": int(payload.get("recordsFiltered") or len(hits)),
+            # DONE is the only state that means the whole search was run;
+            # ERROR is what a search stopped part-way reports, hits and all.
+            "complete": state == "DONE",
         }
 
     @staticmethod
-    def _collect_matches(result_payload: Any, count: int) -> List[Dict[str, Any]]:
-        """Flatten zinc20/zinc22 hit lists into a clean match record list.
+    def _smallworld_hit(row: Any) -> Optional[Dict[str, Any]]:
+        """One ``/search/view`` row as a hit record, or None if unreadable."""
+        if not isinstance(row, list) or not row or not isinstance(row[0], dict):
+            return None
+        alignment = row[0]
+        hit_smiles = str(alignment.get("hitSmiles") or "").strip()
+        if not hit_smiles:
+            return None
+        # "CC(=O)Oc1ccccc1C(=O)O 53": the structure and the database's own id,
+        # a bare number in most sets and already ZINC-prefixed in others
+        # (interesting.smi.anon), so it is never prefixed blindly: 'ZINC' +
+        # 'ZINC000000000053' is a 404 at CartBlanche.
+        structure, _, identifier = hit_smiles.rpartition(" ")
+        structure, identifier = (structure or hit_smiles), identifier.strip()
+        zinc_id = None
+        if identifier.upper().startswith("ZINC"):
+            zinc_id = identifier.upper()
+        elif identifier.isdigit():
+            zinc_id = "ZINC" + identifier.zfill(12)
 
-        CartBlanche returns ``result`` either as an empty list (no grouped
-        hits) or as a dict keyed by database name (``zinc22``/``zinc20``),
-        each value being a list of hit rows.
-        """
-        matches: List[Dict[str, Any]] = []
-        if not isinstance(result_payload, dict):
-            return matches
-        for db_key in ("zinc22", "zinc20"):
-            rows = result_payload.get(db_key)
-            if not isinstance(rows, list):
-                continue
-            for row in rows:
-                if not isinstance(row, dict):
-                    continue
-                tranche = row.get("tranche_details") or {}
-                matches.append(
-                    {
-                        "zinc_id": row.get("zinc_id") or row.get("identifier"),
-                        "smiles": row.get("smiles") or row.get("hitSmiles"),
-                        "matched_smiles": row.get("matched_smiles"),
-                        "formula": row.get("mol_formula"),
-                        "mwt": tranche.get("mwt"),
-                        "logp": tranche.get("logp"),
-                        "inchikey": tranche.get("inchikey"),
-                        "database": row.get("db", db_key),
-                        "n_catalogs": len(row.get("catalogs") or []),
-                    }
-                )
-                if len(matches) >= count:
-                    return matches
-        return matches
+        def column(index: int) -> Any:
+            value = row[index] if len(row) > index else None
+            return value if isinstance(value, (int, float)) else None
+
+        distance = column(1)
+        return {
+            "zinc_id": zinc_id,
+            "database_id": identifier or None,
+            "smiles": structure,
+            "distance": distance,
+            "match": "exact" if distance == 0 else "near",
+            "ecfp4_similarity": column(2),
+            "daylight_similarity": column(3),
+            "formula": re.sub(r"<[^>]+>", "", str(alignment.get("mf") or "")) or None,
+            "mwt": _number(alignment.get("mw")),
+        }
 
     def _unsupported_name_search(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Free-text / name search is not offered by CartBlanche22."""

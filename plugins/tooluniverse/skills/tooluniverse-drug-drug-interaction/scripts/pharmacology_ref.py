@@ -311,9 +311,12 @@ NARROW_TI_DRUGS = {
 # Canonical order: alphabetical by first element; lookup normalizes order.
 # ---------------------------------------------------------------------------
 
+SEVERITY_NOTE = (
+    "  Severity is not given here: take it from the labels (ddi_pipeline.py).\n"
+)
+
 DDI_DATABASE = {
     ("carbamazepine", "lamotrigine"): {
-        "severity": "Major",
         "mechanism": "Pharmacokinetic: CYP3A4 induction by carbamazepine + UGT1A4 induction by carbamazepine → accelerated lamotrigine glucuronidation",
         "effect": "Carbamazepine reduces lamotrigine plasma levels by approximately 40-50%. Seizure control may be lost when carbamazepine is started or dose is increased.",
         "direction": "carbamazepine → lamotrigine",
@@ -322,7 +325,6 @@ DDI_DATABASE = {
         "note": "This is a well-established pharmacokinetic interaction. Lamotrigine dose requirements are ~2x higher in patients on carbamazepine vs. valproate.",
     },
     ("carbamazepine", "valproate"): {
-        "severity": "Moderate",
         "mechanism": "Complex bidirectional: carbamazepine induces valproate metabolism (CYP2C9); valproate inhibits carbamazepine epoxide hydrolase → carbamazepine-10,11-epoxide (toxic metabolite) accumulates",
         "effect": "Valproate raises carbamazepine-epoxide levels causing CNS toxicity (diplopia, ataxia, dizziness) even at therapeutic carbamazepine levels.",
         "direction": "bidirectional",
@@ -330,7 +332,6 @@ DDI_DATABASE = {
         "evidence": "★★★ (FDA label, pharmacokinetic studies)",
     },
     ("lamotrigine", "valproate"): {
-        "severity": "Major",
         "mechanism": "Pharmacokinetic: Valproate inhibits UGT1A4, the primary enzyme responsible for lamotrigine glucuronidation. This reduces lamotrigine clearance by approximately 50%.",
         "effect": "Valproate DOUBLES lamotrigine plasma levels. If lamotrigine dose is not reduced, patients face significantly elevated risk of Stevens-Johnson syndrome (SJS) and toxic epidermal necrolysis (TEN), which are potentially fatal.",
         "direction": "valproate → lamotrigine (perpetrator → victim)",
@@ -339,7 +340,6 @@ DDI_DATABASE = {
         "note": "This is the Q927 reference interaction. Valproate is a perpetrator (UGT1A4 inhibitor); lamotrigine is the victim (UGT1A4 substrate). The clinical consequence is doubled lamotrigine levels and SJS/TEN risk. The lamotrigine FDA label carries a Black Box Warning specifically about this interaction.",
     },
     ("fluoxetine", "tramadol"): {
-        "severity": "Major",
         "mechanism": "Dual mechanism: (1) Pharmacokinetic: fluoxetine inhibits CYP2D6 → reduced conversion of tramadol to active O-desmethyltramadol, reducing analgesic effect; (2) Pharmacodynamic: serotonin syndrome risk from additive serotonergic activity",
         "effect": "Serotonin syndrome (agitation, tremor, hyperthermia, tachycardia); reduced tramadol analgesia",
         "direction": "bidirectional PK+PD",
@@ -347,7 +347,6 @@ DDI_DATABASE = {
         "evidence": "★★☆ (clinical case reports and pharmacokinetic studies)",
     },
     ("rifampin", "warfarin"): {
-        "severity": "Major",
         "mechanism": "Pharmacokinetic: rifampin is a potent CYP2C9 inducer. Warfarin is a CYP2C9 substrate. Induction accelerates warfarin clearance.",
         "effect": "Rifampin decreases warfarin levels by 60-90%, causing subtherapeutic anticoagulation and thrombosis risk.",
         "direction": "rifampin → warfarin",
@@ -355,7 +354,6 @@ DDI_DATABASE = {
         "evidence": "★★★ (FDA label, pharmacokinetic studies)",
     },
     ("simvastatin", "ketoconazole"): {
-        "severity": "Contraindicated",
         "mechanism": "Pharmacokinetic: ketoconazole is a potent CYP3A4 inhibitor. Simvastatin is a CYP3A4 substrate. Inhibition markedly increases simvastatin exposure.",
         "effect": "Simvastatin AUC increases up to 20-fold, causing myopathy and rhabdomyolysis risk.",
         "direction": "ketoconazole → simvastatin",
@@ -363,7 +361,6 @@ DDI_DATABASE = {
         "evidence": "★★★ (FDA label contraindication)",
     },
     ("amiodarone", "warfarin"): {
-        "severity": "Major",
         "mechanism": "Pharmacokinetic: amiodarone inhibits CYP2C9, reducing S-warfarin metabolism. Also inhibits CYP3A4.",
         "effect": "INR increases significantly (can double or triple). Bleeding risk.",
         "direction": "amiodarone → warfarin",
@@ -371,7 +368,6 @@ DDI_DATABASE = {
         "evidence": "★★★ (FDA label, clinical studies)",
     },
     ("clopidogrel", "omeprazole"): {
-        "severity": "Moderate",
         "mechanism": "Pharmacokinetic: omeprazole inhibits CYP2C19. Clopidogrel requires CYP2C19 activation to its active metabolite.",
         "effect": "Omeprazole reduces clopidogrel active metabolite by ~40%, reducing antiplatelet effect and potentially increasing cardiovascular events.",
         "direction": "omeprazole → clopidogrel",
@@ -379,7 +375,6 @@ DDI_DATABASE = {
         "evidence": "★★★ (FDA black box warning, clinical outcome studies)",
     },
     ("metformin", "vancomycin"): {
-        "severity": "Minor",
         "mechanism": "Pharmacokinetic: vancomycin inhibits MATE1/MATE2-K transporters, reducing renal tubular secretion of metformin",
         "effect": "Metformin levels may increase, raising lactic acidosis risk in susceptible patients",
         "direction": "vancomycin → metformin",
@@ -387,7 +382,6 @@ DDI_DATABASE = {
         "evidence": "★☆☆ (in vitro data, limited clinical evidence)",
     },
     ("quinidine", "digoxin"): {
-        "severity": "Major",
         "mechanism": "Pharmacokinetic: quinidine inhibits P-glycoprotein (P-gp), reducing digoxin renal elimination and biliary excretion",
         "effect": "Digoxin levels increase by approximately 100% (doubles). Digoxin toxicity: bradycardia, AV block, arrhythmias",
         "direction": "quinidine → digoxin",
@@ -395,7 +389,6 @@ DDI_DATABASE = {
         "evidence": "★★★ (FDA label, pharmacokinetic studies)",
     },
     ("fluconazole", "phenytoin"): {
-        "severity": "Major",
         "mechanism": "Pharmacokinetic: fluconazole inhibits CYP2C9, the primary enzyme metabolizing phenytoin",
         "effect": "Phenytoin levels may increase significantly. Phenytoin toxicity: nystagmus, ataxia, confusion.",
         "direction": "fluconazole → phenytoin",
@@ -403,7 +396,6 @@ DDI_DATABASE = {
         "evidence": "★★☆ (clinical case reports, pharmacokinetic studies)",
     },
     ("valproate", "phenytoin"): {
-        "severity": "Major",
         "mechanism": "Complex: (1) valproate displaces phenytoin from protein binding → transiently increases free phenytoin; (2) valproate inhibits CYP2C9 → reduces phenytoin metabolism",
         "effect": "Total phenytoin levels may decrease (due to displacement) while free (active) phenytoin increases. Net effect is variable but free phenytoin toxicity can occur.",
         "direction": "valproate → phenytoin",
@@ -411,7 +403,6 @@ DDI_DATABASE = {
         "evidence": "★★★ (FDA label, clinical studies)",
     },
     ("lithium", "nsaids"): {
-        "severity": "Major",
         "mechanism": "Pharmacokinetic: NSAIDs inhibit prostaglandin synthesis in the kidney → reduced renal blood flow → decreased lithium clearance",
         "effect": "Lithium levels increase by 20-60%. Lithium toxicity: tremor, ataxia, confusion, renal damage.",
         "direction": "NSAIDs → lithium",
@@ -419,7 +410,6 @@ DDI_DATABASE = {
         "evidence": "★★★ (multiple clinical studies)",
     },
     ("clarithromycin", "simvastatin"): {
-        "severity": "Contraindicated",
         "mechanism": "Pharmacokinetic: clarithromycin is a potent CYP3A4 inhibitor. Simvastatin is primarily metabolized by CYP3A4.",
         "effect": "Simvastatin AUC increases markedly → rhabdomyolysis risk",
         "direction": "clarithromycin → simvastatin",
@@ -427,7 +417,6 @@ DDI_DATABASE = {
         "evidence": "★★★ (FDA label contraindication)",
     },
     ("fluoxetine", "maois"): {
-        "severity": "Contraindicated",
         "mechanism": "Pharmacodynamic: additive serotonergic activity. SSRIs + MAOIs → serotonin syndrome",
         "effect": "Serotonin syndrome: hyperthermia, agitation, tremor, hyperreflexia, autonomic instability → potentially fatal",
         "direction": "bidirectional pharmacodynamic",
@@ -435,7 +424,6 @@ DDI_DATABASE = {
         "evidence": "★★★ (FDA black box warning)",
     },
     ("oral contraceptives", "lamotrigine"): {
-        "severity": "Major",
         "mechanism": "Pharmacokinetic: ethinyl estradiol in combined oral contraceptives induces UGT1A4, accelerating lamotrigine glucuronidation",
         "effect": "Combined OCs reduce lamotrigine levels by approximately 50%. Risk of breakthrough seizures. Paradoxically, lamotrigine levels spike during pill-free week.",
         "direction": "oral contraceptives → lamotrigine",
@@ -610,11 +598,11 @@ def format_interaction(drug1: str, drug2: str):
     info = get_interaction(drug1, drug2)
     if info is None:
         print(f"\nNo interaction found between '{drug1}' and '{drug2}' in local database.")
-        print("Tip: search PubMed or ChEMBL for clinical evidence.")
+        print("This table is short: that is not a finding of safety.")
+        print("Run ddi_pipeline.py to read the labels and DrugBank.")
         return
     print(f"\nINTERACTION: {drug1.title()} + {drug2.title()}")
     print("=" * 60)
-    print(f"  Severity  : {info['severity']}")
     print(f"  Direction : {info['direction']}")
     print(f"  Mechanism : {info['mechanism']}")
     print(f"  Effect    : {info['effect']}")
@@ -622,7 +610,7 @@ def format_interaction(drug1: str, drug2: str):
     print(f"  Evidence  : {info['evidence']}")
     if "note" in info:
         print(f"  NOTE      : {info['note']}")
-    print()
+    print(SEVERITY_NOTE)
 
 
 def format_all_interactions(drug: str):
@@ -636,11 +624,10 @@ def format_all_interactions(drug: str):
         partner = entry["partner"]
         info = entry["interaction"]
         print(f"\n  vs. {partner.title()}")
-        print(f"    Severity  : {info['severity']}")
         print(f"    Direction : {info['direction']}")
         print(f"    Mechanism : {info['mechanism'][:100]}...")
         print(f"    Management: {info['management'][:100]}...")
-    print()
+    print(SEVERITY_NOTE)
 
 
 # ---------------------------------------------------------------------------

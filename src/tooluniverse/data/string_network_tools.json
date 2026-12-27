@@ -10,9 +10,12 @@
           "description": "Protein identifier(s). For multiple proteins, separate with '\\r' (carriage return character). Examples: 'TP53', 'BRCA1\\rBRCA2\\rTP53', '9606.ENSP00000269305'"
         },
         "species": {
-          "type": "integer",
+          "type": [
+            "integer",
+            "string"
+          ],
           "default": 9606,
-          "description": "NCBI taxonomy ID. Examples: 9606 (human), 10090 (mouse), 7227 (Drosophila), 6239 (C. elegans)"
+          "description": "NCBI taxonomy ID. Examples: 9606 (human), 10090 (mouse), 7227 (Drosophila), 6239 (C. elegans). Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "limit": {
           "type": "integer",
@@ -32,9 +35,10 @@
       ]
     },
     "fields": {
+      "species_params": {"species": "taxid_int"},
       "endpoint": "https://string-db.org/api/json/network"
     },
-    "type": "BaseRESTTool",
+    "type": "SpeciesRESTTool",
     "test_examples": [
       {
         "identifiers": "TP53",
@@ -144,9 +148,12 @@
           "description": "Protein identifier (gene name or STRING ID). Examples: 'TP53', 'BRCA1', 'EGFR', '9606.ENSP00000269305'"
         },
         "species": {
-          "type": "integer",
+          "type": [
+            "integer",
+            "string"
+          ],
           "default": 9606,
-          "description": "NCBI taxonomy ID (9606=human, 10090=mouse, 7227=fly, 6239=worm)"
+          "description": "NCBI taxonomy ID (9606=human, 10090=mouse, 7227=fly, 6239=worm). Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "limit": {
           "type": "integer",
@@ -173,6 +180,7 @@
       ]
     },
     "fields": {
+      "species_params": {"species": "taxid_int"},
       "endpoint": "https://string-db.org/api/json/interaction_partners",
       "params": {
         "limit": 0
@@ -180,7 +188,7 @@
       "client_side_limit": true,
       "pagination": "client_side_offset"
     },
-    "type": "BaseRESTTool",
+    "type": "SpeciesRESTTool",
     "test_examples": [
       {
         "identifiers": "TP53",

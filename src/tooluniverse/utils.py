@@ -502,6 +502,40 @@ def error_payload(message: str, /, **context: Any) -> Dict[str, Any]:
     }
 
 
+def with_failure_status(answer: Any) -> Any:
+    """A failure a tool returned without ``status``, brought to the contract.
+
+    About 120 return statements build a failure by hand as ``{"error": ...}``
+    or ``{"success": False, "error": ...}``, and a few search tools, whose
+    answers are lists, as ``[{"error": ...}]``. A caller that checks
+    ``answer.get("status") == "error"``, as ``docs/guide/coding_api.rst`` says,
+    takes these for results; the list even reads as one hit.
+
+    Every tool call passes through here, so a new tool cannot leave it out.
+
+    Args:
+        answer: What the tool's ``run`` returned.
+
+    Returns:
+        Any: The answer itself unless it is such a failure. A dict keeps all
+        its fields; a list is kept under ``data``.
+    """
+    if isinstance(answer, dict):
+        failed = (
+            answer.get("status") is None
+            and isinstance(answer.get("error"), (str, dict, list))
+            and bool(answer["error"])
+            and answer.get("success") is not True
+        )
+        return {**answer, "status": "error"} if failed else answer
+    if isinstance(answer, list) and len(answer) == 1 and isinstance(answer[0], dict):
+        # openFDA count rows have "term"; one of them is no failure.
+        error = answer[0].get("error")
+        if isinstance(error, str) and error and "term" not in answer[0]:
+            return {"status": "error", "error": error, "data": answer}
+    return answer
+
+
 def hoist_error(data: Any, /, **top: Any) -> Dict[str, Any]:
     """The same contract for a failure whose payload was already built.
 
@@ -653,59 +687,21 @@ def validate_hook_config(config: Dict[str, Any]) -> bool:
     Returns
         bool: True if configuration is valid, False otherwise
     """
-    try:
-        # Check for required top-level fields
-        if not isinstance(config, dict):
-            return False
+    from .output_hook import hook_config_faults
 
-        # Validate global settings if present
-        if "global_settings" in config:
-            global_settings = config["global_settings"]
-            if not isinstance(global_settings, dict):
-                return False
-
-        # Validate hooks array
-        if "hooks" in config:
-            hooks = config["hooks"]
-            if not isinstance(hooks, list):
-                return False
-
-            for hook in hooks:
-                if not validate_hook_conditions(hook.get("conditions", {})):
-                    return False
-
-        # Validate tool-specific hooks
-        if "tool_specific_hooks" in config:
-            tool_hooks = config["tool_specific_hooks"]
-            if not isinstance(tool_hooks, dict):
-                return False
-
-            for _tool_name, tool_config in tool_hooks.items():
-                if not isinstance(tool_config, dict):
-                    return False
-                if "hooks" in tool_config:
-                    for hook in tool_config["hooks"]:
-                        if not validate_hook_conditions(hook.get("conditions", {})):
-                            return False
-
-        # Validate category hooks
-        if "category_hooks" in config:
-            category_hooks = config["category_hooks"]
-            if not isinstance(category_hooks, dict):
-                return False
-
-            for _category_name, category_config in category_hooks.items():
-                if not isinstance(category_config, dict):
-                    return False
-                if "hooks" in category_config:
-                    for hook in category_config["hooks"]:
-                        if not validate_hook_conditions(hook.get("conditions", {})):
-                            return False
-
-        return True
-
-    except Exception:
+    if hook_config_faults(config):
         return False
+    groups = [
+        config,
+        *config.get("tool_specific_hooks", {}).values(),
+        *config.get("category_hooks", {}).values(),
+    ]
+    return all(
+        validate_hook_conditions(hook.get("conditions", {}))
+        for group in groups
+        for hook in group.get("hooks", [])
+        if isinstance(hook, dict)
+    )
 
 
 def validate_hook_conditions(conditions: Dict[str, Any]) -> bool:
@@ -744,7 +740,7 @@ def validate_hook_conditions(conditions: Dict[str, Any]) -> bool:
 
             # Validate operator
             operator = length_condition["operator"]
-            if operator not in [">", ">=", "<", "<="]:
+            if operator not in [">", ">=", "<", "<=", "==", "!="]:
                 return False
 
         # Validate content type conditions
@@ -752,19 +748,17 @@ def validate_hook_conditions(conditions: Dict[str, Any]) -> bool:
             content_type = conditions["content_type"]
             if not isinstance(content_type, str):
                 return False
-            if content_type not in ["json", "text", "xml", "csv"]:
+            if content_type not in ["json", "text"]:
                 return False
 
-        # Validate tool type conditions
-        if "tool_type" in conditions:
-            tool_type = conditions["tool_type"]
-            if not isinstance(tool_type, str):
-                return False
-
-        # Validate tool name conditions
-        if "tool_name" in conditions:
-            tool_name = conditions["tool_name"]
-            if not isinstance(tool_name, str):
+        # Validate tool type and tool name conditions
+        for key in ("tool_type", "tool_name"):
+            name = conditions.get(key, "")
+            if isinstance(name, dict):
+                if name.get("operator", "==") not in ["==", "!="]:
+                    return False
+                name = name.get("value")
+            if not isinstance(name, str):
                 return False
 
         return True

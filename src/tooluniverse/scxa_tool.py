@@ -13,6 +13,7 @@ No authentication required.
 import requests
 from typing import Dict, Any
 from .base_tool import BaseTool
+from .species_forms import SCIENTIFIC, species_params
 from .tool_registry import register_tool
 
 SCXA_BASE_URL = "https://www.ebi.ac.uk/gxa/sc/json"
@@ -47,6 +48,7 @@ class SCExpressionAtlasTool(BaseTool):
             "operation", "list_experiments"
         )
 
+    @species_params(species=SCIENTIFIC)
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the SCXA API call."""
         try:
@@ -277,6 +279,31 @@ class SCExpressionAtlasTool(BaseTool):
         raw = response.json()
 
         matching_gene_id = raw.get("matchingGeneId", "")
+
+        # `reason` is how /json/search says it did not run the search: for
+        # every gene tried on 2026-12-27 -- TP53, ACTB, CD19 and the Ensembl
+        # id ENSG00000141510, with and without `species` -- it answered
+        # {"results": [], "reason": "Gene unknown"} with HTTP 200, while
+        # /json/experiments listed experiments normally. Dropping `reason` and
+        # reporting an empty list as a success said "no single-cell experiment
+        # expresses this gene", which is not what the service said.
+        reason = str(raw.get("reason") or "").strip()
+        if reason and not raw.get("results"):
+            return {
+                "status": "error",
+                "error": (
+                    f"EBI Single Cell Expression Atlas answered '{reason}' for "
+                    f"'{gene}' instead of searching. It answered the same for "
+                    "every gene tried on 2026-12-27, including TP53, ACTB, CD19 "
+                    "and ENSG00000141510, so this is its gene search not "
+                    "answering rather than evidence about this gene. Its "
+                    "experiment list still answers: use SCXA_list_experiments, "
+                    "then SCXA_get_cluster_marker_genes for an experiment's "
+                    "marker genes, or the bulk Expression Atlas tools."
+                ),
+                "gene_query": gene,
+                "upstream_reason": reason,
+            }
 
         results = []
         for r in raw.get("results", []):

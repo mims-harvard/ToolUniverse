@@ -7,6 +7,7 @@ from urllib.request import Request, urlopen
 
 from tooluniverse.tool_registry import register_tool
 from tooluniverse.base_rest_tool import BaseRESTTool
+from tooluniverse.species_forms import SCIENTIFIC, species_params
 from tooluniverse.exceptions import (
     ToolError,
     ToolAuthError,
@@ -222,6 +223,7 @@ class ENCODESearchTool:
         """Classify exceptions into structured ToolError."""
         return _handle_encode_error(exception)
 
+    @species_params(organism=SCIENTIFIC)
     def run(self, arguments: Dict[str, Any]):
         # Read from fields.endpoint or settings.base_url
         fields = self.tool_config.get("fields", {})

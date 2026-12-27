@@ -130,8 +130,8 @@ Phase 10: Report Synthesis
 | Tool | Key Parameters | Notes |
 |------|---------------|-------|
 | `search_clinical_trials` | `query_term` (REQ), `condition`, `intervention`, `pageSize` | Main search (ClinicalTrials.gov, U.S./global) |
-| `search_clinical_trials` | `action="search_studies"` (REQ), `condition`, `intervention`, `limit` | Alternative search |
-| `get_clinical_trial_descriptions` | `action="get_study_details"` (REQ), `nct_id` (REQ) | Full trial details |
+| `search_clinical_trials` | `condition`, `intervention`, `limit` | Alternative search |
+| `get_clinical_trial_descriptions` | `nct_ids` (REQ, list), `description_type` (REQ, `brief` or `full`) | Full trial details |
 | `CTIS_search_trials` | `query` (REQ), `limit`, `page` | **EU/EEA trials** (EU CTIS register, since 2022) — complements ClinicalTrials.gov |
 | `CTIS_get_trial` | `ct_number` (REQ, e.g. `2022-503001-38-01`) | Full EU trial detail (Part I/II, member states, results) |
 | `ISRCTN_search_trials` | `query` (REQ), `limit` | **ISRCTN registry** (UK-based, WHO-primary, international) — a third source |
@@ -157,7 +157,7 @@ Phase 10: Report Synthesis
 | `MyGene_query_genes` | `query`, `species` |
 | `OpenTargets_get_disease_id_description_by_name` | `diseaseName` |
 | `OpenTargets_get_target_id_description_by_name` | `targetName` |
-| `ols_search_efo_terms` | `query`, `limit` |
+| `ols_search_efo_terms` | `query`, `rows` |
 
 ### Drug Information
 
@@ -165,7 +165,7 @@ Phase 10: Report Synthesis
 |------|---------------|-------|
 | `OpenTargets_get_drug_id_description_by_name` | `drugName` | Resolve drug to ChEMBL ID |
 | `OpenTargets_get_drug_mechanisms_of_action_by_chemblId` | `chemblId` | Drug MoA and targets |
-| `OpenTargets_get_associated_drugs_by_target_ensemblID` | `ensemblId`, `size` | Drugs for a target |
+| `OpenTargets_get_associated_drugs_by_target_ensemblID` | `ensemblId` | Drugs for a target |
 | `drugbank_get_targets_by_drug_name_or_drugbank_id` | `query`, `case_sensitive`, `exact_match`, `limit` (ALL REQ) | Drug targets |
 | `fda_pharmacogenomic_biomarkers` | (none) | FDA biomarker-drug list |
 | `FDA_get_indications_by_drug_name` | `drug_name`, `limit` | FDA indications |
@@ -184,9 +184,9 @@ EGFR=19, BRAF=5, ALK=1, ABL1=4, KRAS=30, TP53=45, ERBB2=20, NTRK1=197, NTRK2=560
 
 ### Critical Parameter Notes
 
-1. **DrugBank tools**: ALL 4 parameters (`query`, `case_sensitive`, `exact_match`, `limit`) are REQUIRED
+1. **DrugBank tools**: only `query` is required; `case_sensitive`, `exact_match` and `limit` are optional
 2. **`search_clinical_trials`**: `query_term` is REQUIRED even for disease-only searches
-3. **`search_clinical_trials`**: `action` must be exactly `"search_studies"`
+3. **`ClinicalTrials_search_studies`**: takes no `action`; use `query_cond`, `query_intr`, `query_term`
 4. **CIViC `civic_search_variants`**: Does NOT filter by query - returns alphabetically
 5. **CIViC `civic_get_variants_by_gene`**: Takes CIViC gene ID (integer), NOT gene symbol
 6. **Batch clinical trial tools**: Accept arrays of NCT IDs, process in batches of 10

@@ -509,6 +509,12 @@ default_tool_files = {
     "mcp_auto_loader_aimosti": os.path.join(
         current_dir, "data", "mcp_auto_loader_aimosti.json"
     ),
+    "mcp_auto_loader_tinyfish": os.path.join(
+        current_dir, "data", "mcp_auto_loader_tinyfish.json"
+    ),
+    "mcp_auto_loader_mymol": os.path.join(
+        current_dir, "data", "mcp_auto_loader_mymol.json"
+    ),
     "cryoet": os.path.join(current_dir, "data", "cryoet_tools.json"),
     "esm": os.path.join(current_dir, "data", "esm_tools.json"),
     "structure_annotation": os.path.join(
@@ -1469,6 +1475,9 @@ default_tool_files = {
     "artic": os.path.join(current_dir, "data", "artic_tools.json"),
     # ADA/AHA/ACC/NCCN - Clinical society guidelines (diabetes, cardiology, oncology)
     "ada_aha_nccn": os.path.join(current_dir, "data", "ada_aha_nccn_tools.json"),
+    "anmf_neonatal_formulary": os.path.join(
+        current_dir, "data", "anmf_neonatal_formulary_tools.json"
+    ),
     # CLUE.io - L1000 Connectivity Map perturbation signatures
     # Archived at: src/tooluniverse/data/broken_apis/clue_tools.json
     # clue.io retired the site and its tools (effective 2026-01-31, financial
@@ -1727,12 +1736,6 @@ def get_default_hook_config():
         # This ensures the system continues to work even if the config file
         # is missing or corrupted
         return {
-            "global_settings": {
-                "default_timeout": 30,
-                "max_hook_depth": 3,
-                "enable_hook_caching": True,
-                "hook_execution_order": "priority_desc",
-            },
             "exclude_tools": [
                 "Tool_RAG",
                 "ToolFinderEmbedding",
@@ -1740,7 +1743,6 @@ def get_default_hook_config():
             ],
             "hook_type_defaults": {
                 "SummarizationHook": {
-                    "default_output_length_threshold": 5000,
                     "default_chunk_size": 32000,
                     "default_focus_areas": "key_findings_and_results",
                     "default_max_summary_length": 3000,
@@ -1749,8 +1751,8 @@ def get_default_hook_config():
                     "default_temp_dir": None,
                     "default_file_prefix": "tool_output",
                     "default_include_metadata": True,
-                    "default_auto_cleanup": False,
-                    "default_cleanup_age_hours": 24,
+                    "default_auto_cleanup": None,
+                    "default_cleanup_age_hours": 168,
                 },
             },
             "hooks": [

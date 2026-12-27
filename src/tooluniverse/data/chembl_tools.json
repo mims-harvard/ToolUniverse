@@ -3512,6 +3512,9 @@
     "name": "ChEMBL_search_drugs",
     "description": "Search drugs by name, approval status, or other criteria. Use the `query` parameter to search by drug name (e.g., {\"query\": \"sotorasib\"}). Use `max_phase` to filter by development phase.",
     "fields": {
+      "drug_name_params": [
+        "query"
+      ],
       "endpoint": "/drug.json"
     },
     "parameter": {
@@ -3886,7 +3889,7 @@
         },
         "drug_name": {
           "type": "string",
-          "description": "Drug name for automatic ChEMBL ID lookup (e.g., \"trastuzumab\", \"lapatinib\", \"aspirin\"). Case-insensitive. Triggers internal ChEMBL molecule search — use drug_chembl_id if you already know the ID."
+          "description": "Drug name for automatic ChEMBL ID lookup (e.g., \"trastuzumab\", \"lapatinib\", \"aspirin\"). Case-insensitive. Must be the full preferred name or a synonym in ChEMBL; for part of a name the error lists the molecules found. The molecule used is in metadata.resolved_molecule. Triggers internal ChEMBL molecule search — use drug_chembl_id if you already know the ID."
         },
         "molecule_chembl_id": {
           "type": "string",

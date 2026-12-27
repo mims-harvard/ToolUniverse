@@ -14,6 +14,7 @@ from typing import Any, Dict, List, Optional
 import requests
 
 from .base_tool import BaseTool
+from .species_forms import OneOf, species_params
 from .tool_registry import register_tool
 
 BRAINMAP_QUERY = "https://api.brain-map.org/api/v2/data/query.json"
@@ -28,6 +29,7 @@ class AllenCellTypesSpecimensTool(BaseTool):
         super().__init__(tool_config)
         self.timeout = tool_config.get("fields", {}).get("timeout", 30)
 
+    @species_params(species=OneOf({"human": "Homo Sapiens", "mouse": "Mus musculus"}))
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         criteria = _MODEL
         filters: List[str] = []

@@ -151,21 +151,20 @@
         },
         {
           "type": "object",
-          "description": "The request was refused or the step failed. A bare `error` with no `status`, which is what tells this branch apart from the success one.",
+          "description": "The request was refused or the step failed.",
           "properties": {
+            "status": {
+              "const": "error"
+            },
             "error": {
               "type": "string",
               "description": "Why the request was refused or the step failed."
             }
           },
           "required": [
+            "status",
             "error"
-          ],
-          "not": {
-            "required": [
-              "status"
-            ]
-          }
+          ]
         }
       ]
     }
@@ -293,21 +292,20 @@
         },
         {
           "type": "object",
-          "description": "The request was refused or the step failed. A bare `error` with no `status`, which is what tells this branch apart from the success one.",
+          "description": "The request was refused or the step failed.",
           "properties": {
+            "status": {
+              "const": "error"
+            },
             "error": {
               "type": "string",
               "description": "Why the request was refused or the step failed."
             }
           },
           "required": [
+            "status",
             "error"
-          ],
-          "not": {
-            "required": [
-              "status"
-            ]
-          }
+          ]
         }
       ]
     }
@@ -441,21 +439,20 @@
         },
         {
           "type": "object",
-          "description": "The request was refused or the step failed. A bare `error` with no `status`, which is what tells this branch apart from the success one.",
+          "description": "The request was refused or the step failed.",
           "properties": {
+            "status": {
+              "const": "error"
+            },
             "error": {
               "type": "string",
               "description": "Why the request was refused or the step failed."
             }
           },
           "required": [
+            "status",
             "error"
-          ],
-          "not": {
-            "required": [
-              "status"
-            ]
-          }
+          ]
         }
       ]
     }
@@ -589,21 +586,20 @@
         },
         {
           "type": "object",
-          "description": "The request was refused or the step failed. A bare `error` with no `status`, which is what tells this branch apart from the success one.",
+          "description": "The request was refused or the step failed.",
           "properties": {
+            "status": {
+              "const": "error"
+            },
             "error": {
               "type": "string",
               "description": "Why the request was refused or the step failed."
             }
           },
           "required": [
+            "status",
             "error"
-          ],
-          "not": {
-            "required": [
-              "status"
-            ]
-          }
+          ]
         }
       ]
     }
@@ -726,6 +722,9 @@
           "type": "object",
           "description": "The request was refused, the transfer failed, or it finished without leaving both artefacts on disk -- that last case is the one that carries `missing` and `hint`.",
           "properties": {
+            "status": {
+              "const": "error"
+            },
             "error": {
               "type": "string",
               "description": "Why the request was refused or the step failed."
@@ -743,13 +742,9 @@
             }
           },
           "required": [
+            "status",
             "error"
-          ],
-          "not": {
-            "required": [
-              "status"
-            ]
-          }
+          ]
         }
       ]
     }

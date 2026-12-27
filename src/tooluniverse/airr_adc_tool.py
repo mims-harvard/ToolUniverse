@@ -25,6 +25,7 @@ from typing import Any, Dict, List, Optional
 import requests
 
 from .base_tool import BaseTool
+from .species_forms import SCIENTIFIC, species_params
 from .tool_registry import register_tool
 
 # Public ADC repositories that require no authentication. The ADC is federated:
@@ -158,6 +159,7 @@ class AIRRDataCommonsTool(BaseTool):
         return _build_filters(clauses)
 
     # ------------------------------------------------------------- operations
+    @species_params(species=SCIENTIFIC)
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         if not isinstance(arguments, dict):
             return {"status": "error", "error": "arguments must be an object"}

@@ -427,27 +427,9 @@ msgstr "加载更多工具配置："
 msgid "tooluniverse-smcp-stdio Function"
 msgstr "tooluniverse-smcp-stdio 函数"
 
-#: ../../guide/loading_tools.rst:291 f3f4adea0a894374b8aa56f7109516c7
-msgid ""
-"The `tooluniverse-smcp-stdio` function is specifically designed for stdio"
-" transport, making it ideal for Claude Desktop integration and other "
-"desktop AI applications. **By default, this function enables output "
-"processing hooks for intelligent post-processing of tool outputs.**"
-msgstr ""
-"`tooluniverse-smcp-stdio` 函数专为 stdio 传输设计，非常适合 Claude Desktop 集成及其他桌面 AI "
-"应用。**默认情况下，该函数启用输出处理钩子，以实现工具输出的智能后处理。**"
-
 #: ../../guide/loading_tools.rst:294 67014f475931421fa4eee8783997cb93
 msgid "Basic Stdio Server Startup"
 msgstr "基础标准输入输出服务器启动"
-
-#: ../../guide/loading_tools.rst:296 bcd90ecbd9694f05863b76e924809b21
-msgid "Start a stdio server with default settings (hooks enabled):"
-msgstr "使用默认设置（启用钩子）启动 stdio 服务器："
-
-#: ../../guide/loading_tools.rst:309 bda9c23c5d0643a68fa26194d292a6a1
-msgid "The stdio server supports intelligent output processing hooks:"
-msgstr "stdio 服务器支持智能输出处理钩子："
 
 #: ../../guide/loading_tools.rst:325 77d3a6084c6c4e15ade9eef5b5c9aaae
 msgid "**SummarizationHook** (default): AI-powered summarization of long outputs"
@@ -477,3 +459,21 @@ msgstr "工具名称文件格式"
 msgid "Create a text file with one tool name per line:"
 msgstr "创建一个文本文件，每行填写一个工具名称："
 
+#: ../../guide/loading_tools.rst:289
+msgid ""
+"The `tooluniverse-smcp-stdio` function is specifically designed for stdio "
+"transport, making it ideal for Claude Desktop integration and other desktop"
+" AI applications."
+msgstr ""
+"`tooluniverse-smcp-stdio` 函数专为 stdio 传输设计，非常适合与 Claude Desktop 及其他桌面 AI "
+"应用程序集成。"
+
+#: ../../guide/loading_tools.rst:294
+msgid "Start a stdio server with default settings:"
+msgstr "使用默认设置启动 stdio 服务器："
+
+#: ../../guide/loading_tools.rst:307
+msgid ""
+"The stdio server supports output processing hooks, which are off by "
+"default:"
+msgstr "stdio 服务器支持输出处理钩子，默认关闭："

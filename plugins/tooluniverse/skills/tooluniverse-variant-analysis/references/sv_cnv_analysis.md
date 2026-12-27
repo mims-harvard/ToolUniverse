@@ -103,7 +103,7 @@ from tooluniverse import ToolUniverse
 tu = ToolUniverse()
 tu.load_tools()
 
-result = tu.execute_tool("gnomad_get_sv_by_gene", gene_symbol="BRCA1")
+result = tu.tools.gnomad_get_sv_by_gene(gene_symbol="BRCA1")
 ```
 
 **Response structure**:
@@ -134,11 +134,10 @@ result = tu.execute_tool("gnomad_get_sv_by_gene", gene_symbol="BRCA1")
 **When to use**: When you have coordinates but not gene
 
 ```python
-result = tu.execute_tool(
-    "gnomad_get_sv_by_region",
+result = tu.tools.gnomad_get_sv_by_region(
     chrom="17",
     start=43044295,
-    end=43070295
+    stop=43070295
 )
 ```
 
@@ -147,7 +146,7 @@ result = tu.execute_tool(
 **When to use**: When you have a gnomAD SV ID
 
 ```python
-result = tu.execute_tool("gnomad_get_sv_detail", sv_id="DEL_chr17_24e4872b")
+result = tu.tools.gnomad_get_sv_detail(variant_id="DEL_chr17_24e4872b")
 ```
 
 **Response includes**:
@@ -171,11 +170,8 @@ Use Ensembl to find previously reported SVs:
 ### Query by Region
 
 ```python
-result = tu.execute_tool(
-    "ensembl_get_structural_variants",
-    chrom="17",
-    start=43044295,
-    end=43070295,
+result = tu.tools.ensembl_get_structural_variants(
+    region="17:43044295-43070295",
     species="human"
 )
 ```
@@ -199,9 +195,8 @@ result = tu.execute_tool(
 ### Get SV Details
 
 ```python
-result = tu.execute_tool(
-    "ensembl_get_sv_detail",
-    sv_id="esv3647486",
+result = tu.tools.ensembl_get_sv_detail(
+    id="esv3647486",
     species="human"
 )
 ```
@@ -213,7 +208,7 @@ result = tu.execute_tool(
 gnomAD SV response includes `genes` field:
 
 ```python
-result = tu.execute_tool("gnomad_get_sv_by_region", chrom="17", start=43044295, end=43070295)
+result = tu.tools.gnomad_get_sv_by_region(chrom="17", start=43044295, stop=43070295)
 sv = result['data']['structural_variants'][0]
 affected_genes = sv['genes']  # ["BRCA1"]
 ```
@@ -237,7 +232,7 @@ For each affected gene, determine if it's dosage-sensitive.
 ### Query by Gene Symbol
 
 ```python
-result = tu.execute_tool("ClinGen_dosage_by_gene", gene_symbol="BRCA1")
+result = tu.tools.ClinGen_dosage_by_gene(gene="BRCA1")
 ```
 
 **Response structure**:
@@ -262,8 +257,7 @@ result = tu.execute_tool("ClinGen_dosage_by_gene", gene_symbol="BRCA1")
 Find all dosage-sensitive genes in a region:
 
 ```python
-result = tu.execute_tool(
-    "ClinGen_dosage_region_search",
+result = tu.tools.ClinGen_dosage_region_search(
     chromosome="17",
     start=43044295,
     end=43070295
@@ -401,7 +395,7 @@ tu = ToolUniverse()
 tu.load_tools()
 
 # Step 1: Query gnomAD SVs by gene
-gnomad_result = tu.execute_tool("gnomad_get_sv_by_gene", gene_symbol="BRCA1")
+gnomad_result = tu.tools.gnomad_get_sv_by_gene(gene_symbol="BRCA1")
 
 # Extract first deletion
 svs = gnomad_result['data']['structural_variants']
@@ -415,7 +409,7 @@ if deletions:
     print(f"  AF: {sv['af']}")
 
     # Step 2: Query ClinGen dosage sensitivity
-    clingen_result = tu.execute_tool("ClinGen_dosage_by_gene", gene_symbol="BRCA1")
+    clingen_result = tu.tools.ClinGen_dosage_by_gene(gene="BRCA1")
     dosage = clingen_result['data']
 
     print(f"\nClinGen Dosage Sensitivity:")
@@ -443,16 +437,14 @@ if deletions:
 
 ```python
 # Query region for SVs
-gnomad_result = tu.execute_tool(
-    "gnomad_get_sv_by_region",
+gnomad_result = tu.tools.gnomad_get_sv_by_region(
     chrom="17",
     start=43044295,
-    end=43070295
+    stop=43070295
 )
 
 # Query region for dosage-sensitive genes
-clingen_result = tu.execute_tool(
-    "ClinGen_dosage_region_search",
+clingen_result = tu.tools.ClinGen_dosage_region_search(
     chromosome="17",
     start=43044295,
     end=43070295
@@ -485,11 +477,10 @@ def interpret_sv_batch(sv_vcf_path):
 
     for sv in svs:
         # Get population frequency
-        gnomad = tu.execute_tool(
-            "gnomad_get_sv_by_region",
+        gnomad = tu.tools.gnomad_get_sv_by_region(
             chrom=sv.chrom,
             start=sv.start,
-            end=sv.end
+            stop=sv.end
         )
 
         # Identify affected genes
@@ -498,7 +489,7 @@ def interpret_sv_batch(sv_vcf_path):
         # Query dosage sensitivity for each gene
         dosage_results = []
         for gene in genes:
-            clingen = tu.execute_tool("ClinGen_dosage_by_gene", gene_symbol=gene)
+            clingen = tu.tools.ClinGen_dosage_by_gene(gene=gene)
             dosage_results.append(clingen['data'])
 
         # Classify pathogenicity

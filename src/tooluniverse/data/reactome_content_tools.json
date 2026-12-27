@@ -10,8 +10,11 @@
           "description": "Search query. Examples: 'apoptosis', 'TP53', 'cell cycle', 'DNA repair', 'insulin signaling'."
         },
         "species": {
-          "type": "string",
-          "description": "Species name for filtering results. Default: 'Homo sapiens'. Other options: 'Mus musculus', 'Rattus norvegicus', 'Danio rerio', 'Drosophila melanogaster'.",
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "Species name for filtering results. Default: 'Homo sapiens'. Other options: 'Mus musculus', 'Rattus norvegicus', 'Danio rerio', 'Drosophila melanogaster'. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606).",
           "default": "Homo sapiens"
         },
         "types": {

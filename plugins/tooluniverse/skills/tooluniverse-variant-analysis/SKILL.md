@@ -483,10 +483,10 @@ down, use Monarch or Gene2Phenotype instead (see
 | Tool | When to Use | Parameters | Response |
 |------|------------|------------|----------|
 | `gnomad_get_sv_by_gene` | SV population frequency | `gene_symbol` | SVs with AF, AC, AN |
-| `gnomad_get_sv_by_region` | Regional SV search | `chrom`, `start`, `end` | SVs in region |
-| `ClinGen_dosage_by_gene` | Dosage sensitivity | `gene_symbol` | HI/TS scores, disease |
+| `gnomad_get_sv_by_region` | Regional SV search | `chrom`, `start`, `stop` | SVs in region |
+| `ClinGen_dosage_by_gene` | Dosage sensitivity | `gene` | HI/TS scores, disease |
 | `ClinGen_dosage_region_search` | Dosage-sensitive genes in region | `chromosome`, `start`, `end` | All genes with HI/TS scores |
-| `ensembl_get_structural_variants` | Known SVs from DGVa/dbVar | `chrom`, `start`, `end`, `species` | Clinical significance |
+| `ensembl_get_structural_variants` | Known SVs from DGVa/dbVar | `region` (17:43044295-43125370), `species` | Clinical significance |
 
 **See references/annotation_guide.md for detailed tool usage examples**
 

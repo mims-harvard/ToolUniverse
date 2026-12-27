@@ -263,7 +263,7 @@
         },
         "model_name": {
           "type": "string",
-          "description": "Cell line name (e.g., 'A549', 'MCF7', 'HeLa')"
+          "description": "Cell line name (e.g., 'A549', 'MCF7', 'HeLa'). Must be one of the full names of the line; for part of a name the error lists the lines found."
         }
       }
     },

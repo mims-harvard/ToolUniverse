@@ -11,7 +11,7 @@ from ._shared_client import get_shared_client
 def HypothesisGenerator(
     context: str,
     domain: str,
-    number_of_hypotheses: str,
+    number_of_hypotheses: int | str,
     hypothesis_format: Optional[str] = "concise declarative sentences",
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
@@ -27,8 +27,8 @@ def HypothesisGenerator(
         Background information, observations, or data description from which to deriv...
     domain : str
         Field of study or research area (e.g., 'neuroscience', 'ecology', 'materials ...
-    number_of_hypotheses : str
-        Number of hypotheses to generate (e.g., '3', '5').
+    number_of_hypotheses : int | str
+        Number of hypotheses to generate, e.g. 5. A string such as '5' is also accepted.
     hypothesis_format : str
         Optional directive on how to structure each hypothesis. Choose from one of th...
     stream_callback : Callable, optional

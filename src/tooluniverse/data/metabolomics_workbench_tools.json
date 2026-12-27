@@ -750,7 +750,7 @@
   },
   {
     "name": "MetabolomicsWorkbench_find_studies_by_phenotype",
-    "description": "Discover Metabolomics Workbench studies matching a phenotype/experimental profile via the METSTAT context. Filter the study catalog by any combination of: analysis type (e.g. 'MS', 'NMR'), polarity (POSITIVE/NEGATIVE), chromatography (e.g. 'HILIC', 'Reverse phase'), species (e.g. 'Human', 'Mouse'), sample source (e.g. 'Blood', 'Urine', 'Liver'), disease (e.g. 'Diabetes', 'Cancer'), KEGG id, and RefMet metabolite name. Every filter is optional and empty filters act as wildcards (at least one filter is required). Returns the matching studies (study id, title, and the matched species/source/disease context). Example: species='Human', source='Blood', disease='Diabetes' -> 28 studies including ST003897 'Postprandial Plasma Lipidomic Changes...'.",
+    "description": "Discover Metabolomics Workbench studies matching a phenotype/experimental profile via the METSTAT context: analysis type (e.g. 'MS', 'NMR'), polarity (POSITIVE/NEGATIVE), chromatography (e.g. 'HILIC'), species (e.g. 'Human', 'Mouse'), sample source (e.g. 'Blood', 'Urine', 'Liver'), disease (e.g. 'Diabetes', 'Cancer'), KEGG id and RefMet metabolite name. Every filter is optional; at least one is required. WHAT ANSWERS, measured 2026-12-27: the METSTAT endpoint itself returns an empty list for every filter, the six examples on Metabolomics Workbench's own REST documentation page included, while the rest of the service answers normally. So when METSTAT answers empty this tool searches study titles for the disease, sample source or metabolite name instead and says so in the answer (matched_by: study_title, with a note), keeping only the species asked for: species='Human', source='Blood', disease='Diabetes' returns 26 studies whose title mentions diabetes. A title is not the curated phenotype annotation METSTAT indexes, and the analysis, polarity and chromatography filters cannot be applied to it, which the note states. A filter combination the service refuses, and a search that finds nothing in titles either, are errors rather than an empty success.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -823,10 +823,6 @@
         "species": "Human",
         "source": "Blood",
         "disease": "Diabetes"
-      },
-      {
-        "species": "Human",
-        "source": "Urine"
       }
     ],
     "return_schema": {

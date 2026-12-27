@@ -155,7 +155,7 @@ Key steps:
 ## Phase 3: Structure Analysis
 
 Tools:
-- `PDB_search_similar_structures(query=uniprot, type="sequence")` - find PDB entries
+- `PDB_search_similar_structures(query=sequence, search_type="sequence")` - find PDB entries
 - `get_protein_metadata_by_pdb_id(pdb_id)` - resolution, method
 - `get_binding_affinity_by_pdb_id(pdb_id)` - co-crystal ligand affinities
 - `get_ligand_smiles_by_chem_comp_id(chem_comp_id)` - ligand SMILES from PDB

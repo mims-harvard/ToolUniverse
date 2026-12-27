@@ -1,18 +1,18 @@
 ---
 
 name: tooluniverse-drug-drug-interaction
-description: "Assess drug-drug interactions — CYP metabolic interactions (substrate/inhibitor/inducer), transporter (P-gp, BCRP, OATP) effects, pharmacodynamic synergy/antagonism, clinical significance scoring, and management recommendations. Use for polypharmacy review, prescribing decision support, and safety analysis when adding or switching drugs."
+description: "Assess drug-drug interactions — CYP metabolic interactions (substrate/inhibitor/inducer), transporter (P-gp, BCRP, OATP) effects, pharmacodynamic synergy/antagonism, and what FDA labels and DrugBank say about the pair, quoted sentence by sentence. Use for polypharmacy review, prescribing decision support, and safety analysis when adding or switching drugs."
 ---
 
-# Drug-Drug Interaction Prediction & Risk Assessment
+# Drug-Drug Interaction Analysis
 
-Systematic analysis of drug-drug interactions with evidence-based risk scoring, mechanism identification, and clinical management recommendations.
+Find what the sources say about a drug pair, read it, and report it in the sources' own words, with the mechanism behind it.
 
 **KEY PRINCIPLES**:
 1. **Report-first approach** - Create DDI_risk_report.md FIRST, then populate progressively
 2. **Bidirectional analysis** - Always analyze A→B and B→A interactions (effects may differ)
 3. **Evidence grading** - Grade all DDI claims by evidence quality (★★★ FDA label, ★★☆ clinical study, ★☆☆ theoretical)
-4. **Risk scoring** - Multi-dimensional scoring (0-100) combining mechanism + severity + clinical evidence
+4. **Severity is a quotation** - the scripts here find sentences; you read them and state the severity in their words, with the source. No score, no grade of your own
 5. **Patient safety focus** - Provide actionable clinical guidance, not just theoretical interactions
 6. **Mandatory completeness** - All analysis sections must exist with explicit "No interaction found" when appropriate
 
@@ -46,22 +46,7 @@ python scripts/pharmacology_ref.py --type narrow_ti
 python scripts/pharmacology_ref.py --type all_interactions --drug "lamotrigine"
 ```
 
-**Covered interactions include** (severity / mechanism):
-| Pair | Severity | Key mechanism |
-|------|----------|---------------|
-| valproate + lamotrigine | **Major** | UGT1A4 inhibition → 2× lamotrigine levels + SJS risk |
-| carbamazepine + lamotrigine | Major | UGT1A4 induction → 50% ↓ lamotrigine |
-| oral contraceptives + lamotrigine | Major | UGT1A4 induction → 50% ↓ lamotrigine |
-| valproate + phenytoin | Major | CYP2C9 inhibition + protein displacement |
-| carbamazepine + valproate | Moderate | Epoxide hydrolase inhibition → toxic metabolite ↑ |
-| simvastatin + ketoconazole | **Contraindicated** | CYP3A4 inhibition → rhabdomyolysis |
-| simvastatin + clarithromycin | Contraindicated | CYP3A4 inhibition → rhabdomyolysis |
-| rifampin + warfarin | Major | CYP2C9 induction → INR collapse |
-| amiodarone + warfarin | Major | CYP2C9 inhibition → INR rise |
-| clopidogrel + omeprazole | Moderate | CYP2C19 inhibition → reduced antiplatelet activation |
-| quinidine + digoxin | Major | P-gp inhibition → 2× digoxin levels |
-| lithium + NSAIDs | Major | Reduced renal clearance → lithium toxicity |
-| fluoxetine + MAOIs | Contraindicated | Serotonin syndrome |
+**Covered pairs include** valproate + lamotrigine, carbamazepine + lamotrigine, oral contraceptives + lamotrigine, valproate + phenytoin, carbamazepine + valproate, simvastatin + ketoconazole, simvastatin + clarithromycin, rifampin + warfarin, amiodarone + warfarin, clopidogrel + omeprazole, quinidine + digoxin, lithium + NSAIDs and fluoxetine + MAOIs. The table explains the mechanism. It gives no severity: read that in the sources (Phase 5).
 
 The script also covers UGT2B7 substrates (morphine, zidovudine) inhibited by valproate, UGT1A1 induction by rifampin, and the complete narrow therapeutic index list with monitoring parameters.
 
@@ -206,22 +191,19 @@ Most clinically significant interactions are pharmacokinetic, pharmacodynamic, o
 
 ---
 
-### Severity Reasoning
+### What Makes an Interaction Dangerous
 
-Assess severity by reasoning about the victim drug's properties, not by memorizing lists:
+Reason about the victim drug's properties to know what to look for in the sources:
 
 **Therapeutic index determines risk tolerance:**
-- Narrow therapeutic index drugs (e.g., warfarin, lithium, digoxin, phenytoin, theophylline, cyclosporine, aminoglycosides) → even small level changes are clinically dangerous. Any PK interaction with these drugs is at least moderate severity.
+- Narrow therapeutic index drugs (e.g., warfarin, lithium, digoxin, phenytoin, theophylline, cyclosporine, aminoglycosides) → even small level changes are clinically dangerous. Look closely at any PK interaction with these drugs.
 - Wide therapeutic index drugs → moderate level changes (2-3x) are often tolerable. Severity depends on the magnitude of the change and the specific toxicity profile.
 
 **Prodrug logic inverts the prediction:**
 - Inhibiting activation of a prodrug = loss of efficacy, not toxicity. This is dangerous when the prodrug treats a life-threatening condition (e.g., antiplatelet therapy, cancer treatment).
 
-**Severity classification process:**
-- **Contraindicated**: Documented life-threatening toxicity. The combination should not be used.
-- **Major**: High risk of serious harm or permanent damage. Avoid when alternatives exist; if unavoidable, requires intensive monitoring and dose adjustment with documented rationale.
-- **Moderate**: May worsen the patient's condition or require additional treatment. Manageable with dose adjustment and increased monitoring frequency.
-- **Minor**: Nuisance-level effects with limited clinical significance. Usually no dose change required.
+**This reasoning explains the mechanism. It never sets the severity.** The
+severity comes from a sentence you have read (Phase 5).
 
 **Management follows directly from the mechanism:**
 - If the perpetrator is an inhibitor → reduce the victim's dose proportionally to inhibition strength, or substitute the perpetrator with a non-inhibiting alternative
@@ -248,7 +230,7 @@ Assess severity by reasoning about the victim drug's properties, not by memorizi
 
 3. **Progressively update** - As database data is gathered:
    - Replace `[Analyzing...]` with findings
-   - Include "No interaction detected" when tools return empty
+   - When a source answers with nothing, write "nothing found in <source>", never "no interaction"
    - Document failed tool calls explicitly
 
 4. **Final deliverable** - Complete markdown report with recommendations
@@ -287,17 +269,73 @@ Query tools in this order:
 2. Clinical study data via `PubMed_search_articles` - second tier
 3. Theoretical/mechanistic - flag clearly as ★☆☆
 
-### Phase 5: Risk Scoring
+### Phase 5: Read what the sources say
 
-Risk Score (0-100):
-- Base score from severity: Major=60, Moderate=35, Minor=10
-- Evidence modifier: FDA label +20, clinical study +10, theoretical +0
-- Frequency modifier: Common (>10%) +10, Uncommon (1-10%) +5, Rare (<1%) +0
-- Patient factor modifier: +5 per applicable high-risk factor
+```bash
+python ddi_pipeline.py "sildenafil" "nitroglycerin"
+```
+
+This writes a report with full sentences from the Contraindications, Boxed
+Warning, Drug Interactions, Do Not Use and Warnings sections of both labels and
+from DrugBank, asked in both directions. `ddi_sources.collect(call, drug_a,
+drug_b)` returns the same as data. The code only matches words; it judges
+nothing. **You read every sentence**, in this order:
+
+1. **The first line.** If it says INCOMPLETE, a source failed. Say so in your
+   answer and run again later; do not answer as if the source were empty.
+2. **"No source knows the name".** Check the spelling, or ask again with one of
+   the DrugBank names the report offers. **"X and Y are one drug"** (aspirin and
+   acetylsalicylic acid) or "both contain X": the question is then a double dose,
+   not an interaction. Say so.
+3. **Sentences that name the other drug.** The heading says where the sentence
+   stands ("Named in the Contraindications section of the X label"), not what
+   it means. It may be about an allergy to both drugs, about a table of many
+   drugs, or it may deny an interaction ("did not alter the mean AUC").
+   - **A table printed as one line.** The source line says so. "Atorvastatin
+     Pravastatin Fluvastatin Contraindicated Use With Caution" puts the strongest
+     word beside a drug whose row says "Use With Caution". Do not quote such a line
+     as a statement on the drug: read the table field that the source line names.
+   - **Drugs given together on purpose.** Carbidopa is taken with levodopa, so its
+     label names levodopa in nearly every sentence, and those sentences are about
+     the therapy as a whole ("contraindicated in patients with narrow-angle
+     glaucoma"). Ask of each sentence whether it is about the two drugs acting on
+     each other. A line "A product with both drugs exists" is the hint.
+4. **Sentences that name a class.** RxClass puts the drug in that class; check
+   that the sentence means it. "Tricyclic antidepressants" is not about an SSRI,
+   and "gemfibrozil with simvastatin is contraindicated" is not about
+   lovastatin.
+   Mind a restriction in brackets: "statins that are extensively metabolized by
+   CYP3A4 (lovastatin or simvastatin)" does not name atorvastatin.
+   "This sentence also names X" in the source line means that the statement may be
+   on X alone. It lists only names that ATC has.
+5. **Open questions.** The sentence names a class ("strong CYP3A4 inhibitors")
+   and RxClass does not say whether the drug belongs to it. The report quotes what
+   the drug's own label says of it ("Posaconazole is a strong CYP3A4 inhibitor").
+   If it quotes nothing, look it up before you answer.
+
+Then state the severity:
+
+- In the words of the sentence, quoted, with its source: *The finerenone label
+  (Contraindications) says "Concomitant use with strong CYP3A4 inhibitors"; the
+  posaconazole label says "Posaconazole is a strong CYP3A4 inhibitor".*
+- If sources differ, quote both.
+- If no sentence states a severity: "severity not stated by the sources; check
+  the label". Nothing found is no finding of safety. Never write "may be used",
+  "safe" or "manageable" unless a source says it.
+- A product that contains both drugs is listed by name. Its label is no source
+  on whether the two interact.
+- Numbers of articles and FAERS reports are numbers. They say nothing on
+  severity.
+
+If you call the tools yourself: `drugbank_get_drug_interactions_by_drug_name_or_id`
+returns a window of 25 in database order (sildenafil has 1,193 entries), so pass
+`nested_contains` with the partner's name, and compare whole names in the answer
+(`ketoconazole` also matches Levoketoconazole). openFDA answers a search without
+a match with the error code `NOT_FOUND`; any other error is a failure.
 
 ### Phase 6: Alternatives and Monitoring
 
-For each Major/Contraindicated interaction:
+When a source says to avoid, limit or monitor the combination:
 1. Suggest specific alternative drugs that avoid the interaction mechanism
 2. Provide dose adjustment recommendations if substitution not possible
 3. Define monitoring parameters: which labs, which symptoms, how often
@@ -306,12 +344,12 @@ For each Major/Contraindicated interaction:
 
 ## Output Report Structure
 
-1. Executive Summary (interaction severity, key risk)
+1. Executive Summary (failed sources first, then what the sources say on severity, quoted)
 2. Drug Profiles (class, mechanism, CYP roles)
 3. PK Interactions (CYP, transporters, mechanisms)
 4. PD Interactions (additive, synergistic, antagonistic)
 5. Clinical Evidence (FDA label, studies, case reports)
-6. Risk Score (0-100 with breakdown)
+6. What the sources say (each sentence with its source; the counts separately)
 7. Management Recommendations (avoid / dose adjust / monitor)
 8. Monitoring Plan (labs, timeline, thresholds)
 9. Alternative Drugs (mechanism-free alternatives)
@@ -330,8 +368,9 @@ Before finalizing DDI report:
 - FDA label warnings extracted
 - Clinical literature searched
 - Evidence grades assigned (★★★, ★★☆, ★☆☆)
-- Risk score calculated (0-100)
-- Severity classified (Contraindicated/Major/Moderate/Minor)
+- Every sentence in the report of `ddi_pipeline.py` read, class sentences checked
+- Failed sources named
+- Severity quoted with its source, or "severity not stated by the sources"
 - Primary management recommendation provided
 - Alternative drugs suggested
 - Monitoring parameters defined
