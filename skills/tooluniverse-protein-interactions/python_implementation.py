@@ -143,10 +143,12 @@ def analyze_protein_network(
 
     # Try STRING first (always available)
     try:
+        # STRING takes the identifiers as ONE string, several joined with
+        # a carriage return, and the cut-off as an integer from 0 to 1000.
         network_result = tu.tools.STRING_get_network(
-            identifiers=string_ids,
+            identifiers="\r".join(string_ids),
             species=species,
-            required_score=confidence_score,
+            required_score=int(confidence_score * 1000),
         )
 
         if network_result["status"] == "success":
@@ -256,10 +258,13 @@ def analyze_protein_network(
 
         for protein in proteins[:3]:  # Limit to first 3 proteins
             try:
-                struct_result = tu.tools.SASBDB_search_entries()
+                struct_result = tu.tools.SASBDB_search(
+                    query=protein, max_results=5
+                )
 
                 if struct_result["status"] == "success":
-                    results = struct_result.get("data", {}).get("results", [])
+                    # data is the list of entries itself.
+                    results = struct_result.get("data") or []
                     if results:
                         structural_data.extend(results)
                         print(f"  ✅ {protein}: Found {len(results)} SAXS/SANS entries")

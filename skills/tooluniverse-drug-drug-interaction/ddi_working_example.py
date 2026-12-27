@@ -51,38 +51,48 @@ def analyze_ddi(tu, drug_a, drug_b):
     print(f"\n1.1 Looking up {drug_a} in RxNorm...")
     try:
         result_a = tu.tools.RxNorm_get_drug_names(drug_name=drug_a)  # ✅ CORRECT
-        if result_a.get("status") == "success":
-            names_a = result_a.get("data", {}).get("names", [])
-            if names_a:
-                report["identifiers"][drug_a] = {
-                    "rxcui": names_a[0].get("rxcui"),
-                    "name": names_a[0].get("name"),
-                    "source": "RxNorm",
-                }
-                print(f"✅ Found: {names_a[0].get('name')} (RxCUI: {names_a[0].get('rxcui')})")
-            else:
-                print(f"⚠️  No RxNorm entry found for {drug_a}")
-        else:
+        # The answer is the record itself: rxcui, drug_name and names, a list
+        # of name strings. There is no status/data wrapper; only an error has
+        # a status.
+        if result_a.get("status") == "error":
             print(f"❌ RxNorm query failed: {result_a.get('error')}")
+        elif result_a.get("names"):
+            report["identifiers"][drug_a] = {
+                "rxcui": result_a.get("rxcui"),
+                "name": result_a.get("drug_name"),
+                "synonyms": result_a["names"][:5],
+                "source": "RxNorm",
+            }
+            print(
+                f"✅ Found: {result_a.get('drug_name')}"
+                f" (RxCUI: {result_a.get('rxcui')})"
+            )
+        else:
+            print(f"⚠️  No RxNorm entry found for {drug_a}")
     except Exception as e:
         print(f"❌ Error: {e}")
 
     print(f"\n1.2 Looking up {drug_b} in RxNorm...")
     try:
         result_b = tu.tools.RxNorm_get_drug_names(drug_name=drug_b)  # ✅ CORRECT
-        if result_b.get("status") == "success":
-            names_b = result_b.get("data", {}).get("names", [])
-            if names_b:
-                report["identifiers"][drug_b] = {
-                    "rxcui": names_b[0].get("rxcui"),
-                    "name": names_b[0].get("name"),
-                    "source": "RxNorm",
-                }
-                print(f"✅ Found: {names_b[0].get('name')} (RxCUI: {names_b[0].get('rxcui')})")
-            else:
-                print(f"⚠️  No RxNorm entry found for {drug_b}")
-        else:
+        # The answer is the record itself: rxcui, drug_name and names, a list
+        # of name strings. There is no status/data wrapper; only an error has
+        # a status.
+        if result_b.get("status") == "error":
             print(f"❌ RxNorm query failed: {result_b.get('error')}")
+        elif result_b.get("names"):
+            report["identifiers"][drug_b] = {
+                "rxcui": result_b.get("rxcui"),
+                "name": result_b.get("drug_name"),
+                "synonyms": result_b["names"][:5],
+                "source": "RxNorm",
+            }
+            print(
+                f"✅ Found: {result_b.get('drug_name')}"
+                f" (RxCUI: {result_b.get('rxcui')})"
+            )
+        else:
+            print(f"⚠️  No RxNorm entry found for {drug_b}")
     except Exception as e:
         print(f"❌ Error: {e}")
 
@@ -98,13 +108,16 @@ def analyze_ddi(tu, drug_a, drug_b):
         result = tu.tools.drugbank_get_drug_interactions_by_drug_name_or_id(
             query=drug_a,  # ✅ CORRECT parameter name
             case_sensitive=False,  # ✅ Optional
-            exact_match=False,  # ✅ Optional
-            limit=10,  # ✅ Optional
+            # exact_match keeps results[0] the drug asked about
+            exact_match=True,
+            limit=1,
         )
 
         if result.get('status') == 'success':
-            data = result.get('data', {})
-            interactions = data.get('interactions', [])
+            # data.results is the list of matching DRUGS; each carries its own
+            # interacting_drugs list.
+            matches = (result.get('data') or {}).get('results') or []
+            interactions = matches[0].get('interacting_drugs', []) if matches else []
             print(f"✅ Found {len(interactions)} interactions for {drug_a}")
 
             # Check if drug_b is in the interaction list
@@ -128,13 +141,14 @@ def analyze_ddi(tu, drug_a, drug_b):
         result = tu.tools.drugbank_get_drug_interactions_by_drug_name_or_id(
             query=drug_b,           # ✅ CORRECT
             case_sensitive=False,
-            exact_match=False,
-            limit=10,
+            # exact_match keeps results[0] the drug asked about
+            exact_match=True,
+            limit=1,
         )
 
         if result.get('status') == 'success':
-            data = result.get('data', {})
-            interactions = data.get('interactions', [])
+            matches = (result.get('data') or {}).get('results') or []
+            interactions = matches[0].get('interacting_drugs', []) if matches else []
             print(f"✅ Found {len(interactions)} interactions for {drug_b}")
 
             for interaction in interactions:
@@ -168,7 +182,7 @@ def analyze_ddi(tu, drug_a, drug_b):
 
         if result.get('status') == 'success':
             data = result.get('data', {})
-            drugs = data.get('drugs', [])
+            drugs = data.get('results', [])
             if drugs:
                 drug_info = drugs[0]
                 print(f"✅ {drug_info.get('drug_name')}")
@@ -186,7 +200,7 @@ def analyze_ddi(tu, drug_a, drug_b):
     print(f"\n\nSTEP 4: FDA Label Warnings (DailyMed)")
     print("-" * 80)
     print("   (Requires SetID - skipping in this example)")
-    print("   Use DailyMed_search_spls(query=drug_name) to find SetIDs")
+    print("   Use DailyMed_search_spls(drug_name=...) to find SetIDs")
     print("   Then DailyMed_parse_drug_interactions(setid=...) for warnings")
 
     # ====================================================================
@@ -200,13 +214,17 @@ def analyze_ddi(tu, drug_a, drug_b):
             medicinalproduct=drug_a,
         )
 
-        if result.get('status') == 'success':
-            data = result.get('data', {})
-            count = data.get('count', 0)
-            print(f"✅ Found {count} adverse event reports mentioning '{drug_a}' + 'drug interaction'")
-            report['clinical_evidence']['faers_count'] = count
-        else:
+        # The answer is {"results": [{"term": ..., "count": ...}, ...]}: the
+        # counts are per reaction, and there is no status/data wrapper.
+        rows = result.get('results') if isinstance(result, dict) else None
+        if rows is None:
             print(f"⚠️  FAERS query failed: {result.get('error')}")
+        else:
+            count = sum(row.get('count', 0) for row in rows)
+            print(f"✅ {count} reports for '{drug_a}' over {len(rows)} reactions")
+            print("   (reports for this drug alone, not for the pair:")
+            print("    use OpenFDA_search_drug_events to count the pair)")
+            report['clinical_evidence']['faers_count'] = count
     except Exception as e:
         print(f"❌ Error: {e}")
 
@@ -299,9 +317,11 @@ def main():
     print("\n✅ Both DDI analyses completed successfully")
     print("✅ All tool calls use correct names and parameters")
     print("\n📝 Key Learnings:")
-    print("   - RxNorm: Use RxNorm_get_drug_names(query=...)")
+    print("   - RxNorm: Use RxNorm_get_drug_names(drug_name=...)")
+    print("   - RxNorm answers with the record itself, with no data wrapper")
     print("   - DrugBank: Use query parameter, not drug_name_or_drugbank_id")
-    print("   - FAERS: Works as documented")
+    print("   - DrugBank: the interactions are in data.results[i].interacting_drugs")
+    print("   - FAERS: the counts are in results, one row per reaction")
     print("   - DailyMed: Requires SetID lookup first")
 
 

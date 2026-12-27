@@ -65,20 +65,26 @@ def systems_biology_pipeline(
 
         # Enrichr analysis
         try:
+            library = "KEGG_2021_Human"
             result = tu.tools.enrichr_gene_enrichment_analysis(
-                gene_list=gene_list, libs="KEGG_2021_Human"
+                gene_list=gene_list, libs=[library]
             )
             if isinstance(result, dict) and result.get('status') == 'success':
-                enrichment_data = result.get('data', [])
+                # data.enriched_terms is keyed by library name.
+                enriched = (result.get('data') or {}).get('enriched_terms') or {}
+                enrichment_data = enriched.get(library, [])
                 if enrichment_data:
                     report.append(f"\n### KEGG Pathway Enrichment ({len(enrichment_data)} pathways)\n")
                     report.append("\n| Pathway | P-value | Adjusted P-value | Genes |\n")
                     report.append("|---------|---------|------------------|-------|\n")
                     for item in enrichment_data[:10]:
                         term = item.get('term', 'N/A')
-                        pval = item.get('pvalue', 'N/A')
-                        adj_pval = item.get('adjusted_pvalue', 'N/A')
-                        genes = ', '.join(item.get('genes', [])[:3]) + ('...' if len(item.get('genes', [])) > 3 else '')
+                        pval = item.get('p_value', 'N/A')
+                        adj_pval = item.get('adjusted_p_value', 'N/A')
+                        overlapping = item.get('overlapping_genes', [])
+                        genes = ', '.join(overlapping[:3]) + (
+                            '...' if len(overlapping) > 3 else ''
+                        )
 
                         # Format p-values
                         pval_str = (
@@ -104,7 +110,9 @@ def systems_biology_pipeline(
 
         # Reactome pathways
         try:
-            result = tu.tools.Reactome_map_uniprot_to_pathways(uniprot_id=protein_id)
+            answer = tu.tools.Reactome_map_uniprot_to_pathways(uniprot_id=protein_id)
+            # The pathways are under data.
+            result = answer.get('data') if isinstance(answer, dict) else answer
             if isinstance(result, list) and len(result) > 0:
                 report.append(f"\n### Reactome Pathways ({len(result)} pathways)\n")
                 report.append("\n| Pathway Name | Pathway ID | Species |\n")
@@ -121,7 +129,14 @@ def systems_biology_pipeline(
                     if top_pathway_id:
                         report.append(f"\n### Top Pathway Details: {result[0].get('displayName')}\n")
                         try:
-                            reactions = tu.tools.Reactome_get_pathway_reactions(stId=top_pathway_id)
+                            answer = tu.tools.Reactome_get_pathway_reactions(
+                                stId=top_pathway_id
+                            )
+                            reactions = (
+                                answer.get('data')
+                                if isinstance(answer, dict)
+                                else answer
+                            )
                             if isinstance(reactions, list):
                                 report.append(f"\n**Reactions/Subpathways**: {len(reactions)}\n")
                                 if len(reactions) > 0:
@@ -165,16 +180,15 @@ def systems_biology_pipeline(
         try:
             result = tu.tools.WikiPathways_search(query=pathway_keyword, organism=organism)
             if result.get('status') == 'success':
-                wp_data = result.get('data', {})
-                wp_pathways = wp_data.get('result', [])
+                wp_pathways = result.get('data') or []
                 if wp_pathways:
                     report.append(f"\n### WikiPathways ({len(wp_pathways)} results)\n")
                     report.append("\n| Pathway ID | Name | Species |\n")
                     report.append("|------------|------|----------|\n")
                     for pw in wp_pathways[:15]:
-                        wpid = pw.get('id', 'N/A')
-                        name = pw.get('name', 'N/A')
-                        species = pw.get('species', 'N/A')
+                        wpid = pw.get('wpid', 'N/A')
+                        name = pw.get('title', 'N/A')
+                        species = pw.get('organism', 'N/A')
                         report.append(f"| {wpid} | {name} | {species} |\n")
                 else:
                     report.append("\n*No WikiPathways found.*\n")
@@ -183,21 +197,24 @@ def systems_biology_pipeline(
 
         # Pathway Commons
         try:
-            result = tu.tools.pc_search_pathways(
-                action="search_pathways",
-                keyword=pathway_keyword,
-                limit=15
+            # Pathway Commons fixes the page size at 100; page through with
+            # metadata.next_page when more is needed.
+            result = tu.tools.PathwayCommons_search(
+                query=pathway_keyword, type="Pathway", organism="9606"
             )
-            if isinstance(result, dict) and 'total_hits' in result:
-                total = result.get('total_hits', 0)
-                pc_pathways = result.get('pathways', [])
+            if isinstance(result, dict) and result.get('status') == 'success':
+                pc_pathways = (result.get('data') or [])[:15]
                 if pc_pathways:
-                    report.append(f"\n### Pathway Commons ({total} total hits, showing {len(pc_pathways)})\n")
+                    report.append(
+                        f"\n### Pathway Commons ({len(pc_pathways)} results)\n"
+                    )
                     report.append("\n| Pathway Name | Data Source |\n")
                     report.append("|--------------|-------------|\n")
                     for pw in pc_pathways:
                         name = pw.get('name', 'N/A')
-                        source = ', '.join(pw.get('source', []))
+                        source = pw.get('data_source', 'N/A')
+                        if isinstance(source, list):
+                            source = ', '.join(source)
                         report.append(f"| {name} | {source} |\n")
                 else:
                     report.append("\n*No Pathway Commons results found.*\n")
@@ -227,7 +244,8 @@ def systems_biology_pipeline(
     # Phase 4: Top-level human pathways (always included)
     report.append("\n## 4. Top-Level Human Pathways (Reactome)\n")
     try:
-        result = tu.tools.Reactome_list_top_pathways(species=organism)
+        answer = tu.tools.Reactome_list_top_pathways(species=organism)
+        result = answer.get('data') if isinstance(answer, dict) else answer
         if isinstance(result, list) and len(result) > 0:
             report.append(f"\n**Total**: {len(result)} top-level pathways\n")
             report.append("\n| Pathway Name | Pathway ID |\n")
