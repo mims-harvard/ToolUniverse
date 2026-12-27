@@ -148,7 +148,7 @@ ccres = tu.tools.UCSC_get_encode_cCREs(
 ```python
 # Resolve trait to ontology ID for downstream tools
 ols = tu.tools.ols_search_terms(query="type 2 diabetes", ontology="efo")
-# Returns: {status, data: [{iri, label, short_form, ontology_name}]}
+# Returns: {terms: [{iri, label, shortForm, oboId, ontologyName}], total_items}, without status/data
 # For OpenTargets: use MONDO_0005148 for T2D (NOT EFO_0001360)
 ```
 

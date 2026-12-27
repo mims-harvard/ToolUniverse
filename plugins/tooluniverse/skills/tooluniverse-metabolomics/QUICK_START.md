@@ -33,18 +33,19 @@ tu.load_tools()
 
 # Example 1: Search for metabolite information
 result = tu.tools.HMDB_search(
-    operation="search",  # SOAP tool - required parameter
+    operation="search",
     query="glucose"
 )
-print(result)
-# Output: {status: "success", data: [{accession: "HMDB0000122", name: "Glucose", ...}]}
+print(result["data"]["results"][0])
+# Output: {pubchem_cid: 5793, name: "D-Glucose", formula: "C6H12O6", ...}
+# HMDB has no open API: the compound data come from PubChem, without an HMDB accession.
 
 # Example 2: Get detailed metabolite information
 result = tu.tools.HMDB_get_metabolite(
     operation="get_info",  # the only value this tool accepts
     hmdb_id="HMDB0000122"
 )
-print(result['data']['chemical_formula'])  # C6H12O6
+print(result['data']['formula'])  # C6H12O6
 
 # Example 3: Search MetaboLights studies
 result = tu.tools.metabolights_search_studies(query="diabetes")
@@ -67,7 +68,7 @@ metabolomics_analysis_pipeline(
     metabolite_list=["glucose", "lactate", "pyruvate"],
     output_file="metabolite_analysis.md"
 )
-# Creates: metabolite_analysis.md with HMDB IDs, formulas, pathways
+# Creates: metabolite_analysis.md with PubChem CIDs and formulas
 
 # Example 2: Retrieve study information
 metabolomics_analysis_pipeline(
@@ -113,11 +114,11 @@ for metabolite in metabolites:
         )
 
         if result.get('status') == 'success':
-            data = result.get('data', [])
-            if data:
-                print(f"✓ {metabolite}: {data[0]['accession']}")
+            compounds = result['data']['results']
+            if compounds:
+                print(f"✓ {metabolite}: PubChem CID {compounds[0]['pubchem_cid']}")
             else:
-                print(f"✗ {metabolite}: Not found in HMDB")
+                print(f"✗ {metabolite}: Not found")
         else:
             print(f"✗ {metabolite}: {result.get('error', 'Unknown error')}")
 
@@ -252,10 +253,9 @@ metabolomics_analysis_pipeline(
 )
 
 # Output: lcms_metabolite_annotation.md with:
-# - HMDB IDs for all metabolites
+# - PubChem CID for each metabolite
 # - Chemical formulas and molecular weights
 # - Biological pathways (e.g., TCA cycle, glycolysis)
-# - PubChem CIDs for further analysis
 ```
 
 ### Workflow 2: Disease-Focused Study Discovery

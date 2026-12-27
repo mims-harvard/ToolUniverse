@@ -253,10 +253,9 @@ metabolomics_analysis_pipeline(
 )
 
 # Output: lcms_metabolite_annotation.md with:
-# - HMDB IDs for all metabolites
+# - PubChem CID for each metabolite
 # - Chemical formulas and molecular weights
 # - Biological pathways (e.g., TCA cycle, glycolysis)
-# - PubChem CIDs for further analysis
 ```
 
 ### Workflow 2: Disease-Focused Study Discovery
