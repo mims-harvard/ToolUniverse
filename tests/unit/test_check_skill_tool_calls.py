@@ -81,15 +81,16 @@ def test_a_call_through_a_helper_of_the_file_is_checked():
     helper = "def run(name, **arguments):\n    return call(name, arguments)\n\n\n"
     good = "run('Foo_search', query='x')\n"
     bad = "run('Foo_search', q='x')\n"
-    assert not _check(helper + good)
-    assert "unknown=['q']" in _check(helper + bad)[0][1]
+    assert not checker.check_python(helper + good, SCHEMAS)
+    assert "unknown=['q']" in checker.check_python(helper + bad, SCHEMAS)[0][1]
     # another function given a tool's name is no call of the tool
-    assert not _check("log('Foo_search', level='x')\n")
+    assert not checker.check_python("log('Foo_search', level='x')\n", SCHEMAS)
 
 
 def test_the_shared_client_is_not_taken_for_a_tool():
-    assert not _check(
-        "from tooluniverse.tools import get_shared_client\nget_shared_client()\n"
+    assert not checker.check_python(
+        "from tooluniverse.tools import get_shared_client\nget_shared_client()\n",
+        SCHEMAS,
     )
 
 
