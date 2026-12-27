@@ -31,6 +31,8 @@
   "AMPSphere_get_statistics": "798d9ed5789f6e9586f0a931d4df0b86",
   "AMPSphere_search_amps": "1680ae1e38baf20607011412f70b5a6b",
   "AMPSphere_sequence_match": "fce4ca5a66a8afbcb4a9c402f6a69a9a",
+  "ANMF_get_monograph": "f3ca0fd3a531c6231ed2b02094f12495",
+  "ANMF_search_monographs": "11c2c5d7055cc763941d5319647313fa",
   "AOPWiki_get_aop": "b454c69e55af71cc685c29dd3c8ccda9",
   "AOPWiki_get_key_event": "bdfb43c154488ee69b570d4d47947265",
   "AOPWiki_list_aops": "feafac1c10637a0838d70ebbfbcc0077",

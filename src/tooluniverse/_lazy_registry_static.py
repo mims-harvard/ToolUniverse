@@ -21,6 +21,7 @@ STATIC_LAZY_REGISTRY = {
     "AMPSphereSearchAmpsTool": "ampsphere_tool",
     "AMPSphereSequenceMatchTool": "ampsphere_record_tool",
     "AMPSphereStatisticsTool": "ampsphere_tool",
+    "ANMFNeonatalFormularyTool": "anmf_neonatal_formulary_tool",
     "AOPWikiDetailTool": "aopwiki_tool",
     "AOPWikiListTool": "aopwiki_tool",
     "APPRISTool": "appris_tool",

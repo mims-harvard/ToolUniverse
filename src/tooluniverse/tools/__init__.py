@@ -75,6 +75,8 @@ if TYPE_CHECKING:
     from .AMPSphere_get_statistics import AMPSphere_get_statistics
     from .AMPSphere_search_amps import AMPSphere_search_amps
     from .AMPSphere_sequence_match import AMPSphere_sequence_match
+    from .ANMF_get_monograph import ANMF_get_monograph
+    from .ANMF_search_monographs import ANMF_search_monographs
     from .AOPWiki_get_aop import AOPWiki_get_aop
     from .AOPWiki_get_key_event import AOPWiki_get_key_event
     from .AOPWiki_list_aops import AOPWiki_list_aops
@@ -3859,6 +3861,8 @@ __all__ = [
     "AMPSphere_get_statistics",
     "AMPSphere_search_amps",
     "AMPSphere_sequence_match",
+    "ANMF_get_monograph",
+    "ANMF_search_monographs",
     "AOPWiki_get_aop",
     "AOPWiki_get_key_event",
     "AOPWiki_list_aops",
