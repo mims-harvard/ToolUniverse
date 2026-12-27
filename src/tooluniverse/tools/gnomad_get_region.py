@@ -13,7 +13,7 @@ def gnomad_get_region(
     start: int,
     stop: int,
     reference_genome: Optional[str] = "GRCh38",
-    dataset: Optional[str] = "gnomad_r3",
+    dataset: Optional[str] = "gnomad_r4",
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,

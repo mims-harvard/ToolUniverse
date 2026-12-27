@@ -16,16 +16,9 @@ from urllib.parse import urljoin
 from typing import Dict, List, Any, Optional
 from .base_tool import BaseTool
 from .extras import install_hint
+from .lazy_markitdown import MARKITDOWN_AVAILABLE, MarkItDown
 from .tool_registry import register_tool
 from .http_utils import request_with_retry
-
-try:
-    from markitdown import MarkItDown
-
-    MARKITDOWN_AVAILABLE = True
-except Exception:
-    MARKITDOWN_AVAILABLE = False
-    MarkItDown = None
 
 try:
     import pymupdf as fitz

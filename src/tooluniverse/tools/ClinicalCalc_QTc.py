@@ -24,7 +24,7 @@ def ClinicalCalc_QTc(
     Parameters
     ----------
     qt_interval_ms : float
-        Measured QT interval in milliseconds.
+        Measured QT interval in milliseconds, e.g. 400 (not 0.4 s).
     heart_rate : float
         Heart rate in beats per minute.
     sex : str

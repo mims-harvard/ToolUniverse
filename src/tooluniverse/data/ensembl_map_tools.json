@@ -11,11 +11,11 @@
                 },
                 "source_assembly": {
                     "type": "string",
-                    "description": "Source genome assembly name. Examples: 'GRCh37', 'GRCh38', 'GRCm38', 'GRCm39'."
+                    "description": "Source genome assembly. Examples: 'GRCh37', 'GRCh38', 'GRCm38', 'GRCm39'; the UCSC names hg18, hg19, hg38, mm9, mm10 and mm39 are accepted."
                 },
                 "chromosome": {
                     "type": "string",
-                    "description": "Chromosome name (e.g., '1', '17', 'X', 'MT')."
+                    "description": "Chromosome name, with or without 'chr' (e.g., '1', '17', 'X', 'MT')."
                 },
                 "start": {
                     "type": "integer",
@@ -27,7 +27,7 @@
                 },
                 "target_assembly": {
                     "type": "string",
-                    "description": "Target genome assembly name. Examples: 'GRCh38', 'GRCh37'."
+                    "description": "Target genome assembly. Examples: 'GRCh38', 'GRCh37', 'hg38', 'hg19'."
                 }
             },
             "required": ["source_assembly", "chromosome", "start", "end", "target_assembly"]
@@ -112,13 +112,18 @@
     },
     {
         "name": "EnsemblMap_translate_coordinates",
-        "description": "Map protein or cDNA positions to genomic coordinates using Ensembl. Converts positions from transcript coordinate space (cDNA nucleotide positions) or protein coordinate space (amino acid positions) to chromosomal positions. Essential for mapping protein mutations (e.g., p53 amino acids 100-200) or transcript features to their genomic locations. Example: mapping protein positions 100-200 of ENSP00000269305 (p53) returns genomic coordinates chr17:7674931-7676071 across 3 exons.",
+        "description": "Map positions in a transcript or protein to genomic coordinates (GRCh38) using Ensembl. For a transcript ID, positions are cDNA nucleotides counted from the start of the transcript, or coding-sequence nucleotides (HGVS c. numbering) with coordinate_type='cds'; for a protein ID they are amino acids. A range that crosses exons returns one segment per exon, in order. A position beyond the end of the sequence is an error. Example: protein positions 100-200 of ENSP00000269305 (p53) map to three exon segments on chr17, reverse strand.",
         "parameter": {
             "type": "object",
             "properties": {
                 "ensembl_id": {
                     "type": "string",
                     "description": "Ensembl transcript ID (ENST*) for cDNA mapping, or Ensembl protein ID (ENSP*) for protein mapping. Examples: 'ENST00000269305' (TP53 transcript), 'ENSP00000269305' (TP53 protein)."
+                },
+                "coordinate_type": {
+                  "type": "string",
+                  "enum": ["cdna", "cds"],
+                  "description": "What positions on a transcript count from: 'cdna' (default), the first base of the transcript including its 5' UTR; or 'cds', the A of the start codon, as in HGVS c. notation. Ignored for a protein ID, whose positions are amino acids."
                 },
                 "start": {
                     "type": "integer",
@@ -145,7 +150,8 @@
                 "ensembl_id": "ENST00000269305",
                 "start": 100,
                 "end": 200
-            }
+            },
+            {"ensembl_id": "ENST00000269305", "start": 215, "end": 215, "coordinate_type": "cds"}
         ],
         "return_schema": {
             "oneOf": [

@@ -746,7 +746,7 @@
             "string",
             "null"
           ],
-          "description": "Filter by publisher/repository name (e.g., 'Zenodo', 'Dryad', 'figshare'). Note: uses free-text matching."
+          "description": "Filter by publisher/repository name (e.g., 'Zenodo', 'Dryad', 'figshare'). Matches the words of the publisher name, in any case."
         },
         "year": {
           "type": [

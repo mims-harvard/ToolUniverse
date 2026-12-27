@@ -10,7 +10,7 @@ from ._shared_client import get_shared_client
 
 def gnomad_get_variant(
     variant_id: str,
-    dataset: Optional[str] = "gnomad_r3",
+    dataset: Optional[str] = "gnomad_r4",
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -22,7 +22,7 @@ def gnomad_get_variant(
     Parameters
     ----------
     variant_id : str
-        Variant ID (e.g., '19-44908822-C-T').
+        Variant ID (e.g., '19-44908822-C-T'), genomic HGVS ('chr19:g.44908822C>T') or...
     dataset : str
         gnomAD dataset ID. Allowed values: gnomad_r4, gnomad_r4_non_ukb, gnomad_r3, g...
     stream_callback : Callable, optional

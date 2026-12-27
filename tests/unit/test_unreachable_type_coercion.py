@@ -6,14 +6,10 @@ same defect as #611 and #613. These assertions pin the schema side, which is
 what keeps the conversion reachable.
 """
 
-import json
-from pathlib import Path
-
 import pytest
+from helpers.catalogue import tool_config
 
 pytestmark = pytest.mark.unit
-
-DATA = Path(__file__).resolve().parents[2] / "src/tooluniverse/data"
 
 # (tool name, parameter) -> both forms must be accepted
 CASES = [
@@ -31,26 +27,9 @@ CASES = [
 ]
 
 
-def _all_tools():
-    tools = {}
-    for path in DATA.glob("*.json"):
-        try:
-            loaded = json.loads(path.read_text())
-        except Exception:
-            continue
-        entries = loaded if isinstance(loaded, list) else loaded.get("tools", [])
-        if not isinstance(entries, list):
-            continue
-        for tool in entries:
-            if isinstance(tool, dict) and tool.get("name"):
-                tools[tool["name"]] = tool
-    return tools
-
-
 @pytest.mark.parametrize(("tool_name", "param"), CASES)
 def test_both_forms_are_accepted(tool_name, param):
-    tool = _all_tools().get(tool_name)
-    assert tool is not None, f"{tool_name} is not registered"
+    tool = tool_config(tool_name)
     schema = (tool["parameter"]["properties"] or {})[param]
     declared = schema["type"]
     declared = {declared} if isinstance(declared, str) else set(declared)

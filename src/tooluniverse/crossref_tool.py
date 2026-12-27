@@ -1,8 +1,9 @@
 import requests
 import urllib.parse
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 from .base_tool import BaseTool
 from .base_rest_tool import BaseRESTTool
+from .http_utils import request_with_retry
 from .tool_registry import register_tool
 
 
@@ -83,7 +84,8 @@ class CrossrefRESTTool(BaseRESTTool):
             return super().run(arguments)
 
         arguments = dict(arguments or {})
-        limit = arguments.get("limit", 10)
+        declared = self.tool_config["parameter"]["properties"].get("limit") or {}
+        limit = arguments.get("limit", declared.get("default", 10))
         offset = arguments.get("offset")
         cursor = arguments.get("cursor", "*")
         if (
@@ -132,6 +134,12 @@ class CrossrefRESTTool(BaseRESTTool):
             return result
 
         metadata = result.setdefault("metadata", {})
+        # A work can list hundreds of cited articles; in a list of hits they are
+        # most of the text. `reference-count` stays.
+        if any([work.pop("reference", None) for work in result["data"]]):
+            metadata["left_out"] = (
+                "The reference lists. Crossref_get_work returns a work's own."
+            )
         total = metadata.get("total_results")
         returned = result.get("count", 0)
         next_cursor = metadata.get("upstream_next_cursor")
@@ -158,7 +166,45 @@ class CrossrefRESTTool(BaseRESTTool):
             metadata["offset"] = offset
             metadata["next_offset"] = offset + returned if has_more else None
         metadata.pop("upstream_next_cursor", None)
+        if (
+            first_page
+            and has_more
+            and self.tool_config.get("name") == "Crossref_list_funders"
+        ):
+            exact = self._funders_named(arguments.get("query"))
+            if exact:
+                metadata["exact_name_matches"] = exact
         return result
+
+    def _funders_named(self, query: Any) -> List[Dict[str, Any]]:
+        """Funders whose name or alternative name is the query itself.
+
+        Crossref does not rank these first: for "NIH" the National Institutes
+        of Health is number 95 of 127, far beyond the first page.
+        """
+        wanted = str(query or "").strip().casefold()
+        if not wanted:
+            return []
+        try:
+            response = request_with_retry(
+                self.session,
+                "GET",
+                "https://api.crossref.org/funders",
+                params={"query": query, "rows": 1000},
+                timeout=self.timeout,
+            )
+            items = response.json()["message"]["items"]
+        except (requests.RequestException, ValueError, KeyError, TypeError):
+            return []
+        return [
+            {key: item.get(key) for key in ("id", "name", "location", "uri")}
+            for item in items
+            if wanted
+            in {
+                str(name).strip().casefold()
+                for name in [item.get("name"), *(item.get("alt-names") or [])]
+            }
+        ]
 
     def _process_response(
         self, response: requests.Response, url: str

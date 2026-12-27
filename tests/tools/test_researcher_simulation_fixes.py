@@ -417,8 +417,8 @@ class TestEnrichrOutputLimit(unittest.TestCase):
         }
         return EnrichrTool(config)
 
-    @patch("tooluniverse.enrichr_tool.EnrichrTool.get_official_gene_name",
-           side_effect=lambda g: g)
+    @patch("tooluniverse.enrichr_tool.EnrichrTool._official_symbols",
+           side_effect=lambda genes: {g: g for g in genes})
     @patch("tooluniverse.enrichr_tool.EnrichrTool.submit_gene_list",
            return_value="12345")
     @patch("tooluniverse.enrichr_tool.EnrichrTool.get_enrichment_results")

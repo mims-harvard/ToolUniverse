@@ -16,7 +16,7 @@
         },
         "variant_id": {
           "type": "string",
-          "description": "ClinVar variant ID (e.g., '12345') At least one of gene, condition, or variant_id must be provided."
+          "description": "ClinVar Variation ID (e.g., '13961'), VCV/RCV accession (e.g., 'VCV000013961') or dbSNP rsID. At least one of gene, condition, or variant_id must be provided."
         },
         "variant_name": {
           "type": [
@@ -239,7 +239,7 @@
       "properties": {
         "variant_id": {
           "type": "string",
-          "description": "ClinVar variant ID (e.g., '12345', '123456')"
+          "description": "ClinVar Variation ID (e.g., '13961'), VCV/RCV accession (e.g., 'VCV000013961') or dbSNP rsID"
         }
       },
       "required": [
@@ -346,6 +346,10 @@
               "type": "string",
               "description": "ClinVar review status for the germline classification"
             },
+            "identifier_note": {
+              "type": "string",
+              "description": "Present for an RCV or SCV accession: the classification is the aggregate for the whole variation, not that condition's or submission's own."
+            },
             "raw_data": {
               "type": "object",
               "description": "Unprocessed NCBI esummary record for this variant"
@@ -434,7 +438,7 @@
       "properties": {
         "variant_id": {
           "type": "string",
-          "description": "ClinVar variant ID (e.g., '12345', '123456')"
+          "description": "ClinVar Variation ID (e.g., '13961'), VCV/RCV accession (e.g., 'VCV000013961') or dbSNP rsID"
         }
       },
       "required": [
@@ -532,6 +536,10 @@
                   "description": "Date the classification was last evaluated"
                 }
               }
+            },
+            "identifier_note": {
+              "type": "string",
+              "description": "Present for an RCV or SCV accession: the classification is the aggregate for the whole variation, not that condition's or submission's own."
             },
             "raw_data": {
               "type": "object",

@@ -36,7 +36,7 @@ def QuickGO_annotations_by_gene(
     page : int
         One-based result page. Use metadata.next_page while metadata.has_more is true.
     evidence_code : str
-        Exact Evidence and Conclusion Ontology (ECO) accession filter, such as 'ECO:0...
+        GO evidence code such as 'IDA', 'IMP' or 'IEA', or the ECO accession, such as...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False

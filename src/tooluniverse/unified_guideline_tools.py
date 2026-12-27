@@ -10,17 +10,25 @@ import re
 import xml.etree.ElementTree as ET
 from bs4 import BeautifulSoup
 
-try:
-    from markitdown import MarkItDown
-
-    MARKITDOWN_AVAILABLE = True
-except ImportError:  # pragma: no cover - optional dependency
-    MARKITDOWN_AVAILABLE = False
 from .base_tool import BaseTool
 from .europe_pmc_tool import _extract_text_from_html
 from .extras import install_hint
+from .lazy_markitdown import MARKITDOWN_AVAILABLE, MarkItDown
 from .ncbi_eutils_tool import wait_for_ncbi
 from .tool_registry import register_tool
+
+
+# Words of a WHO search that do not narrow it beyond its health topic.
+_WHO_QUERY_FILLER = {
+    *("who", "guideline", "guidelines", "recommendation", "recommendations"),
+    *("the", "for", "of", "in", "on", "and", "a", "with"),
+}
+
+
+def _who_query_words(query):
+    """The words of a WHO search that say what it is about."""
+    words = re.findall(r"[^\W_]+", query.lower())
+    return [word for word in words if word not in _WHO_QUERY_FILLER]
 
 
 def _guideline_envelope(results, *, total, retrieved=None, source=None):
@@ -887,6 +895,13 @@ class TRIPDatabaseTool(BaseTool):
         try:
             with self.session.get(url, timeout=limit, stream=True) as response:
                 response.raise_for_status()
+                if "pdf" in str(response.headers.get("Content-Type")).lower():
+                    # A 70-page guideline took 20 to 50 s to convert, for eight
+                    # lines that were its table of contents.
+                    raise _ContentUnavailable(
+                        "this guideline is a PDF, which a search does not read; "
+                        "open the url for its text"
+                    )
                 if (
                     int(response.headers.get("Content-Length") or 0)
                     > self.PAGE_MAX_BYTES
@@ -904,6 +919,8 @@ class TRIPDatabaseTool(BaseTool):
             # Hand MarkItDown the body already read, as requests would have.
             response._content, response._content_consumed = bytes(body), True
             result = _markitdown().convert_response(response, url=url)
+        except _ContentUnavailable:
+            raise
         except Exception as e:
             raise _ContentUnavailable(
                 f"full text of {url}: {type(e).__name__}: {e}"
@@ -1246,6 +1263,8 @@ class WHOGuidelinesTool(BaseTool):
                     and text
                     and len(text) > 15
                     and href not in seen
+                    # Every page of the site links a policy document there.
+                    and not a.find_parent("footer")
                 ):
                     seen.add(href)
                     full_url = href if href.startswith("http") else self.base_url + href
@@ -1293,11 +1312,41 @@ class WHOGuidelinesTool(BaseTool):
         Used when no WHO health-topic page matches the query. Unlike the
         topic pages this is a real text search, so a term WHO has no
         documents for returns nothing rather than something unrelated.
+
+        IRIS also holds decades of journal articles and ranks them high, so up to
+        half of the rows are kept for matches with "guideline" and a word of the
+        query in the title.
         """
         size = max(1, min(int(limit), 100))
+        found, total = self._iris_page(query, size)
+        rows = []
+        if found:
+            try:
+                titled, _ = self._iris_page(
+                    query, size, {"f.title": "guideline,contains"}
+                )
+                words = _who_query_words(query)
+                rows = [
+                    row
+                    for row in titled
+                    if any(word in row["title"].lower() for word in words)
+                ][: (size + 1) // 2]
+            except (requests.exceptions.RequestException, ValueError):
+                pass  # The plain search has answered.
+        urls = {row["url"] for row in rows}
+        rows = [*rows, *(row for row in found if row["url"] not in urls)][:size]
+        return _guideline_envelope(rows, total=total, source="WHO IRIS")
+
+    def _iris_page(self, query, size, filters=None):
+        """One page of IRIS matches and how many documents match in all."""
         response = self.session.get(
             self.iris_search_url,
-            params={"query": query, "size": size, "dsoType": "item"},
+            params={
+                "query": query,
+                "size": size,
+                "dsoType": "item",
+                **(filters or {}),
+            },
             # IRIS answers 403 to the browser-style User-Agent this session sends to
             # www.who.int (and to python-requests' default one) but serves an
             # identified API client, so say who is asking.
@@ -1336,13 +1385,13 @@ class WHOGuidelinesTool(BaseTool):
                     matched_via="iris_search",
                 )
             )
-        return _guideline_envelope(
-            results, total=total, retrieved=len(objects), source="WHO IRIS"
-        )
+        return results, total
 
     def _search_who_guidelines(self, query, limit):
         """Search WHO health-topic pages, then WHO IRIS."""
         try:
+            words = _who_query_words(query)
+            topic_page, from_topic_page = [], []
             # WHO's curated topic pages, where the query names a health topic.
             for attempt, slug in enumerate(self._topic_slug(query)):
                 if attempt:
@@ -1350,19 +1399,61 @@ class WHOGuidelinesTool(BaseTool):
                     # of the call, which has no predecessor to be polite to.
                     time.sleep(0.5)
                 guidelines = self._scrape_topic_publications(slug)
-                if guidelines:
+                if not guidelines:
+                    continue
+                if not set(words) - set(slug.split("-")):
                     # A topic page is a curated list, not a search index: it
                     # publishes no match count, so `total` stays None rather
                     # than echoing the page size as if it were one.
-                    return _guideline_envelope(
+                    answer = _guideline_envelope(
                         guidelines[:limit],
                         total=None,
                         retrieved=len(guidelines),
                         source="WHO",
                     )
+                    if len(guidelines) > limit:
+                        answer["metadata"]["truncated"] = True
+                        answer["metadata"]["truncation_note"] = (
+                            f"Shows {limit} of the {len(guidelines)} publications "
+                            "on WHO's topic page. Raise `limit` to see the rest."
+                        )
+                    return answer
+                # The page answers one word of the query. "hypertension treatment
+                # adults" got a salt handbook and not the treatment guideline.
+                topic_page = guidelines
+                from_topic_page = [
+                    row
+                    for row in guidelines
+                    if all(word in row["title"].lower() for word in words)
+                ]
+                break
 
             # Otherwise search the WHO IRIS repository for the query itself.
-            return self._search_iris(query, limit)
+            try:
+                answer = self._search_iris(query, limit)
+            except (requests.exceptions.RequestException, ValueError) as e:
+                if not topic_page:
+                    raise
+                answer = _guideline_envelope(
+                    topic_page[:limit],
+                    total=None,
+                    retrieved=len(topic_page),
+                    source="WHO",
+                )
+                answer["metadata"]["warning"] = (
+                    f"WHO's document repository could not be searched ({e}). These "
+                    "are the publications on WHO's topic page, which covers only "
+                    "part of the query."
+                )
+                return answer
+            if from_topic_page:
+                listed = {row["title"].lower() for row in from_topic_page}
+                answer["data"] = [
+                    *from_topic_page,
+                    *(r for r in answer["data"] if r["title"].lower() not in listed),
+                ][:limit]
+                answer["metadata"]["returned"] = len(answer["data"])
+            return answer
 
         except requests.exceptions.RequestException as e:
             return {
