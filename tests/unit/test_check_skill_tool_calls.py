@@ -81,6 +81,114 @@ def test_calls_outside_code_fences_are_ignored():
     assert checker.check_markdown("prose tools.Foo_get() and more", SCHEMAS) == []
 
 
+TYPED = {
+    "Foo_search": (
+        checker.Declared(
+            {
+                "query": {"type": "string"},
+                "limit": {"type": "integer"},
+                "species": {"type": "string", "enum": ["human", "mouse"]},
+                "genes": {"type": "array"},
+            }
+        ),
+        {"query"},
+    )
+}
+
+
+def _typed(code):
+    return [problem for _, problem in checker.check_python(code, TYPED)]
+
+
+def test_a_literal_of_the_wrong_type_is_reported():
+    (problem,) = _typed('tu.tools.Foo_search(query=["x"])')
+    assert "query: array given, string expected" in problem
+    (problem,) = _typed('tu.tools.Foo_search(query="x", limit=1.5)')
+    assert "limit: number given, integer expected" in problem
+
+
+def test_coercible_literals_are_accepted():
+    """ToolUniverse coerces a string to a number and wraps one in a list."""
+    assert _typed('tu.tools.Foo_search(query="x", limit="5")') == []
+    assert _typed('tu.tools.Foo_search(query="x", genes="TP53")') == []
+
+
+def test_a_value_outside_the_declared_choices_is_reported():
+    (problem,) = _typed('tu.tools.Foo_search(query="x", species="rat")')
+    assert "'rat' is not one of ['human', 'mouse']" in problem
+    assert _typed('tu.tools.Foo_search(query="x", species="mouse")') == []
+
+
+def test_a_variable_is_not_judged():
+    assert _typed("tu.tools.Foo_search(query=term, limit=rows)") == []
+
+
+def test_a_method_the_class_does_not_have_is_reported():
+    methods = {"run", "load_tools"}
+    (problem,) = checker.check_python(
+        'tu.run_tool("Foo_search", {"query": "x"})', TYPED, methods
+    )
+    assert problem == (1, "ToolUniverse has no method run_tool")
+    assert checker.check_python('tu.run({"name": "x"})', TYPED, methods) == []
+
+
+def test_the_real_class_has_run_and_not_run_tool():
+    methods = checker.tooluniverse_methods()
+    assert {"run", "load_tools", "list_built_in_tools"} <= methods
+    assert "run_tool" not in methods and "execute_tool" not in methods
+    # Attached by mcp_integration.py rather than defined in the class body.
+    assert "load_mcp_tools" in methods
+
+
+def test_names_created_by_an_mcp_server_are_not_reported():
+    assert _check("tu.tools.mcp_my_analyzer(question='x')") == []
+
+
+def test_the_marker_counts_inside_a_multi_line_call():
+    code = (
+        "tu.run(\n"
+        "    {\n"
+        '        "name": "Foo_get",  # noqa: skill-call\n'
+        '        "arguments": {},\n'
+        "    }\n"
+        ")\n"
+    )
+    assert checker.check_python(code, SCHEMAS) == []
+
+
+def _page(tmp_path, text):
+    page = tmp_path / "page.md"
+    page.write_text(text, encoding="utf-8")
+    return checker.check_file(page, TYPED)
+
+
+def test_a_table_listing_an_undeclared_parameter_is_reported(tmp_path):
+    (problem,) = _page(
+        tmp_path,
+        "| Tool | Parameters |\n"
+        "|------|------------|\n"
+        "| `Foo_search` | `query`, `size` |\n",
+    )
+    assert problem == (3, "Foo_search: lists undeclared parameters ['size']")
+
+
+def test_a_parameters_line_under_a_tool_heading_is_reported(tmp_path):
+    (problem,) = _page(tmp_path, "### `Foo_search`\n\nParameters: `query`, `size`\n")
+    assert problem == (3, "Foo_search: lists undeclared parameters ['size']")
+
+
+def test_a_table_of_declared_parameters_passes(tmp_path):
+    assert (
+        _page(
+            tmp_path,
+            "| Tool | Parameters | Note |\n"
+            "|------|------------|------|\n"
+            "| `Foo_search` | `query`, `limit` | not `size` |\n",
+        )
+        == []
+    )
+
+
 def test_real_schemas_load():
     schemas = checker.load_schemas()
     assert len(schemas) > 2000
@@ -94,6 +202,12 @@ def test_nonexistent_tool_is_reported_in_cli_and_dict_forms_too():
         "Foo_delete: no such tool"
     ]
     assert _check("tu.run({'name': 'Alice_smith', 'arguments': {'x': 1}})") == []
+
+
+def test_no_doc_shows_a_tool_call_the_schemas_reject(capsys):
+    """Guard: the documentation must not show calls the tools would refuse."""
+    status = checker.main([str(Path(checker.ROOT) / "docs")])
+    assert status == 0, capsys.readouterr().out
 
 
 def test_no_skill_shows_a_tool_call_the_schemas_reject(capsys):
