@@ -10,7 +10,7 @@ from ._shared_client import get_shared_client
 
 def KEGG_get_variant(
     variant_id: str,
-    include_raw: Optional[bool] = False,
+    compact: Optional[bool] = False,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -23,8 +23,8 @@ def KEGG_get_variant(
     ----------
     variant_id : str
         KEGG variant ID. Can be with prefix 'hsa_var:673v1' or without '673v1'. Get I...
-    include_raw : bool
-        Also give the record as KEGG's original text (raw_data), and every line of ra...
+    compact : bool
+        true sends the record once and short: without raw_data (KEGG's original text)...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -41,7 +41,7 @@ def KEGG_get_variant(
     # Strip None values so optional parameters don't trigger schema validation errors
     _args = {
         k: v
-        for k, v in {"variant_id": variant_id, "include_raw": include_raw}.items()
+        for k, v in {"variant_id": variant_id, "compact": compact}.items()
         if v is not None
     }
     return get_shared_client().run_one_function(

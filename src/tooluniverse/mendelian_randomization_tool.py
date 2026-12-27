@@ -16,9 +16,10 @@ two-sample MR causal estimate and its sensitivity analyses:
 This is the deterministic statistical core of TwoSampleMR's `mr()` (Hemani et
 al., eLife 2018) reimplemented in NumPy, so it needs no R and is fully testable.
 The weighted-median standard error uses a seeded parametric bootstrap (fixed
-seed) so results are reproducible. p-values use the normal approximation
-(``math.erf``) to avoid a SciPy dependency; with few instruments treat MR-Egger
-p-values as approximate.
+seed) so results are reproducible. As in TwoSampleMR, IVW and weighted-median
+p-values are normal, MR-Egger p-values are Student's t on (instruments - 2)
+degrees of freedom, and the weighted median is weighted by the inverse of the
+second-order delta-method variance of each Wald ratio.
 
 ``run()`` returns a ``{status, data, metadata}`` dict and never raises.
 
@@ -38,6 +39,7 @@ from typing import Any, Dict, Optional
 import numpy as np
 
 from .base_tool import BaseTool
+from .scientific_calculator_tools import _chi_square_p_value, _t_pvalue
 from .tool_registry import register_tool
 
 _BOOTSTRAP = 1000
@@ -45,8 +47,8 @@ _SEED = 0
 
 
 def _norm_p(z: float) -> float:
-    """Two-sided p-value for a z-score via the normal approximation (no SciPy)."""
-    return 2.0 * (1.0 - 0.5 * (1.0 + math.erf(abs(z) / math.sqrt(2.0))))
+    """Two-sided p-value for a z-score (``erfc`` keeps the far tail)."""
+    return math.erfc(abs(z) / math.sqrt(2.0))
 
 
 @register_tool("MendelianRandomizationTool")
@@ -74,6 +76,20 @@ class MendelianRandomizationTool(BaseTool):
         # separate top-level field, so move it out of the slope estimate.
         egger_intercept = estimates["mr_egger"].pop("intercept")
         heterogeneity = self._heterogeneity(bx, by, byse, estimates["ivw"]["estimate"])
+        note = (
+            "Estimates are the causal effect of exposure on outcome per "
+            "unit exposure. A non-zero MR-Egger intercept indicates "
+            "directional pleiotropy; high I^2 indicates heterogeneous "
+            "instruments. IVW and weighted-median p-values are normal; "
+            "MR-Egger p-values are Student's t on n_instruments - 2 degrees "
+            "of freedom, as in TwoSampleMR."
+        )
+        if estimates["mr_egger"]["estimate"] is None:
+            note += (
+                " MR-Egger was not computed: all instruments have the same "
+                "absolute exposure effect, so slope and intercept cannot be "
+                "separated."
+            )
         return {
             "status": "success",
             "data": {
@@ -84,12 +100,7 @@ class MendelianRandomizationTool(BaseTool):
             },
             "metadata": {
                 "method": "two-sample MR (IVW / MR-Egger / weighted median)",
-                "note": (
-                    "Estimates are the causal effect of exposure on outcome per "
-                    "unit exposure. A non-zero MR-Egger intercept indicates "
-                    "directional pleiotropy; high I^2 indicates heterogeneous "
-                    "instruments. p-values use a normal approximation."
-                ),
+                "note": note,
             },
         }
 
@@ -111,6 +122,9 @@ class MendelianRandomizationTool(BaseTool):
         if n < 3:
             return self._err("At least 3 instruments are required (MR-Egger needs 3+).")
         bx, bxse, by, byse = cols
+        for k, c in zip(keys, cols):
+            if not np.all(np.isfinite(c)):
+                return self._err(f"{k} contains a missing or infinite value.")
         if np.any(byse <= 0) or np.any(bxse <= 0):
             return self._err("Standard errors must be positive.")
         if np.any(bx == 0):
@@ -141,6 +155,10 @@ class MendelianRandomizationTool(BaseTool):
 
         n = len(bx)
         w = 1.0 / byse**2
+        # All |bx| equal: the slope and the intercept are the same column.
+        if np.ptp(bx) <= 1e-9 * float(np.max(bx)):
+            nothing = {"estimate": None, "se": None, "p_value": None}
+            return {**nothing, "intercept": dict(nothing)}
         x = np.column_stack([np.ones(n), bx])  # [intercept, slope]
         wx = x * w[:, None]
         a = x.T @ wx  # X' W X  (2x2)
@@ -150,8 +168,10 @@ class MendelianRandomizationTool(BaseTool):
         phi = max(1.0, float(np.sum(w * resid**2) / (n - 2)))  # overdispersion
         cov = phi * np.linalg.inv(a)
         se = np.sqrt(np.diag(cov))
-        out = _estimate(float(coef[1]), float(se[1]))  # slope = causal estimate
-        out["intercept"] = _estimate(float(coef[0]), float(se[0]))
+        out = _estimate(
+            float(coef[1]), float(se[1]), df=n - 2
+        )  # slope = causal estimate
+        out["intercept"] = _estimate(float(coef[0]), float(se[0]), df=n - 2)
         return out
 
     @staticmethod
@@ -160,7 +180,9 @@ class MendelianRandomizationTool(BaseTool):
     ) -> Dict[str, Any]:
         """Weighted-median estimate with a seeded parametric-bootstrap SE."""
         ratios = by / bx
-        weights = bx**2 / byse**2
+        # Inverse second-order delta-method variance of each ratio, held fixed
+        # through the bootstrap (Bowden 2016; TwoSampleMR::mr_weighted_median).
+        weights = 1.0 / (byse**2 / bx**2 + by**2 * bxse**2 / bx**4)
         beta = _weighted_median_point(ratios, weights)
 
         rng = np.random.default_rng(_SEED)
@@ -169,7 +191,7 @@ class MendelianRandomizationTool(BaseTool):
             bx_b = rng.normal(bx, bxse)
             by_b = rng.normal(by, byse)
             bx_b[bx_b == 0] = np.finfo(float).eps
-            boot[i] = _weighted_median_point(by_b / bx_b, bx_b**2 / byse**2)
+            boot[i] = _weighted_median_point(by_b / bx_b, weights)
         return _estimate(float(beta), float(np.std(boot, ddof=1)))
 
     @staticmethod
@@ -180,7 +202,12 @@ class MendelianRandomizationTool(BaseTool):
         q = float(np.sum(w * (by - ivw_beta * bx) ** 2))
         df = int(len(bx) - 1)
         i2 = max(0.0, (q - df) / q) if q > 0 else 0.0
-        return {"cochran_q": q, "df": df, "i_squared": i2}
+        return {
+            "cochran_q": q,
+            "df": df,
+            "i_squared": i2,
+            "q_p_value": _chi_square_p_value(q, df),
+        }
 
     @staticmethod
     def _err(message: str) -> Dict[str, Any]:
@@ -191,9 +218,11 @@ class MendelianRandomizationTool(BaseTool):
         }
 
 
-def _estimate(beta: float, se: float) -> Dict[str, Any]:
+def _estimate(beta: float, se: float, df: Optional[int] = None) -> Dict[str, Any]:
+    """Estimate, SE and two-sided p: Student's t when ``df`` is given, else normal."""
     z = beta / se if se > 0 else 0.0
-    return {"estimate": beta, "se": se, "p_value": _norm_p(z)}
+    p = _norm_p(z) if df is None else _t_pvalue(z, df)
+    return {"estimate": beta, "se": se, "p_value": p}
 
 
 def _weighted_median_point(ratios: np.ndarray, weights: np.ndarray) -> float:

@@ -15,8 +15,6 @@ from ..base_tool import BaseTool
 from ..tool_registry import register_tool
 from ..logging_config import get_logger
 
-from huggingface_hub import whoami
-
 from tooluniverse.database_setup.hf.sync_hf import (
     upload as hf_upload,
     download as hf_download,  # ensure you pulled the "rename-on-download" fix in sync_hf.py
@@ -110,6 +108,8 @@ class EmbeddingSync(BaseTool):
         # Default repo to <username>/<collection> if not provided
         if not repo:
             try:
+                from huggingface_hub import whoami
+
                 username = whoami(token=self.hf_token)["name"]
                 repo = f"{username}/{collection}"
             except Exception as e:

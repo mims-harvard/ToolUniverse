@@ -13,6 +13,7 @@ import io
 import requests
 import urllib.parse
 from datetime import date
+from functools import lru_cache
 from typing import Any, Dict, Optional, Callable
 from .base_tool import BaseTool
 from .http_utils import (
@@ -29,6 +30,21 @@ from .shared_http_session import create_shared_pool_session
 
 # Kept for callers and tests that import it from here.
 _upstream_reason = upstream_reason
+
+
+@lru_cache(maxsize=1)
+def _package_version() -> str:
+    """The installed version, or "dev" for a package that is not installed.
+
+    Looked up once: it reads and parses the package's metadata file, which took
+    most of the time of creating a REST tool.
+    """
+    try:
+        from importlib.metadata import version
+
+        return version("tooluniverse")
+    except Exception:
+        return "dev"
 
 
 class BaseRESTTool(BaseTool):
@@ -70,13 +86,7 @@ class BaseRESTTool(BaseTool):
     @classmethod
     def _user_agent(cls) -> str:
         """Build the User-Agent, tolerating an uninstalled package."""
-        try:
-            from importlib.metadata import version
-
-            pkg_version = version("tooluniverse")
-        except Exception:
-            pkg_version = "dev"
-        return cls.USER_AGENT.format(version=pkg_version)
+        return cls.USER_AGENT.format(version=_package_version())
 
     def _get_param_mapping(self) -> Dict[str, str]:
         """

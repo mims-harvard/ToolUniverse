@@ -27,7 +27,7 @@ def EPMC_get_text_mined_annotations(
     pmcid : str
         PubMed Central ID (e.g., 'PMC7781101'). Alternative to pmid.
     annotation_type : str
-        Filter by annotation type. Options: 'Gene_Proteins', 'Diseases', 'Chemicals',...
+        Filter by annotation type, spelled as Europe PMC spells it: 'Gene_Proteins' w...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False

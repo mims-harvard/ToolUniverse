@@ -12,11 +12,23 @@
       "properties": {
         "query": {
           "type": "string",
-          "description": "Device name, recalling firm, or free text, e.g. 'pacemaker', 'insulin pump'."
+          "description": "Device name, recalling firm, or free text, e.g. 'pacemaker', 'insulin pump'. All words must match; no match is an empty list, not an error."
         },
         "limit": {
           "type": ["integer", "null"],
           "description": "Max recalls to return, 1-100. Default 20."
+        },
+        "offset": {
+          "type": ["integer", "null"],
+          "description": "Records to skip, 0-25000. Use metadata.next_offset while metadata.has_more is true. Default 0."
+        },
+        "newest_first": {
+          "type": ["boolean", "null"],
+          "description": "Sort by date initiated, newest first. Default false: openFDA's own order, which is not by date."
+        },
+        "code_info_characters": {
+          "type": ["integer", "null"],
+          "description": "Characters of code_info (affected models, lots, serial numbers) to return per recall; one recall can hold 400,000. Default 4000, 0 for all. To check one lot or serial number, put it in query."
         }
       }
     },
@@ -35,6 +47,8 @@
               "event_date_initiated": {"type": ["string", "null"]},
               "action": {"type": ["string", "null"]},
               "code_info": {"type": ["string", "null"], "description": "Which units are affected: models, lot and serial numbers. A recall naming only the firm and the reason cannot be acted on."},
+              "code_info_length": {"type": "integer", "description": "Characters in the whole code_info"},
+              "code_info_truncated": {"type": "boolean"},
               "product_quantity": {"type": ["string", "null"]},
               "distribution_pattern": {"type": ["string", "null"], "description": "Where the recalled units went"},
               "event_date_posted": {"type": ["string", "null"]},
@@ -68,13 +82,13 @@
     },
     "test_examples": [
       {"query": "pacemaker", "limit": 5},
-      {"query": "insulin pump", "limit": 5}
+      {"query": "insulin pump", "limit": 5, "newest_first": true}
     ]
   },
   {
     "name": "OpenFDADevice_search_adverse_events",
     "type": "OpenFDADeviceTool",
-    "description": "Search openFDA's MAUDE database of medical device adverse event reports by device generic name. Returns each report's device brand/generic name and manufacturer, event type (Malfunction/Injury/Death), date, product problems, and patient problems. Example: device_name='pacemaker' surfaces reports like under-sensing and high capture threshold in pacemaker leads. ToolUniverse's existing openFDA tools cover only drug adverse events (FAERS); this is the device side.",
+    "description": "Search openFDA's MAUDE database of medical device adverse event reports by device generic or brand name. Returns each report's device brand/generic name and manufacturer, event type (Malfunction/Injury/Death), date, product problems, and patient problems. Example: device_name='pacemaker' surfaces reports like under-sensing and high capture threshold in pacemaker leads. ToolUniverse's existing openFDA tools cover only drug adverse events (FAERS); this is the device side.",
     "fields": {
       "operation": "search_adverse_events"
     },
@@ -84,11 +98,19 @@
       "properties": {
         "device_name": {
           "type": "string",
-          "description": "Device generic name, e.g. 'pacemaker', 'insulin pump'."
+          "description": "Device generic or brand name, e.g. 'pacemaker', 'insulin pump', 'Omnipod'. All words must match; no match is an empty list, not an error."
         },
         "limit": {
           "type": ["integer", "null"],
           "description": "Max reports to return, 1-100. Default 20."
+        },
+        "offset": {
+          "type": ["integer", "null"],
+          "description": "Records to skip, 0-25000. Use metadata.next_offset while metadata.has_more is true. Default 0."
+        },
+        "newest_first": {
+          "type": ["boolean", "null"],
+          "description": "Sort by date received, newest first. Default false: openFDA's own order, which is not by date."
         }
       }
     },
@@ -159,11 +181,19 @@
       "properties": {
         "query": {
           "type": "string",
-          "description": "Brand name, company name, or free text, e.g. 'pacemaker'."
+          "description": "Brand name, company name, or free text, e.g. 'pacemaker'. All words must match; no match is an empty list, not an error."
         },
         "limit": {
           "type": ["integer", "null"],
           "description": "Max UDI records to return, 1-100. Default 20."
+        },
+        "offset": {
+          "type": ["integer", "null"],
+          "description": "Records to skip, 0-25000. Use metadata.next_offset while metadata.has_more is true. Default 0."
+        },
+        "newest_first": {
+          "type": ["boolean", "null"],
+          "description": "Sort by publish date, newest first. Default false: openFDA's own order, which is not by date."
         }
       }
     },
@@ -241,11 +271,15 @@
       "properties": {
         "device_name": {
           "type": "string",
-          "description": "Device type name, e.g. 'pacemaker', 'insulin pump'."
+          "description": "Device type name, e.g. 'pacemaker', 'insulin pump'. All words must match; no match is an empty list, not an error."
         },
         "limit": {
           "type": ["integer", "null"],
           "description": "Max classifications to return, 1-100. Default 20."
+        },
+        "offset": {
+          "type": ["integer", "null"],
+          "description": "Records to skip, 0-25000. Use metadata.next_offset while metadata.has_more is true. Default 0."
         }
       }
     },
@@ -309,11 +343,19 @@
       "properties": {
         "device_name": {
           "type": "string",
-          "description": "Device name, e.g. 'pacemaker'."
+          "description": "Device name, e.g. 'pacemaker'. All words must match; no match is an empty list, not an error."
         },
         "limit": {
           "type": ["integer", "null"],
           "description": "Max clearances to return, 1-100. Default 20."
+        },
+        "offset": {
+          "type": ["integer", "null"],
+          "description": "Records to skip, 0-25000. Use metadata.next_offset while metadata.has_more is true. Default 0."
+        },
+        "newest_first": {
+          "type": ["boolean", "null"],
+          "description": "Sort by decision date, newest first. Default false: openFDA's own order, which is not by date."
         }
       }
     },
@@ -367,7 +409,7 @@
   {
     "name": "OpenFDADevice_search_pma",
     "type": "OpenFDADeviceTool",
-    "description": "Search openFDA's Premarket Approval (PMA) database by trade name -- the pathway required for higher-risk (Class 3) devices, requiring clinical evidence of safety and effectiveness. Returns each application's PMA number, applicant, trade name, decision date, and approval-order summary. Example: device_name='pacemaker' returns Guidant/Boston Scientific cardiac resynchronization therapy pacemaker approvals.",
+    "description": "Search openFDA's Premarket Approval (PMA) database by trade or generic name -- the pathway required for higher-risk (Class 3) devices, requiring clinical evidence of safety and effectiveness. Returns each application's PMA number, applicant, trade name, decision date, and approval-order summary. Example: device_name='pacemaker' returns Guidant/Boston Scientific cardiac resynchronization therapy pacemaker approvals.",
     "fields": {
       "operation": "search_pma"
     },
@@ -377,11 +419,19 @@
       "properties": {
         "device_name": {
           "type": "string",
-          "description": "Device trade name, e.g. 'pacemaker', 'defibrillator'."
+          "description": "Device trade or generic name, e.g. 'pacemaker', 'drug eluting stent'. All words must match; no match is an empty list, not an error."
         },
         "limit": {
           "type": ["integer", "null"],
           "description": "Max PMA records to return, 1-100. Default 20."
+        },
+        "offset": {
+          "type": ["integer", "null"],
+          "description": "Records to skip, 0-25000. Use metadata.next_offset while metadata.has_more is true. Default 0."
+        },
+        "newest_first": {
+          "type": ["boolean", "null"],
+          "description": "Sort by decision date, newest first. Default false: openFDA's own order, which is not by date."
         }
       }
     },

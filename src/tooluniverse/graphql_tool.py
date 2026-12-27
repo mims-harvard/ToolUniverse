@@ -1,7 +1,5 @@
-from graphql import build_schema
-from graphql.language import parse
-from graphql.validation import validate
 from .base_tool import BaseTool
+from .http_utils import split_timeout
 from .tool_registry import register_tool
 import logging
 import re
@@ -42,6 +40,12 @@ _OT_MAX_PAGE_SIZE = _OT_EXPRESSION_MAX_PAGE_SIZE
 
 
 def validate_query(query_str, schema_str):
+    # Imported here because this function is the only user of graphql-core, and
+    # the tools that send GraphQL queries never call it.
+    from graphql import build_schema
+    from graphql.language import parse
+    from graphql.validation import validate
+
     try:
         # Build the GraphQL schema object from the provided schema string
         schema = build_schema(schema_str)
@@ -106,7 +110,9 @@ def _fields_without_data(data):
 
 def execute_query(endpoint_url, query, variables=None):
     response = requests.post(
-        endpoint_url, json={"query": query, "variables": variables}, timeout=30
+        endpoint_url,
+        json={"query": query, "variables": variables},
+        timeout=split_timeout(30),
     )
     try:
         if not response.ok:

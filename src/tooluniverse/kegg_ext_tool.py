@@ -113,37 +113,54 @@ def _fetch_pathway_names(organism: str, timeout: int) -> Dict[str, str]:
     return pw_names
 
 
-# A record above this many characters has its long sections cut.
+# With compact=true, a record above this many characters has its long sections cut.
 _RECORD_CHARACTERS = 60_000
 _SECTION_LINES = 100
+# A reply holds the record's text more than twice, and one over 100,000 characters
+# is cut on its way to an MCP client.
+_LARGE_TEXT = 40_000
 
 
-def _compact_record(reply: Dict[str, Any], include_raw: bool) -> Dict[str, Any]:
+def _large_record_note(reply: Dict[str, Any]) -> Dict[str, Any]:
+    """Name compact=true in a reply that will be cut, and before the record itself."""
+    text = (reply.get("data") or {}).get("raw_data") or ""
+    if len(text) <= _LARGE_TEXT:
+        return reply
+    note = (
+        f"KEGG's text of this record has {len(text):,} characters. compact=true "
+        "leaves it out and shortens very long sections."
+    )
+    metadata = {**reply.get("metadata", {}), "note": note}
+    return {"status": reply["status"], "metadata": metadata, "data": reply["data"]}
+
+
+def _compact_record(reply: Dict[str, Any]) -> Dict[str, Any]:
     """Send a KEGG record once, and say which long sections were cut.
 
-    raw_fields and raw_data are the same record, by section and as text. An
-    enzyme lists its genes in thousands of organisms: 2 x 400,000 characters,
-    of which a caller received only the start.
+    An enzyme lists its genes in thousands of organisms: 400,000 characters by
+    section (raw_fields) and the same again as text (raw_data).
     """
     data = reply.get("data")
-    if include_raw or not isinstance(data, dict) or "raw_data" not in data:
+    if not isinstance(data, dict) or "raw_data" not in data:
         return reply
     del data["raw_data"]
-    note = "The original text of the record is in raw_data with include_raw=true."
+    note = "compact=true left out raw_data, KEGG's original text of the record."
     fields = data["raw_fields"]
-    if sum(len(line) for lines in fields.values() for line in lines) > (
-        _RECORD_CHARACTERS
-    ):
-        cut = {k: len(v) for k, v in fields.items() if len(v) > _SECTION_LINES}
-        data["raw_fields"] = {k: v[:_SECTION_LINES] for k, v in fields.items()}
-        data["raw_fields_cut"] = {
-            k: {"lines": n, "shown": _SECTION_LINES} for k, n in cut.items()
+    size = sum(len(line) for lines in fields.values() for line in lines)
+    cut = {name: len(lines) for name, lines in fields.items()}
+    cut = {name: lines for name, lines in cut.items() if lines > _SECTION_LINES}
+    if cut and size > _RECORD_CHARACTERS:
+        data["raw_fields"] = {
+            name: lines[:_SECTION_LINES] for name, lines in fields.items()
         }
-        if cut:
-            note = (
-                f"Long sections of raw_fields ({', '.join(cut)}) show their first "
-                f"{_SECTION_LINES} lines; include_raw=true gives the whole record."
-            )
+        data["raw_fields_cut"] = {
+            name: {"lines": lines, "shown": _SECTION_LINES}
+            for name, lines in cut.items()
+        }
+        note += (
+            f" Long sections of raw_fields ({', '.join(cut)}) show their first "
+            f"{_SECTION_LINES} lines."
+        )
     reply.setdefault("metadata", {})["note"] = note
     return reply
 
@@ -165,9 +182,10 @@ class KEGGExtTool(BaseTool):
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the KEGG API call."""
         try:
-            return _compact_record(
-                self._query(arguments), bool(arguments.get("include_raw"))
-            )
+            reply = self._query(arguments)
+            if arguments.get("compact"):
+                return _compact_record(reply)
+            return _large_record_note(reply)
         except requests.exceptions.Timeout:
             return {
                 "status": "error",

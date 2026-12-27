@@ -10,7 +10,7 @@ from ._shared_client import get_shared_client
 
 def KEGG_get_disease(
     disease_id: str,
-    include_raw: Optional[bool] = False,
+    compact: Optional[bool] = False,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -23,8 +23,8 @@ def KEGG_get_disease(
     ----------
     disease_id : str
         KEGG disease ID in H##### format (e.g., 'H00001' for B-cell ALL, 'H00408' for...
-    include_raw : bool
-        Also give the record as KEGG's original text (raw_data), and every line of ra...
+    compact : bool
+        true sends the record once and short: without raw_data (KEGG's original text)...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -41,7 +41,7 @@ def KEGG_get_disease(
     # Strip None values so optional parameters don't trigger schema validation errors
     _args = {
         k: v
-        for k, v in {"disease_id": disease_id, "include_raw": include_raw}.items()
+        for k, v in {"disease_id": disease_id, "compact": compact}.items()
         if v is not None
     }
     return get_shared_client().run_one_function(

@@ -1,8 +1,9 @@
+import re
 import xml.etree.ElementTree as ET
 from typing import Any, Dict
 from .base_rest_tool import BaseRESTTool
 from .http_utils import redact_url_secrets, request_with_retry
-from .ncbi_eutils_tool import esearch_query_disclosure
+from .ncbi_eutils_tool import esearch_query_disclosure, pmid_argument
 from .provider_rate_limit import enforce_provider_rate_limit
 from .tool_registry import register_tool
 from .utils import hoist_error
@@ -69,6 +70,11 @@ def _extract_doi(article_data: dict[str, Any]) -> str:
     ) or _doi_from_elocationid(article_data.get("elocationid"))
 
 
+_DOI_QUERY = re.compile(
+    r"(?:https?://(?:dx\.)?doi\.org/|doi:\s*)?(10\.\d{4,9}/[^\s\[\]]+)", re.I
+)
+
+
 @register_tool("PubMedRESTTool")
 class PubMedRESTTool(BaseRESTTool):
     """Generic REST tool for PubMed E-utilities (efetch, elink).
@@ -110,16 +116,8 @@ class PubMedRESTTool(BaseRESTTool):
                 params[key] = self.tool_config["fields"][key]
 
         # Handle PMID as 'id' parameter (for efetch, elink)
-        # PMIDs can be passed as integer or string, coerce to string for API
         if "pmid" in args:
-            pmid = args["pmid"]
-            if isinstance(pmid, int):
-                pmid = str(pmid)
-            elif not isinstance(pmid, str):
-                raise ValueError(
-                    f"pmid must be string or integer, got {type(pmid).__name__}"
-                )
-            params["id"] = pmid.strip()
+            params["id"] = pmid_argument(args["pmid"])
 
         # Handle query as 'term' parameter (for esearch)
         if "query" in args:
@@ -132,7 +130,19 @@ class PubMedRESTTool(BaseRESTTool):
             # for the identical query with the hyphen replaced by a space,
             # and "COVID-19" is unaffected -- both forms return the same
             # count there, so this isn't a special-case regression risk).
-            params["term"] = args["query"].replace("-", " ")
+            doi = _DOI_QUERY.fullmatch(args["query"].strip())
+            if doi:
+                # The hyphens belong to it, and without [doi] a DOI PubMed lacks
+                # matches papers that share some of its digits.
+                params["term"] = f"{doi[1]}[doi]"
+            else:
+                # "PMID 27633186" searches for the word PMID; "PMID: 27633186" does not.
+                params["term"] = re.sub(
+                    r"\bPMID\s+(\d{1,8})\b(?!\s*\[)",
+                    r"\1[uid]",
+                    args["query"].replace("-", " "),
+                    flags=re.I,
+                )
 
         # Add API key from environment variable
         if self.default_api_key:
@@ -584,6 +594,11 @@ class PubMedRESTTool(BaseRESTTool):
         Enforces NCBI rate limits to prevent API errors.
         """
         url = None
+        if "pmid" in arguments:
+            try:
+                pmid_argument(arguments["pmid"])
+            except ValueError as error:
+                return {"status": "error", "error": str(error), "parameter": "pmid"}
         try:
             # Enforce rate limiting before making request
             api_key = self.default_api_key

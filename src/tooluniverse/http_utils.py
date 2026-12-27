@@ -13,6 +13,7 @@ import random
 import re
 
 import requests
+from urllib3.exceptions import NewConnectionError
 
 
 RetryStatuses = Sequence[int]
@@ -293,6 +294,64 @@ def attempts_note(obj: Any) -> str:
     return f"after {_attempt_note(attempts, float(elapsed))}"
 
 
+# Seconds allowed for making a connection, where a caller gives one number.
+#
+# requests uses one number for the connection and for the answer, so a service
+# that is gone cost 3 x 30 s: 14 calls in the sweep of 2026-12-24 took 92 s each
+# to say so. A service that is there connects fast however slow its answer is.
+# Measured that day from one site, 36 services on four continents: TCP at most
+# 0.31 s, TLS at most 0.87 s. Ten seconds leaves room for a far or lossy link:
+# Linux repeats a lost SYN six times in it (three times on older kernels).
+# The limit also covers the TLS handshake and a proxy's reply to CONNECT, and
+# urllib3 grants it to each address of a host in turn. It covers sending the
+# request body too, so a body passed as ``data`` keeps the caller's limit.
+CONNECT_TIMEOUT_S = 10
+
+
+def split_timeout(timeout: Any) -> Any:
+    """``(connect, read)`` for one number of seconds above the connect limit.
+
+    Anything else -- a shorter number, a caller's own pair, ``None`` -- is
+    returned as it is.
+    """
+    if isinstance(timeout, (int, float)) and timeout > CONNECT_TIMEOUT_S:
+        return (CONNECT_TIMEOUT_S, timeout)
+    return timeout
+
+
+# The request cannot be sent as written, or the redirects go in a circle.
+_HOPELESS = (
+    requests.exceptions.InvalidURL,
+    requests.exceptions.InvalidSchema,
+    requests.exceptions.MissingSchema,
+    requests.exceptions.InvalidHeader,
+    requests.exceptions.TooManyRedirects,
+)
+
+
+def _attempts_worth_making(exc: BaseException, attempts: int) -> int:
+    """How many of *attempts* to use, given how the last one failed.
+
+    - A request that cannot be sent, or a certificate that is refused: one.
+    - No connection to the service (time-out, unknown host, refused, proxy):
+      two. Such a failure can pass, but each try may cost the whole limit.
+    - Anything else, a slow answer or a dropped connection among them: all.
+    """
+    if isinstance(exc, _HOPELESS):
+        return 1
+    if isinstance(
+        exc, requests.exceptions.SSLError
+    ) and "CERTIFICATE_VERIFY_FAILED" in str(exc):
+        return 1
+    # requests wraps urllib3's MaxRetryError, whose reason is the real failure.
+    reason = getattr(exc.args[0], "reason", None) if exc.args else None
+    if isinstance(
+        exc, (requests.exceptions.ConnectTimeout, requests.exceptions.ProxyError)
+    ) or isinstance(reason, NewConnectionError):
+        return min(attempts, 2)
+    return attempts
+
+
 def request_with_retry(
     session: Union[requests.Session, Any],
     method: str,
@@ -302,7 +361,7 @@ def request_with_retry(
     headers: Optional[Mapping[str, str]] = None,
     json: Any = None,
     data: Any = None,
-    timeout: Optional[float] = None,
+    timeout: Any = None,
     retry_statuses: RetryStatuses = (408, 429, 500, 502, 503, 504),
     max_attempts: int = 3,
     backoff_seconds: float = 0.5,
@@ -312,8 +371,13 @@ def request_with_retry(
     Make an HTTP request with small exponential backoff on transient failures.
 
     Retries on:
-    - Timeouts and connection errors
+    - Timeouts and connection errors, once only when no connection was made,
+      and not at all when the URL is invalid or the certificate is refused
     - HTTP status codes listed in *retry_statuses*
+
+    One number as *timeout* limits the wait for the answer; making the
+    connection gets at most ``CONNECT_TIMEOUT_S`` of it, unless *data* is sent.
+    Pass a ``(connect, read)`` pair to set both.
 
     A ``Retry-After`` response header is honoured but capped at
     *max_retry_after_seconds* — that wait happens outside the per-request
@@ -332,6 +396,8 @@ def request_with_retry(
     attempts = max(1, int(max_attempts))
     retry_status_set = set(retry_statuses)
     last_exc: Optional[BaseException] = None
+    if data is None:
+        timeout = split_timeout(timeout)
     started = time.monotonic()
 
     for attempt in range(attempts):
@@ -370,7 +436,7 @@ def request_with_retry(
 
         except requests.exceptions.RequestException as e:
             last_exc = e
-            if attempt < attempts - 1:
+            if attempt < _attempts_worth_making(e, attempts) - 1:
                 _jittered_sleep(backoff_seconds, attempt)
                 continue
             raise _disclose_attempts(e, attempt + 1, time.monotonic() - started)

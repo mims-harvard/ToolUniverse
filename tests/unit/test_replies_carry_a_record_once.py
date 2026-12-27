@@ -1,4 +1,4 @@
-"""KEGG records and DailyMed labels are sent once, and cuts are announced."""
+"""A DailyMed label is sent once; a KEGG record is sent once with compact=true."""
 
 from unittest.mock import MagicMock, patch
 
@@ -26,31 +26,46 @@ def _ask(text, **arguments):
         return tool.run({"ec_number": "1.1.1.1", **arguments})
 
 
-def test_a_record_comes_by_section_and_not_again_as_text():
-    reply = _ask(_record(150))
+def test_a_record_is_complete_unless_compact_is_asked_for():
+    text = _record(5000)
+    reply = _ask(text)
+    assert reply["data"]["raw_data"] == text
+    assert len(reply["data"]["raw_fields"]["GENES"]) == 5000
+    assert "raw_fields_cut" not in reply["data"]
+    # Named before the record, where a reply cut at the end still shows it.
+    assert "compact=true" in reply["metadata"]["note"]
+    assert list(reply) == ["status", "metadata", "data"]
+
+
+def test_an_ordinary_record_has_no_note():
+    assert "note" not in _ask(_record(150))["metadata"]
+
+
+def test_compact_leaves_out_the_text():
+    reply = _ask(_record(150), compact=True)
     assert "raw_data" not in reply["data"]
     assert len(reply["data"]["raw_fields"]["GENES"]) == 150
     assert "raw_fields_cut" not in reply["data"]
-    assert "include_raw" in reply["metadata"]["note"]
+    assert "raw_data" in reply["metadata"]["note"]
 
 
-def test_a_long_section_of_a_large_record_is_cut_and_counted():
-    data = _ask(_record(5000))["data"]
+def test_compact_cuts_and_counts_a_long_section_of_a_large_record():
+    reply = _ask(_record(5000), compact=True)
+    data = reply["data"]
     assert len(data["raw_fields"]["GENES"]) == 100
     assert data["raw_fields_cut"] == {"GENES": {"lines": 5000, "shown": 100}}
+    assert "GENES" in reply["metadata"]["note"]
     assert data["names"] == ["alcohol dehydrogenase", "ADH"]
 
 
-def test_include_raw_gives_everything():
-    text = _record(5000)
-    data = _ask(text, include_raw=True)["data"]
-    assert data["raw_data"] == text
-    assert len(data["raw_fields"]["GENES"]) == 5000
+def test_an_error_is_the_same_with_compact():
+    assert _ask("", compact=True) == _ask("")
+    assert _ask("")["status"] == "error"
 
 
 def test_a_label_is_sent_once():
-    label = "<document>one label</document>"
-    response = MagicMock(status_code=200, text=label)
+    label = '<document xmlns="urn:hl7-org:v3">one label</document>'
+    response = MagicMock(status_code=200, text=label, headers={})
     with patch("tooluniverse.dailymed_tool.requests.get", return_value=response):
         reply = GetSPLBySetIDTool({"name": "x"}).run({"setid": "abc"})
     assert reply["xml"] == label

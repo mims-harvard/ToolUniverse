@@ -20,13 +20,19 @@ See also
 - search.py : orchestrates keyword/embedding/hybrid queries
 """
 
-import faiss
-import numpy as np
+from __future__ import annotations
+
 import sqlite3
 from pathlib import Path
-from typing import List, Tuple, Optional, Dict
+from typing import TYPE_CHECKING, List, Tuple, Optional, Dict
 from tooluniverse.utils import get_user_cache_dir
 import os
+
+# faiss is imported by the methods that use it: a keyword search opens a
+# VectorStore too, and never touches an index.
+if TYPE_CHECKING:
+    import faiss
+    import numpy as np
 
 
 class VectorStore:
@@ -50,6 +56,8 @@ class VectorStore:
         Load or create a FAISS IndexFlatIP for the collection, asserting dimension consistency.
         If reset=True, always create a fresh index and overwrite any existing file.
         """
+        import faiss
+
         path = self._get_index_path(collection)
 
         if reset or not path.exists():
@@ -75,6 +83,8 @@ class VectorStore:
     #    )
     def save_index(self, collection: str):
         """Persist the in-memory FAISS index for `collection` to disk."""
+        import faiss
+
         path = self._get_index_path(collection)
         print(f"[DEBUG] Writing FAISS index for '{collection}' to: {path}")
         if collection not in self.indexes:
@@ -135,6 +145,8 @@ class VectorStore:
         if collection not in self.indexes:
             path = self._get_index_path(collection)
             if path.exists():
+                import faiss
+
                 index = faiss.read_index(str(path))
                 self.indexes[collection] = index
                 self.dimensions[collection] = index.d
@@ -145,7 +157,7 @@ class VectorStore:
 
         index = self.indexes[collection]
         if query_vector.ndim == 1:
-            query_vector = query_vector[np.newaxis, :]
+            query_vector = query_vector[None, :]
         scores, ids = index.search(query_vector.astype("float32"), top_k)
         # Map faiss_idx back to doc_id
         cur = self.db.cursor()
