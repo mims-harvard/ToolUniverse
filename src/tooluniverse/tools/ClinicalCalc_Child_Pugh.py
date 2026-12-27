@@ -14,6 +14,8 @@ def ClinicalCalc_Child_Pugh(
     inr: float,
     ascites: Optional[str] = "none",
     encephalopathy: Optional[str] = "none",
+    bilirubin_unit: Optional[str] = None,
+    albumin_unit: Optional[str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -34,6 +36,10 @@ def ClinicalCalc_Child_Pugh(
         Ascites severity. Accepted: 'none'/'absent' (1 pt), 'mild'/'slight' (2 pts), ...
     encephalopathy : str
         Hepatic encephalopathy grade. Accepted: 'none'/'absent' (1 pt), 'grade1-2' (2...
+    bilirubin_unit : str
+        Unit of 'bilirubin': 'mg/dL' (default) or 'umol/L'. The value is converted be...
+    albumin_unit : str
+        Unit of 'albumin': 'g/dL' (default) or 'g/L'. The value is converted before u...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -56,6 +62,8 @@ def ClinicalCalc_Child_Pugh(
             "inr": inr,
             "ascites": ascites,
             "encephalopathy": encephalopathy,
+            "bilirubin_unit": bilirubin_unit,
+            "albumin_unit": albumin_unit,
         }.items()
         if v is not None
     }

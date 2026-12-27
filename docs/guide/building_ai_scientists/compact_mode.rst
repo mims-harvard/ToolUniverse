@@ -126,10 +126,13 @@ Usage
 In Claude Desktop, just configure the server and start using tools. Claude will automatically discover and call them.
 
 **Typical workflow:**
-1. Use ``list_tools(mode="names")`` to see available tools
-2. Use ``grep_tools(pattern="...")`` to search for tools
-3. Use ``get_tool_info(tool_names="...")`` to get details
-4. Use ``execute_tool(tool_name="...", arguments={...})`` to execute tools
+
+1. Use ``find_tools(query="...")`` to find tools for a task; the reply holds each tool's inputs
+2. Use ``execute_tool(tool_name="...", arguments={...})`` directly to execute one
+
+Use ``get_tool_info(tool_names="...")`` only for a name that came from
+``list_tools`` or ``grep_tools``, which do not return inputs, or when you need
+the shape of the answer.
 
 Comparison
 ----------

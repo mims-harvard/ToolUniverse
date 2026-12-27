@@ -13,6 +13,7 @@ def OpenTargets_target_disease_evidence(
     ensemblId: Optional[str] = None,
     gene_symbol: Optional[str] = None,
     disease_name: Optional[str] = None,
+    size: Optional[int] = 100,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -31,6 +32,8 @@ def OpenTargets_target_disease_evidence(
         HGNC gene symbol (e.g., 'TP53', 'BRCA1'). Auto-resolved to ensemblId.
     disease_name : str
         Disease or phenotype name (e.g., 'Crohn disease', 'breast carcinoma'). Auto-r...
+    size : int
+        Maximum evidence rows to return (default 100, max 3000).
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -52,6 +55,7 @@ def OpenTargets_target_disease_evidence(
             "ensemblId": ensemblId,
             "gene_symbol": gene_symbol,
             "disease_name": disease_name,
+            "size": size,
         }.items()
         if v is not None
     }

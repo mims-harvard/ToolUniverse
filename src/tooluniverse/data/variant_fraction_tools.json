@@ -13,7 +13,7 @@
         },
         "vaf_threshold": {
           "type": "number",
-          "description": "Keep variants with VAF strictly less than this value. Default 0.3."
+          "description": "Keep variants with VAF strictly less than this value, in the unit of the VAF column. Values written with a % sign are read as fractions (35% = 0.35). Default 0.3."
         },
         "annotation": {
           "type": "string",
@@ -64,10 +64,16 @@
               "type": "integer"
             },
             "fraction": {
-              "type": "number"
+              "type": [
+                "number",
+                "null"
+              ]
             },
             "naive_fraction": {
-              "type": "number"
+              "type": [
+                "number",
+                "null"
+              ]
             },
             "vaf_column": {
               "type": "string"
@@ -80,6 +86,12 @@
             },
             "annotation": {
               "type": "string"
+            },
+            "notes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
             }
           },
           "required": [

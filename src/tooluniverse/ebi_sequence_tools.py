@@ -76,10 +76,10 @@ def _first_result(service: str, job_id: str, timeout: int) -> str:
 
 
 def _run_job(
-    service: str, params: Dict[str, Any], timeout: int
+    service: str, params: Dict[str, Any], timeout: int, email: Any = None
 ) -> Dict[str, Any]:
     """Submit, poll, and fetch a job. Returns {'text': ...} or an error dict."""
-    params.setdefault("email", _contact_email())
+    params["email"] = _contact_email(email)
     job_id, error = _submit(service, params, timeout)
     if error:
         return {"status": "error", "error": error}
@@ -149,7 +149,7 @@ class EBIPairwiseAlignTool(BaseTool):
             if arguments.get(key) is not None:
                 params[param] = arguments[key]
 
-        outcome = _run_job(service, params, self.timeout)
+        outcome = _run_job(service, params, self.timeout, arguments.get("email"))
         if outcome.get("status") == "error":
             return outcome
 
@@ -216,7 +216,7 @@ class EBITranslateSequenceTool(BaseTool):
         if mode == "six_frame" and arguments.get("min_orf_size") is not None:
             params["orfminsize"] = arguments["min_orf_size"]
 
-        outcome = _run_job(service, params, self.timeout)
+        outcome = _run_job(service, params, self.timeout, arguments.get("email"))
         if outcome.get("status") == "error":
             return outcome
 
@@ -265,7 +265,7 @@ class EBIPfamScanTool(BaseTool):
         if arguments.get("evalue") is not None:
             params["evalue"] = arguments["evalue"]
 
-        outcome = _run_job("pfamscan", params, self.timeout)
+        outcome = _run_job("pfamscan", params, self.timeout, arguments.get("email"))
         if outcome.get("status") == "error":
             return outcome
 
@@ -343,6 +343,7 @@ class EBIPhobiusTool(BaseTool):
             "phobius",
             {"sequence": sequence, "stype": "protein", "format": "long"},
             self.timeout,
+            arguments.get("email"),
         )
         if outcome.get("status") == "error":
             return outcome
@@ -427,7 +428,7 @@ class EBIProfileSearchTool(BaseTool):
         if arguments.get("evalue") is not None:
             params["E" if method == "phmmer" else "expthr"] = arguments["evalue"]
 
-        outcome = _run_job(service, params, self.timeout)
+        outcome = _run_job(service, params, self.timeout, arguments.get("email"))
         if outcome.get("status") == "error":
             return outcome
 

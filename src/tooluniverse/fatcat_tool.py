@@ -57,6 +57,27 @@ class FatcatResultParser(HTMLParser):
             self.title_text = []
 
 
+# Scholar serves this tool HTML, and an HTTP 200 is no proof the HTML is
+# Scholar's. Measured 2026-12-24: every query to
+# scholar.archive.org/fatcat/search answered 200 with a 462-byte "Archive-It is
+# Currently Unavailable" page. It parses to zero releases, so the outage came
+# back as `status: success, data: [], complete: true` -- "no papers match
+# 'machine learning'". Any page Scholar itself serves, including a genuine
+# zero-hit one, mentions fatcat (in the form action, the entity-type control or
+# a release link); a foreign error page does not.
+def _is_scholar_page(html: str) -> bool:
+    return "fatcat" in (html or "").lower()
+
+
+def _page_title(html: str) -> str:
+    lowered = (html or "").lower()
+    start = lowered.find("<title>")
+    if start == -1:
+        return ""
+    end = lowered.find("</title>", start)
+    return html[start + 7 : end if end != -1 else start + 107].strip()[:100]
+
+
 class FatcatMetadataParser(HTMLParser):
     """Extract metadata from Fatcat release page meta tags."""
 
@@ -64,12 +85,18 @@ class FatcatMetadataParser(HTMLParser):
         super().__init__()
         self.metadata = {}
         self.authors = []
+        # Whether the page carried any bibliographic meta tag at all. A release
+        # page that carries none is not a sparse record: it is not a release
+        # page.
+        self.saw_citation_meta = False
 
     def handle_starttag(self, tag, attrs):
         if tag == "meta":
             attrs_dict = dict(attrs)
             name = attrs_dict.get("name", "")
             content = attrs_dict.get("content", "")
+            if name.startswith("citation_") or name == "abstract":
+                self.saw_citation_meta = True
 
             # Extract various metadata fields
             if name == "citation_author":
@@ -162,6 +189,21 @@ class FatcatScholarTool(BaseTool):
                 "error": error_msg,
             }
 
+        if not _is_scholar_page(resp.text):
+            title = _page_title(resp.text)
+            error_msg = (
+                "IA Scholar did not return a search-results page "
+                f"(HTTP {resp.status_code}"
+                + (f", page title {title!r}" if title else "")
+                + "). This is an upstream outage or interception, not an empty "
+                "result set; retry later."
+            )
+            return {
+                "status": "error",
+                "data": {"error": error_msg},
+                "error": error_msg,
+            }
+
         # Parse HTML to extract results
         try:
             parser = FatcatResultParser()
@@ -223,7 +265,20 @@ class FatcatScholarTool(BaseTool):
                     result["issue"] = meta_parser.metadata.get("issue")
                     result["pages"] = meta_parser.metadata.get("pages")
                     result["issn"] = meta_parser.metadata.get("issn")
-                    result["metadata_complete"] = True
+                    # Same 200-with-a-foreign-page case as the search request.
+                    # Without this an interstitial or outage page served as
+                    # HTTP 200 was reported as metadata_complete with every
+                    # bibliographic field null.
+                    if meta_parser.saw_citation_meta:
+                        result["metadata_complete"] = True
+                    else:
+                        metadata_fetch_failures += 1
+                        result["metadata_error"] = (
+                            "release page carried no citation metadata "
+                            f"(title {_page_title(release_resp.text)!r}); "
+                            "upstream outage or interception, not a sparse "
+                            "record"
+                        )
                 else:
                     metadata_fetch_failures += 1
                     result["metadata_error"] = (

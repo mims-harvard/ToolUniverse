@@ -1,7 +1,7 @@
 """
 DBLP_search_authors
 
-Search and disambiguate DBLP authors by name with offset pagination. Each response includes metad...
+Search and tell apart DBLP authors by name, through DBLP's public SPARQL service. Every word must...
 """
 
 from typing import Any, Optional, Callable
@@ -18,7 +18,7 @@ def DBLP_search_authors(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Search and disambiguate DBLP authors by name with offset pagination. Each response includes metad...
+    Search and tell apart DBLP authors by name, through DBLP's public SPARQL service. Every word must...
 
     Parameters
     ----------
@@ -27,7 +27,7 @@ def DBLP_search_authors(
     limit : int
         Maximum number of author hits to return (default 10, max 1000).
     offset : int
-        Zero-based first hit (DBLP f parameter). Continue with metadata.next_offset.
+        Zero-based first hit. Continue with metadata.next_offset.
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False

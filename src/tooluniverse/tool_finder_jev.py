@@ -36,11 +36,13 @@ import collections
 import json
 import math
 import re
+import threading
 import time
 import urllib.error
 import urllib.request
 
 from .base_tool import BaseTool
+from .tool_record import snapshot
 from .tool_registry import register_tool
 
 ENDPOINT = "https://api.typesafe.ai/v1/systemone"
@@ -154,6 +156,9 @@ class ToolFinderJev(BaseTool):
         self._index = None
         self._index_names = None
         self._index_key = None
+        # One finder serves every thread, so a search must not read the index above
+        # while another replaces it.
+        self._index_lock = threading.Lock()
 
     # ------------------------------------------------------------------ index
     def _catalogue(self):
@@ -165,7 +170,7 @@ class ToolFinderJev(BaseTool):
         if self._index is not None and key == self._index_key:
             return
         self._index_names = [t.get("name", "") for t in tools]
-        self._index = _BM25([_tokenize(json.dumps(t)) for t in tools])
+        self._index = _BM25([_tokenize(json.dumps(snapshot(t))) for t in tools])
         self._index_key = key
 
     def _retrieve(self, query, depth):
@@ -254,10 +259,11 @@ class ToolFinderJev(BaseTool):
             tools = [t for t in tools if t.get("category") in wanted]
         if not tools:
             return [], None
-        self._ensure_index(tools)
+        with self._index_lock:
+            self._ensure_index(tools)
+            candidates = self._retrieve(query, self.candidate_depth)
         by_name = {t.get("name", ""): t for t in tools}
 
-        candidates = self._retrieve(query, self.candidate_depth)
         if not candidates:
             return [], None
         descriptions = {

@@ -19,6 +19,7 @@ def ClinicalCalc_ASCVD_risk(
     female: Optional[bool] = None,
     sex: Optional[str] = None,
     race: Optional[str] = "white",
+    cholesterol_unit: Optional[str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -48,7 +49,9 @@ def ClinicalCalc_ASCVD_risk(
     sex : str
         Biological sex: 'female'/'f' or 'male'/'m' (case-insensitive). Preferred over...
     race : str
-        'white' (or other) vs 'black'/'African American'; affects the coefficient set...
+        'black' / 'African American' uses the African American equations; every other...
+    cholesterol_unit : str
+        Unit of 'total_cholesterol' and 'hdl_cholesterol': 'mg/dL' (default) or 'mmol...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -76,6 +79,7 @@ def ClinicalCalc_ASCVD_risk(
             "female": female,
             "sex": sex,
             "race": race,
+            "cholesterol_unit": cholesterol_unit,
         }.items()
         if v is not None
     }

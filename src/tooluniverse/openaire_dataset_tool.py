@@ -4,14 +4,13 @@ OpenAIRE dataset search tool for ToolUniverse.
 Searches the OpenAIRE dataset index for European open science datasets
 with optional funder and country filters.
 
-API Documentation: https://api.openaire.eu/
+API Documentation: https://graph.openaire.eu/docs/apis/graph-api/
 """
 
 import requests
 from .base_tool import BaseTool
+from .openaire_graph import GRAPH_URL, MAX_RECORDS, search
 from .tool_registry import register_tool
-
-OPENAIRE_DATASETS_URL = "https://api.openaire.eu/search/datasets"
 
 
 @register_tool("OpenAIREDatasetTool")
@@ -52,21 +51,25 @@ class OpenAIREDatasetTool(BaseTool):
                 },
             }
 
-        params = {
-            "keywords": keywords,
-            "format": "json",
-            "size": size,
-            "page": page,
-        }
-        if funder:
-            params["funder"] = funder
-        if country:
-            params["country"] = country
+        if page * size > MAX_RECORDS:
+            return {
+                "status": "error",
+                "error": {
+                    "message": "Invalid page parameter",
+                    "details": f"OpenAIRE lists only the first {MAX_RECORDS} matches (page * size)",
+                },
+            }
 
         try:
-            resp = requests.get(OPENAIRE_DATASETS_URL, params=params, timeout=60)
-            resp.raise_for_status()
-            body = resp.json()
+            total, records = search(
+                "dataset",
+                keywords,
+                page,
+                size,
+                60,
+                relProjectFundingShortName=funder,
+                countryCode=country.upper() if country else None,
+            )
         except requests.RequestException as exc:
             return {
                 "status": "error",
@@ -76,50 +79,24 @@ class OpenAIREDatasetTool(BaseTool):
                 },
             }
 
-        header = body.get("response", {}).get("header", {})
-        total = int(header.get("total", {}).get("$", 0))
-        items = body.get("response", {}).get("results", {}).get("result", []) or []
-
         datasets = []
-        for item in items:
-            entity = (
-                item.get("metadata", {}).get("oaf:entity", {}).get("oaf:result", {})
-            )
-            if not entity:
-                # Fallback: some responses nest directly under metadata
-                entity = item.get("metadata", {}).get("oaf:result", {})
-            if not entity:
-                continue
-
-            title = self._extract_text(entity.get("title"))
-            description = self._extract_text(entity.get("description"))
+        for record in records:
+            description = record["description"]
             if description and len(description) > 500:
                 description = description[:497] + "..."
-
-            creators = self._extract_text_list(entity.get("creator"))
-            date = self._extract_text(entity.get("dateofacceptance"))
-            publisher = self._extract_text(entity.get("publisher"))
-
-            access = entity.get("bestaccessright", {})
-            access_rights = (
-                access.get("@classname") if isinstance(access, dict) else None
-            )
-
-            doi = self._extract_doi(entity.get("pid"))
-            subjects = self._extract_text_list(entity.get("subject"))
-
             datasets.append(
                 {
-                    "title": title,
+                    "title": record["title"],
                     "description": description,
-                    "creators": creators,
-                    "date": date,
-                    "publisher": publisher,
-                    "access_rights": access_rights,
-                    "doi": doi,
-                    "subjects": subjects,
+                    "creators": record["creators"],
+                    "date": record["date"],
+                    "publisher": record["publisher"],
+                    "access_rights": record["access"],
+                    "doi": record["doi"],
+                    "subjects": record["subjects"],
                 }
             )
+        has_more = page * size < min(total, MAX_RECORDS)
 
         return {
             "status": "success",
@@ -133,58 +110,14 @@ class OpenAIREDatasetTool(BaseTool):
             },
             "metadata": {
                 "source": "OpenAIRE",
-                "api": OPENAIRE_DATASETS_URL,
+                "api": GRAPH_URL,
                 "page": page,
                 "size": size,
                 "returned": len(datasets),
                 "total_results": total,
                 "total_results_is_exact": True,
-                "has_more": page * size < total,
-                "next_page": page + 1 if page * size < total else None,
+                "has_more": has_more,
+                "next_page": page + 1 if has_more else None,
                 "result_set_complete": page == 1 and len(datasets) == total,
             },
         }
-
-    @staticmethod
-    def _extract_text(field):
-        """Extract first text value from OpenAIRE's {'$': value} or list-of-dicts."""
-        if field is None:
-            return None
-        if isinstance(field, str):
-            return field
-        if isinstance(field, dict):
-            return field.get("$")
-        if isinstance(field, list):
-            for item in field:
-                val = item.get("$") if isinstance(item, dict) else item
-                if val:
-                    return val
-        return None
-
-    @staticmethod
-    def _extract_text_list(field):
-        """Extract all text values from OpenAIRE's {'$': value} or list-of-dicts."""
-        if field is None:
-            return []
-        if isinstance(field, dict):
-            val = field.get("$")
-            return [val] if val else []
-        if isinstance(field, list):
-            return [
-                v
-                for item in field
-                for v in [item.get("$") if isinstance(item, dict) else item]
-                if v
-            ]
-        return []
-
-    @staticmethod
-    def _extract_doi(pid_field):
-        """Extract DOI from OpenAIRE pid field."""
-        if pid_field is None:
-            return None
-        pids = [pid_field] if isinstance(pid_field, dict) else (pid_field or [])
-        for p in pids:
-            if isinstance(p, dict) and p.get("@classid") == "doi":
-                return p.get("$")
-        return None

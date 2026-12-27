@@ -13,6 +13,7 @@ def ENCODE_search_methylation_experiments(
     biosample_term_name: Optional[str] = None,
     organism: Optional[str] = "Homo sapiens",
     limit: Optional[int] = 25,
+    organ: Optional[str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -26,11 +27,13 @@ def ENCODE_search_methylation_experiments(
     assay_type : str
         Methylation assay type: 'WGBS' (whole-genome bisulfite sequencing, comprehens...
     biosample_term_name : str
-        Biosample name filter (e.g., 'K562', 'liver', 'brain', 'motor neuron'). Leave...
+        Biosample name filter (e.g., 'K562', 'liver', 'motor neuron'). Leave empty fo...
     organism : str
         Organism scientific name.
     limit : int
         Maximum number of results to return.
+    organ : str
+        Organ or tissue system as ENCODE groups biosamples (e.g. 'brain', 'liver', 'h...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -52,6 +55,7 @@ def ENCODE_search_methylation_experiments(
             "biosample_term_name": biosample_term_name,
             "organism": organism,
             "limit": limit,
+            "organ": organ,
         }.items()
         if v is not None
     }

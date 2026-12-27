@@ -92,9 +92,9 @@ This novel betacoronavirus shares key features with SARS-CoV-2, enabling rapid k
 
 | Target | Method | Length | Mean pLDDT | Docking Ready |
 |--------|--------|--------|------------|---------------|
-| Mpro | AlphaFold2 | 306 aa | 94.2 | ✓ Excellent |
-| RdRp | AlphaFold2 | 932 aa | 91.8 | ✓ Yes |
-| PLpro | AlphaFold2 | 315 aa | 87.3 | ✓ Yes |
+| Mpro | OpenFold2 | 306 aa | 94.2 | ✓ Excellent |
+| RdRp | OpenFold2 | 932 aa | 91.8 | ✓ Yes |
+| PLpro | OpenFold2 | 315 aa | 87.3 | ✓ Yes |
 
 ### 3.2 Mpro Structure Quality
 
@@ -108,7 +108,7 @@ This novel betacoronavirus shares key features with SARS-CoV-2, enabling rapid k
 
 **Docking Assessment**: Structure highly suitable; active site pLDDT 97.2.
 
-*Source: NVIDIA NIM via `NvidiaNIM_alphafold2`*
+*Source: NVIDIA NIM via `NvidiaNIM_openfold2`*
 
 ---
 
@@ -220,7 +220,7 @@ This novel betacoronavirus shares key features with SARS-CoV-2, enabling rapid k
 |------|-------|---------|
 | NCBI_Taxonomy | coronavirus | Classification |
 | UniProt_search | Novel coronavirus polyprotein | Target proteins |
-| NvidiaNIM_alphafold2 | Mpro, RdRp sequences | Structure prediction |
+| NvidiaNIM_openfold2 | Mpro, RdRp sequences | Structure prediction |
 | NvidiaNIM_diffdock | Top 24 drugs | Docking screen |
 | ChEMBL_search_drugs | coronavirus antivirals | Drug candidates |
 | PubMed_search_articles | coronavirus drug resistance | Literature |

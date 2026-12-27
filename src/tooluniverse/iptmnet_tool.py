@@ -16,9 +16,9 @@ Reference: Huang et al., Bioinformatics 2018
 
 import requests
 from requests.adapters import HTTPAdapter
-from urllib3.util.retry import Retry
 from typing import Dict, Any
 from .base_tool import BaseTool
+from .bounded_retry import BoundedRetry
 from .tool_registry import register_tool
 
 
@@ -46,7 +46,7 @@ class iPTMnetTool(BaseTool):
         self.required = self.parameter.get("required", [])
         self.session = requests.Session()
         # iPTMnet's endpoints 5xx under load; retry transient failures.
-        _retry = Retry(
+        _retry = BoundedRetry(
             total=3,
             status_forcelist=[429, 500, 502, 503, 504],
             backoff_factor=0.5,

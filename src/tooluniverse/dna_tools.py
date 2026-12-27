@@ -440,6 +440,13 @@ CAI_REFERENCE = {
 }
 
 # SantaLucia 1998 nearest-neighbor parameters: dinucleotide -> (dH kcal/mol, dS cal/mol/K)
+# Default PCR conditions for melting-temperature calculation. The
+# SantaLucia 1998 parameters below are measured at 1 M Na+; these are the
+# conditions a caller actually runs in, and the Owczarzy 2004 correction in
+# _calc_tm_nn converts between the two.
+DEFAULT_SALT_MM = 50.0  # monovalent cation (Na+/K+), mM
+DEFAULT_PRIMER_CONC_NM = 250.0  # total oligo concentration, nM
+
 NN_PARAMS = {
     "AA": (-7.9, -22.2),
     "AT": (-7.2, -20.4),
@@ -875,29 +882,19 @@ class DNATool(BaseTool):
 
         results = {}
         for enzyme_name, recognition_seq in enzyme_dict.items():
-            if "N" in recognition_seq:
-                pattern = recognition_seq.replace("N", "[ATGC]")
-                if circular:
-                    positions = [
-                        m.start() + 1
-                        for m in re.finditer(f"(?={pattern})", search_seq)
-                        if m.start() < seq_len
-                    ]
-                else:
-                    positions = [
-                        m.start() + 1 for m in re.finditer(f"(?={pattern})", search_seq)
-                    ]
-            else:
-                positions = []
-                start = 0
-                while True:
-                    pos = search_seq.find(recognition_seq, start)
-                    if pos == -1:
-                        break
-                    if circular and pos >= seq_len:
-                        break  # stop at duplicates
-                    positions.append(pos + 1)  # 1-based
-                    start = pos + 1
+            # Every site goes through the IUPAC regex, not just the ones holding
+            # an N. A literal string search found nothing for a site with any
+            # other degenerate base -- ApoI (RAATTY), AflIII (ACRYGT), AvaI
+            # (CYCGRG), BstYI (RGATCY), HincII (GTYRAC) and the rest of
+            # Biopython's degenerate cutters all reported zero sites on
+            # sequences they really cut, which reads as "this enzyme does not
+            # cut here" instead of a scan that could not run.
+            pattern = _site_to_regex(recognition_seq)
+            positions = [
+                m.start() + 1
+                for m in re.finditer(f"(?={pattern})", search_seq)
+                if (not circular) or m.start() < seq_len
+            ]
 
             # A non-palindromic site also occurs reverse-complemented; a
             # forward-only scan reports half the sites (see
@@ -1764,13 +1761,35 @@ class DNATool(BaseTool):
             },
         }
 
-    def _calc_tm_nn(self, primer: str) -> float:
+    def _calc_tm_nn(
+        self,
+        primer: str,
+        salt_mm: float = DEFAULT_SALT_MM,
+        primer_conc_nm: float = DEFAULT_PRIMER_CONC_NM,
+    ) -> float:
         """Calculate melting temperature using SantaLucia 1998 nearest-neighbor model.
 
         Uses terminal-specific initiation parameters (SantaLucia 1998, Table 2):
           GC terminal: dH = +0.1 kcal/mol, dS = -2.8 cal/mol/K (per end)
           AT terminal: dH = +2.3 kcal/mol, dS = +4.1 cal/mol/K (per end)
         Applied to both the 5' and 3' terminal base pairs.
+
+        The SantaLucia 1998 parameters are measured in 1 M Na+. A PCR buffer
+        holds roughly 50 mM monovalent cation, where the same oligo melts about
+        11-13 degrees lower, so the uncorrected number is not the Tm of the
+        reaction the caller is planning: M13 forward (GTAAAACGACGGCCAGT) came
+        out at 66.2 C against ~51 C under PCR conditions, and primers chosen to
+        sit at tm_target=60 really melted near 48 C. The monovalent-salt
+        correction of Owczarzy et al. 2004 (Biochemistry 43:3537) is therefore
+        applied:
+
+            1/Tm(Na) = 1/Tm(1M) + (4.29*fGC - 3.95)e-5 * ln[Na+]
+                       + 9.40e-6 * ln[Na+]^2
+
+        with [Na+] in mol/L and Tm in Kelvin. `salt_mm` is the monovalent
+        cation concentration in mM (0 leaves the 1 M value uncorrected) and
+        `primer_conc_nm` the total oligo concentration in nM, used as CT/4 for a
+        non-self-complementary duplex.
 
         Requires a fully-resolved sequence (no ambiguous bases).  N-containing
         dinucleotides are absent from NN_PARAMS; silently skipping them
@@ -1812,14 +1831,30 @@ class DNATool(BaseTool):
                 dS += params[1]
 
         # Convert: Tm = dH*1000 / (dS + R*ln(CT/4)) - 273.15
-        # R = 1.987 cal/mol/K, CT = 250e-9 M (250 nM typical)
+        # R = 1.987 cal/mol/K, CT in M (250 nM typical)
         R = 1.987
-        CT = 250e-9
+        CT = max(float(primer_conc_nm), 1e-6) * 1e-9
         dS_total = dS + R * math.log(CT / 4)
         if dS_total == 0:
             return 0.0
-        tm = (dH * 1000) / dS_total - 273.15
-        return round(tm, 1)
+        tm_kelvin = (dH * 1000) / dS_total
+
+        # Owczarzy 2004 monovalent-salt correction (see docstring). Skipped for
+        # salt_mm <= 0, which asks for the uncorrected 1 M Na+ value.
+        salt_m = float(salt_mm) / 1000.0
+        if salt_m > 0 and tm_kelvin > 0:
+            f_gc = sum(1 for b in seq if b in "GC") / len(seq)
+            ln_na = math.log(salt_m)
+            inv = (
+                1.0 / tm_kelvin
+                + (4.29 * f_gc - 3.95) * 1e-5 * ln_na
+                + 9.40e-6 * ln_na * ln_na
+            )
+            if inv <= 0:
+                return 0.0
+            tm_kelvin = 1.0 / inv
+
+        return round(tm_kelvin - 273.15, 1)
 
     def _primer_design(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Design PCR primers for a target region using nearest-neighbor Tm calculation."""
@@ -1865,6 +1900,25 @@ class DNATool(BaseTool):
             return {
                 "status": "error",
                 "error": (f"gc_min ({gc_min_pct}) must be ≤ gc_max ({gc_max_pct})."),
+            }
+
+        # Reaction conditions for the Tm model. Declared in the schema so a
+        # caller can match their own buffer; the defaults are ordinary PCR.
+        _salt_raw = arguments.get("salt_mm")
+        salt_mm = float(_salt_raw if _salt_raw is not None else DEFAULT_SALT_MM)
+        _conc_raw = arguments.get("primer_conc_nm")
+        primer_conc_nm = float(
+            _conc_raw if _conc_raw is not None else DEFAULT_PRIMER_CONC_NM
+        )
+        if salt_mm < 0:
+            return {
+                "status": "error",
+                "error": f"salt_mm ({salt_mm}) must be >= 0 (mM monovalent cation).",
+            }
+        if primer_conc_nm <= 0:
+            return {
+                "status": "error",
+                "error": f"primer_conc_nm ({primer_conc_nm}) must be > 0 (nM).",
             }
 
         # Validate product size constraints upfront to give a clear error message.
@@ -1982,7 +2036,7 @@ class DNATool(BaseTool):
                     continue
                 if has_3prime_repeat(primer):
                     continue
-                tm = self._calc_tm_nn(primer)
+                tm = self._calc_tm_nn(primer, salt_mm, primer_conc_nm)
                 score = score_primer(primer, tm)
                 if score < best_fwd_score:
                     best_fwd_score = score
@@ -2019,7 +2073,7 @@ class DNATool(BaseTool):
                     continue
                 if has_3prime_repeat(rev_primer):
                     continue
-                tm = self._calc_tm_nn(rev_primer)
+                tm = self._calc_tm_nn(rev_primer, salt_mm, primer_conc_nm)
                 score = score_primer(rev_primer, tm)
                 if score < best_rev_score:
                     best_rev_score = score
@@ -2105,6 +2159,11 @@ class DNATool(BaseTool):
                 "forward_primer": best_fwd,
                 "reverse_primer": best_rev,
                 "product_size": product_size,
+                "tm_conditions": {
+                    "model": "SantaLucia 1998 nearest-neighbor, Owczarzy 2004 salt correction",
+                    "monovalent_salt_mM": salt_mm,
+                    "primer_conc_nM": primer_conc_nm,
+                },
             },
         }
 

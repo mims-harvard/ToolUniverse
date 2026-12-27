@@ -131,9 +131,10 @@ class EMAMedicinesTool(BaseTool):
 
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         arguments = arguments or {}
-        operation = arguments.get("operation")
-        if not operation:
-            return {"status": "error", "error": "Missing required parameter: operation"}
+        operation = (
+            arguments.get("operation")
+            or (self.tool_config["parameter"]["properties"]["operation"]["const"])
+        )
         try:
             if operation == "search":
                 return self._search(arguments)

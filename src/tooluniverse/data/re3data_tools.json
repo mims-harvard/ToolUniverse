@@ -14,14 +14,14 @@
             "string",
             "null"
           ],
-          "description": "Optional subject filter to narrow results (e.g., 'medicine', 'biology', 'chemistry', 'social sciences'). Applied as client-side filter on repository names."
+          "description": "Keep repositories of this subject (optional): a DFG subject name as re3data uses it, e.g. 'Medicine', 'Biology', 'Chemistry', 'Neurosciences', 'Social Sciences', 'Computer Science'. metadata.subject shows the name that was applied."
         },
         "countries": {
           "type": [
             "string",
             "null"
           ],
-          "description": "Optional country filter using ISO 3166 country code (e.g., 'USA', 'GBR', 'DEU'). Note: requires fetching detail for each result so use sparingly."
+          "description": "Keep repositories with an institution in this country (optional): three-letter ISO 3166 code, e.g. 'USA', 'GBR', 'DEU'."
         }
       },
       "required": [

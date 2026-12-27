@@ -537,6 +537,8 @@ default_tool_files = {
     ),
     "odphp": os.path.join(current_dir, "data", "odphp_tools.json"),
     "who_gho": os.path.join(current_dir, "data", "who_gho_tools.json"),
+    # WHO/Europe Data Warehouse - indicators and registered deaths, WHO European Region
+    "who_europe": os.path.join(current_dir, "data", "who_europe_tools.json"),
     # Marine Regions - VLIZ geographic authority file for oceans, seas, and marine regions worldwide
     "marine_regions": os.path.join(current_dir, "data", "marine_regions_tools.json"),
     # ERDDAP - NOAA CoastWatch ocean/atmospheric dataset search and metadata (SST, chlorophyll, currents)

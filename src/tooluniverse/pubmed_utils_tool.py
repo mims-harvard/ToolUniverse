@@ -16,6 +16,7 @@ from requests.adapters import HTTPAdapter
 
 from .base_tool import BaseTool
 from .http_utils import request_with_retry
+from .ncbi_eutils_tool import wait_for_ncbi
 from .tool_registry import register_tool
 
 IDCONV_URL = "https://pmc.ncbi.nlm.nih.gov/tools/idconv/api/v1/articles/"
@@ -239,6 +240,7 @@ class PubMedCitationLookupTool(_NCBIHelperTool):
                 )
             )
         try:
+            wait_for_ncbi()
             response = self._get(
                 ECITMATCH_URL,
                 {"db": "pubmed", "retmode": "xml", "bdata": "\r".join(lines)},

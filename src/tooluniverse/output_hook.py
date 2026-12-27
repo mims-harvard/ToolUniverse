@@ -17,6 +17,8 @@ leveraging AgenticTool and ComposeTool for intelligent output processing.
 
 import copy
 import json
+import threading
+from concurrent.futures import Future
 from dataclasses import dataclass
 from typing import Dict, Any, List, Optional
 from pathlib import Path
@@ -353,18 +355,25 @@ class SummarizationHook(OutputHook):
             )
             # Run composer with timeout to avoid hangs
             try:
-                from concurrent.futures import (
-                    ThreadPoolExecutor,
-                )
+                # A daemon thread, not a ThreadPoolExecutor: leaving a pool's `with`
+                # block waits for its worker, and so does the interpreter at exit, so
+                # a late summary kept the caller waiting past the limit.
+                _future: Future = Future()
 
                 def _call_composer():
-                    return self.tooluniverse.run_one_function(
-                        {"name": self.composer_tool, "arguments": composer_args}
-                    )
+                    try:
+                        _future.set_result(
+                            self.tooluniverse.run_one_function(
+                                {"name": self.composer_tool, "arguments": composer_args}
+                            )
+                        )
+                    except BaseException as _e:  # raised again by result() below
+                        _future.set_exception(_e)
 
-                with ThreadPoolExecutor(max_workers=1) as _pool:
-                    _future = _pool.submit(_call_composer)
-                    composer_result = _future.result(timeout=self.composer_timeout_sec)
+                threading.Thread(
+                    target=_call_composer, name="tu-summarization-hook", daemon=True
+                ).start()
+                composer_result = _future.result(timeout=self.composer_timeout_sec)
             except Exception as _e_timeout:
                 # Timeout or execution error; log and fall back to original output
                 _logger.warning("Composer execution failed/timeout: %s", _e_timeout)

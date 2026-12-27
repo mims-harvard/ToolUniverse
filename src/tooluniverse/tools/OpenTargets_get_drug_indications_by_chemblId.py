@@ -1,7 +1,7 @@
 """
 OpenTargets_get_drug_indications_by_chemblId
 
-Fetch indications (treatable phenotypes/diseases) for a given drug chemblId.
+List every disease a drug is approved for or has been tried in, by ChEMBL ID. Read `maxClinicalSt...
 """
 
 from typing import Any, Optional, Callable
@@ -16,12 +16,12 @@ def OpenTargets_get_drug_indications_by_chemblId(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Fetch indications (treatable phenotypes/diseases) for a given drug chemblId.
+    List every disease a drug is approved for or has been tried in, by ChEMBL ID. Read `maxClinicalSt...
 
     Parameters
     ----------
     chemblId : str
-        The chemblId of the drug for which to retrieve treatable phenotypes information.
+        ChEMBL ID of the drug, e.g. 'CHEMBL1431' for metformin.
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False

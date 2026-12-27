@@ -20,12 +20,16 @@ See also
 - search.py       : query-time embedding & hybrid orchestration
 """
 
+from __future__ import annotations
+
 import os
 import time
-from typing import List
-import numpy as np
+from typing import TYPE_CHECKING, List
 from tooluniverse.database_setup.sqlite_store import SQLiteStore
 from tooluniverse.database_setup.vector_store import VectorStore
+
+if TYPE_CHECKING:
+    import numpy as np
 
 
 class Embedder:
@@ -102,6 +106,7 @@ class Embedder:
 
     def embed(self, texts: List[str]) -> np.ndarray:
         """Return embeddings for a list of UTF-8 strings."""
+        import numpy as np
 
         if isinstance(texts, (bytes, str)):
             texts = [texts]
@@ -168,6 +173,8 @@ class Embedder:
 
 
 if __name__ == "__main__":
+    import numpy as np
+
     store = SQLiteStore("embeddings.db")
 
     vs = VectorStore("embeddings.db")

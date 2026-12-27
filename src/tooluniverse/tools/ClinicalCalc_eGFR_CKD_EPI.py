@@ -13,6 +13,7 @@ def ClinicalCalc_eGFR_CKD_EPI(
     age: float,
     female: Optional[bool] = None,
     sex: Optional[str] = None,
+    creatinine_unit: Optional[str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -31,6 +32,8 @@ def ClinicalCalc_eGFR_CKD_EPI(
         Female sex (legacy boolean; equivalent to sex='female'). If both 'female' and...
     sex : str
         Biological sex: 'female'/'f' or 'male'/'m' (case-insensitive). Preferred over...
+    creatinine_unit : str
+        Unit of 'creatinine': 'mg/dL' (default) or 'umol/L'. The value is converted b...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -52,6 +55,7 @@ def ClinicalCalc_eGFR_CKD_EPI(
             "age": age,
             "female": female,
             "sex": sex,
+            "creatinine_unit": creatinine_unit,
         }.items()
         if v is not None
     }

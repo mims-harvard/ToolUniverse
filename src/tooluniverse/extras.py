@@ -60,6 +60,7 @@ EXTRA_PACKAGES: dict[str, dict[str, str]] = {
     },
     "browser": {
         "playwright": "playwright",
+        "nest_asyncio": "nest-asyncio",
     },
     "documents": {
         "markitdown": "markitdown",

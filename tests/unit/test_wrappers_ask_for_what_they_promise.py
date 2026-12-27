@@ -53,6 +53,7 @@ import pathlib
 import re
 
 import pytest
+from helpers.catalogue import tool_config
 
 pytestmark = pytest.mark.unit
 
@@ -61,17 +62,7 @@ DATA = REPO / "src" / "tooluniverse" / "data"
 
 
 def _config(tool_name):
-    for path in sorted(DATA.glob("*.json")):
-        try:
-            payload = json.loads(path.read_text())
-        except (json.JSONDecodeError, UnicodeDecodeError):
-            continue
-        if not isinstance(payload, list):
-            continue
-        for cfg in payload:
-            if isinstance(cfg, dict) and cfg.get("name") == tool_name:
-                return cfg
-    raise AssertionError(f"{tool_name} is not in the catalogue")
+    return tool_config(tool_name)
 
 
 def _query(tool_name):
@@ -491,7 +482,13 @@ def test_gnomad_variant_schema_declares_the_qc_context():
     assert "flags" in variant, "variant-level flags not declared"
     for callset in ("genome", "exome"):
         props = variant[callset]["properties"]
-        for field in ("homozygote_count", "hemizygote_count", "filters", "flags", "faf95"):
+        for field in (
+            "homozygote_count",
+            "hemizygote_count",
+            "filters",
+            "flags",
+            "faf95",
+        ):
             assert field in props, f"{callset} does not declare {field!r}"
 
 
@@ -597,7 +594,7 @@ OPENTARGETS_VARIANT_SUBSTANCE = [
 @pytest.mark.parametrize(
     "tool, field, why",
     OPENTARGETS_VARIANT_SUBSTANCE,
-    ids=[f"{t.split('_',2)[-1]}:{f}" for t, f, _ in OPENTARGETS_VARIANT_SUBSTANCE],
+    ids=[f"{t.split('_', 2)[-1]}:{f}" for t, f, _ in OPENTARGETS_VARIANT_SUBSTANCE],
 )
 def test_opentargets_variant_query_asks_for_the_substance(tool, field, why):
     """The record tool must ask its API for the field that is its substance."""
@@ -611,7 +608,7 @@ def test_opentargets_variant_query_asks_for_the_substance(tool, field, why):
 @pytest.mark.parametrize(
     "tool, field, why",
     OPENTARGETS_VARIANT_SUBSTANCE,
-    ids=[f"{t.split('_',2)[-1]}:{f}" for t, f, _ in OPENTARGETS_VARIANT_SUBSTANCE],
+    ids=[f"{t.split('_', 2)[-1]}:{f}" for t, f, _ in OPENTARGETS_VARIANT_SUBSTANCE],
 )
 def test_opentargets_variant_schema_declares_the_substance(tool, field, why):
     """A query that asks for a field whose schema never declares it only

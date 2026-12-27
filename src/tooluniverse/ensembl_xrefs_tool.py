@@ -15,6 +15,7 @@ import requests
 from typing import Dict, Any
 from urllib.parse import quote
 from .base_tool import BaseTool
+from .identifier_spelling import without_ensembl_version
 from .tool_registry import register_tool
 
 ENSEMBL_REST_BASE = "https://rest.ensembl.org"
@@ -87,7 +88,7 @@ class EnsemblXrefsTool(BaseTool):
 
     def _get_xrefs(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Get external cross-references for an Ensembl ID."""
-        ensembl_id = arguments.get("ensembl_id")
+        ensembl_id = without_ensembl_version(arguments.get("ensembl_id"))
         external_db = arguments.get("external_db", None)
 
         if not isinstance(ensembl_id, str) or not ensembl_id.strip():

@@ -23,7 +23,7 @@ def OpenNeuro_search_by_modality(
     Parameters
     ----------
     modality : str
-        Imaging modality to filter by. Options: 'MRI', 'EEG', 'iEEG', 'MEG', 'PET'.
+        Imaging modality, any case: 'MRI' (includes fMRI), 'EEG', 'iEEG', 'MEG', 'PET...
     first : int
         Number of datasets to return (default 10, max 25)
     after : str

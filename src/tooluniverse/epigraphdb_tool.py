@@ -352,9 +352,12 @@ class EpiGraphDBTool(BaseRESTTool):
                 "error": "trait parameter is required (e.g., 'Body mass index')",
             }
 
-        # NOTE: the /genetic-cor endpoint ignores pval_threshold (it returns a
-        # fixed |rg| > 0.8 set), so it is intentionally not forwarded.
-        results = self._query_genetic_cor(trait)
+        # /genetic-cor filters by |rg| only; pval_threshold is applied below.
+        min_abs_rg = arguments.get("min_abs_rg")
+        min_abs_rg = 0.8 if min_abs_rg is None else abs(float(min_abs_rg))
+        pval_threshold = arguments.get("pval_threshold")
+        pval_threshold = 0.05 if pval_threshold is None else float(pval_threshold)
+        results = self._query_genetic_cor(trait, min_abs_rg)
         used_trait = trait
         # The /genetic-cor graph matches exact, case-sensitive trait labels;
         # retry sentence-case variants when the exact label returns nothing.
@@ -362,10 +365,29 @@ class EpiGraphDBTool(BaseRESTTool):
             for variant in self._casing_variants(trait):
                 if variant == trait:
                     continue
-                retry = self._query_genetic_cor(variant)
+                retry = self._query_genetic_cor(variant, min_abs_rg)
                 if retry:
                     results, used_trait = retry, variant
                     break
+
+        # Nothing above the cut-off is not nothing at all: say what lies below it.
+        weaker = 0
+        if not results and min_abs_rg > 0:
+            for variant in dict.fromkeys([trait, *self._casing_variants(trait)]):
+                weaker = len(self._query_genetic_cor(variant, 0.0))
+                if weaker:
+                    used_trait = variant
+                    break
+
+        def pval_of(row):
+            cor = row.get("gc") or row.get("cor") or {}
+            return cor["p"] if cor.get("p") is not None else cor.get("rg_pval")
+
+        above_cutoff = len(results)
+        results = [
+            r for r in results if pval_of(r) is None or pval_of(r) <= pval_threshold
+        ]
+        removed_by_pval = above_cutoff - len(results)
 
         limit = max(1, min(int(arguments.get("limit", 50)), 500))
         offset = max(0, int(arguments.get("offset", 0)))
@@ -415,20 +437,34 @@ class EpiGraphDBTool(BaseRESTTool):
         metadata = {
             "trait": used_trait,
             "source": "EpiGraphDB",
+            "min_abs_rg": min_abs_rg,
+            "pval_threshold": pval_threshold,
+            "removed_by_pval_threshold": removed_by_pval,
             "description": (
-                "rg = genetic correlation coefficient (-1 to 1). The /genetic-cor "
-                "endpoint returns only strong correlations (|rg| > 0.8); the "
-                "pval_threshold argument is not applied by the upstream API."
+                "rg = genetic correlation coefficient (-1 to 1). Only pairs with "
+                f"|rg| > {min_abs_rg:g} and p <= {pval_threshold:g} are listed; lower "
+                "min_abs_rg for weaker ones."
             ),
         }
-        if not results:
+        if weaker:
+            metadata["note"] = (
+                f"No correlation with |rg| > {min_abs_rg:g} for '{used_trait}', but "
+                f"{weaker} weaker ones are stored: ask again with a lower min_abs_rg."
+            )
+        elif not results and removed_by_pval:
+            metadata["note"] = (
+                f"'{used_trait}' has {removed_by_pval} correlations with |rg| > "
+                f"{min_abs_rg:g}, but none with p <= {pval_threshold:g}: ask again "
+                "with a higher pval_threshold."
+            )
+        elif not results:
             # Many common labels (e.g. 'Body mass index') have no node in the
             # genetic-correlation graph even though they exist in OpenGWAS;
             # don't let that read as 'no shared genetics'.
             metadata["note"] = (
                 f"No genetic correlations found for '{trait}'. The /genetic-cor "
-                "graph matches exact, case-sensitive labels and only stores "
-                "|rg| > 0.8 edges, so many traits return empty. Try a related "
+                "graph matches exact, case-sensitive labels and covers part of "
+                "OpenGWAS, so many traits return empty. Try a related "
                 "label (e.g. 'Waist circumference' for adiposity) or rely on "
                 "bidirectional MR for triangulation instead."
             )
@@ -452,9 +488,9 @@ class EpiGraphDBTool(BaseRESTTool):
             "metadata": metadata,
         }
 
-    def _query_genetic_cor(self, trait: str) -> list:
+    def _query_genetic_cor(self, trait: str, min_abs_rg: float) -> list:
         """Call the EpiGraphDB /genetic-cor endpoint for one trait label."""
-        params = {"trait": trait, "mode": "table"}
+        params = {"trait": trait, "cor_coef_threshold": min_abs_rg}
         resp = requests.get(
             f"{EPIGRAPHDB_BASE}/genetic-cor", params=params, timeout=self.timeout
         )
@@ -471,18 +507,30 @@ class EpiGraphDBTool(BaseRESTTool):
             }
 
         pval_threshold = float(arguments.get("pval_threshold", 1e-4))
-        params = {
-            "trait": trait,
-            "pval_threshold": pval_threshold,
-            "mode": "table",
-        }
-
         url = f"{EPIGRAPHDB_BASE}/drugs/risk-factors"
-        resp = requests.get(url, params=params, timeout=self.timeout)
-        resp.raise_for_status()
-        data = resp.json()
+        # Exact, case-sensitive labels here too: "body mass index" has no drugs
+        # and "Body mass index" has thousands of rows.
+        used_trait, results = trait, []
+        for variant in self._casing_variants(trait):
+            resp = requests.get(
+                url,
+                params={"trait": variant, "pval_threshold": pval_threshold},
+                timeout=self.timeout,
+            )
+            resp.raise_for_status()
+            results = resp.json().get("results", [])
+            if results:
+                used_trait = variant
+                break
 
-        results = data.get("results", [])
+        note = None
+        if not results:
+            note = (
+                f"No drugs for '{trait}'. EpiGraphDB matches exact GWAS trait labels "
+                "here; find the label with EpiGraphDB_search_opengwas and retry."
+            )
+        elif used_trait != trait:
+            note = f"Matched on '{used_trait}' after case normalization of '{trait}'."
 
         # Deduplicate by drug label. The grouping is the useful part; what
         # it used to throw away was everything the group was made of. Each of
@@ -583,8 +631,9 @@ class EpiGraphDBTool(BaseRESTTool):
                 "next_offset": offset + len(drug_list) if has_more else None,
             },
             "metadata": {
-                "trait": trait,
+                "trait": used_trait,
                 "pval_threshold": pval_threshold,
+                **({"note": note} if note else {}),
                 "source": "EpiGraphDB",
                 "description": (
                     "Drugs whose target genes are associated with the trait via GWAS. "
@@ -612,7 +661,6 @@ class EpiGraphDBTool(BaseRESTTool):
 
         params = {
             "trait": trait,
-            "mode": "table",
         }
 
         url = f"{EPIGRAPHDB_BASE}/ontology/gwas-efo"
@@ -635,7 +683,15 @@ class EpiGraphDBTool(BaseRESTTool):
                     "gwas_id": gwas.get("id"),
                     "gwas_trait": gwas.get("trait"),
                     "score": r.get("r", {}).get("score"),
+                    "gwas_studies": [],
                 }
+            seen_efo[efo_id]["gwas_studies"].append(
+                {
+                    "gwas_id": gwas.get("id"),
+                    "gwas_trait": gwas.get("trait"),
+                    "score": r.get("r", {}).get("score"),
+                }
+            )
 
         efo_list = list(seen_efo.values())
 
@@ -739,17 +795,16 @@ class EpiGraphDBTool(BaseRESTTool):
                 "error": "gene_name parameter is required (e.g., 'TP53', 'BRCA1', 'EGFR')",
             }
 
-        params = {
-            "gene_name": gene_name,
-            "pval_threshold": float(arguments.get("pval_threshold", 0.05)),
-        }
-
         url = f"{EPIGRAPHDB_BASE}/gene/drugs"
-        resp = requests.get(url, params=params, timeout=self.timeout)
-        resp.raise_for_status()
-        data = resp.json()
-
-        results = data.get("results", [])
+        results = []
+        # Symbols are matched by exact case.
+        for symbol in dict.fromkeys([gene_name, gene_name.upper()]):
+            resp = requests.get(url, params={"gene_name": symbol}, timeout=self.timeout)
+            resp.raise_for_status()
+            results = resp.json().get("results", [])
+            if results:
+                gene_name = symbol
+                break
         drug_associations = []
         for r in results:
             gene = r.get("gene", {})
@@ -799,11 +854,13 @@ class EpiGraphDBTool(BaseRESTTool):
                 "error": "query parameter is required (e.g., 'body mass index', 'coronary heart disease')",
             }
 
-        top_n = min(int(arguments.get("top_n", 10)), 50)
+        top_n = max(1, min(int(arguments.get("top_n") or 10), 200))
+        # Without include_meta_nodes the list mixes diseases, EFO terms and
+        # literature terms with the studies.
         params = {
             "text": query,
-            "entity_type": "Gwas",
-            "top_n": top_n,
+            "include_meta_nodes": "Gwas",
+            "limit": top_n,
         }
 
         url = f"{EPIGRAPHDB_BASE}/nlp/query/text"
