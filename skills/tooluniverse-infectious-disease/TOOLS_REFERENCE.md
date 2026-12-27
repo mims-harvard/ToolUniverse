@@ -7,8 +7,8 @@
 | Tool | Purpose | Key Parameters |
 |------|---------|----------------|
 | `NCBIDatasets_suggest_taxonomy` | Search taxonomy database | `query` |
-| `NCBIDatasets_get_taxonomy` | Get details by TaxID | `taxid` |
-| `NCBIDatasets_get_taxonomy` | Get full lineage | `taxid` |
+| `NCBIDatasets_get_taxonomy` | Get details by TaxID | `tax_id` |
+| `NCBIDatasets_get_taxonomy` | Get full lineage | `tax_id` |
 
 **Example - Classify pathogen**:
 ```python
@@ -118,8 +118,8 @@ def assess_structure_quality(structure_result):
 | Tool | Purpose | Key Parameters |
 |------|---------|----------------|
 | `drugbank_vocab_search` | Search drugs | `query` |
-| `drugbank_get_drug_basic_info_by_drug_name_or_id` | Get drug details | `drugbank_id` |
-| `drugbank_get_targets_by_drug_name_or_drugbank_id` | Get drug targets | `drugbank_id` |
+| `drugbank_get_drug_basic_info_by_drug_name_or_id` | Get drug details | `query` (name or DrugBank ID) |
+| `drugbank_get_targets_by_drug_name_or_drugbank_id` | Get drug targets | `query` (name or DrugBank ID) |
 
 ### Docking Tools (NVIDIA NIM)
 
@@ -170,8 +170,8 @@ genes = tu.tools.KEGG_get_pathway_genes(
 | Tool | Purpose | Key Parameters |
 |------|---------|----------------|
 | `ReactomeContent_search` | Search pathways | `query`, `species` |
-| `Reactome_get_participants` | Get pathway entities | `pathway_id` |
-| `Reactome_get_pathway_hierarchy` | Get pathway tree | `pathway_id` |
+| `Reactome_get_participants` | Get pathway entities | `stId` |
+| `Reactome_get_pathway_hierarchy` | Get pathway tree | `stId` |
 
 **Example - Host-pathogen interaction pathways**:
 ```python

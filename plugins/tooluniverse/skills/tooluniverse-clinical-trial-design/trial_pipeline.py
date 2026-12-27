@@ -44,15 +44,15 @@ class TrialFeasibilityAnalyzer:
         print("=" * 80)
 
         report = {
-            'indication': indication,
-            'drug': drug_name,
-            'phase': phase,
-            'timestamp': datetime.now().isoformat(),
-            'disease_info': {},
-            'drug_info': {},
-            'precedent_trials': [],
-            'safety_data': {},
-            'feasibility_score': 0
+            "indication": indication,
+            "drug": drug_name,
+            "phase": phase,
+            "timestamp": datetime.now().isoformat(),
+            "disease_info": {},
+            "drug_info": {},
+            "precedent_trials": [],
+            "safety_data": {},
+            "feasibility_score": 0,
         }
 
         # Create report file
@@ -149,12 +149,12 @@ class TrialFeasibilityAnalyzer:
         try:
             result = self.tu.tools.PubMed_search_articles(
                 query=f'"{indication}"[Title/Abstract] AND "prevalence"[Title/Abstract]',
-                max_results=5
+                max_results=5,
             )
 
-            if isinstance(result, dict) and result.get('data', {}).get('articles'):
-                articles = result['data']['articles']
-                population['prevalence_literature'] = len(articles)
+            if isinstance(result, dict) and result.get("data"):
+                articles = result["data"]
+                population["prevalence_literature"] = len(articles)
                 print(f"   ✅ Found {len(articles)} prevalence articles")
             else:
                 population['prevalence_literature'] = 0
@@ -175,15 +175,15 @@ class TrialFeasibilityAnalyzer:
                 query=drug_name,  # ✅ CORRECT parameter
                 case_sensitive=False,
                 exact_match=False,
-                limit=1
+                limit=1,
             )
 
-            if result.get('data', {}).get('drugs'):
-                drug = result['data']['drugs'][0]
-                drug_info['drugbank_id'] = drug.get('drugbank_id', 'N/A')
-                drug_info['name'] = drug.get('drug_name', drug_name)
-                drug_info['description'] = drug.get('description', 'N/A')[:200]
-                drug_info['approval_groups'] = drug.get('approval_groups', [])
+            if result.get("data", {}).get("results"):
+                drug = result["data"]["results"][0]
+                drug_info["drugbank_id"] = drug.get("drugbank_id", "N/A")
+                drug_info["name"] = drug.get("drug_name", drug_name)
+                drug_info["description"] = drug.get("description", "N/A")[:200]
+                drug_info["approval_groups"] = drug.get("approval_groups", [])
                 print(f"   ✅ Found: {drug.get('drug_name')}")
             else:
                 print(f"   ℹ️ Not found in DrugBank (may be novel compound)")
@@ -197,16 +197,18 @@ class TrialFeasibilityAnalyzer:
         # Get pharmacology
         print(f"   Getting pharmacology...")
         try:
-            result = self.tu.tools.drugbank_get_pharmacology_by_drug_name_or_drugbank_id(
-                query=drug_name,  # ✅ CORRECT
-                case_sensitive=False,
-                exact_match=False,
-                limit=1
+            result = (
+                self.tu.tools.drugbank_get_pharmacology_by_drug_name_or_drugbank_id(
+                    query=drug_name,  # ✅ CORRECT
+                    case_sensitive=False,
+                    exact_match=False,
+                    limit=1,
+                )
             )
 
-            if result.get('data', {}).get('drugs'):
-                pharm = result['data']['drugs'][0]
-                drug_info['mechanism'] = pharm.get('mechanism_of_action', 'N/A')[:150]
+            if result.get("data", {}).get("results"):
+                pharm = result["data"]["results"][0]
+                drug_info["mechanism"] = pharm.get("mechanism_of_action", "N/A")[:150]
                 print(f"   ✅ Retrieved mechanism")
         except Exception as e:
             print(f"   ⚠️ Error: {e}")
@@ -226,18 +228,21 @@ class TrialFeasibilityAnalyzer:
                 max_results=10
             )
 
-            if result.get('data', {}).get('trials'):
-                trials = result['data']['trials']
+            # The studies are under data.studies, and a study carries
+            # "NCT ID", brief_title, overall_status and phase.
+            trials = (result.get('data') or {}).get('studies') or []
+            if trials:
                 precedents = [
                     {
-                        'nct_id': trial.get('nct_id', 'N/A'),
-                        'title': trial.get('title', 'N/A')[:80],
-                        'status': trial.get('status', 'N/A'),
-                        'phase': trial.get('phase', 'N/A')
+                        "nct_id": trial.get("NCT ID", "N/A"),
+                        "title": trial.get("brief_title", "N/A")[:80],
+                        "status": trial.get("overall_status", "N/A"),
+                        "phase": trial.get("phase", "N/A"),
                     }
                     for trial in trials[:5]
                 ]
-                print(f"   ✅ Found {len(trials)} precedent trials")
+                total = (result.get('data') or {}).get('total_count', len(trials))
+                print(f"   ✅ Found {len(trials)} precedent trials of {total} matches")
             else:
                 print(f"   ℹ️ No precedent trials found")
         except Exception as e:
@@ -257,11 +262,11 @@ class TrialFeasibilityAnalyzer:
                 query=drug_name,  # ✅ CORRECT
                 case_sensitive=False,
                 exact_match=False,
-                limit=1
+                limit=1,
             )
 
-            if result.get('data', {}).get('drugs'):
-                safety_data = result['data']['drugs'][0]
+            if result.get('data', {}).get('results'):
+                safety_data = result['data']['results'][0]
                 safety['toxicity'] = safety_data.get('toxicity', 'N/A')[:150]
                 print(f"   ✅ Retrieved safety data")
         except Exception as e:
@@ -274,10 +279,18 @@ class TrialFeasibilityAnalyzer:
                 drug_name=drug_name
             )
 
-            if result.get('data'):
-                warnings = result['data'].get('warnings', [])
-                safety['fda_warnings_count'] = len(warnings)
-                print(f"   ✅ Found {len(warnings)} FDA warnings")
+            # openFDA answers with meta/results and no status/data wrapper;
+            # the text of the section is in warnings_and_cautions.
+            labels = result.get('results') if isinstance(result, dict) else None
+            if labels:
+                sections = [
+                    text
+                    for label in labels
+                    for text in label.get('warnings_and_cautions', [])
+                ]
+                safety['fda_warnings_count'] = len(sections)
+                safety['fda_warnings'] = [text[:300] for text in sections[:2]]
+                print(f"   ✅ Found {len(sections)} label warning sections")
         except Exception as e:
             print(f"   ⚠️ Error: {e}")
             safety['fda_warnings_count'] = 0
@@ -298,13 +311,13 @@ class TrialFeasibilityAnalyzer:
                 max_results=20
             )
 
-            if isinstance(result, dict) and result.get('data', {}).get('articles'):
-                articles = result['data']['articles']
-                literature['article_count'] = len(articles)
-                literature['top_articles'] = [
+            if isinstance(result, dict) and result.get("data"):
+                articles = result["data"]
+                literature["article_count"] = len(articles)
+                literature["top_articles"] = [
                     {
-                        'title': art.get('title', 'N/A')[:80],
-                        'pmid': art.get('pmid', 'N/A')
+                        "title": art.get("title", "N/A")[:80],
+                        "pmid": art.get("pmid", "N/A"),
                     }
                     for art in articles[:3]
                 ]
@@ -380,7 +393,7 @@ def main():
     report = analyzer.analyze(
         indication="EGFR-mutant non-small cell lung cancer",
         drug_name="osimertinib",
-        phase="Phase 2"
+        phase="Phase 2",
     )
 
     print("\n" + "=" * 80)

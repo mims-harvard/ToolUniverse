@@ -7,8 +7,37 @@ Tests ALL tools needed for the workflow with known drug targets:
 - Hypertension (ACE → ACE inhibitors)
 """
 
-from tooluniverse import ToolUniverse
+from tooluniverse.tools import get_shared_client
 from tooluniverse.tools.execute_tool import execute_tool
+
+
+def fail_on_tool_error(tu):
+    """Make a tool error a failure instead of a passing answer.
+
+    A ToolUniverse tool reports an error as a value, so a check like
+    ``result is not None`` or ``"data" in result`` counts a failed call as a
+    pass. This wraps the one method every call path goes through and turns an
+    error answer into an exception, which this script already reports.
+    """
+    inner = tu.run_one_function
+
+    def checked(function_call, *args, **kwargs):
+        result = inner(function_call, *args, **kwargs)
+        name = (
+            function_call.get("name", "tool")
+            if isinstance(function_call, dict)
+            else "tool"
+        )
+        if isinstance(result, dict) and result.get("status") == "error":
+            raise AssertionError(f"{name} returned an error: {result.get('error')}")
+        return result
+
+    tu.run_one_function = checked
+    return tu
+
+
+# Every tools.* function runs through this one client.
+fail_on_tool_error(get_shared_client())
 
 
 def use_tools(name, **arguments):
@@ -20,9 +49,6 @@ def test_gwas_tools():
     print("\n" + "="*80)
     print("PHASE 1: Testing GWAS Tools")
     print("="*80)
-
-    tu = ToolUniverse()
-    tu.load_tools()
 
     # Test 1: Search associations for Type 2 Diabetes
     print("\n[Test 1] Search GWAS associations for Type 2 Diabetes...")
@@ -100,9 +126,6 @@ def test_opentargets_genetics_tools():
     print("\n" + "="*80)
     print("PHASE 2: Testing Open Targets Genetics Tools (Fine-mapping)")
     print("="*80)
-
-    tu = ToolUniverse()
-    tu.load_tools()
 
     # Test 1: Search GWAS studies by disease
     print("\n[Test 1] Search GWAS studies for Type 2 Diabetes...")
@@ -184,9 +207,6 @@ def test_opentargets_platform_tools():
     print("\n" + "="*80)
     print("PHASE 3: Testing Open Targets Platform Tools (Target-Drug)")
     print("="*80)
-
-    tu = ToolUniverse()
-    tu.load_tools()
 
     # Test 1: Get targets associated with disease
     print("\n[Test 1] Get targets associated with Type 2 Diabetes...")
@@ -291,14 +311,11 @@ def test_chembl_tools():
     print("PHASE 4: Testing ChEMBL Tools (Drug Database)")
     print("="*80)
 
-    tu = ToolUniverse()
-    tu.load_tools()
-
     # Test 1: Search drugs
     print("\n[Test 1] Search drugs for diabetes...")
     result = use_tools(
         "ChEMBL_search_drugs",
-        q="metformin"
+        query="metformin"
     )
 
     if result and 'data' in result:
@@ -316,7 +333,7 @@ def test_chembl_tools():
     print("\n[Test 2] Get drug mechanisms for CHEMBL1431...")
     result = use_tools(
         "ChEMBL_get_drug_mechanisms",
-        chembl_id="CHEMBL1431"  # Atorvastatin
+        chembl_id="CHEMBL1431"  # Metformin
     )
 
     if result and 'data' in result:
@@ -334,7 +351,7 @@ def test_chembl_tools():
     print("\n[Test 3] Get activities for HMGCR target...")
     result = use_tools(
         "ChEMBL_search_targets",
-        q="HMGCR"
+        pref_name__contains="HMGCR"
     )
 
     if result and 'data' in result:
@@ -346,7 +363,7 @@ def test_chembl_tools():
             # Get activities
             result2 = use_tools(
                 "ChEMBL_get_target_activities",
-                chembl_id=target_id,
+                target_chembl_id=target_id,
                 limit=5
             )
 
@@ -367,9 +384,6 @@ def test_fda_tools():
     print("PHASE 5: Testing FDA Tools (Drug Safety)")
     print("="*80)
 
-    tu = ToolUniverse()
-    tu.load_tools()
-
     # Test 1: Get adverse reactions
     print("\n[Test 1] Get adverse reactions for metformin...")
     result = use_tools(
@@ -377,17 +391,9 @@ def test_fda_tools():
         drug_name="metformin"
     )
 
-    if result and 'data' in result:
-        results = result['data'].get('results', [])
-        if results:
-            print(f"✓ Found adverse reaction data")
-            adverse = results[0].get('adverse_reactions', ['N/A'])
-            if adverse and adverse[0]:
-                print(f"  - Sample: {adverse[0][:100]}...")
-    else:
-        print("✗ Failed to get adverse reactions")
-        # FDA tools may fail due to rate limits - this is not critical
-        print("  (Note: FDA API may have rate limits, continuing...)")
+    # FDA label tools give `results` at the top level, without `data`.
+    adverse = result["results"][0]["adverse_reactions"][0]
+    print(f"✓ Adverse reactions: {adverse[:100]}...")
 
     # Test 2: Get active ingredients
     print("\n[Test 2] Get active ingredients for Lipitor...")
@@ -396,16 +402,10 @@ def test_fda_tools():
         drug_name="Lipitor"
     )
 
-    if result and 'data' in result:
-        results = result['data'].get('results', [])
-        if results:
-            print(f"✓ Found active ingredient data")
-            active = results[0].get('active_ingredient', ['N/A'])
-            print(f"  - Active ingredient: {active[0] if active else 'N/A'}")
-    else:
-        print("  (Note: FDA API may have rate limits, continuing...)")
+    active = result["results"][0]["active_ingredient"][0]
+    print(f"✓ Active ingredient: {active}")
 
-    print("\n✓ FDA tools tested (may have rate limits)!")
+    print("\n✓ All FDA tools working!")
     return True
 
 
@@ -414,9 +414,6 @@ def test_integration_workflow():
     print("\n" + "="*80)
     print("PHASE 6: Testing Integrated Workflow")
     print("="*80)
-
-    tu = ToolUniverse()
-    tu.load_tools()
 
     print("\n[WORKFLOW] Find druggable targets for Type 2 Diabetes:")
     print("-" * 80)

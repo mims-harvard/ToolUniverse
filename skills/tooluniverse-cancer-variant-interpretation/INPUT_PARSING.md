@@ -37,5 +37,5 @@ Common aliases to resolve:
 | `search_clinical_trials` | `disease`, `biomarker` | `condition`, `query_term` (required) |
 | `civic_get_variants_by_gene` | `gene_symbol` | `gene_id` (CIViC numeric ID) |
 | `drugbank_*` | any 3 params | ALL 4 required: `query`, `case_sensitive`, `exact_match`, `limit` |
-| `ChEMBL_get_drug_mechanisms` | `chembl_id` | `drug_chembl_id__exact` |
+| `ChEMBL_get_drug_mechanisms` | `drug_chembl_id__exact` | `drug_chembl_id` |
 | `ensembl_lookup_gene` | no species | `species='homo_sapiens'` is REQUIRED for Ensembl IDs |

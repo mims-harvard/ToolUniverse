@@ -174,7 +174,7 @@ Every row comes back in one call; there is no size or page parameter.
 
 ### OpenTargets_get_associated_drugs_by_disease_efoId
 **Purpose**: Get drugs for a specific disease
-**Parameters**: `efoId` (string, REQUIRED), `size` (integer, REQUIRED)
+**Parameters**: `efoId` (string, REQUIRED)
 
 ### FDA_get_indications_by_drug_name
 **Purpose**: FDA-approved indications
@@ -214,11 +214,11 @@ Every row comes back in one call; there is no size or page parameter.
 
 ### ChEMBL_get_drug_mechanisms
 **Purpose**: Drug mechanisms from ChEMBL
-**Parameters**: `drug_chembl_id__exact` (string, REQUIRED), `limit`, `offset`
+**Parameters**: `drug_chembl_id` (string, REQUIRED), `limit`, `offset`
 
 ### ChEMBL_search_drugs
 **Purpose**: Search drugs
-**Parameters**: `pref_name__contains` (string), `max_phase` (integer), `limit`
+**Parameters**: `query` (string), `max_phase` (integer), `limit`
 
 ---
 
@@ -232,7 +232,7 @@ Every row comes back in one call; there is no size or page parameter.
 - `intervention` (string): Drug/intervention
 - `pageSize` (integer): Max results (default 10, max 1000)
 
-**Response**: `{studies: [{NCT ID, brief_title, brief_summary, overall_status, condition, phase}], nextPageToken, total_count}`
+**Response**: `{data: {studies: [{NCT ID, brief_title, brief_summary, overall_status, condition, phase}], nextPageToken, total_count}}`
 
 ---
 
@@ -252,7 +252,7 @@ Every row comes back in one call; there is no size or page parameter.
 
 ### Reactome_map_uniprot_to_pathways
 **Purpose**: Map protein to biological pathways
-**Parameters**: `id` (string, REQUIRED): UniProt accession (e.g., 'P00533')
+**Parameters**: `uniprot_id` (string, REQUIRED): UniProt accession (e.g., 'P00533')
 
 ### GTEx_get_median_gene_expression
 **Purpose**: Tissue expression data
@@ -266,7 +266,7 @@ Every row comes back in one call; there is no size or page parameter.
 
 ### OpenTargets_get_publications_by_target_ensemblID
 **Purpose**: Publications about target
-**Parameters**: `ensemblId` (string, REQUIRED)
+**Parameters**: `entityId` (string, REQUIRED): Ensembl gene ID
 
 ---
 

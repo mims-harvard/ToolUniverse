@@ -1061,7 +1061,11 @@ def annotate_variant_with_myvariant(tu, variant: VariantRecord) -> AnnotationRes
             # Clinical significance from RCV
             rcv = clinvar.get('rcv', [])
             if isinstance(rcv, list) and rcv:
-                sig = rcv[0].get('clinical_significance', '') if isinstance(rcv[0], dict) else ''
+                sig = (
+                    rcv[0].get("clinical_significance", "")
+                    if isinstance(rcv[0], dict)
+                    else ""
+                )
                 result.clinvar_classification = sig
             elif isinstance(rcv, dict):
                 result.clinvar_classification = rcv.get('clinical_significance', '')
@@ -1150,7 +1154,9 @@ def annotate_variant_with_dbsnp(tu, variant: VariantRecord) -> dict:
 
 def annotate_variant_with_gnomad(tu, variant: VariantRecord) -> dict:
     """Annotate variant using gnomAD tool."""
-    variant_id = f"{variant.chrom}-{variant.pos}-{variant.ref}-{variant.alt.split(',')[0]}"
+    variant_id = (
+        f"{variant.chrom}-{variant.pos}-{variant.ref}-{variant.alt.split(',')[0]}"
+    )
     try:
         result = tu.tools.gnomad_get_variant(variant_id=variant_id)
         if isinstance(result, dict):
@@ -1177,8 +1183,11 @@ def annotate_variant_with_ensembl_vep(tu, variant: VariantRecord) -> dict:
 
     # Try region-based VEP
     try:
-        region = f"{variant.chrom}:{variant.pos}:{variant.pos}/{variant.alt.split(',')[0]}"
-        result = tu.tools.ensembl_vep_region(region=region, species='homo_sapiens')
+        region = f"{variant.chrom}:{variant.pos}-{variant.pos}"
+        allele = variant.alt.split(",")[0]
+        result = tu.tools.ensembl_vep_region(
+            region=region, allele=allele, species="homo_sapiens"
+        )
         if isinstance(result, dict):
             if 'data' in result:
                 data = result['data']
@@ -1548,8 +1557,12 @@ def generate_variant_report(
         report.append("## 3. Impact Distribution\n\n")
         report.append("| Impact | Count | Percentage |\n")
         report.append("|--------|-------|------------|\n")
-        for impact, count in stats['impacts'].most_common():
-            pct = round(100 * count / stats['total_variants'], 2) if stats['total_variants'] > 0 else 0
+        for impact, count in stats["impacts"].most_common():
+            pct = (
+                round(100 * count / stats["total_variants"], 2)
+                if stats["total_variants"] > 0
+                else 0
+            )
             report.append(f"| {impact} | {count:,} | {pct}% |\n")
         report.append("\n")
 

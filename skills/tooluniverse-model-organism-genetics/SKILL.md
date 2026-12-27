@@ -68,7 +68,7 @@ Accepted `target_species` values: `"mouse"`, `"zebrafish"`, `"drosophila_melanog
 **Fallbacks** (if Ensembl Compara returns no results):
 1. `PANTHER_ortholog(gene_id="<symbol>", organism=9606, target_organism=<taxon>)` — taxon IDs: mouse=10090, fly=7227, worm=6239, zebrafish=7955, yeast=559292, frog=8364
 2. `NCBIDatasets_get_orthologs(gene_id="<entrez_id>")` — broad, all vertebrates
-3. For fly: `FlyMine_search(query="<human_gene_symbol>")` — text search finds distant orthologs that automated tools miss; confirm with `FlyBase_get_gene_orthologs`
+3. For fly: `FlyMine_search(q="<human_gene_symbol>")` — text search finds distant orthologs that automated tools miss; confirm with `FlyBase_get_gene_orthologs`
 4. For worm: `WormBase_get_gene(gene_id="<gene_symbol>")` — gene record often contains ortholog info
 
 **Cross-reference via Monarch**:

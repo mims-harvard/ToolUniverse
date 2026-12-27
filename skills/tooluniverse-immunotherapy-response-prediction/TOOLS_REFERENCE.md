@@ -18,7 +18,7 @@
 | Tool | Parameters | Response | Purpose |
 |------|-----------|----------|---------|
 | `UniProt_get_function_by_accession` | `accession` | List of strings | Protein function for neoantigen assessment |
-| `iedb_search_epitopes` | `organism_name`, `source_antigen_name` | `{status, data, count}` | Known epitopes |
+| `iedb_search_epitopes` | `filters` (`{"source_organism_names": "cs.{\"Homo sapiens\"}"}`), `sequence_contains`, `limit` | `{status, data, count}` | Known epitopes |
 | `EnsemblVEP_annotate_rsid` | `variant_id` | VEP annotation with SIFT/PolyPhen | Variant impact |
 
 ### Phase 4: MSI/MMR Status
@@ -29,13 +29,13 @@
 ### Phase 5: PD-L1 Expression
 | Tool | Parameters | Response | Purpose |
 |------|-----------|----------|---------|
-| `HPA_get_cancer_prognostics_by_gene` | `gene_name='CD274'` | Cancer prognostic data | PD-L1 prognostic context |
+| `HPA_get_cancer_prognostics_by_gene` | `ensembl_id` | Cancer prognostic data | PD-L1 prognostic context |
 | `HPA_get_rna_expression_by_source` | `gene_name`, `source_type`, `source_name` (ALL 3 required) | Expression data | Baseline expression |
 
 ### Phase 6: Immune Microenvironment
 | Tool | Parameters | Response | Purpose |
 |------|-----------|----------|---------|
-| `HPA_get_cancer_prognostics_by_gene` | `gene_name` | Cancer prognostics | Immune gene prognostics |
+| `HPA_get_cancer_prognostics_by_gene` | `ensembl_id` | Cancer prognostics | Immune gene prognostics |
 | `enrichr_gene_enrichment_analysis` | `gene_list` (array), `libs` (array, REQUIRED) | Enrichment results | Immune pathway analysis |
 
 ### Phase 7: Mutation-Based Predictors
